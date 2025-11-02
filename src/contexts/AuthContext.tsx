@@ -2,14 +2,10 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { authService, AuthUser } from "@/services/authService";
 import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
 
-interface UserProfile {
-  id: string;
-  email: string;
-  name: string;
-  plan: "free" | "premium" | "lifetime";
-  createdAt: string;
-}
+// Define a consistent profile type based on the 'profiles' table
+type UserProfile = Tables<"profiles">;
 
 interface AuthContextType {
   user: UserProfile | null;
@@ -30,26 +26,26 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 const getOrCreateProfile = async (authUser: AuthUser): Promise<UserProfile | null> => {
   try {
     // 1. Check if profile exists
-    let { data: profile, error: profileError } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("*")
       .eq("id", authUser.id)
       .single();
 
-    if (profileError && profileError.code !== "PGRST116") { // PGRST116 is "Not Found"
+    if (profileError && profileError.code !== "PGRST116") { // PGRST116 is "Row not found"
       console.error("Error fetching profile:", profileError);
       return null;
     }
 
     // 2. Create profile if it doesn't exist
     if (!profile) {
-      console.log("Profile not found, creating one...");
+      console.log("Profile not found for user, creating one...");
       const { data: newProfile, error: createError } = await supabase
         .from("profiles")
         .insert({
           id: authUser.id,
           email: authUser.email,
-          full_name: authUser.user_metadata?.full_name || authUser.email.split("@")[0],
+          full_name: authUser.user_metadata?.full_name || authUser.email?.split("@")[0] || "New User",
           plan: 'free',
         })
         .select("*")
@@ -59,17 +55,10 @@ const getOrCreateProfile = async (authUser: AuthUser): Promise<UserProfile | nul
         console.error("Error creating profile:", createError);
         return null;
       }
-      profile = newProfile;
+      return newProfile;
     }
 
-    // 3. Format and return the profile
-    return {
-      id: profile.id,
-      email: profile.email,
-      name: profile.full_name,
-      plan: profile.plan || "free",
-      createdAt: profile.created_at,
-    };
+    return profile;
   } catch (error) {
     console.error("Unexpected error in getOrCreateProfile:", error);
     return null;
@@ -99,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoading(true);
       const authUser = session?.user;
       if (authUser) {
-        const profile = await getOrCreateProfile(authUser);
+        const profile = await getOrCreateProfile(authUser as AuthUser);
         setUser(profile);
       } else {
         setUser(null);
@@ -151,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const hasAccess = (requiredPlan: "free" | "premium" | "lifetime") => {
-    if (!user) return false;
+    if (!user || !user.plan) return false;
     const planHierarchy = { free: 0, premium: 1, lifetime: 2 };
     return planHierarchy[user.plan] >= planHierarchy[requiredPlan];
   };
