@@ -85,9 +85,9 @@ export default function WelcomePage() {
       </div>
 
       <div className="relative z-10 h-full flex flex-col justify-between">
-        <div className="flex-1 flex flex-col items-center justify-center px-6 text-center space-y-6 py-12">
-          <div className="space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white leading-tight">
+        <div className="flex-1 flex flex-col items-center justify-center px-6 text-center space-y-5 py-8">
+          <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight">
               Thrive Wealthy Life
             </h1>
             <p className="text-base md:text-lg text-white/80 max-w-xl mx-auto font-light">
@@ -113,7 +113,7 @@ export default function WelcomePage() {
             </p>
           </div>
 
-          <div className="flex items-center justify-center gap-2">
+          <div className="flex items-center justify-center gap-2 pt-2">
             {pillars.map((_, index) => (
               <button
                 key={index}
@@ -129,7 +129,7 @@ export default function WelcomePage() {
           </div>
         </div>
 
-        <div className="relative z-20 px-6 pb-8 space-y-3">
+        <div className="relative z-20 px-6 pb-8 space-y-2.5">
           <Link href="/login" className="block">
             <Button
               size="lg"
