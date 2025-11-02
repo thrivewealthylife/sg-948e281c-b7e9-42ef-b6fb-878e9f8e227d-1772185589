@@ -1,11 +1,11 @@
+
 import { useState, useEffect } from "react";
-import Link from "next/link";
+import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Navigation } from "@/components/Navigation";
+import { Progress } from "@/components/ui/progress";
 import { 
-  User, 
   TrendingUp,
   Flame,
   Award,
@@ -15,10 +15,17 @@ import {
   BookOpen,
   Eye,
   ImageIcon,
-  Brain
+  Brain,
+  Sparkles,
+  Trophy,
+  Crown,
+  ArrowRight
 } from "lucide-react";
+import Link from "next/link";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function ProfilePage() {
+  const { user } = useAuth();
   const [stats, setStats] = useState({
     affirmationsCount: 0,
     meditationStreak: 0,
@@ -48,155 +55,220 @@ export default function ProfilePage() {
   }, []);
 
   const activities = [
-    { icon: Brain, label: "Affirmations", count: stats.affirmationsCount, color: "text-amber-600 dark:text-amber-400", href: "/affirmations" },
-    { icon: Brain, label: "Meditations", count: stats.meditationStreak, color: "text-blue-600 dark:text-blue-400", href: "/meditation" },
-    { icon: Heart, label: "Gratitude", count: stats.gratitudeEntries, color: "text-rose-600 dark:text-rose-400", href: "/gratitude" },
-    { icon: BookOpen, label: "Journal", count: stats.journalEntries, color: "text-teal-600 dark:text-teal-400", href: "/journaling" },
-    { icon: Eye, label: "Visualizations", count: 4, color: "text-purple-600 dark:text-purple-400", href: "/visualization" },
-    { icon: ImageIcon, label: "Vision Boards", count: 1, color: "text-violet-600 dark:text-violet-400", href: "/vision-board" },
-    { icon: Target, label: "Habits", count: stats.habitsActive, color: "text-green-600 dark:text-green-400", href: "/habits" }
+    { icon: Sparkles, label: "Affirmations", count: stats.affirmationsCount, color: "from-amber-400 to-orange-500", href: "/affirmations" },
+    { icon: Brain, label: "Meditations", count: stats.meditationStreak, color: "from-blue-400 to-indigo-500", href: "/meditation" },
+    { icon: Heart, label: "Gratitude", count: stats.gratitudeEntries, color: "from-rose-400 to-pink-500", href: "/gratitude" },
+    { icon: BookOpen, label: "Journal", count: stats.journalEntries, color: "from-teal-400 to-cyan-500", href: "/journaling" },
+    { icon: Eye, label: "Visualizations", count: 4, color: "from-purple-400 to-violet-500", href: "/visualization" },
+    { icon: ImageIcon, label: "Vision Boards", count: 1, color: "from-fuchsia-400 to-pink-500", href: "/vision-board" },
+    { icon: Target, label: "Habits", count: stats.habitsActive, color: "from-green-400 to-emerald-500", href: "/habits" }
   ];
 
   const achievements = [
-    { title: "First Steps", description: "Created your first affirmation", unlocked: true },
-    { title: "Meditation Master", description: "7-day meditation streak", unlocked: stats.meditationStreak >= 7 },
-    { title: "Grateful Heart", description: "10 gratitude entries", unlocked: stats.gratitudeEntries >= 10 },
-    { title: "Journaling Pro", description: "Write 20 journal entries", unlocked: stats.journalEntries >= 20 },
-    { title: "Habit Hero", description: "30-day habit streak", unlocked: stats.totalStreaks >= 30 },
-    { title: "Vision Architect", description: "Create 5 vision boards", unlocked: false }
+    { title: "First Steps", description: "Created your first affirmation", unlocked: true, icon: Sparkles },
+    { title: "Meditation Master", description: "7-day meditation streak", unlocked: stats.meditationStreak >= 7, icon: Brain },
+    { title: "Grateful Heart", description: "10 gratitude entries", unlocked: stats.gratitudeEntries >= 10, icon: Heart },
+    { title: "Journaling Pro", description: "Write 20 journal entries", unlocked: stats.journalEntries >= 20, icon: BookOpen },
+    { title: "Habit Hero", description: "30-day habit streak", unlocked: stats.totalStreaks >= 30, icon: Target },
+    { title: "Vision Architect", description: "Create 5 vision boards", unlocked: false, icon: ImageIcon }
   ];
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 dark:from-slate-950 dark:via-indigo-950 dark:to-slate-900">
-      <Navigation />
+  const totalAchievements = achievements.filter(a => a.unlocked).length;
+  const achievementProgress = (totalAchievements / achievements.length) * 100;
 
-      <main className="container mx-auto px-4 py-8">
-        <div className="max-w-6xl mx-auto space-y-8">
-          <Card className="bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-2xl overflow-hidden relative">
-            <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxjaXJjbGUgY3g9IjMwIiBjeT0iMzAiIHI9IjIiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii4xIi8+PC9nPjwvc3ZnPg==')] opacity-20"></div>
-            <CardContent className="p-8 relative">
-              <div className="flex flex-col md:flex-row items-center gap-6">
-                <div className="w-24 h-24 rounded-full bg-white/20 backdrop-blur-xl flex items-center justify-center ring-4 ring-white/30">
-                  <User className="w-12 h-12" />
+  return (
+    <AppLayout>
+      <div className="p-6 pb-24 lg:pb-6 space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold text-foreground">Your Dashboard</h1>
+          <p className="text-muted-foreground mt-1">Track your personal growth journey</p>
+        </div>
+
+        <Card className="bg-gradient-to-br from-brand-primary to-brand-secondary text-white shadow-2xl overflow-hidden relative">
+          <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxjaXJjbGUgY3g9IjMwIiBjeT0iMzAiIHI9IjIiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii4xIi8+PC9nPjwvc3ZnPg==')] opacity-20"></div>
+          <CardContent className="p-6 md:p-8 relative">
+            <div className="flex flex-col md:flex-row items-center gap-6">
+              <div className="w-20 h-20 rounded-full bg-white/20 backdrop-blur-xl flex items-center justify-center ring-4 ring-white/30 text-2xl font-bold">
+                {user?.name.charAt(0).toUpperCase()}
+              </div>
+              <div className="flex-1 text-center md:text-left space-y-3">
+                <div className="space-y-1">
+                  <h2 className="text-2xl md:text-3xl font-bold">Welcome Back, {user?.name}!</h2>
+                  <p className="text-white/90">Continue your journey to manifestation and personal growth</p>
                 </div>
-                <div className="flex-1 text-center md:text-left space-y-3">
-                  <h2 className="text-3xl font-bold">Welcome Back!</h2>
-                  <p className="text-white/80">Continue your journey to manifestation and personal growth</p>
-                  <div className="flex flex-wrap items-center gap-3 justify-center md:justify-start">
-                    <Badge variant="secondary" className="bg-white text-indigo-600 px-3 py-1">
-                      Free Plan
-                    </Badge>
+                <div className="flex flex-wrap items-center gap-3 justify-center md:justify-start">
+                  <Badge className="bg-white/20 hover:bg-white/30 text-white border-white/30 gap-1">
+                    {user?.plan !== "free" && <Crown className="w-3 h-3" />}
+                    <span className="capitalize">{user?.plan} Plan</span>
+                  </Badge>
+                  {user?.plan === "free" && (
                     <Link href="/settings">
-                      <Button variant="outline" size="sm" className="border-white text-white hover:bg-white/10">
+                      <Button variant="outline" size="sm" className="border-white text-white hover:bg-white/10 gap-2">
+                        <Crown className="w-4 h-4" />
                         Upgrade to Premium
                       </Button>
                     </Link>
-                  </div>
+                  )}
                 </div>
               </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card className="shadow-lg hover:shadow-xl transition-shadow">
+            <CardContent className="pt-6 text-center space-y-2">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center mx-auto shadow-lg">
+                <TrendingUp className="w-6 h-6 text-white" />
+              </div>
+              <p className="text-3xl font-bold text-foreground">{stats.totalStreaks}</p>
+              <p className="text-sm text-muted-foreground">Total Streak Days</p>
             </CardContent>
           </Card>
+          
+          <Card className="shadow-lg hover:shadow-xl transition-shadow">
+            <CardContent className="pt-6 text-center space-y-2">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center mx-auto shadow-lg">
+                <Flame className="w-6 h-6 text-white" />
+              </div>
+              <p className="text-3xl font-bold text-foreground">{stats.meditationStreak}</p>
+              <p className="text-sm text-muted-foreground">Meditation Streak</p>
+            </CardContent>
+          </Card>
+          
+          <Card className="shadow-lg hover:shadow-xl transition-shadow">
+            <CardContent className="pt-6 text-center space-y-2">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center mx-auto shadow-lg">
+                <Calendar className="w-6 h-6 text-white" />
+              </div>
+              <p className="text-3xl font-bold text-foreground">{stats.journalEntries}</p>
+              <p className="text-sm text-muted-foreground">Journal Entries</p>
+            </CardContent>
+          </Card>
+          
+          <Card className="shadow-lg hover:shadow-xl transition-shadow">
+            <CardContent className="pt-6 text-center space-y-2">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center mx-auto shadow-lg">
+                <Award className="w-6 h-6 text-white" />
+              </div>
+              <p className="text-3xl font-bold text-foreground">{totalAchievements}/{achievements.length}</p>
+              <p className="text-sm text-muted-foreground">Achievements</p>
+            </CardContent>
+          </Card>
+        </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm shadow-xl">
-              <CardContent className="pt-6 text-center">
-                <TrendingUp className="w-8 h-8 text-green-500 mx-auto mb-2" />
-                <p className="text-2xl font-bold text-slate-900 dark:text-white">{stats.totalStreaks}</p>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Total Days</p>
-              </CardContent>
-            </Card>
-            <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm shadow-xl">
-              <CardContent className="pt-6 text-center">
-                <Flame className="w-8 h-8 text-orange-500 mx-auto mb-2" />
-                <p className="text-2xl font-bold text-slate-900 dark:text-white">{stats.meditationStreak}</p>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Meditation Streak</p>
-              </CardContent>
-            </Card>
-            <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm shadow-xl">
-              <CardContent className="pt-6 text-center">
-                <Calendar className="w-8 h-8 text-blue-500 mx-auto mb-2" />
-                <p className="text-2xl font-bold text-slate-900 dark:text-white">{stats.journalEntries}</p>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Journal Entries</p>
-              </CardContent>
-            </Card>
-            <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm shadow-xl">
-              <CardContent className="pt-6 text-center">
-                <Award className="w-8 h-8 text-yellow-500 mx-auto mb-2" />
-                <p className="text-2xl font-bold text-slate-900 dark:text-white">
-                  {achievements.filter(a => a.unlocked).length}/{achievements.length}
-                </p>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Achievements</p>
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm shadow-xl">
-            <CardHeader>
-              <CardTitle>Your Activities</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {activities.map((activity, index) => (
+        <Card className="shadow-lg">
+          <CardContent className="p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-foreground">Your Activities</h3>
+              <Badge variant="outline">{activities.length} Tools</Badge>
+            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {activities.map((activity, index) => {
+                const Icon = activity.icon;
+                return (
                   <Link key={index} href={activity.href}>
-                    <Card className="group hover:shadow-lg transition-all cursor-pointer border-2 hover:border-indigo-200 dark:hover:border-indigo-800 bg-white dark:bg-slate-800">
-                      <CardContent className="p-6 space-y-3">
+                    <Card className="group hover:shadow-lg transition-all cursor-pointer border-2 hover:border-brand-primary/30">
+                      <CardContent className="p-4 space-y-3">
                         <div className="flex items-center justify-between">
-                          <activity.icon className={`w-8 h-8 ${activity.color}`} />
-                          <span className="text-2xl font-bold text-slate-900 dark:text-white">
+                          <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${activity.color} flex items-center justify-center shadow-md`}>
+                            <Icon className="w-5 h-5 text-white" />
+                          </div>
+                          <span className="text-2xl font-bold text-foreground">
                             {activity.count}
                           </span>
                         </div>
-                        <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                        <p className="text-sm font-medium text-foreground group-hover:text-brand-primary transition-colors">
                           {activity.label}
                         </p>
                       </CardContent>
                     </Card>
                   </Link>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
 
-          <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm shadow-xl">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Award className="w-5 h-5 text-yellow-500" />
-                Achievements
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid md:grid-cols-2 gap-4">
-                {achievements.map((achievement, index) => (
+        <Card className="shadow-lg">
+          <CardContent className="p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                  <Trophy className="w-5 h-5 text-brand-primary" />
+                  Achievements
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  Unlock rewards as you progress on your journey
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-sm font-medium text-foreground">{Math.round(achievementProgress)}%</p>
+                <p className="text-xs text-muted-foreground">Complete</p>
+              </div>
+            </div>
+
+            <Progress value={achievementProgress} className="h-2" />
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              {achievements.map((achievement, index) => {
+                const Icon = achievement.icon;
+                return (
                   <div
                     key={index}
-                    className={`p-4 rounded-lg border-2 transition-all ${
+                    className={`p-4 rounded-xl border-2 transition-all ${
                       achievement.unlocked
-                        ? "bg-gradient-to-r from-amber-50 to-yellow-50 dark:from-amber-950/20 dark:to-yellow-950/20 border-amber-300 dark:border-amber-700"
-                        : "bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 opacity-60"
+                        ? "bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 border-brand-primary/30 shadow-md"
+                        : "bg-muted/30 border-border opacity-60"
                     }`}
                   >
                     <div className="flex items-start gap-3">
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
-                        achievement.unlocked ? "bg-yellow-400" : "bg-slate-300 dark:bg-slate-600"
+                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 shadow-md ${
+                        achievement.unlocked 
+                          ? "bg-gradient-to-br from-brand-primary to-brand-secondary" 
+                          : "bg-muted"
                       }`}>
-                        <Award className="w-5 h-5 text-white" />
+                        <Icon className={`w-5 h-5 ${achievement.unlocked ? "text-white" : "text-muted-foreground"}`} />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h4 className="font-semibold text-slate-900 dark:text-white">
+                        <h4 className="font-semibold text-foreground text-sm">
                           {achievement.title}
                         </h4>
-                        <p className="text-sm text-slate-600 dark:text-slate-400">
+                        <p className="text-xs text-muted-foreground mt-0.5">
                           {achievement.description}
                         </p>
                       </div>
                     </div>
                   </div>
-                ))}
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
+        {user?.plan === "free" && (
+          <Card className="bg-gradient-to-br from-purple-600 to-pink-600 text-white shadow-2xl overflow-hidden relative">
+            <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxjaXJjbGUgY3g9IjMwIiBjeT0iMzAiIHI9IjIiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii4xIi8+PC9nPjwvc3ZnPg==')] opacity-20"></div>
+            <CardContent className="p-6 md:p-8 text-center space-y-4 relative">
+              <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-xl flex items-center justify-center mx-auto ring-4 ring-white/30">
+                <Crown className="w-8 h-8 text-white" />
               </div>
+              <div className="space-y-2">
+                <h3 className="text-2xl font-bold">Unlock Your Full Potential</h3>
+                <p className="text-white/90 max-w-2xl mx-auto">
+                  Upgrade to Premium for advanced visualization sessions, AI-powered journaling insights, vision board creator, habit tracking, and unlimited cloud storage.
+                </p>
+              </div>
+              <Link href="/settings">
+                <Button size="lg" className="bg-white text-purple-600 hover:bg-white/90 shadow-xl gap-2">
+                  Upgrade to Premium
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
+              </Link>
             </CardContent>
           </Card>
-        </div>
-      </main>
-    </div>
+        )}
+      </div>
+    </AppLayout>
   );
 }

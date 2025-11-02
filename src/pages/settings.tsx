@@ -1,22 +1,26 @@
+
 import { useState } from "react";
+import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { Navigation } from "@/components/Navigation";
 import { 
-  Settings as SettingsIcon, 
   Bell,
   Globe,
-  Lock,
-  CreditCard,
   Sparkles,
-  Check
+  Check,
+  Crown,
+  Zap,
+  Shield,
+  CloudIcon
 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function SettingsPage() {
+  const { user } = useAuth();
   const [notifications, setNotifications] = useState({
     affirmations: true,
     meditation: true,
@@ -26,254 +30,311 @@ export default function SettingsPage() {
 
   const [apiKey, setApiKey] = useState("");
 
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-gray-50 to-zinc-50 dark:from-slate-950 dark:via-gray-950 dark:to-slate-900">
-      <Navigation />
+  const plans = [
+    {
+      id: "free",
+      name: "Free Plan",
+      price: "$0",
+      period: "forever",
+      description: "Essential tools for your mindset journey",
+      features: [
+        "Daily Affirmations Library",
+        "Guided Meditations (5-20min)",
+        "Gratitude Journaling",
+        "Progress Tracking Dashboard",
+        "Community Support"
+      ],
+      color: "from-slate-500 to-gray-600",
+      buttonText: "Current Plan",
+      disabled: true
+    },
+    {
+      id: "premium",
+      name: "Premium Plan",
+      price: "$9.99",
+      period: "per month",
+      description: "Unlock advanced features and AI-powered insights",
+      badge: "Most Popular",
+      badgeColor: "bg-brand-primary",
+      features: [
+        "Everything in Free Plan",
+        "Advanced Visualization Sessions",
+        "AI Journaling Insights",
+        "Vision Board Creator",
+        "Habit Tracker with Streaks",
+        "Priority Support",
+        "Ad-Free Experience",
+        "Cloud Sync Across Devices"
+      ],
+      color: "from-brand-primary to-brand-secondary",
+      buttonText: "Upgrade to Premium",
+      disabled: false
+    },
+    {
+      id: "lifetime",
+      name: "Lifetime Access",
+      price: "$199",
+      period: "one-time payment",
+      description: "Invest once, access forever",
+      badge: "Best Value",
+      badgeColor: "bg-amber-600",
+      features: [
+        "Everything in Premium",
+        "Lifetime Access Forever",
+        "All Future Updates Included",
+        "Exclusive Content Library",
+        "Early Access to New Features",
+        "1-on-1 Coaching Session",
+        "VIP Support Channel",
+        "Unlimited Everything"
+      ],
+      color: "from-amber-500 to-orange-600",
+      buttonText: "Get Lifetime Access",
+      disabled: false
+    }
+  ];
 
-      <main className="container mx-auto px-4 py-8">
-        <div className="max-w-4xl mx-auto space-y-6">
-          <div className="text-center space-y-2">
-            <h2 className="text-3xl font-bold text-slate-900 dark:text-white">
-              App Settings
-            </h2>
-            <p className="text-slate-600 dark:text-slate-300">
-              Customize your Thrive Wealthy Life experience
-            </p>
+  return (
+    <AppLayout>
+      <div className="p-6 pb-24 lg:pb-6 space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold text-foreground">Settings</h1>
+          <p className="text-muted-foreground mt-1">Customize your Thrive Wealthy Life experience</p>
+        </div>
+
+        <div className="grid lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-6">
+            <Card className="shadow-lg">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Bell className="w-5 h-5" />
+                  Notification Preferences
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {[
+                  { key: "affirmations" as const, label: "Daily Affirmations", description: "Receive daily affirmation reminders" },
+                  { key: "meditation" as const, label: "Meditation Reminders", description: "Get reminded to meditate" },
+                  { key: "gratitude" as const, label: "Gratitude Prompts", description: "Evening gratitude reminders" },
+                  { key: "habits" as const, label: "Habit Tracking", description: "Daily habit completion reminders" }
+                ].map((item, index, array) => (
+                  <div 
+                    key={item.key}
+                    className={`flex items-center justify-between py-3 ${
+                      index < array.length - 1 ? "border-b border-border" : ""
+                    }`}
+                  >
+                    <div className="space-y-0.5">
+                      <Label className="text-base font-medium">{item.label}</Label>
+                      <p className="text-sm text-muted-foreground">
+                        {item.description}
+                      </p>
+                    </div>
+                    <Switch
+                      checked={notifications[item.key]}
+                      onCheckedChange={(checked) =>
+                        setNotifications({ ...notifications, [item.key]: checked })
+                      }
+                    />
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-lg">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Globe className="w-5 h-5" />
+                  Language & Region
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="space-y-2">
+                  <Label>Language</Label>
+                  <select className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-colors">
+                    <option>English (EN)</option>
+                    <option>Français (FR)</option>
+                    <option>العربية (AR)</option>
+                  </select>
+                  <p className="text-xs text-muted-foreground">
+                    Select your preferred language for the app interface
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-lg border-2 border-brand-primary/20">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Sparkles className="w-5 h-5 text-brand-primary" />
+                  AI Integration
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <Label>OpenAI API Key (Optional)</Label>
+                  <div className="flex gap-2">
+                    <Input 
+                      type="password" 
+                      placeholder="sk-..." 
+                      value={apiKey}
+                      onChange={(e) => setApiKey(e.target.value)}
+                      className="flex-1"
+                    />
+                    <Button className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white">
+                      Save
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Enable AI-generated affirmations, meditation scripts, and journal insights. Get your API key from{" "}
+                    <a 
+                      href="https://platform.openai.com" 
+                      target="_blank" 
+                      rel="noopener noreferrer" 
+                      className="text-brand-primary hover:underline font-medium"
+                    >
+                      OpenAI Platform
+                    </a>
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-lg">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <CloudIcon className="w-5 h-5" />
+                  Backend Integration
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Your data is currently stored locally on your device. Connect a backend service to enable cloud sync, collaboration features, and secure end-to-end encryption.
+                </p>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <Button variant="outline" className="w-full gap-2 hover:border-brand-primary hover:text-brand-primary">
+                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M11.9 1.036c-4.656 0-8.102 3.988-7.543 8.656.217 1.865 1.012 3.575 2.187 4.913.366-1.115 1.028-2.08 1.912-2.798-.471-2.047-.012-4.49 1.605-6.107 1.617-1.617 4.06-2.076 6.107-1.605.718-.884 1.683-1.546 2.798-1.912C17.6 1.048 15.89.253 14.025.036c-.703-.072-1.408-.108-2.125-.108zm4.637 3.331c-1.446 0-2.917.557-4.012 1.652-2.19 2.19-2.19 5.835 0 8.024 2.19 2.19 5.835 2.19 8.024 0 2.19-2.19 2.19-5.835 0-8.024-1.095-1.095-2.566-1.652-4.012-1.652zm-12.28 3.47c-1.446 0-2.917.557-4.012 1.652-2.19 2.19-2.19 5.835 0 8.024 2.19 2.19 5.835 2.19 8.024 0 2.19-2.19 2.19-5.835 0-8.024-1.095-1.095-2.566-1.652-4.012-1.652zm16.28 7.806c-1.175 1.375-2.885 2.17-4.75 2.388-.703.072-1.408.108-2.125.108-4.656 0-8.102-3.988-7.543-8.656-.884.718-1.546 1.683-1.912 2.798 1.115.366 2.08 1.028 2.798 1.912 2.047-.471 4.49-.012 6.107 1.605 1.617 1.617 2.076 4.06 1.605 6.107.884.718 1.849 1.38 2.964 1.746.217-1.865 1.012-3.575 2.187-4.913zm-4.637 8.357c-1.446 0-2.917.557-4.012 1.652-2.19 2.19-2.19 5.835 0 8.024 2.19 2.19 5.835 2.19 8.024 0 2.19-2.19 2.19-5.835 0-8.024-1.095-1.095-2.566-1.652-4.012-1.652z"/>
+                    </svg>
+                    Connect Supabase
+                  </Button>
+                  <Button variant="outline" className="w-full gap-2 hover:border-orange-500 hover:text-orange-500">
+                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M3.89 15.673L6.255.461A.542.542 0 017.27.288l2.543 4.771zm16.794 3.692l-2.25-14.203-5.511 10.346a.545.545 0 01-.487.296H7.414zm-6.423-1.635L8.712 5.577 6.816 2.119 12 12.155z"/>
+                    </svg>
+                    Connect Firebase
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           </div>
 
-          <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm shadow-xl">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Bell className="w-5 h-5" />
-                Notifications
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between py-3 border-b border-slate-100 dark:border-slate-800">
-                <div className="space-y-1">
-                  <Label className="text-base">Daily Affirmations</Label>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    Receive daily affirmation reminders
-                  </p>
+          <div className="space-y-6">
+            <Card className="shadow-lg border-2 border-brand-primary/30">
+              <CardHeader>
+                <div className="space-y-2">
+                  <CardTitle>Current Plan</CardTitle>
+                  <Badge className="bg-gradient-to-r from-brand-primary to-brand-secondary text-white gap-1">
+                    {user?.plan !== "free" && <Crown className="w-3 h-3" />}
+                    <span className="capitalize">{user?.plan}</span>
+                  </Badge>
                 </div>
-                <Switch
-                  checked={notifications.affirmations}
-                  onCheckedChange={(checked) =>
-                    setNotifications({ ...notifications, affirmations: checked })
-                  }
-                />
-              </div>
-              <div className="flex items-center justify-between py-3 border-b border-slate-100 dark:border-slate-800">
-                <div className="space-y-1">
-                  <Label className="text-base">Meditation Reminders</Label>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    Get reminded to meditate
-                  </p>
-                </div>
-                <Switch
-                  checked={notifications.meditation}
-                  onCheckedChange={(checked) =>
-                    setNotifications({ ...notifications, meditation: checked })
-                  }
-                />
-              </div>
-              <div className="flex items-center justify-between py-3 border-b border-slate-100 dark:border-slate-800">
-                <div className="space-y-1">
-                  <Label className="text-base">Gratitude Prompts</Label>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    Evening gratitude reminders
-                  </p>
-                </div>
-                <Switch
-                  checked={notifications.gratitude}
-                  onCheckedChange={(checked) =>
-                    setNotifications({ ...notifications, gratitude: checked })
-                  }
-                />
-              </div>
-              <div className="flex items-center justify-between py-3">
-                <div className="space-y-1">
-                  <Label className="text-base">Habit Tracking</Label>
-                  <p className="text-sm text-slate-600 dark:text-slate-400">
-                    Daily habit completion reminders
-                  </p>
-                </div>
-                <Switch
-                  checked={notifications.habits}
-                  onCheckedChange={(checked) =>
-                    setNotifications({ ...notifications, habits: checked })
-                  }
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm shadow-xl">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Globe className="w-5 h-5" />
-                Language & Region
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label>Language</Label>
-                <select className="w-full px-3 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
-                  <option>English (EN)</option>
-                  <option>Français (FR)</option>
-                  <option>العربية (AR)</option>
-                </select>
-                <p className="text-sm text-slate-600 dark:text-slate-400">
-                  Select your preferred language for the app interface
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm shadow-xl">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5" />
-                AI Integration
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label>OpenAI API Key</Label>
-                <div className="flex gap-2">
-                  <Input 
-                    type="password" 
-                    placeholder="sk-..." 
-                    value={apiKey}
-                    onChange={(e) => setApiKey(e.target.value)}
-                  />
-                  <Button className="bg-indigo-600 hover:bg-indigo-700">
-                    Save
-                  </Button>
-                </div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">
-                  Required for AI-generated affirmations, meditation scripts, and journal insights. Get your API key from <a href="https://platform.openai.com" target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline">OpenAI Platform</a>
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm shadow-xl">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CreditCard className="w-5 h-5" />
-                Subscription Plans
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="p-4 rounded-lg bg-slate-100 dark:bg-slate-800 space-y-2">
-                <div className="flex items-center justify-between">
-                  <p className="font-semibold text-slate-900 dark:text-white">Current Plan: Free</p>
-                  <Badge variant="outline">Active</Badge>
-                </div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">
-                  Basic features with localStorage data storage
-                </p>
-              </div>
-              
-              <div className="grid md:grid-cols-2 gap-4">
-                <div className="p-5 rounded-lg border-2 border-indigo-200 dark:border-indigo-800 space-y-3 bg-white dark:bg-slate-800">
-                  <div className="flex items-center justify-between">
-                    <p className="font-semibold text-lg text-slate-900 dark:text-white">Premium</p>
-                    <div className="text-right">
-                      <p className="text-2xl font-bold text-indigo-600">$9.99</p>
-                      <p className="text-xs text-slate-500">per month</p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {user?.plan === "free" ? (
+                  <>
+                    <p className="text-sm text-muted-foreground">
+                      You're currently using the free plan with essential mindset tools.
+                    </p>
+                    <div className="p-3 rounded-lg bg-brand-primary/10 border border-brand-primary/20">
+                      <p className="text-sm text-foreground font-medium">
+                        Upgrade to unlock advanced features like AI insights, vision boards, and habit tracking.
+                      </p>
                     </div>
+                  </>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    You have access to all {user?.plan} features. Thank you for supporting Thrive Wealthy Life!
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-lg bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 border-2 border-green-200 dark:border-green-800">
+              <CardContent className="p-6 space-y-3">
+                <div className="flex items-start gap-3">
+                  <Shield className="w-5 h-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <h4 className="font-semibold text-foreground">Your Data is Safe</h4>
+                    <p className="text-xs text-muted-foreground">
+                      All your personal data is stored securely on your device. Connect a backend for cloud sync and enhanced security features.
+                    </p>
                   </div>
-                  <ul className="text-sm text-slate-600 dark:text-slate-400 space-y-2">
-                    <li className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-green-500" />
-                      Cloud sync across devices
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-green-500" />
-                      Unlimited AI generations
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-green-500" />
-                      Advanced analytics dashboard
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-green-500" />
-                      Premium meditation content
-                    </li>
-                  </ul>
-                  <Button className="w-full bg-indigo-600 hover:bg-indigo-700 shadow-lg">
-                    Upgrade to Premium
-                  </Button>
                 </div>
-
-                <div className="p-5 rounded-lg border-2 border-amber-200 dark:border-amber-800 space-y-3 bg-gradient-to-br from-amber-50 to-yellow-50 dark:from-amber-950/20 dark:to-yellow-950/20">
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-1">
-                      <p className="font-semibold text-lg text-slate-900 dark:text-white">Lifetime</p>
-                      <Badge className="bg-amber-600">Best Value</Badge>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-2xl font-bold text-amber-600">$199</p>
-                      <p className="text-xs text-slate-500">one-time</p>
-                    </div>
-                  </div>
-                  <ul className="text-sm text-slate-600 dark:text-slate-400 space-y-2">
-                    <li className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-green-500" />
-                      All Premium features
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-green-500" />
-                      One-time payment forever
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-green-500" />
-                      Priority support
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <Check className="w-4 h-4 text-green-500" />
-                      Early access to features
-                    </li>
-                  </ul>
-                  <Button className="w-full bg-amber-600 hover:bg-amber-700 shadow-lg">
-                    Get Lifetime Access
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm shadow-xl">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Lock className="w-5 h-5" />
-                Privacy & Security
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm text-slate-600 dark:text-slate-400">
-                Your data is currently stored locally on your device. To enable cloud sync, collaboration features, and end-to-end encryption, connect a backend service.
-              </p>
-              <div className="grid md:grid-cols-2 gap-3">
-                <Button variant="outline" className="w-full hover:bg-purple-50 dark:hover:bg-purple-950/20">
-                  <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 0C5.373 0 0 5.373 0 12c0 5.302 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.605-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12c0-6.627-5.373-12-12-12"/>
-                  </svg>
-                  Connect Supabase
-                </Button>
-                <Button variant="outline" className="w-full hover:bg-orange-50 dark:hover:bg-orange-950/20">
-                  <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M3.89 15.673L6.255.461A.542.542 0 017.27.288l2.543 4.771zm16.794 3.692l-2.25-14.203-5.511 10.346a.545.545 0 01-.487.296H7.414zm-6.423-1.635L8.712 5.577 6.816 2.119 12 12.155z"/>
-                  </svg>
-                  Connect Firebase
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </div>
         </div>
-      </main>
-    </div>
+
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xl font-bold text-foreground">Subscription Plans</h3>
+            <Badge variant="outline" className="gap-2">
+              <Zap className="w-3 h-3" />
+              Compare Plans
+            </Badge>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            {plans.map((plan) => (
+              <Card 
+                key={plan.id}
+                className={`shadow-lg hover:shadow-xl transition-all ${
+                  user?.plan === plan.id ? "ring-2 ring-brand-primary" : ""
+                }`}
+              >
+                <CardContent className="p-6 space-y-4">
+                  {plan.badge && (
+                    <Badge className={`${plan.badgeColor} text-white`}>
+                      {plan.badge}
+                    </Badge>
+                  )}
+                  <div className="space-y-2">
+                    <h4 className="text-xl font-bold text-foreground">{plan.name}</h4>
+                    <div>
+                      <div className="flex items-baseline gap-1">
+                        <span className="text-3xl font-bold text-foreground">{plan.price}</span>
+                        <span className="text-sm text-muted-foreground">/ {plan.period}</span>
+                      </div>
+                    </div>
+                    <p className="text-sm text-muted-foreground">{plan.description}</p>
+                  </div>
+
+                  <ul className="space-y-2">
+                    {plan.features.map((feature, index) => (
+                      <li key={index} className="flex items-start gap-2 text-sm">
+                        <Check className="w-4 h-4 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
+                        <span className="text-foreground">{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <Button 
+                    className={`w-full ${
+                      plan.disabled 
+                        ? "bg-muted text-muted-foreground cursor-not-allowed" 
+                        : `bg-gradient-to-r ${plan.color} hover:opacity-90 text-white shadow-lg`
+                    }`}
+                    disabled={plan.disabled}
+                  >
+                    {user?.plan === plan.id ? "Current Plan" : plan.buttonText}
+                  </Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </div>
+    </AppLayout>
   );
 }
