@@ -74,7 +74,7 @@ export default function WelcomePage() {
 
   return (
     <div 
-      className="relative min-h-screen overflow-hidden bg-black"
+      className="relative h-screen overflow-hidden bg-black"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
@@ -84,44 +84,44 @@ export default function WelcomePage() {
         <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/80"></div>
       </div>
 
-      <div className="relative z-10 min-h-screen flex flex-col">
-        <div className="flex-1 flex flex-col items-center justify-center px-6 text-center space-y-8 pt-20 pb-32">
-          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight">
+      <div className="relative z-10 h-full flex flex-col justify-between">
+        <div className="flex-1 flex flex-col items-center justify-center px-6 text-center space-y-6 py-12">
+          <div className="space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white leading-tight">
               Thrive Wealthy Life
             </h1>
-            <p className="text-lg md:text-xl text-white/80 max-w-2xl mx-auto font-light">
+            <p className="text-base md:text-lg text-white/80 max-w-xl mx-auto font-light">
               Master Your Mind and Build Wealth That Lasts a Lifetime
             </p>
           </div>
 
-          <div className="w-20 h-20 rounded-full bg-white/5 backdrop-blur-xl flex items-center justify-center animate-pulse shadow-2xl border border-white/10">
-            <Icon className="w-10 h-10 text-white" />
+          <div className="w-16 h-16 rounded-full bg-white/5 backdrop-blur-xl flex items-center justify-center animate-pulse shadow-2xl border border-white/10">
+            <Icon className="w-8 h-8 text-white" />
           </div>
 
-          <div className="space-y-4 max-w-md mx-auto animate-in fade-in slide-in-from-bottom-6 duration-700 delay-300">
-            <div className="inline-block px-4 py-2 rounded-full bg-white/5 backdrop-blur-xl border border-white/10">
-              <p className="text-sm font-semibold text-white/80">
+          <div className="space-y-3 max-w-md mx-auto animate-in fade-in slide-in-from-bottom-6 duration-700 delay-300">
+            <div className="inline-block px-3 py-1.5 rounded-full bg-white/5 backdrop-blur-xl border border-white/10">
+              <p className="text-xs font-semibold text-white/80">
                 Pillar {currentPillar.id} of 4
               </p>
             </div>
-            <h2 className="text-3xl md:text-4xl font-bold text-white">
+            <h2 className="text-2xl md:text-3xl font-bold text-white">
               {currentPillar.title}
             </h2>
-            <p className="text-base md:text-lg text-white/70 leading-relaxed px-6">
+            <p className="text-sm md:text-base text-white/70 leading-relaxed px-4">
               {currentPillar.description}
             </p>
           </div>
 
-          <div className="flex items-center justify-center gap-2 pt-4">
+          <div className="flex items-center justify-center gap-2">
             {pillars.map((_, index) => (
               <button
                 key={index}
                 onClick={() => setCurrentSlide(index)}
-                className={`h-2 rounded-full transition-all duration-500 ${
+                className={`h-1.5 rounded-full transition-all duration-500 ${
                   index === currentSlide
-                    ? "w-8 bg-white"
-                    : "w-2 bg-white/20 hover:bg-white/40"
+                    ? "w-6 bg-white"
+                    : "w-1.5 bg-white/20 hover:bg-white/40"
                 }`}
                 aria-label={`Go to slide ${index + 1}`}
               />
@@ -129,25 +129,25 @@ export default function WelcomePage() {
           </div>
         </div>
 
-        <div className="relative z-20 px-6 pb-10 space-y-4">
+        <div className="relative z-20 px-6 pb-8 space-y-3">
           <Link href="/login" className="block">
             <Button
               size="lg"
-              className="w-full h-14 bg-white hover:bg-white/90 text-slate-900 font-semibold text-lg shadow-2xl rounded-2xl transition-all"
+              className="w-full h-12 bg-white hover:bg-white/90 text-slate-900 font-semibold text-base shadow-2xl rounded-2xl transition-all"
             >
               Log In
             </Button>
           </Link>
 
-          <div className="text-center space-y-3">
-            <p className="text-sm font-medium text-white/70">
+          <div className="text-center space-y-2">
+            <p className="text-xs font-medium text-white/70">
               New to Thrive Wealthy Life?
             </p>
             <Link href="/register" className="block">
               <Button
                 variant="outline"
                 size="lg"
-                className="w-full h-14 bg-transparent hover:bg-white/5 text-white border-2 border-white/20 hover:border-white/40 font-semibold text-lg backdrop-blur-xl rounded-2xl transition-all"
+                className="w-full h-12 bg-transparent hover:bg-white/5 text-white border-2 border-white/20 hover:border-white/40 font-semibold text-base backdrop-blur-xl rounded-2xl transition-all"
               >
                 Create a free account
               </Button>
