@@ -86,19 +86,19 @@ export default function ProfilePage() {
           <div className="h-32 bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 rounded-2xl"></div>
           <div className="absolute -bottom-12 left-6">
             <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white text-3xl font-bold shadow-2xl border-4 border-background">
-              {user?.name.charAt(0).toUpperCase()}
+              {user?.full_name.charAt(0).toUpperCase()}
             </div>
           </div>
         </div>
 
         <div className="pt-14 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">{user?.name}</h1>
+            <h1 className="text-3xl font-bold text-foreground">{user?.full_name}</h1>
             <p className="text-muted-foreground">{user?.email}</p>
             <div className="flex items-center gap-2 mt-2">
               <Badge variant="outline" className="gap-1">
                 {user?.plan !== "free" && <Crown className="w-3 h-3" />}
-                <span className="capitalize">{user?.plan} Member</span>
+                <span className="capitalize">{user?.plan || 'free'} Member</span>
               </Badge>
               <Badge variant="outline" className="gap-1">
                 <Flame className="w-3 h-3" />

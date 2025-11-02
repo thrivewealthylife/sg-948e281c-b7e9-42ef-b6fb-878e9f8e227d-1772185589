@@ -45,7 +45,7 @@ export default function AICoachPage() {
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      content: `Hi ${user?.name.split(" ")[0]}! 👋 I'm your TWL AI Coach, powered by advanced AI to support your transformation journey. How can I help you today?`
+      content: `Hi ${user?.full_name?.split(" ")[0]}! 👋 I'm your TWL AI Coach, powered by advanced AI to support your transformation journey. How can I help you today?`
     }
   ]);
   const [input, setInput] = useState("");

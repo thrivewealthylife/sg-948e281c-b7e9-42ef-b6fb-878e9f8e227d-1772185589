@@ -235,7 +235,7 @@ export default function SettingsPage() {
                   <CardTitle>Current Plan</CardTitle>
                   <Badge className="bg-gradient-to-r from-brand-primary to-brand-secondary text-white gap-1">
                     {user?.plan !== "free" && <Crown className="w-3 h-3" />}
-                    <span className="capitalize">{user?.plan}</span>
+                    <span className="capitalize">{user?.plan || 'free'}</span>
                   </Badge>
                 </div>
               </CardHeader>
@@ -289,7 +289,7 @@ export default function SettingsPage() {
               <Card 
                 key={plan.id}
                 className={`shadow-lg hover:shadow-xl transition-all ${
-                  user?.plan === plan.id ? "ring-2 ring-brand-primary" : ""
+                  (user?.plan || 'free') === plan.id ? "ring-2 ring-brand-primary" : ""
                 }`}
               >
                 <CardContent className="p-6 space-y-4">
@@ -326,7 +326,7 @@ export default function SettingsPage() {
                     }`}
                     disabled={plan.disabled}
                   >
-                    {user?.plan === plan.id ? "Current Plan" : plan.buttonText}
+                    {(user?.plan || 'free') === plan.id ? "Current Plan" : plan.buttonText}
                   </Button>
                 </CardContent>
               </Card>

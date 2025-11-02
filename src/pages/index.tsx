@@ -113,7 +113,7 @@ export default function HomePage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-foreground">
-              {greeting}, {user?.name.split(" ")[0]}! 👋
+              {greeting}, {user?.full_name?.split(" ")[0]}! 👋
             </h1>
             <p className="text-muted-foreground mt-1">{today}</p>
           </div>

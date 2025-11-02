@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
-import { Star, User, Settings, LogOut } from "lucide-react";
+import { Star, User, Settings, LogOut, Crown } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -37,14 +37,23 @@ export function Navigation() {
           {isAuthenticated && user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="rounded-full">
-                  <User className="w-5 h-5" />
-                </Button>
+                <div className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-muted transition-colors">
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white font-bold shadow-lg">
+                    {user?.full_name?.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-bold text-foreground">{user?.full_name}</p>
+                    <Badge variant="outline" className="mt-1 gap-1">
+                      {user?.plan !== "free" && <Crown className="w-3 h-3" />}
+                      <span className="capitalize">{user?.plan || 'free'} Plan</span>
+                    </Badge>
+                  </div>
+                </div>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel>
                   <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium">{user.name}</p>
+                    <p className="text-sm font-medium">{user.full_name}</p>
                     <p className="text-xs text-muted-foreground">{user.email}</p>
                     <div className="mt-1">
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-brand-primary/10 text-brand-primary capitalize">

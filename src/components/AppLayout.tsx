@@ -68,17 +68,17 @@ export function AppLayout({ children }: AppLayoutProps) {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full">
                   <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white font-bold shadow-lg ring-2 ring-background ring-offset-2">
-                    {user?.name.charAt(0).toUpperCase()}
+                    {user?.full_name?.charAt(0).toUpperCase()}
                   </div>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-64">
                 <div className="px-3 py-2 space-y-1">
-                  <p className="text-sm font-semibold text-foreground">{user?.name}</p>
+                  <p className="text-sm font-semibold text-foreground">{user?.full_name}</p>
                   <p className="text-xs text-muted-foreground">{user?.email}</p>
                   <Badge variant="outline" className="mt-2 gap-1">
                     {user?.plan !== "free" && <Crown className="w-3 h-3" />}
-                    <span className="capitalize">{user?.plan} Plan</span>
+                    <span className="capitalize">{user?.plan || 'free'} Plan</span>
                   </Badge>
                 </div>
                 <DropdownMenuSeparator />
