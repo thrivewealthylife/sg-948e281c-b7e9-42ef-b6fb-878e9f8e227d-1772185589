@@ -146,7 +146,7 @@ export default function WelcomePage() {
               <Button
                 variant="outline"
                 size="lg"
-                className="w-full h-12 bg-transparent hover:bg-white/5 text-white border-2 border-white/20 hover:border-white/40 font-semibold text-base backdrop-blur-xl rounded-2xl transition-all"
+                className="w-full h-12 bg-transparent hover:bg-white/10 text-white hover:text-white border-2 border-white/20 hover:border-white/40 font-semibold text-base backdrop-blur-xl rounded-2xl transition-all"
               >
                 Create a free account
               </Button>
