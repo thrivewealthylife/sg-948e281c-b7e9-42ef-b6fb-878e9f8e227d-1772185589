@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -75,12 +74,7 @@ export default function VisualizationPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-pink-50 to-violet-50 dark:from-slate-950 dark:via-purple-950 dark:to-slate-900">
-      <Navigation 
-        title="Visualization" 
-        icon={<div className="w-8 h-8 rounded-xl bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center shadow-lg">
-          <Eye className="w-5 h-5 text-white" />
-        </div>}
-      />
+      <Navigation />
 
       <main className="container mx-auto px-4 py-8">
         <div className="max-w-6xl mx-auto space-y-8">
