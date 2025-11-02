@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -12,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
 
 export function Navigation() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -57,7 +57,7 @@ export function Navigation() {
                     <p className="text-xs text-muted-foreground">{user.email}</p>
                     <div className="mt-1">
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-brand-primary/10 text-brand-primary capitalize">
-                        {user.plan} Plan
+                        {user.plan || 'free'} Plan
                       </span>
                     </div>
                   </div>
