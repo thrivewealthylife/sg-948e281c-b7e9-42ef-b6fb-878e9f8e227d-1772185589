@@ -1,7 +1,9 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { authService, AuthUser } from "@/services/authService";
+import { supabase } from "@/integrations/supabase/client";
 
-interface User {
+interface UserProfile {
   id: string;
   email: string;
   name: string;
@@ -10,77 +12,146 @@ interface User {
 }
 
 interface AuthContextType {
-  user: User | null;
+  user: UserProfile | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, name: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
+  signInWithFacebook: () => Promise<void>;
+  checkUser: () => Promise<void>;
   hasAccess: (requiredPlan: "free" | "premium" | "lifetime") => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+// Helper to get or create a user profile
+const getOrCreateProfile = async (authUser: AuthUser): Promise<UserProfile | null> => {
+  try {
+    // 1. Check if profile exists
+    let { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", authUser.id)
+      .single();
 
-  useEffect(() => {
-    const savedUser = localStorage.getItem("thriveUser");
-    if (savedUser) {
-      setUser(JSON.parse(savedUser));
+    if (profileError && profileError.code !== "PGRST116") { // PGRST116 is "Not Found"
+      console.error("Error fetching profile:", profileError);
+      return null;
+    }
+
+    // 2. Create profile if it doesn't exist
+    if (!profile) {
+      console.log("Profile not found, creating one...");
+      const { data: newProfile, error: createError } = await supabase
+        .from("profiles")
+        .insert({
+          id: authUser.id,
+          email: authUser.email,
+          full_name: authUser.user_metadata?.full_name || authUser.email.split("@")[0],
+          plan: 'free',
+        })
+        .select("*")
+        .single();
+      
+      if (createError) {
+        console.error("Error creating profile:", createError);
+        return null;
+      }
+      profile = newProfile;
+    }
+
+    // 3. Format and return the profile
+    return {
+      id: profile.id,
+      email: profile.email,
+      name: profile.full_name,
+      plan: profile.plan || "free",
+      createdAt: profile.created_at,
+    };
+  } catch (error) {
+    console.error("Unexpected error in getOrCreateProfile:", error);
+    return null;
+  }
+};
+
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  
+  const checkUser = async () => {
+    const authUser = await authService.getCurrentUser();
+    if (authUser) {
+      const profile = await getOrCreateProfile(authUser);
+      setUser(profile);
+    } else {
+      setUser(null);
     }
     setIsLoading(false);
+  };
+  
+  useEffect(() => {
+    checkUser();
+    
+    const { data: authListener } = authService.onAuthStateChange(async (_event, session) => {
+      setIsLoading(true);
+      const authUser = session?.user;
+      if (authUser) {
+        const profile = await getOrCreateProfile(authUser);
+        setUser(profile);
+      } else {
+        setUser(null);
+      }
+      setIsLoading(false);
+    });
+    
+    return () => {
+      authListener?.subscription.unsubscribe();
+    };
   }, []);
 
   const login = async (email: string, password: string) => {
-    const users = JSON.parse(localStorage.getItem("thriveUsers") || "[]");
-    const foundUser = users.find(
-      (u: { email: string; password: string }) => 
-        u.email === email && u.password === password
-    );
-
-    if (foundUser) {
-      const { password: _, ...userWithoutPassword } = foundUser;
-      setUser(userWithoutPassword);
-      localStorage.setItem("thriveUser", JSON.stringify(userWithoutPassword));
-    } else {
-      throw new Error("Invalid credentials");
-    }
+    const { error } = await authService.signIn(email, password);
+    if (error) throw new Error(error.message);
   };
 
   const register = async (email: string, password: string, name: string) => {
-    const users = JSON.parse(localStorage.getItem("thriveUsers") || "[]");
-    
-    if (users.find((u: { email: string }) => u.email === email)) {
-      throw new Error("Email already registered");
-    }
-
-    const newUser = {
-      id: Date.now().toString(),
+    const { error } = await supabase.auth.signUp({
       email,
       password,
-      name,
-      plan: "free" as const,
-      createdAt: new Date().toISOString()
-    };
-
-    users.push(newUser);
-    localStorage.setItem("thriveUsers", JSON.stringify(users));
-
-    const { password: _, ...userWithoutPassword } = newUser;
-    setUser(userWithoutPassword);
-    localStorage.setItem("thriveUser", JSON.stringify(userWithoutPassword));
+      options: {
+        data: {
+          full_name: name,
+        },
+      },
+    });
+    if (error) throw new Error(error.message);
   };
 
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem("thriveUser");
+  const logout = async () => {
+    await authService.signOut();
+  };
+  
+  const signInWithGoogle = async () => {
+      const { error } = await authService.signInWithGoogle();
+      if (error) {
+          console.error("Google Sign-In Error:", error.message);
+          throw new Error(error.message);
+      }
+  };
+
+  const signInWithFacebook = async () => {
+      const { error } = await authService.signInWithFacebook();
+      if (error) {
+          console.error("Facebook Sign-In Error:", error.message);
+          throw new Error(error.message);
+      }
   };
 
   const hasAccess = (requiredPlan: "free" | "premium" | "lifetime") => {
     if (!user) return false;
-    
     const planHierarchy = { free: 0, premium: 1, lifetime: 2 };
     return planHierarchy[user.plan] >= planHierarchy[requiredPlan];
   };
@@ -94,7 +165,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         register,
         logout,
-        hasAccess
+        signInWithGoogle,
+        signInWithFacebook,
+        checkUser,
+        hasAccess,
       }}
     >
       {children}
