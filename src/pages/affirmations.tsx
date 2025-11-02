@@ -1,9 +1,11 @@
+
 import { useState, useEffect } from "react";
+import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Navigation } from "@/components/Navigation";
+import { Input } from "@/components/ui/input";
 import { 
   Sparkles, 
   Play, 
@@ -13,7 +15,9 @@ import {
   Mic,
   Bell,
   Volume2,
-  Plus
+  Plus,
+  Search,
+  Shuffle
 } from "lucide-react";
 
 interface Affirmation {
@@ -25,6 +29,7 @@ interface Affirmation {
 export default function AffirmationsPage() {
   const [playing, setPlaying] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     const savedFavorites = localStorage.getItem("affirmationFavorites");
@@ -75,128 +80,114 @@ export default function AffirmationsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50 dark:from-slate-950 dark:via-orange-950 dark:to-slate-900">
-      <Navigation />
-
-      <main className="container mx-auto px-4 py-8">
-        <div className="max-w-4xl mx-auto space-y-8">
-          <div className="text-center space-y-4">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/20">
-              <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-              <span className="text-sm font-medium text-amber-900 dark:text-amber-200">
-                Daily Affirmations
-              </span>
-            </div>
-            <h2 className="text-3xl md:text-4xl font-bold text-slate-900 dark:text-white">
-              Transform Your Mindset
-            </h2>
-            <p className="text-slate-600 dark:text-slate-300 max-w-2xl mx-auto">
-              Choose from curated affirmations or create your own personalized messages
-            </p>
+    <AppLayout>
+      <div className="p-6 pb-24 lg:pb-6 space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-foreground">Daily Affirmations</h1>
+            <p className="text-muted-foreground mt-1">Transform your mindset with powerful positive statements</p>
           </div>
+          <Button className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white">
+            <Shuffle className="w-4 h-4 mr-2" />
+            Random Affirmation
+          </Button>
+        </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Button variant="outline" className="h-auto py-4 flex flex-col gap-2 hover:bg-amber-50 dark:hover:bg-amber-950/20 hover:border-amber-300">
-              <Mic className="w-6 h-6 text-amber-600" />
-              <span className="text-sm">Record</span>
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search affirmations..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" size="icon">
+              <Mic className="w-4 h-4" />
             </Button>
-            <Button variant="outline" className="h-auto py-4 flex flex-col gap-2 hover:bg-orange-50 dark:hover:bg-orange-950/20 hover:border-orange-300">
-              <Bell className="w-6 h-6 text-orange-600" />
-              <span className="text-sm">Schedule</span>
+            <Button variant="outline" size="icon">
+              <Bell className="w-4 h-4" />
             </Button>
-            <Button variant="outline" className="h-auto py-4 flex flex-col gap-2 hover:bg-rose-50 dark:hover:bg-rose-950/20 hover:border-rose-300">
-              <Heart className="w-6 h-6 text-rose-600" />
-              <span className="text-sm">Favorites ({favorites.length})</span>
-            </Button>
-            <Button variant="outline" className="h-auto py-4 flex flex-col gap-2 hover:bg-violet-50 dark:hover:bg-violet-950/20 hover:border-violet-300">
-              <Plus className="w-6 h-6 text-violet-600" />
-              <span className="text-sm">Create New</span>
+            <Button variant="outline" className="gap-2">
+              <Heart className="w-4 h-4" />
+              <span className="hidden sm:inline">Favorites ({favorites.length})</span>
             </Button>
           </div>
+        </div>
 
-          <Tabs defaultValue="wealth" className="w-full">
-            <TabsList className="grid w-full grid-cols-4 bg-white/50 dark:bg-slate-900/50">
-              <TabsTrigger value="wealth">Wealth</TabsTrigger>
-              <TabsTrigger value="health">Health</TabsTrigger>
-              <TabsTrigger value="relationships">Love</TabsTrigger>
-              <TabsTrigger value="purpose">Purpose</TabsTrigger>
-            </TabsList>
+        <Tabs defaultValue="wealth" className="w-full">
+          <TabsList className="grid w-full grid-cols-4">
+            <TabsTrigger value="wealth">Wealth</TabsTrigger>
+            <TabsTrigger value="health">Health</TabsTrigger>
+            <TabsTrigger value="relationships">Love</TabsTrigger>
+            <TabsTrigger value="purpose">Purpose</TabsTrigger>
+          </TabsList>
 
-            {Object.entries(affirmations).map(([category, items]) => (
-              <TabsContent key={category} value={category} className="space-y-4 mt-6">
-                {items.map((affirmation, index) => (
-                  <Card key={index} className="group hover:shadow-xl transition-all duration-300 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border-slate-200/50 dark:border-slate-700/50">
-                    <CardContent className="p-6">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1 space-y-3">
-                          <p className="text-lg font-medium text-slate-900 dark:text-white leading-relaxed">
-                            {affirmation}
-                          </p>
-                          <div className="flex items-center gap-2">
-                            <Badge variant="secondary" className="text-xs capitalize">
-                              {category}
-                            </Badge>
-                            <Badge variant="outline" className="text-xs">
-                              <Star className="w-3 h-3 mr-1 text-amber-500" />
-                              Popular
-                            </Badge>
-                          </div>
-                        </div>
+          {Object.entries(affirmations).map(([category, items]) => (
+            <TabsContent key={category} value={category} className="space-y-4 mt-6">
+              {items.map((affirmation, index) => (
+                <Card key={index} className="group hover:shadow-lg transition-all duration-300 border-border hover:border-brand-primary/30">
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex-1 space-y-2">
+                        <p className="text-base font-medium text-foreground leading-relaxed">
+                          {affirmation}
+                        </p>
                         <div className="flex items-center gap-2">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => togglePlay(affirmation)}
-                            className="hover:bg-amber-100 dark:hover:bg-amber-900/20 transition-colors"
-                          >
-                            {playing === affirmation ? (
-                              <Pause className="w-5 h-5 text-amber-600" />
-                            ) : (
-                              <Play className="w-5 h-5 text-amber-600" />
-                            )}
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => toggleFavorite(affirmation)}
-                            className="hover:bg-rose-100 dark:hover:bg-rose-900/20 transition-colors"
-                          >
-                            <Heart 
-                              className={`w-5 h-5 transition-all ${favorites.includes(affirmation) ? 'fill-rose-500 text-rose-500' : 'text-slate-400'}`} 
-                            />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="hover:bg-blue-100 dark:hover:bg-blue-900/20 transition-colors"
-                          >
-                            <Volume2 className="w-5 h-5 text-blue-600" />
-                          </Button>
+                          <Badge variant="secondary" className="text-xs capitalize">
+                            {category}
+                          </Badge>
                         </div>
                       </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </TabsContent>
-            ))}
-          </Tabs>
+                      <div className="flex items-center gap-1">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => togglePlay(affirmation)}
+                          className="hover:bg-brand-primary/10 transition-colors"
+                        >
+                          {playing === affirmation ? (
+                            <Pause className="w-4 h-4 text-brand-primary" />
+                          ) : (
+                            <Play className="w-4 h-4 text-brand-primary" />
+                          )}
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => toggleFavorite(affirmation)}
+                          className="hover:bg-rose-100 dark:hover:bg-rose-900/20 transition-colors"
+                        >
+                          <Heart 
+                            className={`w-4 h-4 transition-all ${favorites.includes(affirmation) ? 'fill-rose-500 text-rose-500' : 'text-muted-foreground'}`} 
+                          />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </TabsContent>
+          ))}
+        </Tabs>
 
-          <Card className="border-amber-200 dark:border-amber-800 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/50 dark:to-orange-950/50">
-            <CardHeader>
-              <CardTitle className="text-amber-900 dark:text-amber-100 flex items-center gap-2">
-                <Sparkles className="w-5 h-5" />
-                Pro Tip
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="text-amber-800 dark:text-amber-200">
-              <p>
-                For best results, listen to your affirmations first thing in the morning and before bed. 
-                Repeat them with feeling and visualize them as already true. Consistency is key to rewiring your mindset.
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      </main>
-    </div>
+        <Card className="border-2 border-brand-primary/30 bg-gradient-to-br from-brand-primary/5 to-brand-secondary/5">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-brand-primary">
+              <Sparkles className="w-5 h-5" />
+              Pro Tip
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="text-muted-foreground">
+            <p>
+              For best results, listen to your affirmations first thing in the morning and before bed. 
+              Repeat them with feeling and visualize them as already true. Consistency is key to rewiring your mindset.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    </AppLayout>
   );
 }
