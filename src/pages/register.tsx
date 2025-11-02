@@ -46,7 +46,7 @@ export default function RegisterPage() {
   const passwordStrength = password.length >= 8 ? "strong" : password.length >= 6 ? "medium" : "weak";
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-cyan-50 via-blue-50 to-indigo-50 dark:from-slate-950 dark:via-cyan-950/30 dark:to-indigo-950/30 flex flex-col items-center justify-center p-6">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-md space-y-8">
         <div className="text-center space-y-4">
           <div>
@@ -55,7 +55,7 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        <Card className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl border-0">
+        <Card className="bg-card backdrop-blur-xl shadow-2xl">
           <div className="p-8 space-y-6">
             <form onSubmit={handleSubmit} className="space-y-5">
               {error && (
