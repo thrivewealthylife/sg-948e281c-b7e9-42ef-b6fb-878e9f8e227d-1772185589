@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -99,7 +98,7 @@ export default function SettingsPage() {
       <div className="p-6 pb-24 lg:pb-6 space-y-6">
         <div>
           <h1 className="text-3xl font-bold text-foreground">Settings</h1>
-          <p className="text-muted-foreground mt-1">Customize your Thrive Wealthy Life experience</p>
+          <p className="text-muted-foreground mt-1">Manage your account and preferences</p>
         </div>
 
         <div className="grid lg:grid-cols-3 gap-6">
@@ -218,7 +217,7 @@ export default function SettingsPage() {
                     </svg>
                     Connect Supabase
                   </Button>
-                  <Button variant="outline" className="w-full gap-2 hover:border-orange-500 hover:text-orange-500">
+                  <Button variant="outline" className="w-full gap-2 hover:border-slate-500 hover:text-slate-500">
                     <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
                       <path d="M3.89 15.673L6.255.461A.542.542 0 017.27.288l2.543 4.771zm16.794 3.692l-2.25-14.203-5.511 10.346a.545.545 0 01-.487.296H7.414zm-6.423-1.635L8.712 5.577 6.816 2.119 12 12.155z"/>
                     </svg>

@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -19,7 +18,8 @@ import {
   Sparkles,
   Trophy,
   Crown,
-  ArrowRight
+  ArrowRight,
+  Settings
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -79,41 +79,37 @@ export default function ProfilePage() {
   return (
     <AppLayout>
       <div className="p-6 pb-24 lg:pb-6 space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Your Dashboard</h1>
-          <p className="text-muted-foreground mt-1">Track your personal growth journey</p>
+        <div className="relative">
+          <div className="h-32 bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 rounded-2xl"></div>
+          <div className="absolute -bottom-12 left-6">
+            <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white text-3xl font-bold shadow-2xl border-4 border-background">
+              {user?.name.charAt(0).toUpperCase()}
+            </div>
+          </div>
         </div>
 
-        <Card className="bg-gradient-to-br from-brand-primary to-brand-secondary text-white shadow-2xl overflow-hidden relative">
-          <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxjaXJjbGUgY3g9IjMwIiBjeT0iMzAiIHI9IjIiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii4xIi8+PC9nPjwvc3ZnPg==')] opacity-20"></div>
-          <CardContent className="p-6 md:p-8 relative">
-            <div className="flex flex-col md:flex-row items-center gap-6">
-              <div className="w-20 h-20 rounded-full bg-white/20 backdrop-blur-xl flex items-center justify-center ring-4 ring-white/30 text-2xl font-bold">
-                {user?.name.charAt(0).toUpperCase()}
-              </div>
-              <div className="flex-1 text-center md:text-left space-y-3">
-                <div className="space-y-1">
-                  <h2 className="text-2xl md:text-3xl font-bold">Welcome Back, {user?.name}!</h2>
-                  <p className="text-white/90">Continue your journey to manifestation and personal growth</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-3 justify-center md:justify-start">
-                  <Badge className="bg-white/20 hover:bg-white/30 text-white border-white/30 gap-1">
-                    {user?.plan !== "free" && <Crown className="w-3 h-3" />}
-                    <span className="capitalize">{user?.plan} Plan</span>
-                  </Badge>
-                  {user?.plan === "free" && (
-                    <Link href="/settings">
-                      <Button variant="outline" size="sm" className="border-white text-white hover:bg-white/10 gap-2">
-                        <Crown className="w-4 h-4" />
-                        Upgrade to Premium
-                      </Button>
-                    </Link>
-                  )}
-                </div>
-              </div>
+        <div className="pt-14 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold text-foreground">{user?.name}</h1>
+            <p className="text-muted-foreground">{user?.email}</p>
+            <div className="flex items-center gap-2 mt-2">
+              <Badge variant="outline" className="gap-1">
+                {user?.plan !== "free" && <Crown className="w-3 h-3" />}
+                <span className="capitalize">{user?.plan} Member</span>
+              </Badge>
+              <Badge variant="outline" className="gap-1">
+                <Flame className="w-3 h-3" />
+                {stats.currentStreak} Day Streak
+              </Badge>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+          <Link href="/settings">
+            <Button className="bg-slate-900 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-white/90 dark:text-slate-900">
+              <Settings className="w-4 h-4 mr-2" />
+              Edit Profile
+            </Button>
+          </Link>
+        </div>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card className="shadow-lg hover:shadow-xl transition-shadow">
