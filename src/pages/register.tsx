@@ -197,13 +197,7 @@ export default function RegisterPage() {
               </Button>
             </div>
 
-            <div className="text-center text-sm space-y-2">
-              <p className="text-muted-foreground">
-                Already have an account?{" "}
-                <Link href="/login" className="text-brand-primary hover:underline font-semibold">
-                  Sign in
-                </Link>
-              </p>
+            <div className="text-center text-sm">
               <Link href="/welcome" className="block text-brand-primary hover:underline font-medium">
                 Back to welcome
               </Link>
