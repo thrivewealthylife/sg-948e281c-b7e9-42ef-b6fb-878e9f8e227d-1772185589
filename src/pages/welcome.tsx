@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { 
@@ -22,7 +21,7 @@ const pillars = [
     icon: Zap,
     title: "Energy Mastery",
     description: "Elevate, protect, and direct your energy for peak performance—without burnout.",
-    gradient: "from-amber-500 via-orange-500 to-red-500"
+    gradient: "from-violet-500 via-purple-500 to-indigo-500"
   },
   {
     id: 3,

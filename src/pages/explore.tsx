@@ -54,7 +54,7 @@ const programs = [
     premium: false,
     enrolled: 892,
     rating: 4.8,
-    image: "from-amber-400 to-orange-500"
+    image: "from-indigo-400 to-purple-500"
   },
   {
     id: 3,

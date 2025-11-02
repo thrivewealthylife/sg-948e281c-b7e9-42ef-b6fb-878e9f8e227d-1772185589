@@ -68,15 +68,6 @@ export default function RegisterPage() {
 
         <Card className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl border-0">
           <div className="p-8 space-y-6">
-            <div className="space-y-3">
-              <div className="flex items-start gap-3 p-3 rounded-xl bg-brand-primary/5 border border-brand-primary/20">
-                <CheckCircle2 className="w-5 h-5 text-brand-primary mt-0.5 flex-shrink-0" />
-                <p className="text-sm text-foreground">
-                  <strong>Free forever.</strong> Start with full access to core features. Upgrade anytime for advanced tools.
-                </p>
-              </div>
-            </div>
-
             <form onSubmit={handleSubmit} className="space-y-5">
               {error && (
                 <div className="p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-sm">

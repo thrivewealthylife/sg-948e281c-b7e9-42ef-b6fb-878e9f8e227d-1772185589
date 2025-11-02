@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useRouter } from "next/router";
 import { Button } from "@/components/ui/button";
@@ -53,8 +52,8 @@ const priorities = [
   { id: "health", icon: Heart, label: "Health & Vitality", color: "from-rose-400 to-pink-500" },
   { id: "relationships", icon: Heart, label: "Relationships", color: "from-purple-400 to-indigo-500" },
   { id: "purpose", icon: Target, label: "Purpose & Clarity", color: "from-blue-400 to-cyan-500" },
-  { id: "mindset", icon: Brain, label: "Mindset Mastery", color: "from-amber-400 to-orange-500" },
-  { id: "energy", icon: Zap, label: "Energy & Focus", color: "from-yellow-400 to-orange-500" }
+  { id: "mindset", icon: Brain, label: "Mindset Mastery", color: "from-violet-400 to-purple-500" },
+  { id: "energy", icon: Zap, label: "Energy & Focus", color: "from-indigo-400 to-blue-500" }
 ];
 
 const currentStateOptions = [

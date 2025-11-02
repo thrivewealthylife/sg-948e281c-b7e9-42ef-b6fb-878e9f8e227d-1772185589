@@ -1,4 +1,3 @@
-
 import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -40,7 +39,7 @@ const quickResets = [
     description: "Release tension and restore your energy",
     duration: "3 min",
     icon: Zap,
-    color: "from-amber-400 to-orange-500",
+    color: "from-violet-400 to-purple-500",
     steps: [
       "Stand or sit comfortably",
       "Shake out your hands",
@@ -71,7 +70,7 @@ const quickResets = [
     description: "Reset your mind for better focus",
     duration: "4 min",
     icon: Brain,
-    color: "from-purple-400 to-indigo-500",
+    color: "from-indigo-400 to-purple-500",
     steps: [
       "Step away from your task",
       "Look at something distant",
