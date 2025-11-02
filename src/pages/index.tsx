@@ -18,7 +18,12 @@ import {
   Zap,
   TrendingUp,
   Lock,
-  Check
+  Check,
+  Star,
+  Users,
+  Shield,
+  Rocket,
+  Gift
 } from "lucide-react";
 
 interface Feature {
@@ -112,21 +117,66 @@ export default function HomePage() {
     { icon: Sparkles, text: "Daily Practice" }
   ];
 
+  const whyRegisterReasons = [
+    {
+      icon: Gift,
+      title: "Generous Free Content",
+      description: "Access core mindset coaching tools including affirmations, meditations, and gratitude journaling at no cost"
+    },
+    {
+      icon: Users,
+      title: "Personalized Follow-Up",
+      description: "We track your progress and provide personalized insights to help you stay on track with your transformation"
+    },
+    {
+      icon: Shield,
+      title: "Secure Progress Tracking",
+      description: "Your journey is saved securely, allowing you to build momentum and see your growth over time"
+    },
+    {
+      icon: Rocket,
+      title: "Upgrade When Ready",
+      description: "Start free, experience the value, then unlock premium tools when you're ready to go deeper"
+    }
+  ];
+
+  const testimonials = [
+    {
+      name: "Sarah M.",
+      role: "Entrepreneur",
+      content: "This platform transformed my morning routine. The affirmations and meditation combo is powerful!",
+      rating: 5
+    },
+    {
+      name: "Michael R.",
+      role: "Life Coach",
+      content: "I recommend Thrive Wealthy Life to all my clients. The habit tracker alone is worth it.",
+      rating: 5
+    },
+    {
+      name: "Elena K.",
+      role: "Creative Professional",
+      content: "The vision board feature helped me manifest my dream career. Absolutely game-changing!",
+      rating: 5
+    }
+  ];
+
   const pricingPlans = [
     {
       name: "Free",
       price: "$0",
       period: "forever",
-      description: "Start your journey with essential tools",
+      description: "Start your mindset transformation",
       features: [
-        "Daily Affirmations",
-        "Guided Meditations",
+        "Daily Affirmations Library",
+        "Guided Meditations (5-20min)",
         "Gratitude Journaling",
-        "Progress Tracking",
-        "Community Access"
+        "Progress Tracking Dashboard",
+        "Community Support"
       ],
-      cta: "Get Started",
-      highlighted: false
+      cta: "Start Free",
+      highlighted: false,
+      badge: "Perfect to Start"
     },
     {
       name: "Premium",
@@ -134,32 +184,36 @@ export default function HomePage() {
       period: "per month",
       description: "Unlock your full potential",
       features: [
-        "Everything in Free",
-        "Advanced Visualization",
+        "Everything in Free Plan",
+        "Advanced Visualization Sessions",
         "AI Journaling Insights",
         "Vision Board Creator",
-        "Habit Tracker",
+        "Habit Tracker with Streaks",
         "Priority Support",
-        "Ad-Free Experience"
+        "Ad-Free Experience",
+        "Cloud Sync Across Devices"
       ],
-      cta: "Upgrade Now",
-      highlighted: true
+      cta: "Go Premium",
+      highlighted: true,
+      badge: "Most Popular"
     },
     {
       name: "Lifetime",
       price: "$199",
       period: "one-time",
-      description: "Lifetime access to everything",
+      description: "Invest in your future once",
       features: [
         "Everything in Premium",
-        "Lifetime Updates",
-        "Exclusive Content",
-        "Early Feature Access",
-        "Personal Growth Coaching",
-        "Unlimited Storage"
+        "Lifetime Access Forever",
+        "All Future Updates Included",
+        "Exclusive Content Library",
+        "Early Access to New Features",
+        "1-on-1 Coaching Session",
+        "Unlimited Everything"
       ],
-      cta: "Invest in Yourself",
-      highlighted: false
+      cta: "Invest Once",
+      highlighted: false,
+      badge: "Best Value"
     }
   ];
 
@@ -174,37 +228,37 @@ export default function HomePage() {
 
       <section className="container mx-auto px-4 py-16 md:py-24">
         <div className="max-w-5xl mx-auto text-center space-y-8">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-primary/10 border border-brand-primary/20">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-primary/10 border border-brand-primary/20 backdrop-blur-sm">
             <Zap className="w-4 h-4 text-brand-primary" />
             <span className="text-sm font-medium text-brand-primary">
-              Holistic Self-Development Platform
+              Mindset Coaching & Mental Training Platform
             </span>
           </div>
 
-          <h2 className="text-4xl md:text-6xl font-bold text-foreground leading-tight">
-            Align Your Mind, Energy,
+          <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold text-foreground leading-tight">
+            Transform Your Mindset,
             <br />
             <span className="bg-gradient-to-r from-brand-primary via-brand-secondary to-brand-accent bg-clip-text text-transparent">
-              and Wealth
+              Manifest Your Wealth
             </span>
-          </h2>
+          </h1>
 
-          <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-            A complete digital sanctuary integrating affirmations, meditation, visualization, 
-            journaling, gratitude, and habit tracking in one beautiful platform.
+          <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+            Your complete digital sanctuary for holistic self-development. Integrate affirmations, 
+            meditation, visualization, journaling, gratitude, and habit tracking in one powerful platform.
           </p>
 
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-6">
             {isAuthenticated ? (
               <>
                 <Link href="/affirmations">
-                  <Button size="lg" className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-xl">
+                  <Button size="lg" className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-xl text-lg px-8 py-6">
                     Continue Your Journey
                     <ArrowRight className="w-5 h-5 ml-2" />
                   </Button>
                 </Link>
                 <Link href="/profile">
-                  <Button size="lg" variant="outline">
+                  <Button size="lg" variant="outline" className="text-lg px-8 py-6">
                     View Dashboard
                   </Button>
                 </Link>
@@ -212,13 +266,13 @@ export default function HomePage() {
             ) : (
               <>
                 <Link href="/register">
-                  <Button size="lg" className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-xl">
+                  <Button size="lg" className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-xl text-lg px-8 py-6">
                     Start Free Today
                     <ArrowRight className="w-5 h-5 ml-2" />
                   </Button>
                 </Link>
                 <Link href="/login">
-                  <Button size="lg" variant="outline">
+                  <Button size="lg" variant="outline" className="text-lg px-8 py-6">
                     Sign In
                   </Button>
                 </Link>
@@ -240,19 +294,64 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="container mx-auto px-4 py-12">
+      {!isAuthenticated && (
+        <section className="container mx-auto px-4 py-16 bg-gradient-to-br from-slate-100/50 to-orange-50/50 dark:from-slate-900/50 dark:to-slate-800/50 rounded-3xl">
+          <div className="max-w-6xl mx-auto space-y-12">
+            <div className="text-center space-y-4">
+              <Badge className="bg-brand-primary text-white">Why Register?</Badge>
+              <h3 className="text-3xl md:text-4xl font-bold text-foreground">
+                Join Our Community of Transformers
+              </h3>
+              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+                Registration is free and unlocks a world of mindset coaching tools designed to help you thrive
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {whyRegisterReasons.map((reason, index) => {
+                const Icon = reason.icon;
+                return (
+                  <Card key={index} className="bg-card/80 backdrop-blur-sm border-border/50 hover:shadow-xl transition-all">
+                    <CardContent className="p-6 space-y-3">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center shadow-lg">
+                        <Icon className="w-6 h-6 text-white" />
+                      </div>
+                      <h4 className="text-xl font-semibold text-foreground">{reason.title}</h4>
+                      <p className="text-muted-foreground">{reason.description}</p>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+
+            <div className="text-center pt-8">
+              <Link href="/register">
+                <Button size="lg" className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-xl">
+                  Create Your Free Account
+                  <ArrowRight className="w-5 h-5 ml-2" />
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="container mx-auto px-4 py-16">
         <div className="max-w-6xl mx-auto space-y-12">
           <div className="text-center space-y-4">
             <h3 className="text-3xl md:text-4xl font-bold text-foreground">
-              Everything You Need to Thrive
+              Powerful Tools for Your Journey
             </h3>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Seven powerful modules designed to transform your mindset and manifest your dreams
+              Seven integrated modules designed to transform your mindset and manifest your dreams
             </p>
             {!isAuthenticated && (
-              <p className="text-sm text-muted-foreground">
-                Sign up for free to access core features • Premium unlocks advanced tools
-              </p>
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-green-100 dark:bg-green-900/20 border border-green-300 dark:border-green-700">
+                <Gift className="w-4 h-4 text-green-600 dark:text-green-400" />
+                <span className="text-sm font-medium text-green-700 dark:text-green-300">
+                  3 Tools Free Forever • 4 Premium Tools Available
+                </span>
+              </div>
             )}
           </div>
 
@@ -265,40 +364,48 @@ export default function HomePage() {
               return (
                 <div key={index} className="relative">
                   <Link href={hasFeatureAccess ? feature.href : (isAuthenticated ? "/settings" : "/register")}>
-                    <Card className={`group cursor-pointer hover:shadow-2xl transition-all duration-300 border-border/50 bg-card/80 backdrop-blur-sm hover:-translate-y-1 h-full ${isLocked ? "opacity-75" : ""}`}>
+                    <Card className={`group cursor-pointer hover:shadow-2xl transition-all duration-300 border-2 bg-card/80 backdrop-blur-sm hover:-translate-y-1 h-full ${
+                      isLocked ? "opacity-75 border-border/50" : feature.isPremium ? "border-brand-primary/30" : "border-green-500/30"
+                    }`}>
                       <CardContent className="p-6 space-y-4">
                         <div className="flex items-start justify-between">
-                          <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${feature.color} flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform relative`}>
-                            <Icon className="w-6 h-6 text-white" />
+                          <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${feature.color} flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform relative`}>
+                            <Icon className="w-7 h-7 text-white" />
                             {isLocked && (
-                              <div className="absolute inset-0 bg-black/40 rounded-xl flex items-center justify-center">
-                                <Lock className="w-5 h-5 text-white" />
+                              <div className="absolute inset-0 bg-black/40 rounded-2xl flex items-center justify-center">
+                                <Lock className="w-6 h-6 text-white" />
                               </div>
                             )}
                           </div>
                           <div className="flex flex-col items-end gap-1">
-                            <span className="text-xs font-medium px-2 py-1 rounded-full bg-muted text-muted-foreground">
-                              {feature.stats}
-                            </span>
-                            {feature.isPremium && (
-                              <Badge variant="secondary" className="text-xs bg-brand-primary/10 text-brand-primary border-0">
+                            {feature.isPremium ? (
+                              <Badge className="text-xs bg-brand-primary text-white">
                                 Premium
+                              </Badge>
+                            ) : (
+                              <Badge className="text-xs bg-green-600 text-white">
+                                Free
                               </Badge>
                             )}
                           </div>
                         </div>
                         <div>
-                          <h4 className="text-xl font-semibold text-foreground mb-2 flex items-center gap-2">
+                          <h4 className="text-xl font-bold text-foreground mb-2 flex items-center gap-2">
                             {feature.title}
                             {isLocked && <Lock className="w-4 h-4 text-muted-foreground" />}
                           </h4>
-                          <p className="text-muted-foreground text-sm">
+                          <p className="text-muted-foreground text-sm leading-relaxed">
                             {feature.description}
                           </p>
                         </div>
-                        <div className="flex items-center text-sm font-medium text-brand-primary group-hover:gap-2 gap-1 transition-all pt-2">
-                          <span>{isLocked ? "Upgrade to Access" : "Explore"}</span>
-                          <ArrowRight className="w-4 h-4" />
+                        <div className="flex items-center justify-between pt-2 border-t border-border/50">
+                          <span className="text-xs font-medium text-muted-foreground">
+                            {feature.stats}
+                          </span>
+                          <div className="flex items-center text-sm font-medium text-brand-primary group-hover:gap-2 gap-1 transition-all">
+                            <span>{isLocked ? "Upgrade" : "Explore"}</span>
+                            <ArrowRight className="w-4 h-4" />
+                          </div>
                         </div>
                       </CardContent>
                     </Card>
@@ -315,27 +422,40 @@ export default function HomePage() {
           <div className="max-w-6xl mx-auto space-y-12">
             <div className="text-center space-y-4">
               <h3 className="text-3xl md:text-4xl font-bold text-foreground">
-                Choose Your Path
+                Choose Your Transformation Path
               </h3>
               <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                Start free and upgrade anytime to unlock advanced features
+                Start free with generous content, upgrade when you're ready to unlock advanced tools
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {pricingPlans.map((plan, index) => (
-                <Card key={index} className={`relative overflow-hidden ${plan.highlighted ? "border-brand-primary shadow-2xl ring-2 ring-brand-primary/20" : "border-border/50"} bg-card/80 backdrop-blur-sm`}>
+                <Card key={index} className={`relative overflow-hidden ${
+                  plan.highlighted 
+                    ? "border-2 border-brand-primary shadow-2xl ring-4 ring-brand-primary/10 scale-105" 
+                    : "border border-border/50"
+                } bg-card/80 backdrop-blur-sm transition-all hover:shadow-xl`}>
+                  {plan.badge && (
+                    <div className={`absolute top-4 right-4 px-3 py-1 rounded-full text-xs font-bold ${
+                      plan.highlighted 
+                        ? "bg-brand-primary text-white" 
+                        : "bg-muted text-muted-foreground"
+                    }`}>
+                      {plan.badge}
+                    </div>
+                  )}
                   {plan.highlighted && (
                     <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-brand-primary to-brand-secondary"></div>
                   )}
                   <CardContent className="p-6 space-y-6">
-                    <div className="space-y-2">
+                    <div className="space-y-2 pt-8">
                       <h4 className="text-2xl font-bold text-foreground">{plan.name}</h4>
                       <p className="text-sm text-muted-foreground">{plan.description}</p>
                     </div>
                     <div className="space-y-1">
                       <div className="flex items-baseline gap-1">
-                        <span className="text-4xl font-bold text-foreground">{plan.price}</span>
+                        <span className="text-5xl font-bold text-foreground">{plan.price}</span>
                         <span className="text-sm text-muted-foreground">/ {plan.period}</span>
                       </div>
                     </div>
@@ -349,12 +469,54 @@ export default function HomePage() {
                     </ul>
                     <Link href="/register">
                       <Button 
-                        className={`w-full ${plan.highlighted ? "bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white" : ""}`}
+                        className={`w-full ${
+                          plan.highlighted 
+                            ? "bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-lg" 
+                            : ""
+                        }`}
                         variant={plan.highlighted ? "default" : "outline"}
+                        size="lg"
                       >
                         {plan.cta}
+                        <ArrowRight className="w-4 h-4 ml-2" />
                       </Button>
                     </Link>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {!isAuthenticated && (
+        <section className="container mx-auto px-4 py-16">
+          <div className="max-w-6xl mx-auto space-y-12">
+            <div className="text-center space-y-4">
+              <h3 className="text-3xl md:text-4xl font-bold text-foreground">
+                Trusted by Transformation Seekers
+              </h3>
+              <p className="text-lg text-muted-foreground">
+                Join thousands who have transformed their mindset and manifested their dreams
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {testimonials.map((testimonial, index) => (
+                <Card key={index} className="bg-card/80 backdrop-blur-sm border-border/50 hover:shadow-xl transition-all">
+                  <CardContent className="p-6 space-y-4">
+                    <div className="flex gap-1">
+                      {Array.from({ length: testimonial.rating }).map((_, i) => (
+                        <Star key={i} className="w-5 h-5 fill-brand-primary text-brand-primary" />
+                      ))}
+                    </div>
+                    <p className="text-muted-foreground italic leading-relaxed">
+                      "{testimonial.content}"
+                    </p>
+                    <div className="border-t border-border/50 pt-4">
+                      <p className="font-semibold text-foreground">{testimonial.name}</p>
+                      <p className="text-sm text-muted-foreground">{testimonial.role}</p>
+                    </div>
                   </CardContent>
                 </Card>
               ))}
@@ -372,24 +534,24 @@ export default function HomePage() {
                 <Sparkles className="w-8 h-8 text-white" />
               </div>
               <h3 className="text-3xl md:text-4xl font-bold">
-                {isAuthenticated ? "Ready to Level Up?" : "Ready to Transform Your Life?"}
+                {isAuthenticated ? "Your Journey Continues" : "Your Transformation Starts Today"}
               </h3>
-              <p className="text-lg text-white/90 max-w-2xl mx-auto">
+              <p className="text-lg text-white/90 max-w-2xl mx-auto leading-relaxed">
                 {isAuthenticated 
-                  ? `Welcome back, ${user?.name}! Continue your journey to personal growth and manifestation.`
-                  : "Join thousands of others on their journey to personal growth, mindset mastery, and manifestation guidance."
+                  ? `Welcome back, ${user?.name}! Continue building the mindset and habits that will transform your life.`
+                  : "Join our community of mindset masters. Start with generous free tools, track your progress, and upgrade when you're ready to unlock your full potential."
                 }
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4">
                 <Link href={isAuthenticated ? "/affirmations" : "/register"}>
-                  <Button size="lg" className="bg-white text-brand-primary hover:bg-white/90 shadow-lg">
-                    {isAuthenticated ? "Start Today's Practice" : "Begin Your Journey"}
+                  <Button size="lg" className="bg-white text-brand-primary hover:bg-white/90 shadow-xl text-lg px-8 py-6">
+                    {isAuthenticated ? "Start Today's Practice" : "Get Started Free"}
                     <ArrowRight className="w-5 h-5 ml-2" />
                   </Button>
                 </Link>
                 {!isAuthenticated && (
                   <Link href="/login">
-                    <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10">
+                    <Button size="lg" variant="outline" className="border-2 border-white text-white hover:bg-white/10 text-lg px-8 py-6">
                       Sign In
                     </Button>
                   </Link>
@@ -400,7 +562,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <footer className="border-t border-border bg-card/50 backdrop-blur-xl">
+      <footer className="border-t border-border bg-card/50 backdrop-blur-xl mt-16">
         <div className="container mx-auto px-4 py-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex items-center gap-2">
