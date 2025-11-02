@@ -1,37 +1,38 @@
 
+import { useEffect } from "react";
+import { useRouter } from "next/router";
 import { useAuth } from "@/contexts/AuthContext";
 import { AppLayout } from "@/components/AppLayout";
-import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import Link from "next/link";
 import { 
   Sparkles, 
   Brain, 
-  Eye, 
   Heart, 
-  BookOpen, 
-  ImageIcon, 
   Target,
   ArrowRight,
   TrendingUp,
   Flame,
   Clock,
-  Calendar,
   CheckCircle2,
   Crown,
-  Zap,
-  Play,
-  Plus
+  Zap
 } from "lucide-react";
 
 export default function HomePage() {
   const { user, isAuthenticated, hasAccess } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      router.push("/welcome");
+    }
+  }, [isAuthenticated, router]);
 
   if (!isAuthenticated) {
-    return <UnauthenticatedLanding />;
+    return null;
   }
 
   const today = new Date().toLocaleDateString("en-US", { 
@@ -186,13 +187,11 @@ export default function HomePage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+            <CardContent className="p-6 space-y-3">
+              <div className="flex items-center gap-2 mb-4">
                 <Zap className="w-5 h-5 text-brand-primary" />
-                Quick Actions
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
+                <h2 className="text-xl font-bold text-foreground">Quick Actions</h2>
+              </div>
               {quickActions.map((action, index) => {
                 const Icon = action.icon;
                 const canAccess = !action.premium || hasAccess("premium");
@@ -228,13 +227,11 @@ export default function HomePage() {
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+            <CardContent className="p-6 space-y-4">
+              <div className="flex items-center gap-2 mb-4">
                 <TrendingUp className="w-5 h-5 text-brand-primary" />
-                Weekly Progress
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+                <h2 className="text-xl font-bold text-foreground">Weekly Progress</h2>
+              </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <span className="font-medium text-foreground">Affirmations</span>
@@ -272,13 +269,11 @@ export default function HomePage() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <Card className="lg:col-span-2">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+            <CardContent className="p-6">
+              <div className="flex items-center gap-2 mb-4">
                 <Clock className="w-5 h-5 text-brand-primary" />
-                Recent Activity
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
+                <h2 className="text-xl font-bold text-foreground">Recent Activity</h2>
+              </div>
               <div className="space-y-4">
                 {recentActivities.map((activity, index) => {
                   const Icon = activity.icon;
@@ -300,13 +295,11 @@ export default function HomePage() {
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+            <CardContent className="p-6 space-y-4">
+              <div className="flex items-center gap-2 mb-4">
                 <Target className="w-5 h-5 text-brand-primary" />
-                Goals
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+                <h2 className="text-xl font-bold text-foreground">Goals</h2>
+              </div>
               {upcomingGoals.map((goal, index) => (
                 <div key={index} className="space-y-2">
                   <div className="flex items-center justify-between text-sm">
@@ -345,68 +338,5 @@ export default function HomePage() {
         )}
       </div>
     </AppLayout>
-  );
-}
-
-function UnauthenticatedLanding() {
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-orange-50/30 to-amber-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-900">
-      <Navigation />
-      
-      <div className="container mx-auto px-4 py-16 md:py-24">
-        <div className="max-w-4xl mx-auto text-center space-y-8">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-primary/10 border border-brand-primary/20">
-            <Zap className="w-4 h-4 text-brand-primary" />
-            <span className="text-sm font-medium text-brand-primary">Mindset Coaching Platform</span>
-          </div>
-
-          <h1 className="text-4xl md:text-6xl font-bold text-foreground leading-tight">
-            Transform Your Mindset,
-            <br />
-            <span className="bg-gradient-to-r from-brand-primary via-brand-secondary to-brand-accent bg-clip-text text-transparent">
-              Manifest Your Wealth
-            </span>
-          </h1>
-
-          <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-            Your complete digital sanctuary for personal growth. Master affirmations, meditation, visualization, and habit tracking in one powerful platform.
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-4 justify-center pt-6">
-            <Link href="/register">
-              <Button size="lg" className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-xl text-lg px-8 py-6">
-                Start Free Today
-                <ArrowRight className="w-5 h-5 ml-2" />
-              </Button>
-            </Link>
-            <Link href="/login">
-              <Button size="lg" variant="outline" className="text-lg px-8 py-6">
-                Sign In
-              </Button>
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 pt-12">
-            {[
-              { icon: Sparkles, label: "Affirmations", count: "500+" },
-              { icon: Brain, label: "Meditations", count: "50+" },
-              { icon: Heart, label: "Active Users", count: "10k+" },
-              { icon: Target, label: "Success Rate", count: "95%" }
-            ].map((stat, index) => {
-              const Icon = stat.icon;
-              return (
-                <Card key={index} className="text-center">
-                  <CardContent className="p-6">
-                    <Icon className="w-8 h-8 text-brand-primary mx-auto mb-2" />
-                    <p className="text-2xl font-bold text-foreground">{stat.count}</p>
-                    <p className="text-sm text-muted-foreground">{stat.label}</p>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    </div>
   );
 }
