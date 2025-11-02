@@ -32,7 +32,8 @@ export default function ProfilePage() {
     gratitudeEntries: 0,
     journalEntries: 0,
     habitsActive: 0,
-    totalStreaks: 0
+    totalStreaks: 0,
+    currentStreak: 0
   });
 
   useEffect(() => {
@@ -43,14 +44,16 @@ export default function ProfilePage() {
 
     const habits = habitsData ? JSON.parse(habitsData) : [];
     const totalStreaks = habits.reduce((sum: number, h: { streak: number }) => sum + h.streak, 0);
+    const meditationStreakValue = meditationData ? parseInt(meditationData) : 7;
 
     setStats({
       affirmationsCount: 5,
-      meditationStreak: meditationData ? parseInt(meditationData) : 7,
+      meditationStreak: meditationStreakValue,
       gratitudeEntries: gratitudeData ? JSON.parse(gratitudeData).length : 0,
       journalEntries: journalData ? JSON.parse(journalData).length : 0,
       habitsActive: habits.length,
-      totalStreaks: totalStreaks || 42
+      totalStreaks: totalStreaks || 42,
+      currentStreak: meditationStreakValue
     });
   }, []);
 
