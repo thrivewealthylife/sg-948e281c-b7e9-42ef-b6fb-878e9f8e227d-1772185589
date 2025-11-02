@@ -12,7 +12,6 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -22,11 +21,6 @@ export default function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-
-    if (password !== confirmPassword) {
-      setError("Passwords do not match");
-      return;
-    }
 
     if (password.length < 6) {
       setError("Password must be at least 6 characters");
@@ -132,22 +126,6 @@ export default function RegisterPage() {
                     <div className={`h-1 flex-1 rounded-full ${passwordStrength === "strong" ? "bg-green-500" : "bg-muted"}`}></div>
                   </div>
                 )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="confirmPassword" className="flex items-center gap-2 text-sm font-medium">
-                  <Lock className="w-4 h-4 text-brand-primary" />
-                  Confirm Password
-                </Label>
-                <Input
-                  id="confirmPassword"
-                  type={showPassword ? "text" : "password"}
-                  placeholder="Re-enter your password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  className="h-12 bg-background border-2 focus:border-brand-primary"
-                />
               </div>
 
               <Button
