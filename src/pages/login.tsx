@@ -57,32 +57,35 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 dark:from-slate-950 dark:via-indigo-950/30 dark:to-purple-950/30 flex flex-col items-center justify-center p-6">
-      <div className="w-full max-w-md space-y-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-950 flex flex-col items-center justify-center p-6">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-900/20 via-purple-900/10 to-transparent"></div>
+      <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/80"></div>
+      
+      <div className="relative z-10 w-full max-w-md space-y-8">
         <div className="text-center space-y-4">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-primary to-brand-secondary shadow-2xl">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/5 backdrop-blur-xl border border-white/10 shadow-2xl">
             <svg className="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Welcome Back</h1>
-            <p className="text-muted-foreground mt-2">Sign in to continue your transformation</p>
+            <h1 className="text-3xl font-bold text-white">Welcome Back</h1>
+            <p className="text-white/70 mt-2">Sign in to continue your transformation</p>
           </div>
         </div>
 
-        <Card className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl shadow-2xl border-0">
+        <Card className="bg-slate-900/90 backdrop-blur-xl shadow-2xl border-white/10">
           <div className="p-8 space-y-6">
             <form onSubmit={handleSubmit} className="space-y-5">
               {error && (
-                <div className="p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-sm">
+                <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
                   {error}
                 </div>
               )}
 
               <div className="space-y-2">
-                <Label htmlFor="email" className="flex items-center gap-2 text-sm font-medium">
-                  <Mail className="w-4 h-4 text-brand-primary" />
+                <Label htmlFor="email" className="flex items-center gap-2 text-sm font-medium text-white/90">
+                  <Mail className="w-4 h-4 text-white/70" />
                   Email Address
                 </Label>
                 <Input
@@ -92,13 +95,13 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="h-12 bg-background border-2 focus:border-brand-primary"
+                  className="h-12 bg-white/5 border-white/10 text-white placeholder:text-white/40 focus:border-white/30 focus:bg-white/10"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="password" className="flex items-center gap-2 text-sm font-medium">
-                  <Lock className="w-4 h-4 text-brand-primary" />
+                <Label htmlFor="password" className="flex items-center gap-2 text-sm font-medium text-white/90">
+                  <Lock className="w-4 h-4 text-white/70" />
                   Password
                 </Label>
                 <div className="relative">
@@ -109,12 +112,12 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="h-12 bg-background border-2 focus:border-brand-primary pr-12"
+                    className="h-12 bg-white/5 border-white/10 text-white placeholder:text-white/40 focus:border-white/30 focus:bg-white/10 pr-12"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/70"
                   >
                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
@@ -123,7 +126,7 @@ export default function LoginPage() {
 
               <Button
                 type="submit"
-                className="w-full h-12 bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-lg text-base font-semibold"
+                className="w-full h-12 bg-white hover:bg-white/90 text-slate-900 shadow-lg text-base font-semibold"
                 disabled={isLoading}
               >
                 {isLoading ? "Signing in..." : "Sign In"}
@@ -133,10 +136,10 @@ export default function LoginPage() {
 
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-border"></div>
+                <div className="w-full border-t border-white/10"></div>
               </div>
               <div className="relative flex justify-center text-sm">
-                <span className="px-4 bg-card text-muted-foreground">Or continue with</span>
+                <span className="px-4 bg-slate-900/90 text-white/60">Or continue with</span>
               </div>
             </div>
 
@@ -144,7 +147,7 @@ export default function LoginPage() {
               <Button
                 type="button"
                 variant="outline"
-                className="h-12"
+                className="h-12 bg-white/5 border-white/10 text-white hover:bg-white/10 hover:text-white hover:border-white/20"
                 onClick={() => handleSocialLogin("google")}
                 disabled={isLoading}
               >
@@ -159,7 +162,7 @@ export default function LoginPage() {
               <Button
                 type="button"
                 variant="outline"
-                className="h-12"
+                className="h-12 bg-white/5 border-white/10 text-white hover:bg-white/10 hover:text-white hover:border-white/20"
                 onClick={() => handleSocialLogin("facebook")}
                 disabled={isLoading}
               >
@@ -171,13 +174,13 @@ export default function LoginPage() {
             </div>
 
             <div className="text-center text-sm space-y-2">
-              <p className="text-muted-foreground">
+              <p className="text-white/60">
                 New to Thrive Wealthy Life?{" "}
-                <Link href="/register" className="text-brand-primary hover:underline font-semibold">
+                <Link href="/register" className="text-white hover:underline font-semibold">
                   Create free account
                 </Link>
               </p>
-              <Link href="/welcome" className="block text-brand-primary hover:underline font-medium">
+              <Link href="/welcome" className="block text-white/80 hover:underline font-medium">
                 Back to welcome
               </Link>
             </div>
@@ -185,14 +188,14 @@ export default function LoginPage() {
         </Card>
 
         <div className="text-center">
-          <p className="text-xs text-muted-foreground max-w-md mx-auto">
+          <p className="text-xs text-white/40 max-w-md mx-auto">
             By continuing, you agree to our Terms of Service and Privacy Policy
           </p>
         </div>
       </div>
 
-      <div className="absolute bottom-6 left-0 right-0 text-center">
-        <p className="text-sm text-muted-foreground">
+      <div className="absolute bottom-6 left-0 right-0 text-center z-10">
+        <p className="text-sm text-white/40">
           © {new Date().getFullYear()} Thrive Wealthy Life. All rights reserved.
         </p>
       </div>
