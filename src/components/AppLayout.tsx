@@ -35,7 +35,7 @@ interface AppLayoutProps {
 }
 
 const navigationItems = [
-  { href: "/", icon: Home, label: "Home" },
+  { href: "/today", icon: Home, label: "Today" },
   { href: "/explore", icon: Compass, label: "Explore" },
   { href: "/ai-coach", icon: Bot, label: "TWL AI" },
   { href: "/quick-reset", icon: RotateCcw, label: "Quick Reset" },
@@ -47,8 +47,8 @@ export function AppLayout({ children }: AppLayoutProps) {
   const { user, profile, logout } = useAuth();
 
   const isActive = (path: string) => {
-    if (path === "/") {
-      return router.pathname === "/";
+    if (path === "/today") {
+      return router.pathname === "/today";
     }
     return router.pathname.startsWith(path);
   };
