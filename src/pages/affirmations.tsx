@@ -1,192 +1,254 @@
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
+import { ContentCollection, Collection } from "@/components/ContentCollection";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { 
   Sparkles, 
-  Play, 
-  Pause, 
-  Heart, 
-  Star, 
-  Mic,
-  Bell,
+  ArrowLeft,
+  Play,
+  Pause,
   Volume2,
-  Plus,
-  Search,
-  Shuffle
+  Star,
+  Heart,
+  Zap
 } from "lucide-react";
 
-interface Affirmation {
-  id: string;
-  text: string;
-  category: string;
-}
-
 export default function AffirmationsPage() {
-  const [playing, setPlaying] = useState<string | null>(null);
-  const [favorites, setFavorites] = useState<string[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
+  const router = useRouter();
+  const { collection } = router.query;
+  const [isPlaying, setIsPlaying] = useState(false);
 
-  useEffect(() => {
-    const savedFavorites = localStorage.getItem("affirmationFavorites");
-    if (savedFavorites) setFavorites(JSON.parse(savedFavorites));
-  }, []);
+  const affirmationCollections: Collection[] = [
+    {
+      id: "love",
+      title: "Love & Relationships",
+      description: "Attract healthy, loving relationships and deepen your capacity for unconditional love",
+      icon: "💕",
+      itemCount: 25,
+      duration: "3-5 min",
+      category: "Affirmations",
+      color: "from-rose-400 to-pink-500",
+      href: "/affirmations?collection=love"
+    },
+    {
+      id: "success",
+      title: "Success & Achievement",
+      description: "Reprogram your mind for success, abundance, and achieving your biggest goals",
+      icon: "🏆",
+      itemCount: 30,
+      duration: "5-7 min",
+      category: "Affirmations",
+      color: "from-amber-400 to-orange-500",
+      href: "/affirmations?collection=success"
+    },
+    {
+      id: "happiness",
+      title: "Joy & Happiness",
+      description: "Cultivate lasting happiness, positivity, and an optimistic mindset",
+      icon: "😊",
+      itemCount: 20,
+      duration: "3-5 min",
+      category: "Affirmations",
+      color: "from-yellow-400 to-amber-500",
+      href: "/affirmations?collection=happiness"
+    },
+    {
+      id: "abundance",
+      title: "Wealth & Abundance",
+      description: "Open yourself to financial prosperity and limitless abundance in all areas",
+      icon: "💰",
+      itemCount: 28,
+      duration: "5-8 min",
+      category: "Affirmations",
+      color: "from-green-400 to-emerald-500",
+      href: "/affirmations?collection=abundance"
+    },
+    {
+      id: "confidence",
+      title: "Confidence & Self-Worth",
+      description: "Build unshakeable self-confidence and recognize your inherent worth",
+      icon: "⚡",
+      itemCount: 22,
+      duration: "4-6 min",
+      category: "Affirmations",
+      color: "from-orange-400 to-red-500",
+      href: "/affirmations?collection=confidence"
+    },
+    {
+      id: "health",
+      title: "Health & Vitality",
+      description: "Affirm your body's natural ability to heal, thrive, and radiate wellness",
+      icon: "🌿",
+      itemCount: 18,
+      duration: "3-5 min",
+      category: "Affirmations",
+      color: "from-teal-400 to-cyan-500",
+      href: "/affirmations?collection=health"
+    }
+  ];
 
-  const affirmations = {
-    wealth: [
-      "I am a magnet for wealth and abundance",
-      "Money flows to me easily and effortlessly",
-      "I deserve to be financially free and prosperous",
-      "Every day, my wealth grows exponentially",
-      "I attract opportunities that create lasting prosperity"
-    ],
-    health: [
-      "I am healthy, strong, and full of energy",
-      "My body is a temple of wellness and vitality",
-      "I make choices that honor my health",
-      "Every cell in my body vibrates with energy",
-      "I am grateful for my body's natural healing power"
-    ],
-    relationships: [
-      "I attract loving and supportive relationships",
-      "I communicate with clarity and compassion",
-      "I am worthy of deep, meaningful connections",
-      "Love flows freely to and from me",
-      "I nurture relationships that uplift and inspire me"
-    ],
-    purpose: [
-      "I am aligned with my life's purpose",
-      "My unique gifts serve the world beautifully",
-      "I take inspired action toward my dreams",
-      "I trust the journey of becoming who I'm meant to be",
-      "Every day, I grow closer to my highest potential"
-    ]
-  };
+  const selectedCollection = collection 
+    ? affirmationCollections.find(c => c.id === collection)
+    : null;
 
-  const toggleFavorite = (affirmation: string) => {
-    const updated = favorites.includes(affirmation) 
-      ? favorites.filter(a => a !== affirmation)
-      : [...favorites, affirmation];
-    setFavorites(updated);
-    localStorage.setItem("affirmationFavorites", JSON.stringify(updated));
-  };
+  if (selectedCollection) {
+    const sampleAffirmations = [
+      "I am worthy of all the abundance life has to offer",
+      "Every day, in every way, I am becoming better and better",
+      "I attract success and prosperity with ease and grace",
+      "My potential is limitless, and I choose to expand it daily",
+      "I am the creator of my reality and I choose to create magnificently"
+    ];
 
-  const togglePlay = (affirmation: string) => {
-    setPlaying(prev => prev === affirmation ? null : affirmation);
-  };
+    return (
+      <AppLayout>
+        <div className="min-h-screen">
+          <div 
+            className={`h-[40vh] bg-gradient-to-br ${selectedCollection.color} relative flex items-center justify-center`}
+          >
+            <div className="absolute inset-0 bg-black/20"></div>
+            <div className="relative text-center text-white z-10 space-y-4 px-6">
+              <div className="text-8xl mb-4">{selectedCollection.icon}</div>
+              <Badge className="bg-white/20 text-white border-0 backdrop-blur-sm">
+                {selectedCollection.category}
+              </Badge>
+              <h1 className="text-4xl md:text-5xl font-bold">{selectedCollection.title}</h1>
+              <p className="text-lg md:text-xl text-white/90 max-w-2xl mx-auto">
+                {selectedCollection.description}
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute top-6 left-6 text-white hover:bg-white/20"
+              onClick={() => router.push("/affirmations")}
+            >
+              <ArrowLeft className="w-6 h-6" />
+            </Button>
+          </div>
+
+          <div className="container mx-auto max-w-4xl p-6 space-y-8">
+            <Card className="border-2 shadow-xl">
+              <CardContent className="p-8 space-y-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-2xl font-bold text-foreground mb-2">
+                      Affirmation Practice
+                    </h2>
+                    <p className="text-muted-foreground">
+                      {selectedCollection.itemCount} powerful affirmations to transform your beliefs
+                    </p>
+                  </div>
+                  <Badge variant="outline" className="gap-2">
+                    <Volume2 className="w-4 h-4" />
+                    Audio & Visual
+                  </Badge>
+                </div>
+
+                <div className="bg-muted/50 rounded-2xl p-8 space-y-6">
+                  <div className="flex items-center justify-center">
+                    <div className={`w-32 h-32 rounded-full bg-gradient-to-br ${selectedCollection.color} flex items-center justify-center shadow-2xl`}>
+                      <div className="text-6xl animate-pulse">{selectedCollection.icon}</div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="p-6 bg-background rounded-xl border-2 border-border">
+                      <p className="text-lg font-medium text-foreground text-center leading-relaxed">
+                        "I am worthy of all the abundance life has to offer"
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-center gap-4">
+                      <Button
+                        size="lg"
+                        className="w-20 h-20 rounded-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-2xl"
+                        onClick={() => setIsPlaying(!isPlaying)}
+                      >
+                        {isPlaying ? (
+                          <Pause className="w-8 h-8" />
+                        ) : (
+                          <Play className="w-8 h-8" />
+                        )}
+                      </Button>
+                    </div>
+
+                    <div className="flex items-center justify-center gap-3">
+                      <Button variant="outline" size="sm">
+                        Previous
+                      </Button>
+                      <span className="text-sm text-muted-foreground">1 / {selectedCollection.itemCount}</span>
+                      <Button variant="outline" size="sm">
+                        Next
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-4 pt-4 border-t">
+                    <div className="text-center">
+                      <p className="text-2xl font-bold text-foreground">{selectedCollection.itemCount}</p>
+                      <p className="text-xs text-muted-foreground">Affirmations</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-2xl font-bold text-foreground">4.9</p>
+                      <p className="text-xs text-muted-foreground">Rating</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-2xl font-bold text-foreground">2.5k</p>
+                      <p className="text-xs text-muted-foreground">Users</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-4 pt-4 border-t">
+                  <h3 className="font-bold text-foreground">Sample Affirmations in this Collection</h3>
+                  <ul className="space-y-3">
+                    {sampleAffirmations.map((affirmation, index) => (
+                      <li key={index} className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg">
+                        <Star className="w-5 h-5 text-brand-primary mt-0.5 flex-shrink-0" />
+                        <span className="text-sm text-foreground">{affirmation}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>
-      <div className="p-6 pb-24 lg:pb-6 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-foreground">Daily Affirmations</h1>
-            <p className="text-muted-foreground mt-1">Transform your mindset with powerful positive statements</p>
-          </div>
-          <Button className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white">
-            <Shuffle className="w-4 h-4 mr-2" />
-            Random Affirmation
-          </Button>
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="Search affirmations..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
-          </div>
-          <div className="flex gap-2">
-            <Button variant="outline" size="icon">
-              <Mic className="w-4 h-4" />
-            </Button>
-            <Button variant="outline" size="icon">
-              <Bell className="w-4 h-4" />
-            </Button>
-            <Button variant="outline" className="gap-2">
-              <Heart className="w-4 h-4" />
-              <span className="hidden sm:inline">Favorites ({favorites.length})</span>
-            </Button>
-          </div>
-        </div>
-
-        <Tabs defaultValue="wealth" className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="wealth">Wealth</TabsTrigger>
-            <TabsTrigger value="health">Health</TabsTrigger>
-            <TabsTrigger value="relationships">Love</TabsTrigger>
-            <TabsTrigger value="purpose">Purpose</TabsTrigger>
-          </TabsList>
-
-          {Object.entries(affirmations).map(([category, items]) => (
-            <TabsContent key={category} value={category} className="space-y-4 mt-6">
-              {items.map((affirmation, index) => (
-                <Card key={index} className="group hover:shadow-lg transition-all duration-300 border-border hover:border-brand-primary/30">
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1 space-y-2">
-                        <p className="text-base font-medium text-foreground leading-relaxed">
-                          {affirmation}
-                        </p>
-                        <div className="flex items-center gap-2">
-                          <Badge variant="secondary" className="text-xs capitalize">
-                            {category}
-                          </Badge>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => togglePlay(affirmation)}
-                          className="hover:bg-brand-primary/10 transition-colors"
-                        >
-                          {playing === affirmation ? (
-                            <Pause className="w-4 h-4 text-brand-primary" />
-                          ) : (
-                            <Play className="w-4 h-4 text-brand-primary" />
-                          )}
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => toggleFavorite(affirmation)}
-                          className="hover:bg-rose-100 dark:hover:bg-rose-900/20 transition-colors"
-                        >
-                          <Heart 
-                            className={`w-4 h-4 transition-all ${favorites.includes(affirmation) ? 'fill-rose-500 text-rose-500' : 'text-muted-foreground'}`} 
-                          />
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </TabsContent>
-          ))}
-        </Tabs>
-
-        <Card className="border-2 border-brand-primary/30 bg-gradient-to-br from-brand-primary/5 to-brand-secondary/5">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-brand-primary">
-              <Sparkles className="w-5 h-5" />
-              Pro Tip
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="text-muted-foreground">
-            <p>
-              For best results, listen to your affirmations first thing in the morning and before bed. 
-              Repeat them with feeling and visualize them as already true. Consistency is key to rewiring your mindset.
+      <div className="min-h-screen">
+        <div className="h-[40vh] bg-gradient-to-br from-amber-500 via-orange-500 to-pink-500 relative flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/20"></div>
+          <div className="relative text-center text-white z-10 space-y-4 px-6">
+            <Sparkles className="w-20 h-20 mx-auto mb-4" />
+            <Badge className="bg-white/20 text-white border-0 backdrop-blur-sm">
+              Affirmation Library
+            </Badge>
+            <h1 className="text-4xl md:text-6xl font-bold">
+              Daily Affirmations
+            </h1>
+            <p className="text-lg md:text-xl text-white/90 max-w-2xl mx-auto">
+              Reprogram your subconscious mind with powerful positive statements
             </p>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
+
+        <div className="container mx-auto p-6 -mt-20 relative z-10">
+          <ContentCollection
+            collections={affirmationCollections}
+            title="Choose Your Focus"
+            description="Select an affirmation collection that aligns with your current intentions"
+          />
+        </div>
       </div>
     </AppLayout>
   );
