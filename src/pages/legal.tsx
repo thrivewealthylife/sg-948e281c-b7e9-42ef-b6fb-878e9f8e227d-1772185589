@@ -1,4 +1,3 @@
-
 import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -67,21 +66,20 @@ export default function LegalPage() {
   return (
     <AppLayout>
       <div className="p-6 pb-24 lg:pb-6 space-y-8">
-        {/* Remove standalone back button */}
         <div className="text-center space-y-4">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-primary to-brand-secondary shadow-xl">
             <FileText className="w-8 h-8 text-white" />
           </div>
           <div>
-            <div className="flex items-center justify-center gap-3 mb-2">
+            <h1 className="text-4xl font-bold text-foreground flex items-center justify-center gap-2">
               <button
                 onClick={() => router.back()}
-                className="group"
+                className="hover:bg-muted rounded-lg p-1 -ml-1 transition-colors"
               >
-                <ArrowLeft className="w-7 h-7 text-muted-foreground group-hover:text-foreground transition-colors" />
+                <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
               </button>
-              <h1 className="text-4xl font-bold text-foreground">Legal & Privacy</h1>
-            </div>
+              Legal & Privacy
+            </h1>
             <p className="text-muted-foreground mt-2 max-w-2xl mx-auto">
               Transparency and trust are fundamental to our mission
             </p>
