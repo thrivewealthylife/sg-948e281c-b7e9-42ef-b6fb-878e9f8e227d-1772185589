@@ -6,6 +6,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { 
   Bell,
   Globe,
@@ -16,14 +26,25 @@ import {
   Shield,
   CloudIcon,
   ArrowLeft,
-  Settings as SettingsIcon
+  Settings as SettingsIcon,
+  User,
+  Lock,
+  Trash2,
+  Loader2,
+  Mail,
+  AlertTriangle,
+  Upload
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/router";
+import { profileService } from "@/services/profileService";
+import { useToast } from "@/hooks/use-toast";
 
 export default function SettingsPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, checkUser, logout } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
+  
   const [notifications, setNotifications] = useState({
     affirmations: true,
     meditation: true,
@@ -32,6 +53,172 @@ export default function SettingsPage() {
   });
 
   const [apiKey, setApiKey] = useState("");
+  
+  const [profileForm, setProfileForm] = useState({
+    full_name: profile?.full_name || "",
+    email: user?.email || ""
+  });
+  
+  const [passwordForm, setPasswordForm] = useState({
+    newPassword: "",
+    confirmPassword: ""
+  });
+  
+  const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+  const [isSendingResetEmail, setIsSendingResetEmail] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+
+    setIsUpdatingProfile(true);
+    try {
+      const { error } = await profileService.updateProfile(user.id, {
+        full_name: profileForm.full_name
+      });
+
+      if (error) {
+        toast({
+          title: "Error",
+          description: error,
+          variant: "destructive"
+        });
+        return;
+      }
+
+      await checkUser();
+      toast({
+        title: "Success",
+        description: "Your profile has been updated successfully"
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update profile. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsUpdatingProfile(false);
+    }
+  };
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      toast({
+        title: "Error",
+        description: "Passwords do not match",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (passwordForm.newPassword.length < 6) {
+      toast({
+        title: "Error",
+        description: "Password must be at least 6 characters long",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsUpdatingPassword(true);
+    try {
+      const { error } = await profileService.updatePassword(passwordForm.newPassword);
+
+      if (error) {
+        toast({
+          title: "Error",
+          description: error,
+          variant: "destructive"
+        });
+        return;
+      }
+
+      setPasswordForm({ newPassword: "", confirmPassword: "" });
+      toast({
+        title: "Success",
+        description: "Your password has been updated successfully"
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update password. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsUpdatingPassword(false);
+    }
+  };
+
+  const handleSendPasswordResetEmail = async () => {
+    if (!user?.email) return;
+
+    setIsSendingResetEmail(true);
+    try {
+      const { error } = await profileService.sendPasswordResetEmail(user.email);
+
+      if (error) {
+        toast({
+          title: "Error",
+          description: error,
+          variant: "destructive"
+        });
+        return;
+      }
+
+      toast({
+        title: "Email Sent",
+        description: "Check your email for password reset instructions"
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to send reset email. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSendingResetEmail(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!user) return;
+
+    setIsDeleting(true);
+    try {
+      const { error } = await profileService.deleteAccount(user.id);
+
+      if (error) {
+        toast({
+          title: "Error",
+          description: error,
+          variant: "destructive"
+        });
+        setIsDeleting(false);
+        return;
+      }
+
+      toast({
+        title: "Account Deleted",
+        description: "Your account has been permanently deleted"
+      });
+
+      await logout();
+      router.push("/welcome");
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to delete account. Please try again.",
+        variant: "destructive"
+      });
+      setIsDeleting(false);
+    }
+  };
 
   const plans = [
     {
@@ -140,6 +327,163 @@ export default function SettingsPage() {
           )}
 
           <div className="lg:col-span-2 space-y-6">
+            <Card className="shadow-lg border-2 border-brand-primary/30">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <User className="w-5 h-5 text-brand-primary" />
+                  Profile Information
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleUpdateProfile} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="full_name">Full Name</Label>
+                    <Input
+                      id="full_name"
+                      type="text"
+                      value={profileForm.full_name}
+                      onChange={(e) => setProfileForm({ ...profileForm, full_name: e.target.value })}
+                      placeholder="Your name"
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email Address</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={profileForm.email}
+                      disabled
+                      className="w-full bg-muted"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Email cannot be changed from here. Please contact support if you need to update your email.
+                    </p>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    disabled={isUpdatingProfile || !profileForm.full_name.trim()}
+                    className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white"
+                  >
+                    {isUpdatingProfile ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Updating...
+                      </>
+                    ) : (
+                      "Save Changes"
+                    )}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-lg border-2 border-amber-500/30">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Lock className="w-5 h-5 text-amber-600" />
+                  Security & Password
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="space-y-3">
+                  <h4 className="font-medium text-sm text-foreground">Change Password</h4>
+                  <form onSubmit={handleUpdatePassword} className="space-y-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="new_password">New Password</Label>
+                      <Input
+                        id="new_password"
+                        type="password"
+                        value={passwordForm.newPassword}
+                        onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                        placeholder="Enter new password"
+                        className="w-full"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="confirm_password">Confirm New Password</Label>
+                      <Input
+                        id="confirm_password"
+                        type="password"
+                        value={passwordForm.confirmPassword}
+                        onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                        placeholder="Confirm new password"
+                        className="w-full"
+                      />
+                    </div>
+
+                    <Button
+                      type="submit"
+                      disabled={isUpdatingPassword || !passwordForm.newPassword || !passwordForm.confirmPassword}
+                      className="bg-amber-600 hover:bg-amber-700 text-white"
+                    >
+                      {isUpdatingPassword ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Updating...
+                        </>
+                      ) : (
+                        "Update Password"
+                      )}
+                    </Button>
+                  </form>
+                </div>
+
+                <div className="pt-4 border-t border-border space-y-3">
+                  <h4 className="font-medium text-sm text-foreground">Forgot Your Password?</h4>
+                  <p className="text-sm text-muted-foreground">
+                    Send a password reset email to {user?.email}
+                  </p>
+                  <Button
+                    onClick={handleSendPasswordResetEmail}
+                    disabled={isSendingResetEmail}
+                    variant="outline"
+                    className="gap-2"
+                  >
+                    {isSendingResetEmail ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Sending...
+                      </>
+                    ) : (
+                      <>
+                        <Mail className="w-4 h-4" />
+                        Send Reset Email
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-lg border-2 border-red-500/30 bg-red-50/50 dark:bg-red-950/20">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-red-600 dark:text-red-400">
+                  <AlertTriangle className="w-5 h-5" />
+                  Danger Zone
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <h4 className="font-medium text-sm text-foreground">Delete Account</h4>
+                  <p className="text-sm text-muted-foreground">
+                    Once you delete your account, there is no going back. All your data, progress, and settings will be permanently removed.
+                  </p>
+                </div>
+                <Button
+                  onClick={() => setShowDeleteDialog(true)}
+                  variant="destructive"
+                  className="gap-2"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Delete My Account
+                </Button>
+              </CardContent>
+            </Card>
+
             <Card className="shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -235,34 +579,6 @@ export default function SettingsPage() {
                 </div>
               </CardContent>
             </Card>
-
-            <Card className="shadow-lg">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <CloudIcon className="w-5 h-5" />
-                  Backend Integration
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-sm text-muted-foreground">
-                  Your data is currently stored locally on your device. Connect a backend service to enable cloud sync, collaboration features, and secure end-to-end encryption.
-                </p>
-                <div className="grid sm:grid-cols-2 gap-3">
-                  <Button variant="outline" className="w-full gap-2 hover:border-brand-primary hover:text-brand-primary">
-                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M11.9 1.036c-4.656 0-8.102 3.988-7.543 8.656.217 1.865 1.012 3.575 2.187 4.913.366-1.115 1.028-2.08 1.912-2.798-.471-2.047-.012-4.49 1.605-6.107 1.617-1.617 4.06-2.076 6.107-1.605.718-.884 1.683-1.546 2.798-1.912C17.6 1.048 15.89.253 14.025.036c-.703-.072-1.408-.108-2.125-.108zm4.637 3.331c-1.446 0-2.917.557-4.012 1.652-2.19 2.19-2.19 5.835 0 8.024 2.19 2.19 5.835 2.19 8.024 0 2.19-2.19 2.19-5.835 0-8.024-1.095-1.095-2.566-1.652-4.012-1.652zm-12.28 3.47c-1.446 0-2.917.557-4.012 1.652-2.19 2.19-2.19 5.835 0 8.024 2.19 2.19 5.835 2.19 8.024 0 2.19-2.19 2.19-5.835 0-8.024-1.095-1.095-2.566-1.652-4.012-1.652zm16.28 7.806c-1.175 1.375-2.885 2.17-4.75 2.388-.703.072-1.408.108-2.125.108-4.656 0-8.102-3.988-7.543-8.656-.884.718-1.546 1.683-1.912 2.798 1.115.366 2.08 1.028 2.798 1.912 2.047-.471 4.49-.012 6.107 1.605 1.617 1.617 2.076 4.06 1.605 6.107.884.718 1.849 1.38 2.964 1.746.217-1.865 1.012-3.575 2.187-4.913zm-4.637 8.357c-1.446 0-2.917.557-4.012 1.652-2.19 2.19-2.19 5.835 0 8.024 2.19 2.19 5.835 2.19 8.024 0 2.19-2.19 2.19-5.835 0-8.024-1.095-1.095-2.566-1.652-4.012-1.652z"/>
-                    </svg>
-                    Connect Supabase
-                  </Button>
-                  <Button variant="outline" className="w-full gap-2 hover:border-slate-500 hover:text-slate-500">
-                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M3.89 15.673L6.255.461A.542.542 0 017.27.288l2.543 4.771zm16.794 3.692l-2.25-14.203-5.511 10.346a.545.545 0 01-.487.296H7.414zm-6.423-1.635L8.712 5.577 6.816 2.119 12 12.155z"/>
-                    </svg>
-                    Connect Firebase
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
           </div>
 
           <div className="space-y-6">
@@ -303,7 +619,7 @@ export default function SettingsPage() {
                   <div className="space-y-1">
                     <h4 className="font-semibold text-foreground">Your Data is Safe</h4>
                     <p className="text-xs text-muted-foreground">
-                      All your personal data is stored securely on your device. Connect a backend for cloud sync and enhanced security features.
+                      All your personal data is stored securely. We use industry-standard encryption and never share your information.
                     </p>
                   </div>
                 </div>
@@ -371,6 +687,52 @@ export default function SettingsPage() {
           </div>
         </div>
       </div>
+
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-red-600">
+              <AlertTriangle className="w-5 h-5" />
+              Delete Account Permanently?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-2">
+              <p>
+                This action cannot be undone. This will permanently delete your account and remove all your data from our servers.
+              </p>
+              <p className="font-semibold text-foreground">
+                You will lose:
+              </p>
+              <ul className="list-disc list-inside space-y-1 text-sm">
+                <li>All your affirmations and meditations</li>
+                <li>Gratitude and journal entries</li>
+                <li>Progress tracking and streaks</li>
+                <li>Vision boards and habit data</li>
+                <li>Your subscription and billing information</li>
+              </ul>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteAccount}
+              disabled={isDeleting}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Yes, Delete My Account
+                </>
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppLayout>
   );
 }
