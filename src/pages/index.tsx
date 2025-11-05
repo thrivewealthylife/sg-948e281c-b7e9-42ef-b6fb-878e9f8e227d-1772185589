@@ -556,7 +556,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="pb-20 lg:pb-6">
+      <div className={showAiChat ? "pb-6" : "pb-20 lg:pb-6"}>
         <div className="p-6">
           {activeSection === "today" && renderTodaySection()}
           {activeSection === "program" && renderProgramSection()}
@@ -566,65 +566,67 @@ export default function HomePage() {
         </div>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 bg-background border-t border-border lg:hidden">
-        <div className="flex items-center justify-around py-3 px-4">
-          <button
-            onClick={() => setActiveSection("today")}
-            className={`flex flex-col items-center gap-1 transition-colors ${
-              activeSection === "today" ? "text-brand-primary" : "text-muted-foreground"
-            }`}
-          >
-            <Home className="w-6 h-6" />
-            <span className="text-xs font-medium">Today</span>
-          </button>
+      {!showAiChat && (
+        <div className="fixed bottom-0 left-0 right-0 bg-background border-t border-border lg:hidden">
+          <div className="flex items-center justify-around py-3 px-4">
+            <button
+              onClick={() => setActiveSection("today")}
+              className={`flex flex-col items-center gap-1 transition-colors ${
+                activeSection === "today" ? "text-brand-primary" : "text-muted-foreground"
+              }`}
+            >
+              <Home className="w-6 h-6" />
+              <span className="text-xs font-medium">Today</span>
+            </button>
 
-          <button
-            onClick={() => setActiveSection("program")}
-            className={`flex flex-col items-center gap-1 transition-colors ${
-              activeSection === "program" ? "text-brand-primary" : "text-muted-foreground"
-            }`}
-          >
-            <BookOpen className="w-6 h-6" />
-            <span className="text-xs font-medium">Program</span>
-          </button>
+            <button
+              onClick={() => setActiveSection("program")}
+              className={`flex flex-col items-center gap-1 transition-colors ${
+                activeSection === "program" ? "text-brand-primary" : "text-muted-foreground"
+              }`}
+            >
+              <BookOpen className="w-6 h-6" />
+              <span className="text-xs font-medium">Program</span>
+            </button>
 
-          <button
-            onClick={() => setActiveSection("ai-coach")}
-            className={`flex flex-col items-center gap-1 transition-colors ${
-              activeSection === "ai-coach" ? "text-brand-primary" : "text-muted-foreground"
-            }`}
-          >
-            <div className={`w-12 h-12 rounded-full flex items-center justify-center -mt-2 ${
-              activeSection === "ai-coach" 
-                ? "bg-gradient-to-r from-brand-primary to-brand-secondary" 
-                : "bg-muted"
-            }`}>
-              <MessageSquare className={`w-6 h-6 ${activeSection === "ai-coach" ? "text-white" : "text-muted-foreground"}`} />
-            </div>
-            <span className="text-xs font-medium">TWL AI</span>
-          </button>
+            <button
+              onClick={() => setActiveSection("ai-coach")}
+              className={`flex flex-col items-center gap-1 transition-colors ${
+                activeSection === "ai-coach" ? "text-brand-primary" : "text-muted-foreground"
+              }`}
+            >
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center -mt-2 ${
+                activeSection === "ai-coach" 
+                  ? "bg-gradient-to-r from-brand-primary to-brand-secondary" 
+                  : "bg-muted"
+              }`}>
+                <MessageSquare className={`w-6 h-6 ${activeSection === "ai-coach" ? "text-white" : "text-muted-foreground"}`} />
+              </div>
+              <span className="text-xs font-medium">TWL AI</span>
+            </button>
 
-          <button
-            onClick={() => setActiveSection("journal")}
-            className={`flex flex-col items-center gap-1 transition-colors ${
-              activeSection === "journal" ? "text-brand-primary" : "text-muted-foreground"
-            }`}
-          >
-            <PenTool className="w-6 h-6" />
-            <span className="text-xs font-medium">Journal</span>
-          </button>
+            <button
+              onClick={() => setActiveSection("journal")}
+              className={`flex flex-col items-center gap-1 transition-colors ${
+                activeSection === "journal" ? "text-brand-primary" : "text-muted-foreground"
+              }`}
+            >
+              <PenTool className="w-6 h-6" />
+              <span className="text-xs font-medium">Journal</span>
+            </button>
 
-          <button
-            onClick={() => setActiveSection("quick-fix")}
-            className={`flex flex-col items-center gap-1 transition-colors ${
-              activeSection === "quick-fix" ? "text-brand-primary" : "text-muted-foreground"
-            }`}
-          >
-            <Wrench className="w-6 h-6" />
-            <span className="text-xs font-medium">Quick Fix</span>
-          </button>
+            <button
+              onClick={() => setActiveSection("quick-fix")}
+              className={`flex flex-col items-center gap-1 transition-colors ${
+                activeSection === "quick-fix" ? "text-brand-primary" : "text-muted-foreground"
+              }`}
+            >
+              <Wrench className="w-6 h-6" />
+              <span className="text-xs font-medium">Quick Fix</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
