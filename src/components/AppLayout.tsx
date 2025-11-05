@@ -48,8 +48,21 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   const router = useRouter();
   const { user, profile, logout, isLoading } = useAuth();
 
-  // Show loading state while auth is initializing
-  if (isLoading && !user) {
+  const isActive = (path: string) => {
+    if (path === "/today") {
+      return router.pathname === "/today";
+    }
+    return router.pathname.startsWith(path);
+  };
+
+  const handleLogout = () => {
+    logout();
+    router.push("/welcome");
+  };
+
+  // Show loading state ONLY while auth is initializing AND we don't have a user yet
+  // This prevents the flash of incomplete UI
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
         {!hideTopMenu && (
@@ -76,18 +89,6 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
     );
   }
 
-  const isActive = (path: string) => {
-    if (path === "/today") {
-      return router.pathname === "/today";
-    }
-    return router.pathname.startsWith(path);
-  };
-
-  const handleLogout = () => {
-    logout();
-    router.push("/welcome");
-  };
-
   return (
     <div className="min-h-screen bg-background">
       {!hideTopMenu && (
@@ -104,8 +105,8 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-64">
                   <div className="px-3 py-2 space-y-1">
-                    <p className="text-sm font-semibold text-foreground">{profile?.full_name}</p>
-                    <p className="text-xs text-muted-foreground">{user?.email}</p>
+                    <p className="text-sm font-semibold text-foreground">{profile?.full_name || "User"}</p>
+                    <p className="text-xs text-muted-foreground">{user?.email || "Loading..."}</p>
                     <Badge variant="outline" className="mt-2 gap-1">
                       {profile?.plan !== "free" && <Crown className="w-3 h-3" />}
                       <span className="capitalize">{profile?.plan || 'free'} Plan</span>

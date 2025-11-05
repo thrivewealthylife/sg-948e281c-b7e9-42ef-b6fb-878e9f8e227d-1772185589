@@ -72,14 +72,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [sessionCheckAttempts, setSessionCheckAttempts] = useState(0);
+  const [isInitialized, setIsInitialized] = useState(false);
   
   const checkUser = async () => {
     try {
-      // Don't set loading if we already have a user - prevents flicker
-      if (!user) {
-        setIsLoading(true);
-      }
-      
       // Get the current session - this will automatically restore from localStorage
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       
@@ -99,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const userProfile = await getOrCreateProfile(directUser);
             setProfile(userProfile);
             setIsLoading(false);
+            setIsInitialized(true);
             return;
           }
         }
@@ -106,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         setProfile(null);
         setIsLoading(false);
+        setIsInitialized(true);
         return;
       }
       
@@ -125,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         setProfile(null);
         setIsLoading(false);
+        setIsInitialized(true);
         return;
       }
 
@@ -150,6 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null);
     } finally {
       setIsLoading(false);
+      setIsInitialized(true);
     }
   };
   
@@ -279,7 +279,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         profile,
         isAuthenticated: !!user,
-        isLoading,
+        isLoading: isLoading || !isInitialized,
         login,
         register,
         logout,
