@@ -66,52 +66,102 @@ const getOrCreateProfile = async (authUser: User): Promise<UserProfile | null> =
   }
 };
 
+// Helper to safely check localStorage availability
+const canAccessLocalStorage = (): boolean => {
+  try {
+    if (typeof window === 'undefined') return false;
+    const test = '__storage_test__';
+    window.localStorage.setItem(test, test);
+    window.localStorage.removeItem(test);
+    return true;
+  } catch (e) {
+    return false;
+  }
+};
+
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasCheckedSession, setHasCheckedSession] = useState(false);
   
   const checkUser = async () => {
+    // Only run initial check once
+    if (hasCheckedSession) return;
+    
     try {
-      // Get the current session - this will automatically restore from localStorage
+      console.log("[Auth] Checking user session...");
+      
+      // Check if localStorage is accessible
+      const storageAvailable = canAccessLocalStorage();
+      
+      if (!storageAvailable) {
+        console.warn("[Auth] localStorage is blocked - attempting alternative session recovery");
+        
+        // Try to get user directly without relying on localStorage
+        const { data: { user: directUser }, error: userError } = await supabase.auth.getUser();
+        
+        if (!userError && directUser) {
+          console.log("[Auth] Session recovered via direct user check (storage blocked)");
+          setUser(directUser);
+          const userProfile = await getOrCreateProfile(directUser);
+          setProfile(userProfile);
+          setIsLoading(false);
+          setHasCheckedSession(true);
+          return;
+        }
+        
+        // If we can't get the user, assume they're not logged in (don't sign them out)
+        console.log("[Auth] No session found (storage blocked) - treating as logged out");
+        setUser(null);
+        setProfile(null);
+        setIsLoading(false);
+        setHasCheckedSession(true);
+        return;
+      }
+      
+      // Standard session check when localStorage is available
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       
       if (sessionError) {
-        console.error("Session error:", sessionError);
+        console.error("[Auth] Session error:", sessionError);
         
-        // If storage is blocked, try to recover by checking if user is still authenticated
+        // Don't immediately sign out - try to recover
         if (sessionError.message?.includes('storage') || sessionError.message?.includes('localStorage')) {
-          console.log("Storage access blocked - attempting session recovery...");
+          console.log("[Auth] Storage error detected - attempting recovery");
           
-          // Try to get user directly (this might work even if storage is blocked)
           const { data: { user: directUser }, error: userError } = await supabase.auth.getUser();
           
           if (!userError && directUser) {
-            console.log("Session recovered via direct user check");
+            console.log("[Auth] Session recovered after storage error");
             setUser(directUser);
             const userProfile = await getOrCreateProfile(directUser);
             setProfile(userProfile);
             setIsLoading(false);
+            setHasCheckedSession(true);
             return;
           }
         }
         
+        // Only clear session if we're certain there's no valid session
         setUser(null);
         setProfile(null);
         setIsLoading(false);
+        setHasCheckedSession(true);
         return;
       }
       
       if (!session) {
-        console.log("No active session found");
+        console.log("[Auth] No active session found");
         setUser(null);
         setProfile(null);
         setIsLoading(false);
+        setHasCheckedSession(true);
         return;
       }
 
-      console.log("Session restored successfully for user:", session.user.email);
+      console.log("[Auth] Session restored successfully for user:", session.user.email);
       
       // Set the authenticated user
       const authUser = session.user;
@@ -120,37 +170,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (authUser) {
         const userProfile = await getOrCreateProfile(authUser);
         setProfile(userProfile);
-        console.log("Profile loaded:", userProfile?.full_name);
+        console.log("[Auth] Profile loaded:", userProfile?.full_name);
       } else {
         setProfile(null);
       }
       
       setIsLoading(false);
+      setHasCheckedSession(true);
     } catch (error) {
-      console.error("Error checking user:", error);
-      setUser(null);
-      setProfile(null);
+      console.error("[Auth] Error checking user:", error);
+      // Don't clear session on error - preserve current state
       setIsLoading(false);
+      setHasCheckedSession(true);
     }
   };
   
   useEffect(() => {
-    // Check for existing session on mount
+    // Only check for existing session once on mount
     checkUser();
     
     // Listen for auth state changes (login, logout, token refresh)
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log("Auth state changed:", event);
+      console.log("[Auth] Auth state changed:", event);
       
       // Handle specific auth events
       if (event === 'SIGNED_OUT') {
+        console.log("[Auth] User signed out");
         setUser(null);
         setProfile(null);
+        setIsLoading(false);
         return;
       }
       
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
-        console.log(`Auth event: ${event} - updating user state`);
+        console.log(`[Auth] ${event} - updating user state`);
+        setIsLoading(true);
       }
       
       const authUser = session?.user;
@@ -162,25 +216,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setProfile(null);
       }
+      
+      setIsLoading(false);
     });
-    
-    // Set up periodic session check (every 5 minutes) - less aggressive
-    const sessionCheckInterval = setInterval(async () => {
-      // Only check if we think we have a user but session might be stale
-      if (user) {
-        const { data: { session } } = await supabase.auth.getSession();
-        if (!session) {
-          console.log("Session expired - triggering re-authentication check");
-          await checkUser();
-        }
-      }
-    }, 5 * 60 * 1000);
     
     return () => {
       authListener?.subscription.unsubscribe();
-      clearInterval(sessionCheckInterval);
     };
-  }, []);
+  }, []); // Only run once on mount
 
   const login = async (email: string, password: string) => {
     setIsLoading(true);
