@@ -6,8 +6,19 @@ type UserProgress = Database["public"]["Tables"]["user_progress"]["Row"];
 type UserProgressInsert = Database["public"]["Tables"]["user_progress"]["Insert"];
 type UserProgressUpdate = Database["public"]["Tables"]["user_progress"]["Update"];
 
+type ProgressWithPillar = UserProgress & {
+    pillars: {
+        id: string;
+        name: string;
+        slug: string;
+        icon: string;
+        total_levels: number;
+    } | null;
+    completion_percentage: number;
+};
+
 export const progressService = {
-  async getUserProgress(userId: string) {
+  async getUserProgress(userId: string): Promise<ProgressWithPillar[]> {
     const { data, error } = await supabase
       .from("user_progress")
       .select(`
@@ -25,11 +36,15 @@ export const progressService = {
 
     if (error) throw error;
     
-    // Manually calculate completion percentage for each progress item
-    const progressWithCompletion = data.map(item => ({
-      ...item,
-      completion_percentage: (item.current_level / (item.pillars?.total_levels || 10)) * 100
-    }));
+    // Manually calculate completion percentage and ensure correct types
+    const progressWithCompletion = data.map(item => {
+      const pillarData = item.pillars as { total_levels: number } | null;
+      return {
+        ...item,
+        completion_percentage: (item.current_level / (pillarData?.total_levels || 10)) * 100,
+        pillars: item.pillars as ProgressWithPillar['pillars'],
+      };
+    });
 
     return progressWithCompletion;
   },
