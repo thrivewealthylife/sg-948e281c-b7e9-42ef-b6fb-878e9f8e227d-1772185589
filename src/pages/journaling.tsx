@@ -111,6 +111,25 @@ export default function JournalingPage() {
     });
   };
 
+  // Helper function to get cover images for journal entries based on date
+  function getJournalCoverImage(dateString: string): string {
+    const date = new Date(dateString);
+    const dayOfMonth = date.getDate();
+    
+    const journalImages = [
+      '1499209974431-9dddcece7f88', // Meditation/zen
+      '1506126613408-eca07ce68773', // Nature/calm
+      '1518531933037-91b2f5f229cc', // Sunrise/inspiration
+      '1508672019048-805c876b67e2', // Peaceful water
+      '1545389336-cf090694435e', // Contemplation
+      '1506905925346-21bda4d32df4', // Growth/plants
+      '1511632765486-a01980e01a18'  // Connection
+    ];
+    
+    // Use day of month to select image (consistent for same date)
+    return journalImages[dayOfMonth % journalImages.length];
+  }
+
   // Show loading state
   if (isLoading) {
     return (
@@ -346,12 +365,21 @@ export default function JournalingPage() {
               ) : (
                 <div className="space-y-3">
                   {entries.map((entry) => (
-                    <Card key={entry.id} className="group hover:shadow-xl transition-all">
-                      <CardContent className="p-5 space-y-3">
+                    <Card key={entry.id} className="group hover:shadow-xl transition-all overflow-hidden">
+                      {/* Add cover image based on entry date/mood */}
+                      <div className="relative h-24 overflow-hidden">
+                        <img
+                          src={`https://images.unsplash.com/photo-${getJournalCoverImage(entry.date)}?w=600&q=80&fit=crop`}
+                          alt="Journal entry"
+                          className="w-full h-full object-cover opacity-30 group-hover:opacity-50 transition-all duration-500"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/90 to-transparent"></div>
+                      </div>
+                      <CardContent className="p-5 -mt-8 relative z-10 space-y-3">
                         <div className="flex items-start justify-between gap-4">
                           <div className="flex-1 min-w-0 space-y-2">
                             <div className="flex items-center gap-2">
-                              <Badge variant="outline" className="gap-1">
+                              <Badge variant="outline" className="gap-1 bg-background/80 backdrop-blur-sm">
                                 <Calendar className="w-3 h-3" />
                                 {formatDate(entry.date)}
                               </Badge>

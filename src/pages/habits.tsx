@@ -225,8 +225,17 @@ export default function HabitsPage() {
           ) : (
             <div className="space-y-3">
               {habits.map((habit) => (
-                <Card key={habit.id} className="group hover:shadow-xl transition-all">
-                  <CardContent className="p-5">
+                <Card key={habit.id} className="group hover:shadow-xl transition-all overflow-hidden">
+                  {/* Add cover image */}
+                  <div className="relative h-32 overflow-hidden">
+                    <img
+                      src={`https://images.unsplash.com/photo-${getHabitCoverImage(habit.name)}?w=800&q=80&fit=crop`}
+                      alt={habit.name}
+                      className="w-full h-full object-cover opacity-40 group-hover:opacity-60 group-hover:scale-110 transition-all duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
+                  </div>
+                  <CardContent className="p-5 -mt-16 relative z-10">
                     <div className="flex items-center gap-4">
                       <Button
                         size="icon"
@@ -235,7 +244,7 @@ export default function HabitsPage() {
                         className={`flex-shrink-0 h-12 w-12 ${
                           habit.completedToday 
                             ? "bg-gradient-to-br from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 shadow-lg" 
-                            : "border-2"
+                            : "border-2 bg-background/80 backdrop-blur-sm"
                         }`}
                       >
                         <Check className={`w-6 h-6 ${habit.completedToday ? "text-white" : ""}`} />
@@ -306,4 +315,41 @@ export default function HabitsPage() {
       </div>
     </AppLayout>
   );
+}
+
+// Helper function to get cover images for habits
+function getHabitCoverImage(habitName: string): string {
+  const lowerName = habitName.toLowerCase();
+  
+  // Meditation/Mindfulness habits
+  if (lowerName.includes('meditat') || lowerName.includes('mindful')) {
+    return '1506126613408-eca07ce68773';
+  }
+  // Exercise/Fitness habits
+  if (lowerName.includes('exercise') || lowerName.includes('workout') || lowerName.includes('gym') || lowerName.includes('run')) {
+    return '1517836357463-d25dfeac3438';
+  }
+  // Reading habits
+  if (lowerName.includes('read') || lowerName.includes('book')) {
+    return '1512820790803-83ca734da794';
+  }
+  // Journaling/Writing habits
+  if (lowerName.includes('journal') || lowerName.includes('write') || lowerName.includes('gratitude')) {
+    return '1499209974431-9dddcece7f88';
+  }
+  // Health/Nutrition habits
+  if (lowerName.includes('water') || lowerName.includes('eat') || lowerName.includes('health') || lowerName.includes('nutrition')) {
+    return '1490645935967-10de6ba17061';
+  }
+  // Sleep habits
+  if (lowerName.includes('sleep') || lowerName.includes('rest')) {
+    return '1541781774459-bb2af2f05b55';
+  }
+  // Learning habits
+  if (lowerName.includes('learn') || lowerName.includes('study') || lowerName.includes('course')) {
+    return '1503676260728-1c00da094a0b';
+  }
+  
+  // Default inspiring image
+  return '1518531933037-91b2f5f229cc';
 }

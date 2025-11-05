@@ -42,6 +42,39 @@ const getIconComponent = (iconName?: string) => {
   return iconMap[iconName] || Wind;
 };
 
+// Helper function to get cover images for quick reset tools
+function getQuickResetCoverImage(title: string): string {
+  const lowerTitle = title.toLowerCase();
+  
+  // Breathing exercises
+  if (lowerTitle.includes('breath')) {
+    return '1506126613408-eca07ce68773'; // Zen/peaceful
+  }
+  // Mental clarity/focus
+  if (lowerTitle.includes('focus') || lowerTitle.includes('clarity') || lowerTitle.includes('mental')) {
+    return '1499209974431-9dddcece7f88'; // Clear mind
+  }
+  // Stress relief
+  if (lowerTitle.includes('stress') || lowerTitle.includes('calm') || lowerTitle.includes('relax')) {
+    return '1508672019048-805c876b67e2'; // Tranquil water
+  }
+  // Energy boost
+  if (lowerTitle.includes('energy') || lowerTitle.includes('boost') || lowerTitle.includes('revitalize')) {
+    return '1518531933037-91b2f5f229cc'; // Energizing sunrise
+  }
+  // Emotional balance
+  if (lowerTitle.includes('emotion') || lowerTitle.includes('balance') || lowerTitle.includes('heart')) {
+    return '1545389336-cf090694435e'; // Balanced/centered
+  }
+  // Quick meditation
+  if (lowerTitle.includes('meditat') || lowerTitle.includes('mindful')) {
+    return '1506905925346-21bda4d32df4'; // Meditation/peace
+  }
+  
+  // Default calming image
+  return '1506126613408-eca07ce68773';
+}
+
 export default function QuickResetPage() {
   const router = useRouter();
   const [selectedReset, setSelectedReset] = useState<number | null>(null);
@@ -222,29 +255,38 @@ export default function QuickResetPage() {
               return (
                 <Card
                   key={reset.id}
-                  className="cursor-pointer hover:shadow-lg transition-all hover:border-brand-primary/50"
+                  className="cursor-pointer hover:shadow-lg transition-all hover:border-brand-primary/50 overflow-hidden group"
                   onClick={() => setSelectedReset(index)}
                 >
-                  <CardContent className="p-6">
-                    <div className="flex items-start gap-4">
-                      <div className={`w-16 h-16 rounded-xl bg-gradient-to-br ${colorGradient} flex items-center justify-center flex-shrink-0 shadow-lg`}>
-                        <Icon className="w-8 h-8 text-white" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-lg font-semibold text-foreground mb-1">{reset.title}</h3>
-                        <p className="text-sm text-muted-foreground mb-3">{reset.description}</p>
-                        <Badge variant="outline" className="gap-1">
-                          <RotateCcw className="w-3 h-3" />
-                          {reset.duration}
-                        </Badge>
-                      </div>
+                  {/* Add cover image */}
+                  <div className="relative h-48 overflow-hidden">
+                    <img
+                      src={`https://images.unsplash.com/photo-${getQuickResetCoverImage(reset.title)}?w=800&q=80&fit=crop`}
+                      alt={reset.title}
+                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
+                    <div className={`absolute bottom-4 left-4 w-16 h-16 rounded-xl bg-gradient-to-br ${colorGradient} flex items-center justify-center flex-shrink-0 shadow-lg`}>
+                      <Icon className="w-8 h-8 text-white" />
                     </div>
-                    <div className="mt-4 pt-4 border-t">
-                      <Button className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white">
-                        <Play className="w-4 h-4 mr-2" />
-                        Start Reset
-                      </Button>
+                  </div>
+                  <CardContent className="p-6 space-y-4">
+                    <div className="space-y-3">
+                      <div className="space-y-1">
+                        <h3 className="text-lg font-semibold text-foreground group-hover:text-brand-primary transition-colors">
+                          {reset.title}
+                        </h3>
+                        <p className="text-sm text-muted-foreground">{reset.description}</p>
+                      </div>
+                      <Badge variant="outline" className="gap-1">
+                        <RotateCcw className="w-3 h-3" />
+                        {reset.duration}
+                      </Badge>
                     </div>
+                    <Button className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white">
+                      <Play className="w-4 h-4 mr-2" />
+                      Start Reset
+                    </Button>
                   </CardContent>
                 </Card>
               );
