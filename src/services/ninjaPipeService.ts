@@ -222,7 +222,7 @@ export const ninjaPipeService = {
       await supabase.from("crm_sync_log").insert({
         sync_type: syncType,
         identifier,
-        sync_data: data,
+        sync_data: data as any,
         synced_at: new Date().toISOString()
       });
     } catch (error) {

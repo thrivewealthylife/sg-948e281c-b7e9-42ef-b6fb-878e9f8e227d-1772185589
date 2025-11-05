@@ -84,6 +84,33 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_coaching_sessions: {
+        Row: {
+          ai_response: string | null
+          created_at: string
+          id: string
+          session_date: string
+          user_id: string
+          user_message: string
+        }
+        Insert: {
+          ai_response?: string | null
+          created_at?: string
+          id?: string
+          session_date?: string
+          user_id: string
+          user_message: string
+        }
+        Update: {
+          ai_response?: string | null
+          created_at?: string
+          id?: string
+          session_date?: string
+          user_id?: string
+          user_message?: string
+        }
+        Relationships: []
+      }
       collaborators: {
         Row: {
           email: string
@@ -436,6 +463,7 @@ export type Database = {
           avatar_url: string | null
           birthday: string | null
           created_at: string | null
+          crm_lead_id: string | null
           email: string | null
           full_name: string | null
           id: string
@@ -447,6 +475,7 @@ export type Database = {
           avatar_url?: string | null
           birthday?: string | null
           created_at?: string | null
+          crm_lead_id?: string | null
           email?: string | null
           full_name?: string | null
           id: string
@@ -458,6 +487,7 @@ export type Database = {
           avatar_url?: string | null
           birthday?: string | null
           created_at?: string | null
+          crm_lead_id?: string | null
           email?: string | null
           full_name?: string | null
           id?: string
