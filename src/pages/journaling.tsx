@@ -24,27 +24,45 @@ export default function JournalingPage() {
   const [newEntry, setNewEntry] = useState("");
   const [showNewEntry, setShowNewEntry] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Only load entries if user is authenticated
     if (user) {
       loadEntries();
+    } else if (user === null) {
+      // User is explicitly not authenticated (not just loading)
+      setIsLoading(false);
     }
   }, [user]);
 
   const loadEntries = async () => {
+    if (!user) {
+      setIsLoading(false);
+      return;
+    }
+
     try {
       setIsLoading(true);
+      setError(null);
       const data = await journalEntryService.getAll();
-      setEntries(data);
-    } catch (error) {
+      setEntries(data || []);
+    } catch (error: any) {
       console.error("Error loading journal entries:", error);
+      // Handle authentication errors gracefully
+      if (error.message?.includes("Auth session missing") || error.message?.includes("JWT")) {
+        setError("Please sign in to view your journal entries");
+      } else {
+        setError("Failed to load journal entries. Please try again.");
+      }
+      setEntries([]);
     } finally {
       setIsLoading(false);
     }
   };
 
   const addEntry = async () => {
-    if (!newEntry.trim()) return;
+    if (!newEntry.trim() || !user) return;
     
     try {
       const entry: Omit<JournalEntry, "id" | "created_at" | "user_id"> = {
@@ -57,9 +75,14 @@ export default function JournalingPage() {
       setEntries([newEntryData, ...entries]);
       setNewEntry("");
       setShowNewEntry(false);
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error adding entry:", error);
-      alert("Failed to add journal entry.");
+      if (error.message?.includes("Auth session missing") || error.message?.includes("JWT")) {
+        alert("Your session has expired. Please sign in again.");
+        router.push("/login");
+      } else {
+        alert("Failed to add journal entry. Please try again.");
+      }
     }
   };
 
@@ -68,9 +91,14 @@ export default function JournalingPage() {
     try {
       await journalEntryService.delete(id);
       setEntries(entries.filter(e => e.id !== id));
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error deleting entry:", error);
-      alert("Failed to delete journal entry.");
+      if (error.message?.includes("Auth session missing") || error.message?.includes("JWT")) {
+        alert("Your session has expired. Please sign in again.");
+        router.push("/login");
+      } else {
+        alert("Failed to delete journal entry. Please try again.");
+      }
     }
   };
 
@@ -82,6 +110,102 @@ export default function JournalingPage() {
       year: "numeric"
     });
   };
+
+  // Show loading state
+  if (isLoading) {
+    return (
+      <AppLayout hideTopMenu>
+        <div className="p-6 pb-24 lg:pb-6">
+          <div className="flex items-center gap-3 mb-6">
+            <button
+              onClick={() => router.back()}
+              className="hover:bg-muted rounded-lg p-1 -ml-1 transition-colors"
+            >
+              <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
+            </button>
+            <div>
+              <h1 className="text-3xl font-bold text-foreground">Advanced Journaling</h1>
+              <p className="text-muted-foreground text-sm mt-1">Express your thoughts with AI-powered insights</p>
+            </div>
+          </div>
+          <Card>
+            <CardContent className="p-12 text-center">
+              <BookOpen className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4 animate-pulse" />
+              <p className="text-muted-foreground">Loading your journal...</p>
+            </CardContent>
+          </Card>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  // Show error state or redirect to login
+  if (!user || error?.includes("sign in")) {
+    return (
+      <AppLayout hideTopMenu>
+        <div className="p-6 pb-24 lg:pb-6">
+          <div className="flex items-center gap-3 mb-6">
+            <button
+              onClick={() => router.back()}
+              className="hover:bg-muted rounded-lg p-1 -ml-1 transition-colors"
+            >
+              <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
+            </button>
+            <div>
+              <h1 className="text-3xl font-bold text-foreground">Advanced Journaling</h1>
+              <p className="text-muted-foreground text-sm mt-1">Express your thoughts with AI-powered insights</p>
+            </div>
+          </div>
+          <Card className="border-2 border-dashed border-border">
+            <CardContent className="p-12 text-center space-y-4">
+              <BookOpen className="w-16 h-16 text-muted-foreground/30 mx-auto" />
+              <div className="space-y-2">
+                <h4 className="text-lg font-semibold text-foreground">Authentication Required</h4>
+                <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                  Please sign in to access your journal and start writing.
+                </p>
+              </div>
+              <Button onClick={() => router.push("/login")} className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white">
+                Sign In
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  // Show error state for other errors
+  if (error) {
+    return (
+      <AppLayout hideTopMenu>
+        <div className="p-6 pb-24 lg:pb-6">
+          <div className="flex items-center gap-3 mb-6">
+            <button
+              onClick={() => router.back()}
+              className="hover:bg-muted rounded-lg p-1 -ml-1 transition-colors"
+            >
+              <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
+            </button>
+            <div>
+              <h1 className="text-3xl font-bold text-foreground">Advanced Journaling</h1>
+              <p className="text-muted-foreground text-sm mt-1">Express your thoughts with AI-powered insights</p>
+            </div>
+          </div>
+          <Card className="border-2 border-red-200 dark:border-red-800">
+            <CardContent className="p-12 text-center space-y-4">
+              <div className="text-red-600 dark:text-red-400 space-y-2">
+                <p className="font-semibold">{error}</p>
+              </div>
+              <Button onClick={loadEntries} variant="outline">
+                Try Again
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout hideTopMenu>
