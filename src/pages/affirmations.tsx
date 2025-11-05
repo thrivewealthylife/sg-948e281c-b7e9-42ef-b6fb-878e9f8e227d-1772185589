@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
 import { ContentCollection, Collection } from "@/components/ContentCollection";
@@ -16,80 +15,68 @@ import {
   Heart,
   Zap
 } from "lucide-react";
+import {
+  affirmationLibraryService,
+  AffirmationItem
+} from "@/services/contentLibraryService";
 
 export default function AffirmationsPage() {
   const router = useRouter();
   const { collection } = router.query;
   const [isPlaying, setIsPlaying] = useState(false);
+  const [affirmations, setAffirmations] = useState<AffirmationItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const affirmationCollections: Collection[] = [
-    {
-      id: "love",
-      title: "Love & Relationships",
-      description: "Attract healthy, loving relationships and deepen your capacity for unconditional love",
-      icon: "💕",
-      itemCount: 25,
-      duration: "3-5 min",
-      category: "Affirmations",
-      color: "from-rose-400 to-pink-500",
-      href: "/affirmations?collection=love"
-    },
-    {
-      id: "success",
-      title: "Success & Achievement",
-      description: "Reprogram your mind for success, abundance, and achieving your biggest goals",
-      icon: "🏆",
-      itemCount: 30,
-      duration: "5-7 min",
-      category: "Affirmations",
-      color: "from-amber-400 to-orange-500",
-      href: "/affirmations?collection=success"
-    },
-    {
-      id: "happiness",
-      title: "Joy & Happiness",
-      description: "Cultivate lasting happiness, positivity, and an optimistic mindset",
-      icon: "😊",
-      itemCount: 20,
-      duration: "3-5 min",
-      category: "Affirmations",
-      color: "from-yellow-400 to-amber-500",
-      href: "/affirmations?collection=happiness"
-    },
-    {
-      id: "abundance",
-      title: "Wealth & Abundance",
-      description: "Open yourself to financial prosperity and limitless abundance in all areas",
-      icon: "💰",
-      itemCount: 28,
-      duration: "5-8 min",
-      category: "Affirmations",
-      color: "from-green-400 to-emerald-500",
-      href: "/affirmations?collection=abundance"
-    },
-    {
-      id: "confidence",
-      title: "Confidence & Self-Worth",
-      description: "Build unshakeable self-confidence and recognize your inherent worth",
-      icon: "⚡",
-      itemCount: 22,
-      duration: "4-6 min",
-      category: "Affirmations",
-      color: "from-orange-400 to-red-500",
-      href: "/affirmations?collection=confidence"
-    },
-    {
-      id: "health",
-      title: "Health & Vitality",
-      description: "Affirm your body's natural ability to heal, thrive, and radiate wellness",
-      icon: "🌿",
-      itemCount: 18,
-      duration: "3-5 min",
-      category: "Affirmations",
-      color: "from-teal-400 to-cyan-500",
-      href: "/affirmations?collection=health"
+  useEffect(() => {
+    loadAffirmations();
+  }, []);
+
+  const loadAffirmations = async () => {
+    try {
+      setIsLoading(true);
+      const data = await affirmationLibraryService.getAll();
+      setAffirmations(data);
+    } catch (error) {
+      console.error("Error loading affirmations:", error);
+    } finally {
+      setIsLoading(false);
     }
-  ];
+  };
+
+  // Group affirmations by category for collections
+  const affirmationCollections: Collection[] = Array.from(
+    new Set(affirmations.map(a => a.category))
+  ).map(category => {
+    const categoryItems = affirmations.filter(a => a.category === category);
+    const icons: Record<string, string> = {
+      love: "💕",
+      success: "🏆",
+      happiness: "😊",
+      abundance: "💰",
+      confidence: "⚡",
+      health: "🌿"
+    };
+    const colors: Record<string, string> = {
+      love: "from-rose-400 to-pink-500",
+      success: "from-amber-400 to-orange-500",
+      happiness: "from-yellow-400 to-amber-500",
+      abundance: "from-green-400 to-emerald-500",
+      confidence: "from-orange-400 to-red-500",
+      health: "from-teal-400 to-cyan-500"
+    };
+    
+    return {
+      id: category.toLowerCase(),
+      title: category.charAt(0).toUpperCase() + category.slice(1),
+      description: categoryItems[0]?.content?.substring(0, 100) || "Powerful affirmations",
+      icon: icons[category.toLowerCase()] || "✨",
+      itemCount: categoryItems.length,
+      duration: "3-5 min",
+      category: "Affirmations",
+      color: colors[category.toLowerCase()] || "from-amber-400 to-orange-500",
+      href: `/affirmations?collection=${category.toLowerCase()}`
+    };
+  });
 
   const selectedCollection = collection 
     ? affirmationCollections.find(c => c.id === collection)

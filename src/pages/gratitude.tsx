@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
 import { ContentCollection, Collection } from "@/components/ContentCollection";
@@ -15,80 +14,68 @@ import {
   Sparkles,
   Calendar
 } from "lucide-react";
+import {
+  gratitudeLibraryService,
+  GratitudeItem
+} from "@/services/contentLibraryService";
 
 export default function GratitudePage() {
   const router = useRouter();
   const { collection } = router.query;
   const [gratitudeEntry, setGratitudeEntry] = useState("");
+  const [gratitudePrompts, setGratitudePrompts] = useState<GratitudeItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const gratitudeCollections: Collection[] = [
-    {
-      id: "daily",
-      title: "Daily Gratitude",
-      description: "Start or end your day with appreciation for life's blessings",
-      icon: "🌅",
-      itemCount: 365,
+  useEffect(() => {
+    loadGratitudePrompts();
+  }, []);
+
+  const loadGratitudePrompts = async () => {
+    try {
+      setIsLoading(true);
+      const data = await gratitudeLibraryService.getAll();
+      setGratitudePrompts(data);
+    } catch (error) {
+      console.error("Error loading gratitude prompts:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Group gratitude prompts by category for collections
+  const gratitudeCollections: Collection[] = Array.from(
+    new Set(gratitudePrompts.map(g => g.category))
+  ).map(category => {
+    const categoryItems = gratitudePrompts.filter(g => g.category === category);
+    const icons: Record<string, string> = {
+      daily: "🌅",
+      relationships: "👥",
+      abundance: "💎",
+      health: "🌿",
+      challenges: "🌱",
+      simple: "☀️"
+    };
+    const colors: Record<string, string> = {
+      daily: "from-orange-400 to-amber-500",
+      relationships: "from-pink-400 to-rose-500",
+      abundance: "from-emerald-400 to-green-500",
+      health: "from-teal-400 to-cyan-500",
+      challenges: "from-indigo-400 to-purple-500",
+      simple: "from-yellow-400 to-orange-500"
+    };
+    
+    return {
+      id: category.toLowerCase(),
+      title: category.charAt(0).toUpperCase() + category.slice(1),
+      description: categoryItems[0]?.prompt?.substring(0, 100) || "Gratitude practice prompts",
+      icon: icons[category.toLowerCase()] || "🙏",
+      itemCount: categoryItems.length,
       duration: "2-5 min",
       category: "Gratitude",
-      color: "from-orange-400 to-amber-500",
-      href: "/gratitude?collection=daily"
-    },
-    {
-      id: "relationships",
-      title: "Grateful for Relationships",
-      description: "Appreciate the people who make your life meaningful",
-      icon: "👥",
-      itemCount: 50,
-      duration: "3-5 min",
-      category: "Gratitude",
-      color: "from-pink-400 to-rose-500",
-      href: "/gratitude?collection=relationships"
-    },
-    {
-      id: "abundance",
-      title: "Abundance & Prosperity",
-      description: "Recognize and celebrate the wealth already in your life",
-      icon: "💎",
-      itemCount: 40,
-      duration: "3-5 min",
-      category: "Gratitude",
-      color: "from-emerald-400 to-green-500",
-      href: "/gratitude?collection=abundance"
-    },
-    {
-      id: "health",
-      title: "Health & Wellness",
-      description: "Honor your body and appreciate your vitality",
-      icon: "🌿",
-      itemCount: 30,
-      duration: "2-4 min",
-      category: "Gratitude",
-      color: "from-teal-400 to-cyan-500",
-      href: "/gratitude?collection=health"
-    },
-    {
-      id: "challenges",
-      title: "Lessons from Challenges",
-      description: "Find gratitude in difficulties and growth opportunities",
-      icon: "🌱",
-      itemCount: 25,
-      duration: "3-5 min",
-      category: "Gratitude",
-      color: "from-indigo-400 to-purple-500",
-      href: "/gratitude?collection=challenges"
-    },
-    {
-      id: "simple",
-      title: "Simple Pleasures",
-      description: "Appreciate the small, beautiful moments of everyday life",
-      icon: "☀️",
-      itemCount: 100,
-      duration: "2-3 min",
-      category: "Gratitude",
-      color: "from-yellow-400 to-orange-500",
-      href: "/gratitude?collection=simple"
-    }
-  ];
+      color: colors[category.toLowerCase()] || "from-orange-400 to-amber-500",
+      href: `/gratitude?collection=${category.toLowerCase()}`
+    };
+  });
 
   const selectedCollection = collection 
     ? gratitudeCollections.find(c => c.id === collection)

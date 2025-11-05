@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
 import { ContentCollection, Collection } from "@/components/ContentCollection";
@@ -20,80 +19,68 @@ import {
   Pause,
   Volume2
 } from "lucide-react";
+import {
+  meditationLibraryService,
+  MeditationItem
+} from "@/services/contentLibraryService";
 
 export default function MeditationPage() {
   const router = useRouter();
   const { collection, duration } = router.query;
   const [isPlaying, setIsPlaying] = useState(false);
+  const [meditations, setMeditations] = useState<MeditationItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const meditationCollections: Collection[] = [
-    {
-      id: "love",
-      title: "Love & Compassion",
-      description: "Open your heart to unconditional love and deep compassion for yourself and others",
-      icon: "❤️",
-      itemCount: 12,
-      duration: "5-20 min",
-      category: "Meditation",
-      color: "from-rose-400 to-pink-500",
-      href: "/meditation?collection=love"
-    },
-    {
-      id: "success",
-      title: "Success & Abundance",
-      description: "Align your energy with prosperity, achievement, and limitless possibilities",
-      icon: "💰",
-      itemCount: 15,
-      duration: "10-30 min",
-      category: "Meditation",
-      color: "from-amber-400 to-yellow-500",
-      href: "/meditation?collection=success"
-    },
-    {
-      id: "happiness",
-      title: "Joy & Happiness",
-      description: "Cultivate inner peace, gratitude, and lasting happiness from within",
-      icon: "😊",
-      itemCount: 10,
-      duration: "5-15 min",
-      category: "Meditation",
-      color: "from-cyan-400 to-blue-500",
-      href: "/meditation?collection=happiness"
-    },
-    {
-      id: "healing",
-      title: "Healing & Wellness",
-      description: "Restore balance, release tension, and promote holistic well-being",
-      icon: "🌿",
-      itemCount: 14,
-      duration: "15-25 min",
-      category: "Meditation",
-      color: "from-green-400 to-emerald-500",
-      href: "/meditation?collection=healing"
-    },
-    {
-      id: "confidence",
-      title: "Confidence & Power",
-      description: "Step into your authentic power and unshakeable self-belief",
-      icon: "⚡",
-      itemCount: 11,
-      duration: "10-20 min",
-      category: "Meditation",
-      color: "from-orange-400 to-red-500",
-      href: "/meditation?collection=confidence"
-    },
-    {
-      id: "peace",
-      title: "Inner Peace",
-      description: "Find stillness, calm your mind, and connect with your center",
-      icon: "☮️",
-      itemCount: 13,
-      duration: "10-30 min",
-      category: "Meditation",
-      color: "from-indigo-400 to-purple-500",
-      href: "/meditation?collection=peace"
+  useEffect(() => {
+    loadMeditations();
+  }, []);
+
+  const loadMeditations = async () => {
+    try {
+      setIsLoading(true);
+      const data = await meditationLibraryService.getAll();
+      setMeditations(data);
+    } catch (error) {
+      console.error("Error loading meditations:", error);
+    } finally {
+      setIsLoading(false);
     }
-  ];
+  };
+
+  // Group meditations by category for collections
+  const meditationCollections: Collection[] = Array.from(
+    new Set(meditations.map(m => m.category))
+  ).map(category => {
+    const categoryItems = meditations.filter(m => m.category === category);
+    const icons: Record<string, string> = {
+      love: "❤️",
+      success: "💰",
+      happiness: "😊",
+      healing: "🌿",
+      confidence: "⚡",
+      peace: "☮️"
+    };
+    const colors: Record<string, string> = {
+      love: "from-rose-400 to-pink-500",
+      success: "from-amber-400 to-yellow-500",
+      happiness: "from-cyan-400 to-blue-500",
+      healing: "from-green-400 to-emerald-500",
+      confidence: "from-orange-400 to-red-500",
+      peace: "from-indigo-400 to-purple-500"
+    };
+    
+    return {
+      id: category.toLowerCase(),
+      title: category.charAt(0).toUpperCase() + category.slice(1),
+      description: categoryItems[0]?.description || "Guided meditation sessions",
+      icon: icons[category.toLowerCase()] || "🧘",
+      itemCount: categoryItems.length,
+      duration: categoryItems[0]?.duration || "10-20 min",
+      category: "Meditation",
+      color: colors[category.toLowerCase()] || "from-indigo-400 to-purple-500",
+      href: `/meditation?collection=${category.toLowerCase()}`
+    };
+  });
 
   const selectedCollection = collection 
     ? meditationCollections.find(c => c.id === collection)
