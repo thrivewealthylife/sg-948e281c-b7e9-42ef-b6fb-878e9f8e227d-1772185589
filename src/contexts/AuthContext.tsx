@@ -71,8 +71,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [sessionCheckAttempts, setSessionCheckAttempts] = useState(0);
-  const [isInitialized, setIsInitialized] = useState(false);
   
   const checkUser = async () => {
     try {
@@ -95,7 +93,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const userProfile = await getOrCreateProfile(directUser);
             setProfile(userProfile);
             setIsLoading(false);
-            setIsInitialized(true);
             return;
           }
         }
@@ -103,34 +100,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         setProfile(null);
         setIsLoading(false);
-        setIsInitialized(true);
         return;
       }
       
       if (!session) {
-        console.log("No active session found on attempt", sessionCheckAttempts + 1);
-        
-        // Retry with exponential backoff if this is early in the check sequence
-        if (sessionCheckAttempts < 3) {
-          setSessionCheckAttempts(prev => prev + 1);
-          const retryDelay = Math.min(1000 * Math.pow(2, sessionCheckAttempts), 3000);
-          console.log(`Retrying session check in ${retryDelay}ms...`);
-          setTimeout(() => checkUser(), retryDelay);
-          return;
-        }
-        
-        console.log("No session found after retries - user not authenticated");
+        console.log("No active session found");
         setUser(null);
         setProfile(null);
         setIsLoading(false);
-        setIsInitialized(true);
         return;
       }
 
       console.log("Session restored successfully for user:", session.user.email);
-      
-      // Reset retry counter on success
-      setSessionCheckAttempts(0);
       
       // Set the authenticated user
       const authUser = session.user;
@@ -143,13 +124,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setProfile(null);
       }
+      
+      setIsLoading(false);
     } catch (error) {
       console.error("Error checking user:", error);
       setUser(null);
       setProfile(null);
-    } finally {
       setIsLoading(false);
-      setIsInitialized(true);
     }
   };
   
@@ -165,17 +146,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event === 'SIGNED_OUT') {
         setUser(null);
         setProfile(null);
-        setIsLoading(false);
         return;
       }
       
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
         console.log(`Auth event: ${event} - updating user state`);
-        
-        // For sign in, show loading briefly while fetching profile
-        if (event === 'SIGNED_IN') {
-          setIsLoading(true);
-        }
       }
       
       const authUser = session?.user;
@@ -187,8 +162,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setProfile(null);
       }
-      
-      setIsLoading(false);
     });
     
     // Set up periodic session check (every 5 minutes) - less aggressive
@@ -279,7 +252,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         profile,
         isAuthenticated: !!user,
-        isLoading: isLoading || !isInitialized,
+        isLoading,
         login,
         register,
         logout,
