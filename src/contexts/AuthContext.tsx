@@ -71,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isInitializing, setIsInitializing] = useState(true);
   const [sessionCheckAttempts, setSessionCheckAttempts] = useState(0);
   
   const checkUser = async () => {
@@ -96,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const userProfile = await getOrCreateProfile(directUser);
             setProfile(userProfile);
             setIsLoading(false);
+            setIsInitializing(false);
             return;
           }
         }
@@ -103,26 +105,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         setProfile(null);
         setIsLoading(false);
+        setIsInitializing(false);
         return;
       }
       
       if (!session) {
-        console.log("No active session found");
+        console.log("No active session found on attempt", sessionCheckAttempts + 1);
         
-        // Retry once after a delay if this is the first attempt
-        if (sessionCheckAttempts < 1) {
+        // Retry with exponential backoff if this is early in the check sequence
+        if (sessionCheckAttempts < 3) {
           setSessionCheckAttempts(prev => prev + 1);
-          setTimeout(() => checkUser(), 1000);
+          const retryDelay = Math.min(1000 * Math.pow(2, sessionCheckAttempts), 3000);
+          console.log(`Retrying session check in ${retryDelay}ms...`);
+          setTimeout(() => checkUser(), retryDelay);
           return;
         }
         
+        console.log("No session found after retries - user not authenticated");
         setUser(null);
         setProfile(null);
         setIsLoading(false);
+        setIsInitializing(false);
         return;
       }
 
       console.log("Session restored successfully for user:", session.user.email);
+      
+      // Reset retry counter on success
+      setSessionCheckAttempts(0);
       
       // Set the authenticated user
       const authUser = session.user;
@@ -141,6 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null);
     } finally {
       setIsLoading(false);
+      setIsInitializing(false);
     }
   };
   
@@ -151,18 +162,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Listen for auth state changes (login, logout, token refresh)
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
       console.log("Auth state changed:", event);
-      setIsLoading(true);
+      
+      // Don't show loading for token refresh or session updates
+      if (event !== 'TOKEN_REFRESHED' && event !== 'USER_UPDATED') {
+        setIsLoading(true);
+      }
       
       // Handle specific auth events
       if (event === 'SIGNED_OUT') {
         setUser(null);
         setProfile(null);
         setIsLoading(false);
+        setIsInitializing(false);
         return;
       }
       
-      if (event === 'TOKEN_REFRESHED') {
-        console.log("Token refreshed successfully");
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        console.log(`Auth event: ${event} - updating user state`);
       }
       
       const authUser = session?.user;
@@ -178,12 +194,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
     });
     
-    // Set up periodic session check (every 5 minutes)
+    // Set up periodic session check (every 5 minutes) - less aggressive
     const sessionCheckInterval = setInterval(async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session && !user) {
-        console.log("Session found during periodic check - restoring user");
-        await checkUser();
+      // Only check if we think we have a user but session might be stale
+      if (user) {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+          console.log("Session expired - triggering re-authentication check");
+          await checkUser();
+        }
       }
     }, 5 * 60 * 1000);
     
@@ -249,7 +268,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         profile,
         isAuthenticated: !!user,
-        isLoading,
+        isLoading: isLoading || isInitializing,
         login,
         register,
         logout,

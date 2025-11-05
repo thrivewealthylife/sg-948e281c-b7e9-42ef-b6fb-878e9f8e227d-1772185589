@@ -46,7 +46,35 @@ const navigationItems = [
 
 export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   const router = useRouter();
-  const { user, profile, logout } = useAuth();
+  const { user, profile, logout, isLoading } = useAuth();
+
+  // Show loading state while auth is initializing
+  if (isLoading && !user) {
+    return (
+      <div className="min-h-screen bg-background">
+        {!hideTopMenu && (
+          <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+            <div className="container flex h-16 items-center justify-between px-4">
+              <div className="flex items-center gap-4">
+                <div className="w-9 h-9 rounded-full bg-muted animate-pulse"></div>
+                <div className="hidden md:block w-32 h-6 bg-muted animate-pulse rounded"></div>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-10 h-10 rounded-lg bg-muted animate-pulse"></div>
+                <div className="w-10 h-10 rounded-lg bg-muted animate-pulse"></div>
+              </div>
+            </div>
+          </header>
+        )}
+        <main className="container mx-auto max-w-7xl flex items-center justify-center min-h-[calc(100vh-4rem)]">
+          <div className="text-center space-y-4">
+            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary animate-pulse mx-auto"></div>
+            <p className="text-sm text-muted-foreground">Loading your profile...</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   const isActive = (path: string) => {
     if (path === "/today") {
@@ -70,7 +98,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="rounded-full">
                     <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white font-bold shadow-lg ring-2 ring-background ring-offset-2">
-                      {profile?.full_name?.charAt(0).toUpperCase()}
+                      {profile?.full_name?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || "U"}
                     </div>
                   </Button>
                 </DropdownMenuTrigger>
