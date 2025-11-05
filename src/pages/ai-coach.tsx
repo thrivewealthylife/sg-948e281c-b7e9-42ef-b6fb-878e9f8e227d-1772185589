@@ -206,8 +206,8 @@ export default function AICoachPage() {
           {/* Greeting */}
           <div className="text-center space-y-3">
             <h1 className="text-3xl font-bold text-foreground">Hi, {firstName}</h1>
-            <p className="text-lg text-muted-foreground leading-relaxed max-w-xl">
-              I'm here to guide you through the 6 Pillars of Wealth & Fulfillment. Which area would you like to explore today?
+            <p className="text-lg text-muted-foreground">
+              How can I help you today?
             </p>
           </div>
 
