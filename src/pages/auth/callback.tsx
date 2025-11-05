@@ -1,32 +1,56 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, AlertCircle } from "lucide-react";
+import { Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
 export default function AuthCallback() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const [status, setStatus] = useState<string>("Completing sign in...");
 
   useEffect(() => {
     const handleAuthCallback = async () => {
       try {
+        setStatus("Establishing secure connection...");
+        
         // Get the code from the URL (Supabase OAuth flow)
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
         if (sessionError) {
           console.error("Session error:", sessionError);
+          
+          // Handle storage-related errors gracefully
+          if (sessionError.message?.includes('storage') || sessionError.message?.includes('localStorage')) {
+            setStatus("Storage access blocked - attempting recovery...");
+            
+            // Try alternative session recovery
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
+            
+            if (!userError && user) {
+              setStatus("Session recovered successfully!");
+              setTimeout(() => router.push("/"), 1000);
+              return;
+            }
+          }
+          
           setError(sessionError.message);
           return;
         }
 
         if (session) {
+          setStatus("Authentication successful!");
           // Session established successfully, redirect to home
-          router.push("/");
-        } else {
-          // No session yet, wait a bit and try again
+          setTimeout(() => router.push("/"), 1000);
+        } else if (retryCount < 3) {
+          // No session yet, retry with exponential backoff
+          setStatus(`Waiting for authentication confirmation... (${retryCount + 1}/3)`);
+          const delay = Math.min(1000 * Math.pow(2, retryCount), 5000);
+          
           setTimeout(async () => {
+            setRetryCount(prev => prev + 1);
             const { data: { session: retrySession }, error: retryError } = await supabase.auth.getSession();
             
             if (retryError) {
@@ -36,11 +60,14 @@ export default function AuthCallback() {
             }
 
             if (retrySession) {
-              router.push("/");
-            } else {
-              setError("Unable to establish session. Please try logging in again.");
+              setStatus("Authentication successful!");
+              setTimeout(() => router.push("/"), 1000);
+            } else if (retryCount >= 2) {
+              setError("Unable to establish session. Your browser's privacy settings may be blocking authentication. Please try logging in with email and password instead.");
             }
-          }, 2000);
+          }, delay);
+        } else {
+          setError("Unable to establish session after multiple attempts. Your browser's privacy settings (tracking prevention) may be blocking authentication. Please try logging in with email and password instead.");
         }
       } catch (err) {
         console.error("Unexpected error in auth callback:", err);
@@ -49,7 +76,7 @@ export default function AuthCallback() {
     };
 
     handleAuthCallback();
-  }, [router]);
+  }, [router, retryCount]);
 
   if (error) {
     return (
@@ -61,13 +88,22 @@ export default function AuthCallback() {
             </div>
           </div>
           <div>
-            <h1 className="text-2xl font-semibold mb-2">Authentication Error</h1>
-            <p className="text-white/70">{error}</p>
+            <h1 className="text-2xl font-semibold mb-2">Authentication Issue</h1>
+            <p className="text-white/70 text-sm">{error}</p>
+          </div>
+          <div className="bg-white/5 border border-white/10 rounded-lg p-4 text-left space-y-2">
+            <p className="text-sm font-semibold text-white/90">💡 Troubleshooting Tips:</p>
+            <ul className="text-xs text-white/70 space-y-1 list-disc list-inside">
+              <li>Try signing in with email and password instead</li>
+              <li>Disable "Prevent Cross-Site Tracking" in Safari settings</li>
+              <li>Try using a different browser (Chrome, Firefox)</li>
+              <li>Clear your browser cache and cookies</li>
+            </ul>
           </div>
           <div className="flex flex-col gap-3">
             <Link href="/login">
               <Button className="w-full bg-white hover:bg-white/90 text-slate-900">
-                Try Again
+                Try Email Login
               </Button>
             </Link>
             <Link href="/welcome">
@@ -84,10 +120,19 @@ export default function AuthCallback() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-950 flex flex-col items-center justify-center p-6 text-white">
       <div className="flex flex-col items-center space-y-4">
-        <Loader2 className="h-12 w-12 animate-spin text-white" />
+        {status.includes("successful") ? (
+          <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center">
+            <CheckCircle2 className="h-8 w-8 text-green-400" />
+          </div>
+        ) : (
+          <Loader2 className="h-12 w-12 animate-spin text-white" />
+        )}
         <div className="text-center space-y-2">
-          <h1 className="text-2xl font-semibold">Completing Sign In...</h1>
-          <p className="text-white/70">Please wait while we securely authenticate your account.</p>
+          <h1 className="text-2xl font-semibold">{status}</h1>
+          <p className="text-white/70 text-sm">Please wait while we securely authenticate your account.</p>
+          {retryCount > 0 && (
+            <p className="text-white/50 text-xs">Retrying... ({retryCount}/3)</p>
+          )}
         </div>
       </div>
     </div>

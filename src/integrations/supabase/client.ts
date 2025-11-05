@@ -5,13 +5,46 @@ import type { Database } from './types';
 const SUPABASE_URL = "https://rhvxzapoiowfspqvnkcm.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJodnh6YXBvaW93ZnNwcXZua2NtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjE2ODIzMzcsImV4cCI6MjA3NzI1ODMzN30.OQeKU0eUDGzTUDnBgnNuF3JUL_qBXsoh8C9rHCzOCkw";
 
+// Custom storage adapter that handles tracking prevention gracefully
+const customStorageAdapter = {
+  getItem: (key: string) => {
+    try {
+      if (typeof window !== 'undefined') {
+        return window.localStorage.getItem(key);
+      }
+      return null;
+    } catch (error) {
+      console.warn('Storage access blocked:', error);
+      return null;
+    }
+  },
+  setItem: (key: string, value: string) => {
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(key, value);
+      }
+    } catch (error) {
+      console.warn('Storage write blocked:', error);
+    }
+  },
+  removeItem: (key: string) => {
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.removeItem(key);
+      }
+    } catch (error) {
+      console.warn('Storage remove blocked:', error);
+    }
+  }
+};
+
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
-    // Use localStorage to persist sessions across page refreshes
-    storage: typeof window !== 'undefined' ? window.localStorage : undefined,
+    // Use custom storage adapter with error handling
+    storage: customStorageAdapter,
     storageKey: 'thrive-wealthy-life-auth',
     // Automatically refresh the session before it expires
     autoRefreshToken: true,
@@ -19,7 +52,9 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     persistSession: true,
     // Detect session from URL on OAuth callbacks
     detectSessionInUrl: true,
-    // Flow type for OAuth
-    flowType: 'pkce'
+    // Flow type for OAuth - PKCE is more secure and works better with tracking prevention
+    flowType: 'pkce',
+    // Debug mode to see what's happening
+    debug: process.env.NODE_ENV === 'development'
   }
 });

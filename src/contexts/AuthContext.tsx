@@ -71,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [sessionCheckAttempts, setSessionCheckAttempts] = useState(0);
   
   const checkUser = async () => {
     try {
@@ -81,6 +82,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       if (sessionError) {
         console.error("Session error:", sessionError);
+        
+        // If storage is blocked, try to recover by checking if user is still authenticated
+        if (sessionError.message?.includes('storage') || sessionError.message?.includes('localStorage')) {
+          console.log("Storage access blocked - attempting session recovery...");
+          
+          // Try to get user directly (this might work even if storage is blocked)
+          const { data: { user: directUser }, error: userError } = await supabase.auth.getUser();
+          
+          if (!userError && directUser) {
+            console.log("Session recovered via direct user check");
+            setUser(directUser);
+            const userProfile = await getOrCreateProfile(directUser);
+            setProfile(userProfile);
+            setIsLoading(false);
+            return;
+          }
+        }
+        
         setUser(null);
         setProfile(null);
         setIsLoading(false);
@@ -89,6 +108,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       if (!session) {
         console.log("No active session found");
+        
+        // Retry once after a delay if this is the first attempt
+        if (sessionCheckAttempts < 1) {
+          setSessionCheckAttempts(prev => prev + 1);
+          setTimeout(() => checkUser(), 1000);
+          return;
+        }
+        
         setUser(null);
         setProfile(null);
         setIsLoading(false);
@@ -126,6 +153,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.log("Auth state changed:", event);
       setIsLoading(true);
       
+      // Handle specific auth events
+      if (event === 'SIGNED_OUT') {
+        setUser(null);
+        setProfile(null);
+        setIsLoading(false);
+        return;
+      }
+      
+      if (event === 'TOKEN_REFRESHED') {
+        console.log("Token refreshed successfully");
+      }
+      
       const authUser = session?.user;
       setUser(authUser || null);
       
@@ -139,14 +178,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
     });
     
+    // Set up periodic session check (every 5 minutes)
+    const sessionCheckInterval = setInterval(async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session && !user) {
+        console.log("Session found during periodic check - restoring user");
+        await checkUser();
+      }
+    }, 5 * 60 * 1000);
+    
     return () => {
       authListener?.subscription.unsubscribe();
+      clearInterval(sessionCheckInterval);
     };
   }, []);
 
   const login = async (email: string, password: string) => {
     const { error } = await authService.signIn(email, password);
     if (error) throw new Error(error.message);
+    // Force session check after login
+    await checkUser();
   };
 
   const register = async (email: string, password: string, name: string) => {
@@ -160,10 +211,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
     });
     if (error) throw new Error(error.message);
+    // Force session check after registration
+    await checkUser();
   };
 
   const logout = async () => {
     await authService.signOut();
+    setUser(null);
+    setProfile(null);
   };
   
   const signInWithGoogle = async () => {
