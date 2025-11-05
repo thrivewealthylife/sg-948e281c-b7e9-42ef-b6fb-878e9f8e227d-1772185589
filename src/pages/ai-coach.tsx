@@ -7,12 +7,12 @@ import { X, Send, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 const quickActions = [
-  "I have a goal. What's my first step?",
-  "Give me a small goal to begin with.",
-  "I'm not sure what my goal should be.",
-  "Can you guide me through setting a goal?",
-  "Help me overcome limiting beliefs.",
-  "I'm feeling anxious, guide me through a calming practice."
+  "Help me master my mindset and overcome limiting thoughts.",
+  "How can I increase my energy and vitality?",
+  "Guide me through emotional healing and balance.",
+  "What beliefs are holding me back from abundance?",
+  "How do I raise my vibration for manifestation?",
+  "Help me manifest my goals and desires."
 ];
 
 export default function AICoachPage() {
@@ -148,7 +148,7 @@ export default function AICoachPage() {
           <div className="text-center space-y-3">
             <h1 className="text-3xl font-bold text-foreground">Hi, {firstName}</h1>
             <p className="text-lg text-muted-foreground leading-relaxed max-w-xl">
-              Tell me about the goals you have in mind. What challenges are you facing, or what would you like to achieve?
+              I'm here to guide you through the 6 Pillars of Wealth & Fulfillment. Which area would you like to explore today?
             </p>
           </div>
 
