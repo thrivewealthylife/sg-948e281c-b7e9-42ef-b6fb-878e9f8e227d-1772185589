@@ -201,7 +201,7 @@ export default function LegalPage() {
 
         <div className="max-w-3xl mx-auto text-center">
           <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} Thrive Wealthy Life. All rights reserved.
+            © 2025 Thrive Wealthy Life. All rights reserved.
             <br />
             Questions? Email us at{" "}
             <a href="mailto:legal@thrivewealthylife.com" className="text-brand-primary hover:underline">
