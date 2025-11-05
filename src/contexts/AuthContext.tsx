@@ -74,8 +74,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   
   const checkUser = async () => {
     try {
-      // First check if we have a session
-      const { data: { session } } = await supabase.auth.getSession();
+      setIsLoading(true);
+      
+      // First check if we have a session - use try-catch to handle missing session gracefully
+      let session = null;
+      try {
+        const { data: { session: currentSession } } = await supabase.auth.getSession();
+        session = currentSession;
+      } catch (sessionError) {
+        console.log("No active session found");
+        setUser(null);
+        setProfile(null);
+        setIsLoading(false);
+        return;
+      }
       
       if (!session) {
         setUser(null);

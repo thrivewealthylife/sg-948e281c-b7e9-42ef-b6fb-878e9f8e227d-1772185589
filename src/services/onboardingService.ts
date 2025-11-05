@@ -1,5 +1,4 @@
-
-import { noemAiService } from "./noemAiService";
+import { noemAiService, UserContext } from "./noemAiService";
 
 export interface OnboardingConversation {
   messages: { role: "assistant" | "user"; content: string }[];
@@ -13,10 +12,10 @@ export interface OnboardingConversation {
 }
 
 export const onboardingService = {
-  async initializeOnboarding(): Promise<OnboardingConversation> {
+  async initializeOnboarding(userContext: UserContext): Promise<OnboardingConversation> {
     const initialMessage = await noemAiService.sendMessage(
       "You are TWL AI, a personal transformation coach for the Thrive Wealthy Life program. Start an onboarding conversation by warmly welcoming the user and asking what area of their life they'd like to focus on first. The six pillars are: Master Your Mind (mindset), Energy Mastery, Emotional Liberation, Belief Transformation, Vibrational Alignment, and Manifestation Mastery. Keep your response warm, encouraging, and brief (2-3 sentences).",
-      "onboarding",
+      userContext,
       []
     );
 
@@ -24,7 +23,7 @@ export const onboardingService = {
       messages: [
         {
           role: "assistant",
-          content: initialMessage.response
+          content: initialMessage.message
         }
       ],
       currentStep: "pillar",
@@ -34,7 +33,8 @@ export const onboardingService = {
 
   async continueConversation(
     conversation: OnboardingConversation,
-    userMessage: string
+    userMessage: string,
+    userContext: UserContext
   ): Promise<OnboardingConversation> {
     const updatedMessages = [
       ...conversation.messages,
@@ -45,13 +45,13 @@ export const onboardingService = {
     
     const aiResponse = await noemAiService.sendMessage(
       `${contextPrompt}\n\nUser's response: ${userMessage}\n\nRespond warmly and guide them to the next step. Keep it brief and conversational.`,
-      "onboarding",
+      userContext,
       updatedMessages
     );
 
     updatedMessages.push({
       role: "assistant",
-      content: aiResponse.response
+      content: aiResponse.message
     });
 
     const extractedData = this.extractDataFromConversation(updatedMessages);
@@ -68,7 +68,7 @@ export const onboardingService = {
     const prompts: Record<string, string> = {
       pillar: "You're helping the user choose their primary focus area from the 6 pillars. Once they mention an area, acknowledge it and ask about their practice frequency (daily, weekly, or flexible).",
       frequency: "The user has chosen their pillar. Now ask how often they'd like to engage with the program: daily practice for rapid transformation, weekly sessions for steady progress, or flexible as-needed practice.",
-      tone: "The user has chosen their frequency. Now ask what coaching style resonates with them: motivational (energizing), spiritual (contemplative), or practical (action-oriented).",
+      tone: "The user has chosen their coaching style. Now ask what coaching style resonates with them: motivational (energizing), spiritual (contemplative), or practical (action-oriented).",
       intentions: "The user has chosen their coaching tone. Now ask them to describe their vision for the next 90 days - what they want to achieve or transform.",
       complete: "Congratulate the user! Their personalized plan is ready. Summarize what they've chosen and express excitement about their journey."
     };

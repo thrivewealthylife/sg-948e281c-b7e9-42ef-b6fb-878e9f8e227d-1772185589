@@ -7,6 +7,8 @@ import {
   Sparkles
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/router";
+import { useAuth } from "@/contexts/AuthContext";
 
 const pillars = [
   {
@@ -40,9 +42,23 @@ const pillars = [
 ];
 
 export default function WelcomePage() {
+  const router = useRouter();
+  const { isAuthenticated, profile } = useAuth();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      // If user is authenticated but hasn't completed onboarding, send to onboarding
+      // Otherwise, send to today page
+      if (!profile?.full_name || !profile?.plan) {
+        router.push("/onboarding");
+      } else {
+        router.push("/today");
+      }
+    }
+  }, [isAuthenticated, profile, router]);
 
   const currentPillar = pillars[currentSlide];
   const Icon = currentPillar.icon;
