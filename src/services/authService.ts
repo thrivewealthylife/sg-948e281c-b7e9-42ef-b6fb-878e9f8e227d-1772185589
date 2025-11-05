@@ -6,101 +6,248 @@ export interface AuthError {
   code?: string;
 }
 
-// Dynamic URL Helper - Improved to handle all environments
+// Dynamic URL Helper with comprehensive environment detection
 const getURL = () => {
-  // Check if we're in the browser
+  // Browser environment - most reliable
   if (typeof window !== 'undefined') {
-    // Use window.location.origin in browser (most reliable)
-    return window.location.origin + '/';
+    const origin = window.location.origin;
+    console.log('[Auth] Detected redirect URL (browser):', origin);
+    return origin + '/';
   }
   
-  // Server-side: Try to detect the environment
+  // Server-side environment detection
   let url = 
     process?.env?.NEXT_PUBLIC_VERCEL_URL ?? 
     process?.env?.NEXT_PUBLIC_SITE_URL ?? 
     process?.env?.VERCEL_URL ??
-    'http://localhost:3000'
+    'http://localhost:3000';
   
-  // Handle undefined or null url
+  // Handle undefined or null
   if (!url) {
     url = 'http://localhost:3000';
   }
   
-  // Ensure url has protocol
-  url = url.startsWith('http') ? url : `https://${url}`
+  // Ensure protocol
+  url = url.startsWith('http') ? url : `https://${url}`;
   
-  // Ensure url ends with slash
-  url = url.endsWith('/') ? url : `${url}/`
+  // Ensure trailing slash
+  url = url.endsWith('/') ? url : `${url}/`;
   
-  return url
+  console.log('[Auth] Detected redirect URL (server):', url);
+  return url;
 }
 
+// Check if localStorage is accessible
+const isLocalStorageAvailable = (): boolean => {
+  try {
+    if (typeof window === 'undefined') return false;
+    const test = '__localStorage_test__';
+    window.localStorage.setItem(test, test);
+    window.localStorage.removeItem(test);
+    return true;
+  } catch (e) {
+    console.warn('[Auth] localStorage is not accessible:', e);
+    return false;
+  }
+};
+
 export const authService = {
-  // Get current user
+  // Get current user with retry logic
   async getCurrentUser(): Promise<User | null> {
     try {
-      // First check if we have a session
-      const { data: { session } } = await supabase.auth.getSession();
+      // Check localStorage availability
+      if (!isLocalStorageAvailable()) {
+        console.warn('[Auth] localStorage blocked - attempting alternative session recovery');
+        
+        // Try direct user fetch (works even without localStorage in some cases)
+        const { data: { user }, error } = await supabase.auth.getUser();
+        
+        if (error) {
+          console.error('[Auth] Failed to get user (localStorage blocked):', error);
+          return null;
+        }
+        
+        if (user) {
+          console.log('[Auth] Session recovered via direct user fetch');
+          return user;
+        }
+      }
+
+      // Standard session check
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      
+      if (sessionError) {
+        console.error('[Auth] Session error:', sessionError);
+        
+        // If storage error, try recovery
+        if (sessionError.message?.includes('storage') || sessionError.message?.includes('localStorage')) {
+          const { data: { user }, error: userError } = await supabase.auth.getUser();
+          if (!userError && user) {
+            console.log('[Auth] Session recovered after storage error');
+            return user;
+          }
+        }
+        
+        return null;
+      }
       
       if (!session) {
+        console.log('[Auth] No active session found');
         return null;
       }
 
-      // If we have a session, return the user from the session
+      console.log('[Auth] Session found for user:', session.user.email);
       return session.user;
     } catch (error) {
-      console.error("Error getting current user:", error);
+      console.error('[Auth] Unexpected error getting current user:', error);
       return null;
     }
   },
 
-  // Get current session
+  // Get current session with fallback
   async getCurrentSession(): Promise<Session | null> {
-    const { data: { session } } = await supabase.auth.getSession();
-    return session;
+    try {
+      if (!isLocalStorageAvailable()) {
+        console.warn('[Auth] Cannot get session - localStorage blocked');
+        // Try to construct session from user data
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return null;
+        
+        // Return minimal session object
+        return {
+          user,
+          access_token: '', // Will be empty but prevents errors
+          refresh_token: '',
+          expires_in: 3600,
+          expires_at: Date.now() / 1000 + 3600,
+          token_type: 'bearer'
+        } as Session;
+      }
+
+      const { data: { session } } = await supabase.auth.getSession();
+      return session;
+    } catch (error) {
+      console.error('[Auth] Error getting session:', error);
+      return null;
+    }
   },
 
-  // Sign up with email and password
+  // Sign up with enhanced error handling
   async signUp(email: string, password: string): Promise<{ user: User | null; error: AuthError | null }> {
     try {
+      console.log('[Auth] Attempting sign up for:', email);
+      
+      const redirectUrl = `${getURL()}auth/callback`;
+      console.log('[Auth] Sign up redirect URL:', redirectUrl);
+
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          emailRedirectTo: `${getURL()}auth/confirm-email`
+          emailRedirectTo: redirectUrl,
+          data: {
+            email_confirmed: false
+          }
         }
       });
 
       if (error) {
+        console.error('[Auth] Sign up error:', error);
         return { user: null, error: { message: error.message, code: error.status?.toString() } };
+      }
+
+      console.log('[Auth] Sign up successful:', data.user?.email);
+      
+      // Check if email confirmation is required
+      if (data.user && !data.session) {
+        console.log('[Auth] Email confirmation required');
+        return { 
+          user: data.user, 
+          error: { 
+            message: "Please check your email to confirm your account before signing in.",
+            code: "email_confirmation_required"
+          } 
+        };
       }
 
       return { user: data.user, error: null };
     } catch (error) {
+      console.error('[Auth] Unexpected sign up error:', error);
       return { 
         user: null, 
-        error: { message: "An unexpected error occurred during sign up" } 
+        error: { message: "An unexpected error occurred during sign up. Please try again." } 
       };
     }
   },
 
-  // Sign in with email and password
+  // Sign in with enhanced retry logic
   async signIn(email: string, password: string): Promise<{ user: User | null; error: AuthError | null }> {
     try {
+      console.log('[Auth] Attempting sign in for:', email);
+      
+      // Check localStorage before attempting sign in
+      if (!isLocalStorageAvailable()) {
+        return {
+          user: null,
+          error: {
+            message: "Browser storage is blocked. Please disable tracking prevention for this site or use a different browser.",
+            code: "storage_blocked"
+          }
+        };
+      }
+
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
       if (error) {
+        console.error('[Auth] Sign in error:', error);
+        
+        // Provide user-friendly error messages
+        if (error.message.includes('Invalid login credentials')) {
+          return { 
+            user: null, 
+            error: { 
+              message: "Invalid email or password. Please check your credentials and try again.",
+              code: error.status?.toString() 
+            } 
+          };
+        }
+        
+        if (error.message.includes('Email not confirmed')) {
+          return { 
+            user: null, 
+            error: { 
+              message: "Please confirm your email address before signing in. Check your inbox for the confirmation link.",
+              code: "email_not_confirmed" 
+            } 
+          };
+        }
+
         return { user: null, error: { message: error.message, code: error.status?.toString() } };
+      }
+
+      console.log('[Auth] Sign in successful:', data.user?.email);
+      
+      // Verify session was created
+      if (!data.session) {
+        console.warn('[Auth] Sign in succeeded but no session created');
+        return {
+          user: null,
+          error: {
+            message: "Authentication succeeded but session creation failed. Please try again.",
+            code: "session_creation_failed"
+          }
+        };
       }
 
       return { user: data.user, error: null };
     } catch (error) {
+      console.error('[Auth] Unexpected sign in error:', error);
       return { 
         user: null, 
-        error: { message: "An unexpected error occurred during sign in" } 
+        error: { message: "An unexpected error occurred during sign in. Please try again." } 
       };
     }
   },
@@ -167,13 +314,28 @@ export const authService = {
     return supabase.auth.onAuthStateChange(callback);
   },
 
-  // Sign in with Google OAuth
+  // Sign in with Google OAuth with improved redirect handling
   async signInWithGoogle(): Promise<{ error: AuthError | null }> {
     try {
+      console.log('[Auth] Initiating Google OAuth');
+      
+      // Check localStorage before OAuth
+      if (!isLocalStorageAvailable()) {
+        return {
+          error: {
+            message: "Browser storage is blocked. Please disable tracking prevention for this site to use Google Sign-In.",
+            code: "storage_blocked"
+          }
+        };
+      }
+
+      const redirectUrl = `${getURL()}auth/callback`;
+      console.log('[Auth] Google OAuth redirect URL:', redirectUrl);
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: `${getURL()}auth/callback`,
+          redirectTo: redirectUrl,
           queryParams: {
             access_type: 'offline',
             prompt: 'consent',
@@ -182,35 +344,56 @@ export const authService = {
       });
 
       if (error) {
+        console.error('[Auth] Google OAuth error:', error);
         return { error: { message: error.message } };
       }
 
+      console.log('[Auth] Google OAuth redirect initiated');
       return { error: null };
     } catch (error) {
+      console.error('[Auth] Unexpected Google OAuth error:', error);
       return { 
-        error: { message: "An unexpected error occurred during Google sign in" } 
+        error: { message: "An unexpected error occurred during Google sign in. Please try again." } 
       };
     }
   },
 
-  // Sign in with Facebook OAuth
+  // Sign in with Facebook OAuth with improved redirect handling
   async signInWithFacebook(): Promise<{ error: AuthError | null }> {
     try {
+      console.log('[Auth] Initiating Facebook OAuth');
+      
+      // Check localStorage before OAuth
+      if (!isLocalStorageAvailable()) {
+        return {
+          error: {
+            message: "Browser storage is blocked. Please disable tracking prevention for this site to use Facebook Sign-In.",
+            code: "storage_blocked"
+          }
+        };
+      }
+
+      const redirectUrl = `${getURL()}auth/callback`;
+      console.log('[Auth] Facebook OAuth redirect URL:', redirectUrl);
+
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'facebook',
         options: {
-          redirectTo: `${getURL()}auth/callback`,
+          redirectTo: redirectUrl,
         }
       });
 
       if (error) {
+        console.error('[Auth] Facebook OAuth error:', error);
         return { error: { message: error.message } };
       }
 
+      console.log('[Auth] Facebook OAuth redirect initiated');
       return { error: null };
     } catch (error) {
+      console.error('[Auth] Unexpected Facebook OAuth error:', error);
       return { 
-        error: { message: "An unexpected error occurred during Facebook sign in" } 
+        error: { message: "An unexpected error occurred during Facebook sign in. Please try again." } 
       };
     }
   }

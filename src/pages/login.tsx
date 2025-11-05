@@ -25,10 +25,43 @@ export default function LoginPage() {
 
     try {
       await login(email, password);
-      router.push("/");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      
+      // Add small delay to ensure session is established
+      setTimeout(() => {
+        router.push("/today");
+      }, 500);
+    } catch (error: any) {
+      console.error("Login error:", error);
+      
+      // Enhanced error messages based on error type
+      if (error.message?.includes('storage') || error.message?.includes('localStorage')) {
+        setError("Browser storage is blocked. Please disable tracking prevention or ad blockers for this site and try again.");
+      } else if (error.message?.includes('Invalid login credentials')) {
+        setError("Invalid email or password. Please check your credentials.");
+      } else if (error.message?.includes('Email not confirmed')) {
+        setError("Please confirm your email address before signing in. Check your inbox for the confirmation link.");
+      } else {
+        setError(error.message || "Failed to sign in. Please try again.");
+      }
     } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setError("");
+    setIsLoading(true);
+
+    try {
+      await signInWithGoogle();
+    } catch (error: any) {
+      console.error("Google sign-in error:", error);
+      
+      if (error.message?.includes('storage') || error.message?.includes('localStorage')) {
+        setError("Browser storage is blocked. Please disable tracking prevention to use Google Sign-In.");
+      } else {
+        setError(error.message || "Failed to sign in with Google. Please try again.");
+      }
       setIsLoading(false);
     }
   };

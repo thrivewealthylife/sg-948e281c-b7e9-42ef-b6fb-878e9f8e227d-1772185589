@@ -15,6 +15,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const { register } = useAuth();
   const router = useRouter();
@@ -22,6 +23,7 @@ export default function RegisterPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setSuccess("");
 
     if (password.length < 6) {
       setError("Password must be at least 6 characters");
@@ -32,9 +34,28 @@ export default function RegisterPage() {
 
     try {
       await register(email, password, name);
-      router.push("/");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed");
+      setSuccess("Account created! Please check your email to confirm your account before signing in.");
+      
+      // Redirect to login after 3 seconds
+      setTimeout(() => {
+        router.push("/login");
+      }, 3000);
+    } catch (error: any) {
+      console.error("Registration error:", error);
+      
+      // Enhanced error messages based on error type
+      if (error.message?.includes('storage') || error.message?.includes('localStorage')) {
+        setError("Browser storage is blocked. Please disable tracking prevention or ad blockers for this site and try again.");
+      } else if (error.message?.includes('User already registered')) {
+        setError("This email is already registered. Please sign in or use a different email.");
+      } else if (error.message?.includes('email_confirmation_required')) {
+        setSuccess("Registration successful! Please check your email to confirm your account.");
+        setTimeout(() => {
+          router.push("/login");
+        }, 3000);
+      } else {
+        setError(error.message || "Failed to create account. Please try again.");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -42,6 +63,7 @@ export default function RegisterPage() {
 
   const handleSocialLogin = async (provider: 'google' | 'facebook') => {
     setError("");
+    setSuccess("");
     setIsLoading(true);
 
     try {
