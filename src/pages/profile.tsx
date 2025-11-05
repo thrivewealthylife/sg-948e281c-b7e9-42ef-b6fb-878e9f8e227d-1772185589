@@ -25,7 +25,7 @@ import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function ProfilePage() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [stats, setStats] = useState({
     affirmationsCount: 0,
     meditationStreak: 0,
@@ -86,19 +86,19 @@ export default function ProfilePage() {
           <div className="h-32 bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 rounded-2xl"></div>
           <div className="absolute -bottom-12 left-6">
             <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white text-3xl font-bold shadow-2xl border-4 border-background">
-              {user?.full_name.charAt(0).toUpperCase()}
+              {profile?.full_name?.charAt(0).toUpperCase()}
             </div>
           </div>
         </div>
 
         <div className="pt-14 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">{user?.full_name}</h1>
+            <h1 className="text-3xl font-bold text-foreground">{profile?.full_name}</h1>
             <p className="text-muted-foreground">{user?.email}</p>
             <div className="flex items-center gap-2 mt-2">
               <Badge variant="outline" className="gap-1">
-                {user?.plan !== "free" && <Crown className="w-3 h-3" />}
-                <span className="capitalize">{user?.plan || 'free'} Member</span>
+                {profile?.plan !== "free" && <Crown className="w-3 h-3" />}
+                <span className="capitalize">{profile?.plan || 'free'} Member</span>
               </Badge>
               <Badge variant="outline" className="gap-1">
                 <Flame className="w-3 h-3" />
@@ -245,7 +245,7 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
 
-        {user?.plan === "free" && (
+        {profile?.plan === "free" && (
           <Card className="bg-gradient-to-br from-purple-600 to-pink-600 text-white shadow-2xl overflow-hidden relative">
             <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxjaXJjbGUgY3g9IjMwIiBjeT0iMzAiIHI9IjIiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii4xIi8+PC9nPjwvc3ZnPg==')] opacity-20"></div>
             <CardContent className="p-6 md:p-8 text-center space-y-4 relative">

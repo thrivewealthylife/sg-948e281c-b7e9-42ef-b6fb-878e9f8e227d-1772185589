@@ -19,7 +19,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function SettingsPage() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [notifications, setNotifications] = useState({
     affirmations: true,
     meditation: true,
@@ -234,13 +234,13 @@ export default function SettingsPage() {
                 <div className="space-y-2">
                   <CardTitle>Current Plan</CardTitle>
                   <Badge className="bg-gradient-to-r from-brand-primary to-brand-secondary text-white gap-1">
-                    {user?.plan !== "free" && <Crown className="w-3 h-3" />}
-                    <span className="capitalize">{user?.plan || 'free'}</span>
+                    {profile?.plan !== "free" && <Crown className="w-3 h-3" />}
+                    <span className="capitalize">{profile?.plan || 'free'}</span>
                   </Badge>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                {user?.plan === "free" ? (
+                {profile?.plan === "free" ? (
                   <>
                     <p className="text-sm text-muted-foreground">
                       You're currently using the free plan with essential mindset tools.
@@ -253,7 +253,7 @@ export default function SettingsPage() {
                   </>
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    You have access to all {user?.plan} features. Thank you for supporting Thrive Wealthy Life!
+                    You have access to all {profile?.plan} features. Thank you for supporting Thrive Wealthy Life!
                   </p>
                 )}
               </CardContent>
@@ -289,7 +289,7 @@ export default function SettingsPage() {
               <Card 
                 key={plan.id}
                 className={`shadow-lg hover:shadow-xl transition-all ${
-                  (user?.plan || 'free') === plan.id ? "ring-2 ring-brand-primary" : ""
+                  (profile?.plan || 'free') === plan.id ? "ring-2 ring-brand-primary" : ""
                 }`}
               >
                 <CardContent className="p-6 space-y-4">
@@ -324,9 +324,9 @@ export default function SettingsPage() {
                         ? "bg-muted text-muted-foreground cursor-not-allowed" 
                         : `bg-gradient-to-r ${plan.color} hover:opacity-90 text-white shadow-lg`
                     }`}
-                    disabled={plan.disabled}
+                    disabled={(profile?.plan || 'free') === plan.id || plan.disabled}
                   >
-                    {(user?.plan || 'free') === plan.id ? "Current Plan" : plan.buttonText}
+                    {(profile?.plan || 'free') === plan.id ? "Current Plan" : plan.buttonText}
                   </Button>
                 </CardContent>
               </Card>

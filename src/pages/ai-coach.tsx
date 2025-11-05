@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,11 +40,11 @@ const suggestedPrompts = [
 ];
 
 export default function AICoachPage() {
-  const { user } = useAuth();
+  const { profile } = useAuth();
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      content: `Hi ${user?.full_name?.split(" ")[0]}! 👋 I'm your TWL AI Coach, powered by advanced AI to support your transformation journey. How can I help you today?`
+      content: `Hi ${profile?.full_name?.split(" ")[0]}! 👋 I'm your TWL AI Coach, powered by advanced AI to support your transformation journey. How can I help you today?`
     }
   ]);
   const [input, setInput] = useState("");

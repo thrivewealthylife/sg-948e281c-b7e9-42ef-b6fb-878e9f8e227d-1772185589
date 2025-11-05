@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { authService, AuthUser } from "@/services/authService";
+import { User } from "@supabase/supabase-js";
+import { authService } from "@/services/authService";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -7,7 +8,7 @@ import type { Tables } from "@/integrations/supabase/types";
 type UserProfile = Tables<"profiles">;
 
 interface AuthContextType {
-  user: AuthUser | null;
+  user: User | null;
   profile: UserProfile | null;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -23,7 +24,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // Helper to get or create a user profile
-const getOrCreateProfile = async (authUser: AuthUser): Promise<UserProfile | null> => {
+const getOrCreateProfile = async (authUser: User): Promise<UserProfile | null> => {
   try {
     // 1. Check if profile exists
     const { data: profile, error: profileError } = await supabase
@@ -67,7 +68,7 @@ const getOrCreateProfile = async (authUser: AuthUser): Promise<UserProfile | nul
 
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   
@@ -91,7 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const authUser = session?.user;
       setUser(authUser || null);
       if (authUser) {
-        const userProfile = await getOrCreateProfile(authUser as AuthUser);
+        const userProfile = await getOrCreateProfile(authUser);
         setProfile(userProfile);
       } else {
         setProfile(null);

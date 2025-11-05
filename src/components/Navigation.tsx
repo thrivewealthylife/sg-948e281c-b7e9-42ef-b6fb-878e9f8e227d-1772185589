@@ -14,7 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 
 export function Navigation() {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, profile, isAuthenticated, logout } = useAuth();
 
   return (
     <header className="border-b border-border bg-card/80 backdrop-blur-xl sticky top-0 z-50">
@@ -34,18 +34,18 @@ export function Navigation() {
         <div className="flex items-center gap-2">
           <ThemeSwitch />
           
-          {isAuthenticated && user ? (
+          {isAuthenticated && user && profile ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <div className="flex items-center gap-3 cursor-pointer p-2 rounded-lg hover:bg-muted transition-colors">
                   <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white font-bold shadow-lg">
-                    {user?.full_name?.charAt(0).toUpperCase()}
+                    {profile?.full_name?.charAt(0).toUpperCase()}
                   </div>
                   <div className="flex-1">
-                    <p className="text-sm font-bold text-foreground">{user?.full_name}</p>
+                    <p className="text-sm font-bold text-foreground">{profile?.full_name}</p>
                     <Badge variant="outline" className="mt-1 gap-1">
-                      {user?.plan !== "free" && <Crown className="w-3 h-3" />}
-                      <span className="capitalize">{user?.plan || 'free'} Plan</span>
+                      {profile?.plan !== "free" && <Crown className="w-3 h-3" />}
+                      <span className="capitalize">{profile?.plan || 'free'} Plan</span>
                     </Badge>
                   </div>
                 </div>
@@ -53,11 +53,11 @@ export function Navigation() {
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel>
                   <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium">{user.full_name}</p>
+                    <p className="text-sm font-medium">{profile.full_name}</p>
                     <p className="text-xs text-muted-foreground">{user.email}</p>
                     <div className="mt-1">
                       <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-brand-primary/10 text-brand-primary capitalize">
-                        {user.plan || 'free'} Plan
+                        {profile.plan || 'free'} Plan
                       </span>
                     </div>
                   </div>

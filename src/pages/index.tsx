@@ -31,7 +31,7 @@ import { pillarsService } from "@/services/pillarsService";
 import type { Database } from "@/integrations/supabase/types";
 
 type UserGoal = Database["public"]["Tables"]["user_goals"]["Row"];
-type UserProgress = (Database["public"]["Tables"]["user_progress"]["Row"] & { pillars: Pick<Database["public"]["Tables"]["pillars"]["Row"], "id" | "name" | "slug" | "icon"> | null });
+type UserProgress = (Database["public"]["Tables"]["user_progress"]["Row"] & { pillars: Pick<Database["public"]["Tables"]["pillars"]["Row"], "id" | "name" | "slug" | "icon"> | null, completion_percentage?: number });
 type DailySession = Database["public"]["Tables"]["daily_sessions"]["Row"];
 type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
 
@@ -96,6 +96,7 @@ export default function HomePage() {
           user_id: user.id,
           pillar_id: primaryPillar.id,
           session_date: new Date().toISOString().split("T")[0],
+          session_type: "coaching"
         });
       }
       router.push("/ai-coach");

@@ -23,7 +23,14 @@ export const progressService = {
       .order("created_at", { ascending: true });
 
     if (error) throw error;
-    return data;
+    
+    // Manually calculate completion percentage for each progress item
+    const progressWithCompletion = data.map(item => ({
+      ...item,
+      completion_percentage: (item.current_level / (item.total_levels || 10)) * 100
+    }));
+
+    return progressWithCompletion;
   },
 
   async getUserProgressByPillar(userId: string, pillarId: string) {
