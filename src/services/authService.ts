@@ -6,11 +6,20 @@ export interface AuthError {
   code?: string;
 }
 
-// Dynamic URL Helper
+// Dynamic URL Helper - Improved to handle all environments
 const getURL = () => {
-  let url = process?.env?.NEXT_PUBLIC_VERCEL_URL ?? 
-           process?.env?.NEXT_PUBLIC_SITE_URL ?? 
-           'http://localhost:3000'
+  // Check if we're in the browser
+  if (typeof window !== 'undefined') {
+    // Use window.location.origin in browser (most reliable)
+    return window.location.origin + '/';
+  }
+  
+  // Server-side: Try to detect the environment
+  let url = 
+    process?.env?.NEXT_PUBLIC_VERCEL_URL ?? 
+    process?.env?.NEXT_PUBLIC_SITE_URL ?? 
+    process?.env?.VERCEL_URL ??
+    'http://localhost:3000'
   
   // Handle undefined or null url
   if (!url) {
