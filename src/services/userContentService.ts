@@ -12,13 +12,38 @@ export interface JournalEntry {
 }
 
 export const journalEntryService = {
-  async getAll() {
+  async getAll(options?: { limit?: number; offset?: number }) {
+    const limit = options?.limit || 20; // Default to 20 entries
+    const offset = options?.offset || 0;
+    
     const { data, error } = await supabase
       .from("journal_entries")
       .select("*")
-      .order("date", { ascending: false });
+      .order("date", { ascending: false })
+      .range(offset, offset + limit - 1);
+    
     if (error) throw error;
     return data as JournalEntry[];
+  },
+  
+  async getRecent(limit: number = 10) {
+    const { data, error } = await supabase
+      .from("journal_entries")
+      .select("*")
+      .order("date", { ascending: false })
+      .limit(limit);
+    
+    if (error) throw error;
+    return data as JournalEntry[];
+  },
+  
+  async getCount() {
+    const { count, error } = await supabase
+      .from("journal_entries")
+      .select("*", { count: "exact", head: true });
+    
+    if (error) throw error;
+    return count || 0;
   },
   async create(entry: Omit<JournalEntry, "id" | "created_at" | "user_id">) {
     const { data: { user } } = await supabase.auth.getUser();

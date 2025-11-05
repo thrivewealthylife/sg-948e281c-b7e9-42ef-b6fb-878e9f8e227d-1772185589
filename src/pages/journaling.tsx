@@ -11,7 +11,8 @@ import {
   Sparkles,
   Calendar,
   TrendingUp,
-  ArrowLeft
+  ArrowLeft,
+  Loader2
 } from "lucide-react";
 import { useRouter } from "next/router";
 import { useAuth } from "@/contexts/AuthContext";
@@ -24,19 +25,22 @@ export default function JournalingPage() {
   const [newEntry, setNewEntry] = useState("");
   const [showNewEntry, setShowNewEntry] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(true);
+  const [totalCount, setTotalCount] = useState(0);
 
   useEffect(() => {
     // Only load entries if user is authenticated
     if (user) {
-      loadEntries();
+      loadInitialData();
     } else if (user === null) {
       // User is explicitly not authenticated (not just loading)
       setIsLoading(false);
     }
   }, [user]);
 
-  const loadEntries = async () => {
+  const loadInitialData = async () => {
     if (!user) {
       setIsLoading(false);
       return;
@@ -45,8 +49,16 @@ export default function JournalingPage() {
     try {
       setIsLoading(true);
       setError(null);
-      const data = await journalEntryService.getAll();
-      setEntries(data || []);
+      
+      // Load first 20 entries and get total count in parallel
+      const [entriesData, count] = await Promise.all([
+        journalEntryService.getRecent(20),
+        journalEntryService.getCount()
+      ]);
+      
+      setEntries(entriesData || []);
+      setTotalCount(count);
+      setHasMore((entriesData?.length || 0) < count);
     } catch (error: any) {
       console.error("Error loading journal entries:", error);
       // Handle authentication errors gracefully
@@ -58,6 +70,25 @@ export default function JournalingPage() {
       setEntries([]);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const loadMore = async () => {
+    if (!user || isLoadingMore || !hasMore) return;
+
+    try {
+      setIsLoadingMore(true);
+      const moreEntries = await journalEntryService.getAll({
+        limit: 20,
+        offset: entries.length
+      });
+      
+      setEntries([...entries, ...(moreEntries || [])]);
+      setHasMore((moreEntries?.length || 0) === 20);
+    } catch (error) {
+      console.error("Error loading more entries:", error);
+    } finally {
+      setIsLoadingMore(false);
     }
   };
 
@@ -130,12 +161,12 @@ export default function JournalingPage() {
     return journalImages[dayOfMonth % journalImages.length];
   }
 
-  // Show loading state
+  // Show loading state with skeleton
   if (isLoading) {
     return (
       <AppLayout hideTopMenu>
-        <div className="p-6 pb-24 lg:pb-6">
-          <div className="flex items-center gap-3 mb-6">
+        <div className="p-6 pb-24 lg:pb-6 space-y-6">
+          <div className="flex items-center gap-3">
             <button
               onClick={() => router.back()}
               className="hover:bg-muted rounded-lg p-1 -ml-1 transition-colors"
@@ -147,12 +178,31 @@ export default function JournalingPage() {
               <p className="text-muted-foreground text-sm mt-1">Express your thoughts with AI-powered insights</p>
             </div>
           </div>
-          <Card>
-            <CardContent className="p-12 text-center">
-              <BookOpen className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4 animate-pulse" />
-              <p className="text-muted-foreground">Loading your journal...</p>
-            </CardContent>
-          </Card>
+          
+          {/* Loading Skeleton */}
+          <div className="grid sm:grid-cols-3 gap-4">
+            {[1, 2, 3].map((i) => (
+              <Card key={i} className="shadow-lg">
+                <CardContent className="pt-6 text-center space-y-2">
+                  <div className="w-12 h-12 rounded-xl bg-muted animate-pulse mx-auto"></div>
+                  <div className="h-8 bg-muted animate-pulse rounded w-16 mx-auto"></div>
+                  <div className="h-4 bg-muted animate-pulse rounded w-24 mx-auto"></div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          
+          <div className="space-y-3">
+            {[1, 2, 3].map((i) => (
+              <Card key={i} className="overflow-hidden">
+                <div className="h-24 bg-muted animate-pulse"></div>
+                <CardContent className="p-5 space-y-3">
+                  <div className="h-4 bg-muted animate-pulse rounded w-24"></div>
+                  <div className="h-16 bg-muted animate-pulse rounded"></div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </div>
       </AppLayout>
     );
@@ -216,7 +266,7 @@ export default function JournalingPage() {
               <div className="text-red-600 dark:text-red-400 space-y-2">
                 <p className="font-semibold">{error}</p>
               </div>
-              <Button onClick={loadEntries} variant="outline">
+              <Button onClick={loadInitialData} variant="outline">
                 Try Again
               </Button>
             </CardContent>
@@ -242,186 +292,199 @@ export default function JournalingPage() {
           </div>
         </div>
 
-        {isLoading ? (
-          <Card>
-            <CardContent className="p-12 text-center">
-              <p className="text-muted-foreground">Loading journal entries...</p>
+        <div className="grid sm:grid-cols-3 gap-4">
+          <Card className="shadow-lg hover:shadow-xl transition-shadow">
+            <CardContent className="pt-6 text-center space-y-2">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center mx-auto shadow-lg">
+                <BookOpen className="w-6 h-6 text-white" />
+              </div>
+              <p className="text-3xl font-bold text-foreground">{totalCount}</p>
+              <p className="text-sm text-muted-foreground">Total Entries</p>
             </CardContent>
           </Card>
-        ) : (
-          <>
-            <div className="grid sm:grid-cols-3 gap-4">
-              <Card className="shadow-lg hover:shadow-xl transition-shadow">
-                <CardContent className="pt-6 text-center space-y-2">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center mx-auto shadow-lg">
-                    <BookOpen className="w-6 h-6 text-white" />
-                  </div>
-                  <p className="text-3xl font-bold text-foreground">{entries.length}</p>
-                  <p className="text-sm text-muted-foreground">Total Entries</p>
-                </CardContent>
-              </Card>
-              
-              <Card className="shadow-lg hover:shadow-xl transition-shadow">
-                <CardContent className="pt-6 text-center space-y-2">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center mx-auto shadow-lg">
-                    <Calendar className="w-6 h-6 text-white" />
-                  </div>
-                  <p className="text-3xl font-bold text-foreground">
-                    {entries.length > 0 ? Math.ceil((Date.now() - new Date(entries[entries.length - 1].date).getTime()) / (1000 * 60 * 60 * 24)) : 0}
-                  </p>
-                  <p className="text-sm text-muted-foreground">Days Journaling</p>
-                </CardContent>
-              </Card>
-              
-              <Card className="shadow-lg hover:shadow-xl transition-shadow">
-                <CardContent className="pt-6 text-center space-y-2">
-                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center mx-auto shadow-lg">
-                    <TrendingUp className="w-6 h-6 text-white" />
-                  </div>
-                  <p className="text-3xl font-bold text-foreground">
-                    {entries.length > 0 ? Math.round(entries.reduce((sum, e) => sum + e.content.length, 0) / entries.length) : 0}
-                  </p>
-                  <p className="text-sm text-muted-foreground">Avg. Words</p>
-                </CardContent>
-              </Card>
-            </div>
-
-            <Button 
-              onClick={() => setShowNewEntry(!showNewEntry)}
-              className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-lg"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              New Journal Entry
-            </Button>
-
-            {showNewEntry && (
-              <Card className="shadow-lg border-2 border-brand-primary/20">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <BookOpen className="w-5 h-5" />
-                    New Entry
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <Textarea
-                    placeholder="What's on your mind today? Write freely about your thoughts, feelings, and experiences..."
-                    value={newEntry}
-                    onChange={(e) => setNewEntry(e.target.value)}
-                    rows={8}
-                    className="resize-none"
-                  />
-                  <div className="flex gap-2">
-                    <Button 
-                      onClick={addEntry} 
-                      disabled={!newEntry.trim()}
-                      className="flex-1 bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white"
-                    >
-                      Save Entry
-                    </Button>
-                    <Button 
-                      onClick={() => {
-                        setShowNewEntry(false);
-                        setNewEntry("");
-                      }}
-                      variant="outline"
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xl font-bold text-foreground">Your Journal</h3>
-                {entries.length > 0 && (
-                  <Badge variant="secondary" className="gap-2">
-                    <BookOpen className="w-3 h-3" />
-                    {entries.length} Entries
-                  </Badge>
-                )}
+          
+          <Card className="shadow-lg hover:shadow-xl transition-shadow">
+            <CardContent className="pt-6 text-center space-y-2">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center mx-auto shadow-lg">
+                <Calendar className="w-6 h-6 text-white" />
               </div>
+              <p className="text-3xl font-bold text-foreground">
+                {entries.length > 0 ? Math.ceil((Date.now() - new Date(entries[entries.length - 1].date).getTime()) / (1000 * 60 * 60 * 24)) : 0}
+              </p>
+              <p className="text-sm text-muted-foreground">Days Journaling</p>
+            </CardContent>
+          </Card>
+          
+          <Card className="shadow-lg hover:shadow-xl transition-shadow">
+            <CardContent className="pt-6 text-center space-y-2">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center mx-auto shadow-lg">
+                <TrendingUp className="w-6 h-6 text-white" />
+              </div>
+              <p className="text-3xl font-bold text-foreground">
+                {entries.length > 0 ? Math.round(entries.reduce((sum, e) => sum + e.content.length, 0) / entries.length) : 0}
+              </p>
+              <p className="text-sm text-muted-foreground">Avg. Words</p>
+            </CardContent>
+          </Card>
+        </div>
 
-              {entries.length === 0 ? (
-                <Card className="border-2 border-dashed border-border">
-                  <CardContent className="p-12 text-center space-y-4">
-                    <BookOpen className="w-16 h-16 text-muted-foreground/30 mx-auto" />
-                    <div className="space-y-2">
-                      <h4 className="text-lg font-semibold text-foreground">No entries yet</h4>
-                      <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                        Start your journaling journey by writing your first entry. Express your thoughts, track your progress, and gain insights into your personal growth.
-                      </p>
-                    </div>
-                    <Button 
-                      onClick={() => setShowNewEntry(true)}
-                      className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white"
-                    >
-                      <Plus className="w-4 h-4 mr-2" />
-                      Write First Entry
-                    </Button>
-                  </CardContent>
-                </Card>
-              ) : (
-                <div className="space-y-3">
-                  {entries.map((entry) => (
-                    <Card key={entry.id} className="group hover:shadow-xl transition-all overflow-hidden">
-                      {/* Add cover image based on entry date/mood */}
-                      <div className="relative h-24 overflow-hidden">
-                        <img
-                          src={`https://images.unsplash.com/photo-${getJournalCoverImage(entry.date)}?w=600&q=80&fit=crop`}
-                          alt="Journal entry"
-                          className="w-full h-full object-cover opacity-30 group-hover:opacity-50 transition-all duration-500"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/90 to-transparent"></div>
-                      </div>
-                      <CardContent className="p-5 -mt-8 relative z-10 space-y-3">
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex-1 min-w-0 space-y-2">
-                            <div className="flex items-center gap-2">
-                              <Badge variant="outline" className="gap-1 bg-background/80 backdrop-blur-sm">
-                                <Calendar className="w-3 h-3" />
-                                {formatDate(entry.date)}
-                              </Badge>
-                            </div>
-                            <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
-                              {entry.content}
-                            </p>
-                          </div>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => deleteEntry(entry.id)}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-100 dark:hover:bg-red-900/20 h-8 w-8 flex-shrink-0"
-                          >
-                            <Trash2 className="w-4 h-4 text-red-600" />
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              )}
-            </div>
+        <Button 
+          onClick={() => setShowNewEntry(!showNewEntry)}
+          className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-lg"
+        >
+          <Plus className="w-4 h-4 mr-2" />
+          New Journal Entry
+        </Button>
 
-            <Card className="shadow-lg bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 border-2 border-brand-primary/20">
-              <CardContent className="p-6 space-y-3">
-                <div className="flex items-start gap-3">
-                  <Sparkles className="w-5 h-5 text-brand-primary flex-shrink-0 mt-0.5" />
-                  <div className="space-y-1">
-                    <h4 className="font-semibold text-foreground">Journaling Tips</h4>
-                    <ul className="text-sm text-muted-foreground space-y-1">
-                      <li>• Write without judgment - let your thoughts flow freely</li>
-                      <li>• Be honest and authentic with yourself</li>
-                      <li>• Reflect on your emotions and experiences</li>
-                      <li>• Track patterns and growth over time</li>
-                    </ul>
-                  </div>
+        {showNewEntry && (
+          <Card className="shadow-lg border-2 border-brand-primary/20">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BookOpen className="w-5 h-5" />
+                New Entry
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Textarea
+                placeholder="What's on your mind today? Write freely about your thoughts, feelings, and experiences..."
+                value={newEntry}
+                onChange={(e) => setNewEntry(e.target.value)}
+                rows={8}
+                className="resize-none"
+              />
+              <div className="flex gap-2">
+                <Button 
+                  onClick={addEntry} 
+                  disabled={!newEntry.trim()}
+                  className="flex-1 bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white"
+                >
+                  Save Entry
+                </Button>
+                <Button 
+                  onClick={() => {
+                    setShowNewEntry(false);
+                    setNewEntry("");
+                  }}
+                  variant="outline"
+                >
+                  Cancel
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xl font-bold text-foreground">Your Journal</h3>
+            {entries.length > 0 && (
+              <Badge variant="secondary" className="gap-2">
+                <BookOpen className="w-3 h-3" />
+                {totalCount} Entries
+              </Badge>
+            )}
+          </div>
+
+          {entries.length === 0 ? (
+            <Card className="border-2 border-dashed border-border">
+              <CardContent className="p-12 text-center space-y-4">
+                <BookOpen className="w-16 h-16 text-muted-foreground/30 mx-auto" />
+                <div className="space-y-2">
+                  <h4 className="text-lg font-semibold text-foreground">No entries yet</h4>
+                  <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                    Start your journaling journey by writing your first entry. Express your thoughts, track your progress, and gain insights into your personal growth.
+                  </p>
                 </div>
+                <Button 
+                  onClick={() => setShowNewEntry(true)}
+                  className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Write First Entry
+                </Button>
               </CardContent>
             </Card>
-          </>
-        )}
+          ) : (
+            <>
+              <div className="space-y-3">
+                {entries.map((entry) => (
+                  <Card key={entry.id} className="group hover:shadow-xl transition-all overflow-hidden">
+                    {/* Add cover image based on entry date/mood */}
+                    <div className="relative h-24 overflow-hidden">
+                      <img
+                        src={`https://images.unsplash.com/photo-${getJournalCoverImage(entry.date)}?w=600&q=80&fit=crop`}
+                        alt="Journal entry"
+                        className="w-full h-full object-cover opacity-30 group-hover:opacity-50 transition-all duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-background via-background/90 to-transparent"></div>
+                    </div>
+                    <CardContent className="p-5 -mt-8 relative z-10 space-y-3">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1 min-w-0 space-y-2">
+                          <div className="flex items-center gap-2">
+                            <Badge variant="outline" className="gap-1 bg-background/80 backdrop-blur-sm">
+                              <Calendar className="w-3 h-3" />
+                              {formatDate(entry.date)}
+                            </Badge>
+                          </div>
+                          <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
+                            {entry.content}
+                          </p>
+                        </div>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => deleteEntry(entry.id)}
+                          className="opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-100 dark:hover:bg-red-900/20 h-8 w-8 flex-shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4 text-red-600" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+              
+              {/* Load More Button */}
+              {hasMore && (
+                <div className="flex justify-center pt-4">
+                  <Button
+                    onClick={loadMore}
+                    disabled={isLoadingMore}
+                    variant="outline"
+                    className="gap-2"
+                  >
+                    {isLoadingMore ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Loading...
+                      </>
+                    ) : (
+                      <>Load More Entries</>
+                    )}
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        <Card className="shadow-lg bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 border-2 border-brand-primary/20">
+          <CardContent className="p-6 space-y-3">
+            <div className="flex items-start gap-3">
+              <Sparkles className="w-5 h-5 text-brand-primary flex-shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <h4 className="font-semibold text-foreground">Journaling Tips</h4>
+                <ul className="text-sm text-muted-foreground space-y-1">
+                  <li>• Write without judgment - let your thoughts flow freely</li>
+                  <li>• Be honest and authentic with yourself</li>
+                  <li>• Reflect on your emotions and experiences</li>
+                  <li>• Track patterns and growth over time</li>
+                </ul>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </AppLayout>
   );
