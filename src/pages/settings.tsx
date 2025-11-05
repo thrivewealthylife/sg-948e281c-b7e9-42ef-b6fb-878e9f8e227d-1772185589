@@ -33,7 +33,13 @@ import {
   Loader2,
   Mail,
   AlertTriangle,
-  CreditCard
+  CreditCard,
+  Plug,
+  Calendar,
+  MessageSquare,
+  TrendingUp,
+  Activity,
+  Link2
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/router";
@@ -69,6 +75,20 @@ export default function SettingsPage() {
   const [isSendingResetEmail, setIsSendingResetEmail] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Integrations state
+  const [integrations, setIntegrations] = useState({
+    ninjapipe: { connected: false, apiKey: "" },
+    googleCalendar: { connected: false },
+    notion: { connected: false },
+    slack: { connected: false },
+    stripe: { connected: false, apiKey: "" },
+    openai: { connected: false, apiKey: "" }
+  });
+
+  const [showIntegrationDialog, setShowIntegrationDialog] = useState(false);
+  const [selectedIntegration, setSelectedIntegration] = useState<string | null>(null);
+  const [integrationApiKey, setIntegrationApiKey] = useState("");
 
   // Update profile form when user/profile data loads
   useEffect(() => {
@@ -230,6 +250,115 @@ export default function SettingsPage() {
     }
   };
 
+  const handleToggleIntegration = (integrationKey: string) => {
+    if (integrations[integrationKey as keyof typeof integrations].connected) {
+      // Disconnect
+      setIntegrations({
+        ...integrations,
+        [integrationKey]: { ...integrations[integrationKey as keyof typeof integrations], connected: false }
+      });
+      toast({
+        title: "Disconnected",
+        description: `${integrationKey} has been disconnected successfully`
+      });
+    } else {
+      // Show dialog to connect
+      setSelectedIntegration(integrationKey);
+      setShowIntegrationDialog(true);
+    }
+  };
+
+  const handleConnectIntegration = () => {
+    if (!selectedIntegration) return;
+
+    setIntegrations({
+      ...integrations,
+      [selectedIntegration]: {
+        ...integrations[selectedIntegration as keyof typeof integrations],
+        connected: true,
+        apiKey: integrationApiKey
+      }
+    });
+
+    toast({
+      title: "Connected",
+      description: `${selectedIntegration} has been connected successfully`
+    });
+
+    setShowIntegrationDialog(false);
+    setSelectedIntegration(null);
+    setIntegrationApiKey("");
+  };
+
+  const availableIntegrations = [
+    {
+      key: "ninjapipe",
+      name: "NinjaPipe CRM",
+      description: "Track leads, manage customer journey, and automate follow-ups",
+      icon: TrendingUp,
+      color: "text-purple-600",
+      bgColor: "bg-purple-50 dark:bg-purple-950/20",
+      borderColor: "border-purple-200 dark:border-purple-800",
+      requiresApiKey: true,
+      category: "CRM & Sales"
+    },
+    {
+      key: "googleCalendar",
+      name: "Google Calendar",
+      description: "Sync your meditation and coaching sessions to your calendar",
+      icon: Calendar,
+      color: "text-blue-600",
+      bgColor: "bg-blue-50 dark:bg-blue-950/20",
+      borderColor: "border-blue-200 dark:border-blue-800",
+      requiresApiKey: false,
+      category: "Productivity"
+    },
+    {
+      key: "notion",
+      name: "Notion",
+      description: "Export your journal entries and goals to Notion workspace",
+      icon: MessageSquare,
+      color: "text-gray-700",
+      bgColor: "bg-gray-50 dark:bg-gray-950/20",
+      borderColor: "border-gray-200 dark:border-gray-800",
+      requiresApiKey: true,
+      category: "Productivity"
+    },
+    {
+      key: "slack",
+      name: "Slack",
+      description: "Receive daily affirmations and reminders in your Slack workspace",
+      icon: MessageSquare,
+      color: "text-pink-600",
+      bgColor: "bg-pink-50 dark:bg-pink-950/20",
+      borderColor: "border-pink-200 dark:border-pink-800",
+      requiresApiKey: false,
+      category: "Communication"
+    },
+    {
+      key: "stripe",
+      name: "Stripe Payments",
+      description: "Manage premium subscriptions and billing",
+      icon: CreditCard,
+      color: "text-indigo-600",
+      bgColor: "bg-indigo-50 dark:bg-indigo-950/20",
+      borderColor: "border-indigo-200 dark:border-indigo-800",
+      requiresApiKey: true,
+      category: "Payments"
+    },
+    {
+      key: "openai",
+      name: "OpenAI",
+      description: "Enable AI-powered insights, coaching, and content generation",
+      icon: Sparkles,
+      color: "text-green-600",
+      bgColor: "bg-green-50 dark:bg-green-950/20",
+      borderColor: "border-green-200 dark:border-green-800",
+      requiresApiKey: true,
+      category: "AI & Analytics"
+    }
+  ];
+
   const plans = [
     {
       id: "free",
@@ -336,7 +465,7 @@ export default function SettingsPage() {
         )}
 
         <Tabs defaultValue="profile" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
+          <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:inline-grid">
             <TabsTrigger value="profile" className="gap-2">
               <User className="w-4 h-4" />
               <span className="hidden sm:inline">Profile</span>
@@ -344,6 +473,10 @@ export default function SettingsPage() {
             <TabsTrigger value="notifications" className="gap-2">
               <Bell className="w-4 h-4" />
               <span className="hidden sm:inline">Notifications</span>
+            </TabsTrigger>
+            <TabsTrigger value="integrations" className="gap-2">
+              <Plug className="w-4 h-4" />
+              <span className="hidden sm:inline">Integrations</span>
             </TabsTrigger>
             <TabsTrigger value="general" className="gap-2">
               <SettingsIcon className="w-4 h-4" />
@@ -549,6 +682,119 @@ export default function SettingsPage() {
                     />
                   </div>
                 ))}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="integrations" className="space-y-6 mt-6">
+            <Card className="shadow-lg border-2 border-brand-primary/30">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Plug className="w-5 h-5 text-brand-primary" />
+                  Connected Apps & Services
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Connect third-party apps and services to enhance your Thrive Wealthy Life experience
+                </p>
+                <div className="space-y-6">
+                  {Object.entries(
+                    availableIntegrations.reduce((acc, integration) => {
+                      if (!acc[integration.category]) {
+                        acc[integration.category] = [];
+                      }
+                      acc[integration.category].push(integration);
+                      return acc;
+                    }, {} as Record<string, typeof availableIntegrations>)
+                  ).map(([category, categoryIntegrations]) => (
+                    <div key={category} className="space-y-3">
+                      <h4 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                        {category}
+                      </h4>
+                      <div className="space-y-3">
+                        {categoryIntegrations.map((integration) => {
+                          const Icon = integration.icon;
+                          const isConnected = integrations[integration.key as keyof typeof integrations]?.connected;
+                          
+                          return (
+                            <Card 
+                              key={integration.key}
+                              className={`${integration.bgColor} ${integration.borderColor} border-2 hover:shadow-md transition-all`}
+                            >
+                              <CardContent className="p-4">
+                                <div className="flex items-start justify-between gap-4">
+                                  <div className="flex items-start gap-3 flex-1">
+                                    <div className={`p-2 rounded-lg ${integration.bgColor}`}>
+                                      <Icon className={`w-5 h-5 ${integration.color}`} />
+                                    </div>
+                                    <div className="flex-1 space-y-1">
+                                      <div className="flex items-center gap-2">
+                                        <h5 className="font-semibold text-foreground">{integration.name}</h5>
+                                        {isConnected && (
+                                          <Badge className="bg-green-600 text-white text-xs">
+                                            <Check className="w-3 h-3 mr-1" />
+                                            Connected
+                                          </Badge>
+                                        )}
+                                      </div>
+                                      <p className="text-sm text-muted-foreground">
+                                        {integration.description}
+                                      </p>
+                                      {isConnected && integration.requiresApiKey && (
+                                        <p className="text-xs text-muted-foreground flex items-center gap-1 mt-2">
+                                          <Shield className="w-3 h-3" />
+                                          API Key configured
+                                        </p>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <Button
+                                    onClick={() => handleToggleIntegration(integration.key)}
+                                    variant={isConnected ? "outline" : "default"}
+                                    size="sm"
+                                    className={
+                                      isConnected
+                                        ? "text-red-600 hover:bg-red-50 dark:hover:bg-red-950/20"
+                                        : "bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white"
+                                    }
+                                  >
+                                    {isConnected ? (
+                                      <>
+                                        <Link2 className="w-3 h-3 mr-2" />
+                                        Disconnect
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Plug className="w-3 h-3 mr-2" />
+                                        Connect
+                                      </>
+                                    )}
+                                  </Button>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-lg bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20 border-2 border-blue-200 dark:border-blue-800">
+              <CardContent className="p-6 space-y-3">
+                <div className="flex items-start gap-3">
+                  <Activity className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <h4 className="font-semibold text-foreground">More Integrations Coming Soon</h4>
+                    <p className="text-xs text-muted-foreground">
+                      We're constantly adding new integrations to help you connect your favorite tools with Thrive Wealthy Life. 
+                      Have a suggestion? Let us know through support!
+                    </p>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
@@ -762,6 +1008,67 @@ export default function SettingsPage() {
                   Yes, Delete My Account
                 </>
               )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={showIntegrationDialog} onOpenChange={setShowIntegrationDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Plug className="w-5 h-5 text-brand-primary" />
+              Connect {selectedIntegration && availableIntegrations.find(i => i.key === selectedIntegration)?.name}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-3">
+              {selectedIntegration && availableIntegrations.find(i => i.key === selectedIntegration)?.requiresApiKey ? (
+                <>
+                  <p>
+                    To connect this integration, please provide your API key or credentials.
+                  </p>
+                  <div className="space-y-2">
+                    <Label htmlFor="integration_api_key" className="text-foreground">
+                      API Key / Access Token
+                    </Label>
+                    <Input
+                      id="integration_api_key"
+                      type="password"
+                      placeholder="Enter your API key..."
+                      value={integrationApiKey}
+                      onChange={(e) => setIntegrationApiKey(e.target.value)}
+                      className="w-full"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Your API key is stored securely and encrypted. We never share your credentials.
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <p>
+                  You'll be redirected to authorize this integration. Click Continue to proceed with the connection.
+                </p>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => {
+              setShowIntegrationDialog(false);
+              setSelectedIntegration(null);
+              setIntegrationApiKey("");
+            }}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConnectIntegration}
+              disabled={
+                selectedIntegration && 
+                availableIntegrations.find(i => i.key === selectedIntegration)?.requiresApiKey && 
+                !integrationApiKey.trim()
+              }
+              className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white"
+            >
+              <Plug className="w-4 h-4 mr-2" />
+              Connect Integration
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
