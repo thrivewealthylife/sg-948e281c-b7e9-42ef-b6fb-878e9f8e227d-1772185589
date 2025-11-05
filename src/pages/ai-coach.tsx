@@ -9,10 +9,8 @@ import { useRouter } from "next/navigation";
 const quickActions = [
   "Help me master my mindset and overcome limiting thoughts.",
   "How can I increase my energy and vitality?",
-  "Guide me through emotional healing and balance.",
   "What beliefs are holding me back from abundance?",
-  "How do I raise my vibration for manifestation?",
-  "Help me manifest my goals and desires."
+  "Guide me to manifest my goals and desires."
 ];
 
 export default function AICoachPage() {
