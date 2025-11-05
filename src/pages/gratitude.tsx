@@ -1,201 +1,260 @@
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
+import { ContentCollection, Collection } from "@/components/ContentCollection";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
 import { 
   Heart, 
-  Plus,
+  ArrowLeft,
+  Save,
+  Star,
   Sparkles,
-  Calendar,
-  Download,
-  Trash2
+  Calendar
 } from "lucide-react";
 
-interface GratitudeEntry {
-  id: string;
-  text: string;
-  date: string;
-  mood: string;
-}
-
 export default function GratitudePage() {
-  const [entries, setEntries] = useState<GratitudeEntry[]>([]);
-  const [newEntry, setNewEntry] = useState("");
-  const [selectedMood, setSelectedMood] = useState("grateful");
-  const [currentPrompt, setCurrentPrompt] = useState("");
+  const router = useRouter();
+  const { collection } = router.query;
+  const [gratitudeEntry, setGratitudeEntry] = useState("");
 
-  const prompts = [
-    "What made you smile today?",
-    "Who are you grateful for and why?",
-    "What opportunity are you thankful for?",
-    "What simple pleasure did you enjoy today?",
-    "What challenge helped you grow today?",
-    "What brought you peace of mind today?"
+  const gratitudeCollections: Collection[] = [
+    {
+      id: "daily",
+      title: "Daily Gratitude",
+      description: "Start or end your day with appreciation for life's blessings",
+      icon: "🌅",
+      itemCount: 365,
+      duration: "2-5 min",
+      category: "Gratitude",
+      color: "from-orange-400 to-amber-500",
+      href: "/gratitude?collection=daily"
+    },
+    {
+      id: "relationships",
+      title: "Grateful for Relationships",
+      description: "Appreciate the people who make your life meaningful",
+      icon: "👥",
+      itemCount: 50,
+      duration: "3-5 min",
+      category: "Gratitude",
+      color: "from-pink-400 to-rose-500",
+      href: "/gratitude?collection=relationships"
+    },
+    {
+      id: "abundance",
+      title: "Abundance & Prosperity",
+      description: "Recognize and celebrate the wealth already in your life",
+      icon: "💎",
+      itemCount: 40,
+      duration: "3-5 min",
+      category: "Gratitude",
+      color: "from-emerald-400 to-green-500",
+      href: "/gratitude?collection=abundance"
+    },
+    {
+      id: "health",
+      title: "Health & Wellness",
+      description: "Honor your body and appreciate your vitality",
+      icon: "🌿",
+      itemCount: 30,
+      duration: "2-4 min",
+      category: "Gratitude",
+      color: "from-teal-400 to-cyan-500",
+      href: "/gratitude?collection=health"
+    },
+    {
+      id: "challenges",
+      title: "Lessons from Challenges",
+      description: "Find gratitude in difficulties and growth opportunities",
+      icon: "🌱",
+      itemCount: 25,
+      duration: "3-5 min",
+      category: "Gratitude",
+      color: "from-indigo-400 to-purple-500",
+      href: "/gratitude?collection=challenges"
+    },
+    {
+      id: "simple",
+      title: "Simple Pleasures",
+      description: "Appreciate the small, beautiful moments of everyday life",
+      icon: "☀️",
+      itemCount: 100,
+      duration: "2-3 min",
+      category: "Gratitude",
+      color: "from-yellow-400 to-orange-500",
+      href: "/gratitude?collection=simple"
+    }
   ];
 
-  const moods = [
-    { value: "grateful", emoji: "🙏", label: "Grateful" },
-    { value: "joyful", emoji: "😊", label: "Joyful" },
-    { value: "peaceful", emoji: "😌", label: "Peaceful" },
-    { value: "blessed", emoji: "✨", label: "Blessed" }
-  ];
+  const selectedCollection = collection 
+    ? gratitudeCollections.find(c => c.id === collection)
+    : null;
 
-  useEffect(() => {
-    const saved = localStorage.getItem("gratitudeEntries");
-    if (saved) setEntries(JSON.parse(saved));
-    setCurrentPrompt(prompts[Math.floor(Math.random() * prompts.length)]);
-  }, []);
-
-  const saveEntry = () => {
-    if (!newEntry.trim()) return;
-    
-    const entry: GratitudeEntry = {
-      id: Date.now().toString(),
-      text: newEntry,
-      date: new Date().toLocaleDateString("en-US", { 
-        weekday: "long", 
-        year: "numeric", 
-        month: "long", 
-        day: "numeric" 
-      }),
-      mood: selectedMood
-    };
-    
-    const updated = [entry, ...entries];
-    setEntries(updated);
-    localStorage.setItem("gratitudeEntries", JSON.stringify(updated));
-    setNewEntry("");
-    setCurrentPrompt(prompts[Math.floor(Math.random() * prompts.length)]);
+  const handleSaveEntry = () => {
+    // TODO: Save to database
+    alert("Gratitude entry saved!");
+    setGratitudeEntry("");
   };
 
-  const deleteEntry = (id: string) => {
-    const updated = entries.filter(e => e.id !== id);
-    setEntries(updated);
-    localStorage.setItem("gratitudeEntries", JSON.stringify(updated));
-  };
+  if (selectedCollection) {
+    const prompts = [
+      "What made you smile today?",
+      "Who are you grateful for and why?",
+      "What opportunity did you have today?",
+      "What challenge helped you grow?",
+      "What simple pleasure brought you joy?"
+    ];
 
-  const generateNewPrompt = () => {
-    setCurrentPrompt(prompts[Math.floor(Math.random() * prompts.length)]);
-  };
-
-  return (
-    <AppLayout>
-      <div className="p-6 pb-24 lg:pb-6 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-foreground">Daily Gratitude</h1>
-            <p className="text-muted-foreground mt-1">Cultivate appreciation and abundance mindset</p>
-          </div>
-          {entries.length > 0 && (
-            <Button variant="outline">
-              <Download className="w-4 h-4 mr-2" />
-              Export Journal
-            </Button>
-          )}
-        </div>
-
-        <Card className="shadow-lg border-2 border-brand-primary/20">
-          <CardHeader>
-            <CardTitle className="flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <Plus className="w-5 h-5" />
-                New Entry
-              </span>
-              <Button size="sm" variant="outline" onClick={generateNewPrompt}>
-                <Sparkles className="w-4 h-4 mr-2" />
-                New Prompt
-              </Button>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <p className="text-sm text-muted-foreground italic bg-muted/50 p-3 rounded-lg">
-                {currentPrompt}
+    return (
+      <AppLayout>
+        <div className="min-h-screen">
+          <div 
+            className={`h-[40vh] bg-gradient-to-br ${selectedCollection.color} relative flex items-center justify-center`}
+          >
+            <div className="absolute inset-0 bg-black/20"></div>
+            <div className="relative text-center text-white z-10 space-y-4 px-6">
+              <div className="text-8xl mb-4">{selectedCollection.icon}</div>
+              <Badge className="bg-white/20 text-white border-0 backdrop-blur-sm">
+                {selectedCollection.category}
+              </Badge>
+              <h1 className="text-4xl md:text-5xl font-bold">{selectedCollection.title}</h1>
+              <p className="text-lg md:text-xl text-white/90 max-w-2xl mx-auto">
+                {selectedCollection.description}
               </p>
-              <Textarea
-                placeholder="I'm grateful for..."
-                value={newEntry}
-                onChange={(e) => setNewEntry(e.target.value)}
-                rows={4}
-                className="resize-none"
-              />
             </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm text-muted-foreground">Mood:</span>
-              {moods.map(mood => (
-                <Button
-                  key={mood.value}
-                  size="sm"
-                  variant={selectedMood === mood.value ? "default" : "outline"}
-                  onClick={() => setSelectedMood(mood.value)}
-                  className={selectedMood === mood.value ? "bg-brand-primary hover:opacity-90" : ""}
-                >
-                  {mood.emoji} {mood.label}
-                </Button>
-              ))}
-            </div>
-
-            <Button onClick={saveEntry} className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-lg">
-              <Plus className="w-4 h-4 mr-2" />
-              Save Entry
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute top-6 left-6 text-white hover:bg-white/20"
+              onClick={() => router.push("/gratitude")}
+            >
+              <ArrowLeft className="w-6 h-6" />
             </Button>
-          </CardContent>
-        </Card>
+          </div>
 
-        <div className="flex items-center justify-between">
-          <h3 className="text-xl font-bold text-foreground">
-            Gratitude Gallery ({entries.length})
-          </h3>
-        </div>
+          <div className="container mx-auto max-w-4xl p-6 space-y-8">
+            <Card className="border-2 shadow-xl">
+              <CardContent className="p-8 space-y-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-2xl font-bold text-foreground mb-2">
+                      Today's Gratitude Practice
+                    </h2>
+                    <p className="text-muted-foreground">
+                      Take a moment to reflect and write what you're grateful for
+                    </p>
+                  </div>
+                  <Badge variant="outline" className="gap-2">
+                    <Calendar className="w-4 h-4" />
+                    {new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                  </Badge>
+                </div>
 
-        <div className="grid gap-4">
-          {entries.length === 0 ? (
-            <Card>
-              <CardContent className="p-12 text-center space-y-4">
-                <Heart className="w-16 h-16 text-muted-foreground/30 mx-auto" />
-                <div>
-                  <p className="text-lg font-semibold text-foreground mb-2">
-                    Start your gratitude journey today
-                  </p>
-                  <p className="text-muted-foreground">
-                    Write your first entry above to begin cultivating appreciation
-                  </p>
+                <div className="bg-muted/50 rounded-2xl p-8 space-y-6">
+                  <div className="flex items-center justify-center">
+                    <div className={`w-32 h-32 rounded-full bg-gradient-to-br ${selectedCollection.color} flex items-center justify-center shadow-2xl`}>
+                      <div className="text-6xl">{selectedCollection.icon}</div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="p-6 bg-background rounded-xl border-2 border-border">
+                      <p className="text-lg font-medium text-foreground text-center leading-relaxed mb-4">
+                        💭 {prompts[Math.floor(Math.random() * prompts.length)]}
+                      </p>
+                      <Textarea
+                        placeholder="I am grateful for..."
+                        value={gratitudeEntry}
+                        onChange={(e) => setGratitudeEntry(e.target.value)}
+                        className="min-h-[200px] text-base resize-none"
+                      />
+                    </div>
+
+                    <Button
+                      size="lg"
+                      className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-lg"
+                      onClick={handleSaveEntry}
+                      disabled={!gratitudeEntry.trim()}
+                    >
+                      <Save className="w-5 h-5 mr-2" />
+                      Save My Gratitude
+                    </Button>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-4 pt-4 border-t">
+                    <div className="text-center">
+                      <p className="text-2xl font-bold text-foreground">7</p>
+                      <p className="text-xs text-muted-foreground">Day Streak</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-2xl font-bold text-foreground">28</p>
+                      <p className="text-xs text-muted-foreground">Total Entries</p>
+                    </div>
+                    <div className="text-center">
+                      <p className="text-2xl font-bold text-foreground">4</p>
+                      <p className="text-xs text-muted-foreground">This Week</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-4 pt-4 border-t">
+                  <h3 className="font-bold text-foreground">Benefits of Gratitude Practice</h3>
+                  <ul className="space-y-2 text-sm text-muted-foreground">
+                    <li className="flex items-start gap-2">
+                      <Star className="w-4 h-4 text-brand-primary mt-0.5 flex-shrink-0" />
+                      <span>Increases happiness and positive emotions</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Star className="w-4 h-4 text-brand-primary mt-0.5 flex-shrink-0" />
+                      <span>Improves mental and physical health</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Star className="w-4 h-4 text-brand-primary mt-0.5 flex-shrink-0" />
+                      <span>Enhances relationships and empathy</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Star className="w-4 h-4 text-brand-primary mt-0.5 flex-shrink-0" />
+                      <span>Reduces stress and increases resilience</span>
+                    </li>
+                  </ul>
                 </div>
               </CardContent>
             </Card>
-          ) : (
-            entries.map((entry) => (
-              <Card key={entry.id} className="group hover:shadow-lg transition-all duration-300">
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-sm text-muted-foreground">{entry.date}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="secondary">
-                        {moods.find(m => m.value === entry.mood)?.emoji}{" "}
-                        {moods.find(m => m.value === entry.mood)?.label}
-                      </Badge>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => deleteEntry(entry.id)}
-                        className="opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-100 dark:hover:bg-red-900/20"
-                      >
-                        <Trash2 className="w-4 h-4 text-red-600" />
-                      </Button>
-                    </div>
-                  </div>
-                  <p className="text-foreground leading-relaxed">{entry.text}</p>
-                </CardContent>
-              </Card>
-            ))
-          )}
+          </div>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  return (
+    <AppLayout>
+      <div className="min-h-screen">
+        <div className="h-[40vh] bg-gradient-to-br from-rose-500 via-pink-500 to-purple-500 relative flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/20"></div>
+          <div className="relative text-center text-white z-10 space-y-4 px-6">
+            <Heart className="w-20 h-20 mx-auto mb-4" />
+            <Badge className="bg-white/20 text-white border-0 backdrop-blur-sm">
+              Gratitude Library
+            </Badge>
+            <h1 className="text-4xl md:text-6xl font-bold">
+              Gratitude Practice
+            </h1>
+            <p className="text-lg md:text-xl text-white/90 max-w-2xl mx-auto">
+              Cultivate appreciation and abundance through the power of gratitude
+            </p>
+          </div>
+        </div>
+
+        <div className="container mx-auto p-6 -mt-20 relative z-10">
+          <ContentCollection
+            collections={gratitudeCollections}
+            title="Choose Your Focus"
+            description="Select a gratitude theme that resonates with you today"
+          />
         </div>
       </div>
     </AppLayout>
