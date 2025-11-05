@@ -71,12 +71,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isInitializing, setIsInitializing] = useState(true);
   const [sessionCheckAttempts, setSessionCheckAttempts] = useState(0);
   
   const checkUser = async () => {
     try {
-      setIsLoading(true);
+      // Don't set loading if we already have a user - prevents flicker
+      if (!user) {
+        setIsLoading(true);
+      }
       
       // Get the current session - this will automatically restore from localStorage
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
@@ -97,7 +99,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const userProfile = await getOrCreateProfile(directUser);
             setProfile(userProfile);
             setIsLoading(false);
-            setIsInitializing(false);
             return;
           }
         }
@@ -105,7 +106,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         setProfile(null);
         setIsLoading(false);
-        setIsInitializing(false);
         return;
       }
       
@@ -125,7 +125,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         setProfile(null);
         setIsLoading(false);
-        setIsInitializing(false);
         return;
       }
 
@@ -151,7 +150,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null);
     } finally {
       setIsLoading(false);
-      setIsInitializing(false);
     }
   };
   
@@ -163,22 +161,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
       console.log("Auth state changed:", event);
       
-      // Don't show loading for token refresh or session updates
-      if (event !== 'TOKEN_REFRESHED' && event !== 'USER_UPDATED') {
-        setIsLoading(true);
-      }
-      
       // Handle specific auth events
       if (event === 'SIGNED_OUT') {
         setUser(null);
         setProfile(null);
         setIsLoading(false);
-        setIsInitializing(false);
         return;
       }
       
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
         console.log(`Auth event: ${event} - updating user state`);
+        
+        // For sign in, show loading briefly while fetching profile
+        if (event === 'SIGNED_IN') {
+          setIsLoading(true);
+        }
       }
       
       const authUser = session?.user;
@@ -213,47 +210,61 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
-    const { error } = await authService.signIn(email, password);
-    if (error) throw new Error(error.message);
-    // Force session check after login
-    await checkUser();
+    setIsLoading(true);
+    try {
+      const { error } = await authService.signIn(email, password);
+      if (error) throw new Error(error.message);
+      // The onAuthStateChange listener will handle the rest
+    } catch (error) {
+      setIsLoading(false);
+      throw error;
+    }
   };
 
   const register = async (email: string, password: string, name: string) => {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: {
-          full_name: name,
+    setIsLoading(true);
+    try {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: name,
+          },
         },
-      },
-    });
-    if (error) throw new Error(error.message);
-    // Force session check after registration
-    await checkUser();
+      });
+      if (error) throw new Error(error.message);
+      // The onAuthStateChange listener will handle the rest
+    } catch (error) {
+      setIsLoading(false);
+      throw error;
+    }
   };
 
   const logout = async () => {
+    setIsLoading(true);
     await authService.signOut();
     setUser(null);
     setProfile(null);
+    setIsLoading(false);
   };
   
   const signInWithGoogle = async () => {
-      const { error } = await authService.signInWithGoogle();
-      if (error) {
-          console.error("Google Sign-In Error:", error.message);
-          throw new Error(error.message);
-      }
+    const { error } = await authService.signInWithGoogle();
+    if (error) {
+      console.error("Google Sign-In Error:", error.message);
+      throw new Error(error.message);
+    }
+    // OAuth redirect will handle the rest
   };
 
   const signInWithFacebook = async () => {
-      const { error } = await authService.signInWithFacebook();
-      if (error) {
-          console.error("Facebook Sign-In Error:", error.message);
-          throw new Error(error.message);
-      }
+    const { error } = await authService.signInWithFacebook();
+    if (error) {
+      console.error("Facebook Sign-In Error:", error.message);
+      throw new Error(error.message);
+    }
+    // OAuth redirect will handle the rest
   };
 
   const hasAccess = (requiredPlan: "free" | "premium" | "lifetime") => {
@@ -268,7 +279,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         profile,
         isAuthenticated: !!user,
-        isLoading: isLoading || isInitializing,
+        isLoading,
         login,
         register,
         logout,
