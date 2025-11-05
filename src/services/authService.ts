@@ -52,6 +52,29 @@ const isLocalStorageAvailable = (): boolean => {
 };
 
 export const authService = {
+  // Check if email already exists
+  async checkEmailExists(email: string): Promise<{ exists: boolean; error: string | null }> {
+    try {
+      // Try to fetch user profile by email
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("email")
+        .eq("email", email)
+        .maybeSingle();
+
+      if (error && error.code !== "PGRST116") { // PGRST116 = row not found
+        console.error("[Auth] Error checking email:", error);
+        return { exists: false, error: error.message };
+      }
+
+      // Email exists if we found a profile
+      return { exists: !!data, error: null };
+    } catch (error) {
+      console.error("[Auth] Unexpected error checking email:", error);
+      return { exists: false, error: "Failed to validate email" };
+    }
+  },
+
   // Get current user with retry logic
   async getCurrentUser(): Promise<User | null> {
     try {
@@ -132,10 +155,29 @@ export const authService = {
     }
   },
 
-  // Sign up with enhanced error handling
+  // Sign up with enhanced error handling and duplicate prevention
   async signUp(email: string, password: string): Promise<{ user: User | null; error: AuthError | null }> {
     try {
       console.log('[Auth] Attempting sign up for:', email);
+      
+      // CRITICAL: Check if email already exists BEFORE attempting signup
+      const { exists, error: checkError } = await this.checkEmailExists(email);
+      
+      if (checkError) {
+        console.error('[Auth] Error checking email existence:', checkError);
+        // Continue with signup attempt even if check fails (fallback to Supabase validation)
+      }
+      
+      if (exists) {
+        console.warn('[Auth] Email already registered:', email);
+        return {
+          user: null,
+          error: {
+            message: "This email is already registered. Please sign in instead or use a different email address.",
+            code: "email_already_exists"
+          }
+        };
+      }
       
       const redirectUrl = `${getURL()}auth/callback`;
       console.log('[Auth] Sign up redirect URL:', redirectUrl);
@@ -153,6 +195,18 @@ export const authService = {
 
       if (error) {
         console.error('[Auth] Sign up error:', error);
+        
+        // Handle specific Supabase error codes
+        if (error.message.includes('User already registered')) {
+          return {
+            user: null,
+            error: {
+              message: "This email is already registered. Please sign in instead or use a different email address.",
+              code: "email_already_exists"
+            }
+          };
+        }
+        
         return { user: null, error: { message: error.message, code: error.status?.toString() } };
       }
 
