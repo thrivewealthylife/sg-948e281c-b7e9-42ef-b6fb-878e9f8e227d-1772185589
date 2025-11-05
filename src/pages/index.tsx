@@ -109,6 +109,12 @@ export default function HomePage() {
     handleSendAiMessage(action);
   };
 
+  const handleCloseAiChat = () => {
+    setShowAiChat(false);
+    setMessages([]);
+    setAiInput("");
+  };
+
   if (!user || !isAuthenticated) return null;
 
   const today = new Date().toLocaleDateString("en-US", { 
@@ -407,7 +413,12 @@ export default function HomePage() {
                 <p className="text-xs text-muted-foreground">Always here to help</p>
               </div>
             </div>
-            <Button variant="ghost" size="icon" onClick={() => setShowAiChat(false)} className="rounded-full">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={handleCloseAiChat}
+              className="rounded-full hover:bg-muted"
+            >
               <X className="w-5 h-5" />
             </Button>
           </div>
