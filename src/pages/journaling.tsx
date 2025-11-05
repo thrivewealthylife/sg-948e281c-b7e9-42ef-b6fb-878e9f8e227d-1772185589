@@ -12,7 +12,14 @@ import {
   Calendar,
   TrendingUp,
   ArrowLeft,
-  Loader2
+  Loader2,
+  Image as ImageIcon,
+  Palette,
+  Mic,
+  List,
+  ListOrdered,
+  Send,
+  X
 } from "lucide-react";
 import { useRouter } from "next/router";
 import { useAuth } from "@/contexts/AuthContext";
@@ -29,6 +36,33 @@ export default function JournalingPage() {
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [totalCount, setTotalCount] = useState(0);
+  
+  // New state for enhanced journaling features
+  const [isListening, setIsListening] = useState(false);
+  const [selectedBackground, setSelectedBackground] = useState("default");
+  const [showPromptHelper, setShowPromptHelper] = useState(true);
+  const [currentPrompt, setCurrentPrompt] = useState("");
+
+  // AI Writing Prompts to help users
+  const writingPrompts = [
+    "What are you grateful for today?",
+    "Describe a challenge you overcame recently...",
+    "What brought you joy today?",
+    "What are your goals for this week?",
+    "Reflect on a lesson you learned...",
+    "What made you smile today?",
+    "How are you feeling right now and why?",
+    "What's one thing you'd like to improve?"
+  ];
+
+  // Background themes for entries
+  const backgroundThemes = [
+    { id: "default", name: "Default", color: "bg-background" },
+    { id: "calm", name: "Calm Blue", color: "bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-950/20 dark:to-cyan-950/20" },
+    { id: "warm", name: "Warm Sunset", color: "bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20" },
+    { id: "nature", name: "Nature Green", color: "bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20" },
+    { id: "lavender", name: "Lavender", color: "bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20" }
+  ];
 
   useEffect(() => {
     // Only load entries if user is authenticated
@@ -38,6 +72,9 @@ export default function JournalingPage() {
       // User is explicitly not authenticated (not just loading)
       setIsLoading(false);
     }
+    
+    // Set random writing prompt when component mounts
+    setCurrentPrompt(writingPrompts[Math.floor(Math.random() * writingPrompts.length)]);
   }, [user]);
 
   const loadInitialData = async () => {
@@ -160,6 +197,70 @@ export default function JournalingPage() {
     // Use day of month to select image (consistent for same date)
     return journalImages[dayOfMonth % journalImages.length];
   }
+
+  const handleVoiceInput = () => {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      alert("Voice input is not supported in your browser. Please use Chrome, Edge, or Safari.");
+      return;
+    }
+
+    if (isListening) {
+      setIsListening(false);
+      // Stop speech recognition
+      return;
+    }
+
+    setIsListening(true);
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+
+    recognition.onresult = (event: any) => {
+      let transcript = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+      }
+      setNewEntry(prev => prev + ' ' + transcript);
+    };
+
+    recognition.onerror = (event: any) => {
+      console.error('Speech recognition error:', event.error);
+      setIsListening(false);
+      alert('Voice input error. Please try again.');
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+
+    recognition.start();
+  };
+
+  const insertBulletList = () => {
+    const cursorPos = (document.getElementById('journal-textarea') as HTMLTextAreaElement)?.selectionStart || newEntry.length;
+    const before = newEntry.substring(0, cursorPos);
+    const after = newEntry.substring(cursorPos);
+    setNewEntry(before + '\n• ' + after);
+  };
+
+  const insertNumberedList = () => {
+    const cursorPos = (document.getElementById('journal-textarea') as HTMLTextAreaElement)?.selectionStart || newEntry.length;
+    const before = newEntry.substring(0, cursorPos);
+    const after = newEntry.substring(cursorPos);
+    setNewEntry(before + '\n1. ' + after);
+  };
+
+  const handleImageUpload = async () => {
+    // TODO: Implement image upload functionality
+    alert("Image upload feature coming soon! You'll be able to add photos to your journal entries.");
+  };
+
+  const getBackgroundClass = () => {
+    return backgroundThemes.find(theme => theme.id === selectedBackground)?.color || "bg-background";
+  };
 
   // Show loading state with skeleton
   if (isLoading) {
@@ -329,7 +430,13 @@ export default function JournalingPage() {
         </div>
 
         <Button 
-          onClick={() => setShowNewEntry(!showNewEntry)}
+          onClick={() => {
+            setShowNewEntry(!showNewEntry);
+            if (!showNewEntry) {
+              setCurrentPrompt(writingPrompts[Math.floor(Math.random() * writingPrompts.length)]);
+              setShowPromptHelper(true);
+            }
+          }}
           className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-lg"
         >
           <Plus className="w-4 h-4 mr-2" />
@@ -337,39 +444,152 @@ export default function JournalingPage() {
         </Button>
 
         {showNewEntry && (
-          <Card className="shadow-lg border-2 border-brand-primary/20">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BookOpen className="w-5 h-5" />
-                New Entry
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <Textarea
-                placeholder="What's on your mind today? Write freely about your thoughts, feelings, and experiences..."
-                value={newEntry}
-                onChange={(e) => setNewEntry(e.target.value)}
-                rows={8}
-                className="resize-none"
-              />
-              <div className="flex gap-2">
-                <Button 
-                  onClick={addEntry} 
-                  disabled={!newEntry.trim()}
-                  className="flex-1 bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white"
-                >
-                  Save Entry
-                </Button>
-                <Button 
+          <Card className={`shadow-lg border-2 border-brand-primary/20 overflow-hidden transition-all ${getBackgroundClass()}`}>
+            <CardHeader className="relative">
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpen className="w-5 h-5" />
+                  New Entry
+                </CardTitle>
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={() => {
                     setShowNewEntry(false);
                     setNewEntry("");
+                    setSelectedBackground("default");
+                    setShowPromptHelper(true);
                   }}
-                  variant="outline"
+                  className="h-8 w-8"
                 >
-                  Cancel
+                  <X className="w-4 h-4" />
                 </Button>
               </div>
+              
+              {/* AI Writing Prompt */}
+              {showPromptHelper && !newEntry && (
+                <div className="mt-4 p-4 rounded-lg bg-gradient-to-r from-brand-primary/10 to-brand-secondary/10 border border-brand-primary/20">
+                  <div className="flex items-start gap-3">
+                    <Sparkles className="w-5 h-5 text-brand-primary flex-shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-foreground mb-1">Writing Prompt</p>
+                      <p className="text-sm text-muted-foreground">{currentPrompt}</p>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setCurrentPrompt(writingPrompts[Math.floor(Math.random() * writingPrompts.length)])}
+                      className="h-8 gap-2"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      New
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </CardHeader>
+
+            <CardContent className="space-y-4">
+              <Textarea
+                id="journal-textarea"
+                placeholder="Start writing your thoughts... The AI prompt above can help inspire you!"
+                value={newEntry}
+                onChange={(e) => setNewEntry(e.target.value)}
+                rows={12}
+                className="resize-none bg-transparent focus:bg-background/50 transition-colors"
+              />
+
+              {/* Bottom Toolbar with 4 Icons */}
+              <div className="flex items-center justify-between border-t border-border pt-4">
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleImageUpload}
+                    className="gap-2 h-9"
+                    title="Add image"
+                  >
+                    <ImageIcon className="w-4 h-4" />
+                  </Button>
+
+                  <div className="relative group">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-2 h-9"
+                      title="Change background"
+                    >
+                      <Palette className="w-4 h-4" />
+                    </Button>
+                    {/* Background theme dropdown */}
+                    <div className="absolute bottom-full left-0 mb-2 hidden group-hover:block bg-background border border-border rounded-lg shadow-lg p-2 min-w-[160px] z-10">
+                      {backgroundThemes.map((theme) => (
+                        <button
+                          key={theme.id}
+                          onClick={() => setSelectedBackground(theme.id)}
+                          className={`w-full text-left px-3 py-2 rounded-md text-sm hover:bg-muted transition-colors flex items-center gap-2 ${
+                            selectedBackground === theme.id ? 'bg-muted font-medium' : ''
+                          }`}
+                        >
+                          <div className={`w-4 h-4 rounded ${theme.color} border border-border`}></div>
+                          {theme.name}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleVoiceInput}
+                    className={`gap-2 h-9 ${isListening ? 'bg-red-100 dark:bg-red-900/20 border-red-500' : ''}`}
+                    title={isListening ? "Stop recording" : "Voice input"}
+                  >
+                    <Mic className={`w-4 h-4 ${isListening ? 'text-red-600 animate-pulse' : ''}`} />
+                  </Button>
+
+                  <div className="relative group">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-2 h-9"
+                      title="Add list"
+                    >
+                      <List className="w-4 h-4" />
+                    </Button>
+                    {/* List format dropdown */}
+                    <div className="absolute bottom-full left-0 mb-2 hidden group-hover:block bg-background border border-border rounded-lg shadow-lg p-2 min-w-[140px] z-10">
+                      <button
+                        onClick={insertBulletList}
+                        className="w-full text-left px-3 py-2 rounded-md text-sm hover:bg-muted transition-colors flex items-center gap-2"
+                      >
+                        <List className="w-4 h-4" />
+                        Bullet List
+                      </button>
+                      <button
+                        onClick={insertNumberedList}
+                        className="w-full text-left px-3 py-2 rounded-md text-sm hover:bg-muted transition-colors flex items-center gap-2"
+                      >
+                        <ListOrdered className="w-4 h-4" />
+                        Numbered List
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <Button 
+                  onClick={addEntry} 
+                  disabled={!newEntry.trim()}
+                  className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white gap-2 h-9"
+                >
+                  <Send className="w-4 h-4" />
+                  Save Entry
+                </Button>
+              </div>
+
+              <p className="text-xs text-muted-foreground text-center">
+                {isListening ? 'Listening... Speak naturally and your words will appear above.' : 'Use the toolbar to enhance your journal entry with images, voice, and formatting.'}
+              </p>
             </CardContent>
           </Card>
         )}
