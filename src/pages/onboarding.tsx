@@ -118,6 +118,10 @@ export default function OnboardingPage() {
     }
   };
 
+  const handleSkip = () => {
+    router.push("/today");
+  };
+
   const saveOnboardingData = async () => {
     if (!user || !profile) return;
 
@@ -147,7 +151,7 @@ export default function OnboardingPage() {
         }
       });
 
-      router.push("/");
+      router.push("/today");
     } catch (error) {
       console.error("Error saving onboarding data:", error);
       alert("Failed to save your preferences. Please try again.");
@@ -409,6 +413,17 @@ export default function OnboardingPage() {
                 <ChevronRight className="w-5 h-5 ml-2" />
               </>
             )}
+          </Button>
+        </div>
+
+        <div className="text-center">
+          <Button
+            variant="ghost"
+            onClick={handleSkip}
+            disabled={isSaving}
+            className="text-muted-foreground hover:text-foreground"
+          >
+            Skip for now - Explore the app first
           </Button>
         </div>
       </div>
