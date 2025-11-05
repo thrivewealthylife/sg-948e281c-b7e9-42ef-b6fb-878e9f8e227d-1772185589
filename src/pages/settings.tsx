@@ -15,7 +15,8 @@ import {
   Zap,
   Shield,
   CloudIcon,
-  ArrowLeft
+  ArrowLeft,
+  Settings as SettingsIcon
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/router";
@@ -96,6 +97,8 @@ export default function SettingsPage() {
     }
   ];
 
+  const isAdmin = profile?.role === "admin";
+
   return (
     <AppLayout hideTopMenu>
       <div className="p-6 pb-24 lg:pb-6 space-y-6">
@@ -113,6 +116,29 @@ export default function SettingsPage() {
         </div>
 
         <div className="grid lg:grid-cols-3 gap-6">
+          {isAdmin && (
+            <Card className="shadow-lg border-2 border-brand-primary/30 bg-gradient-to-br from-brand-primary/5 to-brand-secondary/5">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <SettingsIcon className="w-5 h-5 text-brand-primary" />
+                  Admin Tools
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  Manage app content, user data, and administrative settings
+                </p>
+                <Button
+                  onClick={() => router.push("/admin/content-library")}
+                  className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white gap-2"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  Content Library Management
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+
           <div className="lg:col-span-2 space-y-6">
             <Card className="shadow-lg">
               <CardHeader>
