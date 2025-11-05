@@ -1,9 +1,8 @@
-
 import { ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Play, Heart, Clock } from "lucide-react";
+import { Play, Heart, Clock, Sparkles } from "lucide-react";
 import Link from "next/link";
 
 export interface Collection {
@@ -36,65 +35,79 @@ export function ContentCollection({ collections, title, description }: ContentCo
       </div>
 
       <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {collections.map((collection) => (
-          <Link key={collection.id} href={collection.href}>
-            <Card className="group hover:shadow-2xl transition-all cursor-pointer border-2 hover:border-brand-primary/50 h-full overflow-hidden">
-              <div className={`h-48 bg-gradient-to-br ${collection.color} relative`}>
-                {collection.coverImage ? (
-                  <img 
-                    src={collection.coverImage} 
+        {collections.map((collection) => {
+          const Icon = collection.icon;
+          return (
+            <Link key={collection.id} href={collection.href}>
+              <Card className="group hover:shadow-2xl transition-all cursor-pointer border-2 hover:border-brand-primary/50 h-full overflow-hidden">
+                {/* Add cover image */}
+                <div className="relative h-48 overflow-hidden">
+                  <img
+                    src={`https://images.unsplash.com/photo-${getCoverImageId(collection.id)}?w=800&q=80&fit=crop`}
                     alt={collection.title}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                   />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-6xl text-white/90">
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
+                  <div className={`absolute bottom-4 left-4 w-14 h-14 rounded-xl bg-gradient-to-br ${collection.color} flex items-center justify-center shadow-lg text-2xl`}>
                     {collection.icon}
                   </div>
-                )}
-                <div className="absolute top-4 right-4">
-                  <Badge className="bg-black/50 text-white border-0 backdrop-blur-sm">
-                    {collection.category}
-                  </Badge>
                 </div>
-              </div>
+                <CardContent className="p-6 space-y-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Badge variant="outline" className="text-xs">
+                        {collection.category}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">{collection.duration}</span>
+                    </div>
+                    <h3 className="text-xl font-bold text-foreground group-hover:text-brand-primary transition-colors">
+                      {collection.title}
+                    </h3>
+                    <p className="text-sm text-muted-foreground line-clamp-2">
+                      {collection.description}
+                    </p>
+                  </div>
 
-              <CardContent className="p-6 space-y-4">
-                <div className="space-y-2">
-                  <h3 className="text-xl font-bold text-foreground group-hover:text-brand-primary transition-colors">
-                    {collection.title}
-                  </h3>
-                  <p className="text-sm text-muted-foreground line-clamp-2">
-                    {collection.description}
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between text-sm text-muted-foreground">
-                  <div className="flex items-center gap-4">
-                    <span className="flex items-center gap-1">
-                      <Play className="w-4 h-4" />
+                  <div className="flex items-center justify-between pt-2 border-t border-border">
+                    <span className="text-sm text-muted-foreground">
                       {collection.itemCount} items
                     </span>
-                    {collection.duration && (
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-4 h-4" />
-                        {collection.duration}
-                      </span>
-                    )}
+                    <Button variant="ghost" size="sm" className="gap-2 group-hover:bg-muted">
+                      Explore
+                      <Sparkles className="w-4 h-4" />
+                    </Button>
                   </div>
-                  <Button variant="ghost" size="icon" className="hover:text-brand-primary">
-                    <Heart className="w-5 h-5" />
-                  </Button>
-                </div>
-
-                <Button className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white">
-                  <Play className="w-4 h-4 mr-2" />
-                  Explore Collection
-                </Button>
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
+                </CardContent>
+              </Card>
+            </Link>
+          );
+        })}
       </div>
     </div>
   );
+}
+
+// Helper function to get cover image IDs based on collection
+function getCoverImageId(collectionId: string): string {
+  const imageMap: Record<string, string> = {
+    // Meditation
+    "love": "1506126613408-eca07ce68773",
+    "success": "1499209974431-9dddcece7f88",
+    "happiness": "1518531933037-91b2f5f229cc",
+    "healing": "1545389336-cf090694435e",
+    "confidence": "1506905925346-21bda4d32df4",
+    "peace": "1508672019048-805c876b67e2",
+    
+    // Affirmations
+    "abundance": "1518531933037-91b2f5f229cc",
+    "health": "1506126613408-eca07ce68773",
+    
+    // Gratitude
+    "daily": "1499209974431-9dddcece7f88",
+    "relationships": "1511632765486-a01980e01a18",
+    "challenges": "1545389336-cf090694435e",
+    "simple": "1506126613408-eca07ce68773"
+  };
+  
+  return imageMap[collectionId] || "1499209974431-9dddcece7f88";
 }
