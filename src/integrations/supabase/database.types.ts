@@ -1,4 +1,4 @@
- 
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 export type Json =
   | string
   | number
@@ -51,6 +51,39 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_coaching_history: {
+        Row: {
+          ai_response: string | null
+          context_data: Json | null
+          created_at: string | null
+          id: string
+          message_type: string
+          session_id: string | null
+          user_id: string
+          user_message: string | null
+        }
+        Insert: {
+          ai_response?: string | null
+          context_data?: Json | null
+          created_at?: string | null
+          id?: string
+          message_type: string
+          session_id?: string | null
+          user_id: string
+          user_message?: string | null
+        }
+        Update: {
+          ai_response?: string | null
+          context_data?: Json | null
+          created_at?: string | null
+          id?: string
+          message_type?: string
+          session_id?: string | null
+          user_id?: string
+          user_message?: string | null
+        }
+        Relationships: []
+      }
       collaborators: {
         Row: {
           email: string
@@ -83,6 +116,169 @@ export type Database = {
           },
         ]
       }
+      coupon_redemptions: {
+        Row: {
+          coupon_id: string
+          discount_amount: number
+          event_id: string | null
+          final_amount: number
+          id: string
+          original_amount: number
+          redeemed_at: string
+          user_id: string | null
+        }
+        Insert: {
+          coupon_id: string
+          discount_amount: number
+          event_id?: string | null
+          final_amount: number
+          id?: string
+          original_amount: number
+          redeemed_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          coupon_id?: string
+          discount_amount?: number
+          event_id?: string | null
+          final_amount?: number
+          id?: string
+          original_amount?: number
+          redeemed_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coupon_redemptions_coupon_id_fkey"
+            columns: ["coupon_id"]
+            isOneToOne: false
+            referencedRelation: "coupons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coupons: {
+        Row: {
+          code: string
+          created_at: string
+          discount_type: string
+          discount_value: number
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          max_uses: number | null
+          updated_at: string
+          used_count: number
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          discount_type: string
+          discount_value: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number | null
+          updated_at?: string
+          used_count?: number
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          discount_type?: string
+          discount_value?: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number | null
+          updated_at?: string
+          used_count?: number
+        }
+        Relationships: []
+      }
+      crm_sync_log: {
+        Row: {
+          created_at: string | null
+          error_message: string | null
+          id: string
+          status: string
+          sync_data: Json
+          sync_type: string
+          synced_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          status?: string
+          sync_data: Json
+          sync_type: string
+          synced_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          status?: string
+          sync_data?: Json
+          sync_type?: string
+          synced_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      daily_sessions: {
+        Row: {
+          completed: boolean | null
+          created_at: string | null
+          duration_minutes: number | null
+          id: string
+          mood_after: string | null
+          mood_before: string | null
+          notes: string | null
+          pillar_id: string
+          session_date: string
+          session_type: string
+          user_id: string
+        }
+        Insert: {
+          completed?: boolean | null
+          created_at?: string | null
+          duration_minutes?: number | null
+          id?: string
+          mood_after?: string | null
+          mood_before?: string | null
+          notes?: string | null
+          pillar_id: string
+          session_date?: string
+          session_type: string
+          user_id: string
+        }
+        Update: {
+          completed?: boolean | null
+          created_at?: string | null
+          duration_minutes?: number | null
+          id?: string
+          mood_after?: string | null
+          mood_before?: string | null
+          notes?: string | null
+          pillar_id?: string
+          session_date?: string
+          session_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_sessions_pillar_id_fkey"
+            columns: ["pillar_id"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           cover_image: string | null
@@ -91,6 +287,7 @@ export type Database = {
           id: string
           occasion: string
           recipient_names: string
+          selected_prompts: string[] | null
           status: string
           title: string | null
           user_id: string | null
@@ -103,6 +300,7 @@ export type Database = {
           id: string
           occasion: string
           recipient_names: string
+          selected_prompts?: string[] | null
           status?: string
           title?: string | null
           user_id?: string | null
@@ -115,6 +313,7 @@ export type Database = {
           id?: string
           occasion?: string
           recipient_names?: string
+          selected_prompts?: string[] | null
           status?: string
           title?: string | null
           user_id?: string | null
@@ -131,6 +330,8 @@ export type Database = {
           name: string
           size: number
           storage_path: string
+          text_content: string | null
+          text_style: Json | null
           type: string
           uploaded_at: string | null
           user_id: string | null
@@ -143,6 +344,8 @@ export type Database = {
           name: string
           size: number
           storage_path: string
+          text_content?: string | null
+          text_style?: Json | null
           type: string
           uploaded_at?: string | null
           user_id?: string | null
@@ -155,6 +358,8 @@ export type Database = {
           name?: string
           size?: number
           storage_path?: string
+          text_content?: string | null
+          text_style?: Json | null
           type?: string
           uploaded_at?: string | null
           user_id?: string | null
@@ -168,6 +373,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      pillars: {
+        Row: {
+          created_at: string | null
+          description: string
+          icon: string | null
+          id: string
+          name: string
+          order_index: number
+          slug: string
+        }
+        Insert: {
+          created_at?: string | null
+          description: string
+          icon?: string | null
+          id?: string
+          name: string
+          order_index: number
+          slug: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string
+          icon?: string | null
+          id?: string
+          name?: string
+          order_index?: number
+          slug?: string
+        }
+        Relationships: []
       }
       pricing_config: {
         Row: {
@@ -229,6 +464,57 @@ export type Database = {
         }
         Relationships: []
       }
+      site_customization: {
+        Row: {
+          created_at: string | null
+          id: string
+          primary_button_bg: string | null
+          primary_button_hover_bg: string | null
+          primary_button_hover_text: string | null
+          primary_button_text: string | null
+          primary_color: string | null
+          secondary_button_bg: string | null
+          secondary_button_hover_bg: string | null
+          secondary_button_hover_text: string | null
+          secondary_button_text: string | null
+          secondary_color: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          primary_button_bg?: string | null
+          primary_button_hover_bg?: string | null
+          primary_button_hover_text?: string | null
+          primary_button_text?: string | null
+          primary_color?: string | null
+          secondary_button_bg?: string | null
+          secondary_button_hover_bg?: string | null
+          secondary_button_hover_text?: string | null
+          secondary_button_text?: string | null
+          secondary_color?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          primary_button_bg?: string | null
+          primary_button_hover_bg?: string | null
+          primary_button_hover_text?: string | null
+          primary_button_text?: string | null
+          primary_color?: string | null
+          secondary_button_bg?: string | null
+          secondary_button_hover_bg?: string | null
+          secondary_button_hover_text?: string | null
+          secondary_button_text?: string | null
+          secondary_color?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       stripe_config: {
         Row: {
           created_at: string | null
@@ -258,6 +544,127 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      user_goals: {
+        Row: {
+          coaching_tone: string
+          created_at: string | null
+          engagement_frequency: string
+          goals: string[] | null
+          id: string
+          primary_focus_pillar_id: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          coaching_tone?: string
+          created_at?: string | null
+          engagement_frequency?: string
+          goals?: string[] | null
+          id?: string
+          primary_focus_pillar_id?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          coaching_tone?: string
+          created_at?: string | null
+          engagement_frequency?: string
+          goals?: string[] | null
+          id?: string
+          primary_focus_pillar_id?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_goals_primary_focus_pillar_id_fkey"
+            columns: ["primary_focus_pillar_id"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_preferences: {
+        Row: {
+          created_at: string | null
+          default_theme: Json | null
+          id: string
+          notification_settings: Json | null
+          saved_events: Json | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          default_theme?: Json | null
+          id?: string
+          notification_settings?: Json | null
+          saved_events?: Json | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          default_theme?: Json | null
+          id?: string
+          notification_settings?: Json | null
+          saved_events?: Json | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_progress: {
+        Row: {
+          created_at: string | null
+          current_level: number | null
+          id: string
+          last_session_date: string | null
+          longest_streak: number | null
+          milestones_achieved: string[] | null
+          pillar_id: string
+          streak_count: number | null
+          total_sessions_completed: number | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          current_level?: number | null
+          id?: string
+          last_session_date?: string | null
+          longest_streak?: number | null
+          milestones_achieved?: string[] | null
+          pillar_id: string
+          streak_count?: number | null
+          total_sessions_completed?: number | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          current_level?: number | null
+          id?: string
+          last_session_date?: string | null
+          longest_streak?: number | null
+          milestones_achieved?: string[] | null
+          pillar_id?: string
+          streak_count?: number | null
+          total_sessions_completed?: number | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_progress_pillar_id_fkey"
+            columns: ["pillar_id"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
