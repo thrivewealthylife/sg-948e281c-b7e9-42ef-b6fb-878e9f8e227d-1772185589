@@ -14,79 +14,35 @@ import {
   SkipForward,
   Volume2
 } from "lucide-react";
-import { useState } from "react";
-
-const quickResets = [
-  {
-    id: 1,
-    title: "2-Minute Breathing Reset",
-    description: "Quick breathing exercise to center yourself",
-    duration: "2 min",
-    icon: Wind,
-    color: "from-blue-400 to-cyan-500",
-    steps: [
-      "Find a comfortable position",
-      "Close your eyes gently",
-      "Breathe in for 4 counts",
-      "Hold for 4 counts",
-      "Exhale for 6 counts",
-      "Repeat 5 times"
-    ]
-  },
-  {
-    id: 2,
-    title: "Energy Clearing",
-    description: "Release tension and restore your energy",
-    duration: "3 min",
-    icon: Zap,
-    color: "from-violet-400 to-purple-500",
-    steps: [
-      "Stand or sit comfortably",
-      "Shake out your hands",
-      "Roll your shoulders",
-      "Take 3 deep breaths",
-      "Visualize bright energy",
-      "Set an intention"
-    ]
-  },
-  {
-    id: 3,
-    title: "Gratitude Pause",
-    description: "Quick gratitude practice for instant shift",
-    duration: "90 sec",
-    icon: Heart,
-    color: "from-rose-400 to-pink-500",
-    steps: [
-      "Close your eyes",
-      "Think of 3 things you're grateful for",
-      "Feel the gratitude in your body",
-      "Smile and breathe",
-      "Open your eyes refreshed"
-    ]
-  },
-  {
-    id: 4,
-    title: "Mental Clarity Break",
-    description: "Reset your mind for better focus",
-    duration: "4 min",
-    icon: Brain,
-    color: "from-indigo-400 to-purple-500",
-    steps: [
-      "Step away from your task",
-      "Look at something distant",
-      "Stretch your body",
-      "Take 5 deep breaths",
-      "State your next intention",
-      "Return with clarity"
-    ]
-  }
-];
+import { useState, useEffect } from "react";
+import {
+  quickFixLibraryService,
+  QuickFixItem
+} from "@/services/contentLibraryService";
 
 export default function QuickResetPage() {
   const [selectedReset, setSelectedReset] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const [progress, setProgress] = useState(0);
+  const [quickResets, setQuickResets] = useState<QuickFixItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    loadQuickResets();
+  }, []);
+
+  const loadQuickResets = async () => {
+    try {
+      setIsLoading(true);
+      const data = await quickFixLibraryService.getAll();
+      setQuickResets(data);
+    } catch (error) {
+      console.error("Error loading quick resets:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const reset = selectedReset !== null ? quickResets[selectedReset] : null;
 

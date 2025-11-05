@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,62 +15,35 @@ import {
   ArrowLeft
 } from "lucide-react";
 import { useRouter } from "next/router";
-
-interface Visualization {
-  id: string;
-  title: string;
-  description: string;
-  duration: string;
-  category: string;
-  icon: any;
-  color: string;
-}
+import {
+  visualizationLibraryService,
+  VisualizationItem
+} from "@/services/contentLibraryService";
 
 export default function VisualizationPage() {
   const router = useRouter();
   const [isPlaying, setIsPlaying] = useState(false);
-  const [selectedViz, setSelectedViz] = useState<Visualization | null>(null);
+  const [selectedViz, setSelectedViz] = useState<VisualizationItem | null>(null);
+  const [visualizations, setVisualizations] = useState<VisualizationItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const visualizations: Visualization[] = [
-    {
-      id: "1",
-      title: "Success Visualization",
-      description: "Visualize your goals and see yourself achieving them",
-      duration: "10 min",
-      category: "Success",
-      icon: Star,
-      color: "from-yellow-400 to-amber-500"
-    },
-    {
-      id: "2",
-      title: "Peaceful Mountain",
-      description: "Find inner peace in a serene mountain setting",
-      duration: "15 min",
-      category: "Peace",
-      icon: Mountain,
-      color: "from-blue-400 to-cyan-500"
-    },
-    {
-      id: "3",
-      title: "Loving Energy",
-      description: "Connect with universal love and compassion",
-      duration: "12 min",
-      category: "Love",
-      icon: Heart,
-      color: "from-pink-400 to-rose-500"
-    },
-    {
-      id: "4",
-      title: "Manifestation Journey",
-      description: "Attract abundance and manifest your desires",
-      duration: "20 min",
-      category: "Manifestation",
-      icon: Sparkles,
-      color: "from-purple-400 to-pink-500"
+  useEffect(() => {
+    loadVisualizations();
+  }, []);
+
+  const loadVisualizations = async () => {
+    try {
+      setIsLoading(true);
+      const data = await visualizationLibraryService.getAll();
+      setVisualizations(data);
+    } catch (error) {
+      console.error("Error loading visualizations:", error);
+    } finally {
+      setIsLoading(false);
     }
-  ];
+  };
 
-  const handleVisualizationClick = (viz: Visualization) => {
+  const handleVisualizationClick = (viz: VisualizationItem) => {
     setSelectedViz(viz);
     setIsPlaying(false);
   };
