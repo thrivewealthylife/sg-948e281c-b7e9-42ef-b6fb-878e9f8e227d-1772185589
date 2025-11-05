@@ -577,11 +577,11 @@ export default function HomePage() {
         </div>
       </div>
 
-      {!showAiChat && activeSection !== "ai-coach" && (
+      {!showAiChat && activeSection !== ("ai-coach" as Section) && (
         <div className="fixed bottom-0 left-0 right-0 bg-background border-t border-border lg:hidden">
           <div className="flex items-center justify-around py-3 px-4">
             <button
-              onClick={() => setActiveSection("today")}
+              onClick={() => setActiveSection("today" as Section)}
               className={`flex flex-col items-center gap-1 transition-colors ${
                 activeSection === "today" ? "text-brand-primary" : "text-muted-foreground"
               }`}
@@ -591,7 +591,7 @@ export default function HomePage() {
             </button>
 
             <button
-              onClick={() => setActiveSection("program")}
+              onClick={() => setActiveSection("program" as Section)}
               className={`flex flex-col items-center gap-1 transition-colors ${
                 activeSection === "program" ? "text-brand-primary" : "text-muted-foreground"
               }`}
@@ -601,23 +601,23 @@ export default function HomePage() {
             </button>
 
             <button
-              onClick={() => setActiveSection("ai-coach")}
+              onClick={() => setActiveSection("ai-coach" as Section)}
               className={`flex flex-col items-center gap-1 transition-colors ${
-                activeSection === "ai-coach" ? "text-brand-primary" : "text-muted-foreground"
+                activeSection === ("ai-coach" as Section) ? "text-brand-primary" : "text-muted-foreground"
               }`}
             >
               <div className={`w-12 h-12 rounded-full flex items-center justify-center -mt-2 ${
-                activeSection === "ai-coach" 
+                activeSection === ("ai-coach" as Section)
                   ? "bg-gradient-to-r from-brand-primary to-brand-secondary" 
                   : "bg-muted"
               }`}>
-                <MessageSquare className={`w-6 h-6 ${activeSection === "ai-coach" ? "text-white" : "text-muted-foreground"}`} />
+                <MessageSquare className={`w-6 h-6 ${activeSection === ("ai-coach" as Section) ? "text-white" : "text-muted-foreground"}`} />
               </div>
               <span className="text-xs font-medium">TWL AI</span>
             </button>
 
             <button
-              onClick={() => setActiveSection("journal")}
+              onClick={() => setActiveSection("journal" as Section)}
               className={`flex flex-col items-center gap-1 transition-colors ${
                 activeSection === "journal" ? "text-brand-primary" : "text-muted-foreground"
               }`}
@@ -627,7 +627,7 @@ export default function HomePage() {
             </button>
 
             <button
-              onClick={() => setActiveSection("quick-fix")}
+              onClick={() => setActiveSection("quick-fix" as Section)}
               className={`flex flex-col items-center gap-1 transition-colors ${
                 activeSection === "quick-fix" ? "text-brand-primary" : "text-muted-foreground"
               }`}
