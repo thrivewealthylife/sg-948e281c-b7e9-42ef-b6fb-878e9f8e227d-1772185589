@@ -15,9 +15,11 @@ import {
   Volume2,
   Sparkles,
   Sun,
-  Moon
+  Moon,
+  ArrowLeft
 } from "lucide-react";
 import { useState, useEffect } from "react";
+import { useRouter } from "next/router";
 import {
   quickFixLibraryService,
   QuickFixItem
@@ -41,6 +43,7 @@ const getIconComponent = (iconName?: string) => {
 };
 
 export default function QuickResetPage() {
+  const router = useRouter();
   const [selectedReset, setSelectedReset] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
@@ -75,9 +78,10 @@ export default function QuickResetPage() {
   };
 
   const handleNext = () => {
-    if (reset && currentStep < reset.steps.length - 1) {
+    const steps = reset?.content_data?.steps || [];
+    if (reset && currentStep < steps.length - 1) {
       setCurrentStep(currentStep + 1);
-      setProgress(((currentStep + 2) / reset.steps.length) * 100);
+      setProgress(((currentStep + 2) / steps.length) * 100);
     }
   };
 

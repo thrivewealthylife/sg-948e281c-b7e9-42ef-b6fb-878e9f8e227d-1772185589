@@ -414,6 +414,33 @@ export type Database = {
         }
         Relationships: []
       }
+      journal_entries: {
+        Row: {
+          content: string
+          created_at: string | null
+          date: string
+          id: string
+          mood: string | null
+          user_id: string | null
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          date: string
+          id?: string
+          mood?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          date?: string
+          id?: string
+          mood?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       media_items: {
         Row: {
           created_at: string | null
@@ -857,6 +884,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      vision_board_items: {
+        Row: {
+          content: string
+          created_at: string | null
+          id: string
+          position: Json | null
+          type: string
+          user_id: string | null
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          id?: string
+          position?: Json | null
+          type: string
+          user_id?: string | null
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          id?: string
+          position?: Json | null
+          type?: string
+          user_id?: string | null
+        }
+        Relationships: []
       }
       visualization_library: {
         Row: {

@@ -15,65 +15,84 @@ import {
   ArrowLeft
 } from "lucide-react";
 import { useRouter } from "next/router";
-
-interface VisionItem {
-  id: string;
-  type: "image" | "text";
-  content: string;
-  position: { x: number; y: number };
-}
+import { useAuth } from "@/contexts/AuthContext";
+import { visionBoardService, VisionItem } from "@/services/userContentService";
 
 export default function VisionBoardPage() {
   const router = useRouter();
+  const { user } = useAuth();
   const [items, setItems] = useState<VisionItem[]>([]);
   const [newText, setNewText] = useState("");
   const [showAddMenu, setShowAddMenu] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const saved = localStorage.getItem("visionBoard");
-    if (saved) {
-      setItems(JSON.parse(saved));
+    if (user) {
+      loadItems();
     }
-  }, []);
+  }, [user]);
 
-  const addText = () => {
-    if (!newText.trim()) return;
-    
-    const item: VisionItem = {
-      id: Date.now().toString(),
-      type: "text",
-      content: newText,
-      position: { x: Math.random() * 60, y: Math.random() * 60 }
-    };
-    
-    const updated = [...items, item];
-    setItems(updated);
-    localStorage.setItem("visionBoard", JSON.stringify(updated));
-    setNewText("");
-    setShowAddMenu(false);
+  const loadItems = async () => {
+    try {
+      setIsLoading(true);
+      const data = await visionBoardService.getAll();
+      setItems(data);
+    } catch (error) {
+      console.error("Error loading vision board items:", error);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const addImage = () => {
+  const addText = async () => {
+    if (!newText.trim()) return;
+    
+    try {
+      const item: Omit<VisionItem, "id" | "created_at" | "user_id"> = {
+        type: "text",
+        content: newText,
+        position: { x: Math.random() * 60, y: Math.random() * 60 }
+      };
+      
+      const newItem = await visionBoardService.create(item);
+      setItems([...items, newItem]);
+      setNewText("");
+      setShowAddMenu(false);
+    } catch (error) {
+      console.error("Error adding text item:", error);
+      alert("Failed to add text item.");
+    }
+  };
+
+  const addImage = async () => {
     const url = prompt("Enter image URL:");
     if (!url) return;
     
-    const item: VisionItem = {
-      id: Date.now().toString(),
-      type: "image",
-      content: url,
-      position: { x: Math.random() * 60, y: Math.random() * 60 }
-    };
-    
-    const updated = [...items, item];
-    setItems(updated);
-    localStorage.setItem("visionBoard", JSON.stringify(updated));
-    setShowAddMenu(false);
+    try {
+      const item: Omit<VisionItem, "id" | "created_at" | "user_id"> = {
+        type: "image",
+        content: url,
+        position: { x: Math.random() * 60, y: Math.random() * 60 }
+      };
+      
+      const newItem = await visionBoardService.create(item);
+      setItems([...items, newItem]);
+      setShowAddMenu(false);
+    } catch (error) {
+      console.error("Error adding image item:", error);
+      alert("Failed to add image item.");
+    }
   };
 
-  const deleteItem = (id: string) => {
-    const updated = items.filter(item => item.id !== id);
-    setItems(updated);
-    localStorage.setItem("visionBoard", JSON.stringify(updated));
+  const deleteItem = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this item?")) return;
+    try {
+      await visionBoardService.delete(id);
+      setItems(items.filter(item => item.id !== id));
+    } catch (error) {
+      console.error("Error deleting item:", error);
+      alert("Failed to delete item.");
+    }
   };
 
   return (
@@ -146,7 +165,13 @@ export default function VisionBoardPage() {
           </Card>
         )}
 
-        {items.length === 0 ? (
+        {isLoading ? (
+          <Card>
+            <CardContent className="p-12 text-center">
+              <p className="text-muted-foreground">Loading vision board...</p>
+            </CardContent>
+          </Card>
+        ) : items.length === 0 ? (
           <Card className="border-2 border-dashed border-border">
             <CardContent className="p-12 text-center space-y-4">
               <Sparkles className="w-16 h-16 text-muted-foreground/30 mx-auto" />
