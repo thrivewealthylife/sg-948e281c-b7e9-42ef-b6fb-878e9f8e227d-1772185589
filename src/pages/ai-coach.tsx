@@ -113,7 +113,10 @@ export default function AICoachPage() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setShowChat(false)}
+              onClick={() => {
+                setShowChat(false);
+                router.push("/today");
+              }}
               className="rounded-full"
             >
               <X className="w-5 h-5" />
