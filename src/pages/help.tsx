@@ -104,22 +104,21 @@ export default function HelpPage() {
   return (
     <AppLayout>
       <div className="p-6 pb-24 lg:pb-6 space-y-8">
-        {/* Back button */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="hover:bg-muted"
-          onClick={() => router.back()}
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Button>
-
+        {/* Remove standalone back button */}
         <div className="text-center space-y-4">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-primary to-brand-secondary shadow-xl">
             <HelpCircle className="w-8 h-8 text-white" />
           </div>
           <div>
-            <h1 className="text-4xl font-bold text-foreground">How Can We Help?</h1>
+            <div className="flex items-center justify-center gap-3 mb-2">
+              <button
+                onClick={() => router.back()}
+                className="group"
+              >
+                <ArrowLeft className="w-7 h-7 text-muted-foreground group-hover:text-foreground transition-colors" />
+              </button>
+              <h1 className="text-4xl font-bold text-foreground">How Can We Help?</h1>
+            </div>
             <p className="text-muted-foreground mt-2 max-w-2xl mx-auto">
               Find answers to common questions or reach out to our support team
             </p>
