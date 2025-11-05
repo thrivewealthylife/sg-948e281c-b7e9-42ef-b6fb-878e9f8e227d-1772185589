@@ -12,13 +12,33 @@ import {
   Play,
   Pause,
   SkipForward,
-  Volume2
+  Volume2,
+  Sparkles,
+  Sun,
+  Moon
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import {
   quickFixLibraryService,
   QuickFixItem
 } from "@/services/contentLibraryService";
+
+// Icon mapping utility
+const iconMap: Record<string, any> = {
+  Brain,
+  Wind,
+  Heart,
+  Zap,
+  Sparkles,
+  Sun,
+  Moon,
+  RotateCcw
+};
+
+const getIconComponent = (iconName?: string) => {
+  if (!iconName) return Wind;
+  return iconMap[iconName] || Wind;
+};
 
 export default function QuickResetPage() {
   const [selectedReset, setSelectedReset] = useState<number | null>(null);
@@ -69,15 +89,17 @@ export default function QuickResetPage() {
   };
 
   if (selectedReset !== null && reset) {
-    const Icon = reset.icon;
+    const Icon = getIconComponent(reset.icon_name);
+    const colorGradient = reset.color_gradient || "from-blue-400 to-cyan-500";
+    
     return (
-      <AppLayout>
+      <AppLayout hideTopMenu>
         <div className="min-h-[calc(100vh-8rem)] lg:min-h-[calc(100vh-4rem)] p-6 flex items-center justify-center">
           <Card className="w-full max-w-2xl">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${reset.color} flex items-center justify-center`}>
+                  <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${colorGradient} flex items-center justify-center`}>
                     <Icon className="w-6 h-6 text-white" />
                   </div>
                   <div>
@@ -94,7 +116,7 @@ export default function QuickResetPage() {
             <CardContent className="space-y-6">
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Step {currentStep + 1} of {reset.steps.length}</span>
+                  <span className="text-muted-foreground">Step {currentStep + 1} of {(reset.content_data?.steps || []).length || 4}</span>
                   <span className="font-semibold">{Math.round(progress)}%</span>
                 </div>
                 <Progress value={progress} className="h-2" />
@@ -102,7 +124,7 @@ export default function QuickResetPage() {
 
               <div className="min-h-[200px] flex items-center justify-center p-8 rounded-2xl bg-gradient-to-br from-brand-primary/5 to-brand-secondary/5 border border-brand-primary/10">
                 <p className="text-2xl font-semibold text-center text-foreground">
-                  {reset.steps[currentStep]}
+                  {(reset.content_data?.steps || ["Breathe in", "Hold", "Breathe out", "Relax"])[currentStep]}
                 </p>
               </div>
 
@@ -130,7 +152,7 @@ export default function QuickResetPage() {
                     <Button
                       size="lg"
                       onClick={handleNext}
-                      disabled={currentStep >= reset.steps.length - 1}
+                      disabled={currentStep >= ((reset.content_data?.steps || []).length || 4) - 1}
                       className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white w-32"
                     >
                       Next
@@ -154,47 +176,77 @@ export default function QuickResetPage() {
   }
 
   return (
-    <AppLayout>
+    <AppLayout hideTopMenu>
       <div className="p-6 pb-24 lg:pb-6 space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Quick Reset</h1>
-          <p className="text-muted-foreground mt-1">Take a moment to reset and recharge</p>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => router.back()}
+            className="hover:bg-muted rounded-lg p-1 -ml-1 transition-colors"
+          >
+            <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
+          </button>
+          <div>
+            <h1 className="text-3xl font-bold text-foreground">Quick Reset</h1>
+            <p className="text-muted-foreground text-sm mt-1">Take a moment to reset and recharge</p>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {quickResets.map((reset, index) => {
-            const Icon = reset.icon;
-            return (
-              <Card
-                key={reset.id}
-                className="cursor-pointer hover:shadow-lg transition-all hover:border-brand-primary/50"
-                onClick={() => setSelectedReset(index)}
-              >
-                <CardContent className="p-6">
-                  <div className="flex items-start gap-4">
-                    <div className={`w-16 h-16 rounded-xl bg-gradient-to-br ${reset.color} flex items-center justify-center flex-shrink-0 shadow-lg`}>
-                      <Icon className="w-8 h-8 text-white" />
+        {isLoading ? (
+          <Card>
+            <CardContent className="p-12 text-center">
+              <p className="text-muted-foreground">Loading quick reset tools...</p>
+            </CardContent>
+          </Card>
+        ) : quickResets.length === 0 ? (
+          <Card className="border-2 border-dashed border-border">
+            <CardContent className="p-12 text-center space-y-4">
+              <Wind className="w-16 h-16 text-muted-foreground/30 mx-auto" />
+              <div className="space-y-2">
+                <h4 className="text-lg font-semibold text-foreground">No quick reset tools yet</h4>
+                <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                  Quick reset tools will appear here once added by the admin
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {quickResets.map((reset, index) => {
+              const Icon = getIconComponent(reset.icon_name);
+              const colorGradient = reset.color_gradient || "from-blue-400 to-cyan-500";
+              
+              return (
+                <Card
+                  key={reset.id}
+                  className="cursor-pointer hover:shadow-lg transition-all hover:border-brand-primary/50"
+                  onClick={() => setSelectedReset(index)}
+                >
+                  <CardContent className="p-6">
+                    <div className="flex items-start gap-4">
+                      <div className={`w-16 h-16 rounded-xl bg-gradient-to-br ${colorGradient} flex items-center justify-center flex-shrink-0 shadow-lg`}>
+                        <Icon className="w-8 h-8 text-white" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="text-lg font-semibold text-foreground mb-1">{reset.title}</h3>
+                        <p className="text-sm text-muted-foreground mb-3">{reset.description}</p>
+                        <Badge variant="outline" className="gap-1">
+                          <RotateCcw className="w-3 h-3" />
+                          {reset.duration}
+                        </Badge>
+                      </div>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="text-lg font-semibold text-foreground mb-1">{reset.title}</h3>
-                      <p className="text-sm text-muted-foreground mb-3">{reset.description}</p>
-                      <Badge variant="outline" className="gap-1">
-                        <RotateCcw className="w-3 h-3" />
-                        {reset.duration}
-                      </Badge>
+                    <div className="mt-4 pt-4 border-t">
+                      <Button className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white">
+                        <Play className="w-4 h-4 mr-2" />
+                        Start Reset
+                      </Button>
                     </div>
-                  </div>
-                  <div className="mt-4 pt-4 border-t">
-                    <Button className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white">
-                      <Play className="w-4 h-4 mr-2" />
-                      Start Reset
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
       </div>
     </AppLayout>
   );

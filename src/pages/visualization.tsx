@@ -12,13 +12,35 @@ import {
   Sparkles,
   Heart,
   Star,
-  ArrowLeft
+  ArrowLeft,
+  Sun,
+  Moon,
+  Cloud,
+  Zap
 } from "lucide-react";
 import { useRouter } from "next/router";
 import {
   visualizationLibraryService,
   VisualizationItem
 } from "@/services/contentLibraryService";
+
+// Icon mapping utility
+const iconMap: Record<string, any> = {
+  Mountain,
+  Heart,
+  Star,
+  Eye,
+  Sparkles,
+  Sun,
+  Moon,
+  Cloud,
+  Zap
+};
+
+const getIconComponent = (iconName?: string) => {
+  if (!iconName) return Eye;
+  return iconMap[iconName] || Eye;
+};
 
 export default function VisualizationPage() {
   const router = useRouter();
@@ -79,21 +101,26 @@ export default function VisualizationPage() {
 
         {selectedViz ? (
           <div className="space-y-6">
-            <Card className={`shadow-2xl overflow-hidden bg-gradient-to-br ${selectedViz.color}`}>
-              <CardContent className="p-0">
-                <div className="relative w-full h-[400px] flex items-center justify-center">
-                  <div className="absolute inset-0 bg-black/20 backdrop-blur-sm"></div>
-                  <div className="relative text-center text-white space-y-4 p-8">
-                    <selectedViz.icon className="w-20 h-20 mx-auto" />
-                    <h3 className="text-3xl font-bold">{selectedViz.title}</h3>
-                    <p className="text-lg text-white/90">{selectedViz.description}</p>
-                    <Badge className="bg-white/20 text-white border-white/30">
-                      {selectedViz.duration}
-                    </Badge>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            {(() => {
+              const SelectedIcon = getIconComponent(selectedViz.icon_name);
+              return (
+                <Card className={`shadow-2xl overflow-hidden bg-gradient-to-br ${selectedViz.color_gradient || "from-purple-400 to-indigo-500"}`}>
+                  <CardContent className="p-0">
+                    <div className="relative w-full h-[400px] flex items-center justify-center">
+                      <div className="absolute inset-0 bg-black/20 backdrop-blur-sm"></div>
+                      <div className="relative text-center text-white space-y-4 p-8">
+                        <SelectedIcon className="w-20 h-20 mx-auto" />
+                        <h3 className="text-3xl font-bold">{selectedViz.title}</h3>
+                        <p className="text-lg text-white/90">{selectedViz.description}</p>
+                        <Badge className="bg-white/20 text-white border-white/30">
+                          {selectedViz.duration}
+                        </Badge>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })()}
 
             <div className="flex justify-center gap-4">
               {!isPlaying ? (
@@ -164,32 +191,55 @@ export default function VisualizationPage() {
           </div>
         ) : (
           <>
-            <div className="grid sm:grid-cols-2 gap-4">
-              {visualizations.map((viz) => (
-                <Card 
-                  key={viz.id} 
-                  className="group hover:shadow-xl transition-all cursor-pointer"
-                  onClick={() => handleVisualizationClick(viz)}
-                >
-                  <CardContent className="p-0">
-                    <div className={`h-32 bg-gradient-to-br ${viz.color} flex items-center justify-center relative overflow-hidden`}>
-                      <div className="absolute inset-0 bg-black/20"></div>
-                      <viz.icon className="w-12 h-12 text-white relative z-10" />
-                    </div>
-                    <div className="p-5 space-y-3">
-                      <div className="space-y-1">
-                        <h3 className="font-semibold text-lg text-foreground">{viz.title}</h3>
-                        <p className="text-sm text-muted-foreground">{viz.description}</p>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <Badge variant="secondary">{viz.duration}</Badge>
-                        <Badge variant="outline">{viz.category}</Badge>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            {isLoading ? (
+              <Card>
+                <CardContent className="p-12 text-center">
+                  <p className="text-muted-foreground">Loading visualizations...</p>
+                </CardContent>
+              </Card>
+            ) : visualizations.length === 0 ? (
+              <Card className="border-2 border-dashed border-border">
+                <CardContent className="p-12 text-center space-y-4">
+                  <Eye className="w-16 h-16 text-muted-foreground/30 mx-auto" />
+                  <div className="space-y-2">
+                    <h4 className="text-lg font-semibold text-foreground">No visualizations yet</h4>
+                    <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                      Visualization content will appear here once added by the admin
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid sm:grid-cols-2 gap-4">
+                {visualizations.map((viz) => {
+                  const IconComponent = getIconComponent(viz.icon_name);
+                  return (
+                    <Card 
+                      key={viz.id} 
+                      className="group hover:shadow-xl transition-all cursor-pointer"
+                      onClick={() => handleVisualizationClick(viz)}
+                    >
+                      <CardContent className="p-0">
+                        <div className={`h-32 bg-gradient-to-br ${viz.color_gradient || "from-purple-400 to-indigo-500"} flex items-center justify-center relative overflow-hidden`}>
+                          <div className="absolute inset-0 bg-black/20"></div>
+                          <IconComponent className="w-12 h-12 text-white relative z-10" />
+                        </div>
+                        <div className="p-5 space-y-3">
+                          <div className="space-y-1">
+                            <h3 className="font-semibold text-lg text-foreground">{viz.title}</h3>
+                            <p className="text-sm text-muted-foreground">{viz.description}</p>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <Badge variant="secondary">{viz.duration}</Badge>
+                            <Badge variant="outline">{viz.category}</Badge>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
 
             <Card className="shadow-lg bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 border-2 border-brand-primary/20">
               <CardContent className="p-6 space-y-3">
