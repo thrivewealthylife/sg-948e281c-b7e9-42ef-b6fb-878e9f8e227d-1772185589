@@ -525,17 +525,28 @@ export default function VisionBoardPage() {
 
                 <CardContent className="p-6">
                   {section.images.length === 0 ? (
-                    <div className="text-center py-12 border-2 border-dashed border-border rounded-lg">
-                      <ImageIcon className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                      <p className="text-muted-foreground mb-4">No images yet in this section</p>
-                      <Button
-                        onClick={() => handleOpenImageDialog(section.id)}
-                        variant="outline"
-                        className="gap-2"
-                      >
-                        <Plus className="w-4 h-4" />
-                        Add Your First Image
-                      </Button>
+                    <div className="text-center py-12 border-2 border-dashed border-border rounded-lg relative overflow-hidden">
+                      {/* Add cover image for empty sections */}
+                      <div className="absolute inset-0 opacity-20">
+                        <img
+                          src={`https://source.unsplash.com/800x600/?${section.category?.toLowerCase() || 'inspiration'},vision`}
+                          alt=""
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent"></div>
+                      </div>
+                      <div className="relative z-10">
+                        <ImageIcon className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+                        <p className="text-muted-foreground mb-4">No images yet in this section</p>
+                        <Button
+                          onClick={() => handleOpenImageDialog(section.id)}
+                          variant="outline"
+                          className="gap-2"
+                        >
+                          <Plus className="w-4 h-4" />
+                          Add Your First Image
+                        </Button>
+                      </div>
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">

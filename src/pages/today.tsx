@@ -206,11 +206,26 @@ export default function TodayPage() {
               const Icon = meditation.icon;
               return (
                 <Link key={index} href={meditation.href}>
-                  <Card className="group hover:shadow-2xl transition-all cursor-pointer border-2 hover:border-brand-primary/50 h-full">
-                    <CardContent className="p-6 space-y-4">
-                      <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${meditation.color} flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform`}>
-                        <Icon className="w-8 h-8 text-white" />
+                  <Card className="group hover:shadow-2xl transition-all cursor-pointer border-2 hover:border-brand-primary/50 h-full overflow-hidden">
+                    {/* Add cover image */}
+                    <div className="relative h-48 overflow-hidden">
+                      <img
+                        src={`https://images.unsplash.com/photo-${
+                          meditation.duration === "Under 5 min" 
+                            ? "1506126613408-eca07ce68773" // Quick zen
+                            : meditation.duration === "Under 10 min"
+                            ? "1545389336-cf090694435e" // Deep meditation
+                            : "1499209974431-9dddcece7f88" // Full journey
+                        }?w=800&q=80&fit=crop`}
+                        alt={meditation.title}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
+                      <div className={`absolute bottom-4 left-4 w-12 h-12 rounded-xl bg-gradient-to-br ${meditation.color} flex items-center justify-center shadow-lg`}>
+                        <Icon className="w-6 h-6 text-white" />
                       </div>
+                    </div>
+                    <CardContent className="p-6 space-y-4">
                       <div className="space-y-2">
                         <Badge variant="outline" className="text-xs">
                           <Clock className="w-3 h-3 mr-1" />
@@ -246,12 +261,26 @@ export default function TodayPage() {
           <div className="grid md:grid-cols-3 gap-4">
             {aiRecommendations.map((rec, index) => {
               const Icon = rec.icon;
+              const coverImages = [
+                "photo-1518531933037-91b2f5f229cc", // Affirmation
+                "photo-1499209974431-9dddcece7f88", // Gratitude  
+                "photo-1506126613408-eca07ce68773"  // Visualization
+              ];
               return (
                 <Link key={index} href={rec.href}>
-                  <Card className="group hover:shadow-lg transition-all cursor-pointer border-2 hover:border-brand-primary/30">
+                  <Card className="group hover:shadow-lg transition-all cursor-pointer border-2 hover:border-brand-primary/30 overflow-hidden">
+                    {/* Add cover image */}
+                    <div className="relative h-32 overflow-hidden">
+                      <img
+                        src={`https://images.unsplash.com/${coverImages[index]}?w=600&q=80&fit=crop`}
+                        alt={rec.title}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                    </div>
                     <CardContent className="p-5 space-y-3">
                       <div className="flex items-start justify-between">
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 flex items-center justify-center">
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 flex items-center justify-center -mt-8 relative z-10 border-4 border-background shadow-lg">
                           <Icon className="w-6 h-6 text-brand-primary" />
                         </div>
                         <Badge variant="outline" className="text-xs">{rec.type}</Badge>
@@ -307,21 +336,37 @@ export default function TodayPage() {
           </div>
 
           <div className="grid md:grid-cols-3 gap-4">
-            {dailyShorts.map((short, index) => (
-              <Card key={index} className="bg-gradient-to-br from-muted/50 to-muted border-2">
-                <CardContent className="p-6">
-                  <div className="space-y-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center">
-                      <Sparkles className="w-5 h-5 text-white" />
-                    </div>
-                    <p className="text-sm font-medium text-foreground leading-relaxed italic">
-                      "{short.message}"
-                    </p>
-                    <p className="text-xs text-muted-foreground">— {short.author}</p>
+            {dailyShorts.map((short, index) => {
+              const shortCoverImages = [
+                "photo-1519834785169-98be25ec3f84", // Wisdom 1
+                "photo-1506126613408-eca07ce68773", // Wisdom 2
+                "photo-1499209974431-9dddcece7f88"  // Wisdom 3
+              ];
+              return (
+                <Card key={index} className="bg-gradient-to-br from-muted/50 to-muted border-2 overflow-hidden group hover:shadow-xl transition-all">
+                  {/* Add cover image */}
+                  <div className="relative h-32 overflow-hidden">
+                    <img
+                      src={`https://images.unsplash.com/${shortCoverImages[index]}?w=600&q=80&fit=crop`}
+                      alt="Daily wisdom"
+                      className="w-full h-full object-cover opacity-40 group-hover:opacity-60 group-hover:scale-110 transition-all duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
                   </div>
-                </CardContent>
-              </Card>
-            ))}
+                  <CardContent className="p-6 -mt-8 relative z-10">
+                    <div className="space-y-3">
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center shadow-lg">
+                        <Sparkles className="w-5 h-5 text-white" />
+                      </div>
+                      <p className="text-sm font-medium text-foreground leading-relaxed italic">
+                        "{short.message}"
+                      </p>
+                      <p className="text-xs text-muted-foreground">— {short.author}</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         </div>
 
