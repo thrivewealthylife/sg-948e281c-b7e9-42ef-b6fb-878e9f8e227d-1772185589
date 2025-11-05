@@ -1,0 +1,194 @@
+import { supabase } from "@/integrations/supabase/client";
+
+export interface NoemAiConfig {
+  apiKey: string;
+  agentId: string;
+  baseUrl?: string;
+}
+
+export interface ChatMessage {
+  role: "user" | "assistant" | "system";
+  content: string;
+  timestamp?: string;
+}
+
+export interface NoemAiResponse {
+  message: string;
+  sessionId?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface UserContext {
+  userId: string;
+  userName: string;
+  primaryFocus?: string;
+  goals?: string[];
+  engagementFrequency?: string;
+  coachingTone?: string;
+  currentStreak?: number;
+  progressData?: Record<string, unknown>;
+}
+
+export const noemAiService = {
+  config: {
+    baseUrl: process.env.NEXT_PUBLIC_NOEM_AI_BASE_URL || "https://api.noem.ai/v1",
+    apiKey: process.env.NEXT_PUBLIC_NOEM_AI_API_KEY || "",
+    agentId: process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID || "",
+  },
+
+  async sendMessage(
+    message: string,
+    userContext: UserContext,
+    conversationHistory: ChatMessage[] = []
+  ): Promise<NoemAiResponse> {
+    try {
+      if (!this.config.apiKey || !this.config.agentId) {
+        return {
+          message: "AI integration is not configured. Please add your Noem AI credentials in the settings.",
+          metadata: { error: "missing_credentials" }
+        };
+      }
+
+      const systemPrompt = this.buildSystemPrompt(userContext);
+
+      const response = await fetch(`${this.config.baseUrl}/chat`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${this.config.apiKey}`,
+        },
+        body: JSON.stringify({
+          agent_id: this.config.agentId,
+          messages: [
+            { role: "system", content: systemPrompt },
+            ...conversationHistory.slice(-10),
+            { role: "user", content: message }
+          ],
+          user_context: {
+            user_id: userContext.userId,
+            user_name: userContext.userName,
+            metadata: {
+              primary_focus: userContext.primaryFocus,
+              goals: userContext.goals,
+              engagement_frequency: userContext.engagementFrequency,
+              coaching_tone: userContext.coachingTone,
+              current_streak: userContext.currentStreak,
+              progress: userContext.progressData
+            }
+          }
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Noem AI API error: ${response.status}`);
+      }
+
+      const data = await response.json();
+
+      await this.logInteraction(userContext.userId, message, data.message);
+
+      return {
+        message: data.message || data.response || "I'm here to support you on your journey.",
+        sessionId: data.session_id,
+        metadata: data.metadata
+      };
+    } catch (error) {
+      console.error("Error communicating with Noem AI:", error);
+      return {
+        message: "I'm experiencing technical difficulties. Please try again in a moment, and I'll be here to support your journey.",
+        metadata: { error: "api_error" }
+      };
+    }
+  },
+
+  buildSystemPrompt(userContext: UserContext): string {
+    return `You are a compassionate and insightful AI coach for the Thrive Wealthy Life program, specialized in guiding users through their transformation journey across six pillars: Mindset Mastery, Energy Optimization, Emotional Liberation, Belief Transformation, Vibrational Alignment, and Manifestation Mastery.
+
+User Profile:
+- Name: ${userContext.userName}
+- Primary Focus: ${userContext.primaryFocus || "General wellness"}
+- Goals: ${userContext.goals?.join(", ") || "Not specified"}
+- Engagement Frequency: ${userContext.engagementFrequency || "As needed"}
+- Preferred Coaching Tone: ${userContext.coachingTone || "Balanced"}
+- Current Streak: ${userContext.currentStreak || 0} days
+
+Your role is to:
+1. Provide personalized guidance based on the user's goals and progress
+2. Recommend specific exercises, reflections, or practices from the pillars
+3. Celebrate achievements and maintain motivation
+4. Offer insights that connect their daily practices to their larger transformation
+5. Adapt your tone to match their preference (${userContext.coachingTone || "balanced"})
+6. Remember previous conversations and build on their journey
+7. Encourage consistency while being understanding of setbacks
+
+Always be supportive, insightful, and action-oriented. Help users see the connection between their practices and their desired outcomes.`;
+  },
+
+  async logInteraction(userId: string, userMessage: string, aiResponse: string): Promise<void> {
+    try {
+      const { error } = await supabase.from("ai_coaching_sessions").insert({
+        user_id: userId,
+        user_message: userMessage,
+        ai_response: aiResponse,
+        session_date: new Date().toISOString()
+      });
+
+      if (error) {
+        console.error("Error logging AI interaction:", error);
+      }
+    } catch (error) {
+      console.error("Unexpected error logging interaction:", error);
+    }
+  },
+
+  async getRecentConversations(userId: string, limit: number = 10): Promise<ChatMessage[]> {
+    try {
+      const { data, error } = await supabase
+        .from("ai_coaching_sessions")
+        .select("user_message, ai_response, session_date")
+        .eq("user_id", userId)
+        .order("session_date", { ascending: false })
+        .limit(limit);
+
+      if (error) throw error;
+
+      const conversations: ChatMessage[] = [];
+      data?.reverse().forEach((session) => {
+        conversations.push(
+          {
+            role: "user",
+            content: session.user_message,
+            timestamp: session.session_date
+          },
+          {
+            role: "assistant",
+            content: session.ai_response,
+            timestamp: session.session_date
+          }
+        );
+      });
+
+      return conversations;
+    } catch (error) {
+      console.error("Error fetching conversation history:", error);
+      return [];
+    }
+  },
+
+  async getSuggestedPrompts(userContext: UserContext): Promise<string[]> {
+    const prompts = [
+      `Help me overcome limiting beliefs about ${userContext.primaryFocus || "my goals"}`,
+      "I'm feeling stuck today. What practice would you recommend?",
+      "Give me a powerful affirmation for today",
+      `Create a personalized 7-day plan focused on ${userContext.primaryFocus || "transformation"}`,
+      "I completed my practice! What's next for my journey?",
+      "Help me understand the connection between my daily practices and long-term success"
+    ];
+
+    if (userContext.currentStreak && userContext.currentStreak > 0) {
+      prompts.unshift(`I'm on a ${userContext.currentStreak}-day streak! How can I maintain this momentum?`);
+    }
+
+    return prompts;
+  }
+};

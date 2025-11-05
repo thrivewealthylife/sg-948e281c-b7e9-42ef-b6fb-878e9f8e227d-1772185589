@@ -383,6 +383,7 @@ export type Database = {
           name: string
           order_index: number
           slug: string
+          total_levels: number
         }
         Insert: {
           created_at?: string | null
@@ -392,6 +393,7 @@ export type Database = {
           name: string
           order_index: number
           slug: string
+          total_levels?: number
         }
         Update: {
           created_at?: string | null
@@ -401,6 +403,7 @@ export type Database = {
           name?: string
           order_index?: number
           slug?: string
+          total_levels?: number
         }
         Relationships: []
       }

@@ -1,0 +1,1 @@
+ALTER TABLE public.pillars ADD COLUMN total_levels INTEGER DEFAULT 10 NOT NULL;
