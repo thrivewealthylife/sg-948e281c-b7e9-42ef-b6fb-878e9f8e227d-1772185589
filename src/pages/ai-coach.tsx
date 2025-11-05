@@ -49,7 +49,7 @@ export default function AICoachPage() {
 
   if (showChat) {
     return (
-      <AppLayout>
+      <AppLayout hideTopMenu>
         <div className="h-[calc(100vh-8rem)] lg:h-[calc(100vh-4rem)] flex flex-col bg-background">
           {/* Header with close button */}
           <div className="flex items-center justify-between p-4 border-b">
@@ -123,7 +123,7 @@ export default function AICoachPage() {
   }
 
   return (
-    <AppLayout>
+    <AppLayout hideTopMenu>
       <div className="min-h-[calc(100vh-8rem)] lg:min-h-[calc(100vh-4rem)] flex flex-col items-center justify-between p-6 bg-background">
         {/* Close button */}
         <div className="w-full flex justify-end">

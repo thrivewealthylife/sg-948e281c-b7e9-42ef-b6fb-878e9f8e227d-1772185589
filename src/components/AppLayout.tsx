@@ -1,4 +1,3 @@
-
 import { ReactNode } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
@@ -34,6 +33,7 @@ import { Badge } from "@/components/ui/badge";
 
 interface AppLayoutProps {
   children: ReactNode;
+  hideTopMenu?: boolean;
 }
 
 const navigationItems = [
@@ -44,7 +44,7 @@ const navigationItems = [
   { href: "/quick-reset", icon: RotateCcw, label: "Quick Fix" }
 ];
 
-export function AppLayout({ children }: AppLayoutProps) {
+export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   const router = useRouter();
   const { user, profile, logout } = useAuth();
 
@@ -62,103 +62,105 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-16 items-center justify-between px-4">
-          <div className="flex items-center gap-4">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="rounded-full">
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white font-bold shadow-lg ring-2 ring-background ring-offset-2">
-                    {profile?.full_name?.charAt(0).toUpperCase()}
-                  </div>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-64">
-                <div className="px-3 py-2 space-y-1">
-                  <p className="text-sm font-semibold text-foreground">{profile?.full_name}</p>
-                  <p className="text-xs text-muted-foreground">{user?.email}</p>
-                  <Badge variant="outline" className="mt-2 gap-1">
-                    {profile?.plan !== "free" && <Crown className="w-3 h-3" />}
-                    <span className="capitalize">{profile?.plan || 'free'} Plan</span>
-                  </Badge>
-                </div>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/profile" className="flex items-center gap-3 cursor-pointer">
-                    <User className="w-4 h-4" />
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">Profile</p>
-                      <p className="text-xs text-muted-foreground">Progress & achievements</p>
+      {!hideTopMenu && (
+        <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+          <div className="container flex h-16 items-center justify-between px-4">
+            <div className="flex items-center gap-4">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="rounded-full">
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white font-bold shadow-lg ring-2 ring-background ring-offset-2">
+                      {profile?.full_name?.charAt(0).toUpperCase()}
                     </div>
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/profile?tab=achievements" className="flex items-center gap-3 cursor-pointer">
-                    <Award className="w-4 h-4" />
-                    <span>Achievements</span>
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/profile?tab=favorites" className="flex items-center gap-3 cursor-pointer">
-                    <Heart className="w-4 h-4" />
-                    <span>Favorites</span>
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/settings" className="flex items-center gap-3 cursor-pointer">
-                    <Settings className="w-4 h-4" />
-                    <span>Settings</span>
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/settings?tab=notifications" className="flex items-center gap-3 cursor-pointer">
-                    <Bell className="w-4 h-4" />
-                    <span>Notifications</span>
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/settings?tab=billing" className="flex items-center gap-3 cursor-pointer">
-                    <Crown className="w-4 h-4" />
-                    <span>Billing</span>
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/help" className="flex items-center gap-3 cursor-pointer">
-                    <HelpCircle className="w-4 h-4" />
-                    <span>Get Help</span>
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/legal" className="flex items-center gap-3 cursor-pointer">
-                    <FileText className="w-4 h-4" />
-                    <span>Legal Terms</span>
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogout} className="flex items-center gap-3 cursor-pointer text-red-600 dark:text-red-400">
-                  <LogOut className="w-4 h-4" />
-                  <span>Log Out</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-64">
+                  <div className="px-3 py-2 space-y-1">
+                    <p className="text-sm font-semibold text-foreground">{profile?.full_name}</p>
+                    <p className="text-xs text-muted-foreground">{user?.email}</p>
+                    <Badge variant="outline" className="mt-2 gap-1">
+                      {profile?.plan !== "free" && <Crown className="w-3 h-3" />}
+                      <span className="capitalize">{profile?.plan || 'free'} Plan</span>
+                    </Badge>
+                  </div>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile" className="flex items-center gap-3 cursor-pointer">
+                      <User className="w-4 h-4" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">Profile</p>
+                        <p className="text-xs text-muted-foreground">Progress & achievements</p>
+                      </div>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile?tab=achievements" className="flex items-center gap-3 cursor-pointer">
+                      <Award className="w-4 h-4" />
+                      <span>Achievements</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile?tab=favorites" className="flex items-center gap-3 cursor-pointer">
+                      <Heart className="w-4 h-4" />
+                      <span>Favorites</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/settings" className="flex items-center gap-3 cursor-pointer">
+                      <Settings className="w-4 h-4" />
+                      <span>Settings</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/settings?tab=notifications" className="flex items-center gap-3 cursor-pointer">
+                      <Bell className="w-4 h-4" />
+                      <span>Notifications</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/settings?tab=billing" className="flex items-center gap-3 cursor-pointer">
+                      <Crown className="w-4 h-4" />
+                      <span>Billing</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link href="/help" className="flex items-center gap-3 cursor-pointer">
+                      <HelpCircle className="w-4 h-4" />
+                      <span>Get Help</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/legal" className="flex items-center gap-3 cursor-pointer">
+                      <FileText className="w-4 h-4" />
+                      <span>Legal Terms</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleLogout} className="flex items-center gap-3 cursor-pointer text-red-600 dark:text-red-400">
+                    <LogOut className="w-4 h-4" />
+                    <span>Log Out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
 
-            <div className="hidden md:block">
-              <h2 className="text-lg font-bold text-foreground">Thrive Wealthy Life</h2>
+              <div className="hidden md:block">
+                <h2 className="text-lg font-bold text-foreground">Thrive Wealthy Life</h2>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <ThemeSwitch />
+              <Link href="/settings">
+                <Button variant="ghost" size="icon">
+                  <Settings className="w-5 h-5" />
+                </Button>
+              </Link>
             </div>
           </div>
-
-          <div className="flex items-center gap-2">
-            <ThemeSwitch />
-            <Link href="/settings">
-              <Button variant="ghost" size="icon">
-                <Settings className="w-5 h-5" />
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       <main className="container mx-auto max-w-7xl">
         {children}

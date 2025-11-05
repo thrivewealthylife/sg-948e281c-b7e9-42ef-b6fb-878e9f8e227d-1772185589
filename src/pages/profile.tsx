@@ -83,7 +83,7 @@ export default function ProfilePage() {
   const achievementProgress = (totalAchievements / achievements.length) * 100;
 
   return (
-    <AppLayout>
+    <AppLayout hideTopMenu>
       <div className="p-6 pb-24 lg:pb-6 space-y-6">
         <div className="relative">
           <div className="h-32 bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 rounded-2xl"></div>

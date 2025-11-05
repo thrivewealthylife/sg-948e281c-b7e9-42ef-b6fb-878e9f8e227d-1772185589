@@ -102,7 +102,7 @@ export default function HelpPage() {
   const router = useRouter();
 
   return (
-    <AppLayout>
+    <AppLayout hideTopMenu>
       <div className="p-6 pb-24 lg:pb-6 space-y-8">
         <div className="text-center space-y-4">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-primary to-brand-secondary shadow-xl">
