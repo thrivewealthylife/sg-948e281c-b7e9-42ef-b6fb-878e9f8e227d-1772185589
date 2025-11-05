@@ -8,4 +8,18 @@ const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiO
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
-export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: {
+    // Use localStorage to persist sessions across page refreshes
+    storage: typeof window !== 'undefined' ? window.localStorage : undefined,
+    storageKey: 'thrive-wealthy-life-auth',
+    // Automatically refresh the session before it expires
+    autoRefreshToken: true,
+    // Persist session to storage
+    persistSession: true,
+    // Detect session from URL on OAuth callbacks
+    detectSessionInUrl: true,
+    // Flow type for OAuth
+    flowType: 'pkce'
+  }
+});

@@ -76,13 +76,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       setIsLoading(true);
       
-      // First check if we have a session - use try-catch to handle missing session gracefully
-      let session = null;
-      try {
-        const { data: { session: currentSession } } = await supabase.auth.getSession();
-        session = currentSession;
-      } catch (sessionError) {
-        console.log("No active session found");
+      // Get the current session - this will automatically restore from localStorage
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      
+      if (sessionError) {
+        console.error("Session error:", sessionError);
         setUser(null);
         setProfile(null);
         setIsLoading(false);
@@ -90,19 +88,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       
       if (!session) {
+        console.log("No active session found");
         setUser(null);
         setProfile(null);
         setIsLoading(false);
         return;
       }
 
-      // If we have a session, get the user
+      console.log("Session restored successfully for user:", session.user.email);
+      
+      // Set the authenticated user
       const authUser = session.user;
       setUser(authUser);
       
       if (authUser) {
         const userProfile = await getOrCreateProfile(authUser);
         setProfile(userProfile);
+        console.log("Profile loaded:", userProfile?.full_name);
       } else {
         setProfile(null);
       }
@@ -116,18 +118,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
   
   useEffect(() => {
+    // Check for existing session on mount
     checkUser();
     
-    const { data: authListener } = authService.onAuthStateChange(async (_event, session) => {
+    // Listen for auth state changes (login, logout, token refresh)
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log("Auth state changed:", event);
       setIsLoading(true);
+      
       const authUser = session?.user;
       setUser(authUser || null);
+      
       if (authUser) {
         const userProfile = await getOrCreateProfile(authUser);
         setProfile(userProfile);
       } else {
         setProfile(null);
       }
+      
       setIsLoading(false);
     });
     
