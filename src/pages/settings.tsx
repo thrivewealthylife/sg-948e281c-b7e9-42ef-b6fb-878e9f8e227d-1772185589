@@ -14,12 +14,15 @@ import {
   Crown,
   Zap,
   Shield,
-  CloudIcon
+  CloudIcon,
+  ArrowLeft
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useRouter } from "next/router";
 
 export default function SettingsPage() {
   const { user, profile } = useAuth();
+  const router = useRouter();
   const [notifications, setNotifications] = useState({
     affirmations: true,
     meditation: true,
@@ -96,6 +99,16 @@ export default function SettingsPage() {
   return (
     <AppLayout>
       <div className="p-6 pb-24 lg:pb-6 space-y-6">
+        {/* Back button */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="hover:bg-muted"
+          onClick={() => router.back()}
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </Button>
+
         <div>
           <h1 className="text-3xl font-bold text-foreground">Settings</h1>
           <p className="text-muted-foreground mt-1">Manage your account and preferences</p>

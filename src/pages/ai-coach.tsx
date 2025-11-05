@@ -13,8 +13,10 @@ import {
   Heart,
   Target,
   MessageCircle,
-  Zap
+  Zap,
+  X
 } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 const suggestedPrompts = [
   {
@@ -48,6 +50,7 @@ export default function AICoachPage() {
     }
   ]);
   const [input, setInput] = useState("");
+  const router = useRouter();
 
   const handleSendMessage = (message?: string) => {
     const messageToSend = message || input;
@@ -73,7 +76,17 @@ export default function AICoachPage() {
 
   return (
     <AppLayout>
-      <div className="h-[calc(100vh-8rem)] lg:h-[calc(100vh-4rem)] p-6 flex flex-col">
+      <div className="h-[calc(100vh-8rem)] lg:h-[calc(100vh-4rem)] p-6 flex flex-col relative">
+        {/* Close button in top-right corner */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="absolute top-4 right-4 z-10 hover:bg-muted"
+          onClick={() => router.back()}
+        >
+          <X className="w-5 h-5" />
+        </Button>
+
         <div className="mb-6">
           <div className="flex items-center gap-3 mb-2">
             <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center">

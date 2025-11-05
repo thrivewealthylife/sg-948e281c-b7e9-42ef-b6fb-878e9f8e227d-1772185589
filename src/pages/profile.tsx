@@ -19,13 +19,16 @@ import {
   Trophy,
   Crown,
   ArrowRight,
-  Settings
+  Settings,
+  ArrowLeft
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
+import { useRouter } from "next/router";
 
 export default function ProfilePage() {
   const { user, profile } = useAuth();
+  const router = useRouter();
   const [stats, setStats] = useState({
     affirmationsCount: 0,
     meditationStreak: 0,
@@ -82,6 +85,16 @@ export default function ProfilePage() {
   return (
     <AppLayout>
       <div className="p-6 pb-24 lg:pb-6 space-y-6">
+        {/* Back button */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="hover:bg-muted"
+          onClick={() => router.back()}
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </Button>
+
         <div className="relative">
           <div className="h-32 bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 rounded-2xl"></div>
           <div className="absolute -bottom-12 left-6">

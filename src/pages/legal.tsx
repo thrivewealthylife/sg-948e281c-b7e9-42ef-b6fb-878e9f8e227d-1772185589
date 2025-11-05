@@ -2,8 +2,9 @@
 import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { FileText, Shield, Lock, Eye, Download } from "lucide-react";
+import { FileText, Shield, Lock, Eye, Download, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/router";
 
 const legalDocuments = [
   {
@@ -61,9 +62,21 @@ const legalDocuments = [
 ];
 
 export default function LegalPage() {
+  const router = useRouter();
+
   return (
     <AppLayout>
       <div className="p-6 pb-24 lg:pb-6 space-y-8">
+        {/* Back button */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="hover:bg-muted"
+          onClick={() => router.back()}
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </Button>
+
         <div className="text-center space-y-4">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-primary to-brand-secondary shadow-xl">
             <FileText className="w-8 h-8 text-white" />
