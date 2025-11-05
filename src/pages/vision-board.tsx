@@ -1,266 +1,834 @@
+
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { 
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Plus,
+  Camera,
   Image as ImageIcon,
-  Trash2,
-  Download,
-  Share2,
+  Upload,
   Sparkles,
-  ArrowLeft
+  X,
+  Loader2,
+  Edit,
+  Trash2,
+  Check
 } from "lucide-react";
-import { useRouter } from "next/router";
 import { useAuth } from "@/contexts/AuthContext";
-import { visionBoardService, VisionItem } from "@/services/userContentService";
+import { useRouter } from "next/router";
+import { visionBoardService, PREDEFINED_CATEGORIES } from "@/services/visionBoardService";
+import { deviceAccessService } from "@/services/deviceAccessService";
+import { CameraCapture } from "@/components/CameraCapture";
+import { useToast } from "@/hooks/use-toast";
+import type { Database } from "@/integrations/supabase/types";
+
+type VisionBoardSection = Database["public"]["Tables"]["vision_board_sections"]["Row"];
+type VisionBoardImage = Database["public"]["Tables"]["vision_board_images"]["Row"];
+
+interface SectionWithImages extends VisionBoardSection {
+  images: VisionBoardImage[];
+}
 
 export default function VisionBoardPage() {
-  const router = useRouter();
   const { user } = useAuth();
-  const [items, setItems] = useState<VisionItem[]>([]);
-  const [newText, setNewText] = useState("");
-  const [showAddMenu, setShowAddMenu] = useState(false);
+  const router = useRouter();
+  const { toast } = useToast();
+
   const [isLoading, setIsLoading] = useState(true);
+  const [boardId, setBoardId] = useState<string | null>(null);
+  const [sections, setSections] = useState<SectionWithImages[]>([]);
+
+  // Section creation state
+  const [showSectionDialog, setShowSectionDialog] = useState(false);
+  const [sectionTitle, setSectionTitle] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string>("");
+  const [isCreatingSection, setIsCreatingSection] = useState(false);
+
+  // Image addition state
+  const [showImageDialog, setShowImageDialog] = useState(false);
+  const [currentSectionId, setCurrentSectionId] = useState<string | null>(null);
+  const [showCamera, setShowCamera] = useState(false);
+  const [imageCaption, setImageCaption] = useState("");
+  const [imageDescription, setImageDescription] = useState("");
+  const [selectedImageUrl, setSelectedImageUrl] = useState<string>("");
+  const [selectedImageSource, setSelectedImageSource] = useState<"device" | "pexels" | "unsplash" | "camera">("device");
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+
+  // Pexels/Unsplash search
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
 
   useEffect(() => {
-    if (user) {
-      loadItems();
+    if (!user) {
+      router.push("/login");
+      return;
     }
-  }, [user]);
 
-  const loadItems = async () => {
+    loadVisionBoard();
+  }, [user, router]);
+
+  const loadVisionBoard = async () => {
+    if (!user) return;
+
     try {
       setIsLoading(true);
-      const data = await visionBoardService.getAll();
-      setItems(data);
+      const board = await visionBoardService.getOrCreateVisionBoard(user.id);
+      
+      if (!board) {
+        toast({
+          title: "Error",
+          description: "Failed to load vision board",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      setBoardId(board.id);
+      await loadSections(board.id);
     } catch (error) {
-      console.error("Error loading vision board items:", error);
+      console.error("Error loading vision board:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load vision board",
+        variant: "destructive"
+      });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const addText = async () => {
-    if (!newText.trim()) return;
-    
+  const loadSections = async (boardId: string) => {
     try {
-      const item: Omit<VisionItem, "id" | "created_at" | "user_id"> = {
-        type: "text",
-        content: newText,
-        position: { x: Math.random() * 60, y: Math.random() * 60 }
-      };
-      
-      const newItem = await visionBoardService.create(item);
-      setItems([...items, newItem]);
-      setNewText("");
-      setShowAddMenu(false);
+      const sectionsWithImages = await visionBoardService.getSectionsWithImages(boardId);
+      setSections(sectionsWithImages);
     } catch (error) {
-      console.error("Error adding text item:", error);
-      alert("Failed to add text item.");
+      console.error("Error loading sections:", error);
     }
   };
 
-  const addImage = async () => {
-    const url = prompt("Enter image URL:");
-    if (!url) return;
-    
+  const handleCreateSection = async () => {
+    if (!boardId || !sectionTitle.trim()) return;
+
     try {
-      const item: Omit<VisionItem, "id" | "created_at" | "user_id"> = {
-        type: "image",
-        content: url,
-        position: { x: Math.random() * 60, y: Math.random() * 60 }
-      };
-      
-      const newItem = await visionBoardService.create(item);
-      setItems([...items, newItem]);
-      setShowAddMenu(false);
+      setIsCreatingSection(true);
+      const { section, error } = await visionBoardService.createSection(
+        boardId,
+        sectionTitle.trim(),
+        selectedCategory || undefined
+      );
+
+      if (error || !section) {
+        toast({
+          title: "Error",
+          description: error || "Failed to create section",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      await loadSections(boardId);
+      setShowSectionDialog(false);
+      setSectionTitle("");
+      setSelectedCategory("");
+
+      toast({
+        title: "Section Created",
+        description: "Your new vision board section is ready!"
+      });
     } catch (error) {
-      console.error("Error adding image item:", error);
-      alert("Failed to add image item.");
+      console.error("Error creating section:", error);
+      toast({
+        title: "Error",
+        description: "Failed to create section",
+        variant: "destructive"
+      });
+    } finally {
+      setIsCreatingSection(false);
     }
   };
 
-  const deleteItem = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this item?")) return;
+  const handleOpenImageDialog = (sectionId: string) => {
+    setCurrentSectionId(sectionId);
+    setShowImageDialog(true);
+    setImageCaption("");
+    setImageDescription("");
+    setSelectedImageUrl("");
+    setSearchQuery("");
+    setSearchResults([]);
+  };
+
+  const handleCameraCapture = async (blob: Blob) => {
+    if (!currentSectionId || !user) return;
+
     try {
-      await visionBoardService.delete(id);
-      setItems(items.filter(item => item.id !== id));
+      setIsUploadingImage(true);
+      setShowCamera(false);
+
+      // Upload to Supabase Storage
+      const result = await deviceAccessService.uploadFile(
+        blob,
+        "vision-boards",
+        `${user.id}/images`,
+        user.id
+      );
+
+      if (result.error || !result.url) {
+        toast({
+          title: "Upload Error",
+          description: result.error || "Failed to upload image",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      setSelectedImageUrl(result.url);
+      setSelectedImageSource("camera");
+
+      toast({
+        title: "Photo Captured",
+        description: "Add a caption and description to complete"
+      });
     } catch (error) {
-      console.error("Error deleting item:", error);
-      alert("Failed to delete item.");
+      console.error("Error uploading camera image:", error);
+      toast({
+        title: "Error",
+        description: "Failed to upload captured image",
+        variant: "destructive"
+      });
+    } finally {
+      setIsUploadingImage(false);
     }
   };
+
+  const handleDeviceUpload = async () => {
+    if (!currentSectionId || !user) return;
+
+    try {
+      const { file, error } = await deviceAccessService.selectFile("image/*");
+
+      if (error || !file) {
+        if (error) {
+          toast({
+            title: "Error",
+            description: error,
+            variant: "destructive"
+          });
+        }
+        return;
+      }
+
+      setIsUploadingImage(true);
+
+      const result = await deviceAccessService.uploadFile(
+        file,
+        "vision-boards",
+        `${user.id}/images`,
+        user.id
+      );
+
+      if (result.error || !result.url) {
+        toast({
+          title: "Upload Error",
+          description: result.error || "Failed to upload image",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      setSelectedImageUrl(result.url);
+      setSelectedImageSource("device");
+
+      toast({
+        title: "Image Uploaded",
+        description: "Add a caption and description to complete"
+      });
+    } catch (error) {
+      console.error("Error uploading device image:", error);
+      toast({
+        title: "Error",
+        description: "Failed to upload image",
+        variant: "destructive"
+      });
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
+  const handleSearchImages = async (source: "pexels" | "unsplash") => {
+    if (!searchQuery.trim()) {
+      toast({
+        title: "Enter Search Term",
+        description: "Please enter a search term to find images",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsSearching(true);
+    try {
+      // Mock search results for now
+      // TODO: Implement actual Pexels/Unsplash API integration
+      const mockResults = [
+        { id: 1, url: `https://source.unsplash.com/800x600/?${searchQuery},1`, thumbnail: `https://source.unsplash.com/400x300/?${searchQuery},1` },
+        { id: 2, url: `https://source.unsplash.com/800x600/?${searchQuery},2`, thumbnail: `https://source.unsplash.com/400x300/?${searchQuery},2` },
+        { id: 3, url: `https://source.unsplash.com/800x600/?${searchQuery},3`, thumbnail: `https://source.unsplash.com/400x300/?${searchQuery},3` },
+        { id: 4, url: `https://source.unsplash.com/800x600/?${searchQuery},4`, thumbnail: `https://source.unsplash.com/400x300/?${searchQuery},4` },
+      ];
+
+      setSearchResults(mockResults);
+      setSelectedImageSource(source);
+
+      toast({
+        title: "Search Complete",
+        description: `Found ${mockResults.length} images from ${source}`
+      });
+    } catch (error) {
+      console.error("Error searching images:", error);
+      toast({
+        title: "Search Error",
+        description: "Failed to search images. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const handleSelectSearchResult = (imageUrl: string) => {
+    setSelectedImageUrl(imageUrl);
+  };
+
+  const handleSaveImage = async () => {
+    if (!currentSectionId || !selectedImageUrl || !boardId) {
+      toast({
+        title: "Missing Information",
+        description: "Please select an image before saving",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      setIsUploadingImage(true);
+
+      const { image, error } = await visionBoardService.addImage(
+        currentSectionId,
+        selectedImageUrl,
+        selectedImageSource,
+        imageCaption.trim() || undefined,
+        imageDescription.trim() || undefined
+      );
+
+      if (error || !image) {
+        toast({
+          title: "Error",
+          description: error || "Failed to add image",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      await loadSections(boardId);
+      setShowImageDialog(false);
+      setImageCaption("");
+      setImageDescription("");
+      setSelectedImageUrl("");
+      setSearchResults([]);
+
+      toast({
+        title: "Image Added",
+        description: "Your vision board has been updated!"
+      });
+    } catch (error) {
+      console.error("Error saving image:", error);
+      toast({
+        title: "Error",
+        description: "Failed to add image to vision board",
+        variant: "destructive"
+      });
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
+  const handleDeleteSection = async (sectionId: string) => {
+    if (!boardId) return;
+
+    if (!confirm("Are you sure you want to delete this section and all its images?")) {
+      return;
+    }
+
+    try {
+      const { error } = await visionBoardService.deleteSection(sectionId);
+
+      if (error) {
+        toast({
+          title: "Error",
+          description: error,
+          variant: "destructive"
+        });
+        return;
+      }
+
+      await loadSections(boardId);
+      toast({
+        title: "Section Deleted",
+        description: "The section has been removed from your vision board"
+      });
+    } catch (error) {
+      console.error("Error deleting section:", error);
+      toast({
+        title: "Error",
+        description: "Failed to delete section",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleDeleteImage = async (imageId: string) => {
+    if (!boardId) return;
+
+    if (!confirm("Are you sure you want to delete this image?")) {
+      return;
+    }
+
+    try {
+      const { error } = await visionBoardService.deleteImage(imageId);
+
+      if (error) {
+        toast({
+          title: "Error",
+          description: error,
+          variant: "destructive"
+        });
+        return;
+      }
+
+      await loadSections(boardId);
+      toast({
+        title: "Image Deleted",
+        description: "The image has been removed from your vision board"
+      });
+    } catch (error) {
+      console.error("Error deleting image:", error);
+      toast({
+        title: "Error",
+        description: "Failed to delete image",
+        variant: "destructive"
+      });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <AppLayout>
+        <div className="flex items-center justify-center h-screen">
+          <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
-    <AppLayout hideTopMenu>
+    <AppLayout>
       <div className="p-6 pb-24 lg:pb-6 space-y-6">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => router.back()}
-            className="hover:bg-muted rounded-lg p-1 -ml-1 transition-colors"
-          >
-            <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
-          </button>
+        <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Vision Board Studio</h1>
-            <p className="text-muted-foreground text-sm mt-1">Design digital boards that manifest your dreams</p>
+            <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
+              <Sparkles className="w-8 h-8 text-brand-primary" />
+              Vision Board
+            </h1>
+            <p className="text-muted-foreground text-sm mt-1">
+              Visualize your dreams and manifest your reality
+            </p>
           </div>
-        </div>
-
-        <div className="flex flex-wrap gap-3">
-          <Button 
-            onClick={() => setShowAddMenu(!showAddMenu)}
-            className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-lg"
+          <Button
+            onClick={() => setShowSectionDialog(true)}
+            className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-lg gap-2"
           >
-            <Plus className="w-4 h-4 mr-2" />
-            Add Item
-          </Button>
-          <Button variant="outline" className="gap-2">
-            <Download className="w-4 h-4" />
-            Export
-          </Button>
-          <Button variant="outline" className="gap-2">
-            <Share2 className="w-4 h-4" />
-            Share
+            <Plus className="w-5 h-5" />
+            Add Section
           </Button>
         </div>
 
-        {showAddMenu && (
-          <Card className="shadow-lg border-2 border-brand-primary/20">
-            <CardContent className="p-6 space-y-4">
-              <div className="space-y-3">
-                <h3 className="font-semibold text-foreground">Add Text</h3>
-                <Textarea
-                  placeholder="Enter your vision, goal, or affirmation..."
-                  value={newText}
-                  onChange={(e) => setNewText(e.target.value)}
-                  rows={3}
-                />
-                <Button onClick={addText} disabled={!newText.trim()} className="w-full">
-                  Add Text
-                </Button>
+        {sections.length === 0 ? (
+          <Card className="p-12 text-center border-2 border-dashed border-border">
+            <div className="space-y-4">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-brand-primary/10">
+                <Sparkles className="w-8 h-8 text-brand-primary" />
               </div>
-              
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t border-border" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-background px-2 text-muted-foreground">Or</span>
-                </div>
-              </div>
-              
-              <div className="space-y-3">
-                <h3 className="font-semibold text-foreground">Add Image</h3>
-                <Button onClick={addImage} variant="outline" className="w-full gap-2">
-                  <ImageIcon className="w-4 h-4" />
-                  Add Image URL
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {isLoading ? (
-          <Card>
-            <CardContent className="p-12 text-center">
-              <p className="text-muted-foreground">Loading vision board...</p>
-            </CardContent>
-          </Card>
-        ) : items.length === 0 ? (
-          <Card className="border-2 border-dashed border-border">
-            <CardContent className="p-12 text-center space-y-4">
-              <Sparkles className="w-16 h-16 text-muted-foreground/30 mx-auto" />
-              <div className="space-y-2">
-                <h4 className="text-lg font-semibold text-foreground">Your Vision Board is Empty</h4>
-                <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                  Start creating your digital vision board by adding images and text that represent your goals and dreams
+              <div>
+                <h3 className="text-xl font-semibold text-foreground mb-2">
+                  Start Your Vision Board
+                </h3>
+                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                  Create sections for different areas of your life and add inspiring images that represent your goals and dreams
                 </p>
-              </div>
-              <Button 
-                onClick={() => setShowAddMenu(true)}
-                className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Add Your First Item
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <Card className="shadow-lg overflow-hidden">
-            <CardContent className="p-0">
-              <div className="relative w-full h-[600px] bg-gradient-to-br from-background to-muted/30">
-                {items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="absolute group"
-                    style={{
-                      left: `${item.position.x}%`,
-                      top: `${item.position.y}%`,
-                      transform: "translate(-50%, -50%)"
-                    }}
-                  >
-                    {item.type === "text" ? (
-                      <div className="relative">
-                        <Card className="max-w-xs shadow-xl hover:shadow-2xl transition-shadow">
-                          <CardContent className="p-4">
-                            <p className="text-sm font-medium text-foreground">{item.content}</p>
-                          </CardContent>
-                        </Card>
-                        <Button
-                          size="icon"
-                          variant="destructive"
-                          onClick={() => deleteItem(item.id)}
-                          className="absolute -top-2 -right-2 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className="relative">
-                        <img
-                          src={item.content}
-                          alt="Vision"
-                          className="w-48 h-48 object-cover rounded-lg shadow-xl hover:shadow-2xl transition-shadow"
-                        />
-                        <Button
-                          size="icon"
-                          variant="destructive"
-                          onClick={() => deleteItem(item.id)}
-                          className="absolute -top-2 -right-2 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        <Card className="shadow-lg bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 border-2 border-brand-primary/20">
-          <CardContent className="p-6 space-y-3">
-            <div className="flex items-start gap-3">
-              <Sparkles className="w-5 h-5 text-brand-primary flex-shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <h4 className="font-semibold text-foreground">Vision Board Tips</h4>
-                <ul className="text-sm text-muted-foreground space-y-1">
-                  <li>• Include images that represent your ideal life and goals</li>
-                  <li>• Add affirmations and positive statements</li>
-                  <li>• Review your board daily to stay motivated</li>
-                  <li>• Update it as your goals evolve</li>
-                </ul>
+                <Button
+                  onClick={() => setShowSectionDialog(true)}
+                  size="lg"
+                  className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white gap-2"
+                >
+                  <Plus className="w-5 h-5" />
+                  Create Your First Section
+                </Button>
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </Card>
+        ) : (
+          <div className="space-y-8">
+            {sections.map((section) => (
+              <Card key={section.id} className="shadow-lg border-2 border-brand-primary/20 overflow-hidden">
+                <div className="bg-gradient-to-r from-brand-primary/10 to-brand-secondary/10 p-6 border-b border-border">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <h2 className="text-2xl font-bold text-foreground">{section.title}</h2>
+                      {section.category && (
+                        <Badge className="bg-brand-primary text-white">
+                          {section.category}
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        onClick={() => handleOpenImageDialog(section.id)}
+                        size="sm"
+                        className="bg-brand-primary hover:bg-brand-primary/90 text-white gap-2"
+                      >
+                        <Plus className="w-4 h-4" />
+                        Add Image
+                      </Button>
+                      <Button
+                        onClick={() => handleDeleteSection(section.id)}
+                        size="sm"
+                        variant="ghost"
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+
+                <CardContent className="p-6">
+                  {section.images.length === 0 ? (
+                    <div className="text-center py-12 border-2 border-dashed border-border rounded-lg">
+                      <ImageIcon className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+                      <p className="text-muted-foreground mb-4">No images yet in this section</p>
+                      <Button
+                        onClick={() => handleOpenImageDialog(section.id)}
+                        variant="outline"
+                        className="gap-2"
+                      >
+                        <Plus className="w-4 h-4" />
+                        Add Your First Image
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                      {section.images.map((image) => (
+                        <div
+                          key={image.id}
+                          className="group relative aspect-square rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-all"
+                        >
+                          <img
+                            src={image.image_url}
+                            alt={image.caption || "Vision board image"}
+                            className="w-full h-full object-cover transition-transform group-hover:scale-110"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div className="absolute bottom-0 left-0 right-0 p-4 text-white space-y-1">
+                              {image.caption && (
+                                <p className="font-semibold text-sm line-clamp-1">{image.caption}</p>
+                              )}
+                              {image.description && (
+                                <p className="text-xs opacity-90 line-clamp-2">{image.description}</p>
+                              )}
+                              <div className="flex items-center gap-1 mt-2">
+                                <Badge variant="secondary" className="text-xs">
+                                  {image.image_source}
+                                </Badge>
+                              </div>
+                            </div>
+                            <button
+                              onClick={() => handleDeleteImage(image.id)}
+                              className="absolute top-2 right-2 p-2 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-lg"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
       </div>
+
+      {/* Section Creation Dialog */}
+      <Dialog open={showSectionDialog} onOpenChange={setShowSectionDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add New Section</DialogTitle>
+            <DialogDescription>
+              Create a new section for your vision board. You can write a custom title or choose from our suggestions.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="section-title">Section Title</Label>
+              <Input
+                id="section-title"
+                placeholder="Enter custom title..."
+                value={sectionTitle}
+                onChange={(e) => setSectionTitle(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Or choose a category</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {PREDEFINED_CATEGORIES.map((category) => (
+                  <button
+                    key={category}
+                    onClick={() => {
+                      setSelectedCategory(category);
+                      setSectionTitle(category);
+                    }}
+                    className={`p-3 rounded-lg border-2 transition-all text-sm font-medium ${
+                      selectedCategory === category
+                        ? "border-brand-primary bg-brand-primary/10 text-brand-primary"
+                        : "border-border hover:border-brand-primary/50"
+                    }`}
+                  >
+                    {category}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-4">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowSectionDialog(false);
+                  setSectionTitle("");
+                  setSelectedCategory("");
+                }}
+                className="flex-1"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleCreateSection}
+                disabled={!sectionTitle.trim() || isCreatingSection}
+                className="flex-1 bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white"
+              >
+                {isCreatingSection ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <Check className="w-4 h-4 mr-2" />
+                    Create Section
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Image Addition Dialog */}
+      <Dialog open={showImageDialog} onOpenChange={setShowImageDialog}>
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Add Image to Section</DialogTitle>
+            <DialogDescription>
+              Choose how you want to add an image to your vision board
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-6">
+            {!selectedImageUrl ? (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <Button
+                    onClick={() => setShowCamera(true)}
+                    variant="outline"
+                    className="h-24 flex-col gap-2 border-2 hover:border-brand-primary hover:bg-brand-primary/5"
+                  >
+                    <Camera className="w-8 h-8 text-brand-primary" />
+                    <span className="font-medium">Take Photo</span>
+                  </Button>
+                  <Button
+                    onClick={handleDeviceUpload}
+                    variant="outline"
+                    className="h-24 flex-col gap-2 border-2 hover:border-brand-primary hover:bg-brand-primary/5"
+                    disabled={isUploadingImage}
+                  >
+                    {isUploadingImage ? (
+                      <Loader2 className="w-8 h-8 text-brand-primary animate-spin" />
+                    ) : (
+                      <Upload className="w-8 h-8 text-brand-primary" />
+                    )}
+                    <span className="font-medium">Upload from Device</span>
+                  </Button>
+                </div>
+
+                <div className="space-y-3">
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Search for images (e.g., 'beach sunset', 'luxury car')"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleSearchImages("unsplash")}
+                    />
+                    <Button
+                      onClick={() => handleSearchImages("unsplash")}
+                      disabled={isSearching || !searchQuery.trim()}
+                      className="gap-2 bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white"
+                    >
+                      {isSearching ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <ImageIcon className="w-4 h-4" />
+                      )}
+                      Search
+                    </Button>
+                  </div>
+
+                  {searchResults.length > 0 && (
+                    <div className="grid grid-cols-2 gap-3 max-h-96 overflow-y-auto p-2 border rounded-lg">
+                      {searchResults.map((result) => (
+                        <button
+                          key={result.id}
+                          onClick={() => handleSelectSearchResult(result.url)}
+                          className="relative aspect-square rounded-lg overflow-hidden border-2 border-transparent hover:border-brand-primary transition-all group"
+                        >
+                          <img
+                            src={result.thumbnail}
+                            alt="Search result"
+                            className="w-full h-full object-cover group-hover:scale-110 transition-transform"
+                          />
+                          <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <Check className="w-8 h-8 text-white" />
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="space-y-4">
+                  <div className="relative aspect-video rounded-lg overflow-hidden border-2 border-border">
+                    <img
+                      src={selectedImageUrl}
+                      alt="Selected"
+                      className="w-full h-full object-cover"
+                    />
+                    <button
+                      onClick={() => {
+                        setSelectedImageUrl("");
+                        setSearchResults([]);
+                      }}
+                      className="absolute top-2 right-2 p-2 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-lg"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="image-caption">Caption (Optional)</Label>
+                      <Input
+                        id="image-caption"
+                        placeholder="Add a short caption..."
+                        value={imageCaption}
+                        onChange={(e) => setImageCaption(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="image-description">Description (Optional)</Label>
+                      <Textarea
+                        id="image-description"
+                        placeholder="Describe what this image represents for your vision..."
+                        value={imageDescription}
+                        onChange={(e) => setImageDescription(e.target.value)}
+                        rows={3}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSelectedImageUrl("");
+                      setImageCaption("");
+                      setImageDescription("");
+                      setSearchResults([]);
+                    }}
+                    className="flex-1"
+                  >
+                    Change Image
+                  </Button>
+                  <Button
+                    onClick={handleSaveImage}
+                    disabled={isUploadingImage}
+                    className="flex-1 bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white"
+                  >
+                    {isUploadingImage ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Check className="w-4 h-4 mr-2" />
+                        Add to Vision Board
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Camera Capture */}
+      {showCamera && (
+        <CameraCapture
+          onCapture={handleCameraCapture}
+          onClose={() => setShowCamera(false)}
+          facingMode="environment"
+          quality="high"
+        />
+      )}
     </AppLayout>
   );
 }
