@@ -1,4 +1,4 @@
- 
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 export type Json =
   | string
   | number
@@ -885,6 +885,47 @@ export type Database = {
           },
         ]
       }
+      vision_board_images: {
+        Row: {
+          caption: string | null
+          created_at: string | null
+          description: string | null
+          id: string
+          image_source: string | null
+          image_url: string
+          order_index: number
+          section_id: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          image_source?: string | null
+          image_url: string
+          order_index?: number
+          section_id: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          image_source?: string | null
+          image_url?: string
+          order_index?: number
+          section_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vision_board_images_section_id_fkey"
+            columns: ["section_id"]
+            isOneToOne: false
+            referencedRelation: "vision_board_sections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vision_board_items: {
         Row: {
           content: string
@@ -909,6 +950,68 @@ export type Database = {
           position?: Json | null
           type?: string
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      vision_board_sections: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          id: string
+          order_index: number
+          title: string
+          vision_board_id: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          id?: string
+          order_index?: number
+          title: string
+          vision_board_id: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          id?: string
+          order_index?: number
+          title?: string
+          vision_board_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vision_board_sections_vision_board_id_fkey"
+            columns: ["vision_board_id"]
+            isOneToOne: false
+            referencedRelation: "vision_boards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vision_boards: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          title: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          title?: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          title?: string
+          updated_at?: string | null
+          user_id?: string
         }
         Relationships: []
       }
