@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
-import { X, Send, Sparkles } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { X, Send, Sparkles, Loader2 } from "lucide-react";
+import { useRouter } from "next/router";
+import { noemAiService, UserContext, ChatMessage } from "@/services/noemAiService";
+import { userGoalsService } from "@/services/userGoalsService";
+import { progressService } from "@/services/progressService";
 
 const quickActions = [
   "Help me master my mindset and overcome limiting thoughts.",
@@ -14,31 +17,78 @@ const quickActions = [
 ];
 
 export default function AICoachPage() {
-  const { profile } = useAuth();
-  const [messages, setMessages] = useState<Array<{ role: string; content: string }>>([]);
+  const { user, profile } = useAuth();
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [showChat, setShowChat] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [userContext, setUserContext] = useState<UserContext | null>(null);
   const router = useRouter();
 
   const firstName = profile?.full_name?.split(" ")[0] || "Friend";
 
-  const handleSendMessage = (message?: string) => {
+  useEffect(() => {
+    if (user && profile) {
+      loadUserContext();
+    }
+  }, [user, profile]);
+
+  const loadUserContext = async () => {
+    if (!user || !profile) return;
+
+    try {
+      const goals = await userGoalsService.getUserGoals(user.id);
+      const progress = await progressService.getUserProgress(user.id);
+
+      const context: UserContext = {
+        userId: user.id,
+        userName: profile.full_name || "Friend",
+        primaryFocus: goals?.primary_focus_pillar_id || undefined,
+        goals: goals?.goals || [],
+        engagementFrequency: goals?.engagement_frequency || "as-needed",
+        coachingTone: goals?.coaching_tone || "balanced",
+        currentStreak: progress && progress.length > 0 ? progress[0].streak_count : 0,
+        progressData: progress ? { totalProgress: progress } : undefined
+      };
+
+      setUserContext(context);
+    } catch (error) {
+      console.error("Error loading user context:", error);
+    }
+  };
+
+  const handleSendMessage = async (message?: string) => {
     const messageToSend = message || input;
-    if (!messageToSend.trim()) return;
+    if (!messageToSend.trim() || !userContext) return;
 
     setShowChat(true);
-    setMessages([...messages, { role: "user", content: messageToSend }]);
+    const userMessage: ChatMessage = { role: "user", content: messageToSend };
+    setMessages((prev) => [...prev, userMessage]);
     setInput("");
+    setIsLoading(true);
 
-    setTimeout(() => {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: "I understand your request. This is where the Noem.ai integration will provide personalized coaching responses based on your current program, progress, and goals. The AI will have full context of your journey to provide meaningful guidance."
-        }
-      ]);
-    }, 1000);
+    try {
+      const response = await noemAiService.sendMessage(
+        messageToSend,
+        userContext,
+        messages
+      );
+
+      const aiMessage: ChatMessage = {
+        role: "assistant",
+        content: response.message
+      };
+      setMessages((prev) => [...prev, aiMessage]);
+    } catch (error) {
+      console.error("Error sending message:", error);
+      const errorMessage: ChatMessage = {
+        role: "assistant",
+        content: "I apologize, but I'm having trouble connecting right now. Please try again in a moment."
+      };
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleQuickAction = (action: string) => {
@@ -94,6 +144,16 @@ export default function AICoachPage() {
                 </div>
               </div>
             ))}
+            {isLoading && (
+              <div className="flex justify-start">
+                <div className="max-w-[80%] rounded-2xl p-4 bg-muted">
+                  <div className="flex items-center gap-3">
+                    <Loader2 className="w-4 h-4 animate-spin text-brand-primary" />
+                    <span className="text-sm text-muted-foreground">TWL AI is thinking...</span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Input area */}
@@ -102,13 +162,14 @@ export default function AICoachPage() {
               <Input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                onKeyPress={(e) => e.key === "Enter" && handleSendMessage()}
+                onKeyPress={(e) => e.key === "Enter" && !isLoading && handleSendMessage()}
                 placeholder="Ask TWL AI..."
                 className="flex-1 h-12 bg-muted/50 border-muted"
+                disabled={isLoading}
               />
               <Button
                 onClick={() => handleSendMessage()}
-                disabled={!input.trim()}
+                disabled={!input.trim() || isLoading}
                 className="h-12 px-6 bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white"
               >
                 <Send className="w-5 h-5" />
