@@ -12,11 +12,12 @@ export const progressService = {
       .from("user_progress")
       .select(`
         *,
-        pillars!user_progress_pillar_id_fkey (
+        pillars!inner (
           id,
           name,
           slug,
-          icon
+          icon,
+          total_levels
         )
       `)
       .eq("user_id", userId)
@@ -27,7 +28,7 @@ export const progressService = {
     // Manually calculate completion percentage for each progress item
     const progressWithCompletion = data.map(item => ({
       ...item,
-      completion_percentage: (item.current_level / (item.total_levels || 10)) * 100
+      completion_percentage: (item.current_level / (item.pillars?.total_levels || 10)) * 100
     }));
 
     return progressWithCompletion;
