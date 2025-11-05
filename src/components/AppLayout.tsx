@@ -167,7 +167,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
       </main>
 
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 lg:hidden">
-        <div className="relative flex items-center justify-around h-20 px-2">
+        <div className="relative flex items-center justify-around h-20 px-6">
           {navigationItems.map((item, index) => {
             const Icon = item.icon;
             const active = isActive(item.href);
@@ -196,7 +196,16 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
             }
 
             return (
-              <Link key={item.href} href={item.href} className={cn("flex-1", index === 2 && "invisible")}>
+              <Link 
+                key={item.href} 
+                href={item.href} 
+                className={cn(
+                  "flex-1",
+                  index === 2 && "invisible",
+                  index === 1 && "mr-12",
+                  index === 3 && "ml-12"
+                )}
+              >
                 <Button
                   variant="ghost"
                   size="sm"
