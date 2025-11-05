@@ -73,15 +73,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   
   const checkUser = async () => {
-    const authUser = await authService.getCurrentUser();
-    setUser(authUser);
-    if (authUser) {
-      const userProfile = await getOrCreateProfile(authUser);
-      setProfile(userProfile);
-    } else {
+    try {
+      // First check if we have a session
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        setUser(null);
+        setProfile(null);
+        setIsLoading(false);
+        return;
+      }
+
+      // If we have a session, get the user
+      const authUser = session.user;
+      setUser(authUser);
+      
+      if (authUser) {
+        const userProfile = await getOrCreateProfile(authUser);
+        setProfile(userProfile);
+      } else {
+        setProfile(null);
+      }
+    } catch (error) {
+      console.error("Error checking user:", error);
+      setUser(null);
       setProfile(null);
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   };
   
   useEffect(() => {

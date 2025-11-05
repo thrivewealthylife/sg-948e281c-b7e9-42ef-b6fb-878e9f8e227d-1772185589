@@ -29,12 +29,20 @@ const getURL = () => {
 export const authService = {
   // Get current user
   async getCurrentUser(): Promise<User | null> {
-    const { data, error } = await supabase.auth.getUser();
-    if (error) {
+    try {
+      // First check if we have a session
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        return null;
+      }
+
+      // If we have a session, return the user from the session
+      return session.user;
+    } catch (error) {
       console.error("Error getting current user:", error);
       return null;
     }
-    return data.user;
   },
 
   // Get current session
