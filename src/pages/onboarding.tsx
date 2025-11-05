@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -11,8 +11,17 @@ import {
   Zap,
   CheckCircle2,
   ChevronRight,
-  Sparkles
+  Sparkles,
+  Loader2
 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { pillarsService } from "@/services/pillarsService";
+import { userGoalsService } from "@/services/userGoalsService";
+import { progressService } from "@/services/progressService";
+import { crmService } from "@/services/crmService";
+import type { Database } from "@/integrations/supabase/types";
+
+type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
 
 const onboardingSteps = [
   {
@@ -23,61 +32,127 @@ const onboardingSteps = [
   },
   {
     id: 2,
-    title: "What Matters Most to You?",
-    description: "Select your top priorities (choose up to 3)",
-    content: "priorities"
+    title: "Choose Your Primary Focus",
+    description: "Select the pillar you want to master first",
+    content: "pillar"
   },
   {
     id: 3,
-    title: "Your Current State",
-    description: "Help us understand where you are right now",
-    content: "current-state"
+    title: "Set Your Practice Frequency",
+    description: "How often would you like to engage with the program?",
+    content: "frequency"
   },
   {
     id: 4,
+    title: "Choose Your Coaching Tone",
+    description: "What style of guidance resonates with you?",
+    content: "tone"
+  },
+  {
+    id: 5,
     title: "Set Your Intentions",
     description: "What would you like to achieve in the next 90 days?",
     content: "intentions"
   },
   {
-    id: 5,
+    id: 6,
     title: "Your Personalized Plan",
     description: "Based on your answers, here's your recommended program",
     content: "plan"
   }
 ];
 
-const priorities = [
-  { id: "wealth", icon: Sparkles, label: "Wealth & Abundance", color: "from-emerald-400 to-teal-500" },
-  { id: "health", icon: Heart, label: "Health & Vitality", color: "from-rose-400 to-pink-500" },
-  { id: "relationships", icon: Heart, label: "Relationships", color: "from-purple-400 to-indigo-500" },
-  { id: "purpose", icon: Target, label: "Purpose & Clarity", color: "from-blue-400 to-cyan-500" },
-  { id: "mindset", icon: Brain, label: "Mindset Mastery", color: "from-violet-400 to-purple-500" },
-  { id: "energy", icon: Zap, label: "Energy & Focus", color: "from-indigo-400 to-blue-500" }
+const frequencyOptions = [
+  { id: "daily", label: "Daily Practice", description: "Best for rapid transformation", icon: "🔥" },
+  { id: "weekly", label: "Weekly Sessions", description: "Steady, sustainable progress", icon: "📅" },
+  { id: "flexible", label: "As Needed", description: "Practice at your own pace", icon: "🎯" }
 ];
 
-const currentStateOptions = [
-  { id: "stuck", label: "Feeling stuck and need direction", icon: "🤔" },
-  { id: "inconsistent", label: "Started but struggling to be consistent", icon: "📊" },
-  { id: "motivated", label: "Motivated and ready to commit", icon: "🚀" },
-  { id: "overwhelmed", label: "Overwhelmed with where to start", icon: "😰" }
+const toneOptions = [
+  { id: "motivational", label: "Motivational", description: "Energizing and encouraging", icon: "💪" },
+  { id: "spiritual", label: "Spiritual", description: "Deep and contemplative", icon: "🙏" },
+  { id: "practical", label: "Practical", description: "Action-oriented and direct", icon: "⚡" }
 ];
 
 export default function OnboardingPage() {
   const [currentStep, setCurrentStep] = useState(0);
-  const [selectedPriorities, setSelectedPriorities] = useState<string[]>([]);
-  const [currentState, setCurrentState] = useState<string>("");
+  const [pillars, setPillars] = useState<Pillar[]>([]);
+  const [selectedPillar, setSelectedPillar] = useState<string>("");
+  const [frequency, setFrequency] = useState<string>("");
+  const [tone, setTone] = useState<string>("");
   const [intentions, setIntentions] = useState<string>("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const router = useRouter();
+  const { user, profile } = useAuth();
 
   const step = onboardingSteps[currentStep];
   const progress = ((currentStep + 1) / onboardingSteps.length) * 100;
 
-  const handleNext = () => {
+  useEffect(() => {
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+
+    loadPillars();
+  }, [user, router]);
+
+  const loadPillars = async () => {
+    try {
+      setIsLoading(true);
+      const data = await pillarsService.getAllPillars();
+      setPillars(data);
+    } catch (error) {
+      console.error("Error loading pillars:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleNext = async () => {
     if (currentStep < onboardingSteps.length - 1) {
       setCurrentStep(currentStep + 1);
     } else {
+      await saveOnboardingData();
+    }
+  };
+
+  const saveOnboardingData = async () => {
+    if (!user || !profile) return;
+
+    try {
+      setIsSaving(true);
+
+      const goalsData = {
+        user_id: user.id,
+        primary_focus_pillar_id: selectedPillar,
+        goals: [intentions],
+        practice_frequency: frequency,
+        coaching_tone: tone
+      };
+
+      await userGoalsService.upsertUserGoals(goalsData);
+
+      await progressService.initializeProgress(user.id, selectedPillar);
+
+      await crmService.syncUserToNinjaPipe(user.id, {
+        email: user.email || "",
+        name: profile.full_name || "",
+        focusArea: pillars.find(p => p.id === selectedPillar)?.name || "",
+        goals: [intentions],
+        preferences: {
+          frequency,
+          tone
+        }
+      });
+
       router.push("/");
+    } catch (error) {
+      console.error("Error saving onboarding data:", error);
+      alert("Failed to save your preferences. Please try again.");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -87,20 +162,17 @@ export default function OnboardingPage() {
     }
   };
 
-  const togglePriority = (id: string) => {
-    if (selectedPriorities.includes(id)) {
-      setSelectedPriorities(selectedPriorities.filter(p => p !== id));
-    } else if (selectedPriorities.length < 3) {
-      setSelectedPriorities([...selectedPriorities, id]);
-    }
-  };
-
   const canProceed = () => {
-    if (step.content === "priorities") return selectedPriorities.length > 0;
-    if (step.content === "current-state") return currentState !== "";
+    if (step.content === "pillar") return selectedPillar !== "";
+    if (step.content === "frequency") return frequency !== "";
+    if (step.content === "tone") return tone !== "";
     if (step.content === "intentions") return intentions.trim().length > 10;
     return true;
   };
+
+  if (!user) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 dark:from-slate-950 dark:via-indigo-950/30 dark:to-purple-950/30 flex flex-col items-center justify-center p-6">
@@ -159,61 +231,90 @@ export default function OnboardingPage() {
               </div>
             )}
 
-            {step.content === "priorities" && (
+            {step.content === "pillar" && (
               <div className="space-y-6">
-                <div className="text-center mb-4">
-                  <Badge variant="outline">
-                    {selectedPriorities.length} of 3 selected
-                  </Badge>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {priorities.map((priority) => {
-                    const Icon = priority.icon;
-                    const isSelected = selectedPriorities.includes(priority.id);
-                    return (
-                      <button
-                        key={priority.id}
-                        onClick={() => togglePriority(priority.id)}
-                        className={`p-6 rounded-xl border-2 transition-all text-left ${
-                          isSelected
-                            ? "border-brand-primary bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 shadow-lg"
-                            : "border-border hover:border-brand-primary/50 hover:shadow-md"
-                        }`}
-                      >
-                        <div className="flex items-center gap-4">
-                          <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${priority.color} flex items-center justify-center flex-shrink-0`}>
-                            <Icon className="w-6 h-6 text-white" />
+                {isLoading ? (
+                  <div className="flex items-center justify-center py-12">
+                    <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4">
+                    {pillars.map((pillar) => {
+                      const isSelected = selectedPillar === pillar.id;
+                      return (
+                        <button
+                          key={pillar.id}
+                          onClick={() => setSelectedPillar(pillar.id)}
+                          className={`p-6 rounded-xl border-2 transition-all text-left ${
+                            isSelected
+                              ? "border-brand-primary bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 shadow-lg"
+                              : "border-border hover:border-brand-primary/50 hover:shadow-md"
+                          }`}
+                        >
+                          <div className="flex items-start gap-4">
+                            <div className="text-4xl">{pillar.icon}</div>
+                            <div className="flex-1">
+                              <h3 className="font-semibold text-lg text-foreground mb-1">{pillar.name}</h3>
+                              <p className="text-sm text-muted-foreground">{pillar.description}</p>
+                            </div>
+                            {isSelected && (
+                              <CheckCircle2 className="w-6 h-6 text-brand-primary flex-shrink-0" />
+                            )}
                           </div>
-                          <div className="flex-1">
-                            <p className="font-semibold text-foreground">{priority.label}</p>
-                          </div>
-                          {isSelected && (
-                            <CheckCircle2 className="w-6 h-6 text-brand-primary flex-shrink-0" />
-                          )}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
 
-            {step.content === "current-state" && (
+            {step.content === "frequency" && (
               <div className="space-y-4">
-                {currentStateOptions.map((option) => (
+                {frequencyOptions.map((option) => (
                   <button
                     key={option.id}
-                    onClick={() => setCurrentState(option.id)}
+                    onClick={() => setFrequency(option.id)}
                     className={`w-full p-6 rounded-xl border-2 transition-all text-left ${
-                      currentState === option.id
+                      frequency === option.id
                         ? "border-brand-primary bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 shadow-lg"
                         : "border-border hover:border-brand-primary/50 hover:shadow-md"
                     }`}
                   >
                     <div className="flex items-center gap-4">
                       <span className="text-3xl">{option.icon}</span>
-                      <p className="text-lg font-medium text-foreground flex-1">{option.label}</p>
-                      {currentState === option.id && (
+                      <div className="flex-1">
+                        <p className="text-lg font-semibold text-foreground">{option.label}</p>
+                        <p className="text-sm text-muted-foreground">{option.description}</p>
+                      </div>
+                      {frequency === option.id && (
+                        <CheckCircle2 className="w-6 h-6 text-brand-primary flex-shrink-0" />
+                      )}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {step.content === "tone" && (
+              <div className="space-y-4">
+                {toneOptions.map((option) => (
+                  <button
+                    key={option.id}
+                    onClick={() => setTone(option.id)}
+                    className={`w-full p-6 rounded-xl border-2 transition-all text-left ${
+                      tone === option.id
+                        ? "border-brand-primary bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 shadow-lg"
+                        : "border-border hover:border-brand-primary/50 hover:shadow-md"
+                    }`}
+                  >
+                    <div className="flex items-center gap-4">
+                      <span className="text-3xl">{option.icon}</span>
+                      <div className="flex-1">
+                        <p className="text-lg font-semibold text-foreground">{option.label}</p>
+                        <p className="text-sm text-muted-foreground">{option.description}</p>
+                      </div>
+                      {tone === option.id && (
                         <CheckCircle2 className="w-6 h-6 text-brand-primary flex-shrink-0" />
                       )}
                     </div>
@@ -247,7 +348,7 @@ export default function OnboardingPage() {
                   <div className="text-4xl mb-3">🎉</div>
                   <h3 className="text-xl font-bold text-foreground mb-2">Your Plan is Ready!</h3>
                   <p className="text-muted-foreground">
-                    Based on your priorities and intentions, we've created a personalized program just for you.
+                    Based on your preferences, we've created a personalized program just for you.
                   </p>
                 </div>
 
@@ -256,15 +357,15 @@ export default function OnboardingPage() {
                   <div className="space-y-2">
                     <div className="flex items-center gap-3 p-3 rounded-lg bg-muted">
                       <CheckCircle2 className="w-5 h-5 text-green-500 flex-shrink-0" />
-                      <span className="text-sm text-foreground">Daily affirmations aligned with your priorities</span>
+                      <span className="text-sm text-foreground">Daily practices for {pillars.find(p => p.id === selectedPillar)?.name}</span>
                     </div>
                     <div className="flex items-center gap-3 p-3 rounded-lg bg-muted">
                       <CheckCircle2 className="w-5 h-5 text-green-500 flex-shrink-0" />
-                      <span className="text-sm text-foreground">Guided meditations for mindset transformation</span>
+                      <span className="text-sm text-foreground">Personalized AI coaching with {tone} tone</span>
                     </div>
                     <div className="flex items-center gap-3 p-3 rounded-lg bg-muted">
                       <CheckCircle2 className="w-5 h-5 text-green-500 flex-shrink-0" />
-                      <span className="text-sm text-foreground">Weekly check-ins with AI Coach</span>
+                      <span className="text-sm text-foreground">{frequency === "daily" ? "Daily" : frequency === "weekly" ? "Weekly" : "Flexible"} session reminders</span>
                     </div>
                     <div className="flex items-center gap-3 p-3 rounded-lg bg-muted">
                       <CheckCircle2 className="w-5 h-5 text-green-500 flex-shrink-0" />
@@ -284,6 +385,7 @@ export default function OnboardingPage() {
               size="lg"
               onClick={handleBack}
               className="flex-1"
+              disabled={isSaving}
             >
               Back
             </Button>
@@ -291,13 +393,22 @@ export default function OnboardingPage() {
           <Button
             size="lg"
             onClick={handleNext}
-            disabled={!canProceed()}
+            disabled={!canProceed() || isSaving}
             className={`bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-lg ${
               currentStep === 0 ? "w-full" : "flex-1"
             }`}
           >
-            {currentStep === onboardingSteps.length - 1 ? "Start Your Journey" : "Continue"}
-            <ChevronRight className="w-5 h-5 ml-2" />
+            {isSaving ? (
+              <>
+                <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              <>
+                {currentStep === onboardingSteps.length - 1 ? "Start Your Journey" : "Continue"}
+                <ChevronRight className="w-5 h-5 ml-2" />
+              </>
+            )}
           </Button>
         </div>
       </div>
