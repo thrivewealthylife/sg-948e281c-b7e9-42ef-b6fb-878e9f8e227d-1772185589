@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -7,10 +6,10 @@
   :root {
     --radius: 0.5rem;
     
-    /* Brand Colors - Professional Wellness Coaching */
-    --brand-primary: 28 80% 52%;
-    --brand-secondary: 39 100% 57%;
-    --brand-accent: 346 77% 50%;
+    /* Brand Colors - Calming Blue-Purple (Trust & Transformation) */
+    --brand-primary: 250 70% 60%;     /* Deep Purple/Indigo */
+    --brand-secondary: 185 70% 55%;   /* Soft Teal/Cyan */
+    --brand-accent: 270 65% 65%;      /* Violet accent */
     
     /* Base Colors */
     --background: 0 0% 100%;
@@ -52,9 +51,9 @@
     --radius: 0.5rem;
     
     /* Brand Colors - Dark Mode */
-    --brand-primary: 28 80% 52%;
-    --brand-secondary: 39 100% 57%;
-    --brand-accent: 346 77% 50%;
+    --brand-primary: 250 70% 65%;     /* Lighter Purple for dark mode */
+    --brand-secondary: 185 65% 60%;   /* Lighter Teal for dark mode */
+    --brand-accent: 270 60% 70%;      /* Lighter Violet for dark mode */
     
     /* Base Colors */
     --background: 222 47% 11%;
