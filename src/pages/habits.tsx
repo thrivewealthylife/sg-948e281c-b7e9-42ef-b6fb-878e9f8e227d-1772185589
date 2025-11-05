@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -117,27 +116,19 @@ export default function HabitsPage() {
   const completionRate = habits.length > 0 ? Math.round((completedToday / habits.length) * 100) : 0;
 
   return (
-    <AppLayout>
+    <AppLayout hideTopMenu>
       <div className="p-6 pb-24 lg:pb-6 space-y-6">
-        {/* Back button */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="hover:bg-muted"
-          onClick={() => router.back()}
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Button>
-
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => router.back()}
+            className="hover:bg-muted rounded-lg p-1 -ml-1 transition-colors"
+          >
+            <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
+          </button>
           <div>
             <h1 className="text-3xl font-bold text-foreground">Habit Tracker</h1>
-            <p className="text-muted-foreground mt-1">Build consistency and achieve your goals</p>
+            <p className="text-muted-foreground text-sm mt-1">Build consistency and achieve your goals</p>
           </div>
-          <Badge variant="secondary" className="gap-2">
-            <Target className="w-3 h-3" />
-            {habits.length} Active Habits
-          </Badge>
         </div>
 
         <div className="grid sm:grid-cols-3 gap-4">
