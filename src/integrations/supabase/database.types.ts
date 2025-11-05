@@ -51,6 +51,42 @@ export type Database = {
         }
         Relationships: []
       }
+      affirmation_library: {
+        Row: {
+          category: string
+          content: string
+          created_at: string | null
+          display_order: number | null
+          id: string
+          image_url: string | null
+          is_active: boolean | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          category: string
+          content: string
+          created_at?: string | null
+          display_order?: number | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string
+          content?: string
+          created_at?: string | null
+          display_order?: number | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       ai_coaching_history: {
         Row: {
           ai_response: string | null
@@ -348,6 +384,36 @@ export type Database = {
         }
         Relationships: []
       }
+      gratitude_library: {
+        Row: {
+          category: string
+          created_at: string | null
+          display_order: number | null
+          id: string
+          is_active: boolean | null
+          prompt: string
+          updated_at: string | null
+        }
+        Insert: {
+          category: string
+          created_at?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          prompt: string
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string | null
+          display_order?: number | null
+          id?: string
+          is_active?: boolean | null
+          prompt?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       media_items: {
         Row: {
           created_at: string | null
@@ -400,6 +466,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      meditation_library: {
+        Row: {
+          audio_url: string | null
+          category: string
+          created_at: string | null
+          description: string | null
+          display_order: number | null
+          duration: string
+          id: string
+          image_url: string | null
+          is_active: boolean | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          audio_url?: string | null
+          category: string
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          duration: string
+          id?: string
+          image_url?: string | null
+          is_active?: boolean | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          audio_url?: string | null
+          category?: string
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          duration?: string
+          id?: string
+          image_url?: string | null
+          is_active?: boolean | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       pillars: {
         Row: {
@@ -493,6 +601,54 @@ export type Database = {
           id?: string
           phone?: string | null
           plan?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      quick_fix_library: {
+        Row: {
+          category: string
+          color_gradient: string | null
+          content_data: Json | null
+          content_type: string | null
+          created_at: string | null
+          description: string
+          display_order: number | null
+          duration: string
+          icon_name: string | null
+          id: string
+          is_active: boolean | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          category: string
+          color_gradient?: string | null
+          content_data?: Json | null
+          content_type?: string | null
+          created_at?: string | null
+          description: string
+          display_order?: number | null
+          duration: string
+          icon_name?: string | null
+          id?: string
+          is_active?: boolean | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string
+          color_gradient?: string | null
+          content_data?: Json | null
+          content_type?: string | null
+          created_at?: string | null
+          description?: string
+          display_order?: number | null
+          duration?: string
+          icon_name?: string | null
+          id?: string
+          is_active?: boolean | null
+          title?: string
           updated_at?: string | null
         }
         Relationships: []
@@ -698,6 +854,54 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      visualization_library: {
+        Row: {
+          category: string
+          color_gradient: string | null
+          created_at: string | null
+          description: string
+          display_order: number | null
+          duration: string
+          icon_name: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean | null
+          title: string
+          updated_at: string | null
+          video_url: string | null
+        }
+        Insert: {
+          category: string
+          color_gradient?: string | null
+          created_at?: string | null
+          description: string
+          display_order?: number | null
+          duration: string
+          icon_name?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean | null
+          title: string
+          updated_at?: string | null
+          video_url?: string | null
+        }
+        Update: {
+          category?: string
+          color_gradient?: string | null
+          created_at?: string | null
+          description?: string
+          display_order?: number | null
+          duration?: string
+          icon_name?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean | null
+          title?: string
+          updated_at?: string | null
+          video_url?: string | null
+        }
+        Relationships: []
       }
     }
     Views: {
