@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -69,6 +69,16 @@ export default function SettingsPage() {
   const [isSendingResetEmail, setIsSendingResetEmail] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Update profile form when user/profile data loads
+  useEffect(() => {
+    if (user || profile) {
+      setProfileForm({
+        full_name: profile?.full_name || "",
+        email: user?.email || ""
+      });
+    }
+  }, [user, profile]);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
