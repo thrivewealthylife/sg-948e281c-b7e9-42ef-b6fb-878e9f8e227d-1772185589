@@ -409,11 +409,12 @@ export default function JournalingPage() {
               <div className="space-y-3">
                 {entries.map((entry) => (
                   <Card key={entry.id} className="group hover:shadow-xl transition-all overflow-hidden">
-                    {/* Add cover image based on entry date/mood */}
-                    <div className="relative h-24 overflow-hidden">
+                    {/* Optimized cover image with lazy loading */}
+                    <div className="relative h-24 overflow-hidden bg-muted">
                       <img
-                        src={`https://images.unsplash.com/photo-${getJournalCoverImage(entry.date)}?w=600&q=80&fit=crop`}
+                        src={`https://images.unsplash.com/photo-${getJournalCoverImage(entry.date)}?w=600&h=200&q=80&fit=crop`}
                         alt="Journal entry"
+                        loading="lazy"
                         className="w-full h-full object-cover opacity-30 group-hover:opacity-50 transition-all duration-500"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-background via-background/90 to-transparent"></div>
@@ -427,7 +428,7 @@ export default function JournalingPage() {
                               {formatDate(entry.date)}
                             </Badge>
                           </div>
-                          <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
+                          <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed line-clamp-3">
                             {entry.content}
                           </p>
                         </div>

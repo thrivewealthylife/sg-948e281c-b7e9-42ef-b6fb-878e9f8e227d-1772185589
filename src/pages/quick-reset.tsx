@@ -24,6 +24,7 @@ import {
   quickFixLibraryService,
   QuickFixItem
 } from "@/services/contentLibraryService";
+import { Skeleton } from "@/components/ui/skeleton";
 
 // Icon mapping utility
 const iconMap: Record<string, any> = {
@@ -83,6 +84,7 @@ export default function QuickResetPage() {
   const [progress, setProgress] = useState(0);
   const [quickResets, setQuickResets] = useState<QuickFixItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [imageLoadErrors, setImageLoadErrors] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     loadQuickResets();
@@ -91,6 +93,7 @@ export default function QuickResetPage() {
   const loadQuickResets = async () => {
     try {
       setIsLoading(true);
+      // Add a small delay to ensure smooth loading experience
       const data = await quickFixLibraryService.getAll();
       setQuickResets(data);
     } catch (error) {
@@ -98,6 +101,10 @@ export default function QuickResetPage() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleImageError = (resetId: string) => {
+    setImageLoadErrors(prev => ({ ...prev, [resetId]: true }));
   };
 
   const reset = selectedReset !== null ? quickResets[selectedReset] : null;
@@ -229,11 +236,21 @@ export default function QuickResetPage() {
         </div>
 
         {isLoading ? (
-          <Card>
-            <CardContent className="p-12 text-center">
-              <p className="text-muted-foreground">Loading quick reset tools...</p>
-            </CardContent>
-          </Card>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {[1, 2, 3, 4].map((i) => (
+              <Card key={i} className="overflow-hidden">
+                <div className="h-48 bg-muted animate-pulse"></div>
+                <CardContent className="p-6 space-y-4">
+                  <div className="space-y-3">
+                    <div className="h-6 bg-muted animate-pulse rounded w-3/4"></div>
+                    <div className="h-4 bg-muted animate-pulse rounded w-full"></div>
+                    <div className="h-4 bg-muted animate-pulse rounded w-1/3"></div>
+                  </div>
+                  <div className="h-10 bg-muted animate-pulse rounded"></div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         ) : quickResets.length === 0 ? (
           <Card className="border-2 border-dashed border-border">
             <CardContent className="p-12 text-center space-y-4">
@@ -251,6 +268,7 @@ export default function QuickResetPage() {
             {quickResets.map((reset, index) => {
               const Icon = getIconComponent(reset.icon_name);
               const colorGradient = reset.color_gradient || "from-blue-400 to-cyan-500";
+              const hasImageError = imageLoadErrors[reset.id];
               
               return (
                 <Card
@@ -258,13 +276,21 @@ export default function QuickResetPage() {
                   className="cursor-pointer hover:shadow-lg transition-all hover:border-brand-primary/50 overflow-hidden group"
                   onClick={() => setSelectedReset(index)}
                 >
-                  {/* Add cover image */}
-                  <div className="relative h-48 overflow-hidden">
-                    <img
-                      src={`https://images.unsplash.com/photo-${getQuickResetCoverImage(reset.title)}?w=800&q=80&fit=crop`}
-                      alt={reset.title}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                    />
+                  {/* Optimized cover image with lazy loading */}
+                  <div className="relative h-48 overflow-hidden bg-muted">
+                    {!hasImageError ? (
+                      <img
+                        src={`https://images.unsplash.com/photo-${getQuickResetCoverImage(reset.title)}?w=600&h=400&q=80&fit=crop`}
+                        alt={reset.title}
+                        loading="lazy"
+                        onError={() => handleImageError(reset.id)}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className={`w-full h-full bg-gradient-to-br ${colorGradient} flex items-center justify-center`}>
+                        <Icon className="w-16 h-16 text-white opacity-50" />
+                      </div>
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
                     <div className={`absolute bottom-4 left-4 w-16 h-16 rounded-xl bg-gradient-to-br ${colorGradient} flex items-center justify-center flex-shrink-0 shadow-lg`}>
                       <Icon className="w-8 h-8 text-white" />
@@ -276,7 +302,7 @@ export default function QuickResetPage() {
                         <h3 className="text-lg font-semibold text-foreground group-hover:text-brand-primary transition-colors">
                           {reset.title}
                         </h3>
-                        <p className="text-sm text-muted-foreground">{reset.description}</p>
+                        <p className="text-sm text-muted-foreground line-clamp-2">{reset.description}</p>
                       </div>
                       <Badge variant="outline" className="gap-1">
                         <RotateCcw className="w-3 h-3" />
