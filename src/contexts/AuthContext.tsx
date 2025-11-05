@@ -1,4 +1,3 @@
-
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { authService, AuthUser } from "@/services/authService";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,7 +7,8 @@ import type { Tables } from "@/integrations/supabase/types";
 type UserProfile = Tables<"profiles">;
 
 interface AuthContextType {
-  user: UserProfile | null;
+  user: AuthUser | null;
+  profile: UserProfile | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
@@ -67,16 +67,18 @@ const getOrCreateProfile = async (authUser: AuthUser): Promise<UserProfile | nul
 
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<UserProfile | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   
   const checkUser = async () => {
     const authUser = await authService.getCurrentUser();
+    setUser(authUser);
     if (authUser) {
-      const profile = await getOrCreateProfile(authUser);
-      setUser(profile);
+      const userProfile = await getOrCreateProfile(authUser);
+      setProfile(userProfile);
     } else {
-      setUser(null);
+      setProfile(null);
     }
     setIsLoading(false);
   };
@@ -87,11 +89,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: authListener } = authService.onAuthStateChange(async (_event, session) => {
       setIsLoading(true);
       const authUser = session?.user;
+      setUser(authUser || null);
       if (authUser) {
-        const profile = await getOrCreateProfile(authUser as AuthUser);
-        setUser(profile);
+        const userProfile = await getOrCreateProfile(authUser as AuthUser);
+        setProfile(userProfile);
       } else {
-        setUser(null);
+        setProfile(null);
       }
       setIsLoading(false);
     });
@@ -140,15 +143,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const hasAccess = (requiredPlan: "free" | "premium" | "lifetime") => {
-    if (!user || !user.plan) return false;
+    if (!profile || !profile.plan) return false;
     const planHierarchy = { free: 0, premium: 1, lifetime: 2 };
-    return planHierarchy[user.plan] >= planHierarchy[requiredPlan];
+    return planHierarchy[profile.plan] >= planHierarchy[requiredPlan];
   };
 
   return (
     <AuthContext.Provider
       value={{
         user,
+        profile,
         isAuthenticated: !!user,
         isLoading,
         login,

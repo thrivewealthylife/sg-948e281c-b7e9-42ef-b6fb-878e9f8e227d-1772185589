@@ -27,10 +27,10 @@ export const dailySessionsService = {
       query = query.eq("pillar_id", pillarId);
     }
 
-    const { data, error } = await query.order("created_at", { ascending: false });
+    const { data, error } = await query.order("created_at", { ascending: false }).limit(1);
 
     if (error) throw error;
-    return data;
+    return data && data.length > 0 ? data[0] : null;
   },
 
   async getUserSessions(userId: string, limit = 30) {

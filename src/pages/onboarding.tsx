@@ -128,7 +128,7 @@ export default function OnboardingPage() {
         user_id: user.id,
         primary_focus_pillar_id: selectedPillar,
         goals: [intentions],
-        practice_frequency: frequency,
+        engagement_frequency: frequency,
         coaching_tone: tone
       };
 

@@ -121,6 +121,59 @@ export const progressService = {
     });
   },
 
+  async calculateStreak(userId: string): Promise<number> {
+    const { data, error } = await supabase
+      .from("daily_sessions")
+      .select("session_date")
+      .eq("user_id", userId)
+      .eq("completed", true)
+      .order("session_date", { ascending: false });
+
+    if (error) {
+      console.error("Error fetching sessions for streak calculation:", error);
+      return 0;
+    }
+
+    if (!data || data.length === 0) {
+      return 0;
+    }
+
+    const sessionDates = data.map(s => new Date(s.session_date + 'T00:00:00')); // Avoid timezone issues
+    let streak = 0;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const uniqueDates = [...new Set(sessionDates.map(d => d.toDateString()))];
+
+    // Check if today is in the list
+    const todayStr = today.toDateString();
+    if (uniqueDates.includes(todayStr)) {
+        streak = 1;
+        const currentDate = new Date(today);
+        currentDate.setDate(currentDate.getDate() - 1);
+
+        while (uniqueDates.includes(currentDate.toDateString())) {
+            streak++;
+            currentDate.setDate(currentDate.getDate() - 1);
+        }
+    } else {
+        // If no session today, check for yesterday
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        if (uniqueDates.includes(yesterday.toDateString())) {
+            streak = 1;
+            const currentDate = new Date(yesterday);
+            currentDate.setDate(currentDate.getDate() - 1);
+            while (uniqueDates.includes(currentDate.toDateString())) {
+                streak++;
+                currentDate.setDate(currentDate.getDate() - 1);
+            }
+        }
+    }
+    
+    return streak;
+  },
+
   async getTotalProgress(userId: string) {
     const allProgress = await this.getUserProgress(userId);
     

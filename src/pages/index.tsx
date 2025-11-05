@@ -31,7 +31,7 @@ import { pillarsService } from "@/services/pillarsService";
 import type { Database } from "@/integrations/supabase/types";
 
 type UserGoal = Database["public"]["Tables"]["user_goals"]["Row"];
-type Progress = Database["public"]["Tables"]["progress"]["Row"];
+type UserProgress = (Database["public"]["Tables"]["user_progress"]["Row"] & { pillars: Pick<Database["public"]["Tables"]["pillars"]["Row"], "id" | "name" | "slug" | "icon"> | null });
 type DailySession = Database["public"]["Tables"]["daily_sessions"]["Row"];
 type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
 
@@ -40,7 +40,7 @@ export default function HomePage() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
   const [userGoals, setUserGoals] = useState<UserGoal | null>(null);
-  const [userProgress, setUserProgress] = useState<Progress[]>([]);
+  const [userProgress, setUserProgress] = useState<UserProgress[]>([]);
   const [todaySession, setTodaySession] = useState<DailySession | null>(null);
   const [primaryPillar, setPrimaryPillar] = useState<Pillar | null>(null);
   const [currentStreak, setCurrentStreak] = useState(0);
@@ -60,15 +60,17 @@ export default function HomePage() {
     try {
       setIsLoading(true);
 
-      const [goals, progress, session] = await Promise.all([
+      const [goals, progress, sessionResult] = await Promise.all([
         userGoalsService.getUserGoals(user.id),
         progressService.getUserProgress(user.id),
         dailySessionsService.getTodaySession(user.id)
       ]);
 
+      const session = Array.isArray(sessionResult) ? sessionResult[0] : sessionResult;
+
       setUserGoals(goals);
       setUserProgress(progress);
-      setTodaySession(session);
+      setTodaySession(session || null);
 
       if (goals?.primary_focus_pillar_id) {
         const pillars = await pillarsService.getAllPillars();
@@ -90,7 +92,11 @@ export default function HomePage() {
 
     try {
       if (!todaySession) {
-        await dailySessionsService.createSession(user.id, primaryPillar.id);
+        await dailySessionsService.createSession({
+          user_id: user.id,
+          pillar_id: primaryPillar.id,
+          session_date: new Date().toISOString().split("T")[0],
+        });
       }
       router.push("/ai-coach");
     } catch (error) {
@@ -216,7 +222,7 @@ export default function HomePage() {
                           {primaryPillar.name}
                         </Badge>
                         <Badge variant="outline">
-                          {userGoals.practice_frequency}
+                          {userGoals.engagement_frequency}
                         </Badge>
                       </div>
                       <h2 className="text-2xl font-bold text-foreground">
