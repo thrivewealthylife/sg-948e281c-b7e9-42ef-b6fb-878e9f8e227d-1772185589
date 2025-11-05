@@ -192,7 +192,7 @@ export const ninjaPipeService = {
         }
       });
 
-      await this.logCrmSync("milestone_synced", profile.email || "", {
+      await this.logCrmSync(update.userId, "milestone_synced", profile.email || "", {
         milestone: update.milestoneType,
         data: update.milestoneData
       });
@@ -214,16 +214,18 @@ export const ninjaPipeService = {
   },
 
   async logCrmSync(
+    userId: string,
     syncType: string,
     identifier: string,
     data: Record<string, unknown>
   ): Promise<void> {
     try {
       await supabase.from("crm_sync_log").insert({
+        user_id: userId,
         sync_type: syncType,
-        identifier,
+        identifier: identifier,
         sync_data: data as any,
-        synced_at: new Date().toISOString()
+        synced_at: new Date().toISOString(),
       });
     } catch (error) {
       console.error("Error logging CRM sync:", error);
