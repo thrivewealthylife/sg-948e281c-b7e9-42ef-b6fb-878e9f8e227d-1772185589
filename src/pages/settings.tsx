@@ -39,7 +39,10 @@ import {
   MessageSquare,
   TrendingUp,
   Activity,
-  Link2
+  Link2,
+  Mic,
+  Volume2,
+  Radio
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/router";
@@ -83,7 +86,12 @@ export default function SettingsPage() {
     notion: { connected: false },
     slack: { connected: false },
     stripe: { connected: false, apiKey: "" },
-    openai: { connected: false, apiKey: "" }
+    openai: { connected: false, apiKey: "" },
+    openaiRealtime: { connected: false, apiKey: "" },
+    elevenlabs: { connected: false, apiKey: "" },
+    assemblyai: { connected: false, apiKey: "" },
+    deepgram: { connected: false, apiKey: "" },
+    webSpeechApi: { connected: false }
   });
 
   const [showIntegrationDialog, setShowIntegrationDialog] = useState(false);
@@ -356,6 +364,61 @@ export default function SettingsPage() {
       borderColor: "border-green-200 dark:border-green-800",
       requiresApiKey: true,
       category: "AI & Analytics"
+    },
+    {
+      key: "openaiRealtime",
+      name: "OpenAI Realtime Voice",
+      description: "Real-time voice conversations with TWL AI coach - natural, low-latency voice chat",
+      icon: Mic,
+      color: "text-emerald-600",
+      bgColor: "bg-emerald-50 dark:bg-emerald-950/20",
+      borderColor: "border-emerald-200 dark:border-emerald-800",
+      requiresApiKey: true,
+      category: "Voice & Speech"
+    },
+    {
+      key: "elevenlabs",
+      name: "ElevenLabs Voice AI",
+      description: "Ultra-realistic voice narration for meditations, affirmations, and guided sessions",
+      icon: Volume2,
+      color: "text-violet-600",
+      bgColor: "bg-violet-50 dark:bg-violet-950/20",
+      borderColor: "border-violet-200 dark:border-violet-800",
+      requiresApiKey: true,
+      category: "Voice & Speech"
+    },
+    {
+      key: "assemblyai",
+      name: "Assembly AI",
+      description: "Voice-to-text transcription for journaling - speak your thoughts, auto-transcribe",
+      icon: Radio,
+      color: "text-cyan-600",
+      bgColor: "bg-cyan-50 dark:bg-cyan-950/20",
+      borderColor: "border-cyan-200 dark:border-cyan-800",
+      requiresApiKey: true,
+      category: "Voice & Speech"
+    },
+    {
+      key: "deepgram",
+      name: "Deepgram Voice",
+      description: "Fast voice recognition for commands and quick voice interactions",
+      icon: Mic,
+      color: "text-teal-600",
+      bgColor: "bg-teal-50 dark:bg-teal-950/20",
+      borderColor: "border-teal-200 dark:border-teal-800",
+      requiresApiKey: true,
+      category: "Voice & Speech"
+    },
+    {
+      key: "webSpeechApi",
+      name: "Web Speech API",
+      description: "Browser-native voice features - FREE! Basic voice input/output without external services",
+      icon: Mic,
+      color: "text-amber-600",
+      bgColor: "bg-amber-50 dark:bg-amber-950/20",
+      borderColor: "border-amber-200 dark:border-amber-800",
+      requiresApiKey: false,
+      category: "Voice & Speech"
     }
   ];
 
