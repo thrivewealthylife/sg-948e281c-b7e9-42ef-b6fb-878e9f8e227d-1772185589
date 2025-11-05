@@ -15,8 +15,10 @@ import {
   Eye,
   Trash2,
   Edit,
-  Wand2
+  Wand2,
+  ArrowLeft
 } from "lucide-react";
+import { useRouter } from "next/router";
 
 interface VisionBoard {
   id: string;
@@ -27,6 +29,7 @@ interface VisionBoard {
 }
 
 export default function VisionBoardPage() {
+  const router = useRouter();
   const [boards, setBoards] = useState<VisionBoard[]>([]);
   const [newBoardName, setNewBoardName] = useState("");
 
@@ -71,6 +74,16 @@ export default function VisionBoardPage() {
   return (
     <AppLayout>
       <div className="p-6 pb-24 lg:pb-6 space-y-6">
+        {/* Back button */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="hover:bg-muted"
+          onClick={() => router.back()}
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </Button>
+
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-foreground">Vision Board Studio</h1>

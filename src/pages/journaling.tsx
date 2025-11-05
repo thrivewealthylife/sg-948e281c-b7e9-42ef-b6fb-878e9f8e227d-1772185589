@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -14,8 +13,10 @@ import {
   Tag,
   Calendar,
   Trash2,
-  Clock
+  Clock,
+  ArrowLeft
 } from "lucide-react";
+import { useRouter } from "next/router";
 
 interface JournalEntry {
   id: string;
@@ -28,6 +29,7 @@ interface JournalEntry {
 }
 
 export default function JournalingPage() {
+  const router = useRouter();
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [currentEntry, setCurrentEntry] = useState("");
   const [currentTitle, setCurrentTitle] = useState("");
@@ -115,6 +117,16 @@ export default function JournalingPage() {
   return (
     <AppLayout>
       <div className="p-6 pb-24 lg:pb-6 space-y-6">
+        {/* Back button */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="hover:bg-muted"
+          onClick={() => router.back()}
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </Button>
+
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-foreground">Advanced Journaling</h1>
