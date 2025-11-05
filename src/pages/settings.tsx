@@ -99,13 +99,12 @@ export default function SettingsPage() {
   return (
     <AppLayout>
       <div className="p-6 pb-24 lg:pb-6 space-y-6">
-        {/* Inline back arrow with title */}
         <div className="flex items-center gap-3">
           <button
             onClick={() => router.back()}
-            className="flex items-center gap-2 group"
+            className="hover:bg-muted rounded-lg p-1 -ml-1 transition-colors"
           >
-            <ArrowLeft className="w-6 h-6 text-muted-foreground group-hover:text-foreground transition-colors" />
+            <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
           </button>
           <div>
             <h1 className="text-3xl font-bold text-foreground">Settings</h1>

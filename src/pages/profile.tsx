@@ -85,7 +85,6 @@ export default function ProfilePage() {
   return (
     <AppLayout>
       <div className="p-6 pb-24 lg:pb-6 space-y-6">
-        {/* Remove standalone back button and integrate with header */}
         <div className="relative">
           <div className="h-32 bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 rounded-2xl"></div>
           <div className="absolute -bottom-12 left-6">
@@ -98,18 +97,16 @@ export default function ProfilePage() {
         <div className="pt-14 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="hover:bg-muted"
+              <button
                 onClick={() => router.back()}
+                className="hover:bg-muted rounded-lg p-1 -ml-1 transition-colors"
               >
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
+                <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
+              </button>
               {profile?.full_name}
             </h1>
-            <p className="text-muted-foreground">{user?.email}</p>
-            <div className="flex items-center gap-2 mt-2">
+            <p className="text-muted-foreground ml-9">{user?.email}</p>
+            <div className="flex items-center gap-2 mt-2 ml-9">
               <Badge variant="outline" className="gap-1">
                 {profile?.plan !== "free" && <Crown className="w-3 h-3" />}
                 <span className="capitalize">{profile?.plan || 'free'} Member</span>
