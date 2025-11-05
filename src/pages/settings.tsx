@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,7 +25,6 @@ import {
   Crown,
   Zap,
   Shield,
-  CloudIcon,
   ArrowLeft,
   Settings as SettingsIcon,
   User,
@@ -33,7 +33,7 @@ import {
   Loader2,
   Mail,
   AlertTriangle,
-  Upload
+  CreditCard
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/router";
@@ -302,31 +302,50 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="grid lg:grid-cols-3 gap-6">
-          {isAdmin && (
-            <Card className="shadow-lg border-2 border-brand-primary/30 bg-gradient-to-br from-brand-primary/5 to-brand-secondary/5">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <SettingsIcon className="w-5 h-5 text-brand-primary" />
-                  Admin Tools
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <p className="text-sm text-muted-foreground">
-                  Manage app content, user data, and administrative settings
-                </p>
-                <Button
-                  onClick={() => router.push("/admin/content-library")}
-                  className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white gap-2"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  Content Library Management
-                </Button>
-              </CardContent>
-            </Card>
-          )}
+        {isAdmin && (
+          <Card className="shadow-lg border-2 border-brand-primary/30 bg-gradient-to-br from-brand-primary/5 to-brand-secondary/5">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <SettingsIcon className="w-5 h-5 text-brand-primary" />
+                Admin Tools
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Manage app content, user data, and administrative settings
+              </p>
+              <Button
+                onClick={() => router.push("/admin/content-library")}
+                className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white gap-2"
+              >
+                <Sparkles className="w-4 h-4" />
+                Content Library Management
+              </Button>
+            </CardContent>
+          </Card>
+        )}
 
-          <div className="lg:col-span-2 space-y-6">
+        <Tabs defaultValue="profile" className="w-full">
+          <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
+            <TabsTrigger value="profile" className="gap-2">
+              <User className="w-4 h-4" />
+              <span className="hidden sm:inline">Profile</span>
+            </TabsTrigger>
+            <TabsTrigger value="notifications" className="gap-2">
+              <Bell className="w-4 h-4" />
+              <span className="hidden sm:inline">Notifications</span>
+            </TabsTrigger>
+            <TabsTrigger value="general" className="gap-2">
+              <SettingsIcon className="w-4 h-4" />
+              <span className="hidden sm:inline">General</span>
+            </TabsTrigger>
+            <TabsTrigger value="plans" className="gap-2">
+              <CreditCard className="w-4 h-4" />
+              <span className="hidden sm:inline">Plans</span>
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="profile" className="space-y-6 mt-6">
             <Card className="shadow-lg border-2 border-brand-primary/30">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -483,7 +502,9 @@ export default function SettingsPage() {
                 </Button>
               </CardContent>
             </Card>
+          </TabsContent>
 
+          <TabsContent value="notifications" className="space-y-6 mt-6">
             <Card className="shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -520,7 +541,9 @@ export default function SettingsPage() {
                 ))}
               </CardContent>
             </Card>
+          </TabsContent>
 
+          <TabsContent value="general" className="space-y-6 mt-6">
             <Card className="shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -579,9 +602,23 @@ export default function SettingsPage() {
                 </div>
               </CardContent>
             </Card>
-          </div>
 
-          <div className="space-y-6">
+            <Card className="shadow-lg bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 border-2 border-green-200 dark:border-green-800">
+              <CardContent className="p-6 space-y-3">
+                <div className="flex items-start gap-3">
+                  <Shield className="w-5 h-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <h4 className="font-semibold text-foreground">Your Data is Safe</h4>
+                    <p className="text-xs text-muted-foreground">
+                      All your personal data is stored securely. We use industry-standard encryption and never share your information.
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="plans" className="space-y-6 mt-6">
             <Card className="shadow-lg border-2 border-brand-primary/30">
               <CardHeader>
                 <div className="space-y-2">
@@ -612,80 +649,66 @@ export default function SettingsPage() {
               </CardContent>
             </Card>
 
-            <Card className="shadow-lg bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 border-2 border-green-200 dark:border-green-800">
-              <CardContent className="p-6 space-y-3">
-                <div className="flex items-start gap-3">
-                  <Shield className="w-5 h-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
-                  <div className="space-y-1">
-                    <h4 className="font-semibold text-foreground">Your Data is Safe</h4>
-                    <p className="text-xs text-muted-foreground">
-                      All your personal data is stored securely. We use industry-standard encryption and never share your information.
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xl font-bold text-foreground">Subscription Plans</h3>
+                <Badge variant="outline" className="gap-2">
+                  <Zap className="w-3 h-3" />
+                  Compare Plans
+                </Badge>
+              </div>
 
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xl font-bold text-foreground">Subscription Plans</h3>
-            <Badge variant="outline" className="gap-2">
-              <Zap className="w-3 h-3" />
-              Compare Plans
-            </Badge>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-6">
-            {plans.map((plan) => (
-              <Card 
-                key={plan.id}
-                className={`shadow-lg hover:shadow-xl transition-all ${
-                  (profile?.plan || 'free') === plan.id ? "ring-2 ring-brand-primary" : ""
-                }`}
-              >
-                <CardContent className="p-6 space-y-4">
-                  {plan.badge && (
-                    <Badge className={`${plan.badgeColor} text-white`}>
-                      {plan.badge}
-                    </Badge>
-                  )}
-                  <div className="space-y-2">
-                    <h4 className="text-xl font-bold text-foreground">{plan.name}</h4>
-                    <div>
-                      <div className="flex items-baseline gap-1">
-                        <span className="text-3xl font-bold text-foreground">{plan.price}</span>
-                        <span className="text-sm text-muted-foreground">/ {plan.period}</span>
-                      </div>
-                    </div>
-                    <p className="text-sm text-muted-foreground">{plan.description}</p>
-                  </div>
-
-                  <ul className="space-y-2">
-                    {plan.features.map((feature, index) => (
-                      <li key={index} className="flex items-start gap-2 text-sm">
-                        <Check className="w-4 h-4 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
-                        <span className="text-foreground">{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <Button 
-                    className={`w-full ${
-                      plan.disabled 
-                        ? "bg-muted text-muted-foreground cursor-not-allowed" 
-                        : `bg-gradient-to-r ${plan.color} hover:opacity-90 text-white shadow-lg`
+              <div className="grid md:grid-cols-3 gap-6">
+                {plans.map((plan) => (
+                  <Card 
+                    key={plan.id}
+                    className={`shadow-lg hover:shadow-xl transition-all ${
+                      (profile?.plan || 'free') === plan.id ? "ring-2 ring-brand-primary" : ""
                     }`}
-                    disabled={(profile?.plan || 'free') === plan.id || plan.disabled}
                   >
-                    {(profile?.plan || 'free') === plan.id ? "Current Plan" : plan.buttonText}
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
+                    <CardContent className="p-6 space-y-4">
+                      {plan.badge && (
+                        <Badge className={`${plan.badgeColor} text-white`}>
+                          {plan.badge}
+                        </Badge>
+                      )}
+                      <div className="space-y-2">
+                        <h4 className="text-xl font-bold text-foreground">{plan.name}</h4>
+                        <div>
+                          <div className="flex items-baseline gap-1">
+                            <span className="text-3xl font-bold text-foreground">{plan.price}</span>
+                            <span className="text-sm text-muted-foreground">/ {plan.period}</span>
+                          </div>
+                        </div>
+                        <p className="text-sm text-muted-foreground">{plan.description}</p>
+                      </div>
+
+                      <ul className="space-y-2">
+                        {plan.features.map((feature, index) => (
+                          <li key={index} className="flex items-start gap-2 text-sm">
+                            <Check className="w-4 h-4 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
+                            <span className="text-foreground">{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <Button 
+                        className={`w-full ${
+                          plan.disabled 
+                            ? "bg-muted text-muted-foreground cursor-not-allowed" 
+                            : `bg-gradient-to-r ${plan.color} hover:opacity-90 text-white shadow-lg`
+                        }`}
+                        disabled={(profile?.plan || 'free') === plan.id || plan.disabled}
+                      >
+                        {(profile?.plan || 'free') === plan.id ? "Current Plan" : plan.buttonText}
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
       </div>
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
