@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { Mail, Lock, User as UserIcon, ArrowRight, Eye, EyeOff, CheckCircle2 } from "lucide-react";
-import { authService } from "@/services/authService";
 
 export default function RegisterPage() {
   const [name, setName] = useState("");
@@ -17,7 +16,7 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const { register } = useAuth();
+  const { register, signInWithGoogle, signInWithFacebook } = useAuth();
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -68,19 +67,12 @@ export default function RegisterPage() {
 
     try {
       if (provider === 'google') {
-        const { error } = await authService.signInWithGoogle();
-        if (error) {
-          setError(error.message);
-        }
+        await signInWithGoogle();
       } else if (provider === 'facebook') {
-        const { error } = await authService.signInWithFacebook();
-        if (error) {
-          setError(error.message);
-        }
+        await signInWithFacebook();
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Social login failed");
-    } finally {
+    } catch (err: any) {
+      setError(err.message || "Social sign up failed. Please try again.");
       setIsLoading(false);
     }
   };

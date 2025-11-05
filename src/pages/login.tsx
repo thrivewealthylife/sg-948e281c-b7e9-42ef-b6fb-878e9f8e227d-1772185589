@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { Mail, Lock, ArrowRight, Eye, EyeOff } from "lucide-react";
-import { authService } from "@/services/authService";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -15,7 +14,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, signInWithGoogle, signInWithFacebook } = useAuth();
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -48,44 +47,21 @@ export default function LoginPage() {
     }
   };
 
-  const handleGoogleSignIn = async () => {
-    setError("");
-    setIsLoading(true);
-
-    try {
-      await signInWithGoogle();
-    } catch (error: any) {
-      console.error("Google sign-in error:", error);
-      
-      if (error.message?.includes('storage') || error.message?.includes('localStorage')) {
-        setError("Browser storage is blocked. Please disable tracking prevention to use Google Sign-In.");
-      } else {
-        setError(error.message || "Failed to sign in with Google. Please try again.");
-      }
-      setIsLoading(false);
-    }
-  };
-
   const handleSocialLogin = async (provider: 'google' | 'facebook') => {
     setError("");
     setIsLoading(true);
 
     try {
       if (provider === 'google') {
-        const { error } = await authService.signInWithGoogle();
-        if (error) {
-          setError(error.message);
-        }
+        await signInWithGoogle();
       } else if (provider === 'facebook') {
-        const { error } = await authService.signInWithFacebook();
-        if (error) {
-          setError(error.message);
-        }
+        await signInWithFacebook();
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Social login failed");
-    } finally {
-      setIsLoading(false);
+      // On success, Supabase redirects to the provider, then back to our callback.
+      // The loading state will be reset when the page reloads after callback.
+    } catch (err: any) {
+      setError(err.message || "Social login failed. Please try again.");
+      setIsLoading(false); // Only stop loading on error.
     }
   };
 
