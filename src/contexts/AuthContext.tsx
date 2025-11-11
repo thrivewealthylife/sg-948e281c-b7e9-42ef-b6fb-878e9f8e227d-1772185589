@@ -98,7 +98,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [hasCheckedSession, setHasCheckedSession] = useState(false);
   const isNavigatingRef = useRef(false);
-  const authStateDebounceRef = useRef<NodeJS.Timeout | null>(null);
   
   // HMR-resilient navigation state
   const hasNavigatedThisSession = () => {
@@ -219,38 +218,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
       console.log("[Auth] Auth state changed:", event);
       
-      // Debounce rapid auth state changes (like token refreshes)
-      if (authStateDebounceRef.current) {
-        clearTimeout(authStateDebounceRef.current);
-      }
-      
       if (event === 'SIGNED_OUT') {
         console.log("[Auth] User signed out");
         setUser(null);
         setProfile(null);
         setIsLoading(false);
         clearNavigationFlag();
-        // Clear profile cache on sign out
         profileCache.clear();
         return;
       }
       
       if (event === 'SIGNED_IN') {
-        console.log("[Auth] User signed in");
+        console.log("[Auth] User signed in - processing...");
         const authUser = session?.user;
         
         if (!authUser) {
+          console.error("[Auth] SIGNED_IN event but no user in session");
           setUser(null);
           setProfile(null);
+          setIsLoading(false);
           return;
         }
         
-        // Set user immediately for faster UI update
+        // CRITICAL: Set user and stop loading immediately
         setUser(authUser);
+        setIsLoading(false);
         
-        // Load profile asynchronously
+        console.log("[Auth] User state updated, loading profile...");
+        
+        // Load profile asynchronously (don't block on this)
         getOrCreateProfile(authUser).then(userProfile => {
           setProfile(userProfile);
+          console.log("[Auth] Profile loaded successfully");
+        }).catch(error => {
+          console.error("[Auth] Profile load failed:", error);
+          // Don't block on profile errors - user can still navigate
         });
         
         // Handle navigation without blocking
@@ -261,6 +263,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           markNavigated();
           console.log("[Auth] Redirecting to /today");
           
+          // Use replace to avoid back button issues
           router.replace('/today').finally(() => {
             isNavigatingRef.current = false;
           });
@@ -269,35 +272,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       
       if (event === 'TOKEN_REFRESHED') {
-        // Debounce profile refresh on token refresh (happens frequently)
-        authStateDebounceRef.current = setTimeout(async () => {
-          console.log("[Auth] Token refreshed - updating session");
-          const authUser = session?.user;
-          
-          if (authUser && authUser.id !== user?.id) {
-            setUser(authUser);
-            // Only fetch profile if user changed
-            const userProfile = await getOrCreateProfile(authUser);
+        console.log("[Auth] Token refreshed");
+        const authUser = session?.user;
+        
+        if (authUser && authUser.id !== user?.id) {
+          setUser(authUser);
+          // Only fetch profile if user changed
+          getOrCreateProfile(authUser).then(userProfile => {
             setProfile(userProfile);
-          }
-        }, 500);
+          });
+        }
+      }
+      
+      if (event === 'USER_UPDATED') {
+        console.log("[Auth] User updated");
+        const authUser = session?.user;
+        
+        if (authUser) {
+          setUser(authUser);
+          // Clear cache and refetch profile
+          profileCache.delete(authUser.id);
+          getOrCreateProfile(authUser).then(userProfile => {
+            setProfile(userProfile);
+          });
+        }
       }
     });
     
     return () => {
       authListener?.subscription.unsubscribe();
-      if (authStateDebounceRef.current) {
-        clearTimeout(authStateDebounceRef.current);
-      }
     };
   }, [router, user]);
 
   const login = async (email: string, password: string) => {
     try {
+      setIsLoading(true);
       const { error } = await authService.signIn(email, password);
-      if (error) throw new Error(error.message);
-      // The onAuthStateChange listener will handle the rest
+      if (error) {
+        setIsLoading(false);
+        throw new Error(error.message);
+      }
+      // isLoading will be set to false by the SIGNED_IN event handler
     } catch (error) {
+      setIsLoading(false);
       throw error;
     }
   };
