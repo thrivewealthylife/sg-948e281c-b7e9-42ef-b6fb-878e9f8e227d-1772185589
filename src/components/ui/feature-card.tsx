@@ -1,70 +1,81 @@
-
 import { ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, LucideIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { ArrowRight } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 interface FeatureCardProps {
-  icon: LucideIcon;
-  iconGradient?: string;
-  badge?: string;
   title: string;
   description: string;
-  action?: {
+  icon: LucideIcon;
+  badge?: string;
+  action: {
     label: string;
     onClick: () => void;
+    icon?: LucideIcon;
   };
-  className?: string;
+  variant?: "primary" | "default";
 }
 
 export function FeatureCard({
-  icon: Icon,
-  iconGradient = "from-brand-primary to-brand-secondary",
-  badge,
   title,
   description,
+  icon: Icon,
+  badge,
   action,
-  className
+  variant = "default",
 }: FeatureCardProps) {
+  const ActionIcon = action.icon || ArrowRight;
   return (
-    <Card className={cn("group card-interactive border-2 border-border hover:border-brand-primary/50 overflow-hidden shadow-soft hover:shadow-brand-lg", className)}>
-      <div className="absolute inset-0 bg-gradient-to-br from-brand-primary/5 via-transparent to-brand-secondary/5 opacity-0 group-hover:opacity-100 transition-all duration-500"></div>
-      <CardContent className="relative p-6 space-y-4">
-        <div className="flex items-start justify-between">
-          <div className={cn("w-14 h-14 rounded-2xl bg-gradient-to-br flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-300", iconGradient)}>
-            <Icon className="w-7 h-7 text-white" />
-          </div>
-          {badge && (
-            <Badge variant="outline" className="text-xs border-brand-primary/30 bg-brand-primary/5">
-              {badge}
-            </Badge>
-          )}
-        </div>
-        
-        <div className="space-y-2">
-          <h3 className="font-bold text-lg text-foreground group-hover:text-brand-primary transition-colors">
-            {title}
-          </h3>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            {description}
-          </p>
-        </div>
-
-        {action && (
-          <div className="pt-2">
-            <Button
-              onClick={action.onClick}
-              variant="ghost"
-              size="sm"
-              className="w-full group-hover:bg-brand-primary/10 group-hover:text-brand-primary transition-colors"
-            >
-              {action.label}
-              <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
-            </Button>
-          </div>
+    <Card
+      className={cn(
+        "relative overflow-hidden group border-2 border-border hover:border-brand-primary/50 transition-all card-interactive",
+        variant === "primary" && "bg-gradient-to-br from-brand-primary/5 via-background to-brand-secondary/5"
+      )}
+    >
+      <div
+        className={cn(
+          "absolute inset-0 shimmer opacity-0",
+          variant === "primary" && "group-hover:opacity-30"
         )}
+      ></div>
+      <CardContent className="relative p-6">
+        <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
+          <div
+            className={cn(
+              "relative w-16 h-16 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-soft",
+              variant === "primary"
+                ? "bg-gradient-to-br from-brand-primary to-brand-secondary text-white shadow-brand-lg"
+                : "bg-muted"
+            )}
+          >
+            <Icon className="w-8 h-8" />
+          </div>
+          <div className="flex-1 space-y-2">
+            {badge && (
+              <Badge
+                variant={variant === "primary" ? "secondary" : "outline"}
+                className="font-semibold"
+              >
+                {badge}
+              </Badge>
+            )}
+            <h3 className="text-xl font-bold text-foreground">{title}</h3>
+            <p className="text-muted-foreground">{description}</p>
+          </div>
+          <Button
+            onClick={action.onClick}
+            className={cn(
+              "w-full md:w-auto",
+              variant === "primary" && "bg-gradient-to-r from-brand-primary to-brand-secondary text-white shadow-brand hover:shadow-brand-lg"
+            )}
+          >
+            {action.label}
+            <ActionIcon className="w-5 h-5 ml-2" />
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );

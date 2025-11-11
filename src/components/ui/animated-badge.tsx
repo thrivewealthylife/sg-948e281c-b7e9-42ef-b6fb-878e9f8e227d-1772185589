@@ -1,42 +1,38 @@
-
 import { ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
+import { Badge, BadgeProps } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-interface AnimatedBadgeProps {
-  icon?: ReactNode;
+interface AnimatedBadgeProps extends BadgeProps {
   children: ReactNode;
-  variant?: "default" | "secondary" | "destructive" | "outline";
-  glow?: boolean;
-  pulse?: boolean;
-  className?: string;
+  variant?: "glow" | BadgeProps["variant"];
 }
 
 export function AnimatedBadge({
-  icon,
   children,
-  variant = "outline",
-  glow = false,
-  pulse = false,
-  className
+  variant = "default",
+  className,
+  ...props
 }: AnimatedBadgeProps) {
-  return (
-    <div className="relative inline-flex">
-      {glow && (
-        <div className="absolute -inset-1 bg-gradient-to-r from-brand-primary to-brand-secondary rounded-xl blur opacity-75 animate-pulse-glow"></div>
-      )}
-      <Badge
-        variant={variant}
+  if (variant === "glow") {
+    return (
+      <div
         className={cn(
-          "relative gap-2 px-4 py-2 bg-background shadow-soft",
-          pulse && "animate-pulse",
-          glow && "border-2 border-brand-primary/50",
+          "relative inline-flex items-center rounded-full border border-brand-primary/20 bg-brand-primary/10 px-3 py-1 text-sm font-semibold text-brand-primary shadow-sm",
           className
         )}
       >
-        {icon}
-        <span className="font-semibold">{children}</span>
-      </Badge>
-    </div>
+        <span className="absolute -top-1 -right-1 flex h-3 w-3">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-accent opacity-75"></span>
+          <span className="relative inline-flex rounded-full h-3 w-3 bg-brand-accent"></span>
+        </span>
+        {children}
+      </div>
+    );
+  }
+
+  return (
+    <Badge className={className} variant={variant} {...props}>
+      {children}
+    </Badge>
   );
 }

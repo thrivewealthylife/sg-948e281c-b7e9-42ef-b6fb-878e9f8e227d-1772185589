@@ -36,7 +36,8 @@ import {
   Shield,
   Smile,
   Rocket,
-  Eye
+  Eye,
+  LucideIcon
 } from "lucide-react";
 import { userGoalsService } from "@/services/userGoalsService";
 import { progressService } from "@/services/progressService";
@@ -226,7 +227,7 @@ export default function HomePage() {
     "Guide me to manifest my goals and desires."
   ];
 
-  const pillarIcons: Record<string, any> = {
+  const pillarIcons: Record<string, LucideIcon> = {
     "Master Your Mind": Brain,
     "Energy Mastery": Zap,
     "Emotional Liberation": Heart,
@@ -243,7 +244,7 @@ export default function HomePage() {
         <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3">
             <AnimatedBadge variant="glow">
-              <Sparkles className="w-4 h-4" />
+              <Sparkles className="w-4 h-4 mr-2" />
               Welcome Back
             </AnimatedBadge>
             <h1 className="text-4xl md:text-5xl font-bold text-foreground">
@@ -258,14 +259,13 @@ export default function HomePage() {
               value={currentStreak}
               label="Day Streak"
               icon={Flame}
-              trend="up"
-              trendValue="+1"
+              trend={{ value: 1, isPositive: true }}
               variant="accent"
             />
             <ProgressRing 
               progress={(currentStreak % 30) / 30 * 100} 
               size="lg"
-              label={`${30 - (currentStreak % 30)} days to milestone`}
+              label={`${30 - (currentStreak % 30)} days`}
             />
           </div>
         </div>
@@ -276,7 +276,7 @@ export default function HomePage() {
         <FeatureCard
           title={primaryPillar.name}
           description="Your personalized transformation program"
-          icon={primaryPillar.icon}
+          icon={pillarIcons[primaryPillar.name] || Brain}
           badge="Today's Focus"
           action={{
             label: "Start Session",

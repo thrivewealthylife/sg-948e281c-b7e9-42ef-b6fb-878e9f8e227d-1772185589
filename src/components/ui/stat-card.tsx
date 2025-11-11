@@ -1,42 +1,60 @@
-
 import { ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { ArrowUp, ArrowDown } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 interface StatCardProps {
-  icon: ReactNode;
+  value: number | string;
   label: string;
-  value: string | number;
+  icon: LucideIcon;
   trend?: {
-    value: number;
+    value: number | string;
     isPositive: boolean;
   };
-  className?: string;
+  variant?: "default" | "accent";
 }
 
-export function StatCard({ icon, label, value, trend, className }: StatCardProps) {
+export function StatCard({
+  value,
+  label,
+  icon: Icon,
+  trend,
+  variant = "default",
+}: StatCardProps) {
   return (
-    <Card className={cn("card-interactive border-2 hover:border-brand-primary/30 shadow-soft hover:shadow-brand", className)}>
-      <CardContent className="p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 flex items-center justify-center shadow-soft">
-            {icon}
-          </div>
-          {trend && (
-            <div className={cn(
-              "flex items-center gap-1 text-sm font-semibold px-2 py-1 rounded-lg",
-              trend.isPositive ? "text-green-600 bg-green-50 dark:bg-green-950 dark:text-green-400" : "text-red-600 bg-red-50 dark:bg-red-950 dark:text-red-400"
-            )}>
-              <span>{trend.isPositive ? "↑" : "↓"}</span>
-              <span>{Math.abs(trend.value)}%</span>
-            </div>
+    <Card
+      className={cn(
+        "p-4 rounded-2xl shadow-soft transition-all",
+        variant === "accent" && "bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 border-brand-primary/20"
+      )}
+    >
+      <div className="flex items-center gap-4">
+        <div
+          className={cn(
+            "w-12 h-12 rounded-lg flex items-center justify-center",
+            variant === "accent"
+              ? "bg-gradient-to-br from-brand-primary to-brand-secondary text-white"
+              : "bg-muted"
           )}
+        >
+          <Icon className="w-6 h-6" />
         </div>
-        <div className="space-y-1">
-          <p className="text-sm text-muted-foreground font-medium">{label}</p>
-          <p className="text-3xl font-bold text-foreground">{value}</p>
+        <div className="flex-1">
+          <p className="text-2xl font-bold text-foreground">{value}</p>
+          <p className="text-sm text-muted-foreground">{label}</p>
         </div>
-      </CardContent>
+        {trend && (
+          <div
+            className={`flex items-center text-xs font-semibold ${
+              trend.isPositive ? "text-success" : "text-destructive"
+            }`}
+          >
+            {trend.isPositive ? <ArrowUp className="w-4 h-4" /> : <ArrowDown className="w-4 h-4" />}
+            {trend.value}
+          </div>
+        )}
+      </div>
     </Card>
   );
 }
