@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { 
   Brain, 
   Zap, 
   Heart, 
-  Sparkles
+  Sparkles,
+  AlertCircle
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
@@ -43,13 +45,32 @@ const pillars = [
 
 export default function WelcomePage() {
   const router = useRouter();
-  const { isAuthenticated, profile } = useAuth();
+  const { isAuthenticated, profile, isLoading } = useAuth();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
+  const [showSessionExpiredMessage, setShowSessionExpiredMessage] = useState(false);
+
+  // Check for session expiration on mount
+  useEffect(() => {
+    // Check if we have a session expiration flag in sessionStorage
+    const sessionExpired = sessionStorage.getItem('sessionExpired');
+    if (sessionExpired === 'true') {
+      setShowSessionExpiredMessage(true);
+      sessionStorage.removeItem('sessionExpired');
+      
+      // Hide message after 5 seconds
+      const timer = setTimeout(() => {
+        setShowSessionExpiredMessage(false);
+      }, 5000);
+      
+      return () => clearTimeout(timer);
+    }
+  }, []);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    // Only redirect if we're done loading and authenticated
+    if (!isLoading && isAuthenticated) {
       // If user is authenticated but hasn't completed onboarding, send to onboarding
       // Otherwise, send to today page
       if (!profile?.full_name || !profile?.plan) {
@@ -58,7 +79,7 @@ export default function WelcomePage() {
         router.push("/today");
       }
     }
-  }, [isAuthenticated, profile, router]);
+  }, [isAuthenticated, profile, isLoading, router]);
 
   const currentPillar = pillars[currentSlide];
   const Icon = currentPillar.icon;
@@ -87,6 +108,23 @@ export default function WelcomePage() {
     }
   };
 
+  // Show loading state while checking authentication
+  if (isLoading) {
+    return (
+      <div className="relative h-screen overflow-hidden bg-black flex items-center justify-center">
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-950 opacity-90">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-900/20 via-purple-900/10 to-transparent"></div>
+        </div>
+        <div className="relative z-10 text-center space-y-4">
+          <div className="w-16 h-16 mx-auto rounded-full bg-white/10 backdrop-blur-xl flex items-center justify-center animate-pulse">
+            <Sparkles className="w-8 h-8 text-white" />
+          </div>
+          <p className="text-white/70 text-sm">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div 
       className="relative h-screen overflow-hidden bg-black"
@@ -100,6 +138,18 @@ export default function WelcomePage() {
       </div>
 
       <div className="relative z-10 h-full flex flex-col justify-between">
+        {/* Session Expired Alert */}
+        {showSessionExpiredMessage && (
+          <div className="absolute top-4 left-4 right-4 z-50 animate-in fade-in slide-in-from-top-4 duration-500">
+            <Alert className="bg-amber-500/20 border-amber-500/50 backdrop-blur-xl">
+              <AlertCircle className="h-4 w-4 text-amber-400" />
+              <AlertDescription className="text-white/90 text-sm">
+                Your session has expired. Please sign in again to continue.
+              </AlertDescription>
+            </Alert>
+          </div>
+        )}
+
         <div className="flex-1 flex flex-col items-center justify-center px-6 text-center space-y-5 py-8">
           <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight">

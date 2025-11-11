@@ -29,6 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
   const router = useRouter();
   
   const isProcessingAuthRef = useRef(false);
@@ -82,8 +83,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setProfile(userProfile);
           }
         }
-      } catch (error) {
+      } catch (error: any) {
         console.error('[AuthContext] Error initializing auth:', error);
+        
+        // Handle invalid session errors
+        if (error?.message?.includes('refresh_token') || 
+            error?.message?.includes('Session Expired') ||
+            error?.message?.includes('Invalid Refresh Token')) {
+          console.log('[AuthContext] Invalid session detected, clearing auth state');
+          setUser(null);
+          setProfile(null);
+          setSession(null);
+          profileCacheRef.current = null;
+          setAuthError('Your session has expired. Please sign in again.');
+        }
       } finally {
         if (mounted) {
           setIsLoading(false);
@@ -106,10 +119,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         setIsLoading(true);
         try {
+          console.log('[AuthContext] Auth event:', event);
+          
           if (event === 'SIGNED_IN' && currentSession?.user) {
             const currentUser = currentSession.user;
             setUser(currentUser);
             setSession(currentSession);
+            setAuthError(null); // Clear any previous errors
             const userProfile = await loadProfile(currentUser.id);
             setProfile(userProfile);
             
@@ -117,21 +133,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             sessionStorage.removeItem('redirectAfterLogin');
             router.push(redirectPath);
           } else if (event === 'SIGNED_OUT') {
+            console.log('[AuthContext] User signed out');
             setUser(null);
             setProfile(null);
             setSession(null);
+            setAuthError(null);
             profileCacheRef.current = null;
             router.push('/welcome');
           } else if (event === 'TOKEN_REFRESHED' && currentSession) {
+            console.log('[AuthContext] Token refreshed successfully');
             setSession(currentSession);
+            setAuthError(null); // Clear any previous errors
             if(currentSession.user){
-              setUser(currentSession.user)
+              setUser(currentSession.user);
             }
           } else if (event === 'USER_UPDATED' && currentSession?.user) {
             setUser(currentSession.user);
           }
-        } catch (error) {
+        } catch (error: any) {
           console.error('[AuthContext] Error handling auth state change:', error);
+          
+          // Handle session refresh errors specifically
+          if (error?.message?.includes('refresh_token') || 
+              error?.message?.includes('Session Expired') ||
+              error?.message?.includes('Invalid Refresh Token')) {
+            console.log('[AuthContext] Session refresh failed, clearing auth state');
+            setUser(null);
+            setProfile(null);
+            setSession(null);
+            profileCacheRef.current = null;
+            setAuthError('Your session has expired. Please sign in again.');
+            
+            // Only redirect if not already on welcome/login pages
+            if (!router.pathname.includes('/welcome') && 
+                !router.pathname.includes('/login') && 
+                !router.pathname.includes('/register')) {
+              router.push('/welcome');
+            }
+          }
         } finally {
           setIsLoading(false);
           isProcessingAuthRef.current = false;
