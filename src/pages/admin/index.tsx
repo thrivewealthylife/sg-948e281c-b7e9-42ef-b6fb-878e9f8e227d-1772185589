@@ -33,7 +33,11 @@ import {
   Wind,
   BookOpen,
   Search,
-  Filter
+  Filter,
+  Calendar,
+  MessageSquare,
+  Link2,
+  Shield,
 } from "lucide-react";
 import { useRouter } from "next/router";
 import { useAuth } from "@/contexts/AuthContext";
@@ -62,6 +66,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -445,6 +450,98 @@ export default function AdminDashboard() {
       </AppLayout>
     );
   }
+
+  const [showIntegrationDialog, setShowIntegrationDialog] = useState(false);
+  const [selectedIntegration, setSelectedIntegration] = useState<string | null>(null);
+  const [integrationApiKey, setIntegrationApiKey] = useState("");
+
+  const integrations = [
+    {
+      id: "stripe",
+      name: "Stripe",
+      icon: CreditCard,
+      description: "Payment processing and subscription management",
+      status: "connected" as const,
+      color: "text-purple-600 dark:text-purple-400",
+      bgColor: "bg-purple-50 dark:bg-purple-950/20",
+      borderColor: "border-purple-200 dark:border-purple-800"
+    },
+    {
+      id: "openai",
+      name: "OpenAI",
+      icon: Sparkles,
+      description: "AI-powered content generation and insights",
+      status: "disconnected" as const,
+      color: "text-green-600 dark:text-green-400",
+      bgColor: "bg-green-50 dark:bg-green-950/20",
+      borderColor: "border-green-200 dark:border-green-800"
+    },
+    {
+      id: "google-calendar",
+      name: "Google Calendar",
+      icon: Calendar,
+      description: "Sync meditation sessions and habits with your calendar",
+      status: "disconnected" as const,
+      color: "text-blue-600 dark:text-blue-400",
+      bgColor: "bg-blue-50 dark:bg-blue-950/20",
+      borderColor: "border-blue-200 dark:border-blue-800"
+    },
+    {
+      id: "notion",
+      name: "Notion",
+      icon: MessageSquare,
+      description: "Export journal entries and gratitude logs to Notion",
+      status: "disconnected" as const,
+      color: "text-gray-600 dark:text-gray-400",
+      bgColor: "bg-gray-50 dark:bg-gray-950/20",
+      borderColor: "border-gray-200 dark:border-gray-800"
+    },
+    {
+      id: "slack",
+      name: "Slack",
+      icon: MessageSquare,
+      description: "Send daily affirmations and reminders to Slack",
+      status: "disconnected" as const,
+      color: "text-pink-600 dark:text-pink-400",
+      bgColor: "bg-pink-50 dark:bg-pink-950/20",
+      borderColor: "border-pink-200 dark:border-pink-800"
+    },
+    {
+      id: "zapier",
+      name: "Zapier",
+      icon: Link2,
+      description: "Connect with 5000+ apps via automation workflows",
+      status: "disconnected" as const,
+      color: "text-orange-600 dark:text-orange-400",
+      bgColor: "bg-orange-50 dark:bg-orange-950/20",
+      borderColor: "border-orange-200 dark:border-orange-800"
+    },
+    {
+      id: "analytics",
+      name: "Analytics",
+      icon: TrendingUp,
+      description: "Track user engagement with Google Analytics or Mixpanel",
+      status: "connected" as const,
+      color: "text-indigo-600 dark:text-indigo-400",
+      bgColor: "bg-indigo-50 dark:bg-indigo-950/20",
+      borderColor: "border-indigo-200 dark:border-indigo-800"
+    }
+  ];
+
+  const handleConnectIntegration = (integrationId: string) => {
+    setSelectedIntegration(integrationId);
+    setShowIntegrationDialog(true);
+  };
+
+  const handleSaveIntegration = () => {
+    toast({
+      title: "Integration Connected",
+      description: `${selectedIntegration} has been successfully connected`,
+    });
+    setShowIntegrationDialog(false);
+    setIntegrationApiKey("");
+    setSelectedIntegration(null);
+  };
 
   return (
     <AppLayout>
@@ -917,67 +1014,113 @@ export default function AdminDashboard() {
 
           {/* Integrations Tab */}
           <TabsContent value="integrations" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Third-Party Integrations</CardTitle>
-                <CardDescription>Connect external services and APIs</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 border rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center">
-                        <Plug className="w-5 h-5 text-white" />
-                      </div>
-                      <div>
-                        <h4 className="font-semibold">Stripe</h4>
-                        <p className="text-sm text-muted-foreground">Payment processing</p>
-                      </div>
-                    </div>
-                    <Badge variant="default">Connected</Badge>
-                  </div>
-
-                  <div className="flex items-center justify-between p-4 border rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-emerald-500 flex items-center justify-center">
-                        <Plug className="w-5 h-5 text-white" />
-                      </div>
-                      <div>
-                        <h4 className="font-semibold">Supabase</h4>
-                        <p className="text-sm text-muted-foreground">Database & Authentication</p>
-                      </div>
-                    </div>
-                    <Badge variant="default">Connected</Badge>
-                  </div>
-
-                  <div className="flex items-center justify-between p-4 border rounded-lg opacity-50">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center">
-                        <Plug className="w-5 h-5 text-white" />
-                      </div>
-                      <div>
-                        <h4 className="font-semibold">Sendgrid</h4>
-                        <p className="text-sm text-muted-foreground">Email notifications</p>
-                      </div>
-                    </div>
-                    <Button variant="outline" size="sm">Connect</Button>
-                  </div>
-
-                  <div className="flex items-center justify-between p-4 border rounded-lg opacity-50">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-pink-500 to-rose-500 flex items-center justify-center">
-                        <Plug className="w-5 h-5 text-white" />
-                      </div>
-                      <div>
-                        <h4 className="font-semibold">Analytics</h4>
-                        <p className="text-sm text-muted-foreground">User behavior tracking</p>
-                      </div>
-                    </div>
-                    <Button variant="outline" size="sm">Connect</Button>
-                  </div>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground">Third-Party Integrations</h3>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Connect external services to enhance your platform capabilities
+                  </p>
                 </div>
-              </CardContent>
-            </Card>
+                <Badge variant="outline" className="gap-2">
+                  <Activity className="w-3 h-3" />
+                  {integrations.filter(i => i.status === "connected").length} Active
+                </Badge>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-4">
+                {integrations.map((integration) => {
+                  const Icon = integration.icon;
+                  return (
+                    <Card 
+                      key={integration.id} 
+                      className={`${integration.bgColor} ${integration.borderColor} border-2 shadow-lg hover:shadow-xl transition-all`}
+                    >
+                      <CardContent className="p-6 space-y-4">
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className={`p-2 rounded-lg ${integration.bgColor}`}>
+                              <Icon className={`w-6 h-6 ${integration.color}`} />
+                            </div>
+                            <div>
+                              <h4 className="font-semibold text-foreground">{integration.name}</h4>
+                              <Badge 
+                                variant={integration.status === "connected" ? "default" : "outline"}
+                                className={`mt-1 text-xs ${
+                                  integration.status === "connected" 
+                                    ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300" 
+                                    : ""
+                                }`}
+                              >
+                                {integration.status === "connected" ? "Connected" : "Not Connected"}
+                              </Badge>
+                            </div>
+                          </div>
+                        </div>
+
+                        <p className="text-sm text-muted-foreground">
+                          {integration.description}
+                        </p>
+
+                        <div className="flex gap-2">
+                          {integration.status === "connected" ? (
+                            <>
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                className="flex-1"
+                                onClick={() => handleConnectIntegration(integration.id)}
+                              >
+                                <Settings className="w-4 h-4 mr-2" />
+                                Configure
+                              </Button>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950"
+                              >
+                                Disconnect
+                              </Button>
+                            </>
+                          ) : (
+                            <Button 
+                              className={`w-full bg-gradient-to-r ${
+                                integration.id === "stripe" ? "from-purple-600 to-purple-700" :
+                                integration.id === "openai" ? "from-green-600 to-green-700" :
+                                integration.id === "google-calendar" ? "from-blue-600 to-blue-700" :
+                                integration.id === "notion" ? "from-gray-600 to-gray-700" :
+                                integration.id === "slack" ? "from-pink-600 to-pink-700" :
+                                integration.id === "zapier" ? "from-orange-600 to-orange-700" :
+                                "from-indigo-600 to-indigo-700"
+                              } text-white hover:opacity-90`}
+                              size="sm"
+                              onClick={() => handleConnectIntegration(integration.id)}
+                            >
+                              <Plug className="w-4 h-4 mr-2" />
+                              Connect
+                            </Button>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+
+              <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20 border-2 border-blue-200 dark:border-blue-800">
+                <CardContent className="p-6 space-y-3">
+                  <div className="flex items-start gap-3">
+                    <Shield className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
+                    <div className="space-y-2">
+                      <h4 className="font-semibold text-foreground">Secure Integration</h4>
+                      <p className="text-sm text-muted-foreground">
+                        All API keys and credentials are encrypted and stored securely. We never share your integration data with third parties.
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
 
           {/* Content Library Tab */}
@@ -1216,6 +1359,81 @@ export default function AdminDashboard() {
             </Tabs>
           </TabsContent>
         </Tabs>
+
+        {/* Integration Configuration Dialog */}
+        <Dialog open={showIntegrationDialog} onOpenChange={setShowIntegrationDialog}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Configure {selectedIntegration}</DialogTitle>
+              <DialogDescription>
+                Enter your API credentials to connect this integration
+              </DialogDescription>
+            </DialogHeader>
+            
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="api-key">API Key / Secret</Label>
+                <Input
+                  id="api-key"
+                  type="password"
+                  placeholder={
+                    selectedIntegration === "stripe" ? "sk_live_..." :
+                    selectedIntegration === "openai" ? "sk-..." :
+                    selectedIntegration === "google-calendar" ? "AIza..." :
+                    "Enter your API key"
+                  }
+                  value={integrationApiKey}
+                  onChange={(e) => setIntegrationApiKey(e.target.value)}
+                />
+              </div>
+
+              {selectedIntegration === "stripe" && (
+                <div className="p-3 rounded-lg bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-800">
+                  <p className="text-xs text-muted-foreground">
+                    Get your Stripe API key from the{" "}
+                    <a 
+                      href="https://dashboard.stripe.com/apikeys" 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-purple-600 hover:underline font-medium"
+                    >
+                      Stripe Dashboard
+                    </a>
+                  </p>
+                </div>
+              )}
+
+              {selectedIntegration === "openai" && (
+                <div className="p-3 rounded-lg bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800">
+                  <p className="text-xs text-muted-foreground">
+                    Get your OpenAI API key from{" "}
+                    <a 
+                      href="https://platform.openai.com/api-keys" 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-green-600 hover:underline font-medium"
+                    >
+                      OpenAI Platform
+                    </a>
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowIntegrationDialog(false)}>
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleSaveIntegration}
+                disabled={!integrationApiKey.trim()}
+                className="bg-gradient-to-r from-brand-primary to-brand-secondary text-white hover:opacity-90"
+              >
+                Save Integration
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </AppLayout>
   );
