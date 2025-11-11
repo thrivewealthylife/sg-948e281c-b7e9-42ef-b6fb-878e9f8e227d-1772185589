@@ -41,10 +41,31 @@ export default function AffirmationsPage() {
   const [showPlayer, setShowPlayer] = useState(false);
   const [playerContent, setPlayerContent] = useState<AffirmationItem | null>(null);
   const [playerIndex, setPlayerIndex] = useState(0);
+  
+  // NEW: Track favorite status for the currently playing content
+  const [currentIsFavorited, setCurrentIsFavorited] = useState(false);
 
   useEffect(() => {
     loadAffirmations();
   }, []);
+
+  // NEW: Load favorite status when player content changes
+  useEffect(() => {
+    if (user && playerContent) {
+      loadFavoriteStatus();
+    }
+  }, [user, playerContent]);
+
+  const loadFavoriteStatus = async () => {
+    if (!user || !playerContent?.id) return;
+    
+    try {
+      const isFav = await affirmationFavoritesService.isFavorited(user.id, playerContent.id);
+      setCurrentIsFavorited(isFav);
+    } catch (error) {
+      console.error("Error loading favorite status:", error);
+    }
+  };
 
   const loadAffirmations = async () => {
     try {
@@ -102,15 +123,36 @@ export default function AffirmationsPage() {
   const handleClosePlayer = () => {
     setShowPlayer(false);
     setPlayerContent(null);
+    setCurrentIsFavorited(false);
   };
 
   const handlePlayerFavoriteToggle = async () => {
-    if (!user || !playerContent?.id) return;
+    if (!user || !playerContent?.id) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to save favorites",
+        variant: "destructive"
+      });
+      return;
+    }
+    
     try {
-      await affirmationFavoritesService.toggleFavorite(user.id, playerContent.id);
-      loadAffirmations();
+      const newFavStatus = await affirmationFavoritesService.toggleFavorite(user.id, playerContent.id);
+      setCurrentIsFavorited(newFavStatus);
+      
+      toast({
+        title: newFavStatus ? "Added to favorites" : "Removed from favorites",
+        description: newFavStatus 
+          ? "This affirmation has been added to your favorites" 
+          : "This affirmation has been removed from your favorites"
+      });
     } catch (error) {
       console.error("Error toggling favorite:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update favorite status",
+        variant: "destructive"
+      });
     }
   };
 
@@ -305,7 +347,7 @@ export default function AffirmationsPage() {
           category={playerContent.category}
           coverImage={playerContent.image_url || undefined}
           audioUrl={playerContent.audio_url || undefined}
-          isFavorited={false}
+          isFavorited={currentIsFavorited}
           onFavoriteToggle={handlePlayerFavoriteToggle}
           onClose={handleClosePlayer}
           contentArray={affirmations}
