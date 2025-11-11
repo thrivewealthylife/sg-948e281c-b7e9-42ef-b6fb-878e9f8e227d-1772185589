@@ -1215,6 +1215,7 @@ export default function AdminDashboard() {
                                 integration.id === "notion" ? "from-gray-600 to-gray-700" :
                                 integration.id === "slack" ? "from-pink-600 to-pink-700" :
                                 integration.id === "albato" ? "from-orange-600 to-orange-700" :
+                                integration.id === "pabbly" ? "from-teal-600 to-teal-700" :
                                 "from-indigo-600 to-indigo-700"
                               } text-white hover:opacity-90`}
                               size="sm"
