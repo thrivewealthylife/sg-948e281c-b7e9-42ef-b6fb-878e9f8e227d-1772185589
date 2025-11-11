@@ -65,6 +65,11 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   const [isPinned, setIsPinned] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
 
+  // Add admin navigation item dynamically
+  const navItems = profile?.role === "admin" 
+    ? [...navigationItems, { href: "/admin", icon: ShieldAlert, label: "Admin", isAdmin: true }]
+    : navigationItems;
+
   // Load saved preferences from localStorage
   useEffect(() => {
     const savedCollapsed = localStorage.getItem("sidebar-collapsed");
@@ -254,7 +259,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
       {/* Mobile Bottom Navigation */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 lg:hidden">
         <div className="relative flex items-center justify-around h-20 px-6">
-          {navigationItems.map((item, index) => {
+          {navItems.map((item, index) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             
@@ -373,7 +378,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
 
           {/* Navigation Items */}
           <nav className="p-4 space-y-2">
-            {navigationItems.map((item) => {
+            {navItems.map((item) => {
               const Icon = item.icon;
               const active = isActive(item.href);
               
