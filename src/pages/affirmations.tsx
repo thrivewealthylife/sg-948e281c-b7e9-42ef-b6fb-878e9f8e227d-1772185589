@@ -15,7 +15,6 @@ import {
   Pause,
   Volume2,
   Star,
-  Heart,
   Zap
 } from "lucide-react";
 import {
@@ -26,7 +25,6 @@ import {
   affirmationReviewsService,
   ReviewStats 
 } from "@/services/affirmationReviewsService";
-import { affirmationFavoritesService } from "@/services/affirmationFavoritesService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 
@@ -38,7 +36,6 @@ export default function AffirmationsPage() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [affirmations, setAffirmations] = useState<AffirmationItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isFavorited, setIsFavorited] = useState(false);
   const [reviewStats, setReviewStats] = useState<ReviewStats | null>(null);
   const [refreshReviews, setRefreshReviews] = useState(0);
 
@@ -49,9 +46,6 @@ export default function AffirmationsPage() {
   useEffect(() => {
     if (collection && typeof collection === "string") {
       loadReviewStats(collection);
-      if (user) {
-        checkFavoriteStatus(collection);
-      }
     }
   }, [collection, user, refreshReviews]);
 
@@ -73,47 +67,6 @@ export default function AffirmationsPage() {
       setReviewStats(stats);
     } catch (error) {
       console.error("Error loading review stats:", error);
-    }
-  };
-
-  const checkFavoriteStatus = async (category: string) => {
-    if (!user) return;
-    try {
-      const favorited = await affirmationFavoritesService.isFavorited(user.id, category);
-      setIsFavorited(favorited);
-    } catch (error) {
-      console.error("Error checking favorite status:", error);
-    }
-  };
-
-  const handleToggleFavorite = async () => {
-    if (!user) {
-      toast({
-        title: "Sign in required",
-        description: "Please sign in to save favorites",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    if (typeof collection !== "string") return;
-
-    try {
-      const newStatus = await affirmationFavoritesService.toggleFavorite(user.id, collection);
-      setIsFavorited(newStatus);
-      toast({
-        title: newStatus ? "Added to favorites" : "Removed from favorites",
-        description: newStatus 
-          ? "You can find this in your favorites" 
-          : "Removed from your favorites"
-      });
-    } catch (error) {
-      console.error("Error toggling favorite:", error);
-      toast({
-        title: "Error",
-        description: "Failed to update favorites. Please try again.",
-        variant: "destructive"
-      });
     }
   };
 
@@ -198,18 +151,6 @@ export default function AffirmationsPage() {
               onClick={() => router.push("/affirmations")}
             >
               <ArrowLeft className="w-6 h-6" />
-            </Button>
-            
-            {/* Favorite Button */}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="absolute top-6 right-6 text-white hover:bg-white/20"
-              onClick={handleToggleFavorite}
-            >
-              <Heart 
-                className={`w-6 h-6 transition-all ${isFavorited ? 'fill-white' : ''}`}
-              />
             </Button>
           </div>
 
