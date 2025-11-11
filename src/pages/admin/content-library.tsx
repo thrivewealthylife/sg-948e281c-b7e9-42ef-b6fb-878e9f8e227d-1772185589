@@ -19,7 +19,8 @@ import {
   Eye,
   Wind,
   BookOpen,
-  ArrowLeft
+  ArrowLeft,
+  ShieldAlert
 } from "lucide-react";
 import { useRouter } from "next/router";
 import {
@@ -40,7 +41,7 @@ type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" |
 
 export default function ContentLibraryAdminPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [activeTab, setActiveTab] = useState<ContentType>("meditation");
   const [isLoading, setIsLoading] = useState(true);
   const [editingItem, setEditingItem] = useState<any>(null);
@@ -57,12 +58,28 @@ export default function ContentLibraryAdminPage() {
   const [formData, setFormData] = useState<any>({});
 
   useEffect(() => {
+    // CRITICAL FIX: Check for both user AND admin role
     if (!user) {
+      console.log("[Admin] No user found, redirecting to login");
       router.push("/login");
       return;
     }
+
+    if (!profile) {
+      console.log("[Admin] Profile not loaded yet, waiting...");
+      return;
+    }
+
+    // Check if user has admin role
+    if (profile.role !== "admin") {
+      console.log("[Admin] User is not an admin, redirecting to settings");
+      router.push("/settings");
+      return;
+    }
+
+    console.log("[Admin] Admin access verified, loading content");
     loadAllContent();
-  }, [user]);
+  }, [user, profile, router]);
 
   const loadAllContent = async () => {
     try {
@@ -525,6 +542,24 @@ export default function ContentLibraryAdminPage() {
       <AppLayout>
         <div className="flex items-center justify-center h-screen">
           <p className="text-muted-foreground">Loading content library...</p>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  // Show unauthorized message if not admin (shouldn't reach here due to redirect, but just in case)
+  if (profile?.role !== "admin") {
+    return (
+      <AppLayout>
+        <div className="flex flex-col items-center justify-center h-screen p-6 text-center">
+          <ShieldAlert className="w-16 h-16 text-red-500 mb-4" />
+          <h2 className="text-2xl font-bold text-foreground mb-2">Access Denied</h2>
+          <p className="text-muted-foreground mb-6">
+            You need administrator privileges to access this page.
+          </p>
+          <Button onClick={() => router.push("/settings")}>
+            Return to Settings
+          </Button>
         </div>
       </AppLayout>
     );
