@@ -78,8 +78,8 @@ type AffirmationLibraryInsert = Database["public"]["Tables"]["affirmation_librar
 type AffirmationLibraryUpdate = Database["public"]["Tables"]["affirmation_library"]["Update"];
 
 export interface AffirmationItem extends AffirmationLibraryRow {
-  has_audio?: boolean;
-  audio_url?: string;
+  // This interface now correctly inherits all properties from AffirmationLibraryRow.
+  // It can be used to add client-side-only properties in the future if needed.
 }
 
 export const affirmationLibraryService = {
