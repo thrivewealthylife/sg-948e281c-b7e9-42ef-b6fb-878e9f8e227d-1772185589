@@ -39,6 +39,8 @@ import {
   Link2,
   Shield,
   Settings,
+  Workflow,
+  Upload,
 } from "lucide-react";
 import { useRouter } from "next/router";
 import { useAuth } from "@/contexts/AuthContext";
@@ -158,6 +160,17 @@ export default function AdminDashboard() {
   const [quickFixes, setQuickFixes] = useState<QuickFixItem[]>([]);
   const [visualizations, setVisualizations] = useState<VisualizationItem[]>([]);
   const [gratitudes, setGratitudes] = useState<GratitudeItem[]>([]);
+  const [newCategory, setNewCategory] = useState("");
+  const [showAddCategory, setShowAddCategory] = useState(false);
+
+  // Category lists for each content type
+  const [categories, setCategories] = useState({
+    meditation: ["Morning", "Evening", "Stress Relief", "Sleep", "Focus"],
+    affirmation: ["Self-Love", "Confidence", "Success", "Gratitude", "Health"],
+    quickfix: ["Breathing", "Movement", "Mindfulness", "Energy"],
+    visualization: ["Success", "Peace", "Achievement", "Abundance"],
+    gratitude: ["Daily", "Relationships", "Personal Growth", "Nature"]
+  });
 
   // Authorization check
   useEffect(() => {
@@ -397,7 +410,7 @@ export default function AdminDashboard() {
   };
 
   const getEmptyFormData = (type: ContentType) => {
-    const base = { is_active: true, display_order: 0 };
+    const base = { is_active: true, display_order: 0, cover_image_url: "" };
     switch (type) {
       case "meditation":
         return { ...base, title: "", description: "", duration: "", category: "" };
@@ -511,14 +524,24 @@ export default function AdminDashboard() {
       borderColor: "border-pink-200 dark:border-pink-800"
     },
     {
-      id: "zapier",
-      name: "Zapier",
-      icon: Link2,
-      description: "Connect with 5000+ apps via automation workflows",
+      id: "albato",
+      name: "Albato",
+      icon: Workflow,
+      description: "Automation platform for connecting apps and workflows",
       status: "disconnected" as const,
       color: "text-orange-600 dark:text-orange-400",
       bgColor: "bg-orange-50 dark:bg-orange-950/20",
       borderColor: "border-orange-200 dark:border-orange-800"
+    },
+    {
+      id: "pabbly",
+      name: "Pabbly Connect",
+      icon: Workflow,
+      description: "Workflow automation and app integration platform",
+      status: "disconnected" as const,
+      color: "text-teal-600 dark:text-teal-400",
+      bgColor: "bg-teal-50 dark:bg-teal-950/20",
+      borderColor: "border-teal-200 dark:border-teal-800"
     },
     {
       id: "analytics",
@@ -569,6 +592,25 @@ export default function AdminDashboard() {
             </DialogHeader>
 
             <div className="space-y-4 py-4">
+              {/* Cover Image Upload - Available for ALL content types */}
+              <div className="space-y-2">
+                <Label htmlFor="cover_image_url">Cover Image URL</Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="cover_image_url"
+                    value={formData.cover_image_url || ""}
+                    onChange={(e) => setFormData({ ...formData, cover_image_url: e.target.value })}
+                    placeholder="https://images.unsplash.com/photo-..."
+                  />
+                  <Button type="button" variant="outline" size="icon">
+                    <Upload className="w-4 h-4" />
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Use approved image domains: images.unsplash.com, pexels.com, pixabay.com
+                </p>
+              </div>
+
               {/* Common fields for all content types */}
               {contentTab !== "gratitude" && (
                 <div className="space-y-2">
@@ -658,7 +700,47 @@ export default function AdminDashboard() {
               )}
 
               <div className="space-y-2">
-                <Label htmlFor="category">Category</Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="category">Category</Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowAddCategory(!showAddCategory)}
+                    className="text-xs"
+                  >
+                    <Plus className="w-3 h-3 mr-1" />
+                    Add New
+                  </Button>
+                </div>
+
+                {showAddCategory && (
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="New category name..."
+                      value={newCategory}
+                      onChange={(e) => setNewCategory(e.target.value)}
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => {
+                        if (newCategory.trim()) {
+                          setCategories({
+                            ...categories,
+                            [contentTab]: [...categories[contentTab], newCategory.trim()]
+                          });
+                          setFormData({ ...formData, category: newCategory.trim() });
+                          setNewCategory("");
+                          setShowAddCategory(false);
+                        }
+                      }}
+                    >
+                      Add
+                    </Button>
+                  </div>
+                )}
+
                 <Select
                   value={formData.category || ""}
                   onValueChange={(value) => setFormData({ ...formData, category: value })}
@@ -667,48 +749,11 @@ export default function AdminDashboard() {
                     <SelectValue placeholder="Select a category" />
                   </SelectTrigger>
                   <SelectContent>
-                    {contentTab === "meditation" && (
-                      <>
-                        <SelectItem value="Morning">Morning</SelectItem>
-                        <SelectItem value="Evening">Evening</SelectItem>
-                        <SelectItem value="Stress Relief">Stress Relief</SelectItem>
-                        <SelectItem value="Sleep">Sleep</SelectItem>
-                        <SelectItem value="Focus">Focus</SelectItem>
-                      </>
-                    )}
-                    {contentTab === "affirmation" && (
-                      <>
-                        <SelectItem value="Self-Love">Self-Love</SelectItem>
-                        <SelectItem value="Confidence">Confidence</SelectItem>
-                        <SelectItem value="Success">Success</SelectItem>
-                        <SelectItem value="Gratitude">Gratitude</SelectItem>
-                        <SelectItem value="Health">Health</SelectItem>
-                      </>
-                    )}
-                    {contentTab === "quickfix" && (
-                      <>
-                        <SelectItem value="Breathing">Breathing</SelectItem>
-                        <SelectItem value="Movement">Movement</SelectItem>
-                        <SelectItem value="Mindfulness">Mindfulness</SelectItem>
-                        <SelectItem value="Energy">Energy</SelectItem>
-                      </>
-                    )}
-                    {contentTab === "visualization" && (
-                      <>
-                        <SelectItem value="Success">Success</SelectItem>
-                        <SelectItem value="Peace">Peace</SelectItem>
-                        <SelectItem value="Achievement">Achievement</SelectItem>
-                        <SelectItem value="Abundance">Abundance</SelectItem>
-                      </>
-                    )}
-                    {contentTab === "gratitude" && (
-                      <>
-                        <SelectItem value="Daily">Daily</SelectItem>
-                        <SelectItem value="Relationships">Relationships</SelectItem>
-                        <SelectItem value="Personal Growth">Personal Growth</SelectItem>
-                        <SelectItem value="Nature">Nature</SelectItem>
-                      </>
-                    )}
+                    {categories[contentTab].map((cat) => (
+                      <SelectItem key={cat} value={cat}>
+                        {cat}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -852,6 +897,94 @@ export default function AdminDashboard() {
 
           {/* Billing Tab */}
           <TabsContent value="billing" className="space-y-6">
+            {/* Revenue Overview */}
+            <Card className="bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 border-brand-primary/20">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <DollarSign className="w-5 h-5" />
+                  Revenue Overview
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold mb-2">${stats.totalRevenue.toFixed(2)}</div>
+                <p className="text-sm text-muted-foreground">Total revenue from {stats.premiumUsers} premium subscriptions</p>
+              </CardContent>
+            </Card>
+
+            {/* Membership Pricing */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Membership Pricing</CardTitle>
+                <CardDescription>Configure subscription plans and pricing</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid md:grid-cols-2 gap-6">
+                  {/* Premium Plan */}
+                  <Card className="border-2 border-purple-200 dark:border-purple-800">
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="text-lg">Premium Plan</CardTitle>
+                        <Badge className="bg-purple-600">Monthly</Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <Label>Price (USD)</Label>
+                        <div className="flex items-center gap-2">
+                          <span className="text-2xl font-bold">$</span>
+                          <Input type="number" defaultValue="9.99" step="0.01" />
+                          <span className="text-muted-foreground">/month</span>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Stripe Price ID</Label>
+                        <Input placeholder="price_..." />
+                      </div>
+                      <Button size="sm" className="w-full">Update Premium Plan</Button>
+                    </CardContent>
+                  </Card>
+
+                  {/* Lifetime Plan */}
+                  <Card className="border-2 border-amber-200 dark:border-amber-800">
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <CardTitle className="text-lg">Lifetime Plan</CardTitle>
+                        <Badge className="bg-amber-600">One-time</Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <Label>Price (USD)</Label>
+                        <div className="flex items-center gap-2">
+                          <span className="text-2xl font-bold">$</span>
+                          <Input type="number" defaultValue="199.99" step="0.01" />
+                          <span className="text-muted-foreground">one-time</span>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Stripe Price ID</Label>
+                        <Input placeholder="price_..." />
+                      </div>
+                      <Button size="sm" className="w-full">Update Lifetime Plan</Button>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Add New Product */}
+                <Card className="border-2 border-dashed border-muted">
+                  <CardContent className="flex flex-col items-center justify-center p-6 space-y-2">
+                    <Plus className="w-8 h-8 text-muted-foreground" />
+                    <p className="text-sm text-muted-foreground">Add additional products or plans</p>
+                    <Button variant="outline" size="sm">
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add New Product
+                    </Button>
+                  </CardContent>
+                </Card>
+              </CardContent>
+            </Card>
+
+            {/* Stripe Integration */}
             <Card>
               <CardHeader>
                 <CardTitle>Stripe Integration</CardTitle>
@@ -871,19 +1004,6 @@ export default function AdminDashboard() {
                   <Input type="password" placeholder="whsec_..." />
                 </div>
                 <Button>Save Stripe Configuration</Button>
-              </CardContent>
-            </Card>
-
-            <Card className="bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 border-brand-primary/20">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <DollarSign className="w-5 h-5" />
-                  Revenue Overview
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="text-3xl font-bold mb-2">${stats.totalRevenue.toFixed(2)}</div>
-                <p className="text-sm text-muted-foreground">Total revenue from {stats.premiumUsers} premium subscriptions</p>
               </CardContent>
             </Card>
           </TabsContent>
@@ -1094,7 +1214,7 @@ export default function AdminDashboard() {
                                 integration.id === "google-calendar" ? "from-blue-600 to-blue-700" :
                                 integration.id === "notion" ? "from-gray-600 to-gray-700" :
                                 integration.id === "slack" ? "from-pink-600 to-pink-700" :
-                                integration.id === "zapier" ? "from-orange-600 to-orange-700" :
+                                integration.id === "albato" ? "from-orange-600 to-orange-700" :
                                 "from-indigo-600 to-indigo-700"
                               } text-white hover:opacity-90`}
                               size="sm"
