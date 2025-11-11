@@ -1,5 +1,5 @@
-
 import { supabase } from "@/integrations/supabase/client";
+import { Json } from "@/integrations/supabase/database.types";
 
 export interface WebhookDataProperty {
   name: string;
@@ -32,10 +32,10 @@ export interface WebhookExecutionResult {
 
 export interface WebhookLog {
   id: string;
-  webhook_id: string;
+  webhook_id: string | null;
   user_id: string;
-  request_payload: Record<string, unknown>;
-  response_payload: Record<string, unknown>;
+  request_payload: Json;
+  response_payload: Json;
   status_code: number;
   success: boolean;
   error_message?: string;
@@ -68,14 +68,14 @@ export const noemWebhookService = {
       }
 
       // Build request payload based on data properties
-      const payload = this.buildPayload(webhook.data_properties, data);
+      const payload = this.buildPayload(webhook.data_properties as unknown as WebhookDataProperty[], data);
 
       // Execute the HTTP request
       const response = await fetch(webhook.endpoint_url, {
-        method: webhook.method,
+        method: webhook.method as WebhookConfig["method"],
         headers: {
           "Content-Type": "application/json",
-          ...this.parseHeaders(webhook.headers, data),
+          ...this.parseHeaders(webhook.headers as Record<string, string>, data),
         },
         body: webhook.method !== "GET" ? JSON.stringify(payload) : undefined,
       });
@@ -212,16 +212,19 @@ export const noemWebhookService = {
     executionTimeMs: number
   ): Promise<void> {
     try {
-      await supabase.from("noem_ai_webhook_logs").insert({
+      const { error } = await supabase.from("noem_ai_webhook_logs").insert({
         webhook_id: webhookId,
         user_id: userId,
-        request_payload: requestPayload,
-        response_payload: responsePayload,
+        request_payload: requestPayload as unknown as Json,
+        response_payload: responsePayload as unknown as Json,
         status_code: statusCode,
         success,
         error_message: errorMessage,
         execution_time_ms: executionTimeMs,
       });
+      if (error) {
+        console.error("Failed to log webhook execution:", error);
+      }
     } catch (error) {
       console.error("Failed to log webhook execution:", error);
     }
@@ -237,7 +240,7 @@ export const noemWebhookService = {
       .order("created_at", { ascending: false });
 
     if (error) throw error;
-    return data || [];
+    return (data as any[]) || [];
   },
 
   /**
@@ -251,7 +254,7 @@ export const noemWebhookService = {
       .single();
 
     if (error) throw error;
-    return data;
+    return data as any;
   },
 
   /**
@@ -260,12 +263,15 @@ export const noemWebhookService = {
   async createWebhook(webhook: Omit<WebhookConfig, "id" | "created_at" | "updated_at">): Promise<WebhookConfig> {
     const { data, error } = await supabase
       .from("noem_ai_webhooks")
-      .insert(webhook)
+      .insert({
+        ...webhook,
+        data_properties: webhook.data_properties as unknown as Json,
+      })
       .select()
       .single();
 
     if (error) throw error;
-    return data;
+    return data as any;
   },
 
   /**
@@ -274,13 +280,17 @@ export const noemWebhookService = {
   async updateWebhook(id: string, updates: Partial<WebhookConfig>): Promise<WebhookConfig> {
     const { data, error } = await supabase
       .from("noem_ai_webhooks")
-      .update({ ...updates, updated_at: new Date().toISOString() })
+      .update({ 
+        ...updates, 
+        data_properties: updates.data_properties ? (updates.data_properties as unknown as Json) : undefined,
+        updated_at: new Date().toISOString() 
+      })
       .eq("id", id)
       .select()
       .single();
 
     if (error) throw error;
-    return data;
+    return data as any;
   },
 
   /**
@@ -307,7 +317,7 @@ export const noemWebhookService = {
       .limit(limit);
 
     if (error) throw error;
-    return data || [];
+    return (data as any[]) || [];
   },
 
   /**
@@ -322,6 +332,6 @@ export const noemWebhookService = {
       .limit(limit);
 
     if (error) throw error;
-    return data || [];
+    return (data as any[]) || [];
   },
 };

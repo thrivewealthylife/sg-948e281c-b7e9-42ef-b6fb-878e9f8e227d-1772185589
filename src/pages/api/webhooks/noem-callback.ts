@@ -1,6 +1,6 @@
-
 import type { NextApiRequest, NextApiResponse } from "next";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { Database } from "@/integrations/supabase/database.types";
 
 interface NoemCallbackPayload {
   session_id: string;
@@ -30,14 +30,14 @@ export default async function handler(
     const payload: NoemCallbackPayload = req.body;
 
     // Initialize Supabase client with service role for server-side operations
-    const supabase = createClient(
+    const supabase = createClient<Database>(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.SUPABASE_SERVICE_ROLE_KEY!
     );
 
     // Log the callback
     await supabase.from("noem_ai_webhook_logs").insert({
-      webhook_id: "noem-callback",
+      webhook_id: null, // This is a generic callback, not tied to a specific pre-configured webhook
       user_id: payload.user_id,
       request_payload: payload,
       response_payload: { status: "received" },
@@ -65,7 +65,7 @@ export default async function handler(
 }
 
 async function handleFunctionExecution(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient<Database>,
   payload: NoemCallbackPayload
 ) {
   const { function_name, function_data, user_id } = payload;
@@ -87,49 +87,58 @@ async function handleFunctionExecution(
 }
 
 async function createSupportTicket(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient<Database>,
   userId: string,
   data: Record<string, unknown> | undefined
 ) {
   if (!data) return;
 
-  // Example: Create a support ticket in your system
-  await supabase.from("support_tickets").insert({
+  const { error } = await supabase.from("support_tickets").insert({
     user_id: userId,
-    title: data.title,
-    description: data.description,
-    priority: data.priority || "medium",
+    title: data.title as string,
+    description: data.description as string,
+    priority: (data.priority as string) || "medium",
     status: "open",
   });
+
+  if (error) {
+    console.error("Error creating support ticket:", error);
+  }
 }
 
 async function logUserGoal(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient<Database>,
   userId: string,
   data: Record<string, unknown> | undefined
 ) {
   if (!data) return;
 
-  // Example: Log a user goal
-  await supabase.from("user_goals").upsert({
+  const { error } = await supabase.from("user_goals").upsert({
     user_id: userId,
-    goals: data.goals,
+    goals: data.goals as string[],
     updated_at: new Date().toISOString(),
-  });
+  }, { onConflict: "user_id" });
+
+  if (error) {
+    console.error("Error logging user goal:", error);
+  }
 }
 
 async function scheduleReminder(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient<Database>,
   userId: string,
   data: Record<string, unknown> | undefined
 ) {
   if (!data) return;
 
-  // Example: Schedule a reminder
-  await supabase.from("user_reminders").insert({
+  const { error } = await supabase.from("user_reminders").insert({
     user_id: userId,
-    reminder_text: data.text,
-    scheduled_for: data.scheduled_time,
+    reminder_text: data.text as string,
+    scheduled_for: data.scheduled_time as string,
     is_sent: false,
   });
+
+  if (error) {
+    console.error("Error scheduling reminder:", error);
+  }
 }
