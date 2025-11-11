@@ -36,6 +36,7 @@ export default function MeditationPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [showPlayer, setShowPlayer] = useState(false);
   const [playerMeditation, setPlayerMeditation] = useState<MeditationItem | null>(null);
+  const [playerIndex, setPlayerIndex] = useState(0);
 
   useEffect(() => {
     loadMeditations();
@@ -78,8 +79,18 @@ export default function MeditationPage() {
   }, {} as Record<string, MeditationItem[]>);
 
   const handleOpenPlayer = (meditation: MeditationItem) => {
+    // Find the index of this meditation in the full list
+    const index = meditations.findIndex(m => m.id === meditation.id);
+    setPlayerIndex(index >= 0 ? index : 0);
     setPlayerMeditation(meditation);
     setShowPlayer(true);
+  };
+
+  const handleNavigate = (newIndex: number) => {
+    if (newIndex >= 0 && newIndex < meditations.length) {
+      setPlayerIndex(newIndex);
+      setPlayerMeditation(meditations[newIndex]);
+    }
   };
 
   const handleClosePlayer = () => {
@@ -271,6 +282,9 @@ export default function MeditationPage() {
           isFavorited={false}
           onFavoriteToggle={() => {}}
           onClose={handleClosePlayer}
+          contentArray={meditations}
+          currentIndex={playerIndex}
+          onNavigate={handleNavigate}
         />
       )}
     </AppLayout>

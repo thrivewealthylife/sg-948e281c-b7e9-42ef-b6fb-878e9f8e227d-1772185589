@@ -36,6 +36,7 @@ export default function GratitudePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [showPlayer, setShowPlayer] = useState(false);
   const [playerGratitude, setPlayerGratitude] = useState<GratitudeItem | null>(null);
+  const [playerIndex, setPlayerIndex] = useState(0);
 
   useEffect(() => {
     loadGratitudePrompts();
@@ -78,8 +79,18 @@ export default function GratitudePage() {
   }, {} as Record<string, GratitudeItem[]>);
 
   const handleOpenPlayer = (gratitude: GratitudeItem) => {
+    // Find the index of this gratitude prompt in the full list
+    const index = gratitudePrompts.findIndex(g => g.id === gratitude.id);
+    setPlayerIndex(index >= 0 ? index : 0);
     setPlayerGratitude(gratitude);
     setShowPlayer(true);
+  };
+
+  const handleNavigate = (newIndex: number) => {
+    if (newIndex >= 0 && newIndex < gratitudePrompts.length) {
+      setPlayerIndex(newIndex);
+      setPlayerGratitude(gratitudePrompts[newIndex]);
+    }
   };
 
   const handleClosePlayer = () => {
@@ -274,6 +285,9 @@ export default function GratitudePage() {
           isFavorited={false}
           onFavoriteToggle={() => {}}
           onClose={handleClosePlayer}
+          contentArray={gratitudePrompts}
+          currentIndex={playerIndex}
+          onNavigate={handleNavigate}
         />
       )}
     </AppLayout>

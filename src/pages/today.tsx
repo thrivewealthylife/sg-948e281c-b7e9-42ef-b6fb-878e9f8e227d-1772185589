@@ -66,6 +66,8 @@ export default function TodayPage() {
   // Player state
   const [showPlayer, setShowPlayer] = useState(false);
   const [playerContent, setPlayerContent] = useState<any>(null);
+  const [playerIndex, setPlayerIndex] = useState(0);
+  const [playerContentArray, setPlayerContentArray] = useState<any[]>([]);
 
   useEffect(() => {
     if (!user) {
@@ -163,8 +165,41 @@ export default function TodayPage() {
   };
 
   const handleOpenPlayer = (content: any, type: string) => {
+    // Determine which array to use based on type
+    let contentArray: any[] = [];
+    let contentIndex = 0;
+
+    switch(type.toLowerCase()) {
+      case "meditation":
+        contentArray = todaysMeditations;
+        contentIndex = todaysMeditations.findIndex((m: any) => m.id === content.id);
+        break;
+      case "quickfix":
+        contentArray = quickResetTools;
+        contentIndex = quickResetTools.findIndex((q: any) => q.id === content.id);
+        break;
+      case "affirmation":
+      case "gratitude":
+      case "practice":
+        contentArray = aiRecommendations;
+        contentIndex = aiRecommendations.findIndex((r: any) => r.id === content.id);
+        break;
+      default:
+        contentArray = [content];
+        contentIndex = 0;
+    }
+
+    setPlayerContentArray(contentArray);
+    setPlayerIndex(contentIndex >= 0 ? contentIndex : 0);
     setPlayerContent({ ...content, type });
     setShowPlayer(true);
+  };
+
+  const handleNavigate = (newIndex: number) => {
+    if (newIndex >= 0 && newIndex < playerContentArray.length) {
+      setPlayerIndex(newIndex);
+      setPlayerContent(playerContentArray[newIndex]);
+    }
   };
 
   const handleClosePlayer = () => {
@@ -570,7 +605,7 @@ export default function TodayPage() {
         )}
       </div>
 
-      {/* Immersive Media Player */}
+      {/* Immersive Media Player with carousel navigation */}
       {showPlayer && playerContent && (
         <ImmersiveMediaPlayer
           title={playerContent.title || playerContent.content || playerContent.prompt || "Practice"}
@@ -582,6 +617,9 @@ export default function TodayPage() {
           isFavorited={false}
           onFavoriteToggle={() => {}}
           onClose={handleClosePlayer}
+          contentArray={playerContentArray}
+          currentIndex={playerIndex}
+          onNavigate={handleNavigate}
         />
       )}
     </AppLayout>

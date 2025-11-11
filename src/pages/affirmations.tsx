@@ -39,7 +39,8 @@ export default function AffirmationsPage() {
   const [affirmations, setAffirmations] = useState<AffirmationItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showPlayer, setShowPlayer] = useState(false);
-  const [playerAffirmation, setPlayerAffirmation] = useState<AffirmationItem | null>(null);
+  const [playerContent, setPlayerContent] = useState<AffirmationItem | null>(null);
+  const [playerIndex, setPlayerIndex] = useState(0);
 
   useEffect(() => {
     loadAffirmations();
@@ -84,19 +85,29 @@ export default function AffirmationsPage() {
   }, {} as Record<string, AffirmationItem[]>);
 
   const handleOpenPlayer = (affirmation: AffirmationItem) => {
-    setPlayerAffirmation(affirmation);
+    // Find the index of this affirmation in the full list
+    const index = affirmations.findIndex(a => a.id === affirmation.id);
+    setPlayerIndex(index >= 0 ? index : 0);
+    setPlayerContent(affirmation);
     setShowPlayer(true);
+  };
+
+  const handleNavigate = (newIndex: number) => {
+    if (newIndex >= 0 && newIndex < affirmations.length) {
+      setPlayerIndex(newIndex);
+      setPlayerContent(affirmations[newIndex]);
+    }
   };
 
   const handleClosePlayer = () => {
     setShowPlayer(false);
-    setPlayerAffirmation(null);
+    setPlayerContent(null);
   };
 
   const handlePlayerFavoriteToggle = async () => {
-    if (!user || !playerAffirmation?.id) return;
+    if (!user || !playerContent?.id) return;
     try {
-      await affirmationFavoritesService.toggleFavorite(user.id, playerAffirmation.id);
+      await affirmationFavoritesService.toggleFavorite(user.id, playerContent.id);
       loadAffirmations();
     } catch (error) {
       console.error("Error toggling favorite:", error);
@@ -286,17 +297,20 @@ export default function AffirmationsPage() {
         </div>
       </div>
 
-      {/* Immersive Media Player */}
-      {showPlayer && playerAffirmation && (
+      {/* Immersive Media Player with carousel navigation */}
+      {showPlayer && playerContent && (
         <ImmersiveMediaPlayer
-          title={playerAffirmation.content}
+          title={playerContent.content}
           subtitle="PLAYING FROM THE"
-          category={playerAffirmation.category}
-          coverImage={playerAffirmation.image_url || undefined}
-          audioUrl={playerAffirmation.audio_url || undefined}
+          category={playerContent.category}
+          coverImage={playerContent.image_url || undefined}
+          audioUrl={playerContent.audio_url || undefined}
           isFavorited={false}
           onFavoriteToggle={handlePlayerFavoriteToggle}
           onClose={handleClosePlayer}
+          contentArray={affirmations}
+          currentIndex={playerIndex}
+          onNavigate={handleNavigate}
         />
       )}
     </AppLayout>
