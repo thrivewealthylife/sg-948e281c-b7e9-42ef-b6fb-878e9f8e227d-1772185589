@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -7,33 +7,35 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { Mail, Lock, ArrowRight, Eye, EyeOff } from "lucide-react";
-import { useEffect } from "react";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const { login, signInWithGoogle, signInWithFacebook, isAuthenticated } = useAuth();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { login, signInWithGoogle, signInWithFacebook, isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
 
   // Handle automatic redirect after successful authentication
+  // Only redirect when auth is complete and we're not in the middle of submitting
   useEffect(() => {
-    if (isAuthenticated && !isLoading) {
+    if (isAuthenticated && !isLoading && !isSubmitting) {
       console.log("[Login] User authenticated, redirecting to /today");
-      router.push("/today");
+      // Use replace instead of push to prevent back button issues
+      router.replace("/today");
     }
-  }, [isAuthenticated, isLoading, router]);
+  }, [isAuthenticated, isLoading, isSubmitting, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    setIsLoading(true);
+    setIsSubmitting(true);
 
     try {
       await login(email, password);
-      // Don't redirect here - let useEffect handle it after auth state updates
+      // Don't manually redirect - let useEffect handle it after auth state updates
+      // Don't set isSubmitting to false here - let the redirect happen
     } catch (error: any) {
       console.error("Login error:", error);
       
@@ -46,13 +48,15 @@ export default function LoginPage() {
       } else {
         setError(error.message || "Failed to sign in. Please try again.");
       }
-      setIsLoading(false);
+      
+      // Only reset submitting state on error
+      setIsSubmitting(false);
     }
   };
 
   const handleSocialLogin = async (provider: 'google' | 'facebook') => {
     setError("");
-    setIsLoading(true);
+    setIsSubmitting(true);
 
     try {
       if (provider === 'google') {
@@ -63,9 +67,12 @@ export default function LoginPage() {
       // OAuth redirect will handle navigation
     } catch (err: any) {
       setError(err.message || "Social login failed. Please try again.");
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
+
+  // Show loading state while submitting or redirecting
+  const showLoadingState = isSubmitting || (isAuthenticated && !isLoading);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-950 flex flex-col">
@@ -107,7 +114,7 @@ export default function LoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    disabled={isLoading}
+                    disabled={showLoadingState}
                     className="h-11 sm:h-12 bg-white/5 border-white/10 text-white placeholder:text-white/40 focus:border-white/30 focus:bg-white/10 text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
                   />
                 </div>
@@ -125,13 +132,13 @@ export default function LoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      disabled={isLoading}
+                      disabled={showLoadingState}
                       className="h-11 sm:h-12 bg-white/5 border-white/10 text-white placeholder:text-white/40 focus:border-white/30 focus:bg-white/10 pr-12 text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      disabled={isLoading}
+                      disabled={showLoadingState}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/70 transition-colors disabled:opacity-50"
                     >
                       {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -142,15 +149,15 @@ export default function LoginPage() {
                 <Button
                   type="submit"
                   className="w-full h-11 sm:h-12 bg-white hover:bg-white/90 text-slate-900 shadow-lg text-sm sm:text-base font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                  disabled={isLoading}
+                  disabled={showLoadingState}
                 >
-                  {isLoading ? (
+                  {showLoadingState ? (
                     <>
                       <svg className="animate-spin -ml-1 mr-2 h-5 w-5 text-slate-900" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                       </svg>
-                      Signing in...
+                      {isAuthenticated ? "Redirecting..." : "Signing in..."}
                     </>
                   ) : (
                     <>
@@ -176,7 +183,7 @@ export default function LoginPage() {
                   variant="outline"
                   className="h-11 sm:h-12 bg-white/5 border-white/10 text-white hover:bg-white/10 hover:text-white hover:border-white/20 transition-all text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   onClick={() => handleSocialLogin("google")}
-                  disabled={isLoading}
+                  disabled={showLoadingState}
                 >
                   <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-1 sm:mr-2" viewBox="0 0 24 24">
                     <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -191,7 +198,7 @@ export default function LoginPage() {
                   variant="outline"
                   className="h-11 sm:h-12 bg-white/5 border-white/10 text-white hover:bg-white/10 hover:text-white hover:border-white/20 transition-all text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   onClick={() => handleSocialLogin("facebook")}
-                  disabled={isLoading}
+                  disabled={showLoadingState}
                 >
                   <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-1 sm:mr-2" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
