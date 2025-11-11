@@ -34,7 +34,7 @@ export const affirmationReviewsService = {
       .from("affirmation_reviews")
       .select(`
         *,
-        profiles!affirmation_reviews_user_id_fkey (
+        profiles (
           full_name,
           avatar_url
         )

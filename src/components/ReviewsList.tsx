@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
@@ -98,12 +97,6 @@ export function ReviewsList({ category }: ReviewsListProps) {
                   <p className="text-sm text-foreground leading-relaxed">
                     {review.review_text}
                   </p>
-                )}
-
-                {review.is_verified && (
-                  <Badge variant="secondary" className="text-xs">
-                    ✓ Verified Practice
-                  </Badge>
                 )}
               </div>
             </div>
