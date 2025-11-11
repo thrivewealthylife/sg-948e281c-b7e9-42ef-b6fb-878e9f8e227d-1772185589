@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -6,8 +5,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { noemAiService, UserContext, ChatMessage } from "@/services/noemAiService";
+import { aiCoachingService } from "@/services/aiCoachingService";
 import { userGoalsService } from "@/services/userGoalsService";
 import { progressService } from "@/services/progressService";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,7 +22,11 @@ import {
   MessageSquare,
   Settings,
   TestTube,
-  RefreshCw
+  RefreshCw,
+  Activity,
+  Zap,
+  Brain,
+  TrendingUp
 } from "lucide-react";
 
 interface ValidationCheck {
@@ -39,6 +44,12 @@ export default function AIValidationPage() {
   const [testResponse, setTestResponse] = useState<string>("");
   const [isTesting, setIsTesting] = useState(false);
   const [userContext, setUserContext] = useState<UserContext | null>(null);
+  const [conversationHistory, setConversationHistory] = useState<ChatMessage[]>([]);
+  const [apiEndpointTest, setApiEndpointTest] = useState<{
+    status: "idle" | "testing" | "success" | "error";
+    latency?: number;
+    error?: string;
+  }>({ status: "idle" });
 
   const updateCheck = (name: string, status: ValidationCheck["status"], message: string, details?: string) => {
     setChecks(prev => {
@@ -51,6 +62,46 @@ export default function AIValidationPage() {
       }
       return [...prev, newCheck];
     });
+  };
+
+  const testApiEndpoint = async () => {
+    setApiEndpointTest({ status: "testing" });
+    const startTime = Date.now();
+
+    try {
+      // Test basic connectivity
+      const response = await fetch(noemAiService.config.baseUrl + "/health", {
+        method: "GET",
+        headers: {
+          "Authorization": `Bearer ${process.env.NEXT_PUBLIC_NOEM_AI_API_KEY}`
+        }
+      });
+
+      const latency = Date.now() - startTime;
+
+      if (response.ok) {
+        setApiEndpointTest({ 
+          status: "success", 
+          latency 
+        });
+        updateCheck("endpoint_test", "success", "API endpoint is reachable", 
+          `Latency: ${latency}ms`);
+      } else {
+        setApiEndpointTest({ 
+          status: "error", 
+          error: `HTTP ${response.status}: ${response.statusText}` 
+        });
+        updateCheck("endpoint_test", "error", "API endpoint returned an error", 
+          `HTTP ${response.status}: ${response.statusText}`);
+      }
+    } catch (error) {
+      setApiEndpointTest({ 
+        status: "error", 
+        error: error instanceof Error ? error.message : "Network error" 
+      });
+      updateCheck("endpoint_test", "error", "Failed to reach API endpoint", 
+        error instanceof Error ? error.message : "Network error");
+    }
   };
 
   const runValidation = async () => {
@@ -160,6 +211,10 @@ export default function AIValidationPage() {
     updateCheck("service_config", "success", "Service configured", 
       `Base URL: ${config.baseUrl}`);
 
+    // Check 7: API Endpoint Connectivity
+    updateCheck("endpoint_test", "pending", "Testing API endpoint...");
+    await testApiEndpoint();
+
     setIsValidating(false);
   };
 
@@ -173,28 +228,100 @@ export default function AIValidationPage() {
     setTestResponse("");
 
     try {
+      updateCheck("ai_test", "pending", "Sending test message to AI...");
+      
       const response = await noemAiService.sendMessage(
         testMessage,
         userContext,
-        []
+        conversationHistory
       );
 
       setTestResponse(response.message);
       
+      // Update conversation history
+      const newHistory: ChatMessage[] = [
+        ...conversationHistory,
+        { role: "user", content: testMessage },
+        { role: "assistant", content: response.message }
+      ];
+      setConversationHistory(newHistory);
+
       if (response.metadata?.error) {
-        updateCheck("ai_test", "error", "AI test failed", 
+        updateCheck("ai_test", "error", "AI test completed with errors", 
           `Error: ${response.metadata.error}`);
       } else {
-        updateCheck("ai_test", "success", "AI response received", 
-          "Integration is working correctly");
+        updateCheck("ai_test", "success", "AI response received successfully", 
+          `Response length: ${response.message.length} characters`);
+        
+        // Test database logging
+        try {
+          await aiCoachingService.logConversation(user!.id, testMessage, response.message);
+          updateCheck("db_logging", "success", "Conversation logged to database", 
+            "History saved successfully");
+        } catch (dbError) {
+          updateCheck("db_logging", "warning", "Response received but logging failed", 
+            dbError instanceof Error ? dbError.message : "Database error");
+        }
       }
     } catch (error) {
-      setTestResponse("Error: " + (error instanceof Error ? error.message : "Unknown error"));
-      updateCheck("ai_test", "error", "AI test failed", 
-        error instanceof Error ? error.message : "Unknown error");
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
+      setTestResponse(`Error: ${errorMsg}`);
+      updateCheck("ai_test", "error", "AI test failed", errorMsg);
     } finally {
       setIsTesting(false);
     }
+  };
+
+  const runComprehensiveTest = async () => {
+    if (!userContext) {
+      alert("Please run validation first");
+      return;
+    }
+
+    setIsTesting(true);
+    updateCheck("comprehensive_test", "pending", "Running comprehensive test suite...");
+
+    const testScenarios = [
+      "What's my current progress?",
+      "Help me with stress management",
+      "What should I focus on today?"
+    ];
+
+    let successCount = 0;
+    let totalLatency = 0;
+
+    for (const scenario of testScenarios) {
+      try {
+        const startTime = Date.now();
+        const response = await noemAiService.sendMessage(scenario, userContext, []);
+        const latency = Date.now() - startTime;
+        
+        totalLatency += latency;
+        if (response.message && !response.metadata?.error) {
+          successCount++;
+        }
+      } catch (error) {
+        console.error("Test scenario failed:", scenario, error);
+      }
+    }
+
+    const avgLatency = totalLatency / testScenarios.length;
+    
+    if (successCount === testScenarios.length) {
+      updateCheck("comprehensive_test", "success", 
+        `All ${testScenarios.length} test scenarios passed`, 
+        `Average latency: ${avgLatency.toFixed(0)}ms`);
+    } else if (successCount > 0) {
+      updateCheck("comprehensive_test", "warning", 
+        `${successCount}/${testScenarios.length} test scenarios passed`, 
+        `Some scenarios failed`);
+    } else {
+      updateCheck("comprehensive_test", "error", 
+        "All test scenarios failed", 
+        "AI integration may not be working correctly");
+    }
+
+    setIsTesting(false);
   };
 
   useEffect(() => {
@@ -228,22 +355,85 @@ export default function AIValidationPage() {
 
   return (
     <AppLayout>
-      <div className="min-h-screen bg-background p-6">
-        <div className="max-w-4xl mx-auto space-y-6">
-          {/* Header */}
-          <div className="space-y-2">
-            <h1 className="text-3xl font-bold text-foreground">AI Integration Validation</h1>
-            <p className="text-muted-foreground">
-              Comprehensive testing and validation of the Noem AI integration
+      <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20 p-6">
+        <div className="max-w-5xl mx-auto space-y-6">
+          {/* Enhanced Header */}
+          <div className="space-y-4">
+            <div className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-brand-primary/10 to-brand-secondary/10 rounded-full border border-brand-primary/20">
+              <Brain className="w-4 h-4 text-brand-primary" />
+              <span className="text-sm font-medium text-brand-primary">AI Integration Testing</span>
+            </div>
+            <h1 className="text-4xl font-bold bg-gradient-to-r from-brand-primary to-brand-secondary bg-clip-text text-transparent">
+              AI Validation Dashboard
+            </h1>
+            <p className="text-lg text-muted-foreground max-w-2xl">
+              Comprehensive testing and diagnostics for your Noem AI coaching integration
             </p>
           </div>
 
+          {/* Quick Stats */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <Card className="border-2 hover:border-brand-primary/50 transition-all duration-300">
+              <CardContent className="pt-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Total Checks</p>
+                    <p className="text-2xl font-bold text-foreground">{checks.length}</p>
+                  </div>
+                  <Activity className="w-8 h-8 text-brand-primary/50" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-2 hover:border-green-500/50 transition-all duration-300">
+              <CardContent className="pt-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Passed</p>
+                    <p className="text-2xl font-bold text-green-600">
+                      {checks.filter(c => c.status === "success").length}
+                    </p>
+                  </div>
+                  <CheckCircle2 className="w-8 h-8 text-green-500/50" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-2 hover:border-red-500/50 transition-all duration-300">
+              <CardContent className="pt-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-muted-foreground">Failed</p>
+                    <p className="text-2xl font-bold text-red-600">
+                      {checks.filter(c => c.status === "error").length}
+                    </p>
+                  </div>
+                  <XCircle className="w-8 h-8 text-red-500/50" />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-2 hover:border-brand-primary/50 transition-all duration-300">
+              <CardContent className="pt-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-muted-foreground">API Latency</p>
+                    <p className="text-2xl font-bold text-foreground">
+                      {apiEndpointTest.latency ? `${apiEndpointTest.latency}ms` : "—"}
+                    </p>
+                  </div>
+                  <Zap className="w-8 h-8 text-brand-primary/50" />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
           {/* Action Buttons */}
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <Button
               onClick={runValidation}
               disabled={isValidating}
-              className="bg-gradient-to-r from-brand-primary to-brand-secondary"
+              className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 transition-opacity"
             >
               {isValidating ? (
                 <>
@@ -253,189 +443,261 @@ export default function AIValidationPage() {
               ) : (
                 <>
                   <RefreshCw className="w-4 h-4 mr-2" />
-                  Run Validation
+                  Run Full Validation
+                </>
+              )}
+            </Button>
+
+            <Button
+              onClick={runComprehensiveTest}
+              disabled={isTesting || !userContext}
+              variant="outline"
+            >
+              {isTesting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Testing...
+                </>
+              ) : (
+                <>
+                  <TestTube className="w-4 h-4 mr-2" />
+                  Run Comprehensive Test
                 </>
               )}
             </Button>
           </div>
 
-          {/* Validation Checks */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <TestTube className="w-5 h-5" />
-                Validation Checks
-              </CardTitle>
-              <CardDescription>
-                System checks to ensure AI integration is properly configured
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {checks.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  Click "Run Validation" to start testing
-                </div>
-              ) : (
-                checks.map((check, index) => (
-                  <div
-                    key={index}
-                    className="flex items-start gap-4 p-4 rounded-lg border bg-card"
-                  >
-                    <div className="flex-shrink-0 mt-1">
-                      {getStatusIcon(check.status)}
+          <Tabs defaultValue="checks" className="space-y-6">
+            <TabsList className="grid w-full grid-cols-3 lg:w-[400px]">
+              <TabsTrigger value="checks">Validation Checks</TabsTrigger>
+              <TabsTrigger value="test">Live Test</TabsTrigger>
+              <TabsTrigger value="config">Configuration</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="checks" className="space-y-4">
+              <Card className="border-2">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <TestTube className="w-5 h-5 text-brand-primary" />
+                    Validation Results
+                  </CardTitle>
+                  <CardDescription>
+                    Detailed checks to ensure AI integration is properly configured
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {checks.length === 0 ? (
+                    <div className="text-center py-12">
+                      <Brain className="w-16 h-16 mx-auto text-muted-foreground/30 mb-4" />
+                      <p className="text-muted-foreground">
+                        Click "Run Full Validation" to start testing
+                      </p>
                     </div>
-                    <div className="flex-1 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-semibold text-foreground">{check.message}</h3>
-                        <Badge variant={getStatusBadge(check.status)}>
-                          {check.status}
-                        </Badge>
+                  ) : (
+                    checks.map((check, index) => (
+                      <div
+                        key={index}
+                        className="flex items-start gap-4 p-4 rounded-xl border-2 bg-card hover:border-brand-primary/30 transition-all duration-300 group"
+                      >
+                        <div className="flex-shrink-0 mt-1 p-2 rounded-lg bg-muted/50 group-hover:bg-brand-primary/10 transition-colors">
+                          {getStatusIcon(check.status)}
+                        </div>
+                        <div className="flex-1 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <h3 className="font-semibold text-foreground">{check.message}</h3>
+                            <Badge variant={getStatusBadge(check.status)} className="ml-2">
+                              {check.status}
+                            </Badge>
+                          </div>
+                          {check.details && (
+                            <p className="text-sm text-muted-foreground">{check.details}</p>
+                          )}
+                        </div>
                       </div>
-                      {check.details && (
-                        <p className="text-sm text-muted-foreground">{check.details}</p>
+                    ))
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="test" className="space-y-4">
+              <Card className="border-2">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <MessageSquare className="w-5 h-5 text-brand-primary" />
+                    Interactive AI Test
+                  </CardTitle>
+                  <CardDescription>
+                    Send test messages and validate AI responses in real-time
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-foreground">Test Message</label>
+                    <Textarea
+                      value={testMessage}
+                      onChange={(e) => setTestMessage(e.target.value)}
+                      placeholder="Try: 'Help me with stress management' or 'What should I focus on today?'"
+                      className="min-h-[120px] border-2 focus:border-brand-primary"
+                    />
+                  </div>
+
+                  <div className="flex gap-3">
+                    <Button
+                      onClick={testAIMessage}
+                      disabled={isTesting || !userContext || !testMessage.trim()}
+                      className="flex-1 bg-gradient-to-r from-brand-primary to-brand-secondary"
+                    >
+                      {isTesting ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Sending...
+                        </>
+                      ) : (
+                        <>
+                          <MessageSquare className="w-4 h-4 mr-2" />
+                          Send Test Message
+                        </>
                       )}
+                    </Button>
+
+                    <Button
+                      onClick={() => {
+                        setConversationHistory([]);
+                        setTestResponse("");
+                      }}
+                      variant="outline"
+                      disabled={conversationHistory.length === 0}
+                    >
+                      Clear History
+                    </Button>
+                  </div>
+
+                  {conversationHistory.length > 0 && (
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-foreground flex items-center gap-2">
+                        <TrendingUp className="w-4 h-4" />
+                        Conversation History ({conversationHistory.length} messages)
+                      </label>
+                      <div className="space-y-3 max-h-[400px] overflow-y-auto p-4 rounded-xl bg-muted/30 border-2">
+                        {conversationHistory.map((msg, idx) => (
+                          <div
+                            key={idx}
+                            className={`p-3 rounded-lg ${
+                              msg.role === "user" 
+                                ? "bg-brand-primary/10 border border-brand-primary/20 ml-8" 
+                                : "bg-muted border mr-8"
+                            }`}
+                          >
+                            <div className="text-xs font-medium text-muted-foreground mb-1">
+                              {msg.role === "user" ? "You" : "AI Coach"}
+                            </div>
+                            <p className="text-sm text-foreground whitespace-pre-wrap">{msg.content}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {testResponse && conversationHistory.length === 0 && (
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-foreground">AI Response</label>
+                      <div className="p-4 rounded-xl bg-gradient-to-br from-muted via-muted to-muted/50 border-2">
+                        <p className="text-sm text-foreground whitespace-pre-wrap">{testResponse}</p>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="config" className="space-y-4">
+              {/* Configuration Guide */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Settings className="w-5 h-5" />
+                    Configuration Guide
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-3 text-sm">
+                    <div className="p-3 rounded-lg bg-muted/50">
+                      <h4 className="font-semibold mb-2 flex items-center gap-2">
+                        <Key className="w-4 h-4" />
+                        Step 1: Get Noem AI Credentials
+                      </h4>
+                      <p className="text-muted-foreground">
+                        Sign up at Noem AI and obtain your API Key and Agent ID from the dashboard.
+                      </p>
+                    </div>
+
+                    <div className="p-3 rounded-lg bg-muted/50">
+                      <h4 className="font-semibold mb-2 flex items-center gap-2">
+                        <Settings className="w-4 h-4" />
+                        Step 2: Configure Environment Variables
+                      </h4>
+                      <p className="text-muted-foreground mb-2">
+                        Add these to your .env.local file:
+                      </p>
+                      <code className="block p-2 bg-background rounded text-xs">
+                        NEXT_PUBLIC_NOEM_AI_API_KEY=your-api-key-here<br />
+                        NEXT_PUBLIC_NOEM_AI_AGENT_ID=your-agent-id-here<br />
+                        NEXT_PUBLIC_NOEM_AI_BASE_URL=https://api.noem.ai/v1
+                      </code>
+                    </div>
+
+                    <div className="p-3 rounded-lg bg-muted/50">
+                      <h4 className="font-semibold mb-2 flex items-center gap-2">
+                        <Database className="w-4 h-4" />
+                        Step 3: Verify Database
+                      </h4>
+                      <p className="text-muted-foreground">
+                        Ensure the following tables exist with proper RLS policies:
+                      </p>
+                      <ul className="list-disc list-inside mt-2 text-muted-foreground">
+                        <li>ai_coaching_sessions</li>
+                        <li>ai_coaching_history</li>
+                      </ul>
                     </div>
                   </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
+                </CardContent>
+              </Card>
 
-          {/* API Test */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <MessageSquare className="w-5 h-5" />
-                Live AI Test
-              </CardTitle>
-              <CardDescription>
-                Send a test message to validate the AI response
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">Test Message</label>
-                <Textarea
-                  value={testMessage}
-                  onChange={(e) => setTestMessage(e.target.value)}
-                  placeholder="Enter your test message..."
-                  className="min-h-[100px]"
-                />
-              </div>
-
-              <Button
-                onClick={testAIMessage}
-                disabled={isTesting || !userContext}
-                className="w-full"
-              >
-                {isTesting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Testing...
-                  </>
-                ) : (
-                  <>
-                    <MessageSquare className="w-4 h-4 mr-2" />
-                    Send Test Message
-                  </>
-                )}
-              </Button>
-
-              {testResponse && (
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-foreground">AI Response</label>
-                  <div className="p-4 rounded-lg bg-muted border">
-                    <p className="text-sm text-foreground whitespace-pre-wrap">{testResponse}</p>
+              {/* Current Configuration Status */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Current Configuration</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3 text-sm font-mono">
+                    <div className="flex justify-between p-2 bg-muted/50 rounded">
+                      <span className="text-muted-foreground">API Key:</span>
+                      <span className="text-foreground">
+                        {process.env.NEXT_PUBLIC_NOEM_AI_API_KEY 
+                          ? `${process.env.NEXT_PUBLIC_NOEM_AI_API_KEY.substring(0, 12)}...` 
+                          : "Not set"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between p-2 bg-muted/50 rounded">
+                      <span className="text-muted-foreground">Agent ID:</span>
+                      <span className="text-foreground">
+                        {process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID 
+                          ? `${process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID.substring(0, 12)}...` 
+                          : "Not set"}
+                      </span>
+                    </div>
+                    <div className="flex justify-between p-2 bg-muted/50 rounded">
+                      <span className="text-muted-foreground">Base URL:</span>
+                      <span className="text-foreground">
+                        {process.env.NEXT_PUBLIC_NOEM_AI_BASE_URL || "https://api.noem.ai/v1"}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Configuration Guide */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Settings className="w-5 h-5" />
-                Configuration Guide
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-3 text-sm">
-                <div className="p-3 rounded-lg bg-muted/50">
-                  <h4 className="font-semibold mb-2 flex items-center gap-2">
-                    <Key className="w-4 h-4" />
-                    Step 1: Get Noem AI Credentials
-                  </h4>
-                  <p className="text-muted-foreground">
-                    Sign up at Noem AI and obtain your API Key and Agent ID from the dashboard.
-                  </p>
-                </div>
-
-                <div className="p-3 rounded-lg bg-muted/50">
-                  <h4 className="font-semibold mb-2 flex items-center gap-2">
-                    <Settings className="w-4 h-4" />
-                    Step 2: Configure Environment Variables
-                  </h4>
-                  <p className="text-muted-foreground mb-2">
-                    Add these to your .env.local file:
-                  </p>
-                  <code className="block p-2 bg-background rounded text-xs">
-                    NEXT_PUBLIC_NOEM_AI_API_KEY=your-api-key-here<br />
-                    NEXT_PUBLIC_NOEM_AI_AGENT_ID=your-agent-id-here<br />
-                    NEXT_PUBLIC_NOEM_AI_BASE_URL=https://api.noem.ai/v1
-                  </code>
-                </div>
-
-                <div className="p-3 rounded-lg bg-muted/50">
-                  <h4 className="font-semibold mb-2 flex items-center gap-2">
-                    <Database className="w-4 h-4" />
-                    Step 3: Verify Database
-                  </h4>
-                  <p className="text-muted-foreground">
-                    Ensure the following tables exist with proper RLS policies:
-                  </p>
-                  <ul className="list-disc list-inside mt-2 text-muted-foreground">
-                    <li>ai_coaching_sessions</li>
-                    <li>ai_coaching_history</li>
-                  </ul>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Current Configuration Status */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Current Configuration</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3 text-sm font-mono">
-                <div className="flex justify-between p-2 bg-muted/50 rounded">
-                  <span className="text-muted-foreground">API Key:</span>
-                  <span className="text-foreground">
-                    {process.env.NEXT_PUBLIC_NOEM_AI_API_KEY 
-                      ? `${process.env.NEXT_PUBLIC_NOEM_AI_API_KEY.substring(0, 12)}...` 
-                      : "Not set"}
-                  </span>
-                </div>
-                <div className="flex justify-between p-2 bg-muted/50 rounded">
-                  <span className="text-muted-foreground">Agent ID:</span>
-                  <span className="text-foreground">
-                    {process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID 
-                      ? `${process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID.substring(0, 12)}...` 
-                      : "Not set"}
-                  </span>
-                </div>
-                <div className="flex justify-between p-2 bg-muted/50 rounded">
-                  <span className="text-muted-foreground">Base URL:</span>
-                  <span className="text-foreground">
-                    {process.env.NEXT_PUBLIC_NOEM_AI_BASE_URL || "https://api.noem.ai/v1"}
-                  </span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
         </div>
       </div>
     </AppLayout>
