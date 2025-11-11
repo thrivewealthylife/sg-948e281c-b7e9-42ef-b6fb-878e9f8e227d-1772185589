@@ -240,7 +240,7 @@ export default function TodayPage() {
           </Card>
         )}
 
-        {/* Today's Meditations */}
+        {/* Today's Meditations - UPDATED LAYOUT */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
@@ -255,68 +255,67 @@ export default function TodayPage() {
           </div>
 
           {isLoading ? (
-            <div className="grid md:grid-cols-3 gap-6">
-              {[1, 2, 3].map((i) => (
-                <Card key={i} className="overflow-hidden">
-                  <Skeleton className="h-48 w-full" />
-                  <CardContent className="p-6 space-y-4">
-                    <Skeleton className="h-4 w-20" />
-                    <Skeleton className="h-6 w-full" />
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-10 w-full" />
-                  </CardContent>
-                </Card>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {[1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} className="aspect-square rounded-lg" />
               ))}
             </div>
           ) : (
-            <div className="grid md:grid-cols-3 gap-6">
-              {todaysMeditations.map((meditation, index) => (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {todaysMeditations.map((meditation) => (
                 <Card 
                   key={meditation.id}
-                  className="group hover:shadow-2xl transition-all cursor-pointer border-2 hover:border-brand-primary/50 h-full overflow-hidden"
+                  className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
                   onClick={() => handleOpenPlayer(meditation, "meditation")}
                 >
-                  <div className="relative h-48 overflow-hidden">
-                    {meditation.image_url ? (
-                      <img
-                        src={meditation.image_url}
-                        alt={meditation.title}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500">
-                        <div className="w-full h-full flex items-center justify-center">
-                          <Brain className="w-16 h-16 text-white/30" />
+                  <CardContent className="p-0 h-full relative">
+                    {/* Background Cover Image - Full Card */}
+                    <div className="absolute inset-0 overflow-hidden">
+                      {meditation.image_url ? (
+                        <img
+                          src={meditation.image_url}
+                          alt={meditation.title}
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 opacity-80">
+                          <div className="w-full h-full flex items-center justify-center">
+                            <Brain className="w-16 h-16 text-white/30" />
+                          </div>
                         </div>
-                      </div>
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
-                    <div className="absolute bottom-4 left-4 w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center shadow-lg">
-                      <Brain className="w-6 h-6 text-white" />
+                      )}
                     </div>
-                  </div>
-                  <CardContent className="p-6 space-y-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <Badge variant="outline" className="text-xs">
-                          <Clock className="w-3 h-3 mr-1" />
-                          {meditation.duration || "10 min"}
-                        </Badge>
-                        <Badge variant="secondary" className="text-xs">
-                          {meditation.category}
-                        </Badge>
+                    
+                    {/* Gradient Overlay for Readability */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                    
+                    {/* Play Button Overlay - Center */}
+                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
+                      <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/95 backdrop-blur-sm flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-transform">
+                        <Play className="w-8 h-8 md:w-10 md:h-10 text-brand-primary ml-1" fill="currentColor" />
                       </div>
-                      <h3 className="text-xl font-bold text-foreground group-hover:text-brand-primary transition-colors">
+                    </div>
+
+                    {/* Top Badges */}
+                    <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
+                      <Badge 
+                        variant="outline" 
+                        className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg"
+                      >
+                        {meditation.category}
+                      </Badge>
+                      <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
+                        <Clock className="w-3 h-3" />
+                        <span className="hidden sm:inline">{meditation.duration || "10 min"}</span>
+                      </Badge>
+                    </div>
+
+                    {/* Bottom Content */}
+                    <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
+                      <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
                         {meditation.title}
                       </h3>
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {meditation.description}
-                      </p>
                     </div>
-                    <Button className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white">
-                      <Play className="w-4 h-4 mr-2" />
-                      Begin Meditation
-                    </Button>
                   </CardContent>
                 </Card>
               ))}
@@ -324,7 +323,7 @@ export default function TodayPage() {
           )}
         </div>
 
-        {/* Quick Reset Tools (Dynamic from Database) */}
+        {/* Quick Reset Tools - UPDATED LAYOUT */}
         {quickResetTools.length > 0 && (
           <div className="space-y-4">
             <div>
@@ -337,51 +336,61 @@ export default function TodayPage() {
               </p>
             </div>
 
-            <div className="grid md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {quickResetTools.map((tool) => (
                 <Card 
                   key={tool.id}
-                  className="group hover:shadow-2xl transition-all cursor-pointer border-2 hover:border-brand-primary/50 overflow-hidden"
+                  className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
                   onClick={() => handleOpenPlayer(tool, "quickfix")}
                 >
-                  <div className="relative h-32 overflow-hidden">
-                    {tool.image_url ? (
-                      <img
-                        src={tool.image_url}
-                        alt={tool.title}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                      />
-                    ) : (
-                      <div className={`w-full h-full bg-gradient-to-br ${tool.color_gradient || "from-blue-400 to-cyan-500"}`}>
-                        <div className="w-full h-full flex items-center justify-center">
-                          <Zap className="w-12 h-12 text-white/30" />
+                  <CardContent className="p-0 h-full relative">
+                    {/* Background Cover Image - Full Card */}
+                    <div className="absolute inset-0 overflow-hidden">
+                      {tool.image_url ? (
+                        <img
+                          src={tool.image_url}
+                          alt={tool.title}
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                        />
+                      ) : (
+                        <div className={`w-full h-full bg-gradient-to-br ${tool.color_gradient || "from-blue-400 to-cyan-500"} opacity-80`}>
+                          <div className="w-full h-full flex items-center justify-center">
+                            <Zap className="w-16 h-16 text-white/30" />
+                          </div>
                         </div>
+                      )}
+                    </div>
+                    
+                    {/* Gradient Overlay for Readability */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                    
+                    {/* Play Button Overlay - Center */}
+                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
+                      <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/95 backdrop-blur-sm flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-transform">
+                        <Play className="w-8 h-8 md:w-10 md:h-10 text-brand-primary ml-1" fill="currentColor" />
                       </div>
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-                  </div>
-                  <CardContent className="p-5 space-y-3">
-                    <div className="flex items-start justify-between">
-                      <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${tool.color_gradient || "from-blue-400/20 to-cyan-500/20"} flex items-center justify-center -mt-8 relative z-10 border-4 border-background shadow-lg`}>
-                        <Zap className="w-6 h-6 text-brand-primary" />
-                      </div>
-                      <Badge variant="outline" className="text-xs">
-                        <Clock className="w-3 h-3 mr-1" />
-                        {tool.duration}
+                    </div>
+
+                    {/* Top Badges */}
+                    <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
+                      <Badge 
+                        variant="outline" 
+                        className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg"
+                      >
+                        Quick Fix
+                      </Badge>
+                      <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
+                        <Clock className="w-3 h-3" />
+                        <span className="hidden sm:inline">{tool.duration}</span>
                       </Badge>
                     </div>
-                    <div className="space-y-1">
-                      <h4 className="font-semibold text-foreground group-hover:text-brand-primary transition-colors">
+
+                    {/* Bottom Content */}
+                    <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
+                      <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
                         {tool.title}
-                      </h4>
-                      <p className="text-xs text-muted-foreground line-clamp-2">
-                        {tool.description}
-                      </p>
+                      </h3>
                     </div>
-                    <Button variant="ghost" size="sm" className="w-full group-hover:bg-muted">
-                      <Play className="w-4 h-4 mr-2" />
-                      Start
-                    </Button>
                   </CardContent>
                 </Card>
               ))}
@@ -389,7 +398,7 @@ export default function TodayPage() {
           </div>
         )}
 
-        {/* AI Recommendations */}
+        {/* AI Recommendations - UPDATED LAYOUT */}
         <div className="space-y-4">
           <div>
             <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
@@ -402,78 +411,71 @@ export default function TodayPage() {
           </div>
 
           {isLoading ? (
-            <div className="grid md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {[1, 2, 3].map((i) => (
-                <Card key={i} className="overflow-hidden">
-                  <Skeleton className="h-32 w-full" />
-                  <CardContent className="p-5 space-y-3">
-                    <Skeleton className="h-4 w-16" />
-                    <Skeleton className="h-5 w-full" />
-                    <Skeleton className="h-3 w-3/4" />
-                    <Skeleton className="h-9 w-full" />
-                  </CardContent>
-                </Card>
+                <Skeleton key={i} className="aspect-square rounded-lg" />
               ))}
             </div>
           ) : (
-            <div className="grid md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {aiRecommendations.map((rec: any, index) => {
                 const title = rec.title || rec.content || rec.prompt || "Practice";
-                const description = rec.description || "Personalized for you";
+                const Icon = rec.type === "Affirmation" ? Sparkles : rec.type === "Gratitude" ? Heart : Star;
                 
                 return (
                   <Card 
                     key={rec.id || index}
-                    className="group hover:shadow-lg transition-all cursor-pointer border-2 hover:border-brand-primary/30 overflow-hidden"
+                    className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
                     onClick={() => handleOpenPlayer(rec, rec.type?.toLowerCase() || "practice")}
                   >
-                    <div className="relative h-32 overflow-hidden">
-                      {rec.image_url ? (
-                        <img
-                          src={rec.image_url}
-                          alt={title}
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500">
-                          <div className="w-full h-full flex items-center justify-center">
-                            {rec.type === "Affirmation" ? (
-                              <Sparkles className="w-12 h-12 text-white/30" />
-                            ) : rec.type === "Gratitude" ? (
-                              <Heart className="w-12 h-12 text-white/30" />
-                            ) : (
-                              <Star className="w-12 h-12 text-white/30" />
-                            )}
+                    <CardContent className="p-0 h-full relative">
+                      {/* Background Cover Image - Full Card */}
+                      <div className="absolute inset-0 overflow-hidden">
+                        {rec.image_url ? (
+                          <img
+                            src={rec.image_url}
+                            alt={title}
+                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 opacity-80">
+                            <div className="w-full h-full flex items-center justify-center">
+                              <Icon className="w-16 h-16 text-white/30" />
+                            </div>
                           </div>
-                        </div>
-                      )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-                    </div>
-                    <CardContent className="p-5 space-y-3">
-                      <div className="flex items-start justify-between">
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 flex items-center justify-center -mt-8 relative z-10 border-4 border-background shadow-lg">
-                          {rec.type === "Affirmation" ? (
-                            <Sparkles className="w-6 h-6 text-brand-primary" />
-                          ) : rec.type === "Gratitude" ? (
-                            <Heart className="w-6 h-6 text-brand-primary" />
-                          ) : (
-                            <Star className="w-6 h-6 text-brand-primary" />
-                          )}
-                        </div>
-                        <Badge variant="outline" className="text-xs">{rec.type}</Badge>
+                        )}
                       </div>
-                      <div className="space-y-1">
-                        <h4 className="font-semibold text-foreground group-hover:text-brand-primary transition-colors line-clamp-1">
+                      
+                      {/* Gradient Overlay for Readability */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                      
+                      {/* Play Button Overlay - Center */}
+                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
+                        <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/95 backdrop-blur-sm flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-transform">
+                          <Play className="w-8 h-8 md:w-10 md:h-10 text-brand-primary ml-1" fill="currentColor" />
+                        </div>
+                      </div>
+
+                      {/* Top Badges */}
+                      <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
+                        <Badge 
+                          variant="outline" 
+                          className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg"
+                        >
+                          {rec.category || rec.type}
+                        </Badge>
+                        <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
+                          <Icon className="w-3 h-3" />
+                          <span className="hidden sm:inline">{rec.type}</span>
+                        </Badge>
+                      </div>
+
+                      {/* Bottom Content */}
+                      <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
+                        <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
                           {title}
-                        </h4>
-                        <p className="text-xs text-muted-foreground line-clamp-2">
-                          {description}
-                        </p>
+                        </h3>
                       </div>
-                      <Button variant="ghost" size="sm" className="w-full group-hover:bg-muted">
-                        <Play className="w-4 h-4 mr-2" />
-                        Try Now
-                      </Button>
                     </CardContent>
                   </Card>
                 );
