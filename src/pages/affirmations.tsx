@@ -5,6 +5,9 @@ import { ContentCollection, Collection } from "@/components/ContentCollection";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { StarRating } from "@/components/ui/star-rating";
+import { ReviewsList } from "@/components/ReviewsList";
+import { ReviewForm } from "@/components/ReviewForm";
 import { 
   Sparkles, 
   ArrowLeft,
@@ -19,17 +22,38 @@ import {
   affirmationLibraryService,
   AffirmationItem
 } from "@/services/contentLibraryService";
+import { 
+  affirmationReviewsService,
+  ReviewStats 
+} from "@/services/affirmationReviewsService";
+import { affirmationFavoritesService } from "@/services/affirmationFavoritesService";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AffirmationsPage() {
   const router = useRouter();
   const { collection } = router.query;
+  const { user } = useAuth();
+  const { toast } = useToast();
   const [isPlaying, setIsPlaying] = useState(false);
   const [affirmations, setAffirmations] = useState<AffirmationItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isFavorited, setIsFavorited] = useState(false);
+  const [reviewStats, setReviewStats] = useState<ReviewStats | null>(null);
+  const [refreshReviews, setRefreshReviews] = useState(0);
 
   useEffect(() => {
     loadAffirmations();
   }, []);
+
+  useEffect(() => {
+    if (collection && typeof collection === "string") {
+      loadReviewStats(collection);
+      if (user) {
+        checkFavoriteStatus(collection);
+      }
+    }
+  }, [collection, user, refreshReviews]);
 
   const loadAffirmations = async () => {
     try {
@@ -40,6 +64,56 @@ export default function AffirmationsPage() {
       console.error("Error loading affirmations:", error);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const loadReviewStats = async (category: string) => {
+    try {
+      const stats = await affirmationReviewsService.getReviewStats(category);
+      setReviewStats(stats);
+    } catch (error) {
+      console.error("Error loading review stats:", error);
+    }
+  };
+
+  const checkFavoriteStatus = async (category: string) => {
+    if (!user) return;
+    try {
+      const favorited = await affirmationFavoritesService.isFavorited(user.id, category);
+      setIsFavorited(favorited);
+    } catch (error) {
+      console.error("Error checking favorite status:", error);
+    }
+  };
+
+  const handleToggleFavorite = async () => {
+    if (!user) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to save favorites",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (typeof collection !== "string") return;
+
+    try {
+      const newStatus = await affirmationFavoritesService.toggleFavorite(user.id, collection);
+      setIsFavorited(newStatus);
+      toast({
+        title: newStatus ? "Added to favorites" : "Removed from favorites",
+        description: newStatus 
+          ? "You can find this in your favorites" 
+          : "Removed from your favorites"
+      });
+    } catch (error) {
+      console.error("Error toggling favorite:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update favorites. Please try again.",
+        variant: "destructive"
+      });
     }
   };
 
@@ -106,6 +180,16 @@ export default function AffirmationsPage() {
               <p className="text-lg md:text-xl text-white/90 max-w-2xl mx-auto">
                 {selectedCollection.description}
               </p>
+              
+              {/* Rating Display */}
+              {reviewStats && reviewStats.totalReviews > 0 && (
+                <div className="flex items-center justify-center gap-2 pt-2">
+                  <StarRating rating={reviewStats.averageRating} size="md" />
+                  <span className="text-white/90 font-medium">
+                    {reviewStats.averageRating.toFixed(1)} ({reviewStats.totalReviews} {reviewStats.totalReviews === 1 ? 'review' : 'reviews'})
+                  </span>
+                </div>
+              )}
             </div>
             <Button
               variant="ghost"
@@ -114,6 +198,18 @@ export default function AffirmationsPage() {
               onClick={() => router.push("/affirmations")}
             >
               <ArrowLeft className="w-6 h-6" />
+            </Button>
+            
+            {/* Favorite Button */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute top-6 right-6 text-white hover:bg-white/20"
+              onClick={handleToggleFavorite}
+            >
+              <Heart 
+                className={`w-6 h-6 transition-all ${isFavorited ? 'fill-white' : ''}`}
+              />
             </Button>
           </div>
 
@@ -171,21 +267,6 @@ export default function AffirmationsPage() {
                       </Button>
                     </div>
                   </div>
-
-                  <div className="flex flex-wrap justify-center gap-2 pt-4 border-t">
-                    <Badge variant="secondary" className="bg-muted text-foreground border">
-                      <Sparkles className="w-4 h-4 mr-1.5" />
-                      Curated and uplifting
-                    </Badge>
-                    <Badge variant="secondary" className="bg-muted text-foreground border">
-                      <Star className="w-4 h-4 mr-1.5" />
-                      Community favorite
-                    </Badge>
-                    <Badge variant="secondary" className="bg-muted text-foreground border">
-                      <Heart className="w-4 h-4 mr-1.5" />
-                      Loved by many
-                    </Badge>
-                  </div>
                 </div>
 
                 <div className="space-y-4 pt-4 border-t">
@@ -201,6 +282,28 @@ export default function AffirmationsPage() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Review Form */}
+            <div className="space-y-4">
+              <h3 className="text-2xl font-bold text-foreground">Share Your Experience</h3>
+              <ReviewForm 
+                category={selectedCollection.id}
+                onReviewSubmitted={() => setRefreshReviews(prev => prev + 1)}
+              />
+            </div>
+
+            {/* Reviews List */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-2xl font-bold text-foreground">Community Reviews</h3>
+                {reviewStats && reviewStats.totalReviews > 0 && (
+                  <Badge variant="secondary">
+                    {reviewStats.totalReviews} {reviewStats.totalReviews === 1 ? 'review' : 'reviews'}
+                  </Badge>
+                )}
+              </div>
+              <ReviewsList category={selectedCollection.id} key={refreshReviews} />
+            </div>
           </div>
         </div>
       </AppLayout>
