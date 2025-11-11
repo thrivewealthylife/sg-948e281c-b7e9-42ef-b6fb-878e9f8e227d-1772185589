@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -19,7 +19,11 @@ import {
   Award,
   Heart,
   Bell,
-  Sparkles
+  Sparkles,
+  ChevronLeft,
+  ChevronRight,
+  Pin,
+  PinOff
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -30,6 +34,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -47,6 +57,43 @@ const navigationItems = [
 export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   const router = useRouter();
   const { user, profile, logout, isLoading } = useAuth();
+  
+  // Sidebar state management
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isPinned, setIsPinned] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
+
+  // Load saved preferences from localStorage
+  useEffect(() => {
+    const savedCollapsed = localStorage.getItem("sidebar-collapsed");
+    const savedPinned = localStorage.getItem("sidebar-pinned");
+    
+    if (savedCollapsed !== null) {
+      setIsCollapsed(savedCollapsed === "true");
+    }
+    if (savedPinned !== null) {
+      setIsPinned(savedPinned === "true");
+    }
+  }, []);
+
+  // Save preferences to localStorage
+  const toggleCollapsed = () => {
+    const newCollapsed = !isCollapsed;
+    setIsCollapsed(newCollapsed);
+    localStorage.setItem("sidebar-collapsed", String(newCollapsed));
+    
+    // If collapsing, unpin automatically
+    if (newCollapsed && isPinned) {
+      setIsPinned(false);
+      localStorage.setItem("sidebar-pinned", "false");
+    }
+  };
+
+  const togglePinned = () => {
+    const newPinned = !isPinned;
+    setIsPinned(newPinned);
+    localStorage.setItem("sidebar-pinned", String(newPinned));
+  };
 
   const isActive = (path: string) => {
     if (path === "/today") {
@@ -60,8 +107,10 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
     router.push("/welcome");
   };
 
+  // Determine if sidebar should be expanded (for display purposes)
+  const shouldShowExpanded = !isCollapsed || (isCollapsed && !isPinned && isHovered);
+
   // Show loading state ONLY while auth is initializing AND we don't have a user yet
-  // This prevents the flash of incomplete UI
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
@@ -191,10 +240,16 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
         </header>
       )}
 
-      <main className="container mx-auto max-w-7xl">
+      <main 
+        className={cn(
+          "container mx-auto max-w-7xl transition-all duration-300",
+          shouldShowExpanded ? "lg:ml-64" : "lg:ml-20"
+        )}
+      >
         {children}
       </main>
 
+      {/* Mobile Bottom Navigation */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 lg:hidden">
         <div className="relative flex items-center justify-around h-20 px-6">
           {navigationItems.map((item, index) => {
@@ -252,32 +307,118 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
         </div>
       </nav>
 
-      <aside className="hidden lg:block fixed left-0 top-16 bottom-0 w-64 border-r bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 overflow-y-auto">
-        <nav className="p-4 space-y-2">
-          {navigationItems.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item.href);
-            return (
-              <Link key={item.href} href={item.href}>
+      {/* Desktop Sidebar */}
+      <TooltipProvider>
+        <aside 
+          className={cn(
+            "hidden lg:block fixed left-0 top-16 bottom-0 border-r bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 overflow-hidden transition-all duration-300 z-40",
+            shouldShowExpanded ? "w-64" : "w-20"
+          )}
+          onMouseEnter={() => !isPinned && setIsHovered(true)}
+          onMouseLeave={() => !isPinned && setIsHovered(false)}
+        >
+          {/* Sidebar Header with Controls */}
+          <div className={cn(
+            "flex items-center justify-between p-4 border-b",
+            !shouldShowExpanded && "justify-center"
+          )}>
+            {shouldShowExpanded && (
+              <span className="text-sm font-semibold text-muted-foreground">Navigation</span>
+            )}
+            <div className="flex items-center gap-1">
+              {shouldShowExpanded && !isCollapsed && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={togglePinned}
+                    >
+                      {isPinned ? (
+                        <Pin className="w-4 h-4" />
+                      ) : (
+                        <PinOff className="w-4 h-4" />
+                      )}
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">
+                    {isPinned ? "Unpin sidebar" : "Pin sidebar"}
+                  </TooltipContent>
+                </Tooltip>
+              )}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={toggleCollapsed}
+                  >
+                    {isCollapsed ? (
+                      <ChevronRight className="w-4 h-4" />
+                    ) : (
+                      <ChevronLeft className="w-4 h-4" />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="right">
+                  {isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+                </TooltipContent>
+              </Tooltip>
+            </div>
+          </div>
+
+          {/* Navigation Items */}
+          <nav className="p-4 space-y-2">
+            {navigationItems.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.href);
+              
+              const buttonContent = (
                 <Button
                   variant={active ? "secondary" : "ghost"}
                   className={cn(
-                    "w-full justify-start gap-3",
+                    "w-full transition-all duration-200",
+                    shouldShowExpanded ? "justify-start gap-3" : "justify-center",
                     active && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20",
                     item.isPrimary && "bg-gradient-to-r from-brand-primary to-brand-secondary text-white hover:opacity-90"
                   )}
                 >
-                  <Icon className="w-5 h-5" />
-                  <span className="font-medium">{item.label}</span>
-                  {item.isPrimary && <Sparkles className="w-4 h-4 ml-auto" />}
+                  <Icon className="w-5 h-5 flex-shrink-0" />
+                  {shouldShowExpanded && (
+                    <>
+                      <span className="font-medium">{item.label}</span>
+                      {item.isPrimary && <Sparkles className="w-4 h-4 ml-auto" />}
+                    </>
+                  )}
                 </Button>
-              </Link>
-            );
-          })}
-        </nav>
-      </aside>
+              );
 
-      <div className="hidden lg:block" style={{ marginLeft: "16rem" }}></div>
+              if (!shouldShowExpanded) {
+                return (
+                  <Tooltip key={item.href}>
+                    <TooltipTrigger asChild>
+                      <Link href={item.href}>
+                        {buttonContent}
+                      </Link>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">
+                      {item.label}
+                    </TooltipContent>
+                  </Tooltip>
+                );
+              }
+
+              return (
+                <Link key={item.href} href={item.href}>
+                  {buttonContent}
+                </Link>
+              );
+            })}
+          </nav>
+        </aside>
+      </TooltipProvider>
     </div>
   );
 }
