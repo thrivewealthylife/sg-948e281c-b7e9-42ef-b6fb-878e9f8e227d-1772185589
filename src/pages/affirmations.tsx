@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
@@ -8,14 +9,22 @@ import { Badge } from "@/components/ui/badge";
 import { StarRating } from "@/components/ui/star-rating";
 import { ReviewsList } from "@/components/ReviewsList";
 import { ReviewForm } from "@/components/ReviewForm";
-import { AffirmationCard } from "@/components/AffirmationCard";
 import { ImmersiveMediaPlayer } from "@/components/ImmersiveMediaPlayer";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 import { 
   Sparkles, 
   ArrowLeft,
-  Star,
   Zap,
-  Heart
+  Heart,
+  Play,
+  Volume2,
+  BookOpen
 } from "lucide-react";
 import {
   affirmationLibraryService,
@@ -29,16 +38,17 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 export default function AffirmationsPage() {
   const router = useRouter();
   const { collection } = router.query;
   const { user } = useAuth();
+  const { toast } = useToast();
   const [affirmations, setAffirmations] = useState<AffirmationItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [reviewStats, setReviewStats] = useState<ReviewStats | null>(null);
   const [refreshReviews, setRefreshReviews] = useState(0);
-  const [currentAffirmationIndex, setCurrentAffirmationIndex] = useState(0);
   const [showPlayer, setShowPlayer] = useState(false);
   const [playerAffirmation, setPlayerAffirmation] = useState<AffirmationItem | null>(null);
 
@@ -49,7 +59,6 @@ export default function AffirmationsPage() {
   useEffect(() => {
     if (collection && typeof collection === "string") {
       loadReviewStats(collection);
-      setCurrentAffirmationIndex(0); // Reset on collection change
     }
   }, [collection, user, refreshReviews]);
 
@@ -126,7 +135,6 @@ export default function AffirmationsPage() {
     if (!user || !playerAffirmation?.id) return;
     try {
       await affirmationFavoritesService.toggleFavorite(user.id, playerAffirmation.id);
-      // Reload affirmations to update favorite status
       loadAffirmations();
     } catch (error) {
       console.error("Error toggling favorite:", error);
@@ -135,20 +143,7 @@ export default function AffirmationsPage() {
 
   if (selectedCollection) {
     const collectionAffirmations = affirmations.filter(a => a.category.toLowerCase() === selectedCollection.id);
-    const currentAffirmation = collectionAffirmations[currentAffirmationIndex];
 
-    const handleNext = () => {
-      if (currentAffirmationIndex < collectionAffirmations.length - 1) {
-        setCurrentAffirmationIndex(prev => prev + 1);
-      }
-    };
-
-    const handlePrevious = () => {
-      if (currentAffirmationIndex > 0) {
-        setCurrentAffirmationIndex(prev => prev - 1);
-      }
-    };
-    
     return (
       <AppLayout>
         <div className="min-h-screen">
@@ -181,56 +176,95 @@ export default function AffirmationsPage() {
             </Button>
           </div>
 
-          <div className="container mx-auto max-w-2xl p-4 sm:p-6 space-y-8 -mt-24 relative z-20">
+          <div className="container mx-auto max-w-7xl p-4 sm:p-6 space-y-8 -mt-24 relative z-20">
             {isLoading ? (
-              <Card>
-                <CardContent className="p-8 space-y-6">
-                  <Skeleton className="h-8 w-1/2" />
-                  <Skeleton className="h-32 w-full" />
-                  <div className="flex justify-center">
-                    <Skeleton className="h-20 w-20 rounded-full" />
-                  </div>
-                  <div className="flex justify-center gap-4">
-                    <Skeleton className="h-10 w-24" />
-                    <Skeleton className="h-10 w-24" />
-                  </div>
-                </CardContent>
-              </Card>
-            ) : currentAffirmation ? (
-              <>
-                <AffirmationCard
-                  affirmation={currentAffirmation}
-                  currentIndex={currentAffirmationIndex}
-                  totalCount={collectionAffirmations.length}
-                  onNext={handleNext}
-                  onPrevious={handlePrevious}
-                  accentColor={selectedCollection.color}
-                />
-                
-                {/* Start Practice Button */}
-                <Card className="border-2 border-brand-primary/20 bg-gradient-to-br from-brand-primary/5 to-brand-secondary/5">
-                  <CardContent className="p-6 text-center space-y-4">
-                    <h3 className="text-xl font-bold">Ready to Begin?</h3>
-                    <p className="text-muted-foreground">
-                      Experience this affirmation in full immersive mode
-                    </p>
-                    <Button
-                      size="lg"
-                      onClick={() => handleOpenPlayer(currentAffirmation)}
-                      className="w-full sm:w-auto bg-gradient-to-r from-brand-primary to-brand-secondary text-white hover:opacity-90 transition-all hover:scale-105 shadow-lg"
-                    >
-                      <Sparkles className="w-5 h-5 mr-2" />
-                      Start Practice
-                    </Button>
-                  </CardContent>
-                </Card>
-              </>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <Card key={i}>
+                    <CardContent className="p-4 space-y-3">
+                      <Skeleton className="h-40 w-full rounded-lg" />
+                      <Skeleton className="h-4 w-3/4" />
+                      <Skeleton className="h-3 w-1/2" />
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
             ) : (
-              <Card>
-                <CardContent className="p-8 text-center">
-                  <p className="text-muted-foreground">No affirmations found for this collection.</p>
-                </CardContent>
-              </Card>
+              <Carousel
+                opts={{
+                  align: "start",
+                  loop: true,
+                }}
+                className="w-full"
+              >
+                <CarouselContent className="-ml-2 md:-ml-4">
+                  {collectionAffirmations.map((affirmation) => (
+                    <CarouselItem
+                      key={affirmation.id}
+                      className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
+                    >
+                      <Card
+                        className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-105 overflow-hidden border-2 hover:border-brand-primary/50"
+                        onClick={() => handleOpenPlayer(affirmation)}
+                      >
+                        <CardContent className="p-0 space-y-3">
+                          {/* Cover Image */}
+                          <div className="relative aspect-[3/4] overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900">
+                            {affirmation.image_url ? (
+                              <img
+                                src={affirmation.image_url}
+                                alt={affirmation.title || affirmation.content}
+                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center">
+                                <Sparkles className="w-12 h-12 text-muted-foreground/30" />
+                              </div>
+                            )}
+                            
+                            {/* Gradient Overlay */}
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+                            
+                            {/* Play Button Overlay */}
+                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                              <div className="w-16 h-16 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center shadow-2xl">
+                                <Play className="w-8 h-8 text-brand-primary ml-1" />
+                              </div>
+                            </div>
+
+                            {/* Audio Badge */}
+                            {affirmation.has_audio && (
+                              <Badge className="absolute top-3 right-3 bg-white/90 text-gray-900 border-0 backdrop-blur-sm gap-1.5">
+                                <Volume2 className="w-3 h-3" />
+                                Audio
+                              </Badge>
+                            )}
+
+                            {!affirmation.has_audio && (
+                              <Badge className="absolute top-3 right-3 bg-white/90 text-gray-900 border-0 backdrop-blur-sm gap-1.5">
+                                <BookOpen className="w-3 h-3" />
+                                Text
+                              </Badge>
+                            )}
+                          </div>
+
+                          {/* Card Content */}
+                          <div className="p-4 space-y-2">
+                            <h3 className="font-semibold text-sm line-clamp-2 leading-tight">
+                              {affirmation.title || affirmation.content}
+                            </h3>
+                            <Badge variant="outline" className="text-xs">
+                              {affirmation.category}
+                            </Badge>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </CarouselItem>
+                  ))}
+                </CarouselContent>
+                <CarouselPrevious className="hidden md:flex -left-12" />
+                <CarouselNext className="hidden md:flex -right-12" />
+              </Carousel>
             )}
 
             <div className="space-y-4 pt-8">
@@ -263,7 +297,7 @@ export default function AffirmationsPage() {
             category={playerAffirmation.category}
             coverImage={playerAffirmation.image_url || undefined}
             audioUrl={playerAffirmation.audio_url || undefined}
-            isFavorited={false} // Will be updated based on user favorites
+            isFavorited={false}
             onFavoriteToggle={handlePlayerFavoriteToggle}
             onClose={handleClosePlayer}
           />
