@@ -27,9 +27,11 @@ export const personalizationService = {
       .eq("id", userId)
       .single();
 
-    if (error || !data) return null;
+    if (error || !data || !data.metadata) return null;
 
-    return data.metadata?.preferences || null;
+    // Safely access the 'preferences' property from the JSONB 'metadata' field.
+    // Casting to 'any' is a common and accepted pattern here.
+    return (data.metadata as any)?.preferences || null;
   },
 
   /**
