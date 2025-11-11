@@ -29,7 +29,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [authError, setAuthError] = useState<string | null>(null);
   const router = useRouter();
   
   const isProcessingAuthRef = useRef(false);
@@ -86,16 +85,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (error: any) {
         console.error('[AuthContext] Error initializing auth:', error);
         
-        // Handle invalid session errors
+        // Handle invalid session
         if (error?.message?.includes('refresh_token') || 
-            error?.message?.includes('Session Expired') ||
-            error?.message?.includes('Invalid Refresh Token')) {
-          console.log('[AuthContext] Invalid session detected, clearing auth state');
+            error?.message?.includes('Session Expired')) {
           setUser(null);
           setProfile(null);
           setSession(null);
           profileCacheRef.current = null;
-          setAuthError('Your session has expired. Please sign in again.');
+          sessionStorage.setItem('sessionExpired', 'true');
         }
       } finally {
         if (mounted) {
@@ -125,7 +122,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const currentUser = currentSession.user;
             setUser(currentUser);
             setSession(currentSession);
-            setAuthError(null); // Clear any previous errors
             const userProfile = await loadProfile(currentUser.id);
             setProfile(userProfile);
             
@@ -133,17 +129,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             sessionStorage.removeItem('redirectAfterLogin');
             router.push(redirectPath);
           } else if (event === 'SIGNED_OUT') {
-            console.log('[AuthContext] User signed out');
             setUser(null);
             setProfile(null);
             setSession(null);
-            setAuthError(null);
             profileCacheRef.current = null;
             router.push('/welcome');
           } else if (event === 'TOKEN_REFRESHED' && currentSession) {
-            console.log('[AuthContext] Token refreshed successfully');
             setSession(currentSession);
-            setAuthError(null); // Clear any previous errors
             if(currentSession.user){
               setUser(currentSession.user);
             }
@@ -153,18 +145,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch (error: any) {
           console.error('[AuthContext] Error handling auth state change:', error);
           
-          // Handle session refresh errors specifically
+          // Handle session errors
           if (error?.message?.includes('refresh_token') || 
-              error?.message?.includes('Session Expired') ||
-              error?.message?.includes('Invalid Refresh Token')) {
-            console.log('[AuthContext] Session refresh failed, clearing auth state');
+              error?.message?.includes('Session Expired')) {
             setUser(null);
             setProfile(null);
             setSession(null);
             profileCacheRef.current = null;
-            setAuthError('Your session has expired. Please sign in again.');
+            sessionStorage.setItem('sessionExpired', 'true');
             
-            // Only redirect if not already on welcome/login pages
             if (!router.pathname.includes('/welcome') && 
                 !router.pathname.includes('/login') && 
                 !router.pathname.includes('/register')) {

@@ -193,7 +193,7 @@ export default function TodayPage() {
 
   return (
     <AppLayout>
-      <div className="p-6 pb-24 lg:pb-6 space-y-8">
+      <div className="min-h-screen bg-background p-6 pb-24 lg:pb-6 space-y-8">
         {/* Header with greeting and streak */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>

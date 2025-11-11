@@ -267,56 +267,59 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
         {children}
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Bottom Navigation - SINGLE CLEAN VERSION */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 lg:hidden">
-        <div className="relative flex items-center justify-around h-20 px-6">
-          {navItems.map((item, index) => {
+        <div className="flex items-center justify-around h-16 px-4">
+          {navItems.slice(0, 2).map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             
-            if (item.isPrimary) {
-              return (
-                <Link key={item.href} href={item.href} className="absolute left-1/2 -translate-x-1/2 -top-6">
-                  <Button
-                    size="lg"
-                    className={cn(
-                      "w-16 h-16 rounded-full shadow-2xl transition-all",
-                      active 
-                        ? "bg-gradient-to-br from-brand-primary via-brand-secondary to-brand-primary animate-pulse" 
-                        : "bg-gradient-to-br from-brand-primary to-brand-secondary hover:scale-110"
-                    )}
-                  >
-                    <div className="flex flex-col items-center gap-1">
-                      <Icon className="w-7 h-7 text-white" />
-                    </div>
-                  </Button>
-                  <p className="text-[10px] font-semibold text-center mt-1 text-foreground">
-                    {item.label}
-                  </p>
-                </Link>
-              );
-            }
-
             return (
-              <Link 
-                key={item.href} 
-                href={item.href} 
-                className={cn(
-                  "flex-1",
-                  index === 2 && "invisible",
-                  index === 1 && "mr-12",
-                  index === 3 && "ml-12"
-                )}
-              >
+              <Link key={item.href} href={item.href} className="flex-1">
                 <Button
                   variant="ghost"
-                  size="sm"
                   className={cn(
-                    "flex flex-col items-center justify-center h-full gap-1 px-2 w-full",
+                    "flex flex-col items-center justify-center h-full gap-1 w-full",
                     active && "text-brand-primary"
                   )}
                 >
-                  <Icon className={cn("w-6 h-6", active && "fill-brand-primary/20")} />
+                  <Icon className={cn("w-5 h-5", active && "fill-brand-primary/20")} />
+                  <span className="text-[10px] font-medium">{item.label}</span>
+                </Button>
+              </Link>
+            );
+          })}
+          
+          {/* Center Primary Button */}
+          <Link href="/ai-coach" className="flex-1 flex justify-center">
+            <div className="relative -top-4">
+              <Button
+                className={cn(
+                  "w-14 h-14 rounded-full shadow-2xl bg-gradient-to-br from-brand-primary to-brand-secondary hover:scale-110 transition-all"
+                )}
+              >
+                <Bot className="w-6 h-6 text-white" />
+              </Button>
+              <p className="text-[9px] font-semibold text-center mt-1 text-foreground whitespace-nowrap">
+                TWL AI
+              </p>
+            </div>
+          </Link>
+
+          {navItems.slice(3, 5).map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item.href);
+            
+            return (
+              <Link key={item.href} href={item.href} className="flex-1">
+                <Button
+                  variant="ghost"
+                  className={cn(
+                    "flex flex-col items-center justify-center h-full gap-1 w-full",
+                    active && "text-brand-primary"
+                  )}
+                >
+                  <Icon className={cn("w-5 h-5", active && "fill-brand-primary/20")} />
                   <span className="text-[10px] font-medium">{item.label}</span>
                 </Button>
               </Link>
