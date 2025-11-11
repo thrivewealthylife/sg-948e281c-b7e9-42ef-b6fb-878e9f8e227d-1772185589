@@ -304,12 +304,6 @@ export default function TodayPage() {
                         
                         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
                         
-                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
-                          <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/95 backdrop-blur-sm flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-transform">
-                            <Play className="w-8 h-8 md:w-10 md:h-10 text-brand-primary ml-1" fill="currentColor" />
-                          </div>
-                        </div>
-
                         <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
                           <Badge 
                             variant="outline" 
@@ -388,12 +382,6 @@ export default function TodayPage() {
                         
                         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
                         
-                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
-                          <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/95 backdrop-blur-sm flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-transform">
-                            <Play className="w-8 h-8 md:w-10 md:h-10 text-brand-primary ml-1" fill="currentColor" />
-                          </div>
-                        </div>
-
                         <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
                           <Badge 
                             variant="outline" 
@@ -482,12 +470,6 @@ export default function TodayPage() {
                           
                           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
                           
-                          <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
-                            <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/95 backdrop-blur-sm flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-transform">
-                              <Play className="w-8 h-8 md:w-10 md:h-10 text-brand-primary ml-1" fill="currentColor" />
-                            </div>
-                          </div>
-
                           <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
                             <Badge 
                               variant="outline" 
