@@ -136,13 +136,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         try {
           if (event === 'SIGNED_IN') {
-            console.log('[AuthContext] User signed in');
+            console.log('[AuthContext] User signed in via listener');
             
             if (currentSession?.user) {
               // Set auth state immediately
               setUser(currentSession.user);
               setSession(currentSession);
-              setIsLoading(false); // CRITICAL: Unblock UI immediately
+              setIsLoading(false);
               
               // Load profile asynchronously (non-blocking)
               loadProfile(currentSession.user.id).then(userProfile => {
@@ -151,10 +151,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 }
               });
 
-              // Redirect after a brief moment to ensure state is set
+              // Redirect after state is set
               setTimeout(() => {
                 const redirectPath = sessionStorage.getItem('redirectAfterLogin') || '/';
                 sessionStorage.removeItem('redirectAfterLogin');
+                console.log('[AuthContext] Redirecting to:', redirectPath);
                 router.push(redirectPath);
               }, 100);
             }
@@ -175,10 +176,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             console.log('[AuthContext] User updated');
             if (currentSession?.user) {
               setUser(currentSession.user);
-              // Optionally refresh profile
-              if (currentSession.user.id === profileCacheRef.current?.userId) {
-                checkUser();
-              }
             }
           }
         } catch (error) {
@@ -196,31 +193,60 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [router]);
 
-  // Login function
+  // Login function with immediate state update
   const login = async (email: string, password: string) => {
+    console.log('[AuthContext] Login attempt for:', email);
     setIsLoading(true);
-    isProcessingAuthRef.current = true;
 
     try {
       const { user: signedInUser, error } = await authService.signIn(email, password);
 
       if (error) {
+        console.error('[AuthContext] Login error:', error);
         setIsLoading(false);
-        isProcessingAuthRef.current = false;
         throw new Error(error.message);
       }
 
       if (!signedInUser) {
+        console.error('[AuthContext] No user returned from signIn');
         setIsLoading(false);
-        isProcessingAuthRef.current = false;
         throw new Error('Sign in failed - no user returned');
       }
 
-      // Auth state change listener will handle the rest
-      console.log('[AuthContext] Login successful, waiting for auth state change');
+      console.log('[AuthContext] Sign in successful, setting state immediately');
+
+      // CRITICAL FIX: Set auth state immediately, don't wait for listener
+      const currentSession = await authService.getCurrentSession();
+      
+      if (currentSession) {
+        setUser(signedInUser);
+        setSession(currentSession);
+        
+        // Load profile in background
+        loadProfile(signedInUser.id).then(userProfile => {
+          if (userProfile) {
+            setProfile(userProfile);
+          }
+        });
+
+        // Unblock UI immediately
+        setIsLoading(false);
+        
+        // Redirect after brief delay to ensure state propagates
+        setTimeout(() => {
+          const redirectPath = sessionStorage.getItem('redirectAfterLogin') || '/';
+          sessionStorage.removeItem('redirectAfterLogin');
+          console.log('[AuthContext] Redirecting to:', redirectPath);
+          router.push(redirectPath);
+        }, 200);
+      } else {
+        console.warn('[AuthContext] Session not found after sign in');
+        setIsLoading(false);
+        throw new Error('Failed to establish session');
+      }
     } catch (error) {
+      console.error('[AuthContext] Login exception:', error);
       setIsLoading(false);
-      isProcessingAuthRef.current = false;
       throw error;
     }
   };
