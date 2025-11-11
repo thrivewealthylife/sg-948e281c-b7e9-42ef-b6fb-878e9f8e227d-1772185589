@@ -574,9 +574,9 @@ export function ImmersiveMediaPlayer({
           </div>
         )}
 
-        {/* Secondary Controls - Favorites, Volume, Download, Share */}
+        {/* Secondary Controls - Favorites, Volume, Share (NO DOWNLOAD) */}
         <div className="flex items-center justify-center gap-4 sm:gap-6 pt-4 border-t border-white/10">
-          {/* Favorite Button - Enhanced with better touch targets */}
+          {/* Favorite Button - Enhanced with better touch targets and RED when favorited */}
           <button
             onClick={handleFavorite}
             className={cn(
@@ -634,20 +634,6 @@ export function ImmersiveMediaPlayer({
               )}
             </div>
           )}
-
-          {/* Download Button - Enhanced with better touch targets */}
-          <button
-            onClick={handleDownload}
-            className={cn(
-              "flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full backdrop-blur-md border-2 transition-all active:scale-90",
-              "touch-manipulation cursor-pointer",
-              "bg-white/10 hover:bg-white/20 border-white/30 hover:border-white/50"
-            )}
-            aria-label="Download content"
-            style={{ WebkitTapHighlightColor: 'transparent' }}
-          >
-            <Download className="w-7 h-7 sm:w-8 sm:h-8 text-white pointer-events-none" />
-          </button>
 
           {/* Share Button - Enhanced with native share support */}
           <button
