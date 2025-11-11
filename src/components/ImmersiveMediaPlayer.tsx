@@ -66,6 +66,34 @@ export function ImmersiveMediaPlayer({
 
   const mediaType = videoUrl ? "video" : audioUrl ? "audio" : null;
 
+  // Hide mobile navigation when player opens
+  useEffect(() => {
+    // Add class to body to hide mobile nav
+    document.body.classList.add("player-open");
+    
+    // Add custom style to hide mobile nav
+    const style = document.createElement("style");
+    style.id = "player-nav-hide";
+    style.textContent = `
+      .player-open nav[class*="fixed bottom-"] {
+        display: none !important;
+      }
+      .player-open nav[class*="lg:hidden"] {
+        display: none !important;
+      }
+    `;
+    document.head.appendChild(style);
+
+    return () => {
+      // Clean up on unmount
+      document.body.classList.remove("player-open");
+      const existingStyle = document.getElementById("player-nav-hide");
+      if (existingStyle) {
+        existingStyle.remove();
+      }
+    };
+  }, []);
+
   useEffect(() => {
     const media = mediaType === "video" ? videoRef.current : audioRef.current;
     if (!media) return;
@@ -280,7 +308,7 @@ export function ImmersiveMediaPlayer({
       </div>
 
       {/* Controls - Bottom */}
-      <div className="relative z-10 p-4 sm:p-6 lg:p-8 space-y-6">
+      <div className="relative z-10 p-4 sm:p-6 lg:p-8 pb-8 space-y-6">
         {/* Progress Bar */}
         <div className="space-y-2">
           <Slider
@@ -297,49 +325,44 @@ export function ImmersiveMediaPlayer({
         </div>
 
         {/* Main Controls */}
-        <div className="flex items-center justify-center gap-4 sm:gap-6 lg:gap-8">
-          <Button
-            variant="ghost"
-            size="icon"
+        <div className="flex items-center justify-center gap-4 sm:gap-8 lg:gap-12">
+          {/* Skip Backward Button - Enhanced */}
+          <button
             onClick={() => skip(-15)}
-            className="text-white hover:bg-white/10 backdrop-blur-sm w-12 h-12 sm:w-14 sm:h-14"
+            className="group relative flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 hover:border-white/40 transition-all hover:scale-110 active:scale-95"
           >
-            <div className="relative">
-              <SkipBack className="w-6 h-6 sm:w-7 sm:h-7" />
-              <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold">
-                15
-              </span>
-            </div>
-          </Button>
+            <SkipBack className="w-6 h-6 sm:w-7 sm:h-7 text-white group-hover:text-white transition-colors" fill="currentColor" />
+            <span className="absolute inset-0 flex items-center justify-center text-[11px] sm:text-xs font-bold text-white pointer-events-none">
+              15
+            </span>
+          </button>
 
+          {/* Play/Pause Button */}
           <Button
             size="icon"
             onClick={togglePlayPause}
             disabled={isLoading}
-            className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white text-black hover:bg-white/90 shadow-2xl transition-all hover:scale-105"
+            className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full bg-white text-black hover:bg-white/90 shadow-2xl transition-all hover:scale-105 active:scale-95"
           >
             {isLoading ? (
-              <div className="w-8 h-8 border-4 border-black/20 border-t-black rounded-full animate-spin" />
+              <div className="w-8 h-8 sm:w-10 sm:h-10 border-4 border-black/20 border-t-black rounded-full animate-spin" />
             ) : isPlaying ? (
-              <Pause className="w-8 h-8 sm:w-10 sm:h-10" />
+              <Pause className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12" />
             ) : (
-              <Play className="w-8 h-8 sm:w-10 sm:h-10 ml-1" />
+              <Play className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 ml-1" />
             )}
           </Button>
 
-          <Button
-            variant="ghost"
-            size="icon"
+          {/* Skip Forward Button - Enhanced */}
+          <button
             onClick={() => skip(15)}
-            className="text-white hover:bg-white/10 backdrop-blur-sm w-12 h-12 sm:w-14 sm:h-14"
+            className="group relative flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 hover:border-white/40 transition-all hover:scale-110 active:scale-95"
           >
-            <div className="relative">
-              <SkipForward className="w-6 h-6 sm:w-7 sm:h-7" />
-              <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold">
-                15
-              </span>
-            </div>
-          </Button>
+            <SkipForward className="w-6 h-6 sm:w-7 sm:h-7 text-white group-hover:text-white transition-colors" fill="currentColor" />
+            <span className="absolute inset-0 flex items-center justify-center text-[11px] sm:text-xs font-bold text-white pointer-events-none">
+              15
+            </span>
+          </button>
         </div>
 
         {/* Secondary Controls */}
