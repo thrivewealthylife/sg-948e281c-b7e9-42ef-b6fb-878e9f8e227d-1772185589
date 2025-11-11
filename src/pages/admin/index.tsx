@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -74,6 +73,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { MediaUploadInput } from "@/components/MediaUploadInput";
+import type { ContentCategory } from "@/services/mediaUploadService";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" | "gratitude";
@@ -610,6 +611,90 @@ export default function AdminDashboard() {
                   Use approved image domains: images.unsplash.com, pexels.com, pixabay.com
                 </p>
               </div>
+
+              {/* Audio Upload for Meditation */}
+              {contentTab === "meditation" && (
+                <MediaUploadInput
+                  mediaType="audio"
+                  category="meditations"
+                  currentUrl={formData.audio_url}
+                  onUploadComplete={(url, path) => {
+                    setFormData({ ...formData, audio_url: url });
+                  }}
+                  onRemove={() => {
+                    setFormData({ ...formData, audio_url: null });
+                  }}
+                  label="Meditation Audio Track"
+                  description="Upload an audio file for guided meditation (MP3, WAV, M4A)"
+                />
+              )}
+
+              {/* Audio Upload for Affirmation */}
+              {contentTab === "affirmation" && (
+                <MediaUploadInput
+                  mediaType="audio"
+                  category="affirmations"
+                  currentUrl={formData.audio_url}
+                  onUploadComplete={(url, path) => {
+                    setFormData({ ...formData, audio_url: url, has_audio: true });
+                  }}
+                  onRemove={() => {
+                    setFormData({ ...formData, audio_url: null, has_audio: false });
+                  }}
+                  label="Guided Affirmation Audio"
+                  description="Upload audio for guided affirmation (optional - MP3, WAV, M4A)"
+                />
+              )}
+
+              {/* Video Upload for Visualization */}
+              {contentTab === "visualization" && (
+                <MediaUploadInput
+                  mediaType="video"
+                  category="visualizations"
+                  currentUrl={formData.video_url}
+                  onUploadComplete={(url, path) => {
+                    setFormData({ ...formData, video_url: url });
+                  }}
+                  onRemove={() => {
+                    setFormData({ ...formData, video_url: null });
+                  }}
+                  label="Visualization Video"
+                  description="Upload a video guide for visualization exercise (MP4, WebM)"
+                />
+              )}
+
+              {/* Audio/Video Upload for Quick Fix */}
+              {contentTab === "quickfix" && (
+                <>
+                  <MediaUploadInput
+                    mediaType="audio"
+                    category="quick-fixes"
+                    currentUrl={formData.audio_url}
+                    onUploadComplete={(url, path) => {
+                      setFormData({ ...formData, audio_url: url });
+                    }}
+                    onRemove={() => {
+                      setFormData({ ...formData, audio_url: null });
+                    }}
+                    label="Quick Fix Audio Guide"
+                    description="Upload audio instructions (optional - MP3, WAV, M4A)"
+                  />
+                  
+                  <MediaUploadInput
+                    mediaType="video"
+                    category="quick-fixes"
+                    currentUrl={formData.video_url}
+                    onUploadComplete={(url, path) => {
+                      setFormData({ ...formData, video_url: url });
+                    }}
+                    onRemove={() => {
+                      setFormData({ ...formData, video_url: null });
+                    }}
+                    label="Quick Fix Video Demonstration"
+                    description="Upload video demonstration (optional - MP4, WebM)"
+                  />
+                </>
+              )}
 
               {/* Common fields for all content types */}
               {contentTab !== "gratitude" && (
@@ -1215,7 +1300,6 @@ export default function AdminDashboard() {
                                 integration.id === "notion" ? "from-gray-600 to-gray-700" :
                                 integration.id === "slack" ? "from-pink-600 to-pink-700" :
                                 integration.id === "albato" ? "from-orange-600 to-orange-700" :
-                                integration.id === "pabbly" ? "from-teal-600 to-teal-700" :
                                 "from-indigo-600 to-indigo-700"
                               } text-white hover:opacity-90`}
                               size="sm"
