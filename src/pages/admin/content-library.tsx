@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,29 +56,43 @@ export default function ContentLibraryAdminPage() {
 
   // Form state
   const [formData, setFormData] = useState<any>({});
+  
+  // Track if we've already checked authorization to prevent loops
+  const authCheckCompleteRef = useRef(false);
 
   useEffect(() => {
-    // CRITICAL FIX: Check for both user AND admin role
+    // Wait for both user and profile to be loaded
     if (!user) {
       console.log("[Admin] No user found, redirecting to login");
       router.push("/login");
       return;
     }
 
+    // Still loading profile - wait
     if (!profile) {
       console.log("[Admin] Profile not loaded yet, waiting...");
       return;
     }
 
-    // Check if user has admin role
-    if (profile.role !== "admin") {
-      console.log("[Admin] User is not an admin, redirecting to settings");
-      router.push("/settings");
-      return;
+    // Only check role once to prevent loops
+    if (!authCheckCompleteRef.current) {
+      console.log("[Admin] Checking admin role. User role:", profile.role);
+      
+      if (profile.role !== "admin") {
+        console.log("[Admin] User is not an admin, redirecting to settings");
+        authCheckCompleteRef.current = true;
+        router.push("/settings");
+        return;
+      }
+      
+      console.log("[Admin] Admin access verified!");
+      authCheckCompleteRef.current = true;
     }
 
-    console.log("[Admin] Admin access verified, loading content");
-    loadAllContent();
+    // Load content only if we have verified admin access
+    if (authCheckCompleteRef.current && profile.role === "admin") {
+      loadAllContent();
+    }
   }, [user, profile, router]);
 
   const loadAllContent = async () => {
