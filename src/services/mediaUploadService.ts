@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export type MediaType = "audio" | "video" | "image";
-export type ContentCategory = "affirmations" | "meditations" | "visualizations" | "quick-fixes";
+export type ContentCategory = "affirmations" | "meditations" | "visualizations" | "quick-fixes" | "gratitude-prompts";
 
 interface UploadOptions {
   file: File;
