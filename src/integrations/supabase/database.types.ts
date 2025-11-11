@@ -15,6 +15,44 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_logs: {
+        Row: {
+          action_type: string
+          created_at: string | null
+          description: string
+          event_id: string
+          id: string
+          metadata: Json | null
+          user_id: string | null
+        }
+        Insert: {
+          action_type: string
+          created_at?: string | null
+          description: string
+          event_id: string
+          id?: string
+          metadata?: Json | null
+          user_id?: string | null
+        }
+        Update: {
+          action_type?: string
+          created_at?: string | null
+          description?: string
+          event_id?: string
+          id?: string
+          metadata?: Json | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_logs_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_invitations: {
         Row: {
           accepted_at: string | null
@@ -147,6 +185,51 @@ export type Database = {
         }
         Relationships: []
       }
+      background_jobs: {
+        Row: {
+          completed_at: string | null
+          created_at: string | null
+          error_message: string | null
+          id: string
+          job_type: string
+          max_retries: number | null
+          payload: Json
+          result: Json | null
+          retry_count: number | null
+          started_at: string | null
+          status: string
+          updated_at: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          job_type: string
+          max_retries?: number | null
+          payload?: Json
+          result?: Json | null
+          retry_count?: number | null
+          started_at?: string | null
+          status?: string
+          updated_at?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          job_type?: string
+          max_retries?: number | null
+          payload?: Json
+          result?: Json | null
+          retry_count?: number | null
+          started_at?: string | null
+          status?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       collaborators: {
         Row: {
           email: string
@@ -230,8 +313,10 @@ export type Database = {
           id: string
           is_active: boolean
           max_uses: number | null
+          max_uses_per_user: number | null
           updated_at: string
           used_count: number
+          valid_from: string | null
         }
         Insert: {
           code: string
@@ -242,8 +327,10 @@ export type Database = {
           id?: string
           is_active?: boolean
           max_uses?: number | null
+          max_uses_per_user?: number | null
           updated_at?: string
           used_count?: number
+          valid_from?: string | null
         }
         Update: {
           code?: string
@@ -254,8 +341,64 @@ export type Database = {
           id?: string
           is_active?: boolean
           max_uses?: number | null
+          max_uses_per_user?: number | null
           updated_at?: string
           used_count?: number
+          valid_from?: string | null
+        }
+        Relationships: []
+      }
+      crm_events: {
+        Row: {
+          created_at: string | null
+          event_data: Json | null
+          event_id: string | null
+          event_type: string
+          id: string
+          payload: Json | null
+          response: Json | null
+          session_id: string | null
+          status: string | null
+          timestamp: string | null
+          user_email: string | null
+          user_id: string | null
+          user_name: string | null
+          webhook_sent: boolean | null
+          webhook_sent_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          event_data?: Json | null
+          event_id?: string | null
+          event_type: string
+          id?: string
+          payload?: Json | null
+          response?: Json | null
+          session_id?: string | null
+          status?: string | null
+          timestamp?: string | null
+          user_email?: string | null
+          user_id?: string | null
+          user_name?: string | null
+          webhook_sent?: boolean | null
+          webhook_sent_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          event_data?: Json | null
+          event_id?: string | null
+          event_type?: string
+          id?: string
+          payload?: Json | null
+          response?: Json | null
+          session_id?: string | null
+          status?: string | null
+          timestamp?: string | null
+          user_email?: string | null
+          user_id?: string | null
+          user_name?: string | null
+          webhook_sent?: boolean | null
+          webhook_sent_at?: string | null
         }
         Relationships: []
       }
@@ -342,45 +485,268 @@ export type Database = {
           },
         ]
       }
+      email_queue: {
+        Row: {
+          created_at: string | null
+          error_message: string | null
+          from_email: string | null
+          html_content: string
+          id: string
+          max_retries: number | null
+          recipient_emails: string[]
+          reply_to_email: string | null
+          retry_count: number | null
+          sent_at: string | null
+          status: string
+          subject: string
+          text_content: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          error_message?: string | null
+          from_email?: string | null
+          html_content: string
+          id?: string
+          max_retries?: number | null
+          recipient_emails: string[]
+          reply_to_email?: string | null
+          retry_count?: number | null
+          sent_at?: string | null
+          status?: string
+          subject: string
+          text_content?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          error_message?: string | null
+          from_email?: string | null
+          html_content?: string
+          id?: string
+          max_retries?: number | null
+          recipient_emails?: string[]
+          reply_to_email?: string | null
+          retry_count?: number | null
+          sent_at?: string | null
+          status?: string
+          subject?: string
+          text_content?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      event_customizations: {
+        Row: {
+          created_at: string | null
+          event_id: string
+          id: string
+          invitation_text: string | null
+          prompt_questions: Json | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          event_id: string
+          id?: string
+          invitation_text?: string | null
+          prompt_questions?: Json | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          event_id?: string
+          id?: string
+          invitation_text?: string | null
+          prompt_questions?: Json | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_customizations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_reminders: {
+        Row: {
+          created_at: string | null
+          family_event_id: string
+          id: string
+          is_sent: boolean | null
+          reminder_date: string
+          sent_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          family_event_id: string
+          id?: string
+          is_sent?: boolean | null
+          reminder_date: string
+          sent_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          family_event_id?: string
+          id?: string
+          is_sent?: boolean | null
+          reminder_date?: string
+          sent_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_reminders_family_event_id_fkey"
+            columns: ["family_event_id"]
+            isOneToOne: false
+            referencedRelation: "family_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
+          avatar_image: string | null
+          background_music: string | null
           cover_image: string | null
           created_at: string | null
           delivery_date: string
           id: string
+          is_favorite: boolean | null
           occasion: string
+          organizer_address: string | null
+          organizer_email: string | null
+          organizer_name: string | null
           recipient_names: string
           selected_prompts: string[] | null
+          show_cover_on_portal: boolean | null
           status: string
           title: string | null
           user_id: string | null
+          video_dimension: string | null
           years_count: string | null
         }
         Insert: {
+          avatar_image?: string | null
+          background_music?: string | null
           cover_image?: string | null
           created_at?: string | null
           delivery_date: string
           id: string
+          is_favorite?: boolean | null
           occasion: string
+          organizer_address?: string | null
+          organizer_email?: string | null
+          organizer_name?: string | null
           recipient_names: string
           selected_prompts?: string[] | null
+          show_cover_on_portal?: boolean | null
           status?: string
           title?: string | null
           user_id?: string | null
+          video_dimension?: string | null
           years_count?: string | null
         }
         Update: {
+          avatar_image?: string | null
+          background_music?: string | null
           cover_image?: string | null
           created_at?: string | null
           delivery_date?: string
           id?: string
+          is_favorite?: boolean | null
           occasion?: string
+          organizer_address?: string | null
+          organizer_email?: string | null
+          organizer_name?: string | null
           recipient_names?: string
           selected_prompts?: string[] | null
+          show_cover_on_portal?: boolean | null
           status?: string
           title?: string | null
           user_id?: string | null
+          video_dimension?: string | null
           years_count?: string | null
+        }
+        Relationships: []
+      }
+      family_events: {
+        Row: {
+          color: string | null
+          created_at: string | null
+          description: string | null
+          event_date: string
+          event_type: string
+          family_member_name: string | null
+          id: string
+          is_recurring: boolean | null
+          recurrence_pattern: string | null
+          reminder_days_before: number | null
+          reminder_enabled: boolean | null
+          title: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          color?: string | null
+          created_at?: string | null
+          description?: string | null
+          event_date: string
+          event_type: string
+          family_member_name?: string | null
+          id?: string
+          is_recurring?: boolean | null
+          recurrence_pattern?: string | null
+          reminder_days_before?: number | null
+          reminder_enabled?: boolean | null
+          title: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string | null
+          description?: string | null
+          event_date?: string
+          event_type?: string
+          family_member_name?: string | null
+          id?: string
+          is_recurring?: boolean | null
+          recurrence_pattern?: string | null
+          reminder_days_before?: number | null
+          reminder_enabled?: boolean | null
+          title?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      global_stripe_config: {
+        Row: {
+          created_at: string | null
+          id: number
+          is_test_mode: boolean | null
+          publishable_key: string | null
+          secret_key: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: number
+          is_test_mode?: boolean | null
+          publishable_key?: string | null
+          secret_key?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: number
+          is_test_mode?: boolean | null
+          publishable_key?: string | null
+          secret_key?: string | null
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -413,6 +779,98 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      integrations: {
+        Row: {
+          api_key: string | null
+          api_url: string | null
+          config_data: Json | null
+          created_at: string | null
+          id: string
+          integration_name: string
+          is_enabled: boolean | null
+          updated_at: string | null
+          webhook_url: string | null
+        }
+        Insert: {
+          api_key?: string | null
+          api_url?: string | null
+          config_data?: Json | null
+          created_at?: string | null
+          id?: string
+          integration_name: string
+          is_enabled?: boolean | null
+          updated_at?: string | null
+          webhook_url?: string | null
+        }
+        Update: {
+          api_key?: string | null
+          api_url?: string | null
+          config_data?: Json | null
+          created_at?: string | null
+          id?: string
+          integration_name?: string
+          is_enabled?: boolean | null
+          updated_at?: string | null
+          webhook_url?: string | null
+        }
+        Relationships: []
+      }
+      invitees: {
+        Row: {
+          created_at: string | null
+          email: string | null
+          event_id: string
+          id: string
+          invitation_token: string | null
+          invited_at: string | null
+          metadata: Json | null
+          name: string | null
+          phone: string | null
+          rsvp_at: string | null
+          status: string
+          submitted_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          email?: string | null
+          event_id: string
+          id?: string
+          invitation_token?: string | null
+          invited_at?: string | null
+          metadata?: Json | null
+          name?: string | null
+          phone?: string | null
+          rsvp_at?: string | null
+          status?: string
+          submitted_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          email?: string | null
+          event_id?: string
+          id?: string
+          invitation_token?: string | null
+          invited_at?: string | null
+          metadata?: Json | null
+          name?: string | null
+          phone?: string | null
+          rsvp_at?: string | null
+          status?: string
+          submitted_at?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invitees_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       journal_entries: {
         Row: {
@@ -454,6 +912,7 @@ export type Database = {
           text_style: Json | null
           type: string
           uploaded_at: string | null
+          uploaded_by: string | null
           user_id: string | null
         }
         Insert: {
@@ -468,6 +927,7 @@ export type Database = {
           text_style?: Json | null
           type: string
           uploaded_at?: string | null
+          uploaded_by?: string | null
           user_id?: string | null
         }
         Update: {
@@ -482,6 +942,7 @@ export type Database = {
           text_style?: Json | null
           type?: string
           uploaded_at?: string | null
+          uploaded_by?: string | null
           user_id?: string | null
         }
         Relationships: [
@@ -685,6 +1146,9 @@ export type Database = {
       }
       site_customization: {
         Row: {
+          accent_color: string | null
+          background_color: string | null
+          border_color: string | null
           created_at: string | null
           id: string
           primary_button_bg: string | null
@@ -697,10 +1161,13 @@ export type Database = {
           secondary_button_hover_text: string | null
           secondary_button_text: string | null
           secondary_color: string | null
+          text_color: string | null
           updated_at: string | null
-          user_id: string | null
         }
         Insert: {
+          accent_color?: string | null
+          background_color?: string | null
+          border_color?: string | null
           created_at?: string | null
           id?: string
           primary_button_bg?: string | null
@@ -713,10 +1180,13 @@ export type Database = {
           secondary_button_hover_text?: string | null
           secondary_button_text?: string | null
           secondary_color?: string | null
+          text_color?: string | null
           updated_at?: string | null
-          user_id?: string | null
         }
         Update: {
+          accent_color?: string | null
+          background_color?: string | null
+          border_color?: string | null
           created_at?: string | null
           id?: string
           primary_button_bg?: string | null
@@ -729,8 +1199,8 @@ export type Database = {
           secondary_button_hover_text?: string | null
           secondary_button_text?: string | null
           secondary_color?: string | null
+          text_color?: string | null
           updated_at?: string | null
-          user_id?: string | null
         }
         Relationships: []
       }
@@ -761,6 +1231,45 @@ export type Database = {
           secret_key?: string | null
           updated_at?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      upsell_products: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          display_order: number | null
+          id: string
+          image_url: string | null
+          is_active: boolean | null
+          name: string
+          price: number
+          product_type: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean | null
+          name: string
+          price: number
+          product_type: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          display_order?: number | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean | null
+          name?: string
+          price?: number
+          product_type?: string
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -1060,6 +1569,39 @@ export type Database = {
           title?: string
           updated_at?: string | null
           video_url?: string | null
+        }
+        Relationships: []
+      }
+      webhooks: {
+        Row: {
+          created_at: string | null
+          events: string[] | null
+          id: string
+          is_active: boolean | null
+          name: string
+          secret: string
+          updated_at: string | null
+          url: string
+        }
+        Insert: {
+          created_at?: string | null
+          events?: string[] | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          secret: string
+          updated_at?: string | null
+          url: string
+        }
+        Update: {
+          created_at?: string | null
+          events?: string[] | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          secret?: string
+          updated_at?: string | null
+          url?: string
         }
         Relationships: []
       }
