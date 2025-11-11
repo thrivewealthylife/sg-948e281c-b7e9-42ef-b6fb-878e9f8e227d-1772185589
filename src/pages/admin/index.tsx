@@ -845,7 +845,165 @@ export default function AdminDashboard() {
                 </div>
               </TabsContent>
 
-              {/* Similar content for other tabs... */}
+              <TabsContent value="affirmation" className="space-y-4">
+                <Button onClick={() => handleAddContent("affirmation")} className="w-full">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Affirmation
+                </Button>
+                <div className="grid gap-3">
+                  {affirmations.map((item) => (
+                    <Card key={item.id} className="hover:shadow-lg transition-shadow">
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1 space-y-2">
+                            <div className="flex items-center gap-2">
+                              <h4 className="font-semibold">{item.title}</h4>
+                              <Badge variant={item.is_active ? "default" : "secondary"}>
+                                {item.is_active ? "Active" : "Inactive"}
+                              </Badge>
+                              <Badge variant="outline">{item.category}</Badge>
+                            </div>
+                            <p className="text-sm text-muted-foreground line-clamp-2">{item.content}</p>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}>
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleDeleteContent("affirmation", item.id)}
+                              className="hover:bg-red-100 dark:hover:bg-red-900/20"
+                            >
+                              <Trash2 className="w-4 h-4 text-red-600" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="quickfix" className="space-y-4">
+                <Button onClick={() => handleAddContent("quickfix")} className="w-full">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Quick Fix Tool
+                </Button>
+                <div className="grid gap-3">
+                  {quickFixes.map((item) => (
+                    <Card key={item.id} className="hover:shadow-lg transition-shadow">
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1 space-y-2">
+                            <div className="flex items-center gap-2">
+                              <h4 className="font-semibold">{item.title}</h4>
+                              <Badge variant={item.is_active ? "default" : "secondary"}>
+                                {item.is_active ? "Active" : "Inactive"}
+                              </Badge>
+                              <Badge variant="outline">{item.category}</Badge>
+                            </div>
+                            <p className="text-sm text-muted-foreground line-clamp-2">{item.description}</p>
+                            {item.duration && <Badge variant="secondary" className="text-xs">{item.duration}</Badge>}
+                          </div>
+                          <div className="flex gap-2">
+                            <Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}>
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleDeleteContent("quickfix", item.id)}
+                              className="hover:bg-red-100 dark:hover:bg-red-900/20"
+                            >
+                              <Trash2 className="w-4 h-4 text-red-600" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="visualization" className="space-y-4">
+                <Button onClick={() => handleAddContent("visualization")} className="w-full">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Visualization
+                </Button>
+                <div className="grid gap-3">
+                  {visualizations.map((item) => (
+                    <Card key={item.id} className="hover:shadow-lg transition-shadow">
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1 space-y-2">
+                            <div className="flex items-center gap-2">
+                              <h4 className="font-semibold">{item.title}</h4>
+                              <Badge variant={item.is_active ? "default" : "secondary"}>
+                                {item.is_active ? "Active" : "Inactive"}
+                              </Badge>
+                              <Badge variant="outline">{item.category}</Badge>
+                            </div>
+                            <p className="text-sm text-muted-foreground line-clamp-2">{item.description}</p>
+                            {item.duration && <Badge variant="secondary" className="text-xs">{item.duration}</Badge>}
+                          </div>
+                          <div className="flex gap-2">
+                            <Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}>
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleDeleteContent("visualization", item.id)}
+                              className="hover:bg-red-100 dark:hover:bg-red-900/20"
+                            >
+                              <Trash2 className="w-4 h-4 text-red-600" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="gratitude" className="space-y-4">
+                <Button onClick={() => handleAddContent("gratitude")} className="w-full">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Gratitude Prompt
+                </Button>
+                <div className="grid gap-3">
+                  {gratitudes.map((item) => (
+                    <Card key={item.id} className="hover:shadow-lg transition-shadow">
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1 space-y-2">
+                            <div className="flex items-center gap-2">
+                              <h4 className="font-semibold">{item.prompt}</h4>
+                              <Badge variant={item.is_active ? "default" : "secondary"}>
+                                {item.is_active ? "Active" : "Inactive"}
+                              </Badge>
+                              <Badge variant="outline">{item.category}</Badge>
+                            </div>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}>
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              size="icon" variant="ghost"
+                              onClick={() => handleDeleteContent("gratitude", item.id)}
+                              className="hover:bg-red-100 dark:hover:bg-red-900/20"
+                            >
+                              <Trash2 className="w-4 h-4 text-red-600" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </TabsContent>
             </Tabs>
           </TabsContent>
         </Tabs>
