@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 
 // Meditation Library
 export interface MeditationItem {
@@ -72,15 +73,17 @@ export const meditationLibraryService = {
 };
 
 // Affirmation Library
-type AffirmationLibrary = Database["public"]["Tables"]["affirmation_library"]["Row"];
+type AffirmationLibraryRow = Database["public"]["Tables"]["affirmation_library"]["Row"];
+type AffirmationLibraryInsert = Database["public"]["Tables"]["affirmation_library"]["Insert"];
+type AffirmationLibraryUpdate = Database["public"]["Tables"]["affirmation_library"]["Update"];
 
-export interface AffirmationItem extends AffirmationLibrary {
+export interface AffirmationItem extends AffirmationLibraryRow {
   has_audio?: boolean;
   audio_url?: string;
 }
 
 export const affirmationLibraryService = {
-  async getAll() {
+  async getAll(): Promise<AffirmationItem[]> {
     const { data, error } = await supabase
       .from("affirmation_library")
       .select("*")
@@ -88,10 +91,10 @@ export const affirmationLibraryService = {
       .order("display_order", { ascending: true });
     
     if (error) throw error;
-    return data as AffirmationItem[];
+    return (data as AffirmationItem[]) || [];
   },
 
-  async getById(id: string) {
+  async getById(id: string): Promise<AffirmationItem> {
     const { data, error } = await supabase
       .from("affirmation_library")
       .select("*")
@@ -102,7 +105,7 @@ export const affirmationLibraryService = {
     return data as AffirmationItem;
   },
 
-  async create(item: Omit<AffirmationItem, "id" | "created_at">) {
+  async create(item: AffirmationLibraryInsert): Promise<AffirmationItem> {
     const { data, error } = await supabase
       .from("affirmation_library")
       .insert([item])
@@ -113,7 +116,7 @@ export const affirmationLibraryService = {
     return data as AffirmationItem;
   },
 
-  async update(id: string, updates: Partial<AffirmationItem>) {
+  async update(id: string, updates: AffirmationLibraryUpdate): Promise<AffirmationItem> {
     const { data, error } = await supabase
       .from("affirmation_library")
       .update({ ...updates, updated_at: new Date().toISOString() })
