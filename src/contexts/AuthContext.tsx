@@ -82,9 +82,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [hasCheckedSession, setHasCheckedSession] = useState(false);
   const isNavigatingRef = useRef(false);
+  const mountTimeRef = useRef<number>(Date.now());
   
+  // HMR-resilient navigation state using sessionStorage
+  const hasNavigatedThisSession = () => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return sessionStorage.getItem('auth_navigated') === 'true';
+    } catch {
+      return false;
+    }
+  };
+  
+  const markNavigated = () => {
+    if (typeof window === 'undefined') return;
+    try {
+      sessionStorage.setItem('auth_navigated', 'true');
+    } catch {
+      // Ignore storage errors
+    }
+  };
+  
+  const clearNavigationFlag = () => {
+    if (typeof window === 'undefined') return;
+    try {
+      sessionStorage.removeItem('auth_navigated');
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
   const checkUser = async () => {
     if (hasCheckedSession) return;
+    
+    // Stabilization delay: wait 100ms after mount to let iframe settle
+    const timeSinceMount = Date.now() - mountTimeRef.current;
+    if (timeSinceMount < 100) {
+      await new Promise(resolve => setTimeout(resolve, 100 - timeSinceMount));
+    }
     
     try {
       console.log("[Auth] Checking user session...");
@@ -184,6 +219,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
         setProfile(null);
         setIsLoading(false);
+        clearNavigationFlag();
         return;
       }
       
@@ -196,15 +232,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const userProfile = await getOrCreateProfile(authUser);
           setProfile(userProfile);
           
-          // Handle navigation after auth state is fully settled
-          if (!isNavigatingRef.current && router.pathname === '/login') {
+          // HMR-resilient navigation: check if we've already navigated this session
+          if (!isNavigatingRef.current && 
+              !hasNavigatedThisSession() && 
+              router.pathname === '/login') {
             isNavigatingRef.current = true;
+            markNavigated();
             console.log("[Auth] Redirecting to /today");
+            
+            // Small delay to ensure state is settled
+            await new Promise(resolve => setTimeout(resolve, 100));
             await router.replace('/today');
-            // Reset flag after a delay
+            
+            // Reset flag after navigation completes
             setTimeout(() => {
               isNavigatingRef.current = false;
-            }, 1000);
+            }, 500);
           }
         } else {
           setProfile(null);
