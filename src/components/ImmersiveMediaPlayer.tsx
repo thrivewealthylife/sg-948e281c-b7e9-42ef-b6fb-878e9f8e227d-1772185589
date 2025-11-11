@@ -265,10 +265,26 @@ export function ImmersiveMediaPlayer({
       });
       return;
     }
+    
+    // Add haptic feedback for mobile
+    if (navigator.vibrate) {
+      navigator.vibrate(50);
+    }
+    
+    toast({
+      title: isFavorited ? "Removed from favorites" : "Added to favorites",
+      description: isFavorited ? "This content has been removed from your favorites" : "This content has been added to your favorites"
+    });
+    
     onFavoriteToggle?.();
   };
 
   const handleShare = () => {
+    // Add haptic feedback for mobile
+    if (navigator.vibrate) {
+      navigator.vibrate(50);
+    }
+    
     toast({
       title: "Share feature coming soon!",
       description: "You'll be able to share this practice with friends"
@@ -276,6 +292,11 @@ export function ImmersiveMediaPlayer({
   };
 
   const handleDownload = () => {
+    // Add haptic feedback for mobile
+    if (navigator.vibrate) {
+      navigator.vibrate(50);
+    }
+    
     toast({
       title: "Download feature coming soon!",
       description: "You'll be able to download for offline use"
@@ -499,36 +520,40 @@ export function ImmersiveMediaPlayer({
 
         {/* Secondary Controls - Favorites, Volume, Download, Share */}
         <div className="flex items-center justify-center gap-4 sm:gap-6 pt-4 border-t border-white/10">
-          <Button
-            variant="ghost"
-            size="icon"
+          {/* Favorite Button - Enhanced for mobile */}
+          <button
             onClick={handleFavorite}
-            className="text-white hover:bg-white/10 backdrop-blur-sm"
+            className={cn(
+              "flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full backdrop-blur-md border transition-all active:scale-95",
+              isFavorited 
+                ? "bg-red-500/20 border-red-500/40 hover:bg-red-500/30" 
+                : "bg-white/10 hover:bg-white/20 border-white/20 hover:border-white/40"
+            )}
+            aria-label={isFavorited ? "Remove from favorites" : "Add to favorites"}
           >
             <Heart
               className={cn(
-                "w-5 h-5 sm:w-6 sm:h-6 transition-all",
+                "w-6 h-6 sm:w-7 sm:h-7 transition-all",
                 isFavorited && "fill-red-500 text-red-500"
               )}
             />
-          </Button>
+          </button>
 
           {/* Volume control - ONLY for media */}
           {hasMedia && (
             <div className="relative">
-              <Button
-                variant="ghost"
-                size="icon"
+              <button
                 onClick={() => setShowVolumeSlider(!showVolumeSlider)}
                 onMouseEnter={() => setShowVolumeSlider(true)}
-                className="text-white hover:bg-white/10 backdrop-blur-sm"
+                className="flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 hover:border-white/40 transition-all active:scale-95"
+                aria-label="Volume control"
               >
                 {isMuted ? (
-                  <VolumeX className="w-5 h-5 sm:w-6 sm:h-6" />
+                  <VolumeX className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
                 ) : (
-                  <Volume2 className="w-5 h-5 sm:w-6 sm:h-6" />
+                  <Volume2 className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
                 )}
-              </Button>
+              </button>
               
               {showVolumeSlider && (
                 <div
@@ -547,23 +572,23 @@ export function ImmersiveMediaPlayer({
             </div>
           )}
 
-          <Button
-            variant="ghost"
-            size="icon"
+          {/* Download Button - Enhanced for mobile */}
+          <button
             onClick={handleDownload}
-            className="text-white hover:bg-white/10 backdrop-blur-sm"
+            className="flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 hover:border-white/40 transition-all active:scale-95"
+            aria-label="Download content"
           >
-            <Download className="w-5 h-5 sm:w-6 sm:h-6" />
-          </Button>
+            <Download className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
+          </button>
 
-          <Button
-            variant="ghost"
-            size="icon"
+          {/* Share Button - Enhanced for mobile */}
+          <button
             onClick={handleShare}
-            className="text-white hover:bg-white/10 backdrop-blur-sm"
+            className="flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 hover:border-white/40 transition-all active:scale-95"
+            aria-label="Share content"
           >
-            <Share2 className="w-5 h-5 sm:w-6 sm:h-6" />
-          </Button>
+            <Share2 className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
+          </button>
         </div>
       </div>
     </div>
