@@ -1,4 +1,4 @@
- 
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 export type Json =
   | string
   | number
@@ -91,24 +91,31 @@ export type Database = {
       }
       affirmation_favorites: {
         Row: {
-          affirmation_category: string
+          affirmation_id: string
           created_at: string | null
           id: string
           user_id: string
         }
         Insert: {
-          affirmation_category: string
+          affirmation_id: string
           created_at?: string | null
           id?: string
           user_id: string
         }
         Update: {
-          affirmation_category?: string
+          affirmation_id?: string
           created_at?: string | null
           id?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "affirmation_favorites_affirmation_id_fkey"
+            columns: ["affirmation_id"]
+            isOneToOne: false
+            referencedRelation: "affirmation_library"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "affirmation_favorites_user_id_fkey"
             columns: ["user_id"]
@@ -120,10 +127,12 @@ export type Database = {
       }
       affirmation_library: {
         Row: {
+          audio_url: string | null
           category: string
           content: string
           created_at: string | null
           display_order: number | null
+          has_audio: boolean | null
           id: string
           image_url: string | null
           is_active: boolean | null
@@ -131,10 +140,12 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          audio_url?: string | null
           category: string
           content: string
           created_at?: string | null
           display_order?: number | null
+          has_audio?: boolean | null
           id?: string
           image_url?: string | null
           is_active?: boolean | null
@@ -142,10 +153,12 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          audio_url?: string | null
           category?: string
           content?: string
           created_at?: string | null
           display_order?: number | null
+          has_audio?: boolean | null
           id?: string
           image_url?: string | null
           is_active?: boolean | null
