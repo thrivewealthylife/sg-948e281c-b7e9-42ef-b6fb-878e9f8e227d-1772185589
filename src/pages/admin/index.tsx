@@ -323,6 +323,10 @@ export default function AdminDashboard() {
 
   const handleSaveContent = async () => {
     try {
+      // Debug: Log form data to see what we're saving
+      console.log("Saving content with form data:", formData);
+      console.log("Image URL being saved:", formData.image_url);
+
       if (editingItem) {
         await updateContentItem(contentTab, editingItem.id, formData);
       } else {
@@ -332,9 +336,18 @@ export default function AdminDashboard() {
       setShowContentForm(false);
       setFormData({});
       setEditingItem(null);
+      
+      toast({
+        title: "Success!",
+        description: `${contentTab.charAt(0).toUpperCase() + contentTab.slice(1)} ${editingItem ? 'updated' : 'created'} successfully`,
+      });
     } catch (error) {
       console.error("Error saving:", error);
-      alert("Failed to save item");
+      toast({
+        title: "Error",
+        description: "Failed to save item. Please try again.",
+        variant: "destructive"
+      });
     }
   };
 
@@ -411,16 +424,20 @@ export default function AdminDashboard() {
   };
 
   const getEmptyFormData = (type: ContentType) => {
-    const base = { is_active: true, display_order: 0, image_url: "" };
+    const base = { 
+      is_active: true, 
+      display_order: 0, 
+      image_url: "" // Ensure image_url is always initialized
+    };
     switch (type) {
       case "meditation":
-        return { ...base, title: "", description: "", duration: "", category: "" };
+        return { ...base, title: "", description: "", duration: "", category: "", audio_url: null };
       case "affirmation":
-        return { ...base, title: "", content: "", category: "" };
+        return { ...base, title: "", content: "", category: "", audio_url: null, has_audio: false };
       case "quickfix":
-        return { ...base, title: "", description: "", duration: "", category: "", icon_name: "", color_gradient: "" };
+        return { ...base, title: "", description: "", duration: "", category: "", icon_name: "", color_gradient: "", audio_url: null, video_url: null };
       case "visualization":
-        return { ...base, title: "", description: "", duration: "", category: "", icon_name: "", color_gradient: "" };
+        return { ...base, title: "", description: "", duration: "", category: "", icon_name: "", color_gradient: "", video_url: null };
       case "gratitude":
         return { ...base, prompt: "", category: "" };
     }
