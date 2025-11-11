@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -42,14 +42,13 @@ type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" |
 
 export default function ContentLibraryAdminPage() {
   const router = useRouter();
-  const { user, profile, isLoading: authLoading } = useAuth();
+  const { user, profile, isLoading: authLoading, checkUser } = useAuth();
   const [activeTab, setActiveTab] = useState<ContentType>("meditation");
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [showAccessDenied, setShowAccessDenied] = useState(false);
   const [editingItem, setEditingItem] = useState<any>(null);
   const [showForm, setShowForm] = useState(false);
-  const authCheckComplete = useRef(false);
 
   // Content state
   const [meditations, setMeditations] = useState<MeditationItem[]>([]);
@@ -61,30 +60,28 @@ export default function ContentLibraryAdminPage() {
   // Form state
   const [formData, setFormData] = useState<any>({});
 
-  // Single consolidated authorization check
+  // Single consolidated authorization check (waits for profile and refreshes once if needed)
   useEffect(() => {
-    if (authCheckComplete.current) return;
     if (authLoading) return;
-
-    authCheckComplete.current = true;
 
     if (!user) {
       router.replace("/login");
       return;
     }
 
-    if (profile) {
-      if (profile.role === "admin") {
-        setIsAuthorized(true);
-      } else {
-        setShowAccessDenied(true);
-      }
+    if (!profile) {
+      checkUser();
+      return;
+    }
+
+    if (profile.role === "admin") {
+      setIsAuthorized(true);
+      setShowAccessDenied(false);
     } else {
-      // Profile is not loaded yet, but auth is not loading. This means something is wrong.
-      // Or the user is new. Redirecting to settings is safer.
+      setIsAuthorized(false);
       setShowAccessDenied(true);
     }
-  }, [user, profile, authLoading, router]);
+  }, [authLoading, user, profile, router, checkUser]);
 
   // Load content only when authorized
   useEffect(() => {
@@ -551,7 +548,7 @@ export default function ContentLibraryAdminPage() {
   };
 
   // Show loading while checking auth
-  if (authLoading || (!isAuthorized && !showAccessDenied)) {
+  if (authLoading || (user && !profile) || (!isAuthorized && !showAccessDenied)) {
     return (
       <AppLayout>
         <div className="flex flex-col items-center justify-center h-screen">
