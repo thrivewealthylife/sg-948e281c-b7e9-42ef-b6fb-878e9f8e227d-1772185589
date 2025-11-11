@@ -327,14 +327,29 @@ export default function AdminDashboard() {
       console.log("=== SAVING CONTENT ===");
       console.log("Content Type:", contentTab);
       console.log("Form Data:", formData);
-      console.log("Image URL:", formData.image_url);
+      console.log("Image URL in formData:", formData.image_url);
+      console.log("All formData keys:", Object.keys(formData));
       console.log("======================");
 
+      // Ensure image_url is explicitly included in the save data
+      const dataToSave = {
+        ...formData,
+        image_url: formData.image_url || "" // Ensure it's never undefined
+      };
+
+      console.log("=== DATA TO SAVE ===");
+      console.log("Data being sent to database:", dataToSave);
+      console.log("Image URL being saved:", dataToSave.image_url);
+      console.log("====================");
+
       if (editingItem) {
-        await updateContentItem(contentTab, editingItem.id, formData);
+        await updateContentItem(contentTab, editingItem.id, dataToSave);
+        console.log("Updated existing item:", editingItem.id);
       } else {
-        await createContentItem(contentTab, formData);
+        const newItem = await createContentItem(contentTab, dataToSave);
+        console.log("Created new item:", newItem);
       }
+      
       await loadAllContent();
       setShowContentForm(false);
       setFormData({});
@@ -345,7 +360,9 @@ export default function AdminDashboard() {
         description: `${contentTab.charAt(0).toUpperCase() + contentTab.slice(1)} ${editingItem ? 'updated' : 'created'} successfully`,
       });
     } catch (error) {
-      console.error("Error saving:", error);
+      console.error("=== ERROR SAVING ===");
+      console.error("Error details:", error);
+      console.error("====================");
       toast({
         title: "Error",
         description: "Failed to save item. Please try again.",
@@ -630,10 +647,15 @@ export default function AdminDashboard() {
                   console.log("Uploaded Path:", path);
                   console.log("Current formData before update:", formData);
                   
-                  // Use functional update to ensure we have the latest state
+                  // CRITICAL FIX: Use functional update to ensure we have the latest state
+                  // and force a re-render by creating a new object
                   setFormData((prevData) => {
-                    const updatedData = { ...prevData, image_url: url };
+                    const updatedData = { 
+                      ...prevData, 
+                      image_url: url 
+                    };
                     console.log("Updated formData after upload:", updatedData);
+                    console.log("Image URL set to:", updatedData.image_url);
                     return updatedData;
                   });
                   
