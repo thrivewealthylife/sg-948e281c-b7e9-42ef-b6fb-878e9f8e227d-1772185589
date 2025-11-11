@@ -324,17 +324,14 @@ export function ImmersiveMediaPlayer({
           </div>
         </div>
 
-        {/* Main Controls */}
-        <div className="flex items-center justify-center gap-4 sm:gap-8 lg:gap-12">
-          {/* Skip Backward Button - Enhanced */}
+        {/* Row 1: Main Playback Controls */}
+        <div className="flex items-center justify-center gap-6 sm:gap-10 lg:gap-16 mb-2">
+          {/* Skip Backward Button */}
           <button
             onClick={() => skip(-15)}
-            className="group relative flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 hover:border-white/40 transition-all hover:scale-110 active:scale-95"
+            className="group flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 hover:border-white/40 transition-all hover:scale-110 active:scale-95"
           >
-            <SkipBack className="w-6 h-6 sm:w-7 sm:h-7 text-white group-hover:text-white transition-colors" fill="currentColor" />
-            <span className="absolute inset-0 flex items-center justify-center text-[11px] sm:text-xs font-bold text-white pointer-events-none">
-              15
-            </span>
+            <SkipBack className="w-6 h-6 sm:w-7 sm:h-7 text-white" fill="currentColor" />
           </button>
 
           {/* Play/Pause Button */}
@@ -353,20 +350,48 @@ export function ImmersiveMediaPlayer({
             )}
           </Button>
 
-          {/* Skip Forward Button - Enhanced */}
+          {/* Skip Forward Button */}
           <button
             onClick={() => skip(15)}
-            className="group relative flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 hover:border-white/40 transition-all hover:scale-110 active:scale-95"
+            className="group flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 hover:border-white/40 transition-all hover:scale-110 active:scale-95"
           >
-            <SkipForward className="w-6 h-6 sm:w-7 sm:h-7 text-white group-hover:text-white transition-colors" fill="currentColor" />
-            <span className="absolute inset-0 flex items-center justify-center text-[11px] sm:text-xs font-bold text-white pointer-events-none">
-              15
-            </span>
+            <SkipForward className="w-6 h-6 sm:w-7 sm:h-7 text-white" fill="currentColor" />
           </button>
         </div>
 
-        {/* Secondary Controls */}
-        <div className="flex items-center justify-center gap-6 sm:gap-8">
+        {/* Row 2: 15s Indicators and Loop Button */}
+        <div className="flex items-center justify-center gap-8 sm:gap-12 lg:gap-20">
+          {/* 15s Back Indicator */}
+          <div className="flex items-center gap-2 text-white/70">
+            <span className="text-sm sm:text-base font-medium">15</span>
+          </div>
+
+          {/* Loop/Repeat Button */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleRepeat}
+            className={cn(
+              "text-white hover:bg-white/10 backdrop-blur-sm rounded-full w-10 h-10 sm:w-12 sm:h-12",
+              repeatMode !== "off" && "text-purple-400 bg-white/10"
+            )}
+            title={repeatMode === "off" ? "Loop off" : repeatMode === "one" ? "Loop one" : "Loop all"}
+          >
+            {repeatMode === "one" ? (
+              <Repeat1 className="w-5 h-5 sm:w-6 sm:h-6" />
+            ) : (
+              <Repeat className="w-5 h-5 sm:w-6 sm:h-6" />
+            )}
+          </Button>
+
+          {/* 15s Forward Indicator */}
+          <div className="flex items-center gap-2 text-white/70">
+            <span className="text-sm sm:text-base font-medium">15</span>
+          </div>
+        </div>
+
+        {/* Secondary Controls - Favorites, Volume, Download, Share */}
+        <div className="flex items-center justify-center gap-4 sm:gap-6 pt-4 border-t border-white/10">
           <Button
             variant="ghost"
             size="icon"
@@ -411,22 +436,6 @@ export function ImmersiveMediaPlayer({
               </div>
             )}
           </div>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleRepeat}
-            className={cn(
-              "text-white hover:bg-white/10 backdrop-blur-sm",
-              repeatMode !== "off" && "text-purple-400"
-            )}
-          >
-            {repeatMode === "one" ? (
-              <Repeat1 className="w-5 h-5 sm:w-6 sm:h-6" />
-            ) : (
-              <Repeat className="w-5 h-5 sm:w-6 sm:h-6" />
-            )}
-          </Button>
 
           <Button
             variant="ghost"
