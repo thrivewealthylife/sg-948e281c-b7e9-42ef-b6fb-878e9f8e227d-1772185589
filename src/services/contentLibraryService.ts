@@ -20,7 +20,7 @@ export const meditationLibraryService = {
   async getAll() {
     const { data, error } = await supabase
       .from("meditation_library")
-      .select("*")
+      .select("id, title, description, duration, category, audio_url, image_url, has_audio, is_active, display_order, created_at")
       .eq("is_active", true)
       .order("display_order", { ascending: true });
     
@@ -31,7 +31,7 @@ export const meditationLibraryService = {
   async getById(id: string) {
     const { data, error } = await supabase
       .from("meditation_library")
-      .select("*")
+      .select("id, title, description, duration, category, audio_url, image_url, has_audio, is_active, display_order, created_at")
       .eq("id", id)
       .single();
     
@@ -85,7 +85,7 @@ export const affirmationLibraryService = {
   async getAll(): Promise<AffirmationItem[]> {
     const { data, error } = await supabase
       .from("affirmation_library")
-      .select("*")
+      .select("id, title, content, category, audio_url, image_url, has_audio, is_active, display_order, created_at")
       .eq("is_active", true)
       .order("display_order", { ascending: true });
     
@@ -96,7 +96,7 @@ export const affirmationLibraryService = {
   async getById(id: string): Promise<AffirmationItem> {
     const { data, error } = await supabase
       .from("affirmation_library")
-      .select("*")
+      .select("id, title, content, category, audio_url, image_url, has_audio, is_active, display_order, created_at")
       .eq("id", id)
       .single();
     
@@ -302,7 +302,7 @@ export const gratitudeLibraryService = {
   async getAll() {
     const { data, error } = await supabase
       .from("gratitude_library")
-      .select("*")
+      .select("id, prompt, category, image_url, audio_url, has_audio, is_active, display_order, created_at")
       .eq("is_active", true)
       .order("display_order", { ascending: true });
     
