@@ -1,10 +1,11 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --radius: 0.5rem;
+    --radius: 0.75rem;
     
     /* Brand Colors - Calming Blue-Purple (Trust & Transformation) */
     --brand-primary: 250 70% 60%;     /* Deep Purple/Indigo */
@@ -48,7 +49,7 @@
   }
 
   .dark {
-    --radius: 0.5rem;
+    --radius: 0.75rem;
     
     /* Brand Colors - Dark Mode */
     --brand-primary: 250 70% 65%;     /* Lighter Purple for dark mode */
@@ -97,7 +98,24 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold tracking-tight;
+  }
+  
+  h1 {
+    @apply text-3xl md:text-4xl;
+  }
+  
+  h2 {
+    @apply text-2xl md:text-3xl;
+  }
+  
+  h3 {
+    @apply text-xl md:text-2xl;
   }
 }
 
@@ -105,10 +123,126 @@
   .container {
     @apply mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full;
   }
+  
+  /* Enhanced Card Styles */
+  .card-elevated {
+    @apply shadow-lg hover:shadow-xl transition-all duration-300;
+  }
+  
+  .card-interactive {
+    @apply transition-all duration-300 hover:scale-[1.02] hover:shadow-xl cursor-pointer;
+  }
+  
+  .card-glow {
+    @apply relative overflow-hidden;
+  }
+  
+  .card-glow::before {
+    content: "";
+    @apply absolute inset-0 bg-gradient-to-br from-brand-primary/10 via-transparent to-brand-secondary/10 opacity-0 transition-opacity duration-300;
+  }
+  
+  .card-glow:hover::before {
+    @apply opacity-100;
+  }
+  
+  /* Gradient Backgrounds */
+  .gradient-brand {
+    @apply bg-gradient-to-br from-brand-primary to-brand-secondary;
+  }
+  
+  .gradient-brand-subtle {
+    @apply bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10;
+  }
+  
+  .gradient-shine {
+    @apply relative overflow-hidden;
+  }
+  
+  .gradient-shine::after {
+    content: "";
+    @apply absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-200%] transition-transform duration-1000;
+  }
+  
+  .gradient-shine:hover::after {
+    @apply translate-x-[200%];
+  }
+  
+  /* Glass Morphism */
+  .glass {
+    @apply bg-background/80 backdrop-blur-xl border border-border/50;
+  }
+  
+  /* Floating Animation */
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  
+  .animate-float {
+    animation: float 3s ease-in-out infinite;
+  }
+  
+  /* Pulse Glow */
+  @keyframes pulse-glow {
+    0%, 100% {
+      box-shadow: 0 0 20px hsl(var(--brand-primary) / 0.3);
+    }
+    50% {
+      box-shadow: 0 0 30px hsl(var(--brand-primary) / 0.6);
+    }
+  }
+  
+  .animate-pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite;
+  }
+  
+  /* Shimmer Effect */
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+  
+  .shimmer {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      hsla(var(--brand-primary) / 0.1) 50%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 2s infinite;
+  }
 }
 
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+  
+  /* Smooth scroll */
+  .scroll-smooth {
+    scroll-behavior: smooth;
+  }
+  
+  /* Custom shadows */
+  .shadow-soft {
+    box-shadow: 0 2px 8px -2px hsl(var(--foreground) / 0.1);
+  }
+  
+  .shadow-brand {
+    box-shadow: 0 4px 20px -4px hsl(var(--brand-primary) / 0.3);
+  }
+  
+  .shadow-brand-lg {
+    box-shadow: 0 8px 40px -8px hsl(var(--brand-primary) / 0.4);
   }
 }
