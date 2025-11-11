@@ -34,9 +34,9 @@ export const mediaUploadService = {
    */
   getMaxFileSize(mediaType: MediaType): number {
     const sizes: Record<MediaType, number> = {
-      audio: 50 * 1024 * 1024,  // 50MB
-      video: 200 * 1024 * 1024, // 200MB
-      image: 10 * 1024 * 1024   // 10MB
+      audio: 25 * 1024 * 1024,  // 25MB (safe for all tiers)
+      video: 50 * 1024 * 1024,  // 50MB (safe for most tiers)
+      image: 5 * 1024 * 1024    // 5MB (safe for all tiers)
     };
     return sizes[mediaType];
   },
@@ -79,6 +79,12 @@ export const mediaUploadService = {
 
   /**
    * Upload media file to Supabase Storage
+   * 
+   * IMPORTANT: The 'content-media' bucket must be created manually in your Supabase dashboard
+   * with the following settings:
+   * - Public bucket: Yes
+   * - File size limit: 52428800 bytes (50MB)
+   * - Allowed MIME types: audio/*, video/*, image/*
    */
   async uploadMedia({
     file,
@@ -96,45 +102,10 @@ export const mediaUploadService = {
     const fileName = this.generateFileName(file.name);
     const filePath = `${category}/${mediaType}/${fileName}`;
 
-    // Use existing bucket name
+    // Use existing bucket name - must be pre-created in Supabase dashboard
     const bucketName = "content-media";
-    
-    try {
-      // FIXED: Check if bucket exists first
-      const { data: buckets } = await supabase.storage.listBuckets();
-      const bucketExists = buckets?.some(b => b.name === bucketName);
 
-      if (!bucketExists) {
-        // FIXED: Create bucket with reasonable size limits for free tier
-        const { error: createError } = await supabase.storage.createBucket(bucketName, {
-          public: true,
-          fileSizeLimit: 52428800, // FIXED: Reduced to 50MB (safe for most tiers)
-          allowedMimeTypes: [
-            "audio/mpeg",
-            "audio/wav", 
-            "audio/mp3",
-            "audio/m4a",
-            "video/mp4",
-            "video/webm",
-            "image/jpeg",
-            "image/png",
-            "image/webp",
-            "image/gif"
-          ]
-        });
-
-        // FIXED: Better error handling
-        if (createError) {
-          console.warn("Bucket creation warning:", createError.message);
-          // Don't throw - bucket might already exist, continue with upload
-        }
-      }
-    } catch (error) {
-      console.warn("Bucket setup warning:", error);
-      // FIXED: Continue anyway - bucket might already exist
-    }
-
-    // Upload file
+    // Upload file directly without trying to create bucket
     const { data, error } = await supabase.storage
       .from(bucketName)
       .upload(filePath, file, {
@@ -143,9 +114,18 @@ export const mediaUploadService = {
       });
 
     if (error) {
-      // FIXED: More specific error messages
+      // Provide helpful error messages
+      if (error.message.includes("Bucket not found")) {
+        throw new Error(
+          "Storage bucket 'content-media' not found. Please create it in your Supabase dashboard: " +
+          "Storage > Create Bucket > Name: 'content-media', Public: Yes, File size limit: 50MB"
+        );
+      }
       if (error.message.includes("already exists")) {
-        throw new Error("A file with this name already exists. Please try again with a different file.");
+        throw new Error("A file with this name already exists. Please try again.");
+      }
+      if (error.message.includes("exceeded")) {
+        throw new Error("File size exceeds the bucket limit. Please upload a smaller file.");
       }
       throw new Error(`Upload failed: ${error.message}`);
     }
