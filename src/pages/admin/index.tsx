@@ -329,16 +329,8 @@ export default function AdminDashboard() {
       console.log("Form Data:", formData);
       console.log("Image URL:", formData.image_url);
       
-      // IMPORTANT: Allow save even without image, but log it
       if (!formData.image_url) {
         console.warn("⚠️ WARNING: Saving content without cover image");
-        // Optional: Uncomment to require image
-        // toast({
-        //   title: "Missing Cover Image",
-        //   description: "Please upload a cover image before saving.",
-        //   variant: "destructive"
-        // });
-        // return;
       } else {
         console.log("✅ VALID: Cover image URL present:", formData.image_url);
       }
@@ -346,7 +338,7 @@ export default function AdminDashboard() {
       // CRITICAL FIX: Ensure image_url is explicitly included
       const dataToSave = {
         ...formData,
-        image_url: formData.image_url || null, // Explicitly preserve or null
+        image_url: formData.image_url || null,
         ...(editingItem ? { updated_at: new Date().toISOString() } : {})
       };
 
@@ -355,13 +347,31 @@ export default function AdminDashboard() {
       console.log("Image URL being saved:", dataToSave.image_url);
       console.log("====================");
 
+      let savedItem;
       if (editingItem) {
-        await updateContentItem(contentTab, editingItem.id, dataToSave);
+        savedItem = await updateContentItem(contentTab, editingItem.id, dataToSave);
         console.log("✅ Updated existing item:", editingItem.id);
       } else {
-        const newItem = await createContentItem(contentTab, dataToSave);
-        console.log("✅ Created new item:", newItem);
+        savedItem = await createContentItem(contentTab, dataToSave);
+        console.log("✅ Created new item:", savedItem);
       }
+      
+      // VERIFICATION STEP: Check if image_url was actually saved
+      console.log("=== POST-SAVE VERIFICATION ===");
+      console.log("Saved item returned from database:", savedItem);
+      console.log("Saved image_url value:", savedItem.image_url);
+      
+      if (dataToSave.image_url && !savedItem.image_url) {
+        console.error("❌ CRITICAL: Image URL was NOT saved to database!");
+        toast({
+          title: "Warning: Image Not Saved",
+          description: "The cover image may not have been saved. Please try uploading again.",
+          variant: "destructive"
+        });
+      } else if (savedItem.image_url) {
+        console.log("✅ VERIFIED: Image URL successfully persisted:", savedItem.image_url);
+      }
+      console.log("====================");
       
       // Reload and verify
       await loadAllContent();
@@ -372,7 +382,7 @@ export default function AdminDashboard() {
       
       toast({
         title: "Success!",
-        description: `${contentTab.charAt(0).toUpperCase() + contentTab.slice(1)} ${editingItem ? 'updated' : 'created'} successfully`,
+        description: `${contentTab.charAt(0).toUpperCase() + contentTab.slice(1)} ${editingItem ? 'updated' : 'created'} successfully${savedItem.image_url ? ' with cover image' : ''}`,
       });
     } catch (error) {
       console.error("=== ERROR SAVING ===");
@@ -669,61 +679,92 @@ export default function AdminDashboard() {
             </DialogHeader>
 
             <div className="space-y-4 py-4">
-              {/* Cover Image Upload - Available for ALL content types */}
-              <MediaUploadInput
-                mediaType="image"
-                category={
-                  contentTab === "meditation" ? "meditations" :
-                  contentTab === "affirmation" ? "affirmations" :
-                  contentTab === "quickfix" ? "quick-fixes" :
-                  contentTab === "visualization" ? "visualizations" :
-                  "gratitude-prompts"
-                }
-                currentUrl={formData.image_url}
-                onUploadComplete={(url, path) => {
-                  console.log("=== IMAGE UPLOAD COMPLETE ===");
-                  console.log("Uploaded URL:", url);
-                  console.log("Uploaded Path:", path);
-                  
-                  // CRITICAL FIX: Use functional update to prevent race conditions
-                  setFormData((prevData) => {
-                    const updatedData = { 
-                      ...prevData, 
-                      image_url: url // Explicitly set the URL
-                    };
-                    console.log("✅ FormData updated with image_url:", url);
+              {/* Cover Image Upload with Preview - Available for ALL content types */}
+              <div className="space-y-3">
+                <MediaUploadInput
+                  mediaType="image"
+                  category={
+                    contentTab === "meditation" ? "meditations" :
+                    contentTab === "affirmation" ? "affirmations" :
+                    contentTab === "quickfix" ? "quick-fixes" :
+                    contentTab === "visualization" ? "visualizations" :
+                    "gratitude-prompts"
+                  }
+                  currentUrl={formData.image_url}
+                  onUploadComplete={(url, path) => {
+                    console.log("=== IMAGE UPLOAD COMPLETE ===");
+                    console.log("Uploaded URL:", url);
+                    console.log("Uploaded Path:", path);
                     
-                    // VERIFICATION: Ensure URL is valid
-                    if (!url || url.trim() === "") {
-                      console.error("❌ ERROR: Empty URL received from upload!");
-                      toast({
-                        title: "Upload Error",
-                        description: "Image URL is empty. Please try uploading again.",
-                        variant: "destructive"
-                      });
-                    } else {
-                      toast({
-                        title: "Image uploaded!",
-                        description: "Cover image uploaded successfully. Don't forget to save!",
-                      });
-                    }
-                    
-                    return updatedData;
-                  });
-                }}
-                onRemove={() => {
-                  console.log("=== IMAGE REMOVED ===");
-                  setFormData((prevData) => ({ ...prevData, image_url: null }));
-                  toast({
-                    title: "Image removed",
-                    description: "Cover image removed. Save to apply changes.",
-                  });
-                }}
-                label="Cover Image"
-                description="Upload an image for this content item"
-              />
+                    setFormData((prevData) => {
+                      const updatedData = { 
+                        ...prevData, 
+                        image_url: url
+                      };
+                      console.log("✅ FormData updated with image_url:", url);
+                      
+                      if (!url || url.trim() === "") {
+                        console.error("❌ ERROR: Empty URL received from upload!");
+                        toast({
+                          title: "Upload Error",
+                          description: "Image URL is empty. Please try uploading again.",
+                          variant: "destructive"
+                        });
+                      } else {
+                        toast({
+                          title: "Image uploaded!",
+                          description: "Cover image uploaded successfully. Don't forget to save!",
+                        });
+                      }
+                      
+                      return updatedData;
+                    });
+                  }}
+                  onRemove={() => {
+                    console.log("=== IMAGE REMOVED ===");
+                    setFormData((prevData) => ({ ...prevData, image_url: null }));
+                    toast({
+                      title: "Image removed",
+                      description: "Cover image removed. Save to apply changes.",
+                    });
+                  }}
+                  label="Cover Image"
+                  description="Upload an image for this content item"
+                />
 
-              {/* Alternative: Manual URL Input with real-time validation */}
+                {/* Real-time Preview of Current Image */}
+                {formData.image_url && (
+                  <div className="p-3 rounded-lg bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800">
+                    <div className="flex items-start gap-3">
+                      <div className="w-16 h-16 rounded overflow-hidden flex-shrink-0 border-2 border-green-300">
+                        <img 
+                          src={formData.image_url} 
+                          alt="Cover preview" 
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            console.error("❌ Image failed to load:", formData.image_url);
+                            toast({
+                              title: "Image Load Error",
+                              description: "The image URL is invalid or inaccessible.",
+                              variant: "destructive"
+                            });
+                          }}
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-medium text-green-700 dark:text-green-300 mb-1">
+                          ✓ Cover Image Ready
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {formData.image_url}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Alternative: Manual URL Input */}
               <div className="space-y-2">
                 <Label htmlFor="image_url_manual">Or paste image URL</Label>
                 <Input
@@ -736,11 +777,6 @@ export default function AdminDashboard() {
                   }}
                   placeholder="https://images.unsplash.com/photo-..."
                 />
-                {formData.image_url && (
-                  <p className="text-xs text-green-600 dark:text-green-400">
-                    ✓ Image URL set: {formData.image_url.substring(0, 50)}...
-                  </p>
-                )}
               </div>
 
               {/* Audio Upload for Meditation */}

@@ -832,9 +832,11 @@ export type Database = {
       }
       gratitude_library: {
         Row: {
+          audio_url: string | null
           category: string
           created_at: string | null
           display_order: number | null
+          has_audio: boolean | null
           id: string
           image_url: string | null
           is_active: boolean | null
@@ -842,9 +844,11 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          audio_url?: string | null
           category: string
           created_at?: string | null
           display_order?: number | null
+          has_audio?: boolean | null
           id?: string
           image_url?: string | null
           is_active?: boolean | null
@@ -852,9 +856,11 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          audio_url?: string | null
           category?: string
           created_at?: string | null
           display_order?: number | null
+          has_audio?: boolean | null
           id?: string
           image_url?: string | null
           is_active?: boolean | null
@@ -1046,6 +1052,7 @@ export type Database = {
           description: string | null
           display_order: number | null
           duration: string
+          has_audio: boolean | null
           id: string
           image_url: string | null
           is_active: boolean | null
@@ -1059,6 +1066,7 @@ export type Database = {
           description?: string | null
           display_order?: number | null
           duration: string
+          has_audio?: boolean | null
           id?: string
           image_url?: string | null
           is_active?: boolean | null
@@ -1072,6 +1080,7 @@ export type Database = {
           description?: string | null
           display_order?: number | null
           duration?: string
+          has_audio?: boolean | null
           id?: string
           image_url?: string | null
           is_active?: boolean | null
