@@ -51,6 +51,20 @@ import {
 } from "@/services/contentLibraryService";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" | "gratitude";
@@ -440,6 +454,201 @@ export default function AdminDashboard() {
           <h1 className="text-3xl font-bold text-foreground">Admin Dashboard</h1>
           <p className="text-muted-foreground">Manage all aspects of Thrive Wealthy Life</p>
         </div>
+
+        {/* Content Form Dialog */}
+        <Dialog open={showContentForm} onOpenChange={setShowContentForm}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>
+                {editingItem ? "Edit" : "Add"} {contentTab.charAt(0).toUpperCase() + contentTab.slice(1)}
+              </DialogTitle>
+              <DialogDescription>
+                Fill in the details below to {editingItem ? "update" : "create"} a new {contentTab} item.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-4">
+              {/* Common fields for all content types */}
+              {contentTab !== "gratitude" && (
+                <div className="space-y-2">
+                  <Label htmlFor="title">Title</Label>
+                  <Input
+                    id="title"
+                    value={formData.title || ""}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    placeholder="Enter title..."
+                  />
+                </div>
+              )}
+
+              {contentTab === "gratitude" && (
+                <div className="space-y-2">
+                  <Label htmlFor="prompt">Prompt</Label>
+                  <Textarea
+                    id="prompt"
+                    value={formData.prompt || ""}
+                    onChange={(e) => setFormData({ ...formData, prompt: e.target.value })}
+                    placeholder="Enter gratitude prompt..."
+                    rows={3}
+                  />
+                </div>
+              )}
+
+              {(contentTab === "meditation" || contentTab === "quickfix" || contentTab === "visualization") && (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="description">Description</Label>
+                    <Textarea
+                      id="description"
+                      value={formData.description || ""}
+                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                      placeholder="Enter description..."
+                      rows={4}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="duration">Duration</Label>
+                    <Input
+                      id="duration"
+                      value={formData.duration || ""}
+                      onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
+                      placeholder="e.g., 5 min, 10 min, 15 min"
+                    />
+                  </div>
+                </>
+              )}
+
+              {contentTab === "affirmation" && (
+                <div className="space-y-2">
+                  <Label htmlFor="content">Affirmation Content</Label>
+                  <Textarea
+                    id="content"
+                    value={formData.content || ""}
+                    onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                    placeholder="Enter the affirmation text..."
+                    rows={4}
+                  />
+                </div>
+              )}
+
+              {(contentTab === "quickfix" || contentTab === "visualization") && (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="icon_name">Icon Name</Label>
+                    <Input
+                      id="icon_name"
+                      value={formData.icon_name || ""}
+                      onChange={(e) => setFormData({ ...formData, icon_name: e.target.value })}
+                      placeholder="e.g., Smile, Heart, Star (Lucide icons)"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="color_gradient">Color Gradient</Label>
+                    <Input
+                      id="color_gradient"
+                      value={formData.color_gradient || ""}
+                      onChange={(e) => setFormData({ ...formData, color_gradient: e.target.value })}
+                      placeholder="e.g., from-blue-500 to-cyan-500"
+                    />
+                  </div>
+                </>
+              )}
+
+              <div className="space-y-2">
+                <Label htmlFor="category">Category</Label>
+                <Select
+                  value={formData.category || ""}
+                  onValueChange={(value) => setFormData({ ...formData, category: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {contentTab === "meditation" && (
+                      <>
+                        <SelectItem value="Morning">Morning</SelectItem>
+                        <SelectItem value="Evening">Evening</SelectItem>
+                        <SelectItem value="Stress Relief">Stress Relief</SelectItem>
+                        <SelectItem value="Sleep">Sleep</SelectItem>
+                        <SelectItem value="Focus">Focus</SelectItem>
+                      </>
+                    )}
+                    {contentTab === "affirmation" && (
+                      <>
+                        <SelectItem value="Self-Love">Self-Love</SelectItem>
+                        <SelectItem value="Confidence">Confidence</SelectItem>
+                        <SelectItem value="Success">Success</SelectItem>
+                        <SelectItem value="Gratitude">Gratitude</SelectItem>
+                        <SelectItem value="Health">Health</SelectItem>
+                      </>
+                    )}
+                    {contentTab === "quickfix" && (
+                      <>
+                        <SelectItem value="Breathing">Breathing</SelectItem>
+                        <SelectItem value="Movement">Movement</SelectItem>
+                        <SelectItem value="Mindfulness">Mindfulness</SelectItem>
+                        <SelectItem value="Energy">Energy</SelectItem>
+                      </>
+                    )}
+                    {contentTab === "visualization" && (
+                      <>
+                        <SelectItem value="Success">Success</SelectItem>
+                        <SelectItem value="Peace">Peace</SelectItem>
+                        <SelectItem value="Achievement">Achievement</SelectItem>
+                        <SelectItem value="Abundance">Abundance</SelectItem>
+                      </>
+                    )}
+                    {contentTab === "gratitude" && (
+                      <>
+                        <SelectItem value="Daily">Daily</SelectItem>
+                        <SelectItem value="Relationships">Relationships</SelectItem>
+                        <SelectItem value="Personal Growth">Personal Growth</SelectItem>
+                        <SelectItem value="Nature">Nature</SelectItem>
+                      </>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="display_order">Display Order</Label>
+                <Input
+                  id="display_order"
+                  type="number"
+                  value={formData.display_order || 0}
+                  onChange={(e) => setFormData({ ...formData, display_order: parseInt(e.target.value) || 0 })}
+                  placeholder="0"
+                />
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="is_active"
+                  checked={formData.is_active ?? true}
+                  onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
+                />
+                <Label htmlFor="is_active">Active (visible to users)</Label>
+              </div>
+            </div>
+
+            <div className="flex gap-2 justify-end">
+              <Button variant="outline" onClick={() => {
+                setShowContentForm(false);
+                setFormData({});
+                setEditingItem(null);
+              }}>
+                <X className="w-4 h-4 mr-2" />
+                Cancel
+              </Button>
+              <Button onClick={handleSaveContent}>
+                <Save className="w-4 h-4 mr-2" />
+                {editingItem ? "Update" : "Create"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">

@@ -23,7 +23,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Pin,
-  PinOff
+  PinOff,
+  Calendar,
+  ShieldAlert
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
