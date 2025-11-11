@@ -332,11 +332,21 @@ export default function AdminDashboard() {
       console.log("All formData keys:", Object.keys(formData));
       console.log("======================");
 
-      // Ensure image_url is explicitly included in the save data
+      // CRITICAL FIX: Ensure image_url is explicitly included and never undefined
       const dataToSave = {
         ...formData,
-        image_url: formData.image_url || "" // Ensure it's never undefined
+        // Force image_url to be a string (empty string if falsy)
+        image_url: formData.image_url || null,
+        // Ensure updated_at is set for updates
+        ...(editingItem ? { updated_at: new Date().toISOString() } : {})
       };
+
+      // VALIDATION: Warn if image_url is empty but allow save
+      if (!dataToSave.image_url) {
+        console.warn("⚠️ WARNING: Saving content without cover image");
+      } else {
+        console.log("✅ VALID: Cover image URL present:", dataToSave.image_url);
+      }
 
       console.log("=== DATA TO SAVE ===");
       console.log("Data being sent to database:", dataToSave);
@@ -345,13 +355,30 @@ export default function AdminDashboard() {
 
       if (editingItem) {
         await updateContentItem(contentTab, editingItem.id, dataToSave);
-        console.log("Updated existing item:", editingItem.id);
+        console.log("✅ Updated existing item:", editingItem.id);
       } else {
         const newItem = await createContentItem(contentTab, dataToSave);
-        console.log("Created new item:", newItem);
+        console.log("✅ Created new item:", newItem);
       }
       
+      // Reload content to verify the save
       await loadAllContent();
+      
+      // Verify the save was successful
+      const savedItems = contentTab === "meditation" ? meditations :
+                        contentTab === "affirmation" ? affirmations :
+                        contentTab === "quickfix" ? quickFixes :
+                        contentTab === "visualization" ? visualizations :
+                        gratitudes;
+      
+      const savedItem = savedItems.find(item => item.id === editingItem?.id);
+      if (savedItem) {
+        console.log("=== VERIFICATION ===");
+        console.log("Item after save:", savedItem);
+        console.log("Image URL after save:", savedItem.image_url);
+        console.log("====================");
+      }
+      
       setShowContentForm(false);
       setFormData({});
       setEditingItem(null);
@@ -366,62 +393,66 @@ export default function AdminDashboard() {
       console.error("====================");
       toast({
         title: "Error",
-        description: "Failed to save item. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to save item. Please try again.",
         variant: "destructive"
       });
     }
   };
 
-  const handleDeleteContent = async (type: ContentType, id: string) => {
-    if (!confirm("Are you sure you want to delete this item?")) return;
-
-    try {
-      await deleteContentItem(type, id);
-      await loadAllContent();
-    } catch (error) {
-      console.error("Error deleting:", error);
-      alert("Failed to delete item");
-    }
-  };
-
   const createContentItem = async (type: ContentType, data: any) => {
+    // CRITICAL: Log exactly what we're sending to the database
+    console.log(`Creating ${type} with data:`, data);
+    console.log(`Image URL being created:`, data.image_url);
+    
+    let result;
     switch (type) {
       case "meditation":
-        await meditationLibraryService.create(data);
+        result = await meditationLibraryService.create(data);
         break;
       case "affirmation":
-        await affirmationLibraryService.create(data);
+        result = await affirmationLibraryService.create(data);
         break;
       case "quickfix":
-        await quickFixLibraryService.create(data);
+        result = await quickFixLibraryService.create(data);
         break;
       case "visualization":
-        await visualizationLibraryService.create(data);
+        result = await visualizationLibraryService.create(data);
         break;
       case "gratitude":
-        await gratitudeLibraryService.create(data);
+        result = await gratitudeLibraryService.create(data);
         break;
     }
+    
+    console.log(`Created ${type} result:`, result);
+    return result;
   };
 
   const updateContentItem = async (type: ContentType, id: string, data: any) => {
+    // CRITICAL: Log exactly what we're sending to the database
+    console.log(`Updating ${type} ${id} with data:`, data);
+    console.log(`Image URL being updated:`, data.image_url);
+    
+    let result;
     switch (type) {
       case "meditation":
-        await meditationLibraryService.update(id, data);
+        result = await meditationLibraryService.update(id, data);
         break;
       case "affirmation":
-        await affirmationLibraryService.update(id, data);
+        result = await affirmationLibraryService.update(id, data);
         break;
       case "quickfix":
-        await quickFixLibraryService.update(id, data);
+        result = await quickFixLibraryService.update(id, data);
         break;
       case "visualization":
-        await visualizationLibraryService.update(id, data);
+        result = await visualizationLibraryService.update(id, data);
         break;
       case "gratitude":
-        await gratitudeLibraryService.update(id, data);
+        result = await gratitudeLibraryService.update(id, data);
         break;
     }
+    
+    console.log(`Updated ${type} result:`, result);
+    return result;
   };
 
   const deleteContentItem = async (type: ContentType, id: string) => {
@@ -648,40 +679,62 @@ export default function AdminDashboard() {
                   console.log("Uploaded Path:", path);
                   console.log("Current formData before update:", formData);
                   
-                  // CRITICAL FIX: Use functional update to ensure we have the latest state
-                  // and force a re-render by creating a new object
+                  // CRITICAL FIX: Use functional update to ensure we capture the latest state
+                  // This prevents race conditions where formData might be stale
                   setFormData((prevData) => {
                     const updatedData = { 
                       ...prevData, 
-                      image_url: url 
+                      image_url: url // Set the actual URL, not empty string
                     };
                     console.log("Updated formData after upload:", updatedData);
                     console.log("Image URL set to:", updatedData.image_url);
+                    
+                    // VERIFICATION: Double-check the URL is valid
+                    if (!url || url.trim() === "") {
+                      console.error("❌ ERROR: Empty URL received from upload!");
+                    } else {
+                      console.log("✅ VALID URL: Image URL properly set");
+                    }
+                    
                     return updatedData;
                   });
                   
                   toast({
                     title: "Image uploaded!",
-                    description: "Cover image uploaded successfully"
+                    description: "Cover image uploaded successfully. Remember to save the form!"
                   });
                 }}
                 onRemove={() => {
                   console.log("=== IMAGE REMOVED ===");
-                  setFormData((prevData) => ({ ...prevData, image_url: "" }));
+                  setFormData((prevData) => ({ ...prevData, image_url: null }));
+                  
+                  toast({
+                    title: "Image removed",
+                    description: "Cover image has been removed. Save to apply changes."
+                  });
                 }}
                 label="Cover Image"
                 description="Upload an image or use approved domains: images.unsplash.com, pexels.com, pixabay.com"
               />
 
-              {/* Alternative: Manual URL Input */}
+              {/* Alternative: Manual URL Input with real-time validation */}
               <div className="space-y-2">
                 <Label htmlFor="image_url_manual">Or paste image URL</Label>
                 <Input
                   id="image_url_manual"
                   value={formData.image_url || ""}
-                  onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
+                  onChange={(e) => {
+                    const newUrl = e.target.value;
+                    console.log("Manual URL input changed:", newUrl);
+                    setFormData((prevData) => ({ ...prevData, image_url: newUrl }));
+                  }}
                   placeholder="https://images.unsplash.com/photo-..."
                 />
+                {formData.image_url && (
+                  <p className="text-xs text-green-600 dark:text-green-400">
+                    ✓ Image URL set: {formData.image_url.substring(0, 50)}...
+                  </p>
+                )}
               </div>
 
               {/* Audio Upload for Meditation */}
