@@ -25,6 +25,11 @@ export const meditationLibraryService = {
       .order("display_order", { ascending: true });
     
     if (error) throw error;
+    
+    // DEBUG: Log image_url presence
+    const withImages = data?.filter(item => item.image_url) || [];
+    console.log(`Meditation Library: ${data?.length || 0} total, ${withImages.length} with images`);
+    
     return data as MeditationItem[];
   },
 
@@ -51,14 +56,24 @@ export const meditationLibraryService = {
   },
 
   async update(id: string, updates: Partial<MeditationItem>) {
+    // CRITICAL: Never update image_url to null/undefined if it wasn't provided
+    const cleanedUpdates = Object.fromEntries(
+      Object.entries(updates).filter(([_, value]) => value !== undefined)
+    );
+    
+    console.log(`Updating meditation ${id}:`, cleanedUpdates);
+    
     const { data, error } = await supabase
       .from("meditation_library")
-      .update({ ...updates, updated_at: new Date().toISOString() })
+      .update({ ...cleanedUpdates, updated_at: new Date().toISOString() })
       .eq("id", id)
-      .select()
+      .select("id, title, description, duration, category, audio_url, image_url, has_audio, is_active, display_order, created_at")
       .single();
     
     if (error) throw error;
+    
+    console.log(`Updated meditation result:`, data);
+    
     return data as MeditationItem;
   },
 
@@ -90,6 +105,11 @@ export const affirmationLibraryService = {
       .order("display_order", { ascending: true });
     
     if (error) throw error;
+    
+    // DEBUG: Log image_url presence
+    const withImages = data?.filter(item => item.image_url) || [];
+    console.log(`Affirmation Library: ${data?.length || 0} total, ${withImages.length} with images`);
+    
     return (data as AffirmationItem[]) || [];
   },
 
@@ -116,14 +136,24 @@ export const affirmationLibraryService = {
   },
 
   async update(id: string, updates: AffirmationLibraryUpdate): Promise<AffirmationItem> {
+    // CRITICAL: Never update image_url to null/undefined if it wasn't provided
+    const cleanedUpdates = Object.fromEntries(
+      Object.entries(updates).filter(([_, value]) => value !== undefined)
+    );
+    
+    console.log(`Updating affirmation ${id}:`, cleanedUpdates);
+    
     const { data, error } = await supabase
       .from("affirmation_library")
-      .update({ ...updates, updated_at: new Date().toISOString() })
+      .update({ ...cleanedUpdates, updated_at: new Date().toISOString() })
       .eq("id", id)
-      .select()
+      .select("id, title, content, category, audio_url, image_url, has_audio, is_active, display_order, created_at")
       .single();
     
     if (error) throw error;
+    
+    console.log(`Updated affirmation result:`, data);
+    
     return data as AffirmationItem;
   },
 
@@ -307,6 +337,11 @@ export const gratitudeLibraryService = {
       .order("display_order", { ascending: true });
     
     if (error) throw error;
+    
+    // DEBUG: Log image_url presence
+    const withImages = data?.filter(item => item.image_url) || [];
+    console.log(`Gratitude Library: ${data?.length || 0} total, ${withImages.length} with images`);
+    
     return data as GratitudeItem[];
   },
 
@@ -322,14 +357,24 @@ export const gratitudeLibraryService = {
   },
 
   async update(id: string, updates: Partial<GratitudeItem>) {
+    // CRITICAL: Never update image_url to null/undefined if it wasn't provided
+    const cleanedUpdates = Object.fromEntries(
+      Object.entries(updates).filter(([_, value]) => value !== undefined)
+    );
+    
+    console.log(`Updating gratitude prompt ${id}:`, cleanedUpdates);
+    
     const { data, error } = await supabase
       .from("gratitude_library")
-      .update({ ...updates, updated_at: new Date().toISOString() })
+      .update({ ...cleanedUpdates, updated_at: new Date().toISOString() })
       .eq("id", id)
-      .select()
+      .select("id, prompt, category, image_url, audio_url, has_audio, is_active, display_order, created_at")
       .single();
     
     if (error) throw error;
+    
+    console.log(`Updated gratitude prompt result:`, data);
+    
     return data as GratitudeItem;
   },
 

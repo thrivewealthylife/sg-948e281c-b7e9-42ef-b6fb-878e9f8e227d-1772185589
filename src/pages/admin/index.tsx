@@ -324,10 +324,17 @@ export default function AdminDashboard() {
 
   const handleSaveContent = async () => {
     try {
-      // PRE-SAVE VALIDATION: Check if image_url is present
+      // CRITICAL FIX: Prevent null/undefined from overwriting existing image_url
+      if (editingItem?.image_url && !formData.image_url) {
+        console.warn("⚠️ PROTECTION: Preserving existing image_url, not overwriting with null");
+        formData.image_url = editingItem.image_url;
+      }
+
+      // PRE-SAVE VALIDATION
       console.log("=== PRE-SAVE VALIDATION ===");
       console.log("Form Data:", formData);
       console.log("Image URL:", formData.image_url);
+      console.log("Editing existing item:", !!editingItem);
       
       if (!formData.image_url) {
         console.warn("⚠️ WARNING: Saving content without cover image");
@@ -335,12 +342,19 @@ export default function AdminDashboard() {
         console.log("✅ VALID: Cover image URL present:", formData.image_url);
       }
       
-      // CRITICAL FIX: Ensure image_url is explicitly included
+      // CRITICAL FIX: Ensure image_url is explicitly included and never undefined
       const dataToSave = {
         ...formData,
-        image_url: formData.image_url || null,
+        // Only include image_url if it has a value, otherwise preserve existing
+        ...(formData.image_url ? { image_url: formData.image_url } : {}),
         ...(editingItem ? { updated_at: new Date().toISOString() } : {})
       };
+
+      // ADDITIONAL PROTECTION: If updating and no new image, keep the old one
+      if (editingItem && !dataToSave.image_url && editingItem.image_url) {
+        dataToSave.image_url = editingItem.image_url;
+        console.log("🛡️ PROTECTED: Preserving original image_url:", dataToSave.image_url);
+      }
 
       console.log("=== DATA TO SAVE ===");
       console.log("Sending to database:", dataToSave);
