@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { useAuth } from "@/contexts/AuthContext";
@@ -6,6 +5,8 @@ import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ImmersiveMediaPlayer } from "@/components/ImmersiveMediaPlayer";
+import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { 
   Sparkles, 
@@ -18,22 +19,46 @@ import {
   Flame,
   Crown,
   ArrowRight,
-  Zap
+  Zap,
+  Loader2
 } from "lucide-react";
 import { userGoalsService } from "@/services/userGoalsService";
 import { progressService } from "@/services/progressService";
 import { pillarsService } from "@/services/pillarsService";
+import { personalizationService } from "@/services/personalizationService";
+import {
+  meditationLibraryService,
+  MeditationItem,
+  affirmationLibraryService,
+  AffirmationItem,
+  quickFixLibraryService,
+  QuickFixItem,
+  gratitudeLibraryService,
+  GratitudeItem
+} from "@/services/contentLibraryService";
 import type { Database } from "@/integrations/supabase/types";
 
 type UserGoal = Database["public"]["Tables"]["user_goals"]["Row"];
 type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
 
 export default function TodayPage() {
-  const { user, profile, hasAccess } = useAuth();
+  const { user, profile } = useAuth();
   const router = useRouter();
+  
+  // User data
   const [userGoals, setUserGoals] = useState<UserGoal | null>(null);
   const [primaryPillar, setPrimaryPillar] = useState<Pillar | null>(null);
   const [currentStreak, setCurrentStreak] = useState(0);
+  
+  // Personalized content
+  const [isLoading, setIsLoading] = useState(true);
+  const [todaysMeditations, setTodaysMeditations] = useState<MeditationItem[]>([]);
+  const [quickResetTools, setQuickResetTools] = useState<QuickFixItem[]>([]);
+  const [aiRecommendations, setAiRecommendations] = useState<(AffirmationItem | GratitudeItem | MeditationItem)[]>([]);
+  
+  // Player state
+  const [showPlayer, setShowPlayer] = useState(false);
+  const [playerContent, setPlayerContent] = useState<any>(null);
 
   useEffect(() => {
     if (!user) {
@@ -48,22 +73,96 @@ export default function TodayPage() {
     if (!user) return;
 
     try {
-      const [goals, streak] = await Promise.all([
+      setIsLoading(true);
+
+      // Load user-specific data
+      const [goals, streak, personalizationData] = await Promise.all([
         userGoalsService.getUserGoals(user.id),
-        progressService.calculateStreak(user.id)
+        progressService.calculateStreak(user.id),
+        personalizationService.getDailyPersonalizedContent(user.id)
       ]);
 
       setUserGoals(goals);
       setCurrentStreak(streak);
 
+      // Load primary pillar
       if (goals?.primary_focus_pillar_id) {
         const pillars = await pillarsService.getAllPillars();
         const pillar = pillars.find(p => p.id === goals.primary_focus_pillar_id);
         setPrimaryPillar(pillar || null);
       }
+
+      // Load all content
+      const [allMeditations, allQuickFixes, allAffirmations, allGratitude] = await Promise.all([
+        meditationLibraryService.getAll(),
+        quickFixLibraryService.getAll(),
+        affirmationLibraryService.getAll(),
+        gratitudeLibraryService.getAll()
+      ]);
+
+      // Personalize meditations
+      const personalizedMeditations = personalizationService.personalizeContent(
+        allMeditations,
+        personalizationData
+      );
+      setTodaysMeditations(personalizedMeditations.slice(0, 3));
+
+      // Set Quick Reset tools (dynamic from database)
+      setQuickResetTools(allQuickFixes.slice(0, 3));
+
+      // Mix AI recommendations with variety
+      const recommendations: any[] = [];
+      const seed = personalizationService.getDailyRotationSeed();
+      
+      // Add personalized affirmation
+      if (allAffirmations.length > 0) {
+        const personalizedAffirmations = personalizationService.personalizeContent(
+          allAffirmations,
+          personalizationData
+        );
+        recommendations.push({
+          ...personalizedAffirmations[0],
+          type: "Affirmation",
+          href: "/affirmations"
+        });
+      }
+
+      // Add gratitude prompt
+      if (allGratitude.length > 0) {
+        const shuffledGratitude = personalizationService.shuffleWithSeed(allGratitude, seed);
+        recommendations.push({
+          ...shuffledGratitude[0],
+          type: "Gratitude",
+          href: "/gratitude"
+        });
+      }
+
+      // Add another meditation
+      if (personalizedMeditations.length > 1) {
+        recommendations.push({
+          ...personalizedMeditations[1],
+          type: "Meditation",
+          href: "/meditation"
+        });
+      }
+
+      setAiRecommendations(recommendations);
+
     } catch (error) {
       console.error("Error loading today's data:", error);
+    } finally {
+      setIsLoading(false);
     }
+  };
+
+  const handleOpenPlayer = (content: any, type: string) => {
+    setPlayerContent({ ...content, type });
+    setShowPlayer(true);
+  };
+
+  const handleClosePlayer = () => {
+    setShowPlayer(false);
+    setPlayerContent(null);
   };
 
   if (!user) return null;
@@ -76,57 +175,6 @@ export default function TodayPage() {
 
   const currentHour = new Date().getHours();
   const greeting = currentHour < 12 ? "Good morning" : currentHour < 18 ? "Good afternoon" : "Good evening";
-
-  const meditationDurations = [
-    {
-      duration: "Under 5 min",
-      title: "Quick Reset",
-      description: "Perfect for a busy day",
-      icon: Zap,
-      color: "from-blue-400 to-cyan-500",
-      href: "/meditation?duration=5"
-    },
-    {
-      duration: "Under 10 min",
-      title: "Deep Breath",
-      description: "Find your center",
-      icon: Brain,
-      color: "from-indigo-400 to-purple-500",
-      href: "/meditation?duration=10"
-    },
-    {
-      duration: "Under 20 min",
-      title: "Full Journey",
-      description: "Complete transformation",
-      icon: Sparkles,
-      color: "from-violet-400 to-fuchsia-500",
-      href: "/meditation?duration=20"
-    }
-  ];
-
-  const aiRecommendations = [
-    {
-      title: "Morning Abundance Affirmation",
-      description: "Start your day with powerful intentions",
-      type: "Affirmation",
-      href: "/affirmations?collection=abundance",
-      icon: Sparkles
-    },
-    {
-      title: "Gratitude Practice",
-      description: "Reflect on what you're grateful for today",
-      type: "Gratitude",
-      href: "/gratitude",
-      icon: Heart
-    },
-    {
-      title: "Success Visualization",
-      description: "See yourself achieving your goals",
-      type: "Visualization",
-      href: "/visualization?collection=success",
-      icon: Star
-    }
-  ];
 
   const dailyShorts = [
     {
@@ -146,6 +194,7 @@ export default function TodayPage() {
   return (
     <AppLayout>
       <div className="p-6 pb-24 lg:pb-6 space-y-8">
+        {/* Header with greeting and streak */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-foreground">
@@ -161,6 +210,7 @@ export default function TodayPage() {
           </div>
         </div>
 
+        {/* Primary Focus Pillar */}
         {primaryPillar && (
           <Card className="border-2 border-brand-primary bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 shadow-xl">
             <CardContent className="p-8">
@@ -190,6 +240,7 @@ export default function TodayPage() {
           </Card>
         )}
 
+        {/* Today's Meditations */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
@@ -197,135 +248,241 @@ export default function TodayPage() {
                 <Brain className="w-6 h-6 text-brand-primary" />
                 Your Meditation for Today
               </h2>
-              <p className="text-sm text-muted-foreground mt-1">Choose the duration that fits your schedule</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Personalized for your current focus and time of day
+              </p>
             </div>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6">
-            {meditationDurations.map((meditation, index) => {
-              const Icon = meditation.icon;
-              return (
-                <Link key={index} href={meditation.href}>
-                  <Card className="group hover:shadow-2xl transition-all cursor-pointer border-2 hover:border-brand-primary/50 h-full overflow-hidden">
-                    {/* Add cover image */}
-                    <div className="relative h-48 overflow-hidden">
+          {isLoading ? (
+            <div className="grid md:grid-cols-3 gap-6">
+              {[1, 2, 3].map((i) => (
+                <Card key={i} className="overflow-hidden">
+                  <Skeleton className="h-48 w-full" />
+                  <CardContent className="p-6 space-y-4">
+                    <Skeleton className="h-4 w-20" />
+                    <Skeleton className="h-6 w-full" />
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-10 w-full" />
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-3 gap-6">
+              {todaysMeditations.map((meditation, index) => (
+                <Card 
+                  key={meditation.id}
+                  className="group hover:shadow-2xl transition-all cursor-pointer border-2 hover:border-brand-primary/50 h-full overflow-hidden"
+                  onClick={() => handleOpenPlayer(meditation, "meditation")}
+                >
+                  <div className="relative h-48 overflow-hidden">
+                    {meditation.image_url ? (
                       <img
-                        src={`https://images.unsplash.com/photo-${
-                          meditation.duration === "Under 5 min" 
-                            ? "1506126613408-eca07ce68773" // Quick zen
-                            : meditation.duration === "Under 10 min"
-                            ? "1545389336-cf090694435e" // Deep meditation
-                            : "1499209974431-9dddcece7f88" // Full journey
-                        }?w=800&q=80&fit=crop`}
+                        src={meditation.image_url}
                         alt={meditation.title}
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
-                      <div className={`absolute bottom-4 left-4 w-12 h-12 rounded-xl bg-gradient-to-br ${meditation.color} flex items-center justify-center shadow-lg`}>
-                        <Icon className="w-6 h-6 text-white" />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500">
+                        <div className="w-full h-full flex items-center justify-center">
+                          <Brain className="w-16 h-16 text-white/30" />
+                        </div>
                       </div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
+                    <div className="absolute bottom-4 left-4 w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center shadow-lg">
+                      <Brain className="w-6 h-6 text-white" />
                     </div>
-                    <CardContent className="p-6 space-y-4">
-                      <div className="space-y-2">
+                  </div>
+                  <CardContent className="p-6 space-y-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <Badge variant="outline" className="text-xs">
                           <Clock className="w-3 h-3 mr-1" />
-                          {meditation.duration}
+                          {meditation.duration || "10 min"}
                         </Badge>
-                        <h3 className="text-xl font-bold text-foreground group-hover:text-brand-primary transition-colors">
-                          {meditation.title}
-                        </h3>
-                        <p className="text-sm text-muted-foreground">
-                          {meditation.description}
-                        </p>
+                        <Badge variant="secondary" className="text-xs">
+                          {meditation.category}
+                        </Badge>
                       </div>
-                      <Button className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white">
-                        Begin Meditation
-                      </Button>
-                    </CardContent>
-                  </Card>
-                </Link>
-              );
-            })}
-          </div>
+                      <h3 className="text-xl font-bold text-foreground group-hover:text-brand-primary transition-colors">
+                        {meditation.title}
+                      </h3>
+                      <p className="text-sm text-muted-foreground line-clamp-2">
+                        {meditation.description}
+                      </p>
+                    </div>
+                    <Button className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white">
+                      <Play className="w-4 h-4 mr-2" />
+                      Begin Meditation
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
 
+        {/* Quick Reset Tools (Dynamic from Database) */}
+        {quickResetTools.length > 0 && (
+          <div className="space-y-4">
+            <div>
+              <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
+                <Zap className="w-6 h-6 text-brand-primary" />
+                Quick Reset Tools
+              </h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                Fast techniques when you need them most
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-6">
+              {quickResetTools.map((tool) => (
+                <Card 
+                  key={tool.id}
+                  className="group hover:shadow-2xl transition-all cursor-pointer border-2 hover:border-brand-primary/50 overflow-hidden"
+                  onClick={() => handleOpenPlayer(tool, "quickfix")}
+                >
+                  <div className="relative h-32 overflow-hidden">
+                    {tool.image_url ? (
+                      <img
+                        src={tool.image_url}
+                        alt={tool.title}
+                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className={`w-full h-full bg-gradient-to-br ${tool.color_gradient || "from-blue-400 to-cyan-500"}`}>
+                        <div className="w-full h-full flex items-center justify-center">
+                          <Zap className="w-12 h-12 text-white/30" />
+                        </div>
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                  </div>
+                  <CardContent className="p-5 space-y-3">
+                    <div className="flex items-start justify-between">
+                      <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${tool.color_gradient || "from-blue-400/20 to-cyan-500/20"} flex items-center justify-center -mt-8 relative z-10 border-4 border-background shadow-lg`}>
+                        <Zap className="w-6 h-6 text-brand-primary" />
+                      </div>
+                      <Badge variant="outline" className="text-xs">
+                        <Clock className="w-3 h-3 mr-1" />
+                        {tool.duration}
+                      </Badge>
+                    </div>
+                    <div className="space-y-1">
+                      <h4 className="font-semibold text-foreground group-hover:text-brand-primary transition-colors">
+                        {tool.title}
+                      </h4>
+                      <p className="text-xs text-muted-foreground line-clamp-2">
+                        {tool.description}
+                      </p>
+                    </div>
+                    <Button variant="ghost" size="sm" className="w-full group-hover:bg-muted">
+                      <Play className="w-4 h-4 mr-2" />
+                      Start
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* AI Recommendations */}
         <div className="space-y-4">
           <div>
             <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
               <Sparkles className="w-6 h-6 text-brand-primary" />
               TWL-AI's Recommendations for {profile?.full_name?.split(" ")[0]}
             </h2>
-            <p className="text-sm text-muted-foreground mt-1">Personalized practices based on your journey</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              Personalized practices based on your journey • Updates daily
+            </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-4">
-            {aiRecommendations.map((rec, index) => {
-              const Icon = rec.icon;
-              const coverImages = [
-                "photo-1518531933037-91b2f5f229cc", // Affirmation
-                "photo-1499209974431-9dddcece7f88", // Gratitude  
-                "photo-1506126613408-eca07ce68773"  // Visualization
-              ];
-              return (
-                <Link key={index} href={rec.href}>
-                  <Card className="group hover:shadow-lg transition-all cursor-pointer border-2 hover:border-brand-primary/30 overflow-hidden">
-                    {/* Add cover image */}
+          {isLoading ? (
+            <div className="grid md:grid-cols-3 gap-4">
+              {[1, 2, 3].map((i) => (
+                <Card key={i} className="overflow-hidden">
+                  <Skeleton className="h-32 w-full" />
+                  <CardContent className="p-5 space-y-3">
+                    <Skeleton className="h-4 w-16" />
+                    <Skeleton className="h-5 w-full" />
+                    <Skeleton className="h-3 w-3/4" />
+                    <Skeleton className="h-9 w-full" />
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-3 gap-4">
+              {aiRecommendations.map((rec: any, index) => {
+                const title = rec.title || rec.content || rec.prompt || "Practice";
+                const description = rec.description || "Personalized for you";
+                
+                return (
+                  <Card 
+                    key={rec.id || index}
+                    className="group hover:shadow-lg transition-all cursor-pointer border-2 hover:border-brand-primary/30 overflow-hidden"
+                    onClick={() => handleOpenPlayer(rec, rec.type?.toLowerCase() || "practice")}
+                  >
                     <div className="relative h-32 overflow-hidden">
-                      <img
-                        src={`https://images.unsplash.com/${coverImages[index]}?w=600&q=80&fit=crop`}
-                        alt={rec.title}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                      />
+                      {rec.image_url ? (
+                        <img
+                          src={rec.image_url}
+                          alt={title}
+                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500">
+                          <div className="w-full h-full flex items-center justify-center">
+                            {rec.type === "Affirmation" ? (
+                              <Sparkles className="w-12 h-12 text-white/30" />
+                            ) : rec.type === "Gratitude" ? (
+                              <Heart className="w-12 h-12 text-white/30" />
+                            ) : (
+                              <Star className="w-12 h-12 text-white/30" />
+                            )}
+                          </div>
+                        </div>
+                      )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
                     </div>
                     <CardContent className="p-5 space-y-3">
                       <div className="flex items-start justify-between">
                         <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 flex items-center justify-center -mt-8 relative z-10 border-4 border-background shadow-lg">
-                          <Icon className="w-6 h-6 text-brand-primary" />
+                          {rec.type === "Affirmation" ? (
+                            <Sparkles className="w-6 h-6 text-brand-primary" />
+                          ) : rec.type === "Gratitude" ? (
+                            <Heart className="w-6 h-6 text-brand-primary" />
+                          ) : (
+                            <Star className="w-6 h-6 text-brand-primary" />
+                          )}
                         </div>
                         <Badge variant="outline" className="text-xs">{rec.type}</Badge>
                       </div>
                       <div className="space-y-1">
-                        <h4 className="font-semibold text-foreground group-hover:text-brand-primary transition-colors">
-                          {rec.title}
+                        <h4 className="font-semibold text-foreground group-hover:text-brand-primary transition-colors line-clamp-1">
+                          {title}
                         </h4>
-                        <p className="text-xs text-muted-foreground">
-                          {rec.description}
+                        <p className="text-xs text-muted-foreground line-clamp-2">
+                          {description}
                         </p>
                       </div>
-                      <div className="pt-2">
-                        <Button variant="ghost" size="sm" className="w-full group-hover:bg-muted">
-                          Try Now
-                          <ArrowRight className="w-4 h-4 ml-2" />
-                        </Button>
-                      </div>
+                      <Button variant="ghost" size="sm" className="w-full group-hover:bg-muted">
+                        <Play className="w-4 h-4 mr-2" />
+                        Try Now
+                      </Button>
                     </CardContent>
                   </Card>
-                </Link>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        <Card>
-          <CardContent className="p-6 space-y-4">
-            <div className="flex items-center gap-2">
-              <Star className="w-5 h-5 text-brand-primary" />
-              <h3 className="text-lg font-bold text-foreground">Favorites</h3>
-            </div>
-            <div className="text-center py-8">
-              <p className="text-muted-foreground mb-4">
-                Your favorite practices will appear here
-              </p>
-              <Link href="/explore">
-                <Button variant="outline">
-                  Explore Practices
-                </Button>
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-
+        {/* Daily Shorts (Wisdom) */}
         <div className="space-y-4">
           <div>
             <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
@@ -338,13 +495,12 @@ export default function TodayPage() {
           <div className="grid md:grid-cols-3 gap-4">
             {dailyShorts.map((short, index) => {
               const shortCoverImages = [
-                "photo-1519834785169-98be25ec3f84", // Wisdom 1
-                "photo-1506126613408-eca07ce68773", // Wisdom 2
-                "photo-1499209974431-9dddcece7f88"  // Wisdom 3
+                "photo-1519834785169-98be25ec3f84",
+                "photo-1506126613408-eca07ce68773",
+                "photo-1499209974431-9dddcece7f88"
               ];
               return (
                 <Card key={index} className="bg-gradient-to-br from-muted/50 to-muted border-2 overflow-hidden group hover:shadow-xl transition-all">
-                  {/* Add cover image */}
                   <div className="relative h-32 overflow-hidden">
                     <img
                       src={`https://images.unsplash.com/${shortCoverImages[index]}?w=600&q=80&fit=crop`}
@@ -370,6 +526,7 @@ export default function TodayPage() {
           </div>
         </div>
 
+        {/* Premium Upgrade CTA */}
         {profile?.plan === "free" && (
           <Card className="border-2 border-brand-primary/30 bg-gradient-to-br from-brand-primary/5 to-brand-secondary/5 shadow-xl">
             <CardContent className="p-8">
@@ -394,6 +551,21 @@ export default function TodayPage() {
           </Card>
         )}
       </div>
+
+      {/* Immersive Media Player */}
+      {showPlayer && playerContent && (
+        <ImmersiveMediaPlayer
+          title={playerContent.title || playerContent.content || playerContent.prompt || "Practice"}
+          subtitle={`PLAYING FROM ${playerContent.type?.toUpperCase() || "LIBRARY"}`}
+          category={playerContent.category || "Wellness"}
+          coverImage={playerContent.image_url}
+          audioUrl={playerContent.audio_url}
+          videoUrl={playerContent.video_url}
+          isFavorited={false}
+          onFavoriteToggle={() => {}}
+          onClose={handleClosePlayer}
+        />
+      )}
     </AppLayout>
   );
 }
