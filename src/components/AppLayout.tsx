@@ -25,7 +25,9 @@ import {
   Pin,
   PinOff,
   Calendar,
-  ShieldAlert
+  ShieldAlert,
+  Menu,
+  X
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -48,7 +50,16 @@ interface AppLayoutProps {
   hideTopMenu?: boolean;
 }
 
-const navigationItems = [
+// Define the type for navigation items
+interface NavItem {
+  href: string;
+  icon: React.ElementType;
+  label: string;
+  isPrimary?: boolean;
+  isAdmin?: boolean;
+}
+
+const navigationItems: NavItem[] = [
   { href: "/today", icon: Home, label: "Today" },
   { href: "/explore", icon: Compass, label: "Program" },
   { href: "/ai-coach", icon: Bot, label: "TWL AI", isPrimary: true },
@@ -66,7 +77,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   const [isHovered, setIsHovered] = useState(false);
 
   // Add admin navigation item dynamically
-  const navItems = profile?.role === "admin" 
+  const navItems: NavItem[] = profile?.role === "admin" 
     ? [...navigationItems, { href: "/admin", icon: ShieldAlert, label: "Admin", isAdmin: true }]
     : navigationItems;
 
