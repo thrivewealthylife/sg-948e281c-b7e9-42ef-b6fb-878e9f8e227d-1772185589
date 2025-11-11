@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
+import type { Database } from "@/integrations/supabase/types";
+import type { Json } from "@/integrations/supabase/database.types";
 
 type AICoachingHistory = Database["public"]["Tables"]["ai_coaching_history"]["Row"];
 type AICoachingHistoryInsert = Database["public"]["Tables"]["ai_coaching_history"]["Insert"];
@@ -59,7 +60,7 @@ export const aiCoachingService = {
       message_type: "chat",
       user_message: message,
       ai_response: response.text,
-      context_data: contextData || {}
+      context_data: (contextData as Json) || {}
     });
 
     return response;
