@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
-import { Database } from "@/integrations/supabase/database.types";
+import { Database, Json } from "@/integrations/supabase/database.types";
 
 interface NoemCallbackPayload {
   session_id: string;
@@ -39,8 +39,8 @@ export default async function handler(
     await supabase.from("noem_ai_webhook_logs").insert({
       webhook_id: null, // This is a generic callback, not tied to a specific pre-configured webhook
       user_id: payload.user_id,
-      request_payload: payload,
-      response_payload: { status: "received" },
+      request_payload: payload as unknown as Json,
+      response_payload: { status: "received" } as unknown as Json,
       status_code: 200,
       success: true,
       execution_time_ms: 0,
