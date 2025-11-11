@@ -72,15 +72,11 @@ export const meditationLibraryService = {
 };
 
 // Affirmation Library
-export interface AffirmationItem {
-  id: string;
-  title: string;
-  content: string;
-  category: string;
-  image_url?: string;
-  is_active: boolean;
-  display_order: number;
-  created_at: string;
+type AffirmationLibrary = Database["public"]["Tables"]["affirmation_library"]["Row"];
+
+export interface AffirmationItem extends AffirmationLibrary {
+  has_audio?: boolean;
+  audio_url?: string;
 }
 
 export const affirmationLibraryService = {
