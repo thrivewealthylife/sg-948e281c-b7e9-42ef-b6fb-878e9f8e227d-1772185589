@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { noemWebhookService, WebhookExecutionResult } from "./noemWebhookService";
 
 export interface NoemAiConfig {
   apiKey: string;
@@ -16,6 +17,7 @@ export interface NoemAiResponse {
   message: string;
   sessionId?: string;
   metadata?: Record<string, unknown>;
+  webhookResults?: WebhookExecutionResult[];
 }
 
 export interface UserContext {
@@ -87,10 +89,14 @@ export const noemAiService = {
 
       await this.logInteraction(userContext.userId, message, data.message);
 
+      // Check if webhooks need to be triggered
+      const webhookResults = await this.processWebhooks(data, userContext.userId);
+
       return {
         message: data.message || data.response || "I'm here to support you on your journey.",
         sessionId: data.session_id,
-        metadata: data.metadata
+        metadata: data.metadata,
+        webhookResults,
       };
     } catch (error) {
       console.error("Error communicating with Noem AI:", error);
@@ -99,6 +105,41 @@ export const noemAiService = {
         metadata: { error: "api_error" }
       };
     }
+  },
+
+  /**
+   * Process any webhook triggers from the AI response
+   */
+  async processWebhooks(
+    aiResponse: Record<string, unknown>,
+    userId: string
+  ): Promise<WebhookExecutionResult[]> {
+    const results: WebhookExecutionResult[] = [];
+
+    // Check if AI response includes function calls
+    if (aiResponse.function_calls && Array.isArray(aiResponse.function_calls)) {
+      for (const functionCall of aiResponse.function_calls) {
+        if (functionCall.webhook_id && functionCall.data) {
+          try {
+            const result = await noemWebhookService.executeWebhook(
+              functionCall.webhook_id,
+              functionCall.data,
+              userId
+            );
+            results.push(result);
+          } catch (error) {
+            console.error("Error executing webhook:", error);
+            results.push({
+              success: false,
+              error: error instanceof Error ? error.message : "Unknown error",
+              execution_time_ms: 0,
+            });
+          }
+        }
+      }
+    }
+
+    return results;
   },
 
   buildSystemPrompt(userContext: UserContext): string {

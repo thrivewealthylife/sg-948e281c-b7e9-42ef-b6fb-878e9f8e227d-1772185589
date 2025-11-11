@@ -1077,6 +1077,95 @@ export type Database = {
         }
         Relationships: []
       }
+      noem_ai_webhook_logs: {
+        Row: {
+          created_at: string | null
+          error_message: string | null
+          execution_time_ms: number | null
+          id: string
+          request_payload: Json | null
+          response_payload: Json | null
+          status_code: number | null
+          success: boolean | null
+          user_id: string | null
+          webhook_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          error_message?: string | null
+          execution_time_ms?: number | null
+          id?: string
+          request_payload?: Json | null
+          response_payload?: Json | null
+          status_code?: number | null
+          success?: boolean | null
+          user_id?: string | null
+          webhook_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          error_message?: string | null
+          execution_time_ms?: number | null
+          id?: string
+          request_payload?: Json | null
+          response_payload?: Json | null
+          status_code?: number | null
+          success?: boolean | null
+          user_id?: string | null
+          webhook_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "noem_ai_webhook_logs_webhook_id_fkey"
+            columns: ["webhook_id"]
+            isOneToOne: false
+            referencedRelation: "noem_ai_webhooks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      noem_ai_webhooks: {
+        Row: {
+          created_at: string | null
+          data_properties: Json | null
+          description: string | null
+          endpoint_url: string
+          headers: Json | null
+          hide_function_log: boolean | null
+          id: string
+          is_active: boolean | null
+          method: string
+          name: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          data_properties?: Json | null
+          description?: string | null
+          endpoint_url: string
+          headers?: Json | null
+          hide_function_log?: boolean | null
+          id?: string
+          is_active?: boolean | null
+          method?: string
+          name: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          data_properties?: Json | null
+          description?: string | null
+          endpoint_url?: string
+          headers?: Json | null
+          hide_function_log?: boolean | null
+          id?: string
+          is_active?: boolean | null
+          method?: string
+          name?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       pillars: {
         Row: {
           created_at: string | null
