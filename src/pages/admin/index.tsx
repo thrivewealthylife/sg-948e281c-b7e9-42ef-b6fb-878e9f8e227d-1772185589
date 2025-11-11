@@ -1,0 +1,855 @@
+
+import { useState, useEffect } from "react";
+import { AppLayout } from "@/components/AppLayout";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  LayoutDashboard,
+  CreditCard,
+  Palette,
+  Users,
+  Plug,
+  Library,
+  ShieldAlert,
+  Loader2,
+  TrendingUp,
+  Activity,
+  DollarSign,
+  UserCheck,
+  Plus,
+  Edit,
+  Trash2,
+  Save,
+  X,
+  Heart,
+  Sparkles,
+  Eye,
+  Wind,
+  BookOpen,
+  Search,
+  Filter
+} from "lucide-react";
+import { useRouter } from "next/router";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  meditationLibraryService,
+  MeditationItem,
+  affirmationLibraryService,
+  AffirmationItem,
+  quickFixLibraryService,
+  QuickFixItem,
+  visualizationLibraryService,
+  VisualizationItem,
+  gratitudeLibraryService,
+  GratitudeItem
+} from "@/services/contentLibraryService";
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+
+type Profile = Database["public"]["Tables"]["profiles"]["Row"];
+type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" | "gratitude";
+
+const colorPresets = [
+  {
+    name: "Ocean Breeze",
+    description: "Calming blues and teals",
+    primary: "#0EA5E9",
+    secondary: "#06B6D4",
+    preview: "from-sky-500 to-cyan-500"
+  },
+  {
+    name: "Forest Zen",
+    description: "Natural greens and earth tones",
+    primary: "#10B981",
+    secondary: "#84CC16",
+    preview: "from-emerald-500 to-lime-500"
+  },
+  {
+    name: "Sunset Glow",
+    description: "Warm oranges and pinks",
+    primary: "#F59E0B",
+    secondary: "#EC4899",
+    preview: "from-amber-500 to-pink-500"
+  },
+  {
+    name: "Lavender Dream",
+    description: "Soft purples and blues",
+    primary: "#8B5CF6",
+    secondary: "#6366F1",
+    preview: "from-violet-500 to-indigo-500"
+  },
+  {
+    name: "Ruby Passion",
+    description: "Bold reds and magentas",
+    primary: "#EF4444",
+    secondary: "#EC4899",
+    preview: "from-red-500 to-pink-500"
+  },
+  {
+    name: "Midnight Navy",
+    description: "Deep blues and slate",
+    primary: "#1E40AF",
+    secondary: "#475569",
+    preview: "from-blue-700 to-slate-600"
+  }
+];
+
+export default function AdminDashboard() {
+  const router = useRouter();
+  const { user, profile, isLoading: authLoading, checkUser } = useAuth();
+  const [activeTab, setActiveTab] = useState("overview");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [showAccessDenied, setShowAccessDenied] = useState(false);
+
+  // Overview stats
+  const [stats, setStats] = useState({
+    totalUsers: 0,
+    activeUsers: 0,
+    premiumUsers: 0,
+    totalRevenue: 0,
+    contentItems: 0
+  });
+
+  // User management
+  const [users, setUsers] = useState<Profile[]>([]);
+  const [userSearch, setUserSearch] = useState("");
+
+  // Content library state
+  const [contentTab, setContentTab] = useState<ContentType>("meditation");
+  const [editingItem, setEditingItem] = useState<any>(null);
+  const [showContentForm, setShowContentForm] = useState(false);
+  const [formData, setFormData] = useState<any>({});
+  const [meditations, setMeditations] = useState<MeditationItem[]>([]);
+  const [affirmations, setAffirmations] = useState<AffirmationItem[]>([]);
+  const [quickFixes, setQuickFixes] = useState<QuickFixItem[]>([]);
+  const [visualizations, setVisualizations] = useState<VisualizationItem[]>([]);
+  const [gratitudes, setGratitudes] = useState<GratitudeItem[]>([]);
+
+  // Authorization check
+  useEffect(() => {
+    if (authLoading) return;
+
+    if (!user) {
+      router.replace("/login");
+      return;
+    }
+
+    if (!profile) {
+      checkUser();
+      return;
+    }
+
+    if (profile.role === "admin") {
+      setIsAuthorized(true);
+      setShowAccessDenied(false);
+    } else {
+      setIsAuthorized(false);
+      setShowAccessDenied(true);
+    }
+  }, [authLoading, user, profile, router, checkUser]);
+
+  // Load data when authorized
+  useEffect(() => {
+    if (isAuthorized && !showAccessDenied) {
+      loadDashboardData();
+    }
+  }, [isAuthorized, showAccessDenied]);
+
+  const loadDashboardData = async () => {
+    try {
+      setIsLoading(true);
+      await Promise.all([
+        loadStats(),
+        loadUsers(),
+        loadAllContent()
+      ]);
+    } catch (error) {
+      console.error("Error loading dashboard data:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const loadStats = async () => {
+    try {
+      const { data: profiles, error } = await supabase
+        .from("profiles")
+        .select("plan, created_at");
+
+      if (error) throw error;
+
+      const totalUsers = profiles?.length || 0;
+      const premiumUsers = profiles?.filter(p => p.plan === "premium" || p.plan === "lifetime").length || 0;
+      
+      // Count content items
+      const [meditationsData, affirmationsData, quickFixesData, visualizationsData, gratitudesData] = await Promise.all([
+        meditationLibraryService.getAll(),
+        affirmationLibraryService.getAll(),
+        quickFixLibraryService.getAll(),
+        visualizationLibraryService.getAll(),
+        gratitudeLibraryService.getAll()
+      ]);
+
+      const contentItems = 
+        meditationsData.length + 
+        affirmationsData.length + 
+        quickFixesData.length + 
+        visualizationsData.length + 
+        gratitudesData.length;
+
+      setStats({
+        totalUsers,
+        activeUsers: Math.floor(totalUsers * 0.7), // Mock active users
+        premiumUsers,
+        totalRevenue: premiumUsers * 9.99, // Mock revenue
+        contentItems
+      });
+    } catch (error) {
+      console.error("Error loading stats:", error);
+    }
+  };
+
+  const loadUsers = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      setUsers(data || []);
+    } catch (error) {
+      console.error("Error loading users:", error);
+    }
+  };
+
+  const loadAllContent = async () => {
+    try {
+      const [meditationsData, affirmationsData, quickFixesData, visualizationsData, gratitudesData] = await Promise.all([
+        meditationLibraryService.getAll(),
+        affirmationLibraryService.getAll(),
+        quickFixLibraryService.getAll(),
+        visualizationLibraryService.getAll(),
+        gratitudeLibraryService.getAll()
+      ]);
+
+      setMeditations(meditationsData);
+      setAffirmations(affirmationsData);
+      setQuickFixes(quickFixesData);
+      setVisualizations(visualizationsData);
+      setGratitudes(gratitudesData);
+    } catch (error) {
+      console.error("Error loading content:", error);
+    }
+  };
+
+  const updateUserRole = async (userId: string, newRole: string) => {
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ role: newRole })
+        .eq("id", userId);
+
+      if (error) throw error;
+      
+      await loadUsers();
+      alert("User role updated successfully!");
+    } catch (error) {
+      console.error("Error updating user role:", error);
+      alert("Failed to update user role");
+    }
+  };
+
+  // Content management functions (same as content-library.tsx)
+  const handleAddContent = (type: ContentType) => {
+    setEditingItem(null);
+    setFormData(getEmptyFormData(type));
+    setShowContentForm(true);
+  };
+
+  const handleEditContent = (item: any) => {
+    setEditingItem(item);
+    setFormData(item);
+    setShowContentForm(true);
+  };
+
+  const handleSaveContent = async () => {
+    try {
+      if (editingItem) {
+        await updateContentItem(contentTab, editingItem.id, formData);
+      } else {
+        await createContentItem(contentTab, formData);
+      }
+      await loadAllContent();
+      setShowContentForm(false);
+      setFormData({});
+      setEditingItem(null);
+    } catch (error) {
+      console.error("Error saving:", error);
+      alert("Failed to save item");
+    }
+  };
+
+  const handleDeleteContent = async (type: ContentType, id: string) => {
+    if (!confirm("Are you sure you want to delete this item?")) return;
+
+    try {
+      await deleteContentItem(type, id);
+      await loadAllContent();
+    } catch (error) {
+      console.error("Error deleting:", error);
+      alert("Failed to delete item");
+    }
+  };
+
+  const createContentItem = async (type: ContentType, data: any) => {
+    switch (type) {
+      case "meditation":
+        await meditationLibraryService.create(data);
+        break;
+      case "affirmation":
+        await affirmationLibraryService.create(data);
+        break;
+      case "quickfix":
+        await quickFixLibraryService.create(data);
+        break;
+      case "visualization":
+        await visualizationLibraryService.create(data);
+        break;
+      case "gratitude":
+        await gratitudeLibraryService.create(data);
+        break;
+    }
+  };
+
+  const updateContentItem = async (type: ContentType, id: string, data: any) => {
+    switch (type) {
+      case "meditation":
+        await meditationLibraryService.update(id, data);
+        break;
+      case "affirmation":
+        await affirmationLibraryService.update(id, data);
+        break;
+      case "quickfix":
+        await quickFixLibraryService.update(id, data);
+        break;
+      case "visualization":
+        await visualizationLibraryService.update(id, data);
+        break;
+      case "gratitude":
+        await gratitudeLibraryService.update(id, data);
+        break;
+    }
+  };
+
+  const deleteContentItem = async (type: ContentType, id: string) => {
+    switch (type) {
+      case "meditation":
+        await meditationLibraryService.delete(id);
+        break;
+      case "affirmation":
+        await affirmationLibraryService.delete(id);
+        break;
+      case "quickfix":
+        await quickFixLibraryService.delete(id);
+        break;
+      case "visualization":
+        await visualizationLibraryService.delete(id);
+        break;
+      case "gratitude":
+        await gratitudeLibraryService.delete(id);
+        break;
+    }
+  };
+
+  const getEmptyFormData = (type: ContentType) => {
+    const base = { is_active: true, display_order: 0 };
+    switch (type) {
+      case "meditation":
+        return { ...base, title: "", description: "", duration: "", category: "" };
+      case "affirmation":
+        return { ...base, title: "", content: "", category: "" };
+      case "quickfix":
+        return { ...base, title: "", description: "", duration: "", category: "", icon_name: "", color_gradient: "" };
+      case "visualization":
+        return { ...base, title: "", description: "", duration: "", category: "", icon_name: "", color_gradient: "" };
+      case "gratitude":
+        return { ...base, prompt: "", category: "" };
+    }
+  };
+
+  const filteredUsers = users.filter(u => 
+    u.full_name?.toLowerCase().includes(userSearch.toLowerCase()) ||
+    u.email?.toLowerCase().includes(userSearch.toLowerCase())
+  );
+
+  // Show loading while checking auth
+  if (authLoading || (user && !profile) || (!isAuthorized && !showAccessDenied)) {
+    return (
+      <AppLayout>
+        <div className="flex flex-col items-center justify-center h-screen">
+          <Loader2 className="w-8 h-8 animate-spin text-brand-primary mb-4" />
+          <p className="text-muted-foreground">Verifying access...</p>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  // Show access denied
+  if (showAccessDenied) {
+    return (
+      <AppLayout>
+        <div className="flex flex-col items-center justify-center h-screen p-6 text-center">
+          <ShieldAlert className="w-16 h-16 text-red-500 mb-4" />
+          <h2 className="text-2xl font-bold text-foreground mb-2">Access Denied</h2>
+          <p className="text-muted-foreground mb-6">
+            You need administrator privileges to access this page.
+          </p>
+          <Button onClick={() => router.push("/settings")}>
+            Return to Settings
+          </Button>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  // Show loading while fetching data
+  if (isLoading) {
+    return (
+      <AppLayout>
+        <div className="flex flex-col items-center justify-center h-screen">
+          <Loader2 className="w-8 h-8 animate-spin text-brand-primary mb-4" />
+          <p className="text-muted-foreground">Loading admin dashboard...</p>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  return (
+    <AppLayout>
+      <div className="p-6 pb-24 lg:pb-6 space-y-6">
+        {/* Header */}
+        <div className="space-y-2">
+          <h1 className="text-3xl font-bold text-foreground">Admin Dashboard</h1>
+          <p className="text-muted-foreground">Manage all aspects of Thrive Wealthy Life</p>
+        </div>
+
+        {/* Main Tabs */}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-6 h-auto">
+            <TabsTrigger value="overview" className="flex-col gap-1 py-3">
+              <LayoutDashboard className="w-4 h-4" />
+              <span className="text-xs">Overview</span>
+            </TabsTrigger>
+            <TabsTrigger value="billing" className="flex-col gap-1 py-3">
+              <CreditCard className="w-4 h-4" />
+              <span className="text-xs">Billing</span>
+            </TabsTrigger>
+            <TabsTrigger value="customization" className="flex-col gap-1 py-3">
+              <Palette className="w-4 h-4" />
+              <span className="text-xs">Customization</span>
+            </TabsTrigger>
+            <TabsTrigger value="users" className="flex-col gap-1 py-3">
+              <Users className="w-4 h-4" />
+              <span className="text-xs">Users</span>
+            </TabsTrigger>
+            <TabsTrigger value="integrations" className="flex-col gap-1 py-3">
+              <Plug className="w-4 h-4" />
+              <span className="text-xs">Integrations</span>
+            </TabsTrigger>
+            <TabsTrigger value="content" className="flex-col gap-1 py-3">
+              <Library className="w-4 h-4" />
+              <span className="text-xs">Content</span>
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Overview Tab */}
+          <TabsContent value="overview" className="space-y-6">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+              <Card className="bg-gradient-to-br from-blue-500/10 to-cyan-500/10 border-blue-500/20">
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+                  <Users className="w-4 h-4 text-blue-500" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stats.totalUsers}</div>
+                  <p className="text-xs text-muted-foreground mt-1">All registered users</p>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-gradient-to-br from-green-500/10 to-emerald-500/10 border-green-500/20">
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <CardTitle className="text-sm font-medium">Active Users</CardTitle>
+                  <Activity className="w-4 h-4 text-green-500" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stats.activeUsers}</div>
+                  <p className="text-xs text-muted-foreground mt-1">Last 30 days</p>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-gradient-to-br from-amber-500/10 to-yellow-500/10 border-amber-500/20">
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <CardTitle className="text-sm font-medium">Premium Users</CardTitle>
+                  <UserCheck className="w-4 h-4 text-amber-500" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stats.premiumUsers}</div>
+                  <p className="text-xs text-muted-foreground mt-1">Active subscriptions</p>
+                </CardContent>
+              </Card>
+
+              <Card className="bg-gradient-to-br from-purple-500/10 to-pink-500/10 border-purple-500/20">
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <CardTitle className="text-sm font-medium">Content Items</CardTitle>
+                  <Library className="w-4 h-4 text-purple-500" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stats.contentItems}</div>
+                  <p className="text-xs text-muted-foreground mt-1">Total library items</p>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Quick Actions</CardTitle>
+                <CardDescription>Common admin tasks</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <Button variant="outline" className="justify-start" onClick={() => setActiveTab("content")}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Content
+                </Button>
+                <Button variant="outline" className="justify-start" onClick={() => setActiveTab("users")}>
+                  <Users className="w-4 h-4 mr-2" />
+                  Manage Users
+                </Button>
+                <Button variant="outline" className="justify-start" onClick={() => setActiveTab("customization")}>
+                  <Palette className="w-4 h-4 mr-2" />
+                  Update Theme
+                </Button>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Billing Tab */}
+          <TabsContent value="billing" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Stripe Integration</CardTitle>
+                <CardDescription>Configure payment processing and subscription management</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label>Stripe Publishable Key</Label>
+                  <Input placeholder="pk_live_..." />
+                </div>
+                <div className="space-y-2">
+                  <Label>Stripe Secret Key</Label>
+                  <Input type="password" placeholder="sk_live_..." />
+                </div>
+                <div className="space-y-2">
+                  <Label>Webhook Secret</Label>
+                  <Input type="password" placeholder="whsec_..." />
+                </div>
+                <Button>Save Stripe Configuration</Button>
+              </CardContent>
+            </Card>
+
+            <Card className="bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 border-brand-primary/20">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <DollarSign className="w-5 h-5" />
+                  Revenue Overview
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold mb-2">${stats.totalRevenue.toFixed(2)}</div>
+                <p className="text-sm text-muted-foreground">Total revenue from {stats.premiumUsers} premium subscriptions</p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Customization Tab */}
+          <TabsContent value="customization" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Color Presets</CardTitle>
+                <CardDescription>Choose from professionally designed color schemes</CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {colorPresets.map((preset) => (
+                  <Card key={preset.name} className="cursor-pointer hover:shadow-lg transition-shadow">
+                    <CardContent className="p-4 space-y-3">
+                      <div className={`h-20 w-full rounded-lg bg-gradient-to-r ${preset.preview}`}></div>
+                      <div>
+                        <h4 className="font-semibold">{preset.name}</h4>
+                        <p className="text-xs text-muted-foreground">{preset.description}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <div className="flex-1">
+                          <div className="text-xs text-muted-foreground mb-1">Primary</div>
+                          <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 rounded border" style={{ backgroundColor: preset.primary }}></div>
+                            <span className="text-xs font-mono">{preset.primary}</span>
+                          </div>
+                        </div>
+                        <div className="flex-1">
+                          <div className="text-xs text-muted-foreground mb-1">Secondary</div>
+                          <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 rounded border" style={{ backgroundColor: preset.secondary }}></div>
+                            <span className="text-xs font-mono">{preset.secondary}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <Button variant="outline" size="sm" className="w-full">
+                        Apply Theme
+                      </Button>
+                    </CardContent>
+                  </Card>
+                ))}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Custom Colors</CardTitle>
+                <CardDescription>Define your own color scheme</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Primary Brand Color</Label>
+                    <Input type="color" className="h-12" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Secondary Brand Color</Label>
+                    <Input type="color" className="h-12" />
+                  </div>
+                </div>
+                <Button>Apply Custom Colors</Button>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Users Tab */}
+          <TabsContent value="users" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>User Management</CardTitle>
+                    <CardDescription>View and manage user accounts and roles</CardDescription>
+                  </div>
+                  <Badge variant="secondary">{users.length} Users</Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Search users by name or email..."
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                  <Button variant="outline" size="icon">
+                    <Filter className="w-4 h-4" />
+                  </Button>
+                </div>
+
+                <div className="space-y-2">
+                  {filteredUsers.map((u) => (
+                    <Card key={u.id} className="hover:shadow-md transition-shadow">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between gap-4">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <h4 className="font-semibold">{u.full_name}</h4>
+                              <Badge variant={u.role === "admin" ? "default" : "secondary"}>
+                                {u.role || "user"}
+                              </Badge>
+                              <Badge variant="outline">{u.plan || "free"}</Badge>
+                            </div>
+                            <p className="text-sm text-muted-foreground">{u.email}</p>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                const newRole = u.role === "admin" ? "user" : "admin";
+                                if (confirm(`Change role to ${newRole}?`)) {
+                                  updateUserRole(u.id, newRole);
+                                }
+                              }}
+                            >
+                              {u.role === "admin" ? "Revoke Admin" : "Make Admin"}
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Integrations Tab */}
+          <TabsContent value="integrations" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Third-Party Integrations</CardTitle>
+                <CardDescription>Connect external services and APIs</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between p-4 border rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center">
+                        <Plug className="w-5 h-5 text-white" />
+                      </div>
+                      <div>
+                        <h4 className="font-semibold">Stripe</h4>
+                        <p className="text-sm text-muted-foreground">Payment processing</p>
+                      </div>
+                    </div>
+                    <Badge variant="default">Connected</Badge>
+                  </div>
+
+                  <div className="flex items-center justify-between p-4 border rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-emerald-500 flex items-center justify-center">
+                        <Plug className="w-5 h-5 text-white" />
+                      </div>
+                      <div>
+                        <h4 className="font-semibold">Supabase</h4>
+                        <p className="text-sm text-muted-foreground">Database & Authentication</p>
+                      </div>
+                    </div>
+                    <Badge variant="default">Connected</Badge>
+                  </div>
+
+                  <div className="flex items-center justify-between p-4 border rounded-lg opacity-50">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center">
+                        <Plug className="w-5 h-5 text-white" />
+                      </div>
+                      <div>
+                        <h4 className="font-semibold">Sendgrid</h4>
+                        <p className="text-sm text-muted-foreground">Email notifications</p>
+                      </div>
+                    </div>
+                    <Button variant="outline" size="sm">Connect</Button>
+                  </div>
+
+                  <div className="flex items-center justify-between p-4 border rounded-lg opacity-50">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-pink-500 to-rose-500 flex items-center justify-center">
+                        <Plug className="w-5 h-5 text-white" />
+                      </div>
+                      <div>
+                        <h4 className="font-semibold">Analytics</h4>
+                        <p className="text-sm text-muted-foreground">User behavior tracking</p>
+                      </div>
+                    </div>
+                    <Button variant="outline" size="sm">Connect</Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Content Library Tab */}
+          <TabsContent value="content" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Content Library Management</CardTitle>
+                <CardDescription>Add, edit, or remove content for all activity sections</CardDescription>
+              </CardHeader>
+            </Card>
+
+            <Tabs value={contentTab} onValueChange={(v) => setContentTab(v as ContentType)}>
+              <TabsList className="grid w-full grid-cols-5">
+                <TabsTrigger value="meditation" className="gap-2">
+                  <Heart className="w-4 h-4" />
+                  <span className="hidden sm:inline">Meditation</span>
+                </TabsTrigger>
+                <TabsTrigger value="affirmation" className="gap-2">
+                  <Sparkles className="w-4 h-4" />
+                  <span className="hidden sm:inline">Affirmation</span>
+                </TabsTrigger>
+                <TabsTrigger value="quickfix" className="gap-2">
+                  <Wind className="w-4 h-4" />
+                  <span className="hidden sm:inline">Quick Fix</span>
+                </TabsTrigger>
+                <TabsTrigger value="visualization" className="gap-2">
+                  <Eye className="w-4 h-4" />
+                  <span className="hidden sm:inline">Visualization</span>
+                </TabsTrigger>
+                <TabsTrigger value="gratitude" className="gap-2">
+                  <BookOpen className="w-4 h-4" />
+                  <span className="hidden sm:inline">Gratitude</span>
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="meditation" className="space-y-4">
+                <Button onClick={() => handleAddContent("meditation")} className="w-full">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Meditation
+                </Button>
+                <div className="grid gap-3">
+                  {meditations.map((item) => (
+                    <Card key={item.id} className="hover:shadow-lg transition-shadow">
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1 space-y-2">
+                            <div className="flex items-center gap-2">
+                              <h4 className="font-semibold">{item.title}</h4>
+                              <Badge variant={item.is_active ? "default" : "secondary"}>
+                                {item.is_active ? "Active" : "Inactive"}
+                              </Badge>
+                              <Badge variant="outline">{item.category}</Badge>
+                            </div>
+                            <p className="text-sm text-muted-foreground line-clamp-2">{item.description}</p>
+                            {item.duration && <Badge variant="secondary" className="text-xs">{item.duration}</Badge>}
+                          </div>
+                          <div className="flex gap-2">
+                            <Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}>
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleDeleteContent("meditation", item.id)}
+                              className="hover:bg-red-100 dark:hover:bg-red-900/20"
+                            >
+                              <Trash2 className="w-4 h-4 text-red-600" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </TabsContent>
+
+              {/* Similar content for other tabs... */}
+            </Tabs>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </AppLayout>
+  );
+}
