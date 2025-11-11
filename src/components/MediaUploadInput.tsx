@@ -1,0 +1,321 @@
+import { useState, useRef, ChangeEvent, DragEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import {
+  Upload,
+  X,
+  File,
+  Music,
+  Video,
+  Image as ImageIcon,
+  Check,
+  AlertCircle
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  mediaUploadService,
+  MediaType,
+  ContentCategory
+} from "@/services/mediaUploadService";
+import { useToast } from "@/hooks/use-toast";
+
+interface MediaUploadInputProps {
+  mediaType: MediaType;
+  category: ContentCategory;
+  currentUrl?: string;
+  onUploadComplete: (url: string, path: string) => void;
+  onRemove?: () => void;
+  label?: string;
+  description?: string;
+  className?: string;
+}
+
+export function MediaUploadInput({
+  mediaType,
+  category,
+  currentUrl,
+  onUploadComplete,
+  onRemove,
+  label,
+  description,
+  className
+}: MediaUploadInputProps) {
+  const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(currentUrl || null);
+
+  const getIcon = () => {
+    switch (mediaType) {
+      case "audio":
+        return <Music className="w-8 h-8" />;
+      case "video":
+        return <Video className="w-8 h-8" />;
+      case "image":
+        return <ImageIcon className="w-8 h-8" />;
+      default:
+        return <File className="w-8 h-8" />;
+    }
+  };
+
+  const getAcceptedTypes = () => {
+    return mediaUploadService.getAllowedFileTypes(mediaType);
+  };
+
+  const getMaxSizeMB = () => {
+    const bytes = mediaUploadService.getMaxFileSize(mediaType);
+    return bytes / (1024 * 1024);
+  };
+
+  const handleFileSelect = (file: File) => {
+    const validation = mediaUploadService.validateFile(file, mediaType);
+    
+    if (!validation.valid) {
+      toast({
+        title: "Invalid file",
+        description: validation.error,
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setSelectedFile(file);
+    
+    // Create preview URL for images
+    if (mediaType === "image") {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setPreviewUrl(e.target?.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleFileSelect(file);
+    }
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      handleFileSelect(file);
+    }
+  };
+
+  const handleUpload = async () => {
+    if (!selectedFile) return;
+
+    try {
+      setIsUploading(true);
+      setUploadProgress(0);
+
+      const result = await mediaUploadService.uploadMedia({
+        file: selectedFile,
+        category,
+        mediaType,
+        onProgress: (progress) => {
+          setUploadProgress(progress);
+        }
+      });
+
+      setPreviewUrl(result.url);
+      onUploadComplete(result.url, result.path);
+
+      toast({
+        title: "Upload successful!",
+        description: `${mediaType} file uploaded successfully`
+      });
+
+      setSelectedFile(null);
+    } catch (error) {
+      console.error("Upload error:", error);
+      toast({
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Failed to upload file",
+        variant: "destructive"
+      });
+    } finally {
+      setIsUploading(false);
+      setUploadProgress(0);
+    }
+  };
+
+  const handleRemove = () => {
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+    onRemove?.();
+  };
+
+  const hasFile = !!previewUrl || !!selectedFile;
+
+  return (
+    <div className={cn("space-y-4", className)}>
+      {label && (
+        <div className="space-y-1">
+          <Label>{label}</Label>
+          {description && (
+            <p className="text-sm text-muted-foreground">{description}</p>
+          )}
+        </div>
+      )}
+
+      {/* Upload Area */}
+      {!hasFile && (
+        <div
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          className={cn(
+            "border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer hover:border-primary",
+            isDragging && "border-primary bg-primary/5"
+          )}
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <div className="flex flex-col items-center gap-4">
+            <div className="text-muted-foreground">{getIcon()}</div>
+            <div className="space-y-2">
+              <p className="text-sm font-medium">
+                Click to upload or drag and drop
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Max file size: {getMaxSizeMB()}MB
+              </p>
+              <Badge variant="secondary" className="text-xs">
+                {mediaType.toUpperCase()}
+              </Badge>
+            </div>
+          </div>
+          <Input
+            ref={fileInputRef}
+            type="file"
+            accept={getAcceptedTypes()}
+            onChange={handleInputChange}
+            className="hidden"
+          />
+        </div>
+      )}
+
+      {/* File Selected / Preview */}
+      {hasFile && (
+        <div className="border rounded-lg p-4 space-y-4">
+          {/* Audio Preview */}
+          {mediaType === "audio" && previewUrl && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-sm font-medium">
+                <Music className="w-4 h-4" />
+                Audio File
+              </div>
+              <audio controls className="w-full" src={previewUrl}>
+                Your browser does not support the audio element.
+              </audio>
+            </div>
+          )}
+
+          {/* Video Preview */}
+          {mediaType === "video" && previewUrl && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-sm font-medium">
+                <Video className="w-4 h-4" />
+                Video File
+              </div>
+              <video controls className="w-full rounded-lg" src={previewUrl}>
+                Your browser does not support the video element.
+              </video>
+            </div>
+          )}
+
+          {/* Image Preview */}
+          {mediaType === "image" && previewUrl && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-sm font-medium">
+                <ImageIcon className="w-4 h-4" />
+                Image File
+              </div>
+              <img
+                src={previewUrl}
+                alt="Preview"
+                className="w-full rounded-lg object-cover max-h-64"
+              />
+            </div>
+          )}
+
+          {/* File Info */}
+          {selectedFile && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-sm">
+                <span className="font-medium truncate">{selectedFile.name}</span>
+                <Badge variant="secondary">
+                  {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
+                </Badge>
+              </div>
+            </div>
+          )}
+
+          {/* Upload Progress */}
+          {isUploading && (
+            <div className="space-y-2">
+              <Progress value={uploadProgress} className="h-2" />
+              <p className="text-xs text-center text-muted-foreground">
+                Uploading... {uploadProgress}%
+              </p>
+            </div>
+          )}
+
+          {/* Actions */}
+          <div className="flex gap-2">
+            {selectedFile && !isUploading && (
+              <Button
+                onClick={handleUpload}
+                className="flex-1 gap-2"
+                disabled={isUploading}
+              >
+                <Upload className="w-4 h-4" />
+                Upload File
+              </Button>
+            )}
+            {previewUrl && !selectedFile && (
+              <div className="flex-1 flex items-center justify-center gap-2 text-sm text-green-600">
+                <Check className="w-4 h-4" />
+                File uploaded
+              </div>
+            )}
+            <Button
+              variant="outline"
+              onClick={handleRemove}
+              disabled={isUploading}
+              className="gap-2"
+            >
+              <X className="w-4 h-4" />
+              Remove
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
