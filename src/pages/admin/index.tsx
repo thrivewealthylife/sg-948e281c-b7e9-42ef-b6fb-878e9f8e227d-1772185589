@@ -594,22 +594,35 @@ export default function AdminDashboard() {
 
             <div className="space-y-4 py-4">
               {/* Cover Image Upload - Available for ALL content types */}
+              <MediaUploadInput
+                mediaType="image"
+                category={
+                  contentTab === "meditation" ? "meditations" :
+                  contentTab === "affirmation" ? "affirmations" :
+                  contentTab === "quickfix" ? "quick-fixes" :
+                  contentTab === "visualization" ? "visualizations" :
+                  "gratitude-prompts"
+                }
+                currentUrl={formData.image_url}
+                onUploadComplete={(url, path) => {
+                  setFormData({ ...formData, image_url: url });
+                }}
+                onRemove={() => {
+                  setFormData({ ...formData, image_url: null });
+                }}
+                label="Cover Image"
+                description="Upload an image or use approved domains: images.unsplash.com, pexels.com, pixabay.com"
+              />
+
+              {/* Alternative: Manual URL Input */}
               <div className="space-y-2">
-                <Label htmlFor="image_url">Cover Image URL</Label>
-                <div className="flex gap-2">
-                  <Input
-                    id="image_url"
-                    value={formData.image_url || ""}
-                    onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                    placeholder="https://images.unsplash.com/photo-..."
-                  />
-                  <Button type="button" variant="outline" size="icon">
-                    <Upload className="w-4 h-4" />
-                  </Button>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Use approved image domains: images.unsplash.com, pexels.com, pixabay.com
-                </p>
+                <Label htmlFor="image_url_manual">Or paste image URL</Label>
+                <Input
+                  id="image_url_manual"
+                  value={formData.image_url || ""}
+                  onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
+                  placeholder="https://images.unsplash.com/photo-..."
+                />
               </div>
 
               {/* Audio Upload for Meditation */}
