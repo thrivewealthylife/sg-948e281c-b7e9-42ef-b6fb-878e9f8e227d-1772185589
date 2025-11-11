@@ -213,23 +213,84 @@ export default function AffirmationsPage() {
   return (
     <AppLayout>
       <div className="min-h-screen">
-        <div className="h-[40vh] bg-gradient-to-br from-amber-500 via-orange-500 to-pink-500 relative flex items-center justify-center">
-          <div className="absolute inset-0 bg-black/20"></div>
-          <div className="relative text-center text-white z-10 space-y-4 px-6">
-            <Sparkles className="w-20 h-20 mx-auto mb-4" />
-            <Badge className="bg-white/20 text-white border-0 backdrop-blur-sm">
-              Affirmation Library
-            </Badge>
-            <h1 className="text-4xl md:text-6xl font-bold">
-              Daily Affirmations
-            </h1>
-            <p className="text-lg md:text-xl text-white/90 max-w-2xl mx-auto">
-              Reprogram your subconscious mind with powerful positive statements
-            </p>
+        {/* Enhanced Hero Section with Mobile-First Design */}
+        <div className="relative h-[40vh] md:h-[45vh] overflow-hidden">
+          {/* Warm Gradient Background */}
+          <div className="absolute inset-0 bg-gradient-to-br from-amber-500 via-orange-500 to-pink-500"></div>
+          
+          {/* Geometric Pattern Overlay */}
+          <div className="absolute inset-0 opacity-[0.07]">
+            <div className="absolute inset-0" style={{
+              backgroundImage: `linear-gradient(30deg, transparent 48%, rgba(255,255,255,0.3) 49%, rgba(255,255,255,0.3) 51%, transparent 52%)`,
+              backgroundSize: '80px 80px'
+            }}></div>
+          </div>
+          
+          {/* Floating Light Elements */}
+          <div className="absolute top-1/4 left-1/4 w-40 h-40 bg-yellow-200/20 rounded-full blur-3xl animate-float"></div>
+          <div className="absolute bottom-1/3 right-1/4 w-48 h-48 bg-pink-300/20 rounded-full blur-3xl animate-float-delayed"></div>
+          <div className="absolute top-1/2 right-1/3 w-32 h-32 bg-orange-200/30 rounded-full blur-2xl animate-pulse"></div>
+          
+          {/* Gradient Overlay for Depth */}
+          <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/20"></div>
+          
+          {/* Content Container */}
+          <div className="relative h-full flex items-center justify-center px-4 sm:px-6 lg:px-8">
+            <div className="text-center space-y-4 sm:space-y-6 max-w-4xl mx-auto z-10">
+              {/* Badge */}
+              <Badge className="bg-white/25 text-white border-0 backdrop-blur-md hover:bg-white/35 transition-all text-xs sm:text-sm px-3 sm:px-4 py-1 sm:py-1.5 shadow-lg">
+                <Zap className="w-3 h-3 sm:w-4 sm:h-4 mr-1.5" />
+                Affirmation Library
+              </Badge>
+              
+              {/* Main Heading - Mobile Responsive */}
+              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight px-4 drop-shadow-lg">
+                Daily Affirmations
+              </h1>
+              
+              {/* Subtitle - Mobile Responsive */}
+              <p className="text-base sm:text-lg md:text-xl text-white/95 max-w-2xl mx-auto leading-relaxed px-4 drop-shadow">
+                Reprogram your subconscious mind with powerful positive statements
+              </p>
+              
+              {/* Stats Row */}
+              <div className="flex flex-wrap justify-center gap-4 sm:gap-6 pt-4 px-4">
+                <div className="bg-white/20 backdrop-blur-sm rounded-xl px-4 py-2 sm:px-6 sm:py-3 border border-white/30">
+                  <p className="text-xl sm:text-2xl font-bold text-white">500+</p>
+                  <p className="text-xs sm:text-sm text-white/90">Affirmations</p>
+                </div>
+                <div className="bg-white/20 backdrop-blur-sm rounded-xl px-4 py-2 sm:px-6 sm:py-3 border border-white/30">
+                  <p className="text-xl sm:text-2xl font-bold text-white">12</p>
+                  <p className="text-xs sm:text-sm text-white/90">Categories</p>
+                </div>
+                <div className="bg-white/20 backdrop-blur-sm rounded-xl px-4 py-2 sm:px-6 sm:py-3 border border-white/30">
+                  <p className="text-xl sm:text-2xl font-bold text-white">5k+</p>
+                  <p className="text-xs sm:text-sm text-white/90">Active Users</p>
+                </div>
+              </div>
+              
+              {/* CTA Button */}
+              <div className="pt-4 sm:pt-6 px-4">
+                <Button 
+                  size="lg" 
+                  className="bg-white text-orange-600 hover:bg-white/90 font-semibold shadow-2xl hover:shadow-3xl transition-all duration-300 hover:scale-105 w-full sm:w-auto"
+                >
+                  Begin Your Practice
+                  <Heart className="w-4 h-4 ml-2" />
+                </Button>
+              </div>
+            </div>
+          </div>
+          
+          {/* Bottom Curve Divider */}
+          <div className="absolute bottom-0 left-0 right-0">
+            <svg viewBox="0 0 1440 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto">
+              <path d="M0 100L60 90C120 80 240 60 360 50C480 40 600 40 720 45C840 50 960 60 1080 65C1200 70 1320 70 1380 70L1440 70V100H1380C1320 100 1200 100 1080 100C960 100 840 100 720 100C600 100 480 100 360 100C240 100 120 100 60 100H0Z" fill="currentColor" className="text-background"/>
+            </svg>
           </div>
         </div>
 
-        <div className="container mx-auto p-6 -mt-20 relative z-10">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
           <ContentCollection
             collections={affirmationCollections}
             title="Choose Your Focus"
