@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
@@ -197,8 +196,8 @@ export default function AffirmationsPage() {
                           onClick={() => handleOpenPlayer(affirmation)}
                         >
                           <CardContent className="p-0 h-full relative">
-                            {/* Background Image - Full Card */}
-                            <div className="absolute inset-0 overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900">
+                            {/* Background Cover Image - Full Card */}
+                            <div className="absolute inset-0 overflow-hidden">
                               {affirmation.image_url ? (
                                 <img
                                   src={affirmation.image_url}
@@ -206,8 +205,10 @@ export default function AffirmationsPage() {
                                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                                 />
                               ) : (
-                                <div className="w-full h-full flex items-center justify-center">
-                                  <Sparkles className="w-16 h-16 text-muted-foreground/30" />
+                                <div className="w-full h-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 opacity-80">
+                                  <div className="w-full h-full flex items-center justify-center">
+                                    <Sparkles className="w-16 h-16 text-white/30" />
+                                  </div>
                                 </div>
                               )}
                             </div>
