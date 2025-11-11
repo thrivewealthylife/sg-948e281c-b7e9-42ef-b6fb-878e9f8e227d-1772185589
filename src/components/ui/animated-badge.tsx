@@ -1,10 +1,12 @@
 import { ReactNode } from "react";
-import { Badge, BadgeProps } from "@/components/ui/badge";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-interface AnimatedBadgeProps extends BadgeProps {
+type AnimatedBadgeVariant = "glow" | BadgeProps["variant"];
+
+interface AnimatedBadgeProps extends Omit<BadgeProps, "variant"> {
   children: ReactNode;
-  variant?: "glow" | BadgeProps["variant"];
+  variant?: AnimatedBadgeVariant;
 }
 
 export function AnimatedBadge({
@@ -31,7 +33,7 @@ export function AnimatedBadge({
   }
 
   return (
-    <Badge className={className} variant={variant} {...props}>
+    <Badge className={className} variant={variant as BadgeProps['variant']} {...props}>
       {children}
     </Badge>
   );
