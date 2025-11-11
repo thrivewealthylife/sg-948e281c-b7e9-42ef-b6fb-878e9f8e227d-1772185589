@@ -324,8 +324,11 @@ export default function AdminDashboard() {
   const handleSaveContent = async () => {
     try {
       // Debug: Log form data to see what we're saving
-      console.log("Saving content with form data:", formData);
-      console.log("Image URL being saved:", formData.image_url);
+      console.log("=== SAVING CONTENT ===");
+      console.log("Content Type:", contentTab);
+      console.log("Form Data:", formData);
+      console.log("Image URL:", formData.image_url);
+      console.log("======================");
 
       if (editingItem) {
         await updateContentItem(contentTab, editingItem.id, formData);
@@ -622,10 +625,26 @@ export default function AdminDashboard() {
                 }
                 currentUrl={formData.image_url}
                 onUploadComplete={(url, path) => {
-                  setFormData({ ...formData, image_url: url });
+                  console.log("=== IMAGE UPLOAD COMPLETE ===");
+                  console.log("Uploaded URL:", url);
+                  console.log("Uploaded Path:", path);
+                  console.log("Current formData before update:", formData);
+                  
+                  // Use functional update to ensure we have the latest state
+                  setFormData((prevData) => {
+                    const updatedData = { ...prevData, image_url: url };
+                    console.log("Updated formData after upload:", updatedData);
+                    return updatedData;
+                  });
+                  
+                  toast({
+                    title: "Image uploaded!",
+                    description: "Cover image uploaded successfully"
+                  });
                 }}
                 onRemove={() => {
-                  setFormData({ ...formData, image_url: null });
+                  console.log("=== IMAGE REMOVED ===");
+                  setFormData((prevData) => ({ ...prevData, image_url: "" }));
                 }}
                 label="Cover Image"
                 description="Upload an image or use approved domains: images.unsplash.com, pexels.com, pixabay.com"
