@@ -411,7 +411,7 @@ export default function AdminDashboard() {
   };
 
   const getEmptyFormData = (type: ContentType) => {
-    const base = { is_active: true, display_order: 0, cover_image_url: "" };
+    const base = { is_active: true, display_order: 0, image_url: "" };
     switch (type) {
       case "meditation":
         return { ...base, title: "", description: "", duration: "", category: "" };
@@ -595,12 +595,12 @@ export default function AdminDashboard() {
             <div className="space-y-4 py-4">
               {/* Cover Image Upload - Available for ALL content types */}
               <div className="space-y-2">
-                <Label htmlFor="cover_image_url">Cover Image URL</Label>
+                <Label htmlFor="image_url">Cover Image URL</Label>
                 <div className="flex gap-2">
                   <Input
-                    id="cover_image_url"
-                    value={formData.cover_image_url || ""}
-                    onChange={(e) => setFormData({ ...formData, cover_image_url: e.target.value })}
+                    id="image_url"
+                    value={formData.image_url || ""}
+                    onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
                     placeholder="https://images.unsplash.com/photo-..."
                   />
                   <Button type="button" variant="outline" size="icon">

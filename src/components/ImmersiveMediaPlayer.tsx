@@ -11,7 +11,7 @@ import {
   Heart,
   Download,
   Repeat,
-  RepeatOne,
+  Repeat1,
   Volume2,
   VolumeX,
   ChevronDown,
@@ -399,7 +399,7 @@ export function ImmersiveMediaPlayer({
             )}
           >
             {repeatMode === "one" ? (
-              <RepeatOne className="w-5 h-5 sm:w-6 sm:h-6" />
+              <Repeat1 className="w-5 h-5 sm:w-6 sm:h-6" />
             ) : (
               <Repeat className="w-5 h-5 sm:w-6 sm:h-6" />
             )}

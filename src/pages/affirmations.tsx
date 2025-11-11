@@ -21,6 +21,7 @@ import {
   affirmationLibraryService,
   AffirmationItem
 } from "@/services/contentLibraryService";
+import { affirmationFavoritesService } from "@/services/affirmationFavoritesService";
 import { 
   affirmationReviewsService,
   ReviewStats 
@@ -260,7 +261,7 @@ export default function AffirmationsPage() {
             title={playerAffirmation.content}
             subtitle="PLAYING FROM THE"
             category={playerAffirmation.category}
-            coverImage={playerAffirmation.cover_image_url || undefined}
+            coverImage={playerAffirmation.image_url || undefined}
             audioUrl={playerAffirmation.audio_url || undefined}
             isFavorited={false} // Will be updated based on user favorites
             onFavoriteToggle={handlePlayerFavoriteToggle}
