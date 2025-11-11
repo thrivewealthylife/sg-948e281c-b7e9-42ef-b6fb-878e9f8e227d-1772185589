@@ -352,3 +352,62 @@ Built with:
 ---
 
 **Ready to Transform Your Mindset?** Start your journey with Thrive Wealthy Life today! 🌟
+
+## 🤖 AI Integration
+
+### Noem.AI REST API Integration
+
+Thrive Wealthy Life integrates with Noem.AI's conversational AI platform, allowing the AI Coach to make REST API calls during conversations.
+
+#### Features
+
+- **Webhook Management**: Create and configure REST API endpoints through the admin dashboard
+- **Dynamic Function Calling**: AI Coach can trigger external APIs based on conversation context
+- **Execution Logging**: Track all webhook calls with detailed request/response logs
+- **Flexible Configuration**: Support for POST, GET, PUT, DELETE methods with custom headers
+
+#### Setup
+
+1. **Configure Noem.AI Credentials**:
+   ```env
+   NEXT_PUBLIC_NOEM_AI_API_KEY=your_api_key
+   NEXT_PUBLIC_NOEM_AI_AGENT_ID=your_agent_id
+   NEXT_PUBLIC_NOEM_AI_BASE_URL=https://api.noem.ai/v1
+   ```
+
+2. **Access Webhook Management**:
+   - Navigate to `/admin/webhooks`
+   - Click "New Webhook" to create a REST API action
+   - Configure endpoint, method, headers, and data properties
+
+3. **Configure in Noem.AI Dashboard**:
+   - Add the webhook as a REST API action in your Noem.AI bot
+   - Use the webhook name as the function name
+   - Define data properties that match your configuration
+
+#### Webhook Configuration Example
+
+```typescript
+{
+  name: "create_support_ticket",
+  description: "Create a support ticket when user reports an issue",
+  endpoint_url: "https://api.example.com/v1/tickets",
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "Authorization": "Bearer {{secrets.apiToken}}"
+  },
+  data_properties: [
+    { name: "title", type: "String", description: "Issue title", required: true },
+    { name: "description", type: "String", description: "Detailed description", required: true },
+    { name: "priority", type: "String", description: "Priority level", required: false }
+  ]
+}
+```
+
+#### API Endpoints
+
+- **Webhook Callback**: `POST /api/webhooks/noem-callback`
+  - Receives function calls from Noem.AI
+  - Processes webhook executions
+  - Logs all interactions

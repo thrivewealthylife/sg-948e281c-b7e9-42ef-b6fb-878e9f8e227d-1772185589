@@ -40,6 +40,7 @@ import {
   Settings,
   Workflow,
   Upload,
+  Webhook,
 } from "lucide-react";
 import { useRouter } from "next/router";
 import { useAuth } from "@/contexts/AuthContext";

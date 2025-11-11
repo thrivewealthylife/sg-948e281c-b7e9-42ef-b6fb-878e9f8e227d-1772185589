@@ -1,0 +1,185 @@
+
+import { useState, useEffect } from "react";
+import { AppLayout } from "@/components/AppLayout";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { noemWebhookService, WebhookLog, WebhookConfig } from "@/services/noemWebhookService";
+import { useAuth } from "@/contexts/AuthContext";
+import { useRouter } from "next/router";
+import { CheckCircle, XCircle, ArrowLeft, ExternalLink } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+export default function WebhookLogsPage() {
+  const { user } = useAuth();
+  const router = useRouter();
+  const [logs, setLogs] = useState<WebhookLog[]>([]);
+  const [webhooks, setWebhooks] = useState<WebhookConfig[]>([]);
+  const [selectedLog, setSelectedLog] = useState<WebhookLog | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+    loadData();
+  }, [user, router]);
+
+  const loadData = async () => {
+    if (!user) return;
+    try {
+      setIsLoading(true);
+      const [logsData, webhooksData] = await Promise.all([
+        noemWebhookService.getUserWebhookLogs(user.id, 100),
+        noemWebhookService.getWebhooks(),
+      ]);
+      setLogs(logsData);
+      setWebhooks(webhooksData);
+    } catch (error) {
+      console.error("Error loading data:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const getWebhookName = (webhookId: string | null) => {
+    if (!webhookId) return "Callback";
+    const webhook = webhooks.find((w) => w.id === webhookId);
+    return webhook?.name || "Unknown";
+  };
+
+  if (isLoading) {
+    return (
+      <AppLayout>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-primary"></div>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  return (
+    <AppLayout>
+      <div className="container mx-auto px-4 py-8 max-w-7xl">
+        <div className="mb-8">
+          <Button variant="ghost" onClick={() => router.push("/admin/webhooks")} className="mb-4">
+            <ArrowLeft className="mr-2 h-4 w-4" /> Back to Webhooks
+          </Button>
+          <h1 className="text-4xl font-bold text-foreground mb-2">Webhook Execution Logs</h1>
+          <p className="text-muted-foreground">View detailed logs of all webhook executions</p>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>All Executions</CardTitle>
+            <CardDescription>Last 100 webhook calls</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {logs.length === 0 ? (
+              <div className="text-center py-12">
+                <p className="text-muted-foreground">No webhook executions yet</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {logs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 cursor-pointer"
+                    onClick={() => setSelectedLog(log)}
+                  >
+                    <div className="flex items-center gap-4 flex-1">
+                      {log.success ? (
+                        <CheckCircle className="h-5 w-5 text-green-500" />
+                      ) : (
+                        <XCircle className="h-5 w-5 text-destructive" />
+                      )}
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <p className="font-medium">{getWebhookName(log.webhook_id)}</p>
+                          <Badge variant={log.success ? "default" : "destructive"}>{log.status_code}</Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(log.created_at).toLocaleString()}
+                        </p>
+                        {log.error_message && (
+                          <p className="text-xs text-destructive mt-1">{log.error_message}</p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <span className="text-sm text-muted-foreground">{log.execution_time_ms}ms</span>
+                      <ExternalLink className="h-4 w-4 text-muted-foreground" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Log Details Dialog */}
+        <Dialog open={!!selectedLog} onOpenChange={() => setSelectedLog(null)}>
+          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Webhook Execution Details</DialogTitle>
+            </DialogHeader>
+            {selectedLog && (
+              <div className="space-y-6">
+                <div>
+                  <h3 className="font-semibold mb-2">Overview</h3>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <p className="text-muted-foreground">Webhook</p>
+                      <p className="font-medium">{getWebhookName(selectedLog.webhook_id)}</p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Status</p>
+                      <Badge variant={selectedLog.success ? "default" : "destructive"}>
+                        {selectedLog.status_code}
+                      </Badge>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Execution Time</p>
+                      <p className="font-medium">{selectedLog.execution_time_ms}ms</p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Timestamp</p>
+                      <p className="font-medium">{new Date(selectedLog.created_at).toLocaleString()}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="font-semibold mb-2">Request Payload</h3>
+                  <pre className="bg-muted p-4 rounded-lg text-xs overflow-x-auto">
+                    {JSON.stringify(selectedLog.request_payload, null, 2)}
+                  </pre>
+                </div>
+
+                <div>
+                  <h3 className="font-semibold mb-2">Response Payload</h3>
+                  <pre className="bg-muted p-4 rounded-lg text-xs overflow-x-auto">
+                    {JSON.stringify(selectedLog.response_payload, null, 2)}
+                  </pre>
+                </div>
+
+                {selectedLog.error_message && (
+                  <div>
+                    <h3 className="font-semibold mb-2 text-destructive">Error Message</h3>
+                    <p className="bg-destructive/10 p-4 rounded-lg text-sm">{selectedLog.error_message}</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      </div>
+    </AppLayout>
+  );
+}
