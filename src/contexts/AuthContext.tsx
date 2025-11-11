@@ -202,9 +202,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       
+      // For SIGNED_IN and TOKEN_REFRESHED, update user state
+      // but DON'T set isLoading=true to avoid race conditions
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
         console.log(`[Auth] ${event} - updating user state`);
-        setIsLoading(true);
       }
       
       const authUser = session?.user;
@@ -217,7 +218,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setProfile(null);
       }
       
-      setIsLoading(false);
+      // Don't set isLoading here to prevent race conditions with login redirect
     });
     
     return () => {
@@ -226,13 +227,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []); // Only run once on mount
 
   const login = async (email: string, password: string) => {
-    setIsLoading(true);
     try {
       const { error } = await authService.signIn(email, password);
       if (error) throw new Error(error.message);
       // The onAuthStateChange listener will handle the rest
     } catch (error) {
-      setIsLoading(false);
       throw error;
     }
   };
