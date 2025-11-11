@@ -324,32 +324,34 @@ export default function AdminDashboard() {
 
   const handleSaveContent = async () => {
     try {
-      // Debug: Log form data to see what we're saving
-      console.log("=== SAVING CONTENT ===");
-      console.log("Content Type:", contentTab);
+      // PRE-SAVE VALIDATION: Check if image_url is present
+      console.log("=== PRE-SAVE VALIDATION ===");
       console.log("Form Data:", formData);
-      console.log("Image URL in formData:", formData.image_url);
-      console.log("All formData keys:", Object.keys(formData));
-      console.log("======================");
-
-      // CRITICAL FIX: Ensure image_url is explicitly included and never undefined
+      console.log("Image URL:", formData.image_url);
+      
+      // IMPORTANT: Allow save even without image, but log it
+      if (!formData.image_url) {
+        console.warn("⚠️ WARNING: Saving content without cover image");
+        // Optional: Uncomment to require image
+        // toast({
+        //   title: "Missing Cover Image",
+        //   description: "Please upload a cover image before saving.",
+        //   variant: "destructive"
+        // });
+        // return;
+      } else {
+        console.log("✅ VALID: Cover image URL present:", formData.image_url);
+      }
+      
+      // CRITICAL FIX: Ensure image_url is explicitly included
       const dataToSave = {
         ...formData,
-        // Force image_url to be a string (empty string if falsy)
-        image_url: formData.image_url || null,
-        // Ensure updated_at is set for updates
+        image_url: formData.image_url || null, // Explicitly preserve or null
         ...(editingItem ? { updated_at: new Date().toISOString() } : {})
       };
 
-      // VALIDATION: Warn if image_url is empty but allow save
-      if (!dataToSave.image_url) {
-        console.warn("⚠️ WARNING: Saving content without cover image");
-      } else {
-        console.log("✅ VALID: Cover image URL present:", dataToSave.image_url);
-      }
-
       console.log("=== DATA TO SAVE ===");
-      console.log("Data being sent to database:", dataToSave);
+      console.log("Sending to database:", dataToSave);
       console.log("Image URL being saved:", dataToSave.image_url);
       console.log("====================");
 
@@ -361,23 +363,8 @@ export default function AdminDashboard() {
         console.log("✅ Created new item:", newItem);
       }
       
-      // Reload content to verify the save
+      // Reload and verify
       await loadAllContent();
-      
-      // Verify the save was successful
-      const savedItems = contentTab === "meditation" ? meditations :
-                        contentTab === "affirmation" ? affirmations :
-                        contentTab === "quickfix" ? quickFixes :
-                        contentTab === "visualization" ? visualizations :
-                        gratitudes;
-      
-      const savedItem = savedItems.find(item => item.id === editingItem?.id);
-      if (savedItem) {
-        console.log("=== VERIFICATION ===");
-        console.log("Item after save:", savedItem);
-        console.log("Image URL after save:", savedItem.image_url);
-        console.log("====================");
-      }
       
       setShowContentForm(false);
       setFormData({});
@@ -697,44 +684,43 @@ export default function AdminDashboard() {
                   console.log("=== IMAGE UPLOAD COMPLETE ===");
                   console.log("Uploaded URL:", url);
                   console.log("Uploaded Path:", path);
-                  console.log("Current formData before update:", formData);
                   
-                  // CRITICAL FIX: Use functional update to ensure we capture the latest state
-                  // This prevents race conditions where formData might be stale
+                  // CRITICAL FIX: Use functional update to prevent race conditions
                   setFormData((prevData) => {
                     const updatedData = { 
                       ...prevData, 
-                      image_url: url // Set the actual URL, not empty string
+                      image_url: url // Explicitly set the URL
                     };
-                    console.log("Updated formData after upload:", updatedData);
-                    console.log("Image URL set to:", updatedData.image_url);
+                    console.log("✅ FormData updated with image_url:", url);
                     
-                    // VERIFICATION: Double-check the URL is valid
+                    // VERIFICATION: Ensure URL is valid
                     if (!url || url.trim() === "") {
                       console.error("❌ ERROR: Empty URL received from upload!");
+                      toast({
+                        title: "Upload Error",
+                        description: "Image URL is empty. Please try uploading again.",
+                        variant: "destructive"
+                      });
                     } else {
-                      console.log("✅ VALID URL: Image URL properly set");
+                      toast({
+                        title: "Image uploaded!",
+                        description: "Cover image uploaded successfully. Don't forget to save!",
+                      });
                     }
                     
                     return updatedData;
-                  });
-                  
-                  toast({
-                    title: "Image uploaded!",
-                    description: "Cover image uploaded successfully. Remember to save the form!"
                   });
                 }}
                 onRemove={() => {
                   console.log("=== IMAGE REMOVED ===");
                   setFormData((prevData) => ({ ...prevData, image_url: null }));
-                  
                   toast({
                     title: "Image removed",
-                    description: "Cover image has been removed. Save to apply changes."
+                    description: "Cover image removed. Save to apply changes.",
                   });
                 }}
                 label="Cover Image"
-                description="Upload an image or use approved domains: images.unsplash.com, pexels.com, pixabay.com"
+                description="Upload an image for this content item"
               />
 
               {/* Alternative: Manual URL Input with real-time validation */}
