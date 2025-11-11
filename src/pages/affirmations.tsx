@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
@@ -10,6 +9,7 @@ import { StarRating } from "@/components/ui/star-rating";
 import { ReviewsList } from "@/components/ReviewsList";
 import { ReviewForm } from "@/components/ReviewForm";
 import { AffirmationCard } from "@/components/AffirmationCard";
+import { ImmersiveMediaPlayer } from "@/components/ImmersiveMediaPlayer";
 import { 
   Sparkles, 
   ArrowLeft,
@@ -38,6 +38,8 @@ export default function AffirmationsPage() {
   const [reviewStats, setReviewStats] = useState<ReviewStats | null>(null);
   const [refreshReviews, setRefreshReviews] = useState(0);
   const [currentAffirmationIndex, setCurrentAffirmationIndex] = useState(0);
+  const [showPlayer, setShowPlayer] = useState(false);
+  const [playerAffirmation, setPlayerAffirmation] = useState<AffirmationItem | null>(null);
 
   useEffect(() => {
     loadAffirmations();
@@ -109,6 +111,27 @@ export default function AffirmationsPage() {
     ? affirmationCollections.find(c => c.id === collection)
     : null;
 
+  const handleOpenPlayer = (affirmation: AffirmationItem) => {
+    setPlayerAffirmation(affirmation);
+    setShowPlayer(true);
+  };
+
+  const handleClosePlayer = () => {
+    setShowPlayer(false);
+    setPlayerAffirmation(null);
+  };
+
+  const handlePlayerFavoriteToggle = async () => {
+    if (!user || !playerAffirmation?.id) return;
+    try {
+      await affirmationFavoritesService.toggleFavorite(user.id, playerAffirmation.id);
+      // Reload affirmations to update favorite status
+      loadAffirmations();
+    } catch (error) {
+      console.error("Error toggling favorite:", error);
+    }
+  };
+
   if (selectedCollection) {
     const collectionAffirmations = affirmations.filter(a => a.category.toLowerCase() === selectedCollection.id);
     const currentAffirmation = collectionAffirmations[currentAffirmationIndex];
@@ -173,14 +196,34 @@ export default function AffirmationsPage() {
                 </CardContent>
               </Card>
             ) : currentAffirmation ? (
-              <AffirmationCard
-                affirmation={currentAffirmation}
-                currentIndex={currentAffirmationIndex}
-                totalCount={collectionAffirmations.length}
-                onNext={handleNext}
-                onPrevious={handlePrevious}
-                accentColor={selectedCollection.color}
-              />
+              <>
+                <AffirmationCard
+                  affirmation={currentAffirmation}
+                  currentIndex={currentAffirmationIndex}
+                  totalCount={collectionAffirmations.length}
+                  onNext={handleNext}
+                  onPrevious={handlePrevious}
+                  accentColor={selectedCollection.color}
+                />
+                
+                {/* Start Practice Button */}
+                <Card className="border-2 border-brand-primary/20 bg-gradient-to-br from-brand-primary/5 to-brand-secondary/5">
+                  <CardContent className="p-6 text-center space-y-4">
+                    <h3 className="text-xl font-bold">Ready to Begin?</h3>
+                    <p className="text-muted-foreground">
+                      Experience this affirmation in full immersive mode
+                    </p>
+                    <Button
+                      size="lg"
+                      onClick={() => handleOpenPlayer(currentAffirmation)}
+                      className="w-full sm:w-auto bg-gradient-to-r from-brand-primary to-brand-secondary text-white hover:opacity-90 transition-all hover:scale-105 shadow-lg"
+                    >
+                      <Sparkles className="w-5 h-5 mr-2" />
+                      Start Practice
+                    </Button>
+                  </CardContent>
+                </Card>
+              </>
             ) : (
               <Card>
                 <CardContent className="p-8 text-center">
@@ -210,6 +253,20 @@ export default function AffirmationsPage() {
             </div>
           </div>
         </div>
+
+        {/* Immersive Media Player */}
+        {showPlayer && playerAffirmation && (
+          <ImmersiveMediaPlayer
+            title={playerAffirmation.content}
+            subtitle="PLAYING FROM THE"
+            category={playerAffirmation.category}
+            coverImage={playerAffirmation.cover_image_url || undefined}
+            audioUrl={playerAffirmation.audio_url || undefined}
+            isFavorited={false} // Will be updated based on user favorites
+            onFavoriteToggle={handlePlayerFavoriteToggle}
+            onClose={handleClosePlayer}
+          />
+        )}
       </AppLayout>
     );
   }
