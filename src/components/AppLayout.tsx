@@ -75,11 +75,44 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isPinned, setIsPinned] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
+  
+  // Mobile navigation state - ADD THIS
+  const [isNavigating, setIsNavigating] = useState(false);
+  const [activeRoute, setActiveRoute] = useState(router.pathname);
 
   // Add admin navigation item dynamically
   const navItems: NavItem[] = profile?.role === "admin" 
     ? [...navigationItems, { href: "/admin", icon: ShieldAlert, label: "Admin", isAdmin: true }]
     : navigationItems;
+
+  // Handle router events to prevent flickering - ADD THIS
+  useEffect(() => {
+    const handleRouteChangeStart = () => {
+      setIsNavigating(true);
+    };
+
+    const handleRouteChangeComplete = (url: string) => {
+      setActiveRoute(url);
+      setIsNavigating(false);
+    };
+
+    const handleRouteChangeError = () => {
+      setIsNavigating(false);
+    };
+
+    router.events.on('routeChangeStart', handleRouteChangeStart);
+    router.events.on('routeChangeComplete', handleRouteChangeComplete);
+    router.events.on('routeChangeError', handleRouteChangeError);
+
+    // Initialize active route
+    setActiveRoute(router.pathname);
+
+    return () => {
+      router.events.off('routeChangeStart', handleRouteChangeStart);
+      router.events.off('routeChangeComplete', handleRouteChangeComplete);
+      router.events.off('routeChangeError', handleRouteChangeError);
+    };
+  }, [router]);
 
   // Load saved preferences from localStorage
   useEffect(() => {
@@ -113,11 +146,12 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
     localStorage.setItem("sidebar-pinned", String(newPinned));
   };
 
+  // UPDATE: Use stable active route state instead of router.pathname
   const isActive = (path: string) => {
     if (path === "/today") {
-      return router.pathname === "/today";
+      return activeRoute === "/today";
     }
-    return router.pathname.startsWith(path);
+    return activeRoute.startsWith(path);
   };
 
   const handleLogout = () => {
@@ -267,7 +301,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
         {children}
       </main>
 
-      {/* Mobile Bottom Navigation - SINGLE CLEAN VERSION */}
+      {/* Mobile Bottom Navigation - SINGLE STABLE VERSION */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 lg:hidden">
         <div className="flex items-center justify-around h-16 px-4">
           {navItems.slice(0, 2).map((item) => {
@@ -279,11 +313,13 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                 <Button
                   variant="ghost"
                   className={cn(
-                    "flex flex-col items-center justify-center h-full gap-1 w-full",
-                    active && "text-brand-primary"
+                    "flex flex-col items-center justify-center h-full gap-1 w-full transition-colors duration-200",
+                    active && "text-brand-primary",
+                    isNavigating && "opacity-50"
                   )}
+                  disabled={isNavigating}
                 >
-                  <Icon className={cn("w-5 h-5", active && "fill-brand-primary/20")} />
+                  <Icon className={cn("w-5 h-5 transition-all", active && "fill-brand-primary/20")} />
                   <span className="text-[10px] font-medium">{item.label}</span>
                 </Button>
               </Link>
@@ -295,8 +331,10 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
             <div className="relative -top-4">
               <Button
                 className={cn(
-                  "w-14 h-14 rounded-full shadow-2xl bg-gradient-to-br from-brand-primary to-brand-secondary hover:scale-110 transition-all"
+                  "w-14 h-14 rounded-full shadow-2xl bg-gradient-to-br from-brand-primary to-brand-secondary hover:scale-110 transition-all duration-200",
+                  isNavigating && "opacity-50 scale-95"
                 )}
+                disabled={isNavigating}
               >
                 <Bot className="w-6 h-6 text-white" />
               </Button>
@@ -315,11 +353,13 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                 <Button
                   variant="ghost"
                   className={cn(
-                    "flex flex-col items-center justify-center h-full gap-1 w-full",
-                    active && "text-brand-primary"
+                    "flex flex-col items-center justify-center h-full gap-1 w-full transition-colors duration-200",
+                    active && "text-brand-primary",
+                    isNavigating && "opacity-50"
                   )}
+                  disabled={isNavigating}
                 >
-                  <Icon className={cn("w-5 h-5", active && "fill-brand-primary/20")} />
+                  <Icon className={cn("w-5 h-5 transition-all", active && "fill-brand-primary/20")} />
                   <span className="text-[10px] font-medium">{item.label}</span>
                 </Button>
               </Link>
