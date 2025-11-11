@@ -99,7 +99,6 @@ export default function AffirmationsPage() {
           >
             <div className="absolute inset-0 bg-black/20"></div>
             <div className="relative text-center text-white z-10 space-y-4 px-6">
-              <div className="text-8xl mb-4">{selectedCollection.icon}</div>
               <Badge className="bg-white/20 text-white border-0 backdrop-blur-sm">
                 {selectedCollection.category}
               </Badge>
@@ -138,9 +137,7 @@ export default function AffirmationsPage() {
 
                 <div className="bg-muted/50 rounded-2xl p-8 space-y-6">
                   <div className="flex items-center justify-center">
-                    <div className={`w-32 h-32 rounded-full bg-gradient-to-br ${selectedCollection.color} flex items-center justify-center shadow-2xl`}>
-                      <div className="text-6xl animate-pulse">{selectedCollection.icon}</div>
-                    </div>
+                    <div className={`w-40 md:w-56 h-2 rounded-full bg-gradient-to-r ${selectedCollection.color} shadow`}></div>
                   </div>
 
                   <div className="space-y-4">
@@ -175,19 +172,19 @@ export default function AffirmationsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-4 pt-4 border-t">
-                    <div className="text-center">
-                      <p className="text-2xl font-bold text-foreground">{selectedCollection.itemCount}</p>
-                      <p className="text-xs text-muted-foreground">Affirmations</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-2xl font-bold text-foreground">4.9</p>
-                      <p className="text-xs text-muted-foreground">Rating</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-2xl font-bold text-foreground">2.5k</p>
-                      <p className="text-xs text-muted-foreground">Users</p>
-                    </div>
+                  <div className="flex flex-wrap justify-center gap-2 pt-4 border-t">
+                    <Badge variant="secondary" className="bg-muted text-foreground border">
+                      <Sparkles className="w-4 h-4 mr-1.5" />
+                      Curated and uplifting
+                    </Badge>
+                    <Badge variant="secondary" className="bg-muted text-foreground border">
+                      <Star className="w-4 h-4 mr-1.5" />
+                      Community favorite
+                    </Badge>
+                    <Badge variant="secondary" className="bg-muted text-foreground border">
+                      <Heart className="w-4 h-4 mr-1.5" />
+                      Loved by many
+                    </Badge>
                   </div>
                 </div>
 
