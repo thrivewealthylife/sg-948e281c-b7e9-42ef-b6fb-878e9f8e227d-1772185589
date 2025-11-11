@@ -833,6 +833,42 @@ export type Database = {
         }
         Relationships: []
       }
+      gratitude_favorites: {
+        Row: {
+          created_at: string | null
+          gratitude_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          gratitude_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          gratitude_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gratitude_favorites_gratitude_id_fkey"
+            columns: ["gratitude_id"]
+            isOneToOne: false
+            referencedRelation: "gratitude_library"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gratitude_favorites_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gratitude_library: {
         Row: {
           audio_url: string | null
@@ -1043,6 +1079,42 @@ export type Database = {
             columns: ["event_id"]
             isOneToOne: false
             referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meditation_favorites: {
+        Row: {
+          created_at: string | null
+          id: string
+          meditation_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          meditation_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          meditation_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meditation_favorites_meditation_id_fkey"
+            columns: ["meditation_id"]
+            isOneToOne: false
+            referencedRelation: "meditation_library"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meditation_favorites_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]

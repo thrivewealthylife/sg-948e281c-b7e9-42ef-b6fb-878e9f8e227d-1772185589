@@ -27,6 +27,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
+import { meditationFavoritesService } from "@/services/meditationFavoritesService";
 
 export default function MeditationPage() {
   const router = useRouter();
@@ -38,9 +39,30 @@ export default function MeditationPage() {
   const [playerMeditation, setPlayerMeditation] = useState<MeditationItem | null>(null);
   const [playerIndex, setPlayerIndex] = useState(0);
 
+  // NEW: Track favorite status for the currently playing meditation
+  const [currentIsFavorited, setCurrentIsFavorited] = useState(false);
+
   useEffect(() => {
     loadMeditations();
   }, []);
+
+  // NEW: Load favorite status when player meditation changes
+  useEffect(() => {
+    if (user && playerMeditation) {
+      loadFavoriteStatus();
+    }
+  }, [user, playerMeditation]);
+
+  const loadFavoriteStatus = async () => {
+    if (!user || !playerMeditation?.id) return;
+    
+    try {
+      const isFav = await meditationFavoritesService.isFavorited(user.id, playerMeditation.id);
+      setCurrentIsFavorited(isFav);
+    } catch (error) {
+      console.error("Error loading favorite status:", error);
+    }
+  };
 
   const loadMeditations = async () => {
     try {
@@ -96,6 +118,37 @@ export default function MeditationPage() {
   const handleClosePlayer = () => {
     setShowPlayer(false);
     setPlayerMeditation(null);
+    setCurrentIsFavorited(false);
+  };
+
+  const handlePlayerFavoriteToggle = async () => {
+    if (!user || !playerMeditation?.id) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to save favorites",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    try {
+      const newFavStatus = await meditationFavoritesService.toggleFavorite(user.id, playerMeditation.id);
+      setCurrentIsFavorited(newFavStatus);
+      
+      toast({
+        title: newFavStatus ? "Added to favorites" : "Removed from favorites",
+        description: newFavStatus 
+          ? "This meditation has been added to your favorites" 
+          : "This meditation has been removed from your favorites"
+      });
+    } catch (error) {
+      console.error("Error toggling favorite:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update favorite status",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleViewAll = (category: string) => {
@@ -279,8 +332,8 @@ export default function MeditationPage() {
           category={playerMeditation.category}
           coverImage={playerMeditation.image_url || undefined}
           audioUrl={playerMeditation.audio_url || undefined}
-          isFavorited={false}
-          onFavoriteToggle={() => {}}
+          isFavorited={currentIsFavorited}
+          onFavoriteToggle={handlePlayerFavoriteToggle}
           onClose={handleClosePlayer}
           contentArray={meditations}
           currentIndex={playerIndex}

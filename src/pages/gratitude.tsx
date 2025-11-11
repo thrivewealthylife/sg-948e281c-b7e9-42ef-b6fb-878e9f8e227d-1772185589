@@ -27,6 +27,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
+import { gratitudeFavoritesService } from "@/services/gratitudeFavoritesService";
 
 export default function GratitudePage() {
   const router = useRouter();
@@ -38,9 +39,30 @@ export default function GratitudePage() {
   const [playerGratitude, setPlayerGratitude] = useState<GratitudeItem | null>(null);
   const [playerIndex, setPlayerIndex] = useState(0);
 
+  // NEW: Track favorite status for the currently playing gratitude prompt
+  const [currentIsFavorited, setCurrentIsFavorited] = useState(false);
+
   useEffect(() => {
     loadGratitudePrompts();
   }, []);
+
+  // NEW: Load favorite status when player gratitude changes
+  useEffect(() => {
+    if (user && playerGratitude) {
+      loadFavoriteStatus();
+    }
+  }, [user, playerGratitude]);
+
+  const loadFavoriteStatus = async () => {
+    if (!user || !playerGratitude?.id) return;
+    
+    try {
+      const isFav = await gratitudeFavoritesService.isFavorited(user.id, playerGratitude.id);
+      setCurrentIsFavorited(isFav);
+    } catch (error) {
+      console.error("Error loading favorite status:", error);
+    }
+  };
 
   const loadGratitudePrompts = async () => {
     try {
@@ -96,6 +118,37 @@ export default function GratitudePage() {
   const handleClosePlayer = () => {
     setShowPlayer(false);
     setPlayerGratitude(null);
+    setCurrentIsFavorited(false);
+  };
+
+  const handlePlayerFavoriteToggle = async () => {
+    if (!user || !playerGratitude?.id) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to save favorites",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    try {
+      const newFavStatus = await gratitudeFavoritesService.toggleFavorite(user.id, playerGratitude.id);
+      setCurrentIsFavorited(newFavStatus);
+      
+      toast({
+        title: newFavStatus ? "Added to favorites" : "Removed from favorites",
+        description: newFavStatus 
+          ? "This gratitude prompt has been added to your favorites" 
+          : "This gratitude prompt has been removed from your favorites"
+      });
+    } catch (error) {
+      console.error("Error toggling favorite:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update favorite status",
+        variant: "destructive"
+      });
+    }
   };
 
   const handleViewAll = (category: string) => {
@@ -282,8 +335,8 @@ export default function GratitudePage() {
           category={playerGratitude.category}
           coverImage={playerGratitude.image_url || undefined}
           audioUrl={playerGratitude.audio_url || undefined}
-          isFavorited={false}
-          onFavoriteToggle={() => {}}
+          isFavorited={currentIsFavorited}
+          onFavoriteToggle={handlePlayerFavoriteToggle}
           onClose={handleClosePlayer}
           contentArray={gratitudePrompts}
           currentIndex={playerIndex}
