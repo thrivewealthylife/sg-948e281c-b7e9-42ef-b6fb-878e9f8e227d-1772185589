@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { Mail, Lock, ArrowRight, Eye, EyeOff } from "lucide-react";
+import { useEffect } from "react";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -14,8 +15,16 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const { login, signInWithGoogle, signInWithFacebook } = useAuth();
+  const { login, signInWithGoogle, signInWithFacebook, isAuthenticated } = useAuth();
   const router = useRouter();
+
+  // Handle automatic redirect after successful authentication
+  useEffect(() => {
+    if (isAuthenticated && !isLoading) {
+      console.log("[Login] User authenticated, redirecting to /today");
+      router.push("/today");
+    }
+  }, [isAuthenticated, isLoading, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,7 +33,7 @@ export default function LoginPage() {
 
     try {
       await login(email, password);
-      router.push("/today");
+      // Don't redirect here - let useEffect handle it after auth state updates
     } catch (error: any) {
       console.error("Login error:", error);
       
@@ -37,7 +46,6 @@ export default function LoginPage() {
       } else {
         setError(error.message || "Failed to sign in. Please try again.");
       }
-    } finally {
       setIsLoading(false);
     }
   };
@@ -52,6 +60,7 @@ export default function LoginPage() {
       } else if (provider === 'facebook') {
         await signInWithFacebook();
       }
+      // OAuth redirect will handle navigation
     } catch (err: any) {
       setError(err.message || "Social login failed. Please try again.");
       setIsLoading(false);
@@ -98,7 +107,8 @@ export default function LoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="h-11 sm:h-12 bg-white/5 border-white/10 text-white placeholder:text-white/40 focus:border-white/30 focus:bg-white/10 text-sm sm:text-base"
+                    disabled={isLoading}
+                    className="h-11 sm:h-12 bg-white/5 border-white/10 text-white placeholder:text-white/40 focus:border-white/30 focus:bg-white/10 text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
                   />
                 </div>
 
@@ -115,12 +125,14 @@ export default function LoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      className="h-11 sm:h-12 bg-white/5 border-white/10 text-white placeholder:text-white/40 focus:border-white/30 focus:bg-white/10 pr-12 text-sm sm:text-base"
+                      disabled={isLoading}
+                      className="h-11 sm:h-12 bg-white/5 border-white/10 text-white placeholder:text-white/40 focus:border-white/30 focus:bg-white/10 pr-12 text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/70 transition-colors"
+                      disabled={isLoading}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/70 transition-colors disabled:opacity-50"
                     >
                       {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                     </button>
@@ -129,11 +141,23 @@ export default function LoginPage() {
 
                 <Button
                   type="submit"
-                  className="w-full h-11 sm:h-12 bg-white hover:bg-white/90 text-slate-900 shadow-lg text-sm sm:text-base font-semibold transition-all"
+                  className="w-full h-11 sm:h-12 bg-white hover:bg-white/90 text-slate-900 shadow-lg text-sm sm:text-base font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                   disabled={isLoading}
                 >
-                  {isLoading ? "Signing in..." : "Sign In"}
-                  <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 ml-2" />
+                  {isLoading ? (
+                    <>
+                      <svg className="animate-spin -ml-1 mr-2 h-5 w-5 text-slate-900" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Signing in...
+                    </>
+                  ) : (
+                    <>
+                      Sign In
+                      <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 ml-2" />
+                    </>
+                  )}
                 </Button>
               </form>
 
@@ -150,7 +174,7 @@ export default function LoginPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-11 sm:h-12 bg-white/5 border-white/10 text-white hover:bg-white/10 hover:text-white hover:border-white/20 transition-all text-xs sm:text-sm"
+                  className="h-11 sm:h-12 bg-white/5 border-white/10 text-white hover:bg-white/10 hover:text-white hover:border-white/20 transition-all text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   onClick={() => handleSocialLogin("google")}
                   disabled={isLoading}
                 >
@@ -165,7 +189,7 @@ export default function LoginPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="h-11 sm:h-12 bg-white/5 border-white/10 text-white hover:bg-white/10 hover:text-white hover:border-white/20 transition-all text-xs sm:text-sm"
+                  className="h-11 sm:h-12 bg-white/5 border-white/10 text-white hover:bg-white/10 hover:text-white hover:border-white/20 transition-all text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   onClick={() => handleSocialLogin("facebook")}
                   disabled={isLoading}
                 >
