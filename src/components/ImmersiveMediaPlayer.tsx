@@ -1,0 +1,429 @@
+import { useState, useEffect, useRef } from "react";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Slider } from "@/components/ui/slider";
+import {
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  Heart,
+  Download,
+  Repeat,
+  RepeatOne,
+  Volume2,
+  VolumeX,
+  ChevronDown,
+  Share2,
+  MoreVertical,
+  X
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+
+interface MediaPlayerProps {
+  title: string;
+  subtitle?: string;
+  category?: string;
+  coverImage?: string;
+  videoUrl?: string;
+  audioUrl?: string;
+  duration?: number; // in seconds
+  isFavorited?: boolean;
+  onFavoriteToggle?: () => void;
+  onClose?: () => void;
+  className?: string;
+}
+
+export function ImmersiveMediaPlayer({
+  title,
+  subtitle,
+  category,
+  coverImage,
+  videoUrl,
+  audioUrl,
+  duration = 300,
+  isFavorited = false,
+  onFavoriteToggle,
+  onClose,
+  className
+}: MediaPlayerProps) {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [totalDuration, setTotalDuration] = useState(duration);
+  const [volume, setVolume] = useState(1);
+  const [isMuted, setIsMuted] = useState(false);
+  const [repeatMode, setRepeatMode] = useState<"off" | "one" | "all">("off");
+  const [showVolumeSlider, setShowVolumeSlider] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const mediaType = videoUrl ? "video" : audioUrl ? "audio" : null;
+
+  useEffect(() => {
+    const media = mediaType === "video" ? videoRef.current : audioRef.current;
+    if (!media) return;
+
+    const handleLoadedMetadata = () => {
+      setTotalDuration(media.duration);
+      setIsLoading(false);
+    };
+
+    const handleTimeUpdate = () => {
+      setCurrentTime(media.currentTime);
+    };
+
+    const handleEnded = () => {
+      if (repeatMode === "one") {
+        media.currentTime = 0;
+        media.play();
+      } else {
+        setIsPlaying(false);
+        setCurrentTime(0);
+      }
+    };
+
+    media.addEventListener("loadedmetadata", handleLoadedMetadata);
+    media.addEventListener("timeupdate", handleTimeUpdate);
+    media.addEventListener("ended", handleEnded);
+
+    return () => {
+      media.removeEventListener("loadedmetadata", handleLoadedMetadata);
+      media.removeEventListener("timeupdate", handleTimeUpdate);
+      media.removeEventListener("ended", handleEnded);
+    };
+  }, [mediaType, repeatMode]);
+
+  const togglePlayPause = async () => {
+    const media = mediaType === "video" ? videoRef.current : audioRef.current;
+    if (!media) return;
+
+    try {
+      if (isPlaying) {
+        media.pause();
+        setIsPlaying(false);
+      } else {
+        setIsLoading(true);
+        await media.play();
+        setIsPlaying(true);
+        setIsLoading(false);
+      }
+    } catch (error) {
+      console.error("Playback error:", error);
+      setIsLoading(false);
+      toast({
+        title: "Playback Error",
+        description: "Unable to play media. Please try again.",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const skip = (seconds: number) => {
+    const media = mediaType === "video" ? videoRef.current : audioRef.current;
+    if (!media) return;
+    
+    media.currentTime = Math.max(0, Math.min(media.duration, media.currentTime + seconds));
+  };
+
+  const handleSeek = (value: number[]) => {
+    const media = mediaType === "video" ? videoRef.current : audioRef.current;
+    if (!media) return;
+    
+    const newTime = value[0];
+    media.currentTime = newTime;
+    setCurrentTime(newTime);
+  };
+
+  const handleVolumeChange = (value: number[]) => {
+    const newVolume = value[0];
+    const media = mediaType === "video" ? videoRef.current : audioRef.current;
+    if (!media) return;
+    
+    media.volume = newVolume;
+    setVolume(newVolume);
+    setIsMuted(newVolume === 0);
+  };
+
+  const toggleMute = () => {
+    const media = mediaType === "video" ? videoRef.current : audioRef.current;
+    if (!media) return;
+    
+    if (isMuted) {
+      media.volume = volume;
+      setIsMuted(false);
+    } else {
+      media.volume = 0;
+      setIsMuted(true);
+    }
+  };
+
+  const toggleRepeat = () => {
+    setRepeatMode((prev) => {
+      if (prev === "off") return "one";
+      if (prev === "one") return "all";
+      return "off";
+    });
+  };
+
+  const handleFavorite = () => {
+    if (!user) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to save favorites",
+        variant: "destructive"
+      });
+      return;
+    }
+    onFavoriteToggle?.();
+  };
+
+  const handleShare = () => {
+    toast({
+      title: "Share feature coming soon!",
+      description: "You'll be able to share this practice with friends"
+    });
+  };
+
+  const handleDownload = () => {
+    toast({
+      title: "Download feature coming soon!",
+      description: "You'll be able to download for offline use"
+    });
+  };
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+  };
+
+  const progress = totalDuration > 0 ? (currentTime / totalDuration) * 100 : 0;
+
+  return (
+    <div className={cn(
+      "fixed inset-0 z-50 bg-black flex flex-col",
+      className
+    )}>
+      {/* Background - Video or Image */}
+      <div className="absolute inset-0">
+        {mediaType === "video" && videoUrl ? (
+          <video
+            ref={videoRef}
+            src={videoUrl}
+            className="w-full h-full object-cover"
+            playsInline
+          />
+        ) : coverImage ? (
+          <>
+            <img
+              src={coverImage}
+              alt={title}
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
+          </>
+        ) : (
+          <div className="w-full h-full bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900" />
+        )}
+      </div>
+
+      {/* Hidden audio element for audio-only content */}
+      {mediaType === "audio" && audioUrl && (
+        <audio ref={audioRef} src={audioUrl} preload="metadata" />
+      )}
+
+      {/* Header */}
+      <div className="relative z-10 p-4 sm:p-6 flex items-start justify-between">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            className="text-white hover:bg-white/10 backdrop-blur-sm"
+          >
+            <ChevronDown className="w-6 h-6" />
+          </Button>
+          {category && (
+            <Badge className="bg-white/20 text-white border-0 backdrop-blur-md">
+              {category}
+            </Badge>
+          )}
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-white hover:bg-white/10 backdrop-blur-sm"
+        >
+          <MoreVertical className="w-5 h-5" />
+        </Button>
+      </div>
+
+      {/* Content - Centered */}
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 sm:px-8 py-8">
+        <div className="text-center space-y-4 max-w-2xl">
+          {subtitle && (
+            <p className="text-white/70 text-sm sm:text-base uppercase tracking-wider font-medium">
+              {subtitle}
+            </p>
+          )}
+          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight px-4">
+            {title}
+          </h1>
+        </div>
+      </div>
+
+      {/* Controls - Bottom */}
+      <div className="relative z-10 p-4 sm:p-6 lg:p-8 space-y-6">
+        {/* Progress Bar */}
+        <div className="space-y-2">
+          <Slider
+            value={[currentTime]}
+            max={totalDuration}
+            step={0.1}
+            onValueChange={handleSeek}
+            className="cursor-pointer"
+          />
+          <div className="flex items-center justify-between text-xs sm:text-sm text-white/70">
+            <span>{formatTime(currentTime)}</span>
+            <span>{formatTime(totalDuration)}</span>
+          </div>
+        </div>
+
+        {/* Main Controls */}
+        <div className="flex items-center justify-center gap-4 sm:gap-6 lg:gap-8">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => skip(-15)}
+            className="text-white hover:bg-white/10 backdrop-blur-sm w-12 h-12 sm:w-14 sm:h-14"
+          >
+            <div className="relative">
+              <SkipBack className="w-6 h-6 sm:w-7 sm:h-7" />
+              <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold">
+                15
+              </span>
+            </div>
+          </Button>
+
+          <Button
+            size="icon"
+            onClick={togglePlayPause}
+            disabled={isLoading}
+            className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white text-black hover:bg-white/90 shadow-2xl transition-all hover:scale-105"
+          >
+            {isLoading ? (
+              <div className="w-8 h-8 border-4 border-black/20 border-t-black rounded-full animate-spin" />
+            ) : isPlaying ? (
+              <Pause className="w-8 h-8 sm:w-10 sm:h-10" />
+            ) : (
+              <Play className="w-8 h-8 sm:w-10 sm:h-10 ml-1" />
+            )}
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => skip(15)}
+            className="text-white hover:bg-white/10 backdrop-blur-sm w-12 h-12 sm:w-14 sm:h-14"
+          >
+            <div className="relative">
+              <SkipForward className="w-6 h-6 sm:w-7 sm:h-7" />
+              <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold">
+                15
+              </span>
+            </div>
+          </Button>
+        </div>
+
+        {/* Secondary Controls */}
+        <div className="flex items-center justify-center gap-6 sm:gap-8">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleFavorite}
+            className="text-white hover:bg-white/10 backdrop-blur-sm"
+          >
+            <Heart
+              className={cn(
+                "w-5 h-5 sm:w-6 sm:h-6 transition-all",
+                isFavorited && "fill-red-500 text-red-500"
+              )}
+            />
+          </Button>
+
+          <div className="relative">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setShowVolumeSlider(!showVolumeSlider)}
+              onMouseEnter={() => setShowVolumeSlider(true)}
+              className="text-white hover:bg-white/10 backdrop-blur-sm"
+            >
+              {isMuted ? (
+                <VolumeX className="w-5 h-5 sm:w-6 sm:h-6" />
+              ) : (
+                <Volume2 className="w-5 h-5 sm:w-6 sm:h-6" />
+              )}
+            </Button>
+            
+            {showVolumeSlider && (
+              <div
+                className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-black/80 backdrop-blur-md rounded-lg p-3 w-32"
+                onMouseLeave={() => setShowVolumeSlider(false)}
+              >
+                <Slider
+                  value={[isMuted ? 0 : volume]}
+                  max={1}
+                  step={0.01}
+                  onValueChange={handleVolumeChange}
+                  className="cursor-pointer"
+                />
+              </div>
+            )}
+          </div>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleRepeat}
+            className={cn(
+              "text-white hover:bg-white/10 backdrop-blur-sm",
+              repeatMode !== "off" && "text-purple-400"
+            )}
+          >
+            {repeatMode === "one" ? (
+              <RepeatOne className="w-5 h-5 sm:w-6 sm:h-6" />
+            ) : (
+              <Repeat className="w-5 h-5 sm:w-6 sm:h-6" />
+            )}
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleDownload}
+            className="text-white hover:bg-white/10 backdrop-blur-sm"
+          >
+            <Download className="w-5 h-5 sm:w-6 sm:h-6" />
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleShare}
+            className="text-white hover:bg-white/10 backdrop-blur-sm"
+          >
+            <Share2 className="w-5 h-5 sm:w-6 sm:h-6" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
