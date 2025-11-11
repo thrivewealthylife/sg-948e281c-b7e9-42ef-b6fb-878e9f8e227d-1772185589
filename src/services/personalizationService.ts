@@ -120,11 +120,12 @@ export const personalizationService = {
       const dailySeed = this.getDailyRotationSeed();
 
       // Get user's active goals and pillars
-      const { data: goals } = await supabase
+      const { data: goalsData } = await supabase
         .from("user_goals")
         .select("*")
-        .eq("user_id", userId)
-        .eq("status", "active");
+        .eq("user_id", userId);
+      
+      const goals = goalsData || [];
 
       // Get recent activity to avoid repetition
       const { data: recentSessions } = await supabase
@@ -139,11 +140,18 @@ export const personalizationService = {
         recentSessions?.flatMap(s => s.content_ids || []) || []
       );
 
+      // Fetch all pillars to map IDs to names
+      const { data: allPillars } = await supabase.from("pillars").select("id, name");
+      const pillarMap = new Map(allPillars?.map(p => [p.id, p.name]));
+      const goalPillarNames = goals
+        .map(g => pillarMap.get(g.primary_focus_pillar_id))
+        .filter(Boolean) as string[];
+
       // Build personalized query criteria
       const priorityCategories = [
         ...(preferences?.favorite_categories || []),
         ...timeFilter.categories,
-        ...(goals?.map(g => g.pillar) || [])
+        ...goalPillarNames
       ];
 
       return {

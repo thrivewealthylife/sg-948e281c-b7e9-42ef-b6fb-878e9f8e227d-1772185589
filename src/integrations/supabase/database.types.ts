@@ -518,6 +518,7 @@ export type Database = {
       daily_sessions: {
         Row: {
           completed: boolean | null
+          content_ids: string[] | null
           created_at: string | null
           duration_minutes: number | null
           id: string
@@ -531,6 +532,7 @@ export type Database = {
         }
         Insert: {
           completed?: boolean | null
+          content_ids?: string[] | null
           created_at?: string | null
           duration_minutes?: number | null
           id?: string
@@ -544,6 +546,7 @@ export type Database = {
         }
         Update: {
           completed?: boolean | null
+          content_ids?: string[] | null
           created_at?: string | null
           duration_minutes?: number | null
           id?: string
@@ -1244,6 +1247,7 @@ export type Database = {
           email: string | null
           full_name: string | null
           id: string
+          metadata: Json | null
           phone: string | null
           plan: string | null
           role: string | null
@@ -1257,6 +1261,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id: string
+          metadata?: Json | null
           phone?: string | null
           plan?: string | null
           role?: string | null
@@ -1270,6 +1275,7 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id?: string
+          metadata?: Json | null
           phone?: string | null
           plan?: string | null
           role?: string | null
@@ -1487,6 +1493,33 @@ export type Database = {
           price?: number
           product_type?: string
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      user_content_interactions: {
+        Row: {
+          content_id: string
+          content_type: string
+          created_at: string | null
+          id: string
+          interaction_type: string
+          user_id: string
+        }
+        Insert: {
+          content_id: string
+          content_type: string
+          created_at?: string | null
+          id?: string
+          interaction_type: string
+          user_id: string
+        }
+        Update: {
+          content_id?: string
+          content_type?: string
+          created_at?: string | null
+          id?: string
+          interaction_type?: string
+          user_id?: string
         }
         Relationships: []
       }
