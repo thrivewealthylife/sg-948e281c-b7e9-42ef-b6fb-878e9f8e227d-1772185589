@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { useRouter } from "next/router";
 import Link from "next/link";
-import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -15,20 +13,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { login, signInWithGoogle, signInWithFacebook, isAuthenticated, isLoading } = useAuth();
-  const router = useRouter();
-
-  // Simple redirect when authenticated - let auth settle first
-  useEffect(() => {
-    // Only redirect if we're authenticated AND not currently submitting a login
-    if (isAuthenticated && !isSubmitting) {
-      // Small delay to ensure auth state is fully settled
-      const timeout = setTimeout(() => {
-        router.replace("/today");
-      }, 100);
-      return () => clearTimeout(timeout);
-    }
-  }, [isAuthenticated, isSubmitting, router]);
+  const { login, signInWithGoogle, signInWithFacebook } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,7 +22,7 @@ export default function LoginPage() {
 
     try {
       await login(email, password);
-      // Success - redirect will happen via useEffect after auth settles
+      // AuthContext will handle the redirect
     } catch (error: any) {
       console.error("Login error:", error);
       
