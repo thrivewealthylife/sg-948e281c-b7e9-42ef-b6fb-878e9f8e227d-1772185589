@@ -193,12 +193,12 @@ export default function AffirmationsPage() {
                         className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
                       >
                         <Card
-                          className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-105 overflow-hidden border-2 hover:border-brand-primary/50"
+                          className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-105 overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
                           onClick={() => handleOpenPlayer(affirmation)}
                         >
-                          <CardContent className="p-0">
-                            {/* Square Cover Image */}
-                            <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900">
+                          <CardContent className="p-0 h-full">
+                            {/* Square Card - Full Coverage */}
+                            <div className="relative h-full w-full overflow-hidden bg-gradient-to-br from-gray-100 to-gray-200 dark:from-gray-800 dark:to-gray-900">
                               {affirmation.image_url ? (
                                 <img
                                   src={affirmation.image_url}
@@ -212,7 +212,7 @@ export default function AffirmationsPage() {
                               )}
                               
                               {/* Gradient Overlay */}
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
                               
                               {/* Play Button Overlay */}
                               <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
@@ -221,7 +221,15 @@ export default function AffirmationsPage() {
                                 </div>
                               </div>
 
-                              {/* Audio/Text Badge */}
+                              {/* Category Badge - Top Left */}
+                              <Badge 
+                                variant="outline" 
+                                className="absolute top-3 left-3 bg-white/90 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium"
+                              >
+                                {affirmation.category}
+                              </Badge>
+
+                              {/* Audio/Text Badge - Top Right */}
                               {affirmation.has_audio ? (
                                 <Badge className="absolute top-3 right-3 bg-white/90 text-gray-900 border-0 backdrop-blur-sm gap-1.5">
                                   <Volume2 className="w-3 h-3" />
@@ -234,22 +242,15 @@ export default function AffirmationsPage() {
                                 </Badge>
                               )}
 
-                              {/* Title Overlay on Image */}
+                              {/* Title and Duration - Bottom Overlay */}
                               <div className="absolute bottom-0 left-0 right-0 p-4">
-                                <h3 className="font-semibold text-white text-sm line-clamp-2 leading-tight drop-shadow-lg">
+                                <h3 className="font-semibold text-white text-sm line-clamp-2 leading-tight drop-shadow-lg mb-2">
                                   {affirmation.title || affirmation.content}
                                 </h3>
+                                <p className="text-xs text-white/80 font-medium">
+                                  5 Min
+                                </p>
                               </div>
-                            </div>
-
-                            {/* Card Footer */}
-                            <div className="p-3 space-y-1">
-                              <Badge variant="outline" className="text-xs">
-                                {affirmation.category}
-                              </Badge>
-                              <p className="text-xs text-muted-foreground">
-                                5 Min
-                              </p>
                             </div>
                           </CardContent>
                         </Card>
