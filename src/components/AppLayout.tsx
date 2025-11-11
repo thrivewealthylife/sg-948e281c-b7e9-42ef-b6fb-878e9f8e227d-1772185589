@@ -301,9 +301,9 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
         {children}
       </main>
 
-      {/* Mobile Bottom Navigation - SINGLE STABLE VERSION */}
+      {/* Mobile Bottom Navigation - ENHANCED VERSION WITH BIGGER ICONS */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 lg:hidden">
-        <div className="flex items-center justify-around h-16 px-4">
+        <div className="flex items-center justify-around h-20 px-2">
           {navItems.slice(0, 2).map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
@@ -313,32 +313,32 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                 <Button
                   variant="ghost"
                   className={cn(
-                    "flex flex-col items-center justify-center h-full gap-1 w-full transition-colors duration-200",
+                    "flex flex-col items-center justify-center h-full gap-2 w-full transition-colors duration-200",
                     active && "text-brand-primary",
                     isNavigating && "opacity-50"
                   )}
                   disabled={isNavigating}
                 >
-                  <Icon className={cn("w-5 h-5 transition-all", active && "fill-brand-primary/20")} />
-                  <span className="text-[10px] font-medium">{item.label}</span>
+                  <Icon className={cn("w-7 h-7 transition-all", active && "fill-brand-primary/20")} />
+                  <span className="text-xs font-medium">{item.label}</span>
                 </Button>
               </Link>
             );
           })}
           
-          {/* Center Primary Button */}
+          {/* Center Primary Button - Enhanced */}
           <Link href="/ai-coach" className="flex-1 flex justify-center">
-            <div className="relative -top-4">
+            <div className="relative -top-6">
               <Button
                 className={cn(
-                  "w-14 h-14 rounded-full shadow-2xl bg-gradient-to-br from-brand-primary to-brand-secondary hover:scale-110 transition-all duration-200",
+                  "w-16 h-16 rounded-full shadow-2xl bg-gradient-to-br from-brand-primary to-brand-secondary hover:scale-110 transition-all duration-200",
                   isNavigating && "opacity-50 scale-95"
                 )}
                 disabled={isNavigating}
               >
-                <Bot className="w-6 h-6 text-white" />
+                <Bot className="w-8 h-8 text-white" />
               </Button>
-              <p className="text-[9px] font-semibold text-center mt-1 text-foreground whitespace-nowrap">
+              <p className="text-[10px] font-semibold text-center mt-2 text-foreground whitespace-nowrap">
                 TWL AI
               </p>
             </div>
@@ -353,14 +353,14 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                 <Button
                   variant="ghost"
                   className={cn(
-                    "flex flex-col items-center justify-center h-full gap-1 w-full transition-colors duration-200",
+                    "flex flex-col items-center justify-center h-full gap-2 w-full transition-colors duration-200",
                     active && "text-brand-primary",
                     isNavigating && "opacity-50"
                   )}
                   disabled={isNavigating}
                 >
-                  <Icon className={cn("w-5 h-5 transition-all", active && "fill-brand-primary/20")} />
-                  <span className="text-[10px] font-medium">{item.label}</span>
+                  <Icon className={cn("w-7 h-7 transition-all", active && "fill-brand-primary/20")} />
+                  <span className="text-xs font-medium">{item.label}</span>
                 </Button>
               </Link>
             );
