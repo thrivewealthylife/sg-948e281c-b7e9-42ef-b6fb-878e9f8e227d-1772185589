@@ -45,6 +45,21 @@ export default function MeditationPage() {
     try {
       setIsLoading(true);
       const data = await meditationLibraryService.getAll();
+      
+      // DEBUG: Log loaded data
+      console.log("=== MEDITATIONS LOADED ===");
+      console.log("Total meditations:", data.length);
+      console.log("Meditations with images:", data.filter(m => m.image_url).length);
+      console.log("Meditations without images:", data.filter(m => !m.image_url).length);
+      
+      const missingImages = data.filter(m => !m.image_url);
+      if (missingImages.length > 0) {
+        console.warn("⚠️ WARNING: Some meditations are missing image_url:");
+        missingImages.forEach(item => {
+          console.log(`- ${item.title} (ID: ${item.id})`);
+        });
+      }
+      
       setMeditations(data);
     } catch (error) {
       console.error("Error loading meditations:", error);

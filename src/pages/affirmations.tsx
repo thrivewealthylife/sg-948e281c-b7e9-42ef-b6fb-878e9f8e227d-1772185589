@@ -49,6 +49,22 @@ export default function AffirmationsPage() {
     try {
       setIsLoading(true);
       const data = await affirmationLibraryService.getAll();
+      
+      // DEBUG: Log loaded data to track image_url presence
+      console.log("=== AFFIRMATIONS LOADED ===");
+      console.log("Total affirmations:", data.length);
+      console.log("Affirmations with images:", data.filter(a => a.image_url).length);
+      console.log("Affirmations without images:", data.filter(a => !a.image_url).length);
+      
+      // Log any items missing image_url
+      const missingImages = data.filter(a => !a.image_url);
+      if (missingImages.length > 0) {
+        console.warn("⚠️ WARNING: Some affirmations are missing image_url:");
+        missingImages.forEach(item => {
+          console.log(`- ${item.title || item.content} (ID: ${item.id})`);
+        });
+      }
+      
       setAffirmations(data);
     } catch (error) {
       console.error("Error loading affirmations:", error);

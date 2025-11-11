@@ -45,6 +45,21 @@ export default function GratitudePage() {
     try {
       setIsLoading(true);
       const data = await gratitudeLibraryService.getAll();
+      
+      // DEBUG: Log loaded data
+      console.log("=== GRATITUDE PROMPTS LOADED ===");
+      console.log("Total prompts:", data.length);
+      console.log("Prompts with images:", data.filter(g => g.image_url).length);
+      console.log("Prompts without images:", data.filter(g => !g.image_url).length);
+      
+      const missingImages = data.filter(g => !g.image_url);
+      if (missingImages.length > 0) {
+        console.warn("⚠️ WARNING: Some gratitude prompts are missing image_url:");
+        missingImages.forEach(item => {
+          console.log(`- ${item.prompt} (ID: ${item.id})`);
+        });
+      }
+      
       setGratitudePrompts(data);
     } catch (error) {
       console.error("Error loading gratitude prompts:", error);
