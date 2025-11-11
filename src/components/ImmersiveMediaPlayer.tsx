@@ -17,7 +17,9 @@ import {
   ChevronDown,
   Share2,
   MoreVertical,
-  X
+  X,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
@@ -35,6 +37,10 @@ interface MediaPlayerProps {
   onFavoriteToggle?: () => void;
   onClose?: () => void;
   className?: string;
+  // NEW: Carousel navigation for text-only content
+  contentArray?: any[]; // Array of all content items
+  currentIndex?: number; // Current item index
+  onNavigate?: (newIndex: number) => void; // Callback to navigate to new item
 }
 
 export function ImmersiveMediaPlayer({
@@ -48,7 +54,10 @@ export function ImmersiveMediaPlayer({
   isFavorited = false,
   onFavoriteToggle,
   onClose,
-  className
+  className,
+  contentArray = [],
+  currentIndex = 0,
+  onNavigate
 }: MediaPlayerProps) {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -64,7 +73,15 @@ export function ImmersiveMediaPlayer({
   const [showVolumeSlider, setShowVolumeSlider] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
+  // NEW: Swipe gesture state
+  const [touchStart, setTouchStart] = useState(0);
+  const [touchEnd, setTouchEnd] = useState(0);
+
   const mediaType = videoUrl ? "video" : audioUrl ? "audio" : null;
+  const hasMedia = !!mediaType; // Whether this is audio/video or text-only
+  const hasCarousel = contentArray.length > 1; // Whether carousel navigation is available
+  const canNavigatePrev = currentIndex > 0;
+  const canNavigateNext = currentIndex < contentArray.length - 1;
 
   // Hide mobile navigation when player opens
   useEffect(() => {
@@ -127,6 +144,45 @@ export function ImmersiveMediaPlayer({
       media.removeEventListener("ended", handleEnded);
     };
   }, [mediaType, repeatMode]);
+
+  // NEW: Swipe gesture handlers
+  const handleTouchStart = (e: React.TouchEvent) => {
+    setTouchStart(e.targetTouches[0].clientX);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    setTouchEnd(e.targetTouches[0].clientX);
+  };
+
+  const handleTouchEnd = () => {
+    if (!hasMedia && hasCarousel && onNavigate) {
+      // Swipe left (next)
+      if (touchStart - touchEnd > 75 && canNavigateNext) {
+        onNavigate(currentIndex + 1);
+      }
+      // Swipe right (previous)
+      if (touchStart - touchEnd < -75 && canNavigatePrev) {
+        onNavigate(currentIndex - 1);
+      }
+    }
+  };
+
+  // NEW: Carousel navigation handlers
+  const handleNavigatePrev = () => {
+    if (!hasMedia && hasCarousel && canNavigatePrev && onNavigate) {
+      onNavigate(currentIndex - 1);
+    } else if (hasMedia) {
+      skip(-15); // Original behavior for media
+    }
+  };
+
+  const handleNavigateNext = () => {
+    if (!hasMedia && hasCarousel && canNavigateNext && onNavigate) {
+      onNavigate(currentIndex + 1);
+    } else if (hasMedia) {
+      skip(15); // Original behavior for media
+    }
+  };
 
   const togglePlayPause = async () => {
     const media = mediaType === "video" ? videoRef.current : audioRef.current;
@@ -235,10 +291,15 @@ export function ImmersiveMediaPlayer({
   const progress = totalDuration > 0 ? (currentTime / totalDuration) * 100 : 0;
 
   return (
-    <div className={cn(
-      "fixed inset-0 z-50 bg-black flex flex-col",
-      className
-    )}>
+    <div 
+      className={cn(
+        "fixed inset-0 z-50 bg-black flex flex-col",
+        className
+      )}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+    >
       {/* Background - Video or Image */}
       <div className="absolute inset-0">
         {mediaType === "video" && videoUrl ? (
@@ -283,6 +344,12 @@ export function ImmersiveMediaPlayer({
               {category}
             </Badge>
           )}
+          {/* NEW: Show position indicator for carousel */}
+          {!hasMedia && hasCarousel && (
+            <Badge className="bg-white/20 text-white border-0 backdrop-blur-md">
+              {currentIndex + 1} of {contentArray.length}
+            </Badge>
+          )}
         </div>
         <Button
           variant="ghost"
@@ -304,91 +371,131 @@ export function ImmersiveMediaPlayer({
           <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight px-4">
             {title}
           </h1>
+          
+          {/* NEW: Swipe hint for text-only content */}
+          {!hasMedia && hasCarousel && (
+            <p className="text-white/50 text-sm mt-6 animate-pulse">
+              ← Swipe or tap arrows to navigate →
+            </p>
+          )}
         </div>
       </div>
 
       {/* Controls - Bottom */}
       <div className="relative z-10 p-4 sm:p-6 lg:p-8 pb-8 space-y-6">
-        {/* Progress Bar */}
-        <div className="space-y-2">
-          <Slider
-            value={[currentTime]}
-            max={totalDuration}
-            step={0.1}
-            onValueChange={handleSeek}
-            className="cursor-pointer"
-          />
-          <div className="flex items-center justify-between text-xs sm:text-sm text-white/70">
-            <span>{formatTime(currentTime)}</span>
-            <span>{formatTime(totalDuration)}</span>
+        {/* Progress Bar - ONLY for media content */}
+        {hasMedia && (
+          <div className="space-y-2">
+            <Slider
+              value={[currentTime]}
+              max={totalDuration}
+              step={0.1}
+              onValueChange={handleSeek}
+              className="cursor-pointer"
+            />
+            <div className="flex items-center justify-between text-xs sm:text-sm text-white/70">
+              <span>{formatTime(currentTime)}</span>
+              <span>{formatTime(totalDuration)}</span>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Row 1: Main Playback Controls */}
         <div className="flex items-center justify-center gap-6 sm:gap-10 lg:gap-16 mb-2">
-          {/* Skip Backward Button */}
+          {/* Skip Backward / Previous Card Button */}
           <button
-            onClick={() => skip(-15)}
-            className="group flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 hover:border-white/40 transition-all hover:scale-110 active:scale-95"
-          >
-            <SkipBack className="w-6 h-6 sm:w-7 sm:h-7 text-white" fill="currentColor" />
-          </button>
-
-          {/* Play/Pause Button */}
-          <Button
-            size="icon"
-            onClick={togglePlayPause}
-            disabled={isLoading}
-            className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full bg-white text-black hover:bg-white/90 shadow-2xl transition-all hover:scale-105 active:scale-95"
-          >
-            {isLoading ? (
-              <div className="w-8 h-8 sm:w-10 sm:h-10 border-4 border-black/20 border-t-black rounded-full animate-spin" />
-            ) : isPlaying ? (
-              <Pause className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12" />
-            ) : (
-              <Play className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 ml-1" />
-            )}
-          </Button>
-
-          {/* Skip Forward Button */}
-          <button
-            onClick={() => skip(15)}
-            className="group flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 hover:border-white/40 transition-all hover:scale-110 active:scale-95"
-          >
-            <SkipForward className="w-6 h-6 sm:w-7 sm:h-7 text-white" fill="currentColor" />
-          </button>
-        </div>
-
-        {/* Row 2: 15s Indicators and Loop Button */}
-        <div className="flex items-center justify-center gap-8 sm:gap-12 lg:gap-20">
-          {/* 15s Back Indicator */}
-          <div className="flex items-center gap-2 text-white/70">
-            <span className="text-sm sm:text-base font-medium">15</span>
-          </div>
-
-          {/* Loop/Repeat Button */}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleRepeat}
+            onClick={handleNavigatePrev}
+            disabled={!hasMedia && (!hasCarousel || !canNavigatePrev)}
             className={cn(
-              "text-white hover:bg-white/10 backdrop-blur-sm rounded-full w-10 h-10 sm:w-12 sm:h-12",
-              repeatMode !== "off" && "text-purple-400 bg-white/10"
+              "group flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full backdrop-blur-md border transition-all",
+              (!hasMedia && (!hasCarousel || !canNavigatePrev))
+                ? "bg-white/5 border-white/10 opacity-50 cursor-not-allowed"
+                : "bg-white/10 hover:bg-white/20 border-white/20 hover:border-white/40 hover:scale-110 active:scale-95"
             )}
-            title={repeatMode === "off" ? "Loop off" : repeatMode === "one" ? "Loop one" : "Loop all"}
           >
-            {repeatMode === "one" ? (
-              <Repeat1 className="w-5 h-5 sm:w-6 sm:h-6" />
+            {!hasMedia && hasCarousel ? (
+              <ChevronLeft className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
             ) : (
-              <Repeat className="w-5 h-5 sm:w-6 sm:h-6" />
+              <SkipBack className="w-6 h-6 sm:w-7 sm:h-7 text-white" fill="currentColor" />
             )}
-          </Button>
+          </button>
 
-          {/* 15s Forward Indicator */}
-          <div className="flex items-center gap-2 text-white/70">
-            <span className="text-sm sm:text-base font-medium">15</span>
-          </div>
+          {/* Play/Pause Button - ONLY for media content */}
+          {hasMedia && (
+            <Button
+              size="icon"
+              onClick={togglePlayPause}
+              disabled={isLoading}
+              className="w-16 h-16 sm:w-20 sm:h-20 lg:w-24 lg:h-24 rounded-full bg-white text-black hover:bg-white/90 shadow-2xl transition-all hover:scale-105 active:scale-95"
+            >
+              {isLoading ? (
+                <div className="w-8 h-8 sm:w-10 sm:h-10 border-4 border-black/20 border-t-black rounded-full animate-spin" />
+              ) : isPlaying ? (
+                <Pause className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12" />
+              ) : (
+                <Play className="w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 ml-1" />
+              )}
+            </Button>
+          )}
+
+          {/* For text-only, show a read indicator or nothing in center */}
+          {!hasMedia && (
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center">
+              <span className="text-white text-2xl">📖</span>
+            </div>
+          )}
+
+          {/* Skip Forward / Next Card Button */}
+          <button
+            onClick={handleNavigateNext}
+            disabled={!hasMedia && (!hasCarousel || !canNavigateNext)}
+            className={cn(
+              "group flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full backdrop-blur-md border transition-all",
+              (!hasMedia && (!hasCarousel || !canNavigateNext))
+                ? "bg-white/5 border-white/10 opacity-50 cursor-not-allowed"
+                : "bg-white/10 hover:bg-white/20 border-white/20 hover:border-white/40 hover:scale-110 active:scale-95"
+            )}
+          >
+            {!hasMedia && hasCarousel ? (
+              <ChevronRight className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
+            ) : (
+              <SkipForward className="w-6 h-6 sm:w-7 sm:h-7 text-white" fill="currentColor" />
+            )}
+          </button>
         </div>
+
+        {/* Row 2: 15s Indicators and Loop Button - ONLY for media */}
+        {hasMedia && (
+          <div className="flex items-center justify-center gap-8 sm:gap-12 lg:gap-20">
+            {/* 15s Back Indicator */}
+            <div className="flex items-center gap-2 text-white/70">
+              <span className="text-sm sm:text-base font-medium">15</span>
+            </div>
+
+            {/* Loop/Repeat Button */}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleRepeat}
+              className={cn(
+                "text-white hover:bg-white/10 backdrop-blur-sm rounded-full w-10 h-10 sm:w-12 sm:h-12",
+                repeatMode !== "off" && "text-purple-400 bg-white/10"
+              )}
+              title={repeatMode === "off" ? "Loop off" : repeatMode === "one" ? "Loop one" : "Loop all"}
+            >
+              {repeatMode === "one" ? (
+                <Repeat1 className="w-5 h-5 sm:w-6 sm:h-6" />
+              ) : (
+                <Repeat className="w-5 h-5 sm:w-6 sm:h-6" />
+              )}
+            </Button>
+
+            {/* 15s Forward Indicator */}
+            <div className="flex items-center gap-2 text-white/70">
+              <span className="text-sm sm:text-base font-medium">15</span>
+            </div>
+          </div>
+        )}
 
         {/* Secondary Controls - Favorites, Volume, Download, Share */}
         <div className="flex items-center justify-center gap-4 sm:gap-6 pt-4 border-t border-white/10">
@@ -406,36 +513,39 @@ export function ImmersiveMediaPlayer({
             />
           </Button>
 
-          <div className="relative">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setShowVolumeSlider(!showVolumeSlider)}
-              onMouseEnter={() => setShowVolumeSlider(true)}
-              className="text-white hover:bg-white/10 backdrop-blur-sm"
-            >
-              {isMuted ? (
-                <VolumeX className="w-5 h-5 sm:w-6 sm:h-6" />
-              ) : (
-                <Volume2 className="w-5 h-5 sm:w-6 sm:h-6" />
-              )}
-            </Button>
-            
-            {showVolumeSlider && (
-              <div
-                className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-black/80 backdrop-blur-md rounded-lg p-3 w-32"
-                onMouseLeave={() => setShowVolumeSlider(false)}
+          {/* Volume control - ONLY for media */}
+          {hasMedia && (
+            <div className="relative">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowVolumeSlider(!showVolumeSlider)}
+                onMouseEnter={() => setShowVolumeSlider(true)}
+                className="text-white hover:bg-white/10 backdrop-blur-sm"
               >
-                <Slider
-                  value={[isMuted ? 0 : volume]}
-                  max={1}
-                  step={0.01}
-                  onValueChange={handleVolumeChange}
-                  className="cursor-pointer"
-                />
-              </div>
-            )}
-          </div>
+                {isMuted ? (
+                  <VolumeX className="w-5 h-5 sm:w-6 sm:h-6" />
+                ) : (
+                  <Volume2 className="w-5 h-5 sm:w-6 sm:h-6" />
+                )}
+              </Button>
+              
+              {showVolumeSlider && (
+                <div
+                  className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-black/80 backdrop-blur-md rounded-lg p-3 w-32"
+                  onMouseLeave={() => setShowVolumeSlider(false)}
+                >
+                  <Slider
+                    value={[isMuted ? 0 : volume]}
+                    max={1}
+                    step={0.01}
+                    onValueChange={handleVolumeChange}
+                    className="cursor-pointer"
+                  />
+                </div>
+              )}
+            </div>
+          )}
 
           <Button
             variant="ghost"
