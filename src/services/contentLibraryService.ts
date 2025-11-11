@@ -10,6 +10,7 @@ export interface MeditationItem {
   category: string;
   audio_url?: string;
   image_url?: string;
+  has_audio?: boolean;
   is_active: boolean;
   display_order: number;
   created_at: string;
@@ -288,6 +289,9 @@ export interface GratitudeItem {
   id: string;
   prompt: string;
   category: string;
+  image_url?: string;
+  audio_url?: string;
+  has_audio?: boolean;
   is_active: boolean;
   display_order: number;
   created_at: string;
