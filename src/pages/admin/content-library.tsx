@@ -42,7 +42,7 @@ type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" |
 
 export default function ContentLibraryAdminPage() {
   const router = useRouter();
-  const { user, profile, loading: authLoading } = useAuth();
+  const { user, profile, isLoading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<ContentType>("meditation");
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthorized, setIsAuthorized] = useState(false);
@@ -63,38 +63,25 @@ export default function ContentLibraryAdminPage() {
 
   // Single consolidated authorization check
   useEffect(() => {
-    // Prevent duplicate checks
     if (authCheckComplete.current) return;
+    if (authLoading) return;
 
-    // Wait for auth to finish loading
-    if (authLoading) {
-      console.log("[Admin] Auth still loading...");
-      return;
-    }
+    authCheckComplete.current = true;
 
-    // No user = redirect to login (only once)
     if (!user) {
-      console.log("[Admin] No user found, redirecting to login");
-      authCheckComplete.current = true;
       router.replace("/login");
       return;
     }
 
-    // User exists but no profile yet = wait
-    if (!profile) {
-      console.log("[Admin] User exists, waiting for profile...");
-      return;
-    }
-
-    // Profile loaded - check authorization
-    console.log("[Admin] Checking authorization. Role:", profile.role);
-    authCheckComplete.current = true;
-
-    if (profile.role === "admin") {
-      console.log("[Admin] ✅ Admin access granted");
-      setIsAuthorized(true);
+    if (profile) {
+      if (profile.role === "admin") {
+        setIsAuthorized(true);
+      } else {
+        setShowAccessDenied(true);
+      }
     } else {
-      console.log("[Admin] ❌ Access denied - not an admin");
+      // Profile is not loaded yet, but auth is not loading. This means something is wrong.
+      // Or the user is new. Redirecting to settings is safer.
       setShowAccessDenied(true);
     }
   }, [user, profile, authLoading, router]);
