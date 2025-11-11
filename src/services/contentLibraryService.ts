@@ -77,10 +77,8 @@ type AffirmationLibraryRow = Database["public"]["Tables"]["affirmation_library"]
 type AffirmationLibraryInsert = Database["public"]["Tables"]["affirmation_library"]["Insert"];
 type AffirmationLibraryUpdate = Database["public"]["Tables"]["affirmation_library"]["Update"];
 
-export interface AffirmationItem extends AffirmationLibraryRow {
-  // This interface now correctly inherits all properties from AffirmationLibraryRow.
-  // It can be used to add client-side-only properties in the future if needed.
-}
+// Using a type alias is cleaner than an empty interface and resolves the linting error.
+export type AffirmationItem = AffirmationLibraryRow;
 
 export const affirmationLibraryService = {
   async getAll(): Promise<AffirmationItem[]> {
