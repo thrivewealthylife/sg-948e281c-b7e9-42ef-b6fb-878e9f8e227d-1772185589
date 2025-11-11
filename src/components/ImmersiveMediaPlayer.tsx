@@ -271,24 +271,80 @@ export function ImmersiveMediaPlayer({
       navigator.vibrate(50);
     }
     
-    toast({
-      title: isFavorited ? "Removed from favorites" : "Added to favorites",
-      description: isFavorited ? "This content has been removed from your favorites" : "This content has been added to your favorites"
-    });
-    
-    onFavoriteToggle?.();
+    // Call the parent's favorite toggle handler
+    if (onFavoriteToggle) {
+      onFavoriteToggle();
+      
+      toast({
+        title: isFavorited ? "Removed from favorites" : "Added to favorites",
+        description: isFavorited 
+          ? "This content has been removed from your favorites" 
+          : "This content has been added to your favorites"
+      });
+    } else {
+      toast({
+        title: "Feature not available",
+        description: "Favorites functionality is not set up for this content",
+        variant: "destructive"
+      });
+    }
   };
 
-  const handleShare = () => {
+  const handleShare = async () => {
     // Add haptic feedback for mobile
     if (navigator.vibrate) {
       navigator.vibrate(50);
     }
     
-    toast({
-      title: "Share feature coming soon!",
-      description: "You'll be able to share this practice with friends"
-    });
+    // Use native Web Share API if available (mobile devices)
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: title,
+          text: `Check out this ${category || 'content'} on Thrive Wealthy Life: ${title}`,
+          url: window.location.href
+        });
+        
+        toast({
+          title: "Shared successfully!",
+          description: "Thanks for sharing this content"
+        });
+      } catch (error) {
+        // User cancelled or share failed
+        if ((error as Error).name !== 'AbortError') {
+          console.error('Share error:', error);
+          fallbackShare();
+        }
+      }
+    } else {
+      // Fallback for desktop or browsers without Web Share API
+      fallbackShare();
+    }
+  };
+
+  const fallbackShare = () => {
+    // Copy link to clipboard
+    const shareUrl = window.location.href;
+    
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        toast({
+          title: "Link copied!",
+          description: "Share link has been copied to your clipboard"
+        });
+      }).catch(() => {
+        toast({
+          title: "Share feature",
+          description: "Unable to copy link. Try sharing manually.",
+          variant: "destructive"
+        });
+      });
+    } else {
+      toast({
+        title: "Share this content",
+        description: "Copy the page URL to share this content with others"
+      });
+    }
   };
 
   const handleDownload = () => {
@@ -299,7 +355,7 @@ export function ImmersiveMediaPlayer({
     
     toast({
       title: "Download feature coming soon!",
-      description: "You'll be able to download for offline use"
+      description: "You'll be able to download content for offline use"
     });
   };
 
@@ -520,21 +576,23 @@ export function ImmersiveMediaPlayer({
 
         {/* Secondary Controls - Favorites, Volume, Download, Share */}
         <div className="flex items-center justify-center gap-4 sm:gap-6 pt-4 border-t border-white/10">
-          {/* Favorite Button - Enhanced for mobile */}
+          {/* Favorite Button - Enhanced with better touch targets */}
           <button
             onClick={handleFavorite}
             className={cn(
-              "flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full backdrop-blur-md border transition-all active:scale-95",
+              "flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full backdrop-blur-md border-2 transition-all active:scale-90",
+              "touch-manipulation cursor-pointer", // Better touch handling
               isFavorited 
-                ? "bg-red-500/20 border-red-500/40 hover:bg-red-500/30" 
-                : "bg-white/10 hover:bg-white/20 border-white/20 hover:border-white/40"
+                ? "bg-red-500/30 border-red-500/60 hover:bg-red-500/40 shadow-lg shadow-red-500/20" 
+                : "bg-white/10 hover:bg-white/20 border-white/30 hover:border-white/50"
             )}
             aria-label={isFavorited ? "Remove from favorites" : "Add to favorites"}
+            style={{ WebkitTapHighlightColor: 'transparent' }} // Remove default tap highlight
           >
             <Heart
               className={cn(
-                "w-6 h-6 sm:w-7 sm:h-7 transition-all",
-                isFavorited && "fill-red-500 text-red-500"
+                "w-7 h-7 sm:w-8 sm:h-8 transition-all pointer-events-none", // Prevent icon from blocking clicks
+                isFavorited ? "fill-red-500 text-red-500 scale-110" : "text-white"
               )}
             />
           </button>
@@ -545,19 +603,24 @@ export function ImmersiveMediaPlayer({
               <button
                 onClick={() => setShowVolumeSlider(!showVolumeSlider)}
                 onMouseEnter={() => setShowVolumeSlider(true)}
-                className="flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 hover:border-white/40 transition-all active:scale-95"
+                className={cn(
+                  "flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full backdrop-blur-md border-2 transition-all active:scale-90",
+                  "touch-manipulation cursor-pointer",
+                  "bg-white/10 hover:bg-white/20 border-white/30 hover:border-white/50"
+                )}
                 aria-label="Volume control"
+                style={{ WebkitTapHighlightColor: 'transparent' }}
               >
                 {isMuted ? (
-                  <VolumeX className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
+                  <VolumeX className="w-7 h-7 sm:w-8 sm:h-8 text-white pointer-events-none" />
                 ) : (
-                  <Volume2 className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
+                  <Volume2 className="w-7 h-7 sm:w-8 sm:h-8 text-white pointer-events-none" />
                 )}
               </button>
               
               {showVolumeSlider && (
                 <div
-                  className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-black/80 backdrop-blur-md rounded-lg p-3 w-32"
+                  className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-black/90 backdrop-blur-md rounded-lg p-3 w-32 shadow-xl"
                   onMouseLeave={() => setShowVolumeSlider(false)}
                 >
                   <Slider
@@ -572,22 +635,32 @@ export function ImmersiveMediaPlayer({
             </div>
           )}
 
-          {/* Download Button - Enhanced for mobile */}
+          {/* Download Button - Enhanced with better touch targets */}
           <button
             onClick={handleDownload}
-            className="flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 hover:border-white/40 transition-all active:scale-95"
+            className={cn(
+              "flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full backdrop-blur-md border-2 transition-all active:scale-90",
+              "touch-manipulation cursor-pointer",
+              "bg-white/10 hover:bg-white/20 border-white/30 hover:border-white/50"
+            )}
             aria-label="Download content"
+            style={{ WebkitTapHighlightColor: 'transparent' }}
           >
-            <Download className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
+            <Download className="w-7 h-7 sm:w-8 sm:h-8 text-white pointer-events-none" />
           </button>
 
-          {/* Share Button - Enhanced for mobile */}
+          {/* Share Button - Enhanced with native share support */}
           <button
             onClick={handleShare}
-            className="flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 hover:border-white/40 transition-all active:scale-95"
+            className={cn(
+              "flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full backdrop-blur-md border-2 transition-all active:scale-90",
+              "touch-manipulation cursor-pointer",
+              "bg-white/10 hover:bg-white/20 border-white/30 hover:border-white/50"
+            )}
             aria-label="Share content"
+            style={{ WebkitTapHighlightColor: 'transparent' }}
           >
-            <Share2 className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
+            <Share2 className="w-7 h-7 sm:w-8 sm:h-8 text-white pointer-events-none" />
           </button>
         </div>
       </div>
