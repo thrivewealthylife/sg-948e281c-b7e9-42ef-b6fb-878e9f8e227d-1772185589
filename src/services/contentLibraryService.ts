@@ -147,6 +147,7 @@ export interface QuickFixItem {
   category: string;
   icon_name?: string;
   color_gradient?: string;
+  image_url?: string;
   content_type?: string;
   content_data?: any;
   is_active: boolean;

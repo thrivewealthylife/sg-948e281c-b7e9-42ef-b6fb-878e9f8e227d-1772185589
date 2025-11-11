@@ -455,6 +455,26 @@ export default function AdminDashboard() {
     return result;
   };
 
+  const handleDeleteContent = async (type: ContentType, id: string) => {
+    if (window.confirm(`Are you sure you want to delete this ${type} item? This action cannot be undone.`)) {
+      try {
+        await deleteContentItem(type, id);
+        await loadAllContent();
+        toast({
+          title: "Success",
+          description: `${type.charAt(0).toUpperCase() + type.slice(1)} item deleted.`,
+        });
+      } catch (error) {
+        console.error("Error deleting item:", error);
+        toast({
+          title: "Error",
+          description: "Failed to delete item.",
+          variant: "destructive",
+        });
+      }
+    }
+  };
+
   const deleteContentItem = async (type: ContentType, id: string) => {
     switch (type) {
       case "meditation":
