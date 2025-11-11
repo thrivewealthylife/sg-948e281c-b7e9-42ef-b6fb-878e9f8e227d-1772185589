@@ -234,32 +234,39 @@ export default function HomePage() {
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">
+          <h1 className="text-3xl font-bold text-foreground mb-1">
             {greeting}, {firstName}! ✨
           </h1>
-          <p className="text-muted-foreground mt-1">{today}</p>
+          <p className="text-muted-foreground">{today}</p>
         </div>
-        <Badge variant="outline" className="gap-2 px-4 py-2 w-fit">
-          <Flame className="w-4 h-4 text-orange-500" />
-          <span className="font-semibold">{currentStreak} Day Streak</span>
-        </Badge>
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <div className="absolute -inset-1 bg-gradient-to-r from-orange-400 to-red-500 rounded-xl blur opacity-75 animate-pulse-glow"></div>
+            <Badge variant="outline" className="relative gap-2 px-4 py-2 bg-background border-2 border-orange-500/50">
+              <Flame className="w-5 h-5 text-orange-500 animate-float" />
+              <span className="font-bold text-lg">{currentStreak}</span>
+              <span className="text-sm text-muted-foreground">Day Streak</span>
+            </Badge>
+          </div>
+        </div>
       </div>
 
       {primaryPillar && (
-        <Card className="border-2 border-brand-primary bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10">
-          <CardContent className="p-6">
+        <Card className="border-2 border-brand-primary/30 bg-gradient-to-br from-brand-primary/5 via-background to-brand-secondary/5 card-interactive overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-brand-primary/10 via-transparent to-brand-secondary/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+          <CardContent className="relative p-6">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-3xl">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-3xl shadow-brand-lg">
                 {primaryPillar.icon}
               </div>
               <div className="flex-1">
-                <Badge variant="secondary" className="bg-brand-primary/20 text-brand-primary mb-2">
+                <Badge variant="secondary" className="bg-brand-primary/20 text-brand-primary mb-2 shadow-soft">
                   Today's Focus
                 </Badge>
                 <h2 className="text-xl font-bold text-foreground">{primaryPillar.name}</h2>
                 <p className="text-sm text-muted-foreground">Your personalized transformation program</p>
               </div>
-              <Button onClick={() => setActiveSection("ai-coach")} className="bg-gradient-to-r from-brand-primary to-brand-secondary text-white">
+              <Button onClick={() => setActiveSection("ai-coach")} className="bg-gradient-to-r from-brand-primary to-brand-secondary text-white shadow-brand hover:shadow-brand-lg transition-all">
                 <Play className="w-4 h-4 mr-2" />
                 Start
               </Button>
@@ -268,26 +275,41 @@ export default function HomePage() {
         </Card>
       )}
 
-      <div className="space-y-4">
-        <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <Brain className="w-6 h-6 text-brand-primary" />
+      <div className="space-y-5">
+        <h2 className="text-2xl font-bold text-foreground flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 flex items-center justify-center">
+            <Brain className="w-6 h-6 text-brand-primary" />
+          </div>
           Your Meditation for Today
         </h2>
-        <div className="grid md:grid-cols-3 gap-4">
+        <div className="grid md:grid-cols-3 gap-5">
           {meditationDurations.map((meditation, index) => {
             const Icon = meditation.icon;
             return (
-              <Card key={index} className="group hover:shadow-lg transition-all cursor-pointer border-2 hover:border-brand-primary/50">
-                <CardContent className="p-4 space-y-3">
-                  <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${meditation.color} flex items-center justify-center group-hover:scale-110 transition-transform`}>
-                    <Icon className="w-6 h-6 text-white" />
+              <Card key={index} className="group card-interactive border-2 border-border hover:border-brand-primary/50 overflow-hidden shadow-soft hover:shadow-brand-lg">
+                <div className="absolute inset-0 bg-gradient-to-br from-brand-primary/5 via-transparent to-brand-secondary/5 opacity-0 group-hover:opacity-100 transition-all duration-500"></div>
+                <CardContent className="relative p-6 space-y-4">
+                  <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${meditation.color} flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-300`}>
+                    <Icon className="w-7 h-7 text-white" />
                   </div>
-                  <Badge variant="outline" className="text-xs">
-                    <Clock className="w-3 h-3 mr-1" />
-                    {meditation.duration}
-                  </Badge>
-                  <h3 className="font-bold text-foreground">{meditation.title}</h3>
-                  <p className="text-xs text-muted-foreground">{meditation.description}</p>
+                  <div className="space-y-2">
+                    <Badge variant="outline" className="text-xs font-medium border-brand-primary/30">
+                      <Clock className="w-3 h-3 mr-1.5" />
+                      {meditation.duration}
+                    </Badge>
+                    <h3 className="font-bold text-lg text-foreground group-hover:text-brand-primary transition-colors">
+                      {meditation.title}
+                    </h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      {meditation.description}
+                    </p>
+                  </div>
+                  <div className="pt-2">
+                    <Button variant="ghost" size="sm" className="w-full group-hover:bg-brand-primary/10 group-hover:text-brand-primary transition-colors">
+                      Begin Session
+                      <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
+                    </Button>
+                  </div>
                 </CardContent>
               </Card>
             );
@@ -295,25 +317,40 @@ export default function HomePage() {
         </div>
       </div>
 
-      <div className="space-y-4">
-        <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <Sparkles className="w-6 h-6 text-brand-primary" />
+      <div className="space-y-5">
+        <h2 className="text-2xl font-bold text-foreground flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 flex items-center justify-center">
+            <Sparkles className="w-6 h-6 text-brand-primary" />
+          </div>
           TWL-AI's Recommendations for {firstName}
         </h2>
-        <div className="grid md:grid-cols-3 gap-4">
+        <div className="grid md:grid-cols-3 gap-5">
           {aiRecommendations.map((rec, index) => {
             const Icon = rec.icon;
             return (
-              <Card key={index} className="group hover:shadow-lg transition-all cursor-pointer">
-                <CardContent className="p-4 space-y-3">
+              <Card key={index} className="group card-interactive border-2 border-border hover:border-brand-primary/50 overflow-hidden shadow-soft hover:shadow-brand-lg">
+                <div className="absolute inset-0 shimmer opacity-0 group-hover:opacity-100"></div>
+                <CardContent className="relative p-6 space-y-4">
                   <div className="flex items-start justify-between">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 flex items-center justify-center">
-                      <Icon className="w-5 h-5 text-brand-primary" />
+                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 flex items-center justify-center shadow-soft group-hover:shadow-brand transition-all">
+                      <Icon className="w-6 h-6 text-brand-primary" />
                     </div>
-                    <Badge variant="outline" className="text-xs">{rec.type}</Badge>
+                    <Badge variant="outline" className="text-xs border-brand-primary/30 bg-brand-primary/5">
+                      {rec.type}
+                    </Badge>
                   </div>
-                  <h4 className="font-semibold text-foreground">{rec.title}</h4>
-                  <p className="text-xs text-muted-foreground">{rec.description}</p>
+                  <div className="space-y-2">
+                    <h4 className="font-bold text-foreground group-hover:text-brand-primary transition-colors">
+                      {rec.title}
+                    </h4>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      {rec.description}
+                    </p>
+                  </div>
+                  <Button variant="ghost" size="sm" className="w-full group-hover:bg-brand-primary/10 group-hover:text-brand-primary transition-colors mt-2">
+                    Start Practice
+                    <ArrowRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
+                  </Button>
                 </CardContent>
               </Card>
             );
@@ -321,18 +358,27 @@ export default function HomePage() {
         </div>
       </div>
 
-      <div className="space-y-4">
-        <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <TrendingUp className="w-6 h-6 text-brand-primary" />
-          Daily Shorts
+      <div className="space-y-5">
+        <h2 className="text-2xl font-bold text-foreground flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 flex items-center justify-center">
+            <TrendingUp className="w-6 h-6 text-brand-primary" />
+          </div>
+          Daily Wisdom
         </h2>
-        <div className="grid md:grid-cols-3 gap-4">
+        <div className="grid md:grid-cols-3 gap-5">
           {dailyShorts.map((short, index) => (
-            <Card key={index} className="bg-gradient-to-br from-muted/50 to-muted">
-              <CardContent className="p-4 space-y-2">
-                <Sparkles className="w-8 h-8 text-brand-primary" />
-                <p className="text-sm font-medium text-foreground italic">"{short.message}"</p>
-                <p className="text-xs text-muted-foreground">— {short.author}</p>
+            <Card key={index} className="group card-interactive bg-gradient-to-br from-muted/50 to-muted border-2 border-border hover:border-brand-primary/30 overflow-hidden shadow-soft hover:shadow-brand-lg">
+              <div className="absolute inset-0 bg-gradient-to-br from-brand-primary/5 to-brand-secondary/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+              <CardContent className="relative p-6 space-y-4">
+                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 flex items-center justify-center shadow-soft">
+                  <Sparkles className="w-6 h-6 text-brand-primary" />
+                </div>
+                <blockquote className="text-sm font-medium text-foreground leading-relaxed italic">
+                  "{short.message}"
+                </blockquote>
+                <p className="text-xs text-muted-foreground font-semibold">
+                  — {short.author}
+                </p>
               </CardContent>
             </Card>
           ))}
