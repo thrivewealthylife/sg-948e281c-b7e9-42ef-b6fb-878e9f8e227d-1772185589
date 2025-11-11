@@ -96,32 +96,45 @@ export const mediaUploadService = {
     const fileName = this.generateFileName(file.name);
     const filePath = `${category}/${mediaType}/${fileName}`;
 
-    // Create bucket if it doesn't exist (for first-time setup)
+    // Use existing bucket name
     const bucketName = "content-media";
     
     try {
-      // Try to get bucket
+      // FIXED: Check if bucket exists first
       const { data: buckets } = await supabase.storage.listBuckets();
       const bucketExists = buckets?.some(b => b.name === bucketName);
 
       if (!bucketExists) {
-        // Create public bucket
-        await supabase.storage.createBucket(bucketName, {
+        // FIXED: Create bucket with reasonable size limits for free tier
+        const { error: createError } = await supabase.storage.createBucket(bucketName, {
           public: true,
-          fileSizeLimit: 209715200, // 200MB
+          fileSizeLimit: 52428800, // FIXED: Reduced to 50MB (safe for most tiers)
           allowedMimeTypes: [
-            "audio/*",
-            "video/*",
-            "image/*"
+            "audio/mpeg",
+            "audio/wav", 
+            "audio/mp3",
+            "audio/m4a",
+            "video/mp4",
+            "video/webm",
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/gif"
           ]
         });
+
+        // FIXED: Better error handling
+        if (createError) {
+          console.warn("Bucket creation warning:", createError.message);
+          // Don't throw - bucket might already exist, continue with upload
+        }
       }
     } catch (error) {
-      console.error("Bucket setup error:", error);
-      // Continue if bucket already exists
+      console.warn("Bucket setup warning:", error);
+      // FIXED: Continue anyway - bucket might already exist
     }
 
-    // Upload file with progress tracking
+    // Upload file
     const { data, error } = await supabase.storage
       .from(bucketName)
       .upload(filePath, file, {
@@ -130,6 +143,10 @@ export const mediaUploadService = {
       });
 
     if (error) {
+      // FIXED: More specific error messages
+      if (error.message.includes("already exists")) {
+        throw new Error("A file with this name already exists. Please try again with a different file.");
+      }
       throw new Error(`Upload failed: ${error.message}`);
     }
 

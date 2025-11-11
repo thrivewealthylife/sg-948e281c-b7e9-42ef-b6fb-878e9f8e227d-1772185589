@@ -836,6 +836,7 @@ export type Database = {
           created_at: string | null
           display_order: number | null
           id: string
+          image_url: string | null
           is_active: boolean | null
           prompt: string
           updated_at: string | null
@@ -845,6 +846,7 @@ export type Database = {
           created_at?: string | null
           display_order?: number | null
           id?: string
+          image_url?: string | null
           is_active?: boolean | null
           prompt: string
           updated_at?: string | null
@@ -854,6 +856,7 @@ export type Database = {
           created_at?: string | null
           display_order?: number | null
           id?: string
+          image_url?: string | null
           is_active?: boolean | null
           prompt?: string
           updated_at?: string | null
@@ -1277,6 +1280,7 @@ export type Database = {
           duration: string
           icon_name: string | null
           id: string
+          image_url: string | null
           is_active: boolean | null
           title: string
           updated_at: string | null
@@ -1292,6 +1296,7 @@ export type Database = {
           duration: string
           icon_name?: string | null
           id?: string
+          image_url?: string | null
           is_active?: boolean | null
           title: string
           updated_at?: string | null
@@ -1307,6 +1312,7 @@ export type Database = {
           duration?: string
           icon_name?: string | null
           id?: string
+          image_url?: string | null
           is_active?: boolean | null
           title?: string
           updated_at?: string | null
