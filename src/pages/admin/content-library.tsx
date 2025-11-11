@@ -39,16 +39,17 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 
 type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" | "gratitude";
-type AuthorizationStatus = "checking" | "authorized" | "unauthorized";
 
 export default function ContentLibraryAdminPage() {
   const router = useRouter();
-  const { user, profile } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<ContentType>("meditation");
   const [isLoading, setIsLoading] = useState(true);
-  const [authStatus, setAuthStatus] = useState<AuthorizationStatus>("checking");
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [showAccessDenied, setShowAccessDenied] = useState(false);
   const [editingItem, setEditingItem] = useState<any>(null);
   const [showForm, setShowForm] = useState(false);
+  const authCheckComplete = useRef(false);
 
   // Content state
   const [meditations, setMeditations] = useState<MeditationItem[]>([]);
@@ -60,40 +61,51 @@ export default function ContentLibraryAdminPage() {
   // Form state
   const [formData, setFormData] = useState<any>({});
 
-  // Authorization check - runs once when user and profile are available
+  // Single consolidated authorization check
   useEffect(() => {
+    // Prevent duplicate checks
+    if (authCheckComplete.current) return;
+
+    // Wait for auth to finish loading
+    if (authLoading) {
+      console.log("[Admin] Auth still loading...");
+      return;
+    }
+
+    // No user = redirect to login (only once)
     if (!user) {
-      console.log("[Admin] No user, redirecting to login");
+      console.log("[Admin] No user found, redirecting to login");
+      authCheckComplete.current = true;
       router.replace("/login");
       return;
     }
 
-    // Wait for profile to load
+    // User exists but no profile yet = wait
     if (!profile) {
-      console.log("[Admin] Waiting for profile to load...");
-      setAuthStatus("checking");
+      console.log("[Admin] User exists, waiting for profile...");
       return;
     }
 
-    // Check admin role
-    console.log("[Admin] Profile loaded. Role:", profile.role);
-    
+    // Profile loaded - check authorization
+    console.log("[Admin] Checking authorization. Role:", profile.role);
+    authCheckComplete.current = true;
+
     if (profile.role === "admin") {
-      console.log("[Admin] Admin access granted");
-      setAuthStatus("authorized");
+      console.log("[Admin] ✅ Admin access granted");
+      setIsAuthorized(true);
     } else {
-      console.log("[Admin] Access denied - not an admin");
-      setAuthStatus("unauthorized");
+      console.log("[Admin] ❌ Access denied - not an admin");
+      setShowAccessDenied(true);
     }
-  }, [user, profile, router]);
+  }, [user, profile, authLoading, router]);
 
   // Load content only when authorized
   useEffect(() => {
-    if (authStatus === "authorized") {
+    if (isAuthorized && !showAccessDenied) {
       console.log("[Admin] Loading content library...");
       loadAllContent();
     }
-  }, [authStatus]);
+  }, [isAuthorized, showAccessDenied]);
 
   const loadAllContent = async () => {
     try {
@@ -551,20 +563,20 @@ export default function ContentLibraryAdminPage() {
     );
   };
 
-  // Show loading state while checking authorization
-  if (authStatus === "checking") {
+  // Show loading while checking auth
+  if (authLoading || (!isAuthorized && !showAccessDenied)) {
     return (
       <AppLayout>
         <div className="flex flex-col items-center justify-center h-screen">
           <Loader2 className="w-8 h-8 animate-spin text-brand-primary mb-4" />
-          <p className="text-muted-foreground">Verifying admin access...</p>
+          <p className="text-muted-foreground">Verifying access...</p>
         </div>
       </AppLayout>
     );
   }
 
-  // Show unauthorized message if not admin
-  if (authStatus === "unauthorized") {
+  // Show access denied
+  if (showAccessDenied) {
     return (
       <AppLayout>
         <div className="flex flex-col items-center justify-center h-screen p-6 text-center">
@@ -581,7 +593,7 @@ export default function ContentLibraryAdminPage() {
     );
   }
 
-  // Show loading state while fetching content
+  // Show loading while fetching content
   if (isLoading) {
     return (
       <AppLayout>
@@ -593,7 +605,7 @@ export default function ContentLibraryAdminPage() {
     );
   }
 
-  // Render admin interface
+  // Render admin interface (only when fully authorized)
   return (
     <AppLayout>
       <div className="p-6 pb-24 lg:pb-6 space-y-6">
