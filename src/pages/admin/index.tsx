@@ -38,6 +38,7 @@ import {
   MessageSquare,
   Link2,
   Shield,
+  Settings,
 } from "lucide-react";
 import { useRouter } from "next/router";
 import { useAuth } from "@/contexts/AuthContext";
@@ -62,6 +63,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
   DialogContent,
@@ -122,10 +124,16 @@ const colorPresets = [
 export default function AdminDashboard() {
   const router = useRouter();
   const { user, profile, isLoading: authLoading, checkUser } = useAuth();
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("overview");
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [showAccessDenied, setShowAccessDenied] = useState(false);
+
+  // Integration state
+  const [showIntegrationDialog, setShowIntegrationDialog] = useState(false);
+  const [selectedIntegration, setSelectedIntegration] = useState<string | null>(null);
+  const [integrationApiKey, setIntegrationApiKey] = useState("");
 
   // Overview stats
   const [stats, setStats] = useState({
@@ -450,10 +458,6 @@ export default function AdminDashboard() {
       </AppLayout>
     );
   }
-
-  const [showIntegrationDialog, setShowIntegrationDialog] = useState(false);
-  const [selectedIntegration, setSelectedIntegration] = useState<string | null>(null);
-  const [integrationApiKey, setIntegrationApiKey] = useState("");
 
   const integrations = [
     {
