@@ -1,6 +1,5 @@
-
 import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
+import type { Json } from "@/integrations/supabase/types";
 
 type AICoachingHistory = Database["public"]["Tables"]["ai_coaching_history"]["Row"];
 type AICoachingHistoryInsert = Database["public"]["Tables"]["ai_coaching_history"]["Insert"];
@@ -29,7 +28,7 @@ export const aiCoachingService = {
     return data;
   },
 
-  async getSessionHistory(userId: string, sessionId: string) {
+  async getSessionHistory(userId: string, sessionId: string, limit = 50) {
     const { data, error } = await supabase
       .from("ai_coaching_history")
       .select("*")
@@ -64,5 +63,17 @@ export const aiCoachingService = {
     });
 
     return response;
+  },
+
+  async logConversation(userId: string, userMessage: string, aiResponse: string, sessionId?: string) {
+    // This combines saving the interaction and maintaining a session log.
+    // In a real app, you might separate these concerns more.
+    return this.saveInteraction({
+      user_id: userId,
+      session_id: sessionId,
+      message_type: 'conversation',
+      user_message: userMessage,
+      ai_response: aiResponse,
+    });
   }
 };
