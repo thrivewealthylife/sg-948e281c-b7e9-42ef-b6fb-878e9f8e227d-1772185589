@@ -1,4 +1,4 @@
- 
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 export type Json =
   | string
   | number
@@ -89,6 +89,27 @@ export type Database = {
         }
         Relationships: []
       }
+      affirmation_favorites: {
+        Row: {
+          affirmation_category: string
+          created_at: string | null
+          id: string
+          user_id: string
+        }
+        Insert: {
+          affirmation_category: string
+          created_at?: string | null
+          id?: string
+          user_id: string
+        }
+        Update: {
+          affirmation_category?: string
+          created_at?: string | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       affirmation_library: {
         Row: {
           category: string
@@ -122,6 +143,36 @@ export type Database = {
           is_active?: boolean | null
           title?: string
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      affirmation_reviews: {
+        Row: {
+          affirmation_category: string
+          created_at: string | null
+          id: string
+          rating: number
+          review_text: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          affirmation_category: string
+          created_at?: string | null
+          id?: string
+          rating: number
+          review_text?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          affirmation_category?: string
+          created_at?: string | null
+          id?: string
+          rating?: number
+          review_text?: string | null
+          updated_at?: string | null
+          user_id?: string
         }
         Relationships: []
       }
