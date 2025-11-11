@@ -12,12 +12,14 @@ interface AuthContextType {
   profile: Profile | null;
   session: Session | null;
   isLoading: boolean;
+  isAuthenticated: boolean;
+  hasAccess: (requiredPlan?: "free" | "premium" | "lifetime") => boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string, fullName: string) => Promise<void>;
   logout: () => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signInWithFacebook: () => Promise<void>;
-  refreshProfile: () => Promise<void>;
+  checkUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -59,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   // Refresh profile (exposed to components)
-  const refreshProfile = async () => {
+  const checkUser = async () => {
     if (!user) return;
     
     try {
@@ -175,7 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               setUser(currentSession.user);
               // Optionally refresh profile
               if (currentSession.user.id === profileCacheRef.current?.userId) {
-                refreshProfile();
+                checkUser();
               }
             }
           }
@@ -224,11 +226,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   // Register function
-  const register = async (email: string, password: string) => {
+  const register = async (email: string, password: string, fullName: string) => {
     setIsLoading(true);
 
     try {
-      const { user: newUser, error } = await authService.signUp(email, password);
+      const { user: newUser, error } = await authService.signUp(email, password, { full_name: fullName });
 
       if (error) {
         setIsLoading(false);
@@ -293,17 +295,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const isAuthenticated = !!user && !!session;
+
+  const hasAccess = (requiredPlan: "free" | "premium" | "lifetime" = "free") => {
+    if (!profile?.plan) return false;
+    const planHierarchy = {
+      free: 0,
+      premium: 1,
+      lifetime: 2,
+    };
+    const userPlanLevel = planHierarchy[profile.plan as keyof typeof planHierarchy] ?? 0;
+    const requiredPlanLevel = planHierarchy[requiredPlan];
+    return userPlanLevel >= requiredPlanLevel;
+  };
+
   const value: AuthContextType = {
     user,
     profile,
     session,
     isLoading,
+    isAuthenticated,
+    hasAccess,
     login,
     register,
     logout,
     signInWithGoogle,
     signInWithFacebook,
-    refreshProfile,
+    checkUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

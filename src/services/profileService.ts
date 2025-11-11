@@ -4,6 +4,61 @@ import type { Tables } from "@/integrations/supabase/types";
 type UserProfile = Tables<"profiles">;
 
 export const profileService = {
+  // Get or create a user profile
+  async getOrCreateProfile(userId: string): Promise<UserProfile | null> {
+    try {
+      // First, try to fetch the profile
+      const { data: profile, error: fetchError } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
+        .single();
+
+      if (fetchError && fetchError.code !== "PGRST116") { // PGRST116 means no rows found
+        console.error("Error fetching profile:", fetchError);
+        throw fetchError;
+      }
+
+      // If profile exists, return it
+      if (profile) {
+        return profile;
+      }
+
+      // If profile doesn't exist, fetch the user from auth to get metadata
+      const { data: { user } } = await supabase.auth.getUser(userId);
+
+      if (!user) {
+        console.error("User not found in auth, cannot create profile");
+        return null;
+      }
+
+      // Create a new profile
+      const newProfileData = {
+        id: user.id,
+        email: user.email,
+        full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || "New User",
+        plan: "free", // Default plan
+        role: "user" // Default role
+      };
+
+      const { data: newProfile, error: createError } = await supabase
+        .from("profiles")
+        .insert(newProfileData)
+        .select()
+        .single();
+
+      if (createError) {
+        console.error("Error creating profile:", createError);
+        throw createError;
+      }
+
+      return newProfile;
+    } catch (error) {
+      console.error("Unexpected error in getOrCreateProfile:", error);
+      return null;
+    }
+  },
+
   // Update user profile information
   async updateProfile(userId: string, updates: Partial<UserProfile>): Promise<{ data: UserProfile | null; error: string | null }> {
     try {

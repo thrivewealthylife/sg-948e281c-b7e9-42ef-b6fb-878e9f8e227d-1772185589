@@ -156,7 +156,7 @@ export const authService = {
   },
 
   // Sign up with enhanced error handling and duplicate prevention
-  async signUp(email: string, password: string): Promise<{ user: User | null; error: AuthError | null }> {
+  async signUp(email: string, password: string, metadata?: { [key: string]: any }): Promise<{ user: User | null; error: AuthError | null }> {
     try {
       console.log('[Auth] Attempting sign up for:', email);
       
@@ -188,6 +188,7 @@ export const authService = {
         options: {
           emailRedirectTo: redirectUrl,
           data: {
+            ...metadata,
             email_confirmed: false
           }
         }
