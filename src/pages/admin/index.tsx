@@ -330,20 +330,75 @@ export default function AdminDashboard() {
     }
   };
 
-  const updateUserRole = async (userId: string, newRole: string) => {
+  const updateUserRole = async (userId: string, newRole: string, email?: string) => {
     try {
-      const { error } = await supabase
-        .from("profiles")
-        .update({ role: newRole })
-        .eq("id", userId);
+      if (!session?.access_token) {
+        toast({ title: "Unauthorized", description: "Missing admin session token", variant: "destructive" });
+        return;
+      }
 
-      if (error) throw error;
-      
+      let masterPassword: string | undefined = undefined;
+      if ((email || "").toLowerCase() === MASTER_ADMIN_EMAIL_CLIENT.toLowerCase()) {
+        masterPassword = window.prompt("Enter master password to modify the master admin role") || undefined;
+        if (!masterPassword) {
+          toast({ title: "Cancelled", description: "Master password is required to modify the master admin", variant: "destructive" });
+          return;
+        }
+      }
+
+      const res = await fetch("/api/admin/update-role", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({ userId, newRole, masterPassword })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        if ((data as any)?.code === "missing_service_role_key") {
+          toast({
+            title: "Service key required",
+            description: "Add SUPABASE_SERVICE_ROLE_KEY in Environment settings to enable role changes.",
+            variant: "destructive"
+          });
+        } else if ((data as any)?.code === "master_password_required") {
+          const pw = window.prompt("Master password required. Please enter it to proceed") || "";
+          if (!pw) return;
+          const retry = await fetch("/api/admin/update-role", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${session.access_token}`
+            },
+            body: JSON.stringify({ userId, newRole, masterPassword: pw })
+          });
+          const retryData = await retry.json();
+          if (!retry.ok) {
+            toast({
+              title: "Failed",
+              description: (retryData as any)?.error || "Invalid master password",
+              variant: "destructive"
+            });
+            return;
+          }
+        } else {
+          toast({
+            title: "Failed to update role",
+            description: (data as any)?.error || "Please try again.",
+            variant: "destructive"
+          });
+          return;
+        }
+      }
+
       await loadUsers();
-      alert("User role updated successfully!");
+      toast({ title: "Role updated", description: `User is now ${newRole}` });
     } catch (error) {
       console.error("Error updating user role:", error);
-      alert("Failed to update user role");
+      toast({ title: "Error", description: "Failed to update user role", variant: "destructive" });
     }
   };
 
@@ -357,22 +412,68 @@ export default function AdminDashboard() {
 
     try {
       setDeletingUserId(userId);
-      const res = await fetch("/api/admin/delete-user", {
+
+      let masterPassword: string | undefined = undefined;
+      if ((email || "").toLowerCase() === MASTER_ADMIN_EMAIL_CLIENT.toLowerCase()) {
+        masterPassword = window.prompt("Enter master password to delete the master admin") || undefined;
+        if (!masterPassword) {
+          toast({ title: "Cancelled", description: "Master password is required to delete the master admin", variant: "destructive" });
+          setDeletingUserId(null);
+          return;
+        }
+      }
+
+      let res = await fetch("/api/admin/delete-user", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${session.access_token}`
         },
-        body: JSON.stringify({ userId })
+        body: JSON.stringify({ userId, masterPassword })
       });
 
-      const data = await res.json();
+      let data = await res.json();
+
+      if (!res.ok && (data as any)?.code === "master_password_required") {
+        const pw = window.prompt("Master password required. Please enter it to proceed") || "";
+        if (!pw) {
+          setDeletingUserId(null);
+          return;
+        }
+        res = await fetch("/api/admin/delete-user", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${session.access_token}`
+          },
+          body: JSON.stringify({ userId, masterPassword: pw })
+        });
+        data = await res.json();
+      }
 
       if (!res.ok) {
         if ((data as any)?.code === "missing_service_role_key") {
           toast({
             title: "Service key required",
             description: "Add SUPABASE_SERVICE_ROLE_KEY in Environment settings to enable user deletion.",
+            variant: "destructive"
+          });
+        } else if ((data as any)?.code === "cannot_delete_admin") {
+          toast({
+            title: "Cannot delete admin",
+            description: "Revoke admin role first, then delete the user.",
+            variant: "destructive"
+          });
+        } else if ((data as any)?.code === "invalid_master_password") {
+          toast({
+            title: "Invalid master password",
+            description: "Please try again.",
+            variant: "destructive"
+          });
+        } else if ((data as any)?.code === "cannot_delete_self") {
+          toast({
+            title: "Action not allowed",
+            description: "You cannot delete your own account from the admin dashboard.",
             variant: "destructive"
           });
         } else {
@@ -382,6 +483,7 @@ export default function AdminDashboard() {
             variant: "destructive"
           });
         }
+        setDeletingUserId(null);
         return;
       }
 
@@ -1670,26 +1772,30 @@ export default function AdminDashboard() {
                               onClick={() => {
                                 const newRole = u.role === "admin" ? "user" : "admin";
                                 if (confirm(`Change role to ${newRole}?`)) {
-                                  updateUserRole(u.id, newRole);
+                                  updateUserRole(u.id, newRole, u.email || u.full_name || "");
                                 }
                               }}
                             >
                               {u.role === "admin" ? "Revoke Admin" : "Make Admin"}
                             </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => handleDeleteUser(u.id, u.email || u.full_name || "user")}
-                              disabled={deletingUserId === u.id}
-                              className="hover:bg-red-100 dark:hover:bg-red-900/20"
-                              title="Delete user"
-                            >
-                              {deletingUserId === u.id ? (
-                                <Loader2 className="w-4 h-4 animate-spin text-red-600" />
-                              ) : (
-                                <Trash2 className="w-4 h-4 text-red-600" />
-                              )}
-                            </Button>
+
+                            {/* Show Delete only when target is not admin and not the current admin user */}
+                            {(u.role !== "admin" && u.id !== user?.id) && (
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleDeleteUser(u.id, u.email || u.full_name || "user")}
+                                disabled={deletingUserId === u.id}
+                                className="hover:bg-red-100 dark:hover:bg-red-900/20"
+                                title="Delete user"
+                              >
+                                {deletingUserId === u.id ? (
+                                  <Loader2 className="w-4 h-4 animate-spin text-red-600" />
+                                ) : (
+                                  <Trash2 className="w-4 h-4 text-red-600" />
+                                )}
+                              </Button>
+                            )}
                           </div>
                         </div>
                       </CardContent>
