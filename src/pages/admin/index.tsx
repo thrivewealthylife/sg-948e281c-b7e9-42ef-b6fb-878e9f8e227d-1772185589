@@ -1043,6 +1043,51 @@ export default function AdminDashboard() {
     setSelectedIntegration(null);
   };
 
+  // ADD: Stripe configuration state
+  const [stripePublishableKey, setStripePublishableKey] = useState("");
+  const [stripeSecretKey, setStripeSecretKey] = useState("");
+  const [stripeWebhookSecret, setStripeWebhookSecret] = useState("");
+  const [isSavingStripeConfig, setIsSavingStripeConfig] = useState(false);
+
+  // ADD: Handler to save Stripe configuration (show instructions since env vars can't be set from code)
+  const handleSaveStripeConfig = () => {
+    toast({
+      title: "Environment Variables Required",
+      description: "Stripe keys must be added in Softgen Environment settings (top right → Settings → Environment tab)",
+      duration: 8000,
+    });
+    
+    // Show helper dialog with exact instructions
+    if (window.confirm(
+      "Stripe API keys must be added as environment variables in Softgen Settings.\n\n" +
+      "1. Click Settings icon (top right)\n" +
+      "2. Go to 'Environment' tab\n" +
+      "3. Add these keys:\n" +
+      "   - STRIPE_SECRET_KEY=sk_live_...\n" +
+      "   - NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_...\n" +
+      "   - STRIPE_WEBHOOK_SECRET=whsec_...\n" +
+      "4. Click 'Restart Server' button\n\n" +
+      "Click OK to copy example format to clipboard"
+    )) {
+      const exampleKeys = `STRIPE_SECRET_KEY=sk_live_YOUR_SECRET_KEY_HERE
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_YOUR_PUBLISHABLE_KEY_HERE
+STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
+      
+      navigator.clipboard.writeText(exampleKeys).then(() => {
+        toast({
+          title: "Copied to clipboard!",
+          description: "Paste this format into Environment settings and replace with your actual keys"
+        });
+      }).catch(() => {
+        toast({
+          title: "Manual copy needed",
+          description: "Copy the format from the alert above",
+          variant: "destructive"
+        });
+      });
+    }
+  };
+
   return (
     <AppLayout>
       <div className="p-6 pb-24 lg:pb-6 space-y-6">
@@ -1776,20 +1821,77 @@ export default function AdminDashboard() {
                 <CardDescription>Configure payment processing and subscription management</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label>Stripe Publishable Key</Label>
-                  <Input placeholder="pk_live_..." />
+                <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800">
+                  <div className="flex items-start gap-3">
+                    <Shield className="w-5 h-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
+                    <div className="space-y-2 flex-1">
+                      <h4 className="font-semibold text-foreground">Environment Variables Required</h4>
+                      <p className="text-sm text-muted-foreground">
+                        Stripe keys must be added as environment variables in Softgen Settings:
+                      </p>
+                      <ol className="text-sm text-muted-foreground list-decimal list-inside space-y-1">
+                        <li>Click Settings icon (top right)</li>
+                        <li>Go to "Environment" tab</li>
+                        <li>Add your Stripe keys (see below)</li>
+                        <li>Click "Restart Server" button</li>
+                      </ol>
+                    </div>
+                  </div>
                 </div>
+
                 <div className="space-y-2">
-                  <Label>Stripe Secret Key</Label>
-                  <Input type="password" placeholder="sk_live_..." />
+                  <Label>Stripe Secret Key (for server-side)</Label>
+                  <Input 
+                    type="password" 
+                    placeholder="sk_live_..." 
+                    value={stripeSecretKey}
+                    onChange={(e) => setStripeSecretKey(e.target.value)}
+                    disabled
+                  />
+                  <p className="text-xs text-muted-foreground">Add as: STRIPE_SECRET_KEY=sk_live_...</p>
                 </div>
+
                 <div className="space-y-2">
-                  <Label>Webhook Secret</Label>
-                  <Input type="password" placeholder="whsec_..." />
+                  <Label>Stripe Publishable Key (for client-side)</Label>
+                  <Input 
+                    type="text" 
+                    placeholder="pk_live_..." 
+                    value={stripePublishableKey}
+                    onChange={(e) => setStripePublishableKey(e.target.value)}
+                    disabled
+                  />
+                  <p className="text-xs text-muted-foreground">Add as: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_...</p>
                 </div>
+
+                <div className="space-y-2">
+                  <Label>Webhook Secret (after creating webhook)</Label>
+                  <Input 
+                    type="password" 
+                    placeholder="whsec_..." 
+                    value={stripeWebhookSecret}
+                    onChange={(e) => setStripeWebhookSecret(e.target.value)}
+                    disabled
+                  />
+                  <p className="text-xs text-muted-foreground">Add as: STRIPE_WEBHOOK_SECRET=whsec_...</p>
+                </div>
+
                 <div className="flex flex-col sm:flex-row gap-2">
-                  <Button>Save Stripe Configuration</Button>
+                  <Button 
+                    onClick={handleSaveStripeConfig}
+                    disabled={isSavingStripeConfig}
+                  >
+                    {isSavingStripeConfig ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Checking...
+                      </>
+                    ) : (
+                      <>
+                        <Settings className="w-4 h-4 mr-2" />
+                        Show Setup Instructions
+                      </>
+                    )}
+                  </Button>
                   <Button
                     variant="outline"
                     onClick={handleOpenPortal}
