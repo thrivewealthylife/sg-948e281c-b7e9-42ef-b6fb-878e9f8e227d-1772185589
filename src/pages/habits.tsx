@@ -775,8 +775,8 @@ export default function HabitsPage() {
                       onClick={() => setHabitConfig(prev => ({ ...prev, frequency: freq as any }))}
                       className={`p-4 rounded-lg border-2 transition-all font-medium ${
                         habitConfig.frequency === freq
-                          ? "border-brand-primary bg-brand-primary text-white shadow-lg"
-                          : "border-border bg-background text-foreground hover:border-brand-primary/50 hover:bg-accent"
+                          ? "border-green-500 bg-gradient-to-br from-green-500 to-emerald-600 text-white shadow-lg"
+                          : "border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-800 text-foreground hover:border-green-500/50 hover:bg-gray-200 dark:hover:bg-gray-700"
                       }`}
                     >
                       {freq.charAt(0).toUpperCase() + freq.slice(1)}
@@ -786,7 +786,7 @@ export default function HabitsPage() {
               </div>
 
               {/* Repeat Daily Toggle */}
-              <div className="flex items-center justify-between p-4 rounded-lg border-2 border-border">
+              <div className="flex items-center justify-between p-4 rounded-lg border-2 border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50">
                 <div className="space-y-0.5">
                   <Label className="text-base">Repeat Every Day</Label>
                   <p className="text-sm text-muted-foreground">Practice this habit daily</p>
@@ -815,11 +815,11 @@ export default function HabitsPage() {
                           onClick={() => toggleDailyTiming(time.value)}
                           className={`p-4 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${
                             isSelected
-                              ? "border-brand-primary bg-brand-primary text-white shadow-lg"
-                              : "border-border bg-background text-foreground hover:border-brand-primary/50 hover:bg-accent"
+                              ? "border-green-500 bg-gradient-to-br from-green-500 to-emerald-600 text-white shadow-lg"
+                              : "border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-800 text-foreground hover:border-green-500/50 hover:bg-gray-200 dark:hover:bg-gray-700"
                           }`}
                         >
-                          <TimeIcon className={`w-6 h-6 ${isSelected ? "text-white" : "text-muted-foreground"}`} />
+                          <TimeIcon className="w-6 h-6" />
                           <span className="text-sm font-medium">{time.label}</span>
                         </button>
                       );
@@ -831,7 +831,7 @@ export default function HabitsPage() {
               {/* End Date or Amount */}
               <div className="space-y-3">
                 <Label className="text-base font-semibold">Goal (Optional)</Label>
-                <div className="flex items-center justify-between p-4 rounded-lg border-2 border-border mb-3">
+                <div className="flex items-center justify-between p-4 rounded-lg border-2 border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50 mb-3">
                   <Label htmlFor="has-end-date">Set an end date or target</Label>
                   <Switch
                     id="has-end-date"
@@ -867,7 +867,7 @@ export default function HabitsPage() {
 
               {/* Reminder */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between p-4 rounded-lg border-2 border-border">
+                <div className="flex items-center justify-between p-4 rounded-lg border-2 border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800/50">
                   <div className="flex items-center gap-3">
                     <Bell className="w-5 h-5 text-muted-foreground" />
                     <div>
