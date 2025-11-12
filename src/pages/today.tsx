@@ -426,7 +426,7 @@ export default function TodayPage() {
                             {meditation.category}
                           </Badge>
                           <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm shadow-lg">
-                            <span className="text-xs">{meditation.duration || "10 min"}</span>
+                            <span className="text-xs">{(meditation.duration || "10 min").replace(/^Under\s+/i, "")}</span>
                           </Badge>
                         </div>
 
@@ -503,7 +503,7 @@ export default function TodayPage() {
                             Quick Fix
                           </Badge>
                           <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm shadow-lg">
-                            <span className="text-xs">{tool.duration}</span>
+                            <span className="text-xs">{tool.duration.replace(/^Under\s+/i, "")}</span>
                           </Badge>
                         </div>
 
