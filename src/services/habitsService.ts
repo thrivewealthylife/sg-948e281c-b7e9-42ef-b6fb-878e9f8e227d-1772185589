@@ -204,7 +204,7 @@ export const habitsService = {
     // Calculate current streak
     let currentStreak = 0;
     const today = new Date().toISOString().split("T")[0];
-    let checkDate = new Date(today);
+    const checkDate = new Date(today);
 
     for (const dateStr of sortedDates) {
       const completionDate = dateStr;
