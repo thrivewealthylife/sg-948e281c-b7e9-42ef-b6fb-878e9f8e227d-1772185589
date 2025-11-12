@@ -52,7 +52,11 @@ class DeviceAccessService {
           width: { ideal: options.quality === "high" ? 1920 : options.quality === "low" ? 640 : 1280 },
           height: { ideal: options.quality === "high" ? 1080 : options.quality === "low" ? 480 : 720 }
         } : false,
-        audio: options.audio || false
+        audio: options.audio ? {
+          echoCancellation: { ideal: true },
+          noiseSuppression: { ideal: true },
+          autoGainControl: { ideal: true }
+        } : false
       };
 
       this.mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
@@ -84,7 +88,13 @@ class DeviceAccessService {
         return { stream: null, error: "Microphone access is not supported in this browser" };
       }
 
-      this.mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      this.mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: { ideal: true },
+          noiseSuppression: { ideal: true },
+          autoGainControl: { ideal: true }
+        }
+      });
       console.log("[DeviceAccess] Microphone access granted");
       
       return { stream: this.mediaStream, error: null };

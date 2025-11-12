@@ -5,7 +5,8 @@ import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ImmersiveMediaPlayer } from "@/components/ImmersiveMediaPlayer";
+import dynamic from "next/dynamic";
+import Image from "next/image";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { 
@@ -52,6 +53,13 @@ import { shortsLibraryService, ShortItem } from "@/services/contentLibraryServic
 
 type UserGoal = Database["public"]["Tables"]["user_goals"]["Row"];
 type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
+
+// Replace direct import with dynamic import (ssr disabled)
+// const { ImmersiveMediaPlayer } = require("@/components/ImmersiveMediaPlayer");
+const ImmersiveMediaPlayer = dynamic(
+  () => import("@/components/ImmersiveMediaPlayer").then(m => m.ImmersiveMediaPlayer),
+  { ssr: false }
+);
 
 export default function TodayPage() {
   const { user, profile } = useAuth();
@@ -416,15 +424,12 @@ export default function TodayPage() {
                         <CardContent className="p-0 h-full relative">
                           <div className="absolute inset-0 overflow-hidden">
                             {meditation.image_url ? (
-                              <img
+                              <Image
                                 src={meditation.image_url}
                                 alt={meditation.title}
-                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                onError={(e) => {
-                                  const el = e.currentTarget as HTMLImageElement;
-                                  el.onerror = null;
-                                  el.src = "https://images.unsplash.com/photo-1519834785169-98be25ec3f84?w=800&q=80&fit=crop";
-                                }}
+                                fill
+                                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 25vw"
+                                className="object-cover group-hover:scale-110 transition-transform duration-500"
                               />
                             ) : (
                               <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 opacity-80">
@@ -502,15 +507,12 @@ export default function TodayPage() {
                         <CardContent className="p-0 h-full relative">
                           <div className="absolute inset-0 overflow-hidden">
                             {tool.image_url ? (
-                              <img
+                              <Image
                                 src={tool.image_url}
                                 alt={tool.title}
-                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                onError={(e) => {
-                                  const el = e.currentTarget as HTMLImageElement;
-                                  el.onerror = null;
-                                  el.src = "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800&q=80&fit=crop";
-                                }}
+                                fill
+                                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 25vw"
+                                className="object-cover group-hover:scale-110 transition-transform duration-500"
                               />
                             ) : (
                               <div className={`w-full h-full bg-gradient-to-br ${tool.color_gradient || "from-blue-400 to-cyan-500"} opacity-80`}>
@@ -598,15 +600,12 @@ export default function TodayPage() {
                           <CardContent className="p-0 h-full relative">
                             <div className="absolute inset-0 overflow-hidden">
                               {rec.image_url ? (
-                                <img
+                                <Image
                                   src={rec.image_url}
                                   alt={title}
-                                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                  onError={(e) => {
-                                    const el = e.currentTarget as HTMLImageElement;
-                                    el.onerror = null;
-                                    el.src = "https://images.unsplash.com/photo-1499209974431-9dddcece7f88?w=800&q=80&fit=crop";
-                                  }}
+                                  fill
+                                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 25vw"
+                                  className="object-cover group-hover:scale-110 transition-transform duration-500"
                                 />
                               ) : (
                                 <div className="w-full h-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 opacity-80">

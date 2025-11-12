@@ -60,6 +60,7 @@ import {
   SheetDescription,
   SheetTrigger
 } from "@/components/ui/sheet";
+import { profileService } from "@/services/profileService";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -122,11 +123,45 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
     setPinnedTools(prev => {
       const exists = prev.includes(href);
       const next = exists ? prev.filter(h => h !== href) : [...prev, href];
-      localStorage.setItem("pinned-tools", JSON.stringify(next));
+      try {
+        localStorage.setItem("pinned-tools", JSON.stringify(next));
+      } catch {}
+      if (user?.id) {
+        void profileService.updatePreferences(user.id, { pinned_tools: next });
+      }
       return next;
     });
   };
   const isToolPinned = (href: string) => pinnedTools.includes(href);
+
+  // Merge server preferences for pinned tools when user logs in
+  useEffect(() => {
+    if (!user?.id) return;
+    (async () => {
+      try {
+        const prefs = await profileService.getPreferences(user.id);
+        const server = Array.isArray(prefs.pinned_tools) ? prefs.pinned_tools : [];
+        let local: string[] = [];
+        try {
+          const raw = localStorage.getItem("pinned-tools");
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) local = parsed;
+          }
+        } catch {}
+        const merged = Array.from(new Set([...(local || []), ...server]));
+        setPinnedTools(merged);
+        try {
+          localStorage.setItem("pinned-tools", JSON.stringify(merged));
+        } catch {}
+        if (server.length !== merged.length) {
+          await profileService.updatePreferences(user.id, { pinned_tools: merged });
+        }
+      } catch {
+        // ignore preference sync errors
+      }
+    })();
+  }, [user?.id]);
 
   // Add wellness tools list for the More sheet (exclude Settings, Today, Explore)
   type ToolItem = { href: string; label: string; icon: React.ElementType };

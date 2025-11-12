@@ -3,6 +3,16 @@ import type { Tables } from "@/integrations/supabase/types";
 
 type UserProfile = Tables<"profiles">;
 
+export type Preferences = {
+  pinned_tools?: string[];
+  tts?: {
+    enabled?: boolean;
+    voiceName?: string;
+    rate?: number;
+    pitch?: number;
+  };
+};
+
 export const profileService = {
   // Get or create a user profile
   async getOrCreateProfile(userId: string): Promise<UserProfile | null> {
@@ -199,6 +209,69 @@ export const profileService = {
     } catch (error) {
       console.error("Unexpected error uploading avatar:", error);
       return { url: null, error: "An unexpected error occurred while uploading your avatar" };
+    }
+  },
+
+  async getPreferences(userId: string): Promise<Preferences> {
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("metadata")
+        .eq("id", userId)
+        .single();
+      if (error) {
+        console.error("Error fetching preferences:", error);
+        return {};
+      }
+      const md = (data as any)?.metadata || {};
+      const prefs = (md && typeof md === "object" ? (md as any).preferences : {}) || {};
+      return (prefs ?? {}) as Preferences;
+    } catch (error) {
+      console.error("Unexpected error fetching preferences:", error);
+      return {};
+    }
+  },
+
+  async updatePreferences(userId: string, newPrefs: Preferences): Promise<{ error: string | null }> {
+    try {
+      const { data, error: fetchError } = await supabase
+        .from("profiles")
+        .select("metadata")
+        .eq("id", userId)
+        .single();
+
+      if (fetchError) {
+        console.error("Error loading existing metadata:", fetchError);
+        return { error: fetchError.message };
+      }
+
+      const md = (data as any)?.metadata || {};
+      const currentPrefs: Preferences = (md && typeof md === "object" ? (md as any).preferences : {}) || {};
+
+      const merged: Preferences = {
+        ...currentPrefs,
+        ...newPrefs,
+        pinned_tools: Array.isArray(newPrefs.pinned_tools) ? newPrefs.pinned_tools : currentPrefs.pinned_tools
+      };
+
+      const newMetadata = {
+        ...(md && typeof md === "object" ? md : {}),
+        preferences: merged
+      };
+
+      const { error: updateError } = await supabase
+        .from("profiles")
+        .update({ metadata: newMetadata as Record<string, unknown> })
+        .eq("id", userId);
+
+      if (updateError) {
+        console.error("Error updating preferences:", updateError);
+        return { error: updateError.message };
+      }
+      return { error: null };
+    } catch (error) {
+      console.error("Unexpected error updating preferences:", error);
+      return { error: "Failed to update preferences" };
     }
   }
 };
