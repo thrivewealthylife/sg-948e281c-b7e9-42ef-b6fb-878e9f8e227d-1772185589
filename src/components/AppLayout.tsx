@@ -49,6 +49,9 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Brain, Eye, Image as ImageIcon } from "lucide-react";
+import { Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Sheet,
   SheetContent,
@@ -102,6 +105,32 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   const [isNavigating, setIsNavigating] = useState(false);
   const [activeRoute, setActiveRoute] = useState(router.pathname);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [toolQuery, setToolQuery] = useState("");
+  const [pinnedTools, setPinnedTools] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("pinned-tools");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setPinnedTools(parsed);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const togglePinTool = (href: string) => {
+    setPinnedTools(prev => {
+      const exists = prev.includes(href);
+      const next = exists ? prev.filter(h => h !== href) : [...prev, href];
+      localStorage.setItem("pinned-tools", JSON.stringify(next));
+      return next;
+    });
+  };
+  const isToolPinned = (href: string) => pinnedTools.includes(href);
+  const normalizedQuery = toolQuery.trim().toLowerCase();
+  const filteredTools = wellnessTools.filter(t => t.label.toLowerCase().includes(normalizedQuery));
+  const pinnedFiltered = filteredTools.filter(t => isToolPinned(t.href));
+  const othersFiltered = filteredTools.filter(t => !isToolPinned(t.href));
 
   // Add wellness tools list for the More sheet (exclude Settings, Today, Explore)
   type ToolItem = { href: string; label: string; icon: React.ElementType };
@@ -531,35 +560,166 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                   <span className="text-[11px] font-medium">More</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="bottom" className="rounded-t-3xl pb-[calc(env(safe-area-inset-bottom)+20px)]">
-                <SheetHeader>
-                  <SheetTitle>Tools</SheetTitle>
+              <SheetContent side="bottom" className="rounded-t-3xl pb-[calc(env(safe-area-inset-bottom)+20px)] pt-4 bg-gradient-to-b from-brand-primary/10 to-background border-t-2 border-brand-primary/20">
+                <div className="mx-auto max-w-md">
+                  <div className="mx-auto mb-3 h-1.5 w-14 rounded-full bg-foreground/15" aria-hidden />
+                </div>
+
+                <SheetHeader className="text-center">
+                  <SheetTitle className="bg-clip-text text-transparent bg-gradient-to-r from-brand-primary to-brand-secondary text-xl">
+                    Tools
+                  </SheetTitle>
                   <SheetDescription>Mindset & wellness</SheetDescription>
                 </SheetHeader>
-                <div className="grid grid-cols-3 gap-4 pt-4">
-                  {wellnessTools.map((tool) => {
-                    const Icon = tool.icon;
-                    const active = isActive(tool.href);
-                    return (
-                      <Link
-                        key={tool.href}
-                        href={tool.href}
-                        onClick={() => setIsMoreOpen(false)}
-                        className={cn(
-                          "flex flex-col items-center gap-2 p-3 rounded-xl border transition-all",
-                          active ? "border-brand-primary/40 bg-brand-primary/5 text-brand-primary" : "border-border hover:bg-muted/60"
-                        )}
+
+                <div className="mt-4">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      value={toolQuery}
+                      onChange={(e) => setToolQuery(e.target.value)}
+                      placeholder="Search tools..."
+                      aria-label="Search tools"
+                      className="pl-10 h-11 bg-background/80 backdrop-blur"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-4 mt-5">
+                  <AnimatePresence initial={false}>
+                    {pinnedFiltered.length > 0 && normalizedQuery.length === 0 && (
+                      <motion.div
+                        key="pinned"
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 8 }}
+                        transition={{ duration: 0.2 }}
+                        className="space-y-3"
                       >
-                        <div className={cn(
-                          "w-12 h-12 rounded-xl flex items-center justify-center",
-                          active ? "bg-brand-primary/20" : "bg-muted"
-                        )}>
-                          <Icon className={cn("w-6 h-6", active ? "text-brand-primary" : "text-foreground")} />
+                        <div className="flex items-center justify-between px-1">
+                          <h4 className="text-sm font-semibold text-foreground">Pinned</h4>
                         </div>
-                        <span className="text-xs font-medium text-center">{tool.label}</span>
-                      </Link>
-                    );
-                  })}
+                        <div className="grid grid-cols-3 gap-3">
+                          {pinnedFiltered.map((tool) => {
+                            const Icon = tool.icon;
+                            const active = isActive(tool.href);
+                            return (
+                              <Link
+                                key={`pinned-${tool.href}`}
+                                href={tool.href}
+                                onClick={() => setIsMoreOpen(false)}
+                                aria-label={tool.label}
+                              >
+                                <motion.div
+                                  whileHover={{ y: -2, scale: 1.02 }}
+                                  whileTap={{ scale: 0.98 }}
+                                  className="group relative rounded-2xl p-[1px] bg-[linear-gradient(135deg,hsl(var(--brand-primary))/40,transparent_40%,hsl(var(--brand-secondary))/40)]"
+                                >
+                                  <div className={cn(
+                                    "rounded-2xl bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 p-3 flex flex-col items-center gap-2 border",
+                                    active ? "border-brand-primary/40" : "border-border/60"
+                                  )}>
+                                    <button
+                                      type="button"
+                                      aria-label={isToolPinned(tool.href) ? "Unpin tool" : "Pin tool"}
+                                      className={cn(
+                                        "absolute top-2 right-2 z-10 rounded-md p-1 transition-colors",
+                                        "bg-background/80 border border-border/60 hover:bg-muted"
+                                      )}
+                                      onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        togglePinTool(tool.href);
+                                      }}
+                                    >
+                                      {isToolPinned(tool.href) ? (
+                                        <Pin className="w-4 h-4 text-brand-primary" />
+                                      ) : (
+                                        <PinOff className="w-4 h-4 text-muted-foreground" />
+                                      )}
+                                    </button>
+
+                                    <div className={cn(
+                                      "w-12 h-12 rounded-xl flex items-center justify-center shadow-inner transition-colors",
+                                      active ? "bg-brand-primary/20" : "bg-muted/70"
+                                    )}>
+                                      <Icon className={cn("w-6 h-6", active ? "text-brand-primary" : "text-foreground")} />
+                                    </div>
+                                    <span className="text-xs font-medium text-center leading-tight">{tool.label}</span>
+                                  </div>
+                                </motion.div>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between px-1">
+                      <h4 className="text-sm font-semibold text-foreground">All tools</h4>
+                    </div>
+                    <div className="grid grid-cols-3 gap-3">
+                      {othersFiltered.map((tool) => {
+                        const Icon = tool.icon;
+                        const active = isActive(tool.href);
+                        return (
+                          <Link
+                            key={tool.href}
+                            href={tool.href}
+                            onClick={() => setIsMoreOpen(false)}
+                            aria-label={tool.label}
+                          >
+                            <motion.div
+                              whileHover={{ y: -2, scale: 1.02 }}
+                              whileTap={{ scale: 0.98 }}
+                              className="group relative rounded-2xl p-[1px] bg-[linear-gradient(135deg,hsl(var(--brand-primary))/30,transparent_40%,hsl(var(--brand-secondary))/30)]"
+                            >
+                              <div className={cn(
+                                "rounded-2xl bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 p-3 flex flex-col items-center gap-2 border transition-shadow",
+                                active ? "border-brand-primary/40" : "border-border/60",
+                                "group-hover:shadow-xl"
+                              )}>
+                                <button
+                                  type="button"
+                                  aria-label={isToolPinned(tool.href) ? "Unpin tool" : "Pin tool"}
+                                  className={cn(
+                                    "absolute top-2 right-2 z-10 rounded-md p-1 transition-colors",
+                                    "bg-background/80 border border-border/60 hover:bg-muted"
+                                  )}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    togglePinTool(tool.href);
+                                  }}
+                                >
+                                  {isToolPinned(tool.href) ? (
+                                    <Pin className="w-4 h-4 text-brand-primary" />
+                                  ) : (
+                                    <PinOff className="w-4 h-4 text-muted-foreground" />
+                                  )}
+                                </button>
+
+                                <div className={cn(
+                                  "w-12 h-12 rounded-xl flex items-center justify-center shadow-inner transition-colors",
+                                  active ? "bg-brand-primary/20" : "bg-muted/70"
+                                )}>
+                                  <Icon className={cn("w-6 h-6", active ? "text-brand-primary" : "text-foreground")} />
+                                </div>
+                                <span className="text-xs font-medium text-center leading-tight">{tool.label}</span>
+                              </div>
+                            </motion.div>
+                          </Link>
+                        );
+                      })}
+                      {othersFiltered.length === 0 && pinnedFiltered.length === 0 && (
+                        <div className="col-span-3 text-center text-sm text-muted-foreground py-6">
+                          No tools match your search.
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </SheetContent>
             </Sheet>
