@@ -654,27 +654,20 @@ export default function TodayPage() {
                       key={index}
                       className="pl-2 md:pl-4 basis-1/2 lg:basis-1/3"
                     >
-                      <Card className="bg-gradient-to-br from-muted/50 to-muted border-2 overflow-hidden group hover:shadow-xl transition-all aspect-square">
-                        <div className="relative h-full overflow-hidden flex flex-col">
-                          <div className="relative h-1/2 overflow-hidden flex-shrink-0">
-                            <img
-                              src={`https://images.unsplash.com/${shortCoverImages[index]}?w=600&q=80&fit=crop`}
-                              alt="Daily wisdom"
-                              className="w-full h-full object-cover opacity-40 group-hover:opacity-60 group-hover:scale-110 transition-all duration-500"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
+                      <Card className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square">
+                        <div className="relative h-full w-full">
+                          <img
+                            src={`https://images.unsplash.com/${shortCoverImages[index]}?w=800&q=80&fit=crop`}
+                            alt="Daily wisdom"
+                            className="absolute inset-0 h-full w-full object-cover"
+                          />
+                          <div className="absolute inset-0 bg-black/40 group-hover:bg-black/30 transition-colors duration-300" />
+                          <div className="absolute inset-0 p-4 md:p-6 flex flex-col items-center justify-center text-center">
+                            <p className="text-sm md:text-lg font-semibold text-white leading-relaxed drop-shadow-lg line-clamp-6">
+                              "{short.message}"
+                            </p>
+                            <p className="mt-2 text-xs md:text-sm text-white/80">— {short.author}</p>
                           </div>
-                          <CardContent className="p-4 md:p-6 flex-1 flex flex-col justify-center relative z-10">
-                            <div className="space-y-2 md:space-y-3">
-                              <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center shadow-lg">
-                                <Sparkles className="w-4 h-4 md:w-5 md:h-5 text-white" />
-                              </div>
-                              <p className="text-xs md:text-sm font-medium text-foreground leading-relaxed italic line-clamp-3">
-                                "{short.message}"
-                              </p>
-                              <p className="text-[10px] md:text-xs text-muted-foreground">— {short.author}</p>
-                            </div>
-                          </CardContent>
                         </div>
                       </Card>
                     </CarouselItem>
