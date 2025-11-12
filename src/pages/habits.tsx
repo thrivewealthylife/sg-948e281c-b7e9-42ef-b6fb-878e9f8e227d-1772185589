@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -87,7 +86,6 @@ export default function HabitsPage() {
         frequency: "daily" as const,
         color: colors[Math.floor(Math.random() * colors.length)],
         is_active: true,
-        is_archived: false,
       };
       
       const createdHabit = await habitsService.createHabit(newHabitData);
