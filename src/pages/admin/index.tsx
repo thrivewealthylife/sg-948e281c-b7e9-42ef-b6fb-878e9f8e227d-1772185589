@@ -54,7 +54,9 @@ import {
   visualizationLibraryService,
   VisualizationItem,
   gratitudeLibraryService,
-  GratitudeItem
+  GratitudeItem,
+  shortsLibraryService,
+  ShortItem
 } from "@/services/contentLibraryService";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
@@ -78,7 +80,7 @@ import { MediaUploadInput } from "@/components/MediaUploadInput";
 import type { ContentCategory } from "@/services/mediaUploadService";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
-type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" | "gratitude";
+type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" | "gratitude" | "short";
 
 const colorPresets = [
   {
@@ -162,6 +164,7 @@ export default function AdminDashboard() {
   const [quickFixes, setQuickFixes] = useState<QuickFixItem[]>([]);
   const [visualizations, setVisualizations] = useState<VisualizationItem[]>([]);
   const [gratitudes, setGratitudes] = useState<GratitudeItem[]>([]);
+  const [shorts, setShorts] = useState<ShortItem[]>([]);
   const [newCategory, setNewCategory] = useState("");
   const [showAddCategory, setShowAddCategory] = useState(false);
 
@@ -171,7 +174,8 @@ export default function AdminDashboard() {
     affirmation: ["Self-Love", "Confidence", "Success", "Gratitude", "Health"],
     quickfix: ["Breathing", "Movement", "Mindfulness", "Energy"],
     visualization: ["Success", "Peace", "Achievement", "Abundance"],
-    gratitude: ["Daily", "Relationships", "Personal Growth", "Nature"]
+    gratitude: ["Daily", "Relationships", "Personal Growth", "Nature"],
+    short: ["Wisdom", "Affirmation", "Reminder", "Inspiration", "Video"]
   });
 
   // Authorization check
@@ -231,12 +235,13 @@ export default function AdminDashboard() {
       const premiumUsers = profiles?.filter(p => p.plan === "premium" || p.plan === "lifetime").length || 0;
       
       // Count content items
-      const [meditationsData, affirmationsData, quickFixesData, visualizationsData, gratitudesData] = await Promise.all([
+      const [meditationsData, affirmationsData, quickFixesData, visualizationsData, gratitudesData, shortsData] = await Promise.all([
         meditationLibraryService.getAll(),
         affirmationLibraryService.getAll(),
         quickFixLibraryService.getAll(),
         visualizationLibraryService.getAll(),
-        gratitudeLibraryService.getAll()
+        gratitudeLibraryService.getAll(),
+        shortsLibraryService.getAll()
       ]);
 
       const contentItems = 
@@ -274,12 +279,13 @@ export default function AdminDashboard() {
 
   const loadAllContent = async () => {
     try {
-      const [meditationsData, affirmationsData, quickFixesData, visualizationsData, gratitudesData] = await Promise.all([
+      const [meditationsData, affirmationsData, quickFixesData, visualizationsData, gratitudesData, shortsData] = await Promise.all([
         meditationLibraryService.getAll(),
         affirmationLibraryService.getAll(),
         quickFixLibraryService.getAll(),
         visualizationLibraryService.getAll(),
-        gratitudeLibraryService.getAll()
+        gratitudeLibraryService.getAll(),
+        shortsLibraryService.getAll()
       ]);
 
       setMeditations(meditationsData);
@@ -287,6 +293,7 @@ export default function AdminDashboard() {
       setQuickFixes(quickFixesData);
       setVisualizations(visualizationsData);
       setGratitudes(gratitudesData);
+      setShorts(shortsData);
     } catch (error) {
       console.error("Error loading content:", error);
     }
@@ -432,6 +439,9 @@ export default function AdminDashboard() {
       case "gratitude":
         result = await gratitudeLibraryService.create(data);
         break;
+      case "short":
+        result = await shortsLibraryService.create(data);
+        break;
     }
     
     console.log(`Created ${type} result:`, result);
@@ -459,6 +469,9 @@ export default function AdminDashboard() {
         break;
       case "gratitude":
         result = await gratitudeLibraryService.update(id, data);
+        break;
+      case "short":
+        result = await shortsLibraryService.update(id, data);
         break;
     }
     
@@ -503,6 +516,9 @@ export default function AdminDashboard() {
       case "gratitude":
         await gratitudeLibraryService.delete(id);
         break;
+      case "short":
+        await shortsLibraryService.delete(id);
+        break;
     }
   };
 
@@ -510,7 +526,7 @@ export default function AdminDashboard() {
     const base = { 
       is_active: true, 
       display_order: 0, 
-      image_url: "" // Ensure image_url is always initialized
+      image_url: "" 
     };
     switch (type) {
       case "meditation":
@@ -523,6 +539,8 @@ export default function AdminDashboard() {
         return { ...base, title: "", description: "", duration: "", category: "", icon_name: "", color_gradient: "", video_url: null };
       case "gratitude":
         return { ...base, prompt: "", category: "" };
+      case "short":
+        return { ...base, title: "", message: "", author: "", type: "message", duration: "", category: "Wisdom", video_url: null };
     }
   };
 
@@ -702,6 +720,7 @@ export default function AdminDashboard() {
                     contentTab === "affirmation" ? "affirmations" :
                     contentTab === "quickfix" ? "quick-fixes" :
                     contentTab === "visualization" ? "visualizations" :
+                    contentTab === "short" ? "shorts" :
                     "gratitude-prompts"
                   }
                   currentUrl={formData.image_url}
@@ -877,8 +896,25 @@ export default function AdminDashboard() {
                 </>
               )}
 
+              {/* Video Upload for Shorts */}
+              {contentTab === "short" && (
+                <MediaUploadInput
+                  mediaType="video"
+                  category="shorts"
+                  currentUrl={formData.video_url}
+                  onUploadComplete={(url, path) => {
+                    setFormData({ ...formData, video_url: url });
+                  }}
+                  onRemove={() => {
+                    setFormData({ ...formData, video_url: null });
+                  }}
+                  label="Short Video (optional)"
+                  description="Upload a short video (MP4, WebM)"
+                />
+              )}
+
               {/* Common fields for all content types */}
-              {contentTab !== "gratitude" && (
+              {contentTab !== "gratitude" && contentTab !== "short" && (
                 <div className="space-y-2">
                   <Label htmlFor="title">Title</Label>
                   <Input
@@ -903,45 +939,56 @@ export default function AdminDashboard() {
                 </div>
               )}
 
-              {(contentTab === "meditation" || contentTab === "quickfix" || contentTab === "visualization") && (
+              {contentTab === "short" && (
                 <>
                   <div className="space-y-2">
-                    <Label htmlFor="description">Description</Label>
+                    <Label htmlFor="short_message">Message</Label>
                     <Textarea
-                      id="description"
-                      value={formData.description || ""}
-                      onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                      placeholder="Enter description..."
-                      rows={4}
+                      id="short_message"
+                      value={formData.message || ""}
+                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                      placeholder="Enter the short message or quote..."
+                      rows={3}
                     />
                   </div>
-
                   <div className="space-y-2">
-                    <Label htmlFor="duration">Duration</Label>
+                    <Label htmlFor="short_author">Author</Label>
                     <Input
-                      id="duration"
+                      id="short_author"
+                      value={formData.author || ""}
+                      onChange={(e) => setFormData({ ...formData, author: e.target.value })}
+                      placeholder="e.g., TWL Wisdom, Wayne Dyer"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="short_type">Type</Label>
+                    <Select
+                      value={formData.type || "message"}
+                      onValueChange={(value) => setFormData({ ...formData, type: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="message">Message</SelectItem>
+                        <SelectItem value="affirmation">Affirmation</SelectItem>
+                        <SelectItem value="video">Video</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="short_duration">Duration (optional)</Label>
+                    <Input
+                      id="short_duration"
                       value={formData.duration || ""}
                       onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-                      placeholder="e.g., 5 min, 10 min, 15 min"
+                      placeholder="e.g., 30s, 1 min"
                     />
                   </div>
                 </>
               )}
 
-              {contentTab === "affirmation" && (
-                <div className="space-y-2">
-                  <Label htmlFor="content">Affirmation Content</Label>
-                  <Textarea
-                    id="content"
-                    value={formData.content || ""}
-                    onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                    placeholder="Enter the affirmation text..."
-                    rows={4}
-                  />
-                </div>
-              )}
-
-              {(contentTab === "quickfix" || contentTab === "visualization") && (
+              {(contentTab === "meditation" || contentTab === "quickfix" || contentTab === "visualization") && (
                 <>
                   <div className="space-y-2">
                     <Label htmlFor="icon_name">Icon Name</Label>
@@ -1523,7 +1570,7 @@ export default function AdminDashboard() {
             </Card>
 
             <Tabs value={contentTab} onValueChange={(v) => setContentTab(v as ContentType)}>
-              <TabsList className="grid w-full grid-cols-5">
+              <TabsList className="grid w-full grid-cols-6">
                 <TabsTrigger value="meditation" className="gap-2">
                   <Heart className="w-4 h-4" />
                   <span className="hidden sm:inline">Meditation</span>
@@ -1543,6 +1590,10 @@ export default function AdminDashboard() {
                 <TabsTrigger value="gratitude" className="gap-2">
                   <BookOpen className="w-4 h-4" />
                   <span className="hidden sm:inline">Gratitude</span>
+                </TabsTrigger>
+                <TabsTrigger value="short" className="gap-2">
+                  <TrendingUp className="w-4 h-4" />
+                  <span className="hidden sm:inline">Shorts</span>
                 </TabsTrigger>
               </TabsList>
 
@@ -1744,6 +1795,50 @@ export default function AdminDashboard() {
                       </CardContent>
                     </Card>
                   ))}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="short" className="space-y-4">
+                <Button onClick={() => handleAddContent("short")} className="w-full">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Short
+                </Button>
+                <div className="grid gap-3">
+                  {shorts.map((item) => {
+                    const title = item.message || item.title || "Short";
+                    return (
+                      <Card key={item.id} className="hover:shadow-lg transition-shadow">
+                        <CardContent className="p-4">
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex-1 space-y-2">
+                              <div className="flex items-center gap-2">
+                                <h4 className="font-semibold line-clamp-1">{title}</h4>
+                                <Badge variant={item.is_active ? "default" : "secondary"}>
+                                  {item.is_active ? "Active" : "Inactive"}
+                                </Badge>
+                                <Badge variant="outline" className="capitalize">{item.type}</Badge>
+                              </div>
+                              {item.author && <p className="text-sm text-muted-foreground">— {item.author}</p>}
+                              {item.duration && <Badge variant="secondary" className="text-xs">{item.duration}</Badge>}
+                            </div>
+                            <div className="flex gap-2">
+                              <Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}>
+                                <Edit className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleDeleteContent("short", item.id)}
+                                className="hover:bg-red-100 dark:hover:bg-red-900/20"
+                              >
+                                <Trash2 className="w-4 h-4 text-red-600" />
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
                 </div>
               </TabsContent>
             </Tabs>

@@ -48,6 +48,7 @@ import { useToast } from "@/hooks/use-toast";
 import { affirmationFavoritesService } from "@/services/affirmationFavoritesService";
 import { meditationFavoritesService } from "@/services/meditationFavoritesService";
 import { gratitudeFavoritesService } from "@/services/gratitudeFavoritesService";
+import { shortsLibraryService, ShortItem } from "@/services/contentLibraryService";
 
 type UserGoal = Database["public"]["Tables"]["user_goals"]["Row"];
 type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
@@ -75,6 +76,7 @@ export default function TodayPage() {
   const [playerContentArray, setPlayerContentArray] = useState<any[]>([]);
   // Track favorite status for current player content
   const [currentIsFavorited, setCurrentIsFavorited] = useState(false);
+  const [dailyShorts, setDailyShorts] = useState<ShortItem[]>([]);
 
   useEffect(() => {
     if (!user) {
@@ -109,11 +111,12 @@ export default function TodayPage() {
       }
 
       // Load all content
-      const [allMeditations, allQuickFixes, allAffirmations, allGratitude] = await Promise.all([
+      const [allMeditations, allQuickFixes, allAffirmations, allGratitude, allShorts] = await Promise.all([
         meditationLibraryService.getAll(),
         quickFixLibraryService.getAll(),
         affirmationLibraryService.getAll(),
-        gratitudeLibraryService.getAll()
+        gratitudeLibraryService.getAll(),
+        shortsLibraryService.getAll()
       ]);
 
       // Personalize meditations
@@ -164,6 +167,9 @@ export default function TodayPage() {
 
       setAiRecommendations(recommendations);
 
+      // Daily Shorts: deterministic daily selection (up to 3)
+      const shortsShuffled = personalizationService.shuffleWithSeed(allShorts, seed);
+      setDailyShorts(shortsShuffled.slice(0, 3));
     } catch (error) {
       console.error("Error loading today's data:", error);
     } finally {
@@ -295,7 +301,7 @@ export default function TodayPage() {
   const currentHour = new Date().getHours();
   const greeting = currentHour < 12 ? "Good morning" : currentHour < 18 ? "Good afternoon" : "Good evening";
 
-  const dailyShorts = [
+  const dailyShortsFallback = [
     {
       message: "Your thoughts create your reality. Choose them wisely.",
       author: "TWL Wisdom"
@@ -643,30 +649,35 @@ export default function TodayPage() {
               className="w-full"
             >
               <CarouselContent className="-ml-2 md:-ml-4">
-                {dailyShorts.map((short, index) => {
+                {(dailyShorts.length > 0 ? dailyShorts : dailyShortsFallback).map((short: any, index: number) => {
                   const shortCoverImages = [
                     "photo-1519834785169-98be25ec3f84",
                     "photo-1506126613408-eca07ce68773",
                     "photo-1499209974431-9dddcece7f88"
                   ];
+                  const backgroundImage = short.image_url 
+                    ? short.image_url 
+                    : `https://images.unsplash.com/${shortCoverImages[index % shortCoverImages.length]}?w=800&q=80&fit=crop`;
+                  const text = short.message || short.title || "";
+                  const author = short.author || "";
                   return (
                     <CarouselItem
-                      key={index}
+                      key={short.id || index}
                       className="pl-2 md:pl-4 basis-1/2 lg:basis-1/3"
                     >
                       <Card className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square">
                         <div className="relative h-full w-full">
                           <img
-                            src={`https://images.unsplash.com/${shortCoverImages[index]}?w=800&q=80&fit=crop`}
+                            src={backgroundImage}
                             alt="Daily wisdom"
                             className="absolute inset-0 h-full w-full object-cover"
                           />
                           <div className="absolute inset-0 bg-black/40 group-hover:bg-black/30 transition-colors duration-300" />
                           <div className="absolute inset-0 p-4 md:p-6 flex flex-col items-center justify-center text-center">
                             <p className="text-sm md:text-lg font-semibold text-white leading-relaxed drop-shadow-lg line-clamp-6">
-                              "{short.message}"
+                              {text ? `"${text}"` : ""}
                             </p>
-                            <p className="mt-2 text-xs md:text-sm text-white/80">— {short.author}</p>
+                            {author && <p className="mt-2 text-xs md:text-sm text-white/80">— {author}</p>}
                           </div>
                         </div>
                       </Card>

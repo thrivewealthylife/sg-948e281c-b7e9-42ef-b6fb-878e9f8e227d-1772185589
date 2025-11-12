@@ -388,3 +388,88 @@ export const gratitudeLibraryService = {
     return true;
   }
 };
+
+// Shorts Library
+export interface ShortItem {
+  id: string;
+  type: "video" | "message" | "affirmation";
+  title?: string | null;
+  message?: string | null;
+  author?: string | null;
+  image_url?: string | null;
+  video_url?: string | null;
+  duration?: string | null;
+  is_active: boolean;
+  display_order: number;
+  created_at: string;
+}
+
+export const shortsLibraryService = {
+  async getAll(): Promise<ShortItem[]> {
+    const { data, error } = await supabase
+      .from("shorts_library")
+      .select("id, type, title, message, author, image_url, video_url, duration, is_active, display_order, created_at")
+      .eq("is_active", true)
+      .order("display_order", { ascending: true });
+
+    if (error) throw error;
+
+    const withImages = data?.filter((item) => item.image_url) || [];
+    console.log(`Shorts Library: ${data?.length || 0} total, ${withImages.length} with images`);
+
+    return (data as ShortItem[]) || [];
+  },
+
+  async getById(id: string): Promise<ShortItem> {
+    const { data, error } = await supabase
+      .from("shorts_library")
+      .select("id, type, title, message, author, image_url, video_url, duration, is_active, display_order, created_at")
+      .eq("id", id)
+      .single();
+
+    if (error) throw error;
+    return data as ShortItem;
+  },
+
+  async create(item: Omit<ShortItem, "id" | "created_at">): Promise<ShortItem> {
+    const { data, error } = await supabase
+      .from("shorts_library")
+      .insert([item])
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data as ShortItem;
+  },
+
+  async update(id: string, updates: Partial<ShortItem>): Promise<ShortItem> {
+    const cleanedUpdates = Object.fromEntries(
+      Object.entries(updates).filter(([_, value]) => value !== undefined)
+    );
+
+    console.log(`Updating short ${id}:`, cleanedUpdates);
+
+    const { data, error } = await supabase
+      .from("shorts_library")
+      .update({ ...cleanedUpdates, updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .select("id, type, title, message, author, image_url, video_url, duration, is_active, display_order, created_at")
+      .single();
+
+    if (error) throw error;
+
+    console.log("Updated short result:", data);
+
+    return data as ShortItem;
+  },
+
+  async delete(id: string) {
+    const { error } = await supabase
+      .from("shorts_library")
+      .delete()
+      .eq("id", id);
+
+    if (error) throw error;
+    return true;
+  }
+};

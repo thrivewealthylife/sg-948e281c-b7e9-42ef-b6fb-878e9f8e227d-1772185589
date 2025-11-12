@@ -1406,6 +1406,48 @@ export type Database = {
         }
         Relationships: []
       }
+      shorts_library: {
+        Row: {
+          author: string | null
+          created_at: string | null
+          display_order: number
+          duration: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          message: string | null
+          title: string | null
+          type: string
+          video_url: string | null
+        }
+        Insert: {
+          author?: string | null
+          created_at?: string | null
+          display_order?: number
+          duration?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          message?: string | null
+          title?: string | null
+          type?: string
+          video_url?: string | null
+        }
+        Update: {
+          author?: string | null
+          created_at?: string | null
+          display_order?: number
+          duration?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          message?: string | null
+          title?: string | null
+          type?: string
+          video_url?: string | null
+        }
+        Relationships: []
+      }
       site_customization: {
         Row: {
           accent_color: string | null
