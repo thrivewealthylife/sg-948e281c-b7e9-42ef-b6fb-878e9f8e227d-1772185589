@@ -66,7 +66,7 @@ interface NavItem {
 const navigationItems: NavItem[] = [
   { href: "/today", icon: Sunrise, label: "Today" },
   { href: "/explore", icon: Sparkles, label: "Program" },
-  { href: "/ai-coach", icon: Bot, label: "TWL AI", isPrimary: true },
+  { href: "/ai-coach", icon: Sparkles, label: "TWL AI", isPrimary: true },
   { href: "/journaling", icon: Heart, label: "Journal" },
   { href: "/quick-reset", icon: Zap, label: "Quick Fix" }
 ];
@@ -439,7 +439,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                   <div className="absolute inset-0 bg-brand-primary rounded-full animate-ping opacity-20" />
                 )}
                 
-                <Bot className="w-8 h-8 text-white relative z-10 drop-shadow-lg" />
+                <Sparkles className="w-8 h-8 text-white relative z-10 drop-shadow-lg" />
               </Button>
               
               <p className={cn(
