@@ -1,0 +1,110 @@
+
+    import type { NextApiRequest, NextApiResponse } from "next";
+    import { buffer } from "micro";
+    import Stripe from "stripe";
+    import { envStripeSecretKey, envStripeWebhookSecret } from "@/lib/env";
+    import { createClient } from "@supabase/supabase-js";
+
+    export const config = {
+      api: {
+        bodyParser: false
+      }
+    };
+
+    type ApiResponse = { received: true } | { ok: false; error: string; code?: string };
+
+    export default async function handler(req: NextApiRequest, res: NextApiResponse<ApiResponse>) {
+      if (req.method !== "POST") {
+        res.setHeader("Allow", "POST");
+        res.status(405).json({ ok: false, error: "Method Not Allowed", code: "method_not_allowed" });
+        return;
+      }
+
+      const secretKey = envStripeSecretKey();
+      const webhookSecret = envStripeWebhookSecret();
+
+      if (!secretKey || !webhookSecret) {
+        res.status(501).json({ ok: false, error: "Stripe webhook not configured. Set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET.", code: "stripe_not_configured" });
+        return;
+      }
+
+      const stripe = new Stripe(secretKey, { apiVersion: "2024-11-20.acacia" as any });
+
+      let event: Stripe.Event;
+      try {
+        const buf = await buffer(req);
+        const sig = req.headers["stripe-signature"] as string;
+        event = stripe.webhooks.constructEvent(buf, sig, webhookSecret);
+      } catch (err: any) {
+        res.status(400).json({ ok: false, error: `Webhook Error: ${err.message}`, code: "signature_verification_failed" });
+        return;
+      }
+
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+      const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || "";
+      if (!supabaseUrl || !serviceKey) {
+        res.status(501).json({ ok: false, error: "Supabase admin not configured", code: "supabase_not_configured" });
+        return;
+      }
+      const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+
+      async function mapPriceToPlan(priceId: string): Promise<"premium" | "lifetime" | null> {
+        const { data, error } = await admin
+          .from("pricing_plans")
+          .select("plan_type")
+          .eq("stripe_price_id", priceId)
+          .maybeSingle();
+        if (error) return null;
+        const planType = (data as any)?.plan_type as "premium" | "lifetime" | undefined;
+        return planType ?? null;
+      }
+
+      async function setUserPlan(userId: string, planType: "premium" | "lifetime") {
+        await admin.from("profiles").update({ plan: planType }).eq("id", userId);
+      }
+
+      try {
+        switch (event.type) {
+          case "checkout.session.completed": {
+            const session = event.data.object as Stripe.Checkout.Session;
+            const userId = (session.metadata?.supabase_user_id as string | undefined) || "";
+
+            // Retrieve full session to access line items and price
+            const full = await stripe.checkout.sessions.retrieve(session.id, { expand: ["line_items.data.price"] });
+            const price = full.line_items?.data?.[0]?.price?.id as string | undefined;
+            if (userId && price) {
+              const planType = await mapPriceToPlan(price);
+              if (planType) {
+                await setUserPlan(userId, planType);
+              }
+            }
+            break;
+          }
+          case "customer.subscription.created":
+          case "customer.subscription.updated": {
+            const subscription = event.data.object as Stripe.Subscription;
+            const userId = (subscription.metadata?.supabase_user_id as string | undefined) || "";
+            const price = subscription.items?.data?.[0]?.price?.id as string | undefined;
+            if (userId && price) {
+              const planType = await mapPriceToPlan(price);
+              if (planType) {
+                await setUserPlan(userId, planType);
+              }
+            }
+            break;
+          }
+          case "invoice.paid": {
+            // Optional: cover one-time invoice path if needed
+            // We rely primarily on checkout.session.completed
+            break;
+          }
+          default:
+            break;
+        }
+
+        res.json({ received: true });
+      } catch (e: any) {
+        res.status(500).json({ ok: false, error: e?.message || "Webhook processing error", code: "webhook_handler_error" });
+      }
+    }
+  

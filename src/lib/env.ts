@@ -20,4 +20,15 @@
     export function envPublicMasterAdminEmail(): string | undefined {
       return getEnv("NEXT_PUBLIC_MASTER_ADMIN_EMAIL", ["NEXTPUBLICMASTERADMINEMAIL"], "maf@thrivewealthylife.com");
     }
-  
+
+    export function envStripeSecretKey(): string | undefined {
+      return getEnv("STRIPE_SECRET_KEY", ["STRIPESECRETKEY"], undefined);
+    }
+
+    export function envStripePublishableKey(): string | undefined {
+      return getEnv("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", ["NEXTPUBLICSTRIPEPUBLISHABLEKEY"], undefined);
+    }
+
+    export function envStripeWebhookSecret(): string | undefined {
+      return getEnv("STRIPE_WEBHOOK_SECRET", ["STRIPEWEBHOOKSECRET"], undefined);
+    }

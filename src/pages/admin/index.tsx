@@ -81,6 +81,7 @@ import type { ContentCategory } from "@/services/mediaUploadService";
 import { pricingService } from "@/services/pricingService";
 import { Price } from "@/components/Price";
 import { envPublicMasterAdminEmail } from "@/lib/env";
+import { billingService } from "@/services/billingService";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" | "gratitude" | "short";
@@ -151,6 +152,10 @@ export default function AdminDashboard() {
   const [lifetimePrice, setLifetimePrice] = useState("199.99");
   const [lifetimeStripeId, setLifetimeStripeId] = useState("");
   const [isSavingPricing, setIsSavingPricing] = useState(false);
+
+  const [isStartingPremium, setIsStartingPremium] = useState(false);
+  const [isStartingLifetime, setIsStartingLifetime] = useState(false);
+  const [isOpeningPortal, setIsOpeningPortal] = useState(false);
 
   // Overview stats
   const [stats, setStats] = useState({
@@ -780,6 +785,94 @@ export default function AdminDashboard() {
       });
     } finally {
       setIsSavingPricing(false);
+    }
+  };
+
+  const handleStartPremiumCheckout = async () => {
+    try {
+      if (!premiumStripeId) {
+        toast({
+          title: "Missing Stripe Price ID",
+          description: "Set the Premium Stripe Price ID (price_...) and save before starting checkout.",
+          variant: "destructive",
+        });
+        return;
+      }
+      setIsStartingPremium(true);
+      const res = await billingService.startCheckout({ planType: "premium" });
+      if (res.ok && res.url) {
+        window.location.href = res.url;
+      } else {
+        toast({
+          title: "Checkout failed",
+          description: res.error || "Unable to start premium checkout",
+          variant: "destructive",
+        });
+      }
+    } catch (e: any) {
+      toast({
+        title: "Unexpected error",
+        description: e?.message || "Failed to start checkout",
+        variant: "destructive",
+      });
+    } finally {
+      setIsStartingPremium(false);
+    }
+  };
+
+  const handleStartLifetimeCheckout = async () => {
+    try {
+      if (!lifetimeStripeId) {
+        toast({
+          title: "Missing Stripe Price ID",
+          description: "Set the Lifetime Stripe Price ID (price_...) and save before starting checkout.",
+          variant: "destructive",
+        });
+        return;
+      }
+      setIsStartingLifetime(true);
+      const res = await billingService.startCheckout({ planType: "lifetime" });
+      if (res.ok && res.url) {
+        window.location.href = res.url;
+      } else {
+        toast({
+          title: "Checkout failed",
+          description: res.error || "Unable to start lifetime checkout",
+          variant: "destructive",
+        });
+      }
+    } catch (e: any) {
+      toast({
+        title: "Unexpected error",
+        description: e?.message || "Failed to start checkout",
+        variant: "destructive",
+      });
+    } finally {
+      setIsStartingLifetime(false);
+    }
+  };
+
+  const handleOpenPortal = async () => {
+    try {
+      setIsOpeningPortal(true);
+      const res = await billingService.openCustomerPortal();
+      if (res.ok && res.url) {
+        window.location.href = res.url;
+      } else {
+        toast({
+          title: "Portal error",
+          description: res.error || "Unable to open customer portal",
+          variant: "destructive",
+        });
+      }
+    } catch (e: any) {
+      toast({
+        title: "Unexpected error",
+        description: e?.message || "Failed to open customer portal",
+        variant: "destructive",
+      });
+    } finally {
+      setIsOpeningPortal(false);
     }
   };
 
@@ -1568,6 +1661,25 @@ export default function AdminDashboard() {
                           </>
                         )}
                       </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        onClick={handleStartPremiumCheckout}
+                        disabled={isStartingPremium || isSavingPricing}
+                      >
+                        {isStartingPremium ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Redirecting...
+                          </>
+                        ) : (
+                          <>
+                            <CreditCard className="w-4 h-4 mr-2" />
+                            Start Premium Checkout
+                          </>
+                        )}
+                      </Button>
                     </CardContent>
                   </Card>
 
@@ -1620,6 +1732,25 @@ export default function AdminDashboard() {
                           </>
                         )}
                       </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        onClick={handleStartLifetimeCheckout}
+                        disabled={isStartingLifetime || isSavingPricing}
+                      >
+                        {isStartingLifetime ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Redirecting...
+                          </>
+                        ) : (
+                          <>
+                            <CreditCard className="w-4 h-4 mr-2" />
+                            Start Lifetime Checkout
+                          </>
+                        )}
+                      </Button>
                     </CardContent>
                   </Card>
                 </div>
@@ -1657,7 +1788,26 @@ export default function AdminDashboard() {
                   <Label>Webhook Secret</Label>
                   <Input type="password" placeholder="whsec_..." />
                 </div>
-                <Button>Save Stripe Configuration</Button>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Button>Save Stripe Configuration</Button>
+                  <Button
+                    variant="outline"
+                    onClick={handleOpenPortal}
+                    disabled={isOpeningPortal}
+                  >
+                    {isOpeningPortal ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Opening…
+                      </>
+                    ) : (
+                      <>
+                        <CreditCard className="w-4 h-4 mr-2" />
+                        Open Customer Portal
+                      </>
+                    )}
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
