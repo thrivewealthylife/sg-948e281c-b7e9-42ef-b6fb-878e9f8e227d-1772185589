@@ -10,7 +10,8 @@ const legalDocuments = [
     icon: FileText,
     title: "Terms of Service",
     description: "Understand your rights and responsibilities when using Thrive Wealthy Life",
-    lastUpdated: "November 1, 2025",
+    lastUpdated: "November 12, 2025",
+    href: "/terms",
     sections: [
       "Account Terms",
       "Acceptable Use",
@@ -24,7 +25,8 @@ const legalDocuments = [
     icon: Shield,
     title: "Privacy Policy",
     description: "Learn how we collect, use, and protect your personal information",
-    lastUpdated: "November 1, 2025",
+    lastUpdated: "November 12, 2025",
+    href: "/privacy",
     sections: [
       "Information We Collect",
       "How We Use Your Data",
@@ -38,7 +40,8 @@ const legalDocuments = [
     icon: Lock,
     title: "Cookie Policy",
     description: "Details about how we use cookies and similar technologies",
-    lastUpdated: "November 1, 2025",
+    lastUpdated: "November 12, 2025",
+    href: "/cookies",
     sections: [
       "What Are Cookies",
       "Types of Cookies We Use",
@@ -118,10 +121,18 @@ export default function LegalPage() {
                     </ul>
                   </div>
                   <div className="flex gap-2 pt-2">
-                    <Button variant="outline" className="flex-1">
-                      Read Full Document
-                    </Button>
-                    <Button variant="ghost" size="icon">
+                    {doc.href ? (
+                      <Link href={doc.href} className="flex-1">
+                        <Button variant="outline" className="w-full">
+                          Read Full Document
+                        </Button>
+                      </Link>
+                    ) : (
+                      <Button variant="outline" className="flex-1" disabled>
+                        Read Full Document
+                      </Button>
+                    )}
+                    <Button variant="ghost" size="icon" aria-label="Download">
                       <Download className="w-4 h-4" />
                     </Button>
                   </div>
