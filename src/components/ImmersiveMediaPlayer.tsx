@@ -574,8 +574,8 @@ export function ImmersiveMediaPlayer({
           </div>
         )}
 
-        {/* Secondary Controls - Favorites, Volume, Share (NO DOWNLOAD) */}
-        <div className="flex items-center justify-center gap-4 sm:gap-6 pt-4 border-t border-white/10">
+        {/* Secondary Controls - Favorites, Volume, Share (properly spaced) */}
+        <div className="flex items-center justify-center gap-8 sm:gap-12 pt-4 border-t border-white/10">
           {/* Favorite Button - Enhanced with better touch targets and RED when favorited */}
           <button
             onClick={handleFavorite}
