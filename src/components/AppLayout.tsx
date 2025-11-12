@@ -373,8 +373,8 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
       </main>
 
       {/* Mobile Bottom Navigation - ENHANCED VERSION WITH BIGGER ICONS */}
-      <nav className="fixed bottom-0 left-3 right-3 z-50 border bg-background/95 backdrop-blur-lg supports-[backdrop-filter]:bg-background/60 lg:hidden shadow-2xl rounded-t-3xl overflow-visible">
-        <div className="flex items-center justify-around h-20 px-2 relative pb-[max(env(safe-area-inset-bottom),0px)]">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 border bg-background/95 backdrop-blur-lg supports-[backdrop-filter]:bg-background/60 lg:hidden shadow-2xl rounded-t-3xl overflow-visible">
+        <div className="flex items-center justify-around h-20 px-2 relative pb-[max(env(safe-area-inset-bottom),0px)] pl-[max(env(safe-area-inset-left),0px)] pr-[max(env(safe-area-inset-right),0px)]">
           {/* Gradient overlay for premium feel */}
           <div className="absolute inset-0 bg-gradient-to-t from-background/50 to-transparent pointer-events-none" />
           

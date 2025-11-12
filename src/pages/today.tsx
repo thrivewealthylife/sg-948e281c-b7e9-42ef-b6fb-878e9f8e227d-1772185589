@@ -178,7 +178,6 @@ export default function TodayPage() {
   };
 
   const handleOpenPlayer = (content: any, type: string) => {
-    // Determine which array to use based on type
     let contentArray: any[] = [];
     let contentIndex = 0;
 
@@ -196,6 +195,11 @@ export default function TodayPage() {
       case "practice":
         contentArray = aiRecommendations;
         contentIndex = aiRecommendations.findIndex((r: any) => r.id === content.id);
+        break;
+      // Add support for shorts (text/video). For now open the selected short only.
+      case "short":
+        contentArray = [content];
+        contentIndex = 0;
         break;
       default:
         contentArray = [content];
@@ -675,29 +679,49 @@ export default function TodayPage() {
                   const hasUserImage = !!rawUrl;
                   const text = short.message || short.title || "";
                   const author = short.author || "";
+
+                  const mappedShort = {
+                    ...short,
+                    type: "short",
+                    title: text || "Short",
+                    image_url: rawUrl || fallbackUrl,
+                    video_url: short.video_url || short.video
+                  };
+
                   return (
                     <CarouselItem
                       key={short.id || index}
                       className="pl-2 md:pl-4 basis-1/2 lg:basis-1/3"
                     >
-                      <Card className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square">
+                      <Card
+                        className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => handleOpenPlayer(mappedShort, "short")}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            handleOpenPlayer(mappedShort, "short");
+                          }
+                        }}
+                      >
                         <div className="relative h-full w-full">
                           {/* Bottom: reliable fallback background */}
                           <div
-                            className="absolute inset-0 bg-center bg-cover"
+                            className="absolute inset-0 bg-center bg-cover pointer-events-none"
                             style={{ backgroundImage: `url("${fallbackUrl}")` }}
                             aria-hidden
                           />
                           {/* Top: actual user image (if present). If it fails, bottom remains visible */}
                           {hasUserImage && (
                             <div
-                              className="absolute inset-0 bg-center bg-cover"
+                              className="absolute inset-0 bg-center bg-cover pointer-events-none"
                               style={{ backgroundImage: `url("${rawUrl}")` }}
                               aria-hidden
                             />
                           )}
-                          <div className="absolute inset-0 bg-black/40 group-hover:bg-black/30 transition-colors duration-300" />
-                          <div className="absolute inset-0 p-4 md:p-6 flex flex-col items-center justify-center text-center">
+                          <div className="absolute inset-0 bg-black/40 group-hover:bg-black/30 transition-colors duration-300 pointer-events-none" />
+                          <div className="absolute inset-0 p-4 md:p-6 flex flex-col items-center justify-center text-center pointer-events-none">
                             <p className="text-sm md:text-lg font-semibold text-white leading-relaxed drop-shadow-lg line-clamp-6">
                               {text ? `"${text}"` : ""}
                             </p>
@@ -709,7 +733,6 @@ export default function TodayPage() {
                   );
                 })}
               </CarouselContent>
-              {/* Added extra bottom padding on mobile to clear the floating TWL AI button */}
               <div className="flex items-center justify-center gap-3 pt-2 pb-24 md:pb-2">
                 <CarouselPrevious className="static translate-x-0 translate-y-0 h-10 w-10 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
                 <CarouselNext className="static translate-x-0 translate-y-0 h-10 w-10 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
@@ -747,7 +770,7 @@ export default function TodayPage() {
       {/* Immersive Media Player with carousel navigation */}
       {showPlayer && playerContent && (
         <ImmersiveMediaPlayer
-          title={playerContent.title || playerContent.content || playerContent.prompt || "Practice"}
+          title={playerContent.title || playerContent.message || playerContent.content || playerContent.prompt || "Practice"}
           subtitle={`PLAYING FROM ${playerContent.type?.toUpperCase() || "LIBRARY"}`}
           category={playerContent.category || "Wellness"}
           coverImage={playerContent.image_url}
