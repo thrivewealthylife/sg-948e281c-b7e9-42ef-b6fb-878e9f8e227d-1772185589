@@ -5,18 +5,34 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { Toaster } from "@/components/ui/toaster";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { I18nProvider } from "@/contexts/I18nContext";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { DefaultErrorFallback } from "@/components/ErrorFallback";
+import { useRouter } from "next/router";
 
 export default function MyApp({ Component, pageProps }: AppProps) {
+  const router = useRouter();
+  const resetKeys = [router.asPath];
+
   return (
     <I18nProvider>
-      <ThemeProvider>
-        <AuthProvider>
-          <CurrencyProvider>
-            <Component {...pageProps} />
-            <Toaster />
-          </CurrencyProvider>
-        </AuthProvider>
-      </ThemeProvider>
+      <ErrorBoundary
+        fallback={(error, reset) => <DefaultErrorFallback error={error} onReset={reset} />}
+        resetKeys={resetKeys}
+      >
+        <ThemeProvider>
+          <AuthProvider>
+            <CurrencyProvider>
+              <ErrorBoundary
+                fallback={(error, reset) => <DefaultErrorFallback error={error} onReset={reset} />}
+                resetKeys={resetKeys}
+              >
+                <Component {...pageProps} />
+              </ErrorBoundary>
+              <Toaster />
+            </CurrencyProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </ErrorBoundary>
     </I18nProvider>
   );
 }
