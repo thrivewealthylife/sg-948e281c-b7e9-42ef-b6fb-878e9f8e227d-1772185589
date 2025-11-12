@@ -156,6 +156,7 @@ export default function AdminDashboard() {
   const [isStartingPremium, setIsStartingPremium] = useState(false);
   const [isStartingLifetime, setIsStartingLifetime] = useState(false);
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
+  const [hasStripeCustomer, setHasStripeCustomer] = useState(false);
 
   // Stripe configuration state
   const [isSavingStripeConfig, setIsSavingStripeConfig] = useState(false);
@@ -739,7 +740,19 @@ export default function AdminDashboard() {
       if (res.ok && res.url) {
         window.location.href = res.url;
       } else {
-        toast({ title: "Portal error", description: res.error || "Unable to open customer portal", variant: "destructive" });
+        if (res.code === "customer_not_found") {
+          toast({ 
+            title: "No subscription found", 
+            description: "Create a subscription using the Checkout buttons above first.",
+            variant: "destructive" 
+          });
+        } else {
+          toast({ 
+            title: "Portal error", 
+            description: res.error || "Unable to open customer portal", 
+            variant: "destructive" 
+          });
+        }
       }
     } catch (e: any) {
       toast({ title: "Unexpected error", description: e?.message || "Failed to open customer portal", variant: "destructive" });
@@ -940,23 +953,94 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
 
           <TabsContent value="billing" className="space-y-6">
             <Card><CardHeader><CardTitle>Revenue Overview</CardTitle></CardHeader><CardContent><div className="text-3xl font-bold"><Price amountUSD={stats.totalRevenue} /></div><p className="text-xs text-muted-foreground">{stats.premiumUsers} premium subscriptions</p></CardContent></Card>
+            
+            <Card>
+              <CardHeader>
+                <CardTitle>Stripe Integration Guide</CardTitle>
+                <CardDescription>Follow these steps to test your billing integration</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800">
+                    <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-600 text-white text-sm font-bold flex items-center justify-center">1</div>
+                    <div className="flex-1">
+                      <p className="font-medium text-sm">Configure Stripe Price IDs below</p>
+                      <p className="text-xs text-muted-foreground mt-1">Set your Stripe Price IDs (price_...) for Premium and Lifetime plans</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800">
+                    <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-600 text-white text-sm font-bold flex items-center justify-center">2</div>
+                    <div className="flex-1">
+                      <p className="font-medium text-sm">Test a checkout flow</p>
+                      <p className="text-xs text-muted-foreground mt-1">Click "Checkout" button to test the Stripe checkout process</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800">
+                    <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-600 text-white text-sm font-bold flex items-center justify-center">3</div>
+                    <div className="flex-1">
+                      <p className="font-medium text-sm">Complete payment and return</p>
+                      <p className="text-xs text-muted-foreground mt-1">After successful payment, the Customer Portal button will become available</p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-start gap-3 p-3 rounded-lg bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800">
+                    <div className="flex-shrink-0 w-6 h-6 rounded-full bg-green-600 text-white text-sm font-bold flex items-center justify-center">4</div>
+                    <div className="flex-1">
+                      <p className="font-medium text-sm">Access Customer Portal</p>
+                      <p className="text-xs text-muted-foreground mt-1">Once subscribed, use the Customer Portal to manage subscription, payment methods, and billing</p>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
             <Card>
               <CardHeader><CardTitle>Membership Pricing</CardTitle></CardHeader>
               <CardContent className="space-y-6">
                 <div className="grid md:grid-cols-2 gap-6">
-                  <Card><CardHeader><CardTitle>Premium Plan</CardTitle><Badge>Monthly</Badge></CardHeader><CardContent className="space-y-4"><div className="space-y-2"><Label>Price (USD)</Label><div className="flex items-center gap-2"><Input type="number" value={premiumPrice} onChange={(e) => setPremiumPrice(e.target.value)} step="0.01" min="0"/><span className="text-muted-foreground">/month</span></div></div><div className="space-y-2"><Label>Stripe Price ID</Label><Input placeholder="price_..." value={premiumStripeId} onChange={(e) => setPremiumStripeId(e.target.value)}/></div><Button size="sm" className="w-full" onClick={handleSavePremiumPricing} disabled={isSavingPricing}>{isSavingPricing ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving...</> : <><Save className="w-4 h-4 mr-2" />Update</>}</Button><Button variant="outline" size="sm" className="w-full" onClick={handleStartPremiumCheckout} disabled={isStartingPremium || isSavingPricing}>{isStartingPremium ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Redirecting...</> : <><CreditCard className="w-4 h-4 mr-2" />Checkout</>}</Button></CardContent></Card>
-                  <Card><CardHeader><CardTitle>Lifetime Plan</CardTitle><Badge>One-time</Badge></CardHeader><CardContent className="space-y-4"><div className="space-y-2"><Label>Price (USD)</Label><div className="flex items-center gap-2"><Input type="number" value={lifetimePrice} onChange={(e) => setLifetimePrice(e.target.value)} step="0.01" min="0"/><span className="text-muted-foreground">one-time</span></div></div><div className="space-y-2"><Label>Stripe Price ID</Label><Input placeholder="price_..." value={lifetimeStripeId} onChange={(e) => setLifetimeStripeId(e.target.value)}/></div><Button size="sm" className="w-full" onClick={handleSaveLifetimePricing} disabled={isSavingPricing}>{isSavingPricing ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving...</> : <><Save className="w-4 h-4 mr-2" />Update</>}</Button><Button variant="outline" size="sm" className="w-full" onClick={handleStartLifetimeCheckout} disabled={isStartingLifetime || isSavingPricing}>{isStartingLifetime ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Redirecting...</> : <><CreditCard className="w-4 h-4 mr-2" />Checkout</>}</Button></CardContent></Card>
+                  <Card><CardHeader><CardTitle>Premium Plan</CardTitle><Badge>Monthly</Badge></CardHeader><CardContent className="space-y-4"><div className="space-y-2"><Label>Price (USD)</Label><div className="flex items-center gap-2"><Input type="number" value={premiumPrice} onChange={(e) => setPremiumPrice(e.target.value)} step="0.01" min="0"/><span className="text-muted-foreground">/month</span></div></div><div className="space-y-2"><Label>Stripe Price ID</Label><Input placeholder="price_..." value={premiumStripeId} onChange={(e) => setPremiumStripeId(e.target.value)}/><p className="text-xs text-muted-foreground">Find this in your Stripe Dashboard → Products → Price ID</p></div><Button size="sm" className="w-full" onClick={handleSavePremiumPricing} disabled={isSavingPricing}>{isSavingPricing ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving...</> : <><Save className="w-4 h-4 mr-2" />Save Price</>}</Button><Button variant="outline" size="sm" className="w-full" onClick={handleStartPremiumCheckout} disabled={isStartingPremium || isSavingPricing || !premiumStripeId}>{isStartingPremium ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Redirecting...</> : <><CreditCard className="w-4 h-4 mr-2" />Test Checkout</>}</Button></CardContent></Card>
+                  <Card><CardHeader><CardTitle>Lifetime Plan</CardTitle><Badge>One-time</Badge></CardHeader><CardContent className="space-y-4"><div className="space-y-2"><Label>Price (USD)</Label><div className="flex items-center gap-2"><Input type="number" value={lifetimePrice} onChange={(e) => setLifetimePrice(e.target.value)} step="0.01" min="0"/><span className="text-muted-foreground">one-time</span></div></div><div className="space-y-2"><Label>Stripe Price ID</Label><Input placeholder="price_..." value={lifetimeStripeId} onChange={(e) => setLifetimeStripeId(e.target.value)}/><p className="text-xs text-muted-foreground">Find this in your Stripe Dashboard → Products → Price ID</p></div><Button size="sm" className="w-full" onClick={handleSaveLifetimePricing} disabled={isSavingPricing}>{isSavingPricing ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving...</> : <><Save className="w-4 h-4 mr-2" />Save Price</>}</Button><Button variant="outline" size="sm" className="w-full" onClick={handleStartLifetimeCheckout} disabled={isStartingLifetime || isSavingPricing || !lifetimeStripeId}>{isStartingLifetime ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Redirecting...</> : <><CreditCard className="w-4 h-4 mr-2" />Test Checkout</>}</Button></CardContent></Card>
                 </div>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader><CardTitle>Stripe Integration</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle>Stripe Configuration</CardTitle>
+                <CardDescription>Environment variables for Stripe integration</CardDescription>
+              </CardHeader>
               <CardContent className="space-y-4">
-                <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800"><p className="text-sm text-muted-foreground">Stripe keys must be added as environment variables in Softgen Settings.</p></div>
-                <div className="space-y-2"><Label>Stripe Secret Key</Label><Input type="password" placeholder="sk_live_..." disabled /><p className="text-xs text-muted-foreground">Add as: STRIPE_SECRET_KEY=...</p></div>
-                <div className="space-y-2"><Label>Stripe Publishable Key</Label><Input type="text" placeholder="pk_live_..." disabled /><p className="text-xs text-muted-foreground">Add as: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=...</p></div>
-                <div className="space-y-2"><Label>Webhook Secret</Label><Input type="password" placeholder="whsec_..." disabled /><p className="text-xs text-muted-foreground">Add as: STRIPE_WEBHOOK_SECRET=...</p></div>
-                <div className="flex gap-2"><Button onClick={handleSaveStripeConfig} disabled={isSavingStripeConfig}>{isSavingStripeConfig ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Checking...</> : <><Settings className="w-4 h-4 mr-2" />Show Setup</>}</Button><Button variant="outline" onClick={handleOpenPortal} disabled={isOpeningPortal}>{isOpeningPortal ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Opening…</> : <><CreditCard className="w-4 h-4 mr-2" />Customer Portal</>}</Button></div>
+                <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
+                  <p className="text-sm text-amber-900 dark:text-amber-200 font-medium mb-2">⚠️ Important: Environment Variables Required</p>
+                  <p className="text-xs text-amber-800 dark:text-amber-300">Stripe API keys must be added in Softgen Environment settings (top right → Settings → Environment tab). After adding keys, click "Restart Server" for changes to take effect.</p>
+                </div>
+                <div className="space-y-2"><Label>Stripe Secret Key</Label><Input type="password" placeholder="sk_live_..." disabled /><p className="text-xs text-muted-foreground">Add as: STRIPE_SECRET_KEY=sk_...</p></div>
+                <div className="space-y-2"><Label>Stripe Publishable Key</Label><Input type="text" placeholder="pk_live_..." disabled /><p className="text-xs text-muted-foreground">Add as: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_...</p></div>
+                <div className="space-y-2"><Label>Webhook Secret</Label><Input type="password" placeholder="whsec_..." disabled /><p className="text-xs text-muted-foreground">Add as: STRIPE_WEBHOOK_SECRET=whsec_...</p></div>
+                <div className="flex gap-2">
+                  <Button onClick={handleSaveStripeConfig} disabled={isSavingStripeConfig}>
+                    {isSavingStripeConfig ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Checking...</> : <><Settings className="w-4 h-4 mr-2" />Setup Guide</>}
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    onClick={handleOpenPortal} 
+                    disabled={isOpeningPortal}
+                    className="relative"
+                  >
+                    {isOpeningPortal ? (
+                      <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Opening…</>
+                    ) : (
+                      <><CreditCard className="w-4 h-4 mr-2" />Customer Portal</>
+                    )}
+                  </Button>
+                </div>
+                <div className="p-3 rounded-lg bg-muted/50 border">
+                  <p className="text-xs text-muted-foreground">
+                    <strong>Note:</strong> The Customer Portal button will only work after you've completed at least one checkout. 
+                    Use the "Test Checkout" buttons above to create a subscription first.
+                  </p>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
