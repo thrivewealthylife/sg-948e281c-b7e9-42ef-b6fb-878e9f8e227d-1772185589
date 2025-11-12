@@ -1,5 +1,4 @@
-
-    import type { NextApiRequest, NextApiResponse } from "next";
+import type { NextApiRequest, NextApiResponse } from "next";
 import { setSecurityHeaders, rateLimiter, requireMethod, getClientIp } from "@/lib/security";
 import { sendWelcomeEmail } from "@/services/emailService";
 import { createClient } from "@supabase/supabase-js";
@@ -10,7 +9,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   setSecurityHeaders(res);
   if (!requireMethod(req, res, ["POST"])) return;
 
-  // Preliminary rate limit by IP
   if (!rateLimiter(req, res, { max: 20, windowMs: 60_000 })) return;
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -34,16 +32,27 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const user = userData.user;
   const userId = user.id;
 
-  // Stronger per-user rate limit (hourly)
+  // If no email provider is configured, skip gracefully
+  const providerEnv = (process.env.EMAIL_PROVIDER || "").toLowerCase();
+  const hasResend = !!process.env.RESEND_API_KEY;
+  const hasSendgrid = !!process.env.SENDGRID_API_KEY;
+  const configured =
+    providerEnv === "resend" ? hasResend :
+    providerEnv === "sendgrid" ? hasSendgrid :
+    (hasResend || hasSendgrid);
+
+  if (!configured) {
+    res.status(200).json({ ok: true, skipped: true, reason: "email_not_configured" });
+    return;
+  }
+
   if (!rateLimiter(req, res, { key: userId, max: 1, windowMs: 60 * 60 * 1000 })) return;
 
-  // In-process idempotency (avoid duplicates per runtime)
   if (sentOnce.has(userId)) {
     res.status(200).json({ ok: true, skipped: true });
     return;
   }
 
-  // Fetch name from profiles if available
   let fullName: string | undefined = undefined;
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
@@ -61,6 +70,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const result = await sendWelcomeEmail(user.email || "", fullName, idempotencyKey);
 
   if (!result.ok) {
+    // If provider simply isn't configured, don't surface 5xx to UI
+    if (result.status === 503) {
+      res.status(200).json({ ok: true, skipped: true, reason: "email_not_configured" });
+      return;
+    }
     res.status(result.status).json({ error: result.error || "Failed to send email" });
     return;
   }
@@ -68,4 +82,3 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   sentOnce.add(userId);
   res.status(200).json({ ok: true });
 }
-  

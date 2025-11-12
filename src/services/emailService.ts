@@ -7,21 +7,28 @@ export interface SendEmailOptions {
 }
 
 function getSiteUrl(): string {
-  // Prefer explicit site URL if provided
   const explicit = process.env.NEXT_PUBLIC_SITE_URL;
   if (explicit && explicit.startsWith("http")) return explicit.replace(/\/$/, "");
-
-  // Vercel URL (no protocol)
   const vercelUrl = process.env.NEXT_PUBLIC_VERCEL_URL || process.env.VERCEL_URL;
   if (vercelUrl) return `https://${vercelUrl.replace(/\/$/, "")}`;
-
-  // Local dev
   return "http://localhost:3000";
+}
+
+function resolveEmailProvider(): "resend" | "sendgrid" | "unconfigured" {
+  const provider = (process.env.EMAIL_PROVIDER || "").toLowerCase();
+  const hasResend = !!process.env.RESEND_API_KEY;
+  const hasSendgrid = !!process.env.SENDGRID_API_KEY;
+
+  if (provider === "resend") return hasResend ? "resend" : "unconfigured";
+  if (provider === "sendgrid") return hasSendgrid ? "sendgrid" : "unconfigured";
+  if (hasResend) return "resend";
+  if (hasSendgrid) return "sendgrid";
+  return "unconfigured";
 }
 
 async function sendViaResend(opts: SendEmailOptions): Promise<Response> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM || "Thrive Wealthy Life &lt;no-reply@thrivewealthylife.com&gt;";
+  const from = process.env.EMAIL_FROM || "Thrive Wealthy Life <no-reply@thrivewealthylife.com>";
   if (!apiKey) {
     return new Response(JSON.stringify({ error: "Missing RESEND_API_KEY" }), { status: 500 });
   }
@@ -77,9 +84,12 @@ async function sendViaSendgrid(opts: SendEmailOptions): Promise<Response> {
 }
 
 export async function sendEmail(opts: SendEmailOptions): Promise<{ ok: boolean; status: number; error?: string }> {
-  const provider = (process.env.EMAIL_PROVIDER || "resend").toLowerCase();
-  let res: Response;
+  const provider = resolveEmailProvider();
+  if (provider === "unconfigured") {
+    return { ok: false, status: 503, error: "Email provider not configured" };
+  }
 
+  let res: Response;
   if (provider === "sendgrid") {
     res = await sendViaSendgrid(opts);
   } else {
