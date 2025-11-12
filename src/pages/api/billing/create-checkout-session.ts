@@ -106,7 +106,17 @@
 
         res.status(200).json({ ok: true, url: session.url });
       } catch (e: any) {
-        res.status(500).json({ ok: false, error: e?.message || "Stripe error", code: "stripe_error" });
+        // Enhanced error handling for common Stripe issues
+        let errorMessage = e?.message || "Stripe error";
+        let errorCode = "stripe_error";
+        
+        // Detect invalid price ID errors
+        if (errorMessage.includes("No such price") || errorMessage.includes("prod_")) {
+          errorMessage = `Invalid Stripe Price ID: '${priceId}'. This appears to be a Product ID (prod_...) instead of a Price ID (price_...). Please update your Stripe Price ID in the Admin Dashboard → Billing tab with the correct Price ID from your Stripe Dashboard.`;
+          errorCode = "invalid_price_id";
+        }
+        
+        res.status(500).json({ ok: false, error: errorMessage, code: errorCode });
       }
     }
-  
+ 
