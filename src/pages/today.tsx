@@ -440,8 +440,8 @@ export default function TodayPage() {
                   </CarouselItem>
                 ))}
               </CarouselContent>
-              <CarouselPrevious className="hidden md:flex -left-12" />
-              <CarouselNext className="hidden md:flex -right-12" />
+              <CarouselPrevious className="-left-4 md:-left-12 h-10 w-10 md:h-12 md:w-12 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
+              <CarouselNext className="-right-4 md:-right-12 h-10 w-10 md:h-12 md:w-12 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
             </Carousel>
           )}
         </div>
@@ -517,8 +517,8 @@ export default function TodayPage() {
                   </CarouselItem>
                 ))}
               </CarouselContent>
-              <CarouselPrevious className="hidden md:flex -left-12" />
-              <CarouselNext className="hidden md:flex -right-12" />
+              <CarouselPrevious className="-left-4 md:-left-12 h-10 w-10 md:h-12 md:w-12 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
+              <CarouselNext className="-right-4 md:-right-12 h-10 w-10 md:h-12 md:w-12 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
             </Carousel>
           </div>
         )}
@@ -606,8 +606,8 @@ export default function TodayPage() {
                   );
                 })}
               </CarouselContent>
-              <CarouselPrevious className="hidden md:flex -left-12" />
-              <CarouselNext className="hidden md:flex -right-12" />
+              <CarouselPrevious className="-left-4 md:-left-12 h-10 w-10 md:h-12 md:w-12 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
+              <CarouselNext className="-right-4 md:-right-12 h-10 w-10 md:h-12 md:w-12 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
             </Carousel>
           )}
         </div>
@@ -668,8 +668,8 @@ export default function TodayPage() {
                 );
               })}
             </CarouselContent>
-            <CarouselPrevious className="hidden md:flex -left-12" />
-            <CarouselNext className="hidden md:flex -right-12" />
+            <CarouselPrevious className="-left-4 md:-left-12 h-10 w-10 md:h-12 md:w-12 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
+            <CarouselNext className="-right-4 md:-right-12 h-10 w-10 md:h-12 md:w-12 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
           </Carousel>
         </div>
 
