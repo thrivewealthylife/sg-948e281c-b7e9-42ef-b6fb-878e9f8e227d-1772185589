@@ -427,7 +427,7 @@ export default function TodayPage() {
                           </Badge>
                           <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
                             <Clock className="w-3 h-3" />
-                            <span className="hidden sm:inline">{meditation.duration || "10 min"}</span>
+                            <span className="text-xs">{meditation.duration || "10 min"}</span>
                           </Badge>
                         </div>
 
@@ -505,7 +505,7 @@ export default function TodayPage() {
                           </Badge>
                           <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
                             <Clock className="w-3 h-3" />
-                            <span className="hidden sm:inline">{tool.duration}</span>
+                            <span className="text-xs">{tool.duration}</span>
                           </Badge>
                         </div>
 
@@ -593,7 +593,7 @@ export default function TodayPage() {
                             </Badge>
                             <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
                               <Icon className="w-3 h-3" />
-                              <span className="hidden sm:inline">{rec.type}</span>
+                              <span className="text-xs">{rec.type}</span>
                             </Badge>
                           </div>
 
