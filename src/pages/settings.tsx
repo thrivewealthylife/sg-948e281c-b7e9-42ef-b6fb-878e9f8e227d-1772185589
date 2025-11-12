@@ -48,11 +48,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/router";
 import { profileService } from "@/services/profileService";
 import { useToast } from "@/hooks/use-toast";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useI18n } from "@/contexts/I18nContext";
 
 export default function SettingsPage() {
   const { user, profile, checkUser, logout } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
+  const { lang, setLang } = useI18n();
   
   const [notifications, setNotifications] = useState({
     affirmations: true,
@@ -577,13 +580,32 @@ export default function SettingsPage() {
               <CardContent className="space-y-3">
                 <div className="space-y-2">
                   <Label>Language</Label>
-                  <select className="w-full px-3 py-2 rounded-lg border border-border bg-background text-foreground focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-colors">
-                    <option>English (EN)</option>
-                    <option>Français (FR)</option>
-                    <option>العربية (AR)</option>
-                  </select>
+                  <Select
+                    value={lang}
+                    onValueChange={(value) => {
+                      setLang(value as "en" | "fr" | "es" | "ar");
+                      toast({
+                        title: "Language updated",
+                        description:
+                          value === "en" ? "English selected" :
+                          value === "fr" ? "Français sélectionné" :
+                          value === "es" ? "Español seleccionado" :
+                          "تم اختيار العربية"
+                      });
+                    }}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select language" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="en">English (EN)</SelectItem>
+                      <SelectItem value="fr">Français (FR)</SelectItem>
+                      <SelectItem value="es">Español (ES)</SelectItem>
+                      <SelectItem value="ar">العربية (AR)</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <p className="text-xs text-muted-foreground">
-                    Select your preferred language for the app interface
+                    Select your preferred language for the app interface. Arabic will switch the layout to right-to-left automatically.
                   </p>
                 </div>
               </CardContent>
