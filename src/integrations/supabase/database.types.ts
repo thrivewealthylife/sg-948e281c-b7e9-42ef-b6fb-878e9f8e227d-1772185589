@@ -1,4 +1,4 @@
- 
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 export type Json =
   | string
   | number
@@ -907,6 +907,112 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      habit_completions: {
+        Row: {
+          completed_at: string | null
+          created_at: string | null
+          habit_id: string
+          id: string
+          notes: string | null
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string | null
+          habit_id: string
+          id?: string
+          notes?: string | null
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string | null
+          habit_id?: string
+          id?: string
+          notes?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habit_completions_habit_id_fkey"
+            columns: ["habit_id"]
+            isOneToOne: false
+            referencedRelation: "habits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      habits: {
+        Row: {
+          category: string | null
+          color: string | null
+          created_at: string | null
+          current_streak: number | null
+          description: string | null
+          frequency: string
+          icon: string | null
+          id: string
+          is_active: boolean | null
+          longest_streak: number | null
+          pillar_id: string | null
+          reminder_enabled: boolean | null
+          reminder_time: string | null
+          target_count: number | null
+          title: string
+          total_completions: number | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          category?: string | null
+          color?: string | null
+          created_at?: string | null
+          current_streak?: number | null
+          description?: string | null
+          frequency?: string
+          icon?: string | null
+          id?: string
+          is_active?: boolean | null
+          longest_streak?: number | null
+          pillar_id?: string | null
+          reminder_enabled?: boolean | null
+          reminder_time?: string | null
+          target_count?: number | null
+          title: string
+          total_completions?: number | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          category?: string | null
+          color?: string | null
+          created_at?: string | null
+          current_streak?: number | null
+          description?: string | null
+          frequency?: string
+          icon?: string | null
+          id?: string
+          is_active?: boolean | null
+          longest_streak?: number | null
+          pillar_id?: string | null
+          reminder_enabled?: boolean | null
+          reminder_time?: string | null
+          target_count?: number | null
+          title?: string
+          total_completions?: number | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "habits_pillar_id_fkey"
+            columns: ["pillar_id"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       integrations: {
         Row: {
