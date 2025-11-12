@@ -587,85 +587,88 @@ export function ImmersiveMediaPlayer({
         )}
 
         {/* Secondary Controls - Favorites, Volume, Share (properly spaced) */}
-        <div className="w-full flex items-center justify-between pt-4 border-t border-white/10 px-2 sm:px-3 md:px-4">
-          {/* Favorite Button - Enhanced with better touch targets and RED when favorited */}
-          <button
-            onClick={handleFavorite}
-            className={cn(
-              "ml-1 sm:ml-2",
-              "flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full backdrop-blur-md border-2 transition-all active:scale-90",
-              "touch-manipulation cursor-pointer",
-              localFavorited 
-                ? "bg-white/10 hover:bg-white/20 border-red-500/60 hover:border-red-500/70 shadow-lg shadow-red-500/20" 
-                : "bg-white/10 hover:bg-white/20 border-white/30 hover:border-white/50"
-            )}
-            aria-label={localFavorited ? "Remove from favorites" : "Add to favorites"}
-            aria-pressed={localFavorited}
-            style={{ WebkitTapHighlightColor: 'transparent' }}
-          >
-            <Heart
-              fill={localFavorited ? "currentColor" : "none"}
+        <div className="w-full pt-4 border-t border-white/10">
+          <div className="mx-auto w-full max-w-3xl grid grid-cols-3 items-center px-4 sm:px-6">
+
+            {/* Favorite Button - Enhanced with better touch targets and RED when favorited */}
+            <button
+              onClick={handleFavorite}
               className={cn(
-                "w-7 h-7 sm:w-8 sm:h-8 transition-all pointer-events-none",
-                localFavorited ? "text-red-500 scale-110" : "text-white"
+                "justify-self-end",
+                "flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full backdrop-blur-md border-2 transition-all active:scale-90",
+                "touch-manipulation cursor-pointer",
+                localFavorited 
+                  ? "bg-white/10 hover:bg-white/20 border-red-500/60 hover:border-red-500/70 shadow-lg shadow-red-500/20" 
+                  : "bg-white/10 hover:bg-white/20 border-white/30 hover:border-white/50"
               )}
-            />
-          </button>
-
-          {/* Center: Volume control if media; otherwise a spacer to keep Heart/Share apart */}
-          {hasMedia ? (
-            <div className="relative">
-              <button
-                onClick={() => setShowVolumeSlider(!showVolumeSlider)}
-                onMouseEnter={() => setShowVolumeSlider(true)}
+              aria-label={localFavorited ? "Remove from favorites" : "Add to favorites"}
+              aria-pressed={localFavorited}
+              style={{ WebkitTapHighlightColor: 'transparent' }}
+            >
+              <Heart
+                fill={localFavorited ? "currentColor" : "none"}
                 className={cn(
-                  "flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full backdrop-blur-md border-2 transition-all active:scale-90",
-                  "touch-manipulation cursor-pointer",
-                  "bg-white/10 hover:bg-white/20 border-white/30 hover:border-white/50"
+                  "w-7 h-7 sm:w-8 sm:h-8 transition-all pointer-events-none",
+                  localFavorited ? "text-red-500 scale-110" : "text-white"
                 )}
-                aria-label="Volume control"
-                style={{ WebkitTapHighlightColor: 'transparent' }}
-              >
-                {isMuted ? (
-                  <VolumeX className="w-7 h-7 sm:w-8 sm:h-8 text-white pointer-events-none" />
-                ) : (
-                  <Volume2 className="w-7 h-7 sm:w-8 sm:h-8 text-white pointer-events-none" />
-                )}
-              </button>
-              
-              {showVolumeSlider && (
-                <div
-                  className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-black/90 backdrop-blur-md rounded-lg p-3 w-32 shadow-xl"
-                  onMouseLeave={() => setShowVolumeSlider(false)}
-                >
-                  <Slider
-                    value={[isMuted ? 0 : volume]}
-                    max={1}
-                    step={0.01}
-                    onValueChange={handleVolumeChange}
-                    className="cursor-pointer"
-                  />
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="w-14 h-14 sm:w-16 sm:h-16" aria-hidden />
-          )}
+              />
+            </button>
 
-          {/* Share Button - Enhanced with native share support */}
-          <button
-            onClick={handleShare}
-            className={cn(
-              "mr-1 sm:mr-2",
-              "flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full backdrop-blur-md border-2 transition-all active:scale-90",
-              "touch-manipulation cursor-pointer",
-              "bg-white/10 hover:bg-white/20 border-white/30 hover:border-white/50"
+            {/* Center: Volume control if media; otherwise a spacer to keep Heart/Share apart */}
+            {hasMedia ? (
+              <div className="relative justify-self-center">
+                <button
+                  onClick={() => setShowVolumeSlider(!showVolumeSlider)}
+                  onMouseEnter={() => setShowVolumeSlider(true)}
+                  className={cn(
+                    "flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full backdrop-blur-md border-2 transition-all active:scale-90",
+                    "touch-manipulation cursor-pointer",
+                    "bg-white/10 hover:bg-white/20 border-white/30 hover:border-white/50"
+                  )}
+                  aria-label="Volume control"
+                  style={{ WebkitTapHighlightColor: 'transparent' }}
+                >
+                  {isMuted ? (
+                    <VolumeX className="w-7 h-7 sm:w-8 sm:h-8 text-white pointer-events-none" />
+                  ) : (
+                    <Volume2 className="w-7 h-7 sm:w-8 sm:h-8 text-white pointer-events-none" />
+                  )}
+                </button>
+                
+                {showVolumeSlider && (
+                  <div
+                    className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-black/90 backdrop-blur-md rounded-lg p-3 w-32 shadow-xl"
+                    onMouseLeave={() => setShowVolumeSlider(false)}
+                  >
+                    <Slider
+                      value={[isMuted ? 0 : volume]}
+                      max={1}
+                      step={0.01}
+                      onValueChange={handleVolumeChange}
+                      className="cursor-pointer"
+                    />
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="w-14 h-14 sm:w-16 sm:h-16 justify-self-center" aria-hidden />
             )}
-            aria-label="Share content"
-            style={{ WebkitTapHighlightColor: 'transparent' }}
-          >
-            <Share2 className="w-7 h-7 sm:w-8 sm:h-8 text-white pointer-events-none" />
-          </button>
+
+            {/* Share Button - Enhanced with native share support */}
+            <button
+              onClick={handleShare}
+              className={cn(
+                "justify-self-start",
+                "flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full backdrop-blur-md border-2 transition-all active:scale-90",
+                "touch-manipulation cursor-pointer",
+                "bg-white/10 hover:bg-white/20 border-white/30 hover:border-white/50"
+              )}
+              aria-label="Share content"
+              style={{ WebkitTapHighlightColor: 'transparent' }}
+            >
+              <Share2 className="w-7 h-7 sm:w-8 sm:h-8 text-white pointer-events-none" />
+            </button>
+          </div>
         </div>
       </div>
     </div>
