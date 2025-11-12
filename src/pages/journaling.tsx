@@ -42,10 +42,20 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { MediaUploadInput } from "@/components/MediaUploadInput";
+import { useToast } from "@/hooks/use-toast";
 
 export default function JournalingPage() {
   const router = useRouter();
   const { user } = useAuth();
+  const { toast } = useToast();
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [newEntry, setNewEntry] = useState("");
   const [showNewEntry, setShowNewEntry] = useState(false);
@@ -64,6 +74,15 @@ export default function JournalingPage() {
   const [selectedBackground, setSelectedBackground] = useState("default");
   const [showPromptHelper, setShowPromptHelper] = useState(true);
   const [currentPrompt, setCurrentPrompt] = useState("");
+
+  // Image state for new and edit flows
+  const [newEntryImageUrl, setNewEntryImageUrl] = useState<string | null>(null);
+
+  // Edit dialog state
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<JournalEntry | null>(null);
+  const [editText, setEditText] = useState("");
+  const [editImageUrl, setEditImageUrl] = useState<string | null>(null);
 
   // AI Writing Prompts to help users
   const writingPrompts = [
@@ -163,8 +182,14 @@ export default function JournalingPage() {
     if (!newEntry.trim() || !user) return;
     
     try {
+      // If user uploaded an image but didn't insert, append it at the end
+      let finalContent = newEntry;
+      if (newEntryImageUrl && !newEntry.includes(newEntryImageUrl)) {
+        finalContent = `${newEntry}\n\n![Attached image](${newEntryImageUrl})`;
+      }
+
       const entry: Omit<JournalEntry, "id" | "created_at" | "user_id"> = {
-        content: newEntry,
+        content: finalContent,
         date: new Date().toISOString(),
         mood: "neutral"
       };
@@ -173,6 +198,8 @@ export default function JournalingPage() {
       setEntries([newEntryData, ...entries]);
       setNewEntry("");
       setShowNewEntry(false);
+      setNewEntryImageUrl(null);
+      toast({ title: "Entry saved", description: "Your journal entry has been added" });
     } catch (error: any) {
       console.error("Error adding entry:", error);
       if (error.message?.includes("Auth session missing") || error.message?.includes("JWT")) {
@@ -284,12 +311,77 @@ export default function JournalingPage() {
   };
 
   const handleImageUpload = async () => {
-    // TODO: Implement image upload functionality
     alert("Image upload feature coming soon! You'll be able to add photos to your journal entries.");
   };
 
   const getBackgroundClass = () => {
     return backgroundThemes.find(theme => theme.id === selectedBackground)?.color || "bg-background";
+  };
+
+  // Parse first markdown image from content
+  function parseFirstImageUrl(text: string): string | null {
+    const match = text.match(/!\[[^\]]*\]\((.*?)\)/);
+    return match ? match[1] : null;
+  }
+
+  // Open edit dialog
+  const openEditEntry = (entry: JournalEntry) => {
+    setEditingEntry(entry);
+    setEditText(entry.content);
+    setEditImageUrl(parseFirstImageUrl(entry.content));
+    setShowEditDialog(true);
+  };
+
+  const insertImageIntoEdit = (url: string) => {
+    const textarea = document.getElementById("edit-textarea") as HTMLTextAreaElement | null;
+    if (textarea) {
+      const start = textarea.selectionStart ?? editText.length;
+      const end = textarea.selectionEnd ?? editText.length;
+      const before = editText.slice(0, start);
+      const after = editText.slice(end);
+      const toInsert = `\n\n![Attached image](${url})\n`;
+      setEditText(before + toInsert + after);
+      setTimeout(() => {
+        textarea.focus();
+        textarea.selectionStart = textarea.selectionEnd = (before + toInsert).length;
+      }, 0);
+    } else {
+      setEditText((prev) => `${prev}\n\n![Attached image](${url})\n`);
+    }
+  };
+
+  const insertImageIntoNew = (url: string) => {
+    const textarea = document.getElementById("journal-textarea") as HTMLTextAreaElement | null;
+    const toInsert = `\n\n![Attached image](${url})\n`;
+    if (textarea) {
+      const start = textarea.selectionStart ?? newEntry.length;
+      const end = textarea.selectionEnd ?? newEntry.length;
+      const before = newEntry.slice(0, start);
+      const after = newEntry.slice(end);
+      setNewEntry(before + toInsert + after);
+      setTimeout(() => {
+        textarea.focus();
+        textarea.selectionStart = textarea.selectionEnd = (before + toInsert).length;
+      }, 0);
+    } else {
+      setNewEntry((prev) => `${prev}${toInsert}`);
+    }
+  };
+
+  const saveEditEntry = async () => {
+    if (!editingEntry) return;
+    try {
+      const updated = await journalEntryService.update(editingEntry.id, { content: editText });
+      setEntries((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
+      toast({ title: "Entry updated", description: "Your changes have been saved" });
+      setShowEditDialog(false);
+      setEditingEntry(null);
+      setEditText("");
+      setEditImageUrl(null);
+    } catch (error) {
+      console.error("Error updating entry:", error);
+      toast({ title: "Error", description: "Failed to update entry", variant: "destructive" });
+    }
   };
 
   // Derived stats used for 4-up dashboard
@@ -571,6 +663,29 @@ export default function JournalingPage() {
                 className="resize-none bg-transparent focus:bg-background/50 transition-colors"
               />
 
+              {/* Image upload for new entry */}
+              <div className="space-y-2">
+                <MediaUploadInput
+                  mediaType="image"
+                  category="shorts"
+                  currentUrl={newEntryImageUrl || undefined}
+                  onUploadComplete={(url) => {
+                    setNewEntryImageUrl(url);
+                  }}
+                  onRemove={() => setNewEntryImageUrl(null)}
+                  label="Attach image (optional)"
+                  description="Upload a photo and insert it into your entry"
+                />
+                {newEntryImageUrl && (
+                  <div className="flex justify-end">
+                    <Button variant="outline" size="sm" onClick={() => insertImageIntoNew(newEntryImageUrl!)} className="gap-2">
+                      <ImageIcon className="w-4 h-4" />
+                      Insert image into entry
+                    </Button>
+                  </div>
+                )}
+              </div>
+
               {/* Bottom Toolbar with 4 Icons */}
               <div className="flex items-center justify-between border-t border-border pt-4">
                 <div className="flex items-center gap-2">
@@ -738,7 +853,19 @@ export default function JournalingPage() {
                         key={entry.id}
                         className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
                       >
-                        <Card className="group hover:shadow-xl transition-all h-full border-2 hover:border-brand-primary/30 overflow-hidden">
+                        <Card
+                          className="group hover:shadow-xl transition-all h-full border-2 hover:border-brand-primary/30 overflow-hidden focus-ring cursor-pointer"
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`Open journal entry from ${new Date(entry.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`}
+                          onClick={() => openEditEntry(entry)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              openEditEntry(entry);
+                            }
+                          }}
+                        >
                           <div className="relative h-28 overflow-hidden">
                             <img
                               src={`https://images.unsplash.com/photo-${getJournalCoverImage(entry.date)}?w=800&q=80&fit=crop`}
@@ -763,7 +890,7 @@ export default function JournalingPage() {
                                     <Button
                                       size="icon"
                                       variant="ghost"
-                                      onClick={() => deleteEntry(entry.id)}
+                                      onClick={(e) => { e.stopPropagation(); deleteEntry(entry.id); }}
                                       className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-100 dark:hover:bg-red-900/20"
                                     >
                                       <Trash2 className="w-3.5 h-3.5 text-red-600" />
@@ -829,6 +956,65 @@ export default function JournalingPage() {
             </Button>
           </div>
         )}
+
+        {/* Edit Entry Dialog */}
+        <Dialog open={showEditDialog} onOpenChange={(open) => {
+          if (!open) {
+            setEditingEntry(null);
+            setEditText("");
+            setEditImageUrl(null);
+          }
+          setShowEditDialog(open);
+        }}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="text-2xl">Edit Journal Entry</DialogTitle>
+              <DialogDescription>
+                Update your thoughts and optionally attach an image
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <Textarea
+                id="edit-textarea"
+                value={editText}
+                onChange={(e) => setEditText(e.target.value)}
+                className="min-h-[220px]"
+                placeholder="Update your entry..."
+              />
+
+              <div className="space-y-2">
+                <MediaUploadInput
+                  mediaType="image"
+                  category="shorts"
+                  currentUrl={editImageUrl || undefined}
+                  onUploadComplete={(url) => {
+                    setEditImageUrl(url);
+                  }}
+                  onRemove={() => setEditImageUrl(null)}
+                  label="Attach image (optional)"
+                  description="Upload a photo and insert it into your entry"
+                />
+                {editImageUrl && (
+                  <div className="flex justify-end">
+                    <Button variant="outline" size="sm" onClick={() => insertImageIntoEdit(editImageUrl!)} className="gap-2">
+                      <ImageIcon className="w-4 h-4" />
+                      Insert image into entry
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <Button onClick={saveEditEntry} className="flex-1 bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90">
+                  Save Changes
+                </Button>
+                <Button variant="outline" onClick={() => setShowEditDialog(false)}>
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         <Card className="shadow-lg bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 border-2 border-brand-primary/20">
           <CardContent className="p-6 space-y-3">

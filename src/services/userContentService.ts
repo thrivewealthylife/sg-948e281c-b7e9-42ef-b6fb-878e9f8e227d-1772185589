@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 
 // Journal Entries
@@ -51,6 +50,16 @@ export const journalEntryService = {
     const { data, error } = await supabase
       .from("journal_entries")
       .insert([{ ...entry, user_id: user.id }])
+      .select()
+      .single();
+    if (error) throw error;
+    return data as JournalEntry;
+  },
+  async update(id: string, updates: Partial<Pick<JournalEntry, "content" | "date" | "mood">>) {
+    const { data, error } = await supabase
+      .from("journal_entries")
+      .update(updates)
+      .eq("id", id)
       .select()
       .single();
     if (error) throw error;
