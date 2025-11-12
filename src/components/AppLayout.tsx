@@ -74,9 +74,8 @@ interface NavItem {
 
 const navigationItems: NavItem[] = [
   { href: "/today", icon: Sunrise, label: "Today" },
-  { href: "/explore", icon: Sparkles, label: "Program" },
+  { href: "/explore", icon: Compass, label: "Explore" },
   { href: "/ai-coach", icon: Sparkles, label: "TWL AI", isPrimary: true },
-  { href: "/journaling", icon: Heart, label: "Journal" },
   { href: "/quick-reset", icon: Zap, label: "Quick Fix" }
 ];
 
@@ -107,15 +106,13 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   // Add wellness tools list for the More sheet (exclude Settings, Today, Explore)
   type ToolItem = { href: string; label: string; icon: React.ElementType };
   const wellnessTools: ToolItem[] = [
-    { href: "/ai-coach", label: "AI Coach", icon: Bot },
-    { href: "/meditation", label: "Meditation", icon: Brain },
-    { href: "/affirmations", label: "Affirmations", icon: Sparkles },
-    { href: "/gratitude", label: "Gratitude", icon: Heart },
-    { href: "/journaling", label: "Journal", icon: BookOpen },
+    { href: "/quick-reset", label: "Quick Fix", icon: Zap },
     { href: "/habits", label: "Habits", icon: Calendar },
-    { href: "/vision-board", label: "Vision Board", icon: ImageIcon },
+    { href: "/gratitude", label: "Gratitude", icon: Heart },
     { href: "/visualization", label: "Visualization", icon: Eye },
-    { href: "/quick-reset", label: "Quick Reset", icon: Zap }
+    { href: "/affirmations", label: "Affirmations", icon: Sparkles },
+    { href: "/meditation", label: "Meditation", icon: Brain },
+    { href: "/vision-board", label: "Vision Board", icon: ImageIcon }
   ];
 
   // Add admin navigation item dynamically
