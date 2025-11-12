@@ -238,7 +238,7 @@ export const authService = {
   // Sign in with enhanced retry logic
   async signIn(email: string, password: string): Promise<{ user: User | null; error: AuthError | null }> {
     try {
-      console.log('[Auth] Attempting sign in for:', email);
+      console.log("[Auth] Attempting sign in for:", email);
       
       // Check localStorage before attempting sign in
       if (!isLocalStorageAvailable()) {
@@ -257,10 +257,10 @@ export const authService = {
       });
 
       if (error) {
-        console.error('[Auth] Sign in error:', error);
+        console.error("[Auth] Sign in error:", error);
         
         // Provide user-friendly error messages
-        if (error.message.includes('Invalid login credentials')) {
+        if (error.message.includes("Invalid login credentials")) {
           return { 
             user: null, 
             error: { 
@@ -270,7 +270,7 @@ export const authService = {
           };
         }
         
-        if (error.message.includes('Email not confirmed')) {
+        if (error.message.includes("Email not confirmed")) {
           return { 
             user: null, 
             error: { 
@@ -283,11 +283,11 @@ export const authService = {
         return { user: null, error: { message: error.message, code: error.status?.toString() } };
       }
 
-      console.log('[Auth] Sign in successful:', data.user?.email);
+      console.log("[Auth] Sign in successful:", data.user?.email);
       
       // Verify session was created
       if (!data.session) {
-        console.warn('[Auth] Sign in succeeded but no session created');
+        console.warn("[Auth] Sign in succeeded but no session created");
         return {
           user: null,
           error: {
@@ -297,9 +297,24 @@ export const authService = {
         };
       }
 
+      // Fire-and-forget welcome email trigger (server-side, authenticated)
+      try {
+        const token = data.session.access_token;
+        void fetch("/api/email/welcome", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify({}),
+        }).catch(() => {});
+      } catch {
+        // ignore any network errors here
+      }
+
       return { user: data.user, error: null };
     } catch (error) {
-      console.error('[Auth] Unexpected sign in error:', error);
+      console.error("[Auth] Unexpected sign in error:", error);
       return { 
         user: null, 
         error: { message: "An unexpected error occurred during sign in. Please try again." } 
