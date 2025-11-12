@@ -373,7 +373,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
       </main>
 
       {/* Mobile Bottom Navigation - ENHANCED VERSION WITH BIGGER ICONS */}
-      <nav className="fixed bottom-0 left-3 right-3 z-50 border bg-background/95 backdrop-blur-lg supports-[backdrop-filter]:bg-background/60 lg:hidden shadow-2xl rounded-t-3xl overflow-hidden">
+      <nav className="fixed bottom-0 left-3 right-3 z-50 border bg-background/95 backdrop-blur-lg supports-[backdrop-filter]:bg-background/60 lg:hidden shadow-2xl rounded-t-3xl overflow-visible">
         <div className="flex items-center justify-around h-20 px-2 relative pb-[max(env(safe-area-inset-bottom),0px)]">
           {/* Gradient overlay for premium feel */}
           <div className="absolute inset-0 bg-gradient-to-t from-background/50 to-transparent pointer-events-none" />
@@ -419,7 +419,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
           
           {/* Center Primary Button - TWL AI with enhanced visuals */}
           <Link href="/ai-coach" className="flex-1 flex justify-center relative z-10">
-            <div className="relative -top-6 flex flex-col items-center">
+            <div className="relative -top-6 z-20 flex flex-col items-center">
               <Button
                 className={cn(
                   "w-16 h-16 rounded-full shadow-2xl relative overflow-hidden",
