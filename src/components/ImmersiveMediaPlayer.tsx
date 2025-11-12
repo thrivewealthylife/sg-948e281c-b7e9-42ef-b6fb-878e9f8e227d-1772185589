@@ -34,7 +34,7 @@ interface MediaPlayerProps {
   audioUrl?: string;
   duration?: number; // in seconds
   isFavorited?: boolean;
-  onFavoriteToggle?: () => void;
+  onFavoriteToggle?: () => Promise<void> | void;
   onClose?: () => void;
   className?: string;
   // NEW: Carousel navigation for text-only content
@@ -72,6 +72,13 @@ export function ImmersiveMediaPlayer({
   const [repeatMode, setRepeatMode] = useState<"off" | "one" | "all">("off");
   const [showVolumeSlider, setShowVolumeSlider] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+
+  // NEW: Optimistic local favorite state synced from prop
+  const [localFavorited, setLocalFavorited] = useState<boolean>(isFavorited);
+
+  useEffect(() => {
+    setLocalFavorited(isFavorited);
+  }, [isFavorited]);
 
   // NEW: Swipe gesture state
   const [touchStart, setTouchStart] = useState(0);
@@ -256,7 +263,7 @@ export function ImmersiveMediaPlayer({
     });
   };
 
-  const handleFavorite = () => {
+  const handleFavorite = async () => {
     if (!user) {
       toast({
         title: "Sign in required",
@@ -265,22 +272,27 @@ export function ImmersiveMediaPlayer({
       });
       return;
     }
-    
-    // Add haptic feedback for mobile
     if (navigator.vibrate) {
       navigator.vibrate(50);
     }
-    
-    // Call the parent's favorite toggle handler
+    // Optimistic UI update
+    setLocalFavorited((prev) => !prev);
+
     if (onFavoriteToggle) {
-      onFavoriteToggle();
-      
-      toast({
-        title: isFavorited ? "Removed from favorites" : "Added to favorites",
-        description: isFavorited 
-          ? "This content has been removed from your favorites" 
-          : "This content has been added to your favorites"
-      });
+      try {
+        const result = onFavoriteToggle();
+        if (result && typeof (result as any).then === "function") {
+          await (result as Promise<void>);
+        }
+      } catch {
+        // Revert on error
+        setLocalFavorited((prev) => !prev);
+        toast({
+          title: "Error",
+          description: "Failed to update favorite status",
+          variant: "destructive"
+        });
+      }
     } else {
       toast({
         title: "Feature not available",
@@ -575,30 +587,32 @@ export function ImmersiveMediaPlayer({
         )}
 
         {/* Secondary Controls - Favorites, Volume, Share (properly spaced) */}
-        <div className="flex items-center justify-center gap-8 sm:gap-12 pt-4 border-t border-white/10">
+        <div className="mx-auto w-full max-w-[640px] flex items-center justify-between pt-4 border-t border-white/10">
           {/* Favorite Button - Enhanced with better touch targets and RED when favorited */}
           <button
             onClick={handleFavorite}
             className={cn(
               "flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full backdrop-blur-md border-2 transition-all active:scale-90",
-              "touch-manipulation cursor-pointer", // Better touch handling
-              isFavorited 
-                ? "bg-red-500/30 border-red-500/60 hover:bg-red-500/40 shadow-lg shadow-red-500/20" 
+              "touch-manipulation cursor-pointer",
+              localFavorited 
+                ? "bg-white/10 hover:bg-white/20 border-red-500/60 hover:border-red-500/70 shadow-lg shadow-red-500/20" 
                 : "bg-white/10 hover:bg-white/20 border-white/30 hover:border-white/50"
             )}
-            aria-label={isFavorited ? "Remove from favorites" : "Add to favorites"}
-            style={{ WebkitTapHighlightColor: 'transparent' }} // Remove default tap highlight
+            aria-label={localFavorited ? "Remove from favorites" : "Add to favorites"}
+            aria-pressed={localFavorited}
+            style={{ WebkitTapHighlightColor: 'transparent' }}
           >
             <Heart
+              fill={localFavorited ? "currentColor" : "none"}
               className={cn(
-                "w-7 h-7 sm:w-8 sm:h-8 transition-all pointer-events-none", // Prevent icon from blocking clicks
-                isFavorited ? "fill-red-500 text-red-500 scale-110" : "text-white"
+                "w-7 h-7 sm:w-8 sm:h-8 transition-all pointer-events-none",
+                localFavorited ? "text-red-500 scale-110" : "text-white"
               )}
             />
           </button>
 
-          {/* Volume control - ONLY for media */}
-          {hasMedia && (
+          {/* Center: Volume control if media; otherwise a spacer to keep Heart/Share apart */}
+          {hasMedia ? (
             <div className="relative">
               <button
                 onClick={() => setShowVolumeSlider(!showVolumeSlider)}
@@ -633,6 +647,8 @@ export function ImmersiveMediaPlayer({
                 </div>
               )}
             </div>
+          ) : (
+            <div className="w-14 h-14 sm:w-16 sm:h-16" aria-hidden />
           )}
 
           {/* Share Button - Enhanced with native share support */}

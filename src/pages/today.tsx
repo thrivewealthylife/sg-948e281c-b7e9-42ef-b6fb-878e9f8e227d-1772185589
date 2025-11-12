@@ -44,6 +44,10 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
+import { useToast } from "@/hooks/use-toast";
+import { affirmationFavoritesService } from "@/services/affirmationFavoritesService";
+import { meditationFavoritesService } from "@/services/meditationFavoritesService";
+import { gratitudeFavoritesService } from "@/services/gratitudeFavoritesService";
 
 type UserGoal = Database["public"]["Tables"]["user_goals"]["Row"];
 type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
@@ -51,6 +55,7 @@ type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
 export default function TodayPage() {
   const { user, profile } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
   
   // User data
   const [userGoals, setUserGoals] = useState<UserGoal | null>(null);
@@ -68,6 +73,8 @@ export default function TodayPage() {
   const [playerContent, setPlayerContent] = useState<any>(null);
   const [playerIndex, setPlayerIndex] = useState(0);
   const [playerContentArray, setPlayerContentArray] = useState<any[]>([]);
+  // Track favorite status for current player content
+  const [currentIsFavorited, setCurrentIsFavorited] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -195,6 +202,32 @@ export default function TodayPage() {
     setShowPlayer(true);
   };
 
+  // Load favorite status when player content changes and user is ready
+  useEffect(() => {
+    if (!user || !showPlayer || !playerContent?.id) return;
+    loadFavoriteStatus();
+  }, [user, showPlayer, playerContent]);
+
+  const loadFavoriteStatus = async () => {
+    if (!user || !playerContent?.id) return;
+    try {
+      const type = String(playerContent.type || "").toLowerCase();
+      let isFav = false;
+      if (type === "affirmation") {
+        isFav = await affirmationFavoritesService.isFavorited(user.id, playerContent.id);
+      } else if (type === "gratitude") {
+        isFav = await gratitudeFavoritesService.isFavorited(user.id, playerContent.id);
+      } else if (type === "meditation") {
+        isFav = await meditationFavoritesService.isFavorited(user.id, playerContent.id);
+      } else {
+        isFav = false;
+      }
+      setCurrentIsFavorited(isFav);
+    } catch (error) {
+      console.error("Error loading favorite status (today):", error);
+    }
+  };
+
   const handleNavigate = (newIndex: number) => {
     if (newIndex >= 0 && newIndex < playerContentArray.length) {
       setPlayerIndex(newIndex);
@@ -205,6 +238,51 @@ export default function TodayPage() {
   const handleClosePlayer = () => {
     setShowPlayer(false);
     setPlayerContent(null);
+    setCurrentIsFavorited(false);
+  };
+
+  const handlePlayerFavoriteToggle = async () => {
+    if (!user || !playerContent?.id) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to save favorites",
+        variant: "destructive"
+      });
+      throw new Error("Not authenticated");
+    }
+    try {
+      const type = String(playerContent.type || "").toLowerCase();
+      let newFav = currentIsFavorited;
+      if (type === "affirmation") {
+        newFav = await affirmationFavoritesService.toggleFavorite(user.id, playerContent.id);
+      } else if (type === "gratitude") {
+        newFav = await gratitudeFavoritesService.toggleFavorite(user.id, playerContent.id);
+      } else if (type === "meditation") {
+        newFav = await meditationFavoritesService.toggleFavorite(user.id, playerContent.id);
+      } else {
+        toast({
+          title: "Favorites not available",
+          description: "You can favorite meditations, affirmations, and gratitude prompts.",
+        });
+        throw new Error("Favorites unsupported for this content type");
+      }
+      setCurrentIsFavorited(newFav);
+      toast({
+        title: newFav ? "Added to favorites" : "Removed from favorites",
+        description: newFav ? "Saved to your favorites" : "Removed from your favorites"
+      });
+    } catch (error) {
+      console.error("Error toggling favorite (today):", error);
+      if ((error as Error).message !== "Favorites unsupported for this content type" && (error as Error).message !== "Not authenticated") {
+        toast({
+          title: "Error",
+          description: "Failed to update favorite status",
+          variant: "destructive"
+        });
+      }
+      // Re-throw so the player can revert optimistic UI if needed
+      throw error;
+    }
   };
 
   if (!user) return null;
@@ -614,8 +692,8 @@ export default function TodayPage() {
           coverImage={playerContent.image_url}
           audioUrl={playerContent.audio_url}
           videoUrl={playerContent.video_url}
-          isFavorited={false}
-          onFavoriteToggle={() => {}}
+          isFavorited={currentIsFavorited}
+          onFavoriteToggle={handlePlayerFavoriteToggle}
           onClose={handleClosePlayer}
           contentArray={playerContentArray}
           currentIndex={playerIndex}
