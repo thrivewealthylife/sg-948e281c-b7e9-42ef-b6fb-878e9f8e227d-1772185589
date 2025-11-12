@@ -879,7 +879,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                 );
               })}
 
-              {/* More Button - Desktop */}
+              {/* More Button - Desktop - NOW IN 5TH POSITION (after Quick Fix, before Admin) */}
               <Sheet open={isDesktopMoreOpen} onOpenChange={setIsDesktopMoreOpen}>
                 <SheetTrigger asChild>
                   {shouldShowExpanded ? (
@@ -1062,7 +1062,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                 </SheetContent>
               </Sheet>
 
-              {/* Admin Button (if admin) */}
+              {/* Admin Button (if admin) - NOW IN 6TH POSITION (after More) */}
               {profile?.role === "admin" && (() => {
                 const Icon = ShieldAlert;
                 const active = isActive("/admin");
