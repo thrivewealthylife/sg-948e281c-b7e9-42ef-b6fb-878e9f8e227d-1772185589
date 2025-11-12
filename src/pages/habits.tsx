@@ -773,10 +773,10 @@ export default function HabitsPage() {
                     <button
                       key={freq}
                       onClick={() => setHabitConfig(prev => ({ ...prev, frequency: freq as any }))}
-                      className={`p-4 rounded-lg border-2 transition-all ${
+                      className={`p-4 rounded-lg border-2 transition-all font-medium ${
                         habitConfig.frequency === freq
-                          ? "border-brand-primary bg-brand-primary/10 font-semibold"
-                          : "border-border hover:border-brand-primary/50"
+                          ? "border-brand-primary bg-brand-primary text-white shadow-lg"
+                          : "border-border bg-background text-foreground hover:border-brand-primary/50 hover:bg-accent"
                       }`}
                     >
                       {freq.charAt(0).toUpperCase() + freq.slice(1)}
@@ -815,11 +815,11 @@ export default function HabitsPage() {
                           onClick={() => toggleDailyTiming(time.value)}
                           className={`p-4 rounded-lg border-2 transition-all flex flex-col items-center gap-2 ${
                             isSelected
-                              ? "border-brand-primary bg-brand-primary/10"
-                              : "border-border hover:border-brand-primary/50"
+                              ? "border-brand-primary bg-brand-primary text-white shadow-lg"
+                              : "border-border bg-background text-foreground hover:border-brand-primary/50 hover:bg-accent"
                           }`}
                         >
-                          <TimeIcon className={`w-6 h-6 ${isSelected ? "text-brand-primary" : "text-muted-foreground"}`} />
+                          <TimeIcon className={`w-6 h-6 ${isSelected ? "text-white" : "text-muted-foreground"}`} />
                           <span className="text-sm font-medium">{time.label}</span>
                         </button>
                       );
