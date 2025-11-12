@@ -29,7 +29,9 @@ import {
   Calendar,
   ShieldAlert,
   Menu,
-  X
+  X,
+  Sunrise,
+  Zap
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -62,11 +64,11 @@ interface NavItem {
 }
 
 const navigationItems: NavItem[] = [
-  { href: "/today", icon: Home, label: "Today" },
-  { href: "/explore", icon: Compass, label: "Program" },
+  { href: "/today", icon: Sunrise, label: "Today" },
+  { href: "/explore", icon: Sparkles, label: "Program" },
   { href: "/ai-coach", icon: Bot, label: "TWL AI", isPrimary: true },
-  { href: "/journaling", icon: BookOpen, label: "Journal" },
-  { href: "/quick-reset", icon: RotateCcw, label: "Quick Fix" }
+  { href: "/journaling", icon: Heart, label: "Journal" },
+  { href: "/quick-reset", icon: Zap, label: "Quick Fix" }
 ];
 
 export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
@@ -397,7 +399,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                     active && "scale-110"
                   )}>
                     <Icon className={cn(
-                      "w-6 h-6 transition-all duration-300",
+                      "w-7 h-7 transition-all duration-300",
                       active && "fill-brand-primary/20 stroke-[2.5]"
                     )} />
                     {active && (
@@ -470,7 +472,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                     active && "scale-110"
                   )}>
                     <Icon className={cn(
-                      "w-6 h-6 transition-all duration-300",
+                      "w-7 h-7 transition-all duration-300",
                       active && "fill-brand-primary/20 stroke-[2.5]"
                     )} />
                     {active && (
