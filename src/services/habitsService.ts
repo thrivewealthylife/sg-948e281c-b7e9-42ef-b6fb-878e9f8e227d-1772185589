@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -324,7 +323,7 @@ export const habitsService = {
   async toggleArchiveHabit(habitId: string, archived: boolean): Promise<Habit> {
     const { data, error } = await supabase
       .from("habits")
-      .update({ is_archived: archived })
+      .update({ is_active: !archived })
       .eq("id", habitId)
       .select()
       .single();

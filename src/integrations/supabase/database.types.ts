@@ -910,27 +910,30 @@ export type Database = {
       }
       habit_completions: {
         Row: {
-          completed_at: string | null
-          created_at: string | null
+          completed_date: string
+          created_at: string
           habit_id: string
           id: string
           notes: string | null
+          updated_at: string
           user_id: string
         }
         Insert: {
-          completed_at?: string | null
-          created_at?: string | null
+          completed_date?: string
+          created_at?: string
           habit_id: string
           id?: string
           notes?: string | null
+          updated_at?: string
           user_id: string
         }
         Update: {
-          completed_at?: string | null
-          created_at?: string | null
+          completed_date?: string
+          created_at?: string
           habit_id?: string
           id?: string
           notes?: string | null
+          updated_at?: string
           user_id?: string
         }
         Relationships: [

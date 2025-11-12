@@ -82,7 +82,7 @@ export default function HabitsPage() {
       
       const newHabitData = {
         user_id: user.id,
-        name: newHabit,
+        title: newHabit,
         description: newGoal || "Personal growth",
         frequency: "daily" as const,
         color: colors[Math.floor(Math.random() * colors.length)],
@@ -98,7 +98,7 @@ export default function HabitsPage() {
       
       toast({
         title: "Habit created!",
-        description: `"${createdHabit.name}" has been added to your tracker`,
+        description: `"${createdHabit.title}" has been added to your tracker`,
       });
     } catch (error) {
       console.error("Error creating habit:", error);
@@ -149,8 +149,8 @@ export default function HabitsPage() {
     }
   };
 
-  const deleteHabit = async (habitId: string, habitName: string) => {
-    if (!confirm(`Are you sure you want to delete "${habitName}"? This action cannot be undone.`)) {
+  const deleteHabit = async (habitId: string, habitTitle: string) => {
+    if (!confirm(`Are you sure you want to delete "${habitTitle}"? This action cannot be undone.`)) {
       return;
     }
     
@@ -160,7 +160,7 @@ export default function HabitsPage() {
       
       toast({
         title: "Habit deleted",
-        description: `"${habitName}" has been removed`,
+        description: `"${habitTitle}" has been removed`,
       });
     } catch (error) {
       console.error("Error deleting habit:", error);
@@ -330,8 +330,8 @@ export default function HabitsPage() {
                     <Card key={habit.id} className="group hover:shadow-xl transition-all overflow-hidden">
                       <div className="relative h-32 overflow-hidden">
                         <img
-                          src={`https://images.unsplash.com/photo-${getHabitCoverImage(habit.name)}?w=800&q=80&fit=crop`}
-                          alt={habit.name}
+                          src={`https://images.unsplash.com/photo-${getHabitCoverImage(habit.title)}?w=800&q=80&fit=crop`}
+                          alt={habit.title}
                           className="w-full h-full object-cover opacity-40 group-hover:opacity-60 group-hover:scale-110 transition-all duration-500"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
@@ -354,7 +354,7 @@ export default function HabitsPage() {
                           <div className="flex-1 min-w-0 space-y-2">
                             <div className="flex items-center justify-between gap-2">
                               <h4 className="font-semibold text-lg text-foreground truncate">
-                                {habit.name}
+                                {habit.title}
                               </h4>
                               <div className="flex items-center gap-2 flex-shrink-0">
                                 <Badge className="bg-gradient-to-r from-orange-400 to-red-500 text-white border-0 gap-1 shadow-md">
@@ -364,7 +364,7 @@ export default function HabitsPage() {
                                 <Button
                                   size="icon"
                                   variant="ghost"
-                                  onClick={() => deleteHabit(habit.id, habit.name)}
+                                  onClick={() => deleteHabit(habit.id, habit.title)}
                                   className="opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-100 dark:hover:bg-red-900/20 h-8 w-8"
                                 >
                                   <Trash2 className="w-4 h-4 text-red-600" />
@@ -423,8 +423,8 @@ export default function HabitsPage() {
 }
 
 // Helper function to get cover images for habits
-function getHabitCoverImage(habitName: string): string {
-  const lowerName = habitName.toLowerCase();
+function getHabitCoverImage(habitTitle: string): string {
+  const lowerName = habitTitle.toLowerCase();
   
   if (lowerName.includes("meditat") || lowerName.includes("mindful")) {
     return "1506126613408-eca07ce68773";
