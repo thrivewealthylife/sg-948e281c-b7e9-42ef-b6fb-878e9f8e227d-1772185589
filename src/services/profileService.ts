@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import type { Json } from "@/integrations/supabase/database.types";
 
 type UserProfile = Tables<"profiles">;
 
@@ -261,7 +262,7 @@ export const profileService = {
 
       const { error: updateError } = await supabase
         .from("profiles")
-        .update({ metadata: newMetadata as Record<string, unknown> })
+        .update({ metadata: newMetadata as Json })
         .eq("id", userId);
 
       if (updateError) {
