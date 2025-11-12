@@ -32,27 +32,29 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
-      await register(email, password, name);
-      setSuccess("Account created! Please check your email to confirm your account before signing in.");
-      
-      setTimeout(() => {
-        router.push("/login");
-      }, 3000);
-    } catch (error: any) {
-      console.error("Registration error:", error);
-      
-      if (error.message?.includes('storage') || error.message?.includes('localStorage')) {
-        setError("Browser storage is blocked. Please disable tracking prevention or ad blockers for this site and try again.");
-      } else if (error.message?.includes('User already registered')) {
-        setError("This email is already registered. Please sign in or use a different email.");
-      } else if (error.message?.includes('email_confirmation_required')) {
-        setSuccess("Registration successful! Please check your email to confirm your account.");
+      const result = await register(email, password, name);
+
+      if (result.ok) {
+        if (result.code === "email_confirmation_required") {
+          setSuccess("Registration successful! Please check your email to confirm your account.");
+        } else {
+          setSuccess("Account created! Please check your email to confirm your account before signing in.");
+        }
         setTimeout(() => {
           router.push("/login");
         }, 3000);
       } else {
-        setError(error.message || "Failed to create account. Please try again.");
+        if (result.code === "email_already_exists") {
+          setError("This email is already registered. Please sign in or use a different email.");
+        } else if (result.code === "storage_blocked") {
+          setError("Browser storage is blocked. Please disable tracking prevention or ad blockers for this site and try again.");
+        } else {
+          setError(result.error || "Failed to create account. Please try again.");
+        }
       }
+    } catch (error: any) {
+      console.error("Registration error:", error);
+      setError(error?.message || "Failed to create account. Please try again.");
     } finally {
       setIsLoading(false);
     }

@@ -15,7 +15,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   hasAccess: (requiredPlan?: "free" | "premium" | "lifetime") => boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, fullName: string) => Promise<void>;
+  register: (email: string, password: string, fullName: string) => Promise<{ ok: boolean; error?: string; code?: string }>;
   logout: () => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signInWithFacebook: () => Promise<void>;
@@ -184,12 +184,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const register = async (email: string, password: string, fullName: string) => {
+  const register = async (email: string, password: string, fullName: string): Promise<{ ok: boolean; error?: string; code?: string }> => {
     setIsLoading(true);
     try {
       const { error } = await authService.signUp(email, password, { full_name: fullName });
-      if (error) throw new Error(error.message);
-      // Wait for email confirmation
+      if (error) {
+        if (error.code === "email_confirmation_required") {
+          return { ok: true, code: error.code };
+        }
+        return { ok: false, error: error.message, code: error.code };
+      }
+      return { ok: true };
+    } catch (e: any) {
+      return { ok: false, error: e?.message || "Failed to create account" };
     } finally {
       setIsLoading(false);
     }
