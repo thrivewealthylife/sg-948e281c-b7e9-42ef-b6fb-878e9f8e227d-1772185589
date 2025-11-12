@@ -564,15 +564,16 @@ export default function AdminDashboard() {
         price,
         stripe_price_id: premiumStripeId || null,
         currency: "USD",
-        billing_interval: "monthly",
+        billing_interval: "month",
         is_active: true,
       });
-      setPremiumPrice(String(saved.price));
-      setPremiumStripeId(saved.stripe_price_id ?? "");
+      const newPrice = Number(saved?.price);
+      setPremiumPrice(Number.isFinite(newPrice) ? newPrice.toFixed(2) : String(saved?.price ?? price));
+      setPremiumStripeId(saved?.stripe_price_id ?? "");
       await loadPricing();
       toast({
         title: "Premium Plan Updated",
-        description: `Price set to $${price.toFixed(2)}/month`,
+        description: `Price set to $${(Number.isFinite(newPrice) ? newPrice : price).toFixed(2)}/month`,
       });
     } catch (error) {
       console.error("Error updating premium pricing:", error);
@@ -598,15 +599,16 @@ export default function AdminDashboard() {
         price,
         stripe_price_id: lifetimeStripeId || null,
         currency: "USD",
-        billing_interval: "lifetime",
+        billing_interval: "one_time",
         is_active: true,
       });
-      setLifetimePrice(String(saved.price));
-      setLifetimeStripeId(saved.stripe_price_id ?? "");
+      const newPrice = Number(saved?.price);
+      setLifetimePrice(Number.isFinite(newPrice) ? newPrice.toFixed(2) : String(saved?.price ?? price));
+      setLifetimeStripeId(saved?.stripe_price_id ?? "");
       await loadPricing();
       toast({
         title: "Lifetime Plan Updated",
-        description: `Price set to $${price.toFixed(2)} one-time`,
+        description: `Price set to $${(Number.isFinite(newPrice) ? newPrice : price).toFixed(2)} one-time`,
       });
     } catch (error) {
       console.error("Error updating lifetime pricing:", error);
