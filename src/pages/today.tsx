@@ -248,7 +248,7 @@ export default function TodayPage() {
         description: "Please sign in to save favorites",
         variant: "destructive"
       });
-      throw new Error("Not authenticated");
+      return;
     }
     try {
       const type = String(playerContent.type || "").toLowerCase();
@@ -264,7 +264,7 @@ export default function TodayPage() {
           title: "Favorites not available",
           description: "You can favorite meditations, affirmations, and gratitude prompts.",
         });
-        throw new Error("Favorites unsupported for this content type");
+        return;
       }
       setCurrentIsFavorited(newFav);
       toast({
@@ -273,15 +273,14 @@ export default function TodayPage() {
       });
     } catch (error) {
       console.error("Error toggling favorite (today):", error);
-      if ((error as Error).message !== "Favorites unsupported for this content type" && (error as Error).message !== "Not authenticated") {
+      if ((error as Error).message !== "Favorites unsupported for this content type") {
         toast({
           title: "Error",
           description: "Failed to update favorite status",
           variant: "destructive"
         });
       }
-      // Re-throw so the player can revert optimistic UI if needed
-      throw error;
+      return;
     }
   };
 
@@ -310,6 +309,8 @@ export default function TodayPage() {
       author: "Tony Robbins"
     }
   ];
+
+  const supportsFavorite = ["affirmation", "gratitude", "meditation"].includes(String(playerContent?.type || "").toLowerCase());
 
   return (
     <AppLayout>
@@ -692,12 +693,13 @@ export default function TodayPage() {
           coverImage={playerContent.image_url}
           audioUrl={playerContent.audio_url}
           videoUrl={playerContent.video_url}
-          isFavorited={currentIsFavorited}
-          onFavoriteToggle={handlePlayerFavoriteToggle}
+          isFavorited={supportsFavorite ? currentIsFavorited : false}
+          onFavoriteToggle={supportsFavorite ? handlePlayerFavoriteToggle : undefined}
           onClose={handleClosePlayer}
           contentArray={playerContentArray}
           currentIndex={playerIndex}
           onNavigate={handleNavigate}
+          canFavorite={supportsFavorite}
         />
       )}
     </AppLayout>

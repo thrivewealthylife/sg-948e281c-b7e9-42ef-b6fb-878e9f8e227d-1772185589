@@ -41,6 +41,7 @@ interface MediaPlayerProps {
   contentArray?: any[]; // Array of all content items
   currentIndex?: number; // Current item index
   onNavigate?: (newIndex: number) => void; // Callback to navigate to new item
+  canFavorite?: boolean;
 }
 
 export function ImmersiveMediaPlayer({
@@ -57,7 +58,8 @@ export function ImmersiveMediaPlayer({
   className,
   contentArray = [],
   currentIndex = 0,
-  onNavigate
+  onNavigate,
+  canFavorite = true
 }: MediaPlayerProps) {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -272,31 +274,45 @@ export function ImmersiveMediaPlayer({
       });
       return;
     }
+
+    if (!onFavoriteToggle || !canFavorite) {
+      if (navigator.vibrate) {
+        navigator.vibrate(30);
+      }
+      toast({
+        title: "Favorites not available",
+        description: "You can favorite meditations, affirmations, and gratitude prompts."
+      });
+      return;
+    }
+
     if (navigator.vibrate) {
       navigator.vibrate(50);
     }
-    // Optimistic UI update
+
     setLocalFavorited((prev) => !prev);
 
-    if (onFavoriteToggle) {
-      try {
-        const result = onFavoriteToggle();
-        if (result && typeof (result as any).then === "function") {
-          await (result as Promise<void>);
-        }
-      } catch {
-        // Revert on error
-        setLocalFavorited((prev) => !prev);
-        toast({
-          title: "Error",
-          description: "Failed to update favorite status",
-          variant: "destructive"
-        });
+    try {
+      const result = onFavoriteToggle();
+      if (result && typeof (result as any).then === "function") {
+        await (result as Promise<void>);
       }
-    } else {
+    } catch (err) {
+      // Revert optimistic update
+      setLocalFavorited((prev) => !prev);
+
+      const message = (err as Error)?.message || "";
+      if (message === "Favorites unsupported for this content type") {
+        toast({
+          title: "Favorites not available",
+          description: "You can favorite meditations, affirmations, and gratitude prompts."
+        });
+        return;
+      }
+
       toast({
-        title: "Feature not available",
-        description: "Favorites functionality is not set up for this content",
+        title: "Error",
+        description: "Failed to update favorite status",
         variant: "destructive"
       });
     }
@@ -588,21 +604,24 @@ export function ImmersiveMediaPlayer({
 
         {/* Secondary Controls - Favorites, Volume, Share (properly spaced) */}
         <div className="w-full pt-4 border-t border-white/10">
-          <div className="mx-auto w-full max-w-3xl grid grid-cols-3 items-center px-4 sm:px-6">
+          <div className="w-full grid grid-cols-3 items-center px-0 sm:px-0">
 
             {/* Favorite Button - Enhanced with better touch targets and RED when favorited */}
             <button
               onClick={handleFavorite}
+              disabled={!canFavorite}
               className={cn(
                 "justify-self-end",
-                "flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full backdrop-blur-md border-2 transition-all active:scale-90",
-                "touch-manipulation cursor-pointer",
+                "flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full backdrop-blur-md border-2 transition-all",
+                canFavorite ? "active:scale-90 touch-manipulation cursor-pointer" : "opacity-50 cursor-not-allowed",
                 localFavorited 
                   ? "bg-white/10 hover:bg-white/20 border-red-500/60 hover:border-red-500/70 shadow-lg shadow-red-500/20" 
                   : "bg-white/10 hover:bg-white/20 border-white/30 hover:border-white/50"
               )}
               aria-label={localFavorited ? "Remove from favorites" : "Add to favorites"}
               aria-pressed={localFavorited}
+              aria-disabled={!canFavorite}
+              title={canFavorite ? (localFavorited ? "Remove from favorites" : "Add to favorites") : "Favorites unavailable for this content"}
               style={{ WebkitTapHighlightColor: 'transparent' }}
             >
               <Heart

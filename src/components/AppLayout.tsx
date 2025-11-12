@@ -1,4 +1,6 @@
 import { ReactNode, useState, useEffect } from "react";
+import type React from "react";
+import { useRef } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -75,6 +77,16 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isPinned, setIsPinned] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
+  // Resizable width state (desktop pinned)
+  const COLLAPSED_WIDTH = 80; // px (w-20)
+  const DEFAULT_EXPANDED_WIDTH = 256; // px (w-64)
+  const MIN_WIDTH = 192; // 12rem
+  const MAX_WIDTH = 420; // ~26.25rem
+  const [sidebarWidth, setSidebarWidth] = useState<number>(DEFAULT_EXPANDED_WIDTH);
+  const widthRef = useRef<number>(DEFAULT_EXPANDED_WIDTH);
+  useEffect(() => {
+    widthRef.current = sidebarWidth;
+  }, [sidebarWidth]);
   
   // Mobile navigation state - ADD THIS
   const [isNavigating, setIsNavigating] = useState(false);
@@ -118,12 +130,21 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   useEffect(() => {
     const savedCollapsed = localStorage.getItem("sidebar-collapsed");
     const savedPinned = localStorage.getItem("sidebar-pinned");
+    const savedWidth = localStorage.getItem("sidebar-width");
     
     if (savedCollapsed !== null) {
       setIsCollapsed(savedCollapsed === "true");
     }
     if (savedPinned !== null) {
       setIsPinned(savedPinned === "true");
+    }
+    if (savedWidth) {
+      const n = parseInt(savedWidth, 10);
+      if (!Number.isNaN(n)) {
+        const clamped = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, n));
+        setSidebarWidth(clamped);
+        widthRef.current = clamped;
+      }
     }
   }, []);
 
@@ -162,6 +183,47 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   // Determine if sidebar should be expanded (for display purposes)
   const shouldShowExpanded = !isCollapsed || (isCollapsed && !isPinned && isHovered);
 
+  // Drag-to-resize (desktop, when pinned and expanded)
+  const startResize = (startX: number) => {
+    const onMove = (e: MouseEvent) => {
+      const x = e.clientX;
+      const next = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, x));
+      setSidebarWidth(next);
+      widthRef.current = next;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const x = e.touches[0]?.clientX ?? 0;
+      const next = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, x));
+      setSidebarWidth(next);
+      widthRef.current = next;
+    };
+    const stop = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", stop);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", stop);
+      localStorage.setItem("sidebar-width", String(widthRef.current));
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", stop);
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("touchend", stop);
+  };
+
+  const onHandleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (!isPinned || !shouldShowExpanded) return;
+    startResize(e.clientX);
+  };
+  const onHandleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!isPinned || !shouldShowExpanded) return;
+    const x = e.touches[0]?.clientX ?? 0;
+    startResize(x);
+  };
+
+  // Compute current offset used for main margin (lg breakpoint applied via CSS)
+  const currentSidebarOffset = shouldShowExpanded ? sidebarWidth : COLLAPSED_WIDTH;
+
   // Show loading state ONLY while auth is initializing AND we don't have a user yet
   if (isLoading) {
     return (
@@ -191,7 +253,15 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div
+      className="min-h-screen bg-background app-shell"
+      style={
+        {
+          // Used by CSS to apply main offset only on lg screens
+          "--app-sidebar-offset": `${currentSidebarOffset}px`,
+        } as React.CSSProperties
+      }
+    >
       {!hideTopMenu && (
         <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
           <div className="container flex h-16 items-center justify-between px-4">
@@ -294,8 +364,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
 
       <main 
         className={cn(
-          "container mx-auto max-w-7xl transition-all duration-300",
-          shouldShowExpanded ? "lg:ml-64" : "lg:ml-20"
+          "container mx-auto max-w-7xl transition-all duration-300 main-offset"
         )}
       >
         {children}
@@ -372,9 +441,11 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
       <TooltipProvider>
         <aside 
           className={cn(
-            "hidden lg:block fixed left-0 top-16 bottom-0 border-r bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 overflow-hidden transition-all duration-300 z-40",
-            shouldShowExpanded ? "w-64" : "w-20"
+            "hidden lg:block fixed left-0 top-16 bottom-0 border-r bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 overflow-hidden transition-all duration-300 z-40"
           )}
+          style={{
+            width: shouldShowExpanded ? `${sidebarWidth}px` : `${COLLAPSED_WIDTH}px`,
+          }}
           onMouseEnter={() => !isPinned && setIsHovered(true)}
           onMouseLeave={() => !isPinned && setIsHovered(false)}
         >
@@ -478,6 +549,17 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
               );
             })}
           </nav>
+
+          {/* Resize Handle (desktop, pinned + expanded) */}
+          {isPinned && shouldShowExpanded && (
+            <div
+              className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-border/50 active:bg-border/70"
+              onMouseDown={onHandleMouseDown}
+              onTouchStart={onHandleTouchStart}
+              aria-label="Resize sidebar"
+              role="separator"
+            />
+          )}
         </aside>
       </TooltipProvider>
     </div>

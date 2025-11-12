@@ -340,3 +340,11 @@
     scroll-behavior: smooth;
   }
 }
+
+@layer utilities {
+  @media (min-width: 1024px) {
+    .main-offset {
+      margin-left: var(--app-sidebar-offset, 0px);
+    }
+  }
+}
