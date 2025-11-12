@@ -415,7 +415,7 @@ export default function GratitudePage() {
 
   return (
     <AppLayout hideTopMenu>
-      <div className="min-h-screen pb-24 lg:pb-6">
+      <div className="min-h-screen pb-32 lg:pb-6">
         {/* Hero Header */}
         <div className="relative h-[35vh] md:h-[40vh] overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400"></div>
@@ -458,7 +458,7 @@ export default function GratitudePage() {
           </div>
         </div>
 
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-8 sm:-mt-12 relative z-10">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-8 sm:-mt-12 relative z-10 mb-8">
           {/* View Toggle */}
           <div className="flex justify-center mb-6">
             <div className="inline-flex rounded-lg bg-muted p-1 shadow-lg">
