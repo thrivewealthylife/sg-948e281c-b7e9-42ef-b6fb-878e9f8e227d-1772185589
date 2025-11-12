@@ -1,0 +1,28 @@
+{
+  "common": {
+    "appName": "Thrive Wealthy Life",
+    "signIn": "Iniciar sesión",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "saveEntry": "Guardar entrada",
+    "newEntry": "Nueva entrada del diario",
+    "loading": "Cargando...",
+    "error": "Error",
+    "tryAgain": "Intentar de nuevo"
+  },
+  "nav": {
+    "today": "Hoy",
+    "habits": "Hábitos",
+    "gratitude": "Gratitud",
+    "journaling": "Diario",
+    "meditation": "Meditación",
+    "explore": "Explorar",
+    "settings": "Configuración",
+    "login": "Acceder"
+  },
+  "journaling": {
+    "title": "Diario",
+    "subtitle": "Captura pensamientos, reflexiona y crece",
+    "authRequired": "Inicia sesión para acceder a tu diario y empezar a escribir."
+  }
+}

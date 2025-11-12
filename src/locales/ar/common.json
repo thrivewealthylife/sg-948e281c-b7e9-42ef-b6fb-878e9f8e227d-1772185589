@@ -1,0 +1,28 @@
+{
+  "common": {
+    "appName": "Thrive Wealthy Life",
+    "signIn": "تسجيل الدخول",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "saveEntry": "حفظ الإدخال",
+    "newEntry": "إدخال جديد في المذكرة",
+    "loading": "جارٍ التحميل...",
+    "error": "خطأ",
+    "tryAgain": "حاول مرة أخرى"
+  },
+  "nav": {
+    "today": "اليوم",
+    "habits": "العادات",
+    "gratitude": "الامتنان",
+    "journaling": "المذكرة",
+    "meditation": "التأمل",
+    "explore": "استكشاف",
+    "settings": "الإعدادات",
+    "login": "تسجيل الدخول"
+  },
+  "journaling": {
+    "title": "المذكرة",
+    "subtitle": "دوّن أفكارك وتأمل وتطور",
+    "authRequired": "يرجى تسجيل الدخول للوصول إلى مذكرتك والبدء بالكتابة."
+  }
+}
