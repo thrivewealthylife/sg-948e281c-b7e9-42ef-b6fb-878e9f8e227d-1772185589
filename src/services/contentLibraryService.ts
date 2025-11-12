@@ -399,6 +399,7 @@ export interface ShortItem {
   image_url?: string | null;
   video_url?: string | null;
   duration?: string | null;
+  category?: string | null;
   is_active: boolean;
   display_order: number;
   created_at: string;
@@ -408,7 +409,7 @@ export const shortsLibraryService = {
   async getAll(): Promise<ShortItem[]> {
     const { data, error } = await supabase
       .from("shorts_library")
-      .select("id, type, title, message, author, image_url, video_url, duration, is_active, display_order, created_at")
+      .select("id, type, title, message, author, image_url, video_url, duration, category, is_active, display_order, created_at")
       .eq("is_active", true)
       .order("display_order", { ascending: true });
 
@@ -423,7 +424,7 @@ export const shortsLibraryService = {
   async getById(id: string): Promise<ShortItem> {
     const { data, error } = await supabase
       .from("shorts_library")
-      .select("id, type, title, message, author, image_url, video_url, duration, is_active, display_order, created_at")
+      .select("id, type, title, message, author, image_url, video_url, duration, category, is_active, display_order, created_at")
       .eq("id", id)
       .single();
 
@@ -453,7 +454,7 @@ export const shortsLibraryService = {
       .from("shorts_library")
       .update({ ...cleanedUpdates, updated_at: new Date().toISOString() })
       .eq("id", id)
-      .select("id, type, title, message, author, image_url, video_url, duration, is_active, display_order, created_at")
+      .select("id, type, title, message, author, image_url, video_url, duration, category, is_active, display_order, created_at")
       .single();
 
     if (error) throw error;

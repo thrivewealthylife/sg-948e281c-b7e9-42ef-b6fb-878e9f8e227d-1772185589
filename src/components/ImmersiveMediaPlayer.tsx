@@ -420,6 +420,11 @@ export function ImmersiveMediaPlayer({
               src={coverImage}
               alt={title}
               className="w-full h-full object-cover"
+              onError={(e) => {
+                const el = e.currentTarget as HTMLImageElement;
+                el.onerror = null;
+                el.src = "https://images.unsplash.com/photo-1499209974431-9dddcece7f88?w=1200&q=80&fit=crop";
+              }}
             />
             <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
           </>

@@ -1,7 +1,13 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export type MediaType = "audio" | "video" | "image";
-export type ContentCategory = "affirmations" | "meditations" | "visualizations" | "quick-fixes" | "gratitude-prompts";
+export type ContentCategory = 
+  | "meditations"
+  | "affirmations"
+  | "visualizations"
+  | "quick-fixes"
+  | "gratitude-prompts"
+  | "shorts";
 
 interface UploadOptions {
   file: File;
@@ -194,4 +200,15 @@ export const mediaUploadService = {
 
     return data || [];
   }
+};
+
+// If there is a mapping from category to storage folder, ensure 'shorts' is included.
+// Example pattern preserved:
+const CATEGORY_TO_FOLDER: Record<ContentCategory, string> = {
+  meditations: "meditations",
+  affirmations: "affirmations",
+  visualizations: "visualizations",
+  "quick-fixes": "quick-fixes",
+  "gratitude-prompts": "gratitude-prompts",
+  shorts: "shorts"
 };

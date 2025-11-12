@@ -413,6 +413,11 @@ export default function TodayPage() {
                                 src={meditation.image_url}
                                 alt={meditation.title}
                                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                onError={(e) => {
+                                  const el = e.currentTarget as HTMLImageElement;
+                                  el.onerror = null;
+                                  el.src = "https://images.unsplash.com/photo-1519834785169-98be25ec3f84?w=800&q=80&fit=crop";
+                                }}
                               />
                             ) : (
                               <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 opacity-80">
@@ -494,6 +499,11 @@ export default function TodayPage() {
                                 src={tool.image_url}
                                 alt={tool.title}
                                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                onError={(e) => {
+                                  const el = e.currentTarget as HTMLImageElement;
+                                  el.onerror = null;
+                                  el.src = "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800&q=80&fit=crop";
+                                }}
                               />
                             ) : (
                               <div className={`w-full h-full bg-gradient-to-br ${tool.color_gradient || "from-blue-400 to-cyan-500"} opacity-80`}>
@@ -585,6 +595,11 @@ export default function TodayPage() {
                                   src={rec.image_url}
                                   alt={title}
                                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                  onError={(e) => {
+                                    const el = e.currentTarget as HTMLImageElement;
+                                    el.onerror = null;
+                                    el.src = "https://images.unsplash.com/photo-1499209974431-9dddcece7f88?w=800&q=80&fit=crop";
+                                  }}
                                 />
                               ) : (
                                 <div className="w-full h-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 opacity-80">
@@ -655,9 +670,9 @@ export default function TodayPage() {
                     "photo-1506126613408-eca07ce68773",
                     "photo-1499209974431-9dddcece7f88"
                   ];
-                  const backgroundImage = short.image_url 
-                    ? short.image_url 
-                    : `https://images.unsplash.com/${shortCoverImages[index % shortCoverImages.length]}?w=800&q=80&fit=crop`;
+                  const fallbackUrl = `https://images.unsplash.com/${shortCoverImages[index % shortCoverImages.length]}?w=800&q=80&fit=crop`;
+                  const rawUrl = typeof short.image_url === "string" ? short.image_url.trim() : "";
+                  const hasUserImage = !!rawUrl;
                   const text = short.message || short.title || "";
                   const author = short.author || "";
                   return (
@@ -667,11 +682,20 @@ export default function TodayPage() {
                     >
                       <Card className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square">
                         <div className="relative h-full w-full">
-                          <img
-                            src={backgroundImage}
-                            alt="Daily wisdom"
-                            className="absolute inset-0 h-full w-full object-cover"
+                          {/* Bottom: reliable fallback background */}
+                          <div
+                            className="absolute inset-0 bg-center bg-cover"
+                            style={{ backgroundImage: `url("${fallbackUrl}")` }}
+                            aria-hidden
                           />
+                          {/* Top: actual user image (if present). If it fails, bottom remains visible */}
+                          {hasUserImage && (
+                            <div
+                              className="absolute inset-0 bg-center bg-cover"
+                              style={{ backgroundImage: `url("${rawUrl}")` }}
+                              aria-hidden
+                            />
+                          )}
                           <div className="absolute inset-0 bg-black/40 group-hover:bg-black/30 transition-colors duration-300" />
                           <div className="absolute inset-0 p-4 md:p-6 flex flex-col items-center justify-center text-center">
                             <p className="text-sm md:text-lg font-semibold text-white leading-relaxed drop-shadow-lg line-clamp-6">
@@ -685,7 +709,8 @@ export default function TodayPage() {
                   );
                 })}
               </CarouselContent>
-              <div className="flex items-center justify-center gap-3 pt-2">
+              {/* Added extra bottom padding on mobile to clear the floating TWL AI button */}
+              <div className="flex items-center justify-center gap-3 pt-2 pb-24 md:pb-2">
                 <CarouselPrevious className="static translate-x-0 translate-y-0 h-10 w-10 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
                 <CarouselNext className="static translate-x-0 translate-y-0 h-10 w-10 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
               </div>

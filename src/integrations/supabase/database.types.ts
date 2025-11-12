@@ -1409,6 +1409,7 @@ export type Database = {
       shorts_library: {
         Row: {
           author: string | null
+          category: string | null
           created_at: string | null
           display_order: number
           duration: string | null
@@ -1418,10 +1419,12 @@ export type Database = {
           message: string | null
           title: string | null
           type: string
+          updated_at: string | null
           video_url: string | null
         }
         Insert: {
           author?: string | null
+          category?: string | null
           created_at?: string | null
           display_order?: number
           duration?: string | null
@@ -1431,10 +1434,12 @@ export type Database = {
           message?: string | null
           title?: string | null
           type?: string
+          updated_at?: string | null
           video_url?: string | null
         }
         Update: {
           author?: string | null
+          category?: string | null
           created_at?: string | null
           display_order?: number
           duration?: string | null
@@ -1444,6 +1449,7 @@ export type Database = {
           message?: string | null
           title?: string | null
           type?: string
+          updated_at?: string | null
           video_url?: string | null
         }
         Relationships: []

@@ -249,7 +249,8 @@ export default function AdminDashboard() {
         affirmationsData.length + 
         quickFixesData.length + 
         visualizationsData.length + 
-        gratitudesData.length;
+        gratitudesData.length +
+        shortsData.length;
 
       setStats({
         totalUsers,
