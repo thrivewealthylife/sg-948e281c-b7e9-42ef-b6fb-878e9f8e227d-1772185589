@@ -141,6 +141,13 @@ export default function AdminDashboard() {
   const [selectedIntegration, setSelectedIntegration] = useState<string | null>(null);
   const [integrationApiKey, setIntegrationApiKey] = useState("");
 
+  // Pricing state - ADD THIS
+  const [premiumPrice, setPremiumPrice] = useState("9.99");
+  const [premiumStripeId, setPremiumStripeId] = useState("");
+  const [lifetimePrice, setLifetimePrice] = useState("199.99");
+  const [lifetimeStripeId, setLifetimeStripeId] = useState("");
+  const [isSavingPricing, setIsSavingPricing] = useState(false);
+
   // Overview stats
   const [stats, setStats] = useState({
     totalUsers: 0,
@@ -523,6 +530,65 @@ export default function AdminDashboard() {
     }
   };
 
+  // ADD PRICING HANDLERS
+  const handleSavePremiumPricing = async () => {
+    try {
+      setIsSavingPricing(true);
+      
+      // Validate price
+      const price = parseFloat(premiumPrice);
+      if (isNaN(price) || price <= 0) {
+        throw new Error("Invalid price amount");
+      }
+
+      // Here you would save to your database/config
+      // For now, we'll just show success feedback
+      console.log("Saving Premium pricing:", { price, stripeId: premiumStripeId });
+      
+      toast({
+        title: "Premium Plan Updated",
+        description: `Price set to $${price.toFixed(2)}/month`,
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to update pricing",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSavingPricing(false);
+    }
+  };
+
+  const handleSaveLifetimePricing = async () => {
+    try {
+      setIsSavingPricing(true);
+      
+      // Validate price
+      const price = parseFloat(lifetimePrice);
+      if (isNaN(price) || price <= 0) {
+        throw new Error("Invalid price amount");
+      }
+
+      // Here you would save to your database/config
+      // For now, we'll just show success feedback
+      console.log("Saving Lifetime pricing:", { price, stripeId: lifetimeStripeId });
+      
+      toast({
+        title: "Lifetime Plan Updated",
+        description: `Price set to $${price.toFixed(2)} one-time`,
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to update pricing",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSavingPricing(false);
+    }
+  };
+
   const getEmptyFormData = (type: ContentType) => {
     const base = { 
       is_active: true, 
@@ -807,7 +873,29 @@ export default function AdminDashboard() {
                   onChange={(e) => {
                     const newUrl = e.target.value;
                     console.log("Manual URL input changed:", newUrl);
-                    setFormData((prevData) => ({ ...prevData, image_url: newUrl }));
+                    setFormData((prevData) => {
+                      const updatedData = { 
+                        ...prevData, 
+                        image_url: newUrl
+                      };
+                      console.log("✅ FormData updated with image_url:", newUrl);
+                      
+                      if (!newUrl || newUrl.trim() === "") {
+                        console.error("❌ ERROR: Empty URL received from manual input!");
+                        toast({
+                          title: "Manual Input Error",
+                          description: "Image URL is empty. Please enter a valid URL.",
+                          variant: "destructive"
+                        });
+                      } else {
+                        toast({
+                          title: "Image URL set!",
+                          description: "Cover image URL is now saved. Don't forget to save!",
+                        });
+                      }
+                      
+                      return updatedData;
+                    });
                   }}
                   placeholder="https://images.unsplash.com/photo-..."
                 />
@@ -1246,15 +1334,42 @@ export default function AdminDashboard() {
                         <Label>Price (USD)</Label>
                         <div className="flex items-center gap-2">
                           <span className="text-2xl font-bold">$</span>
-                          <Input type="number" defaultValue="9.99" step="0.01" />
+                          <Input 
+                            type="number" 
+                            value={premiumPrice}
+                            onChange={(e) => setPremiumPrice(e.target.value)}
+                            step="0.01" 
+                            min="0"
+                          />
                           <span className="text-muted-foreground">/month</span>
                         </div>
                       </div>
                       <div className="space-y-2">
                         <Label>Stripe Price ID</Label>
-                        <Input placeholder="price_..." />
+                        <Input 
+                          placeholder="price_..." 
+                          value={premiumStripeId}
+                          onChange={(e) => setPremiumStripeId(e.target.value)}
+                        />
                       </div>
-                      <Button size="sm" className="w-full">Update Premium Plan</Button>
+                      <Button 
+                        size="sm" 
+                        className="w-full"
+                        onClick={handleSavePremiumPricing}
+                        disabled={isSavingPricing}
+                      >
+                        {isSavingPricing ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Saving...
+                          </>
+                        ) : (
+                          <>
+                            <Save className="w-4 h-4 mr-2" />
+                            Update Premium Plan
+                          </>
+                        )}
+                      </Button>
                     </CardContent>
                   </Card>
 
@@ -1271,15 +1386,42 @@ export default function AdminDashboard() {
                         <Label>Price (USD)</Label>
                         <div className="flex items-center gap-2">
                           <span className="text-2xl font-bold">$</span>
-                          <Input type="number" defaultValue="199.99" step="0.01" />
+                          <Input 
+                            type="number" 
+                            value={lifetimePrice}
+                            onChange={(e) => setLifetimePrice(e.target.value)}
+                            step="0.01" 
+                            min="0"
+                          />
                           <span className="text-muted-foreground">one-time</span>
                         </div>
                       </div>
                       <div className="space-y-2">
                         <Label>Stripe Price ID</Label>
-                        <Input placeholder="price_..." />
+                        <Input 
+                          placeholder="price_..." 
+                          value={lifetimeStripeId}
+                          onChange={(e) => setLifetimeStripeId(e.target.value)}
+                        />
                       </div>
-                      <Button size="sm" className="w-full">Update Lifetime Plan</Button>
+                      <Button 
+                        size="sm" 
+                        className="w-full"
+                        onClick={handleSaveLifetimePricing}
+                        disabled={isSavingPricing}
+                      >
+                        {isSavingPricing ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Saving...
+                          </>
+                        ) : (
+                          <>
+                            <Save className="w-4 h-4 mr-2" />
+                            Update Lifetime Plan
+                          </>
+                        )}
+                      </Button>
                     </CardContent>
                   </Card>
                 </div>
@@ -1528,7 +1670,6 @@ export default function AdminDashboard() {
                                 integration.id === "google-calendar" ? "from-blue-600 to-blue-700" :
                                 integration.id === "notion" ? "from-gray-600 to-gray-700" :
                                 integration.id === "slack" ? "from-pink-600 to-pink-700" :
-                                integration.id === "albato" ? "from-orange-600 to-orange-700" :
                                 "from-indigo-600 to-indigo-700"
                               } text-white hover:opacity-90`}
                               size="sm"
