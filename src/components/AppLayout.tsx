@@ -553,12 +553,15 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
           {/* Resize Handle (desktop, pinned + expanded) */}
           {isPinned && shouldShowExpanded && (
             <div
-              className="absolute right-0 top-0 h-full w-1.5 cursor-col-resize hover:bg-border/50 active:bg-border/70"
+              className="absolute right-0 top-0 h-full w-1 bg-border/30 hover:bg-border hover:w-1.5 cursor-col-resize transition-all group/handle"
               onMouseDown={onHandleMouseDown}
               onTouchStart={onHandleTouchStart}
               aria-label="Resize sidebar"
               role="separator"
-            />
+            >
+              {/* Visual grip indicator on hover */}
+              <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-1 bg-brand-primary/0 group-hover/handle:bg-brand-primary/50 transition-colors" />
+            </div>
           )}
         </aside>
       </TooltipProvider>
