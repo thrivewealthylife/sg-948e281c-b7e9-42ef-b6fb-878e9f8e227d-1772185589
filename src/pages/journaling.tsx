@@ -19,11 +19,29 @@ import {
   List,
   ListOrdered,
   Send,
-  X
+  X,
+  Search,
+  Filter,
+  Clock
 } from "lucide-react";
 import { useRouter } from "next/router";
 import { useAuth } from "@/contexts/AuthContext";
 import { journalEntryService, JournalEntry } from "@/services/userContentService";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 
 export default function JournalingPage() {
   const router = useRouter();
@@ -36,6 +54,10 @@ export default function JournalingPage() {
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [totalCount, setTotalCount] = useState(0);
+
+  // Search + filter state (match Gratitude)
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterMood, setFilterMood] = useState<string>("all");
   
   // New state for enhanced journaling features
   const [isListening, setIsListening] = useState(false);
@@ -63,6 +85,14 @@ export default function JournalingPage() {
     { id: "nature", name: "Nature Green", color: "bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20" },
     { id: "lavender", name: "Lavender", color: "bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20" }
   ];
+
+  // Helper to extract hashtags from entry content
+  function extractTags(text: string): string[] {
+    if (!text) return [];
+    const matches = text.match(/#[\p{L}\p{N}_-]+/gu) || [];
+    // Normalize: lower-case for grouping, keep with leading #
+    return matches.map((t) => t.trim());
+  }
 
   useEffect(() => {
     // Only load entries if user is authenticated
@@ -262,11 +292,42 @@ export default function JournalingPage() {
     return backgroundThemes.find(theme => theme.id === selectedBackground)?.color || "bg-background";
   };
 
+  // Derived stats used for 4-up dashboard
+  const oneWeekAgo = new Date();
+  oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
+  const entriesThisWeek = entries.filter((e) => new Date(e.date) >= oneWeekAgo).length;
+
+  // Filtering logic (same approach as Gratitude)
+  const filteredEntries = entries.filter((entry) => {
+    const matchesSearch = searchTerm
+      ? entry.content.toLowerCase().includes(searchTerm.toLowerCase())
+      : true;
+    const matchesMood = filterMood === "all" || entry.mood === filterMood;
+    return matchesSearch && matchesMood;
+  });
+
+  // Categorize entries by tags (primary) or Month Year (fallback)
+  const categorizedEntries = filteredEntries.reduce((acc, entry) => {
+    const tags = extractTags(entry.content);
+    let category = "";
+    if (tags.length > 0) {
+      // Use first tag (strip #, capitalize first letter)
+      const raw = tags[0].replace(/^#/, "");
+      category = raw.charAt(0).toUpperCase() + raw.slice(1);
+    } else {
+      const d = new Date(entry.date);
+      category = d.toLocaleString("en-US", { month: "long", year: "numeric" });
+    }
+    if (!acc[category]) acc[category] = [];
+    acc[category].push(entry);
+    return acc;
+  }, {} as Record<string, JournalEntry[]>);
+
   // Show loading state with skeleton
   if (isLoading) {
     return (
       <AppLayout hideTopMenu>
-        <div className="p-6 pb-24 lg:pb-6 space-y-6">
+        <div className="p-6 pb-32 lg:pb-8 space-y-6">
           <div className="flex items-center gap-3">
             <button
               onClick={() => router.back()}
@@ -275,8 +336,8 @@ export default function JournalingPage() {
               <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
             </button>
             <div>
-              <h1 className="text-3xl font-bold text-foreground">Advanced Journaling</h1>
-              <p className="text-muted-foreground text-sm mt-1">Express your thoughts with AI-powered insights</p>
+              <h1 className="text-3xl font-bold text-foreground">Journaling</h1>
+              <p className="text-muted-foreground text-sm mt-1">Express your thoughts with helpful tools</p>
             </div>
           </div>
           
@@ -313,7 +374,7 @@ export default function JournalingPage() {
   if (!user || error?.includes("sign in")) {
     return (
       <AppLayout hideTopMenu>
-        <div className="p-6 pb-24 lg:pb-6">
+        <div className="p-6 pb-32 lg:pb-8">
           <div className="flex items-center gap-3 mb-6">
             <button
               onClick={() => router.back()}
@@ -322,8 +383,8 @@ export default function JournalingPage() {
               <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
             </button>
             <div>
-              <h1 className="text-3xl font-bold text-foreground">Advanced Journaling</h1>
-              <p className="text-muted-foreground text-sm mt-1">Express your thoughts with AI-powered insights</p>
+              <h1 className="text-3xl font-bold text-foreground">Journaling</h1>
+              <p className="text-muted-foreground text-sm mt-1">Express your thoughts with helpful tools</p>
             </div>
           </div>
           <Card className="border-2 border-dashed border-border">
@@ -349,7 +410,7 @@ export default function JournalingPage() {
   if (error) {
     return (
       <AppLayout hideTopMenu>
-        <div className="p-6 pb-24 lg:pb-6">
+        <div className="p-6 pb-32 lg:pb-8">
           <div className="flex items-center gap-3 mb-6">
             <button
               onClick={() => router.back()}
@@ -358,8 +419,8 @@ export default function JournalingPage() {
               <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
             </button>
             <div>
-              <h1 className="text-3xl font-bold text-foreground">Advanced Journaling</h1>
-              <p className="text-muted-foreground text-sm mt-1">Express your thoughts with AI-powered insights</p>
+              <h1 className="text-3xl font-bold text-foreground">Journaling</h1>
+              <p className="text-muted-foreground text-sm mt-1">Express your thoughts with helpful tools</p>
             </div>
           </div>
           <Card className="border-2 border-red-200 dark:border-red-800">
@@ -379,7 +440,7 @@ export default function JournalingPage() {
 
   return (
     <AppLayout hideTopMenu>
-      <div className="p-6 pb-24 lg:pb-6 space-y-6">
+      <div className="p-6 pb-32 lg:pb-8 space-y-6">
         <div className="flex items-center gap-3">
           <button
             onClick={() => router.back()}
@@ -388,43 +449,54 @@ export default function JournalingPage() {
             <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
           </button>
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Advanced Journaling</h1>
-            <p className="text-muted-foreground text-sm mt-1">Express your thoughts with AI-powered insights</p>
+            <h1 className="text-3xl font-bold text-foreground">Journaling</h1>
+            <p className="text-muted-foreground text-sm mt-1">Capture thoughts, reflect, and grow</p>
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-3 gap-4">
-          <Card className="shadow-lg hover:shadow-xl transition-shadow">
-            <CardContent className="pt-6 text-center space-y-2">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center mx-auto shadow-lg">
-                <BookOpen className="w-6 h-6 text-white" />
+        {/* 4-up stats, same rules as Gratitude */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <Card className="shadow-md hover:shadow-lg transition-shadow">
+            <CardContent className="p-4 text-center space-y-1">
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center mx-auto shadow-md">
+                <BookOpen className="w-5 h-5 text-white" />
               </div>
-              <p className="text-3xl font-bold text-foreground">{totalCount}</p>
-              <p className="text-sm text-muted-foreground">Total Entries</p>
+              <p className="text-2xl font-bold text-foreground">{totalCount}</p>
+              <p className="text-xs text-muted-foreground">Total Entries</p>
             </CardContent>
           </Card>
-          
-          <Card className="shadow-lg hover:shadow-xl transition-shadow">
-            <CardContent className="pt-6 text-center space-y-2">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center mx-auto shadow-lg">
-                <Calendar className="w-6 h-6 text-white" />
+
+          <Card className="shadow-md hover:shadow-lg transition-shadow">
+            <CardContent className="p-4 text-center space-y-1">
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center mx-auto shadow-md">
+                <Calendar className="w-5 h-5 text-white" />
               </div>
-              <p className="text-3xl font-bold text-foreground">
+              <p className="text-2xl font-bold text-foreground">
                 {entries.length > 0 ? Math.ceil((Date.now() - new Date(entries[entries.length - 1].date).getTime()) / (1000 * 60 * 60 * 24)) : 0}
               </p>
-              <p className="text-sm text-muted-foreground">Days Journaling</p>
+              <p className="text-xs text-muted-foreground">Days Journaling</p>
             </CardContent>
           </Card>
-          
-          <Card className="shadow-lg hover:shadow-xl transition-shadow">
-            <CardContent className="pt-6 text-center space-y-2">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center mx-auto shadow-lg">
-                <TrendingUp className="w-6 h-6 text-white" />
+
+          <Card className="shadow-md hover:shadow-lg transition-shadow">
+            <CardContent className="p-4 text-center space-y-1">
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center mx-auto shadow-md">
+                <TrendingUp className="w-5 h-5 text-white" />
               </div>
-              <p className="text-3xl font-bold text-foreground">
+              <p className="text-2xl font-bold text-foreground">{entriesThisWeek}</p>
+              <p className="text-xs text-muted-foreground">This Week</p>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-md hover:shadow-lg transition-shadow">
+            <CardContent className="p-4 text-center space-y-1">
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center mx-auto shadow-md">
+                <Sparkles className="w-5 h-5 text-white" />
+              </div>
+              <p className="text-2xl font-bold text-foreground">
                 {entries.length > 0 ? Math.round(entries.reduce((sum, e) => sum + e.content.length, 0) / entries.length) : 0}
               </p>
-              <p className="text-sm text-muted-foreground">Avg. Words</p>
+              <p className="text-xs text-muted-foreground">Avg. Words</p>
             </CardContent>
           </Card>
         </div>
@@ -594,101 +666,169 @@ export default function JournalingPage() {
           </Card>
         )}
 
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xl font-bold text-foreground">Your Journal</h3>
-            {entries.length > 0 && (
-              <Badge variant="secondary" className="gap-2">
-                <BookOpen className="w-3 h-3" />
-                {totalCount} Entries
-              </Badge>
-            )}
-          </div>
+        {/* Search and Filter (match Gratitude) */}
+        {entries.length > 0 && (
+          <Card className="shadow-lg">
+            <CardContent className="p-4 space-y-4">
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search your entries..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+                <Select value={filterMood} onValueChange={setFilterMood}>
+                  <SelectTrigger className="w-full sm:w-[180px]">
+                    <Filter className="w-4 h-4 mr-2" />
+                    <SelectValue placeholder="Filter by mood" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Moods</SelectItem>
+                    <SelectItem value="neutral">Neutral</SelectItem>
+                    <SelectItem value="happy">Happy</SelectItem>
+                    <SelectItem value="sad">Sad</SelectItem>
+                    <SelectItem value="reflective">Reflective</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
-          {entries.length === 0 ? (
+        {/* Categorized Entries with Carousels (same card/hover rules as Gratitude) */}
+        <div className="space-y-8">
+          {filteredEntries.length === 0 ? (
             <Card className="border-2 border-dashed border-border">
               <CardContent className="p-12 text-center space-y-4">
                 <BookOpen className="w-16 h-16 text-muted-foreground/30 mx-auto" />
                 <div className="space-y-2">
-                  <h4 className="text-lg font-semibold text-foreground">No entries yet</h4>
+                  <h4 className="text-lg font-semibold text-foreground">
+                    {entries.length === 0 ? "Start your journaling journey" : "No entries match your filters"}
+                  </h4>
                   <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                    Start your journaling journey by writing your first entry. Express your thoughts, track your progress, and gain insights into your personal growth.
+                    {entries.length === 0 
+                      ? "Write your first journal entry to begin reflecting"
+                      : "Try adjusting your search or filter criteria"}
                   </p>
                 </div>
-                <Button 
-                  onClick={() => setShowNewEntry(true)}
-                  className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white"
-                >
-                  <Plus className="w-4 h-4 mr-2" />
-                  Write First Entry
-                </Button>
               </CardContent>
             </Card>
           ) : (
-            <>
-              <div className="space-y-3">
-                {entries.map((entry) => (
-                  <Card key={entry.id} className="group hover:shadow-xl transition-all overflow-hidden">
-                    {/* Optimized cover image with lazy loading */}
-                    <div className="relative h-24 overflow-hidden bg-muted">
-                      <img
-                        src={`https://images.unsplash.com/photo-${getJournalCoverImage(entry.date)}?w=600&h=200&q=80&fit=crop`}
-                        alt="Journal entry"
-                        loading="lazy"
-                        className="w-full h-full object-cover opacity-30 group-hover:opacity-50 transition-all duration-500"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-background via-background/90 to-transparent"></div>
-                    </div>
-                    <CardContent className="p-5 -mt-8 relative z-10 space-y-3">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1 min-w-0 space-y-2">
-                          <div className="flex items-center gap-2">
-                            <Badge variant="outline" className="gap-1 bg-background/80 backdrop-blur-sm">
-                              <Calendar className="w-3 h-3" />
-                              {formatDate(entry.date)}
-                            </Badge>
-                          </div>
-                          <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed line-clamp-3">
-                            {entry.content}
-                          </p>
-                        </div>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => deleteEntry(entry.id)}
-                          className="opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-100 dark:hover:bg-red-900/20 h-8 w-8 flex-shrink-0"
-                        >
-                          <Trash2 className="w-4 h-4 text-red-600" />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-              
-              {/* Load More Button */}
-              {hasMore && (
-                <div className="flex justify-center pt-4">
-                  <Button
-                    onClick={loadMore}
-                    disabled={isLoadingMore}
-                    variant="outline"
-                    className="gap-2"
-                  >
-                    {isLoadingMore ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Loading...
-                      </>
-                    ) : (
-                      <>Load More Entries</>
-                    )}
-                  </Button>
+            Object.entries(categorizedEntries).map(([category, items]) => (
+              <div key={category} className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-2xl font-bold text-foreground">
+                    {category}
+                    <Badge variant="secondary" className="text-xs ml-2">
+                      {items.length}
+                    </Badge>
+                  </h2>
                 </div>
-              )}
-            </>
+
+                <Carousel
+                  opts={{ align: "start", loop: false }}
+                  className="w-full"
+                >
+                  <CarouselContent className="-ml-2 md:-ml-4">
+                    {items.map((entry) => (
+                      <CarouselItem
+                        key={entry.id}
+                        className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
+                      >
+                        <Card className="group hover:shadow-xl transition-all h-full border-2 hover:border-brand-primary/30 overflow-hidden">
+                          <div className="relative h-28 overflow-hidden">
+                            <img
+                              src={`https://images.unsplash.com/photo-${getJournalCoverImage(entry.date)}?w=800&q=80&fit=crop`}
+                              alt="Journal entry"
+                              className="w-full h-full object-cover opacity-40 group-hover:opacity-60 group-hover:scale-110 transition-all duration-500"
+                              loading="lazy"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
+                          </div>
+
+                          <CardContent className="p-4 -mt-14 relative z-10">
+                            <div className="flex items-start gap-3">
+                              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center flex-shrink-0 shadow-md">
+                                <BookOpen className="w-5 h-5 text-white" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center justify-between gap-2 mb-1">
+                                  <Badge variant="outline" className="text-xs">
+                                    {new Date(entry.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                                  </Badge>
+                                  <div className="flex items-center gap-1">
+                                    <Button
+                                      size="icon"
+                                      variant="ghost"
+                                      onClick={() => deleteEntry(entry.id)}
+                                      className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-100 dark:hover:bg-red-900/20"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5 text-red-600" />
+                                    </Button>
+                                  </div>
+                                </div>
+                                <p className="text-sm text-foreground leading-relaxed line-clamp-4">
+                                  {entry.content}
+                                </p>
+
+                                {/* Tag badges like Gratitude (derived from hashtags) */}
+                                {(() => {
+                                  const tags = extractTags(entry.content);
+                                  return tags.length > 0 ? (
+                                    <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t">
+                                      {tags.slice(0, 3).map((tag, idx) => (
+                                        <Badge key={idx} variant="secondary" className="text-xs px-2 py-0">
+                                          {tag.replace(/^#/, "")}
+                                        </Badge>
+                                      ))}
+                                      {tags.length > 3 && (
+                                        <Badge variant="secondary" className="text-xs px-2 py-0">
+                                          +{tags.length - 3}
+                                        </Badge>
+                                      )}
+                                    </div>
+                                  ) : null;
+                                })()}
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </CarouselItem>
+                    ))}
+                  </CarouselContent>
+                  <div className="flex items-center justify-center gap-2 mt-4">
+                    <CarouselPrevious className="relative left-0 translate-y-0" />
+                    <CarouselNext className="relative right-0 translate-y-0" />
+                  </div>
+                </Carousel>
+              </div>
+            ))
           )}
         </div>
+
+        {/* Load More Button under carousels */}
+        {hasMore && entries.length > 0 && (
+          <div className="flex justify-center pt-2">
+            <Button
+              onClick={loadMore}
+              disabled={isLoadingMore}
+              variant="outline"
+              className="gap-2"
+            >
+              {isLoadingMore ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Loading...
+                </>
+              ) : (
+                <>Load More Entries</>
+              )}
+            </Button>
+          </div>
+        )}
 
         <Card className="shadow-lg bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 border-2 border-brand-primary/20">
           <CardContent className="p-6 space-y-3">
