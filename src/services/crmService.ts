@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -44,26 +43,30 @@ export const crmService = {
       preferences?: Record<string, unknown>;
     }
   ) {
-    const syncLog = await this.logSync({
-      user_id: userId,
-      sync_type: "user_registration",
-      sync_data: userData,
-      status: "pending"
+    // Acquire bearer token for authenticated API call
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token;
+    if (!token) {
+      return { success: false, error: "No session token available" };
+    }
+
+    const res = await fetch("/api/crm/ninjapipe/sync-user", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        userId,
+        ...userData
+      }),
     });
 
-    try {
-      const response = {
-        success: true,
-        message: "User sync placeholder - NinjaPipe integration pending"
-      };
-
-      await this.updateSyncStatus(syncLog.id, "success");
-      return response;
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Unknown error";
-      await this.updateSyncStatus(syncLog.id, "failed", errorMessage);
-      throw error;
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { success: false, error: json?.error || "Sync failed" };
     }
+    return json;
   },
 
   async syncProgressToNinjaPipe(
@@ -74,26 +77,29 @@ export const crmService = {
       completionDate: string;
     }
   ) {
-    const syncLog = await this.logSync({
-      user_id: userId,
-      sync_type: "progress_update",
-      sync_data: progressData,
-      status: "pending"
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token;
+    if (!token) {
+      return { success: false, error: "No session token available" };
+    }
+
+    const res = await fetch("/api/crm/ninjapipe/progress", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        userId,
+        ...progressData
+      }),
     });
 
-    try {
-      const response = {
-        success: true,
-        message: "Progress sync placeholder - NinjaPipe integration pending"
-      };
-
-      await this.updateSyncStatus(syncLog.id, "success");
-      return response;
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Unknown error";
-      await this.updateSyncStatus(syncLog.id, "failed", errorMessage);
-      throw error;
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { success: false, error: json?.error || "Progress sync failed" };
     }
+    return json;
   },
 
   async getSyncHistory(userId: string, limit = 20) {
