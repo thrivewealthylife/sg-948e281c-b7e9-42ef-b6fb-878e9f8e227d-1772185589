@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
 import { ImmersiveMediaPlayer } from "@/components/ImmersiveMediaPlayer";
 import {
   Dialog,
@@ -35,10 +34,8 @@ import {
   Play,
   Volume2,
   BookOpen,
-  ChevronRight,
   Heart,
   Plus,
-  Calendar as CalendarIcon,
   TrendingUp,
   Award,
   Search,
@@ -163,7 +160,7 @@ export default function GratitudePage() {
     
     try {
       setIsLoadingEntries(true);
-      const data = await gratitudeJournalService.getUserEntries(user.id, { limit: 50 });
+      const data = await gratitudeJournalService.getUserEntries(user.id, { limit: 100 });
       setEntries(data);
     } catch (error) {
       console.error("Error loading entries:", error);
@@ -200,7 +197,6 @@ export default function GratitudePage() {
         .filter(tag => tag.length > 0);
 
       if (editingEntry) {
-        // Update existing entry
         await gratitudeJournalService.updateEntry(editingEntry.id, {
           entry_text: entryText,
           mood: selectedMood,
@@ -212,7 +208,6 @@ export default function GratitudePage() {
           description: "Your gratitude entry has been saved",
         });
       } else {
-        // Create new entry
         const newEntry = await gratitudeJournalService.createEntry({
           user_id: user.id,
           entry_text: entryText,
@@ -229,14 +224,12 @@ export default function GratitudePage() {
         });
       }
 
-      // Reset form
       setEntryText("");
       setSelectedMood("grateful");
       setEntryTags("");
       setEditingEntry(null);
       setShowNewEntryDialog(false);
       
-      // Reload data
       await loadEntries();
       await loadStats();
     } catch (error) {
@@ -366,6 +359,26 @@ export default function GratitudePage() {
     const matchesMood = filterMood === "all" || entry.mood === filterMood;
     return matchesSearch && matchesMood;
   });
+
+  // Categorize entries by tags (primary category) or mood (fallback)
+  const categorizedEntries = filteredEntries.reduce((acc, entry) => {
+    let category = "Uncategorized";
+    
+    if (entry.tags && entry.tags.length > 0) {
+      // Use first tag as category
+      category = entry.tags[0].charAt(0).toUpperCase() + entry.tags[0].slice(1);
+    } else if (entry.mood) {
+      // Fallback to mood
+      const moodObj = MOODS.find(m => m.value === entry.mood);
+      category = moodObj ? moodObj.label : "General";
+    }
+    
+    if (!acc[category]) {
+      acc[category] = [];
+    }
+    acc[category].push(entry);
+    return acc;
+  }, {} as Record<string, GratitudeEntry[]>);
 
   const getMoodIcon = (mood: string) => {
     const moodObj = MOODS.find(m => m.value === mood);
@@ -565,7 +578,7 @@ export default function GratitudePage() {
                 </Card>
               )}
 
-              {/* Entries List */}
+              {/* Categorized Entries with Carousels */}
               {isLoadingEntries ? (
                 <div className="flex items-center justify-center py-12">
                   <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
@@ -587,82 +600,113 @@ export default function GratitudePage() {
                   </CardContent>
                 </Card>
               ) : (
-                <div className="space-y-4">
-                  {filteredEntries.map((entry) => {
-                    const MoodIcon = getMoodIcon(entry.mood || "grateful");
-                    return (
-                      <Card key={entry.id} className="group hover:shadow-xl transition-all overflow-hidden">
-                        <CardContent className="p-6">
-                          <div className="flex items-start gap-4">
-                            <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${getMoodColor(entry.mood || "grateful")} flex items-center justify-center flex-shrink-0 shadow-lg`}>
-                              <MoodIcon className="w-6 h-6 text-white" />
-                            </div>
-                            
-                            <div className="flex-1 min-w-0 space-y-3">
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="space-y-1 flex-1">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <Badge variant="outline" className="text-xs">
-                                      {MOODS.find(m => m.value === entry.mood)?.label || "Grateful"}
-                                    </Badge>
-                                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                                      <Clock className="w-3 h-3" />
-                                      {new Date(entry.created_at).toLocaleDateString("en-US", { 
-                                        month: "short", 
-                                        day: "numeric", 
-                                        year: "numeric" 
-                                      })}
+                <div className="space-y-8">
+                  {Object.entries(categorizedEntries).map(([category, categoryEntries]) => (
+                    <div key={category} className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
+                          {category}
+                          <Badge variant="secondary" className="text-xs">
+                            {categoryEntries.length}
+                          </Badge>
+                        </h2>
+                      </div>
+
+                      <Carousel
+                        opts={{
+                          align: "start",
+                          loop: false,
+                        }}
+                        className="w-full"
+                      >
+                        <CarouselContent className="-ml-2 md:-ml-4">
+                          {categoryEntries.map((entry) => {
+                            const MoodIcon = getMoodIcon(entry.mood || "grateful");
+                            return (
+                              <CarouselItem
+                                key={entry.id}
+                                className="pl-2 md:pl-4 basis-full sm:basis-1/2 lg:basis-1/3"
+                              >
+                                <Card className="group hover:shadow-xl transition-all h-full border-2 hover:border-brand-primary/30">
+                                  <CardContent className="p-4 h-full flex flex-col">
+                                    <div className="flex items-start gap-3 mb-3">
+                                      <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${getMoodColor(entry.mood || "grateful")} flex items-center justify-center flex-shrink-0 shadow-md`}>
+                                        <MoodIcon className="w-5 h-5 text-white" />
+                                      </div>
+                                      
+                                      <div className="flex-1 min-w-0">
+                                        <div className="flex items-center justify-between gap-2 mb-1">
+                                          <Badge variant="outline" className="text-xs">
+                                            {MOODS.find(m => m.value === entry.mood)?.label || "Grateful"}
+                                          </Badge>
+                                          <div className="flex items-center gap-1">
+                                            <Button
+                                              size="icon"
+                                              variant="ghost"
+                                              onClick={() => handleToggleFavorite(entry.id, entry.is_favorite || false)}
+                                              className="h-7 w-7"
+                                            >
+                                              <Star className={`w-3.5 h-3.5 ${entry.is_favorite ? "fill-yellow-400 text-yellow-400" : ""}`} />
+                                            </Button>
+                                            <Button
+                                              size="icon"
+                                              variant="ghost"
+                                              onClick={() => handleEditEntry(entry)}
+                                              className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                                            >
+                                              <Edit className="w-3.5 h-3.5" />
+                                            </Button>
+                                            <Button
+                                              size="icon"
+                                              variant="ghost"
+                                              onClick={() => handleDeleteEntry(entry.id)}
+                                              className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-100 dark:hover:bg-red-900/20"
+                                            >
+                                              <Trash2 className="w-3.5 h-3.5 text-red-600" />
+                                            </Button>
+                                          </div>
+                                        </div>
+                                        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                                          <Clock className="w-3 h-3" />
+                                          {new Date(entry.created_at).toLocaleDateString("en-US", { 
+                                            month: "short", 
+                                            day: "numeric" 
+                                          })}
+                                        </div>
+                                      </div>
                                     </div>
-                                  </div>
-                                </div>
-                                
-                                <div className="flex items-center gap-1 flex-shrink-0">
-                                  <Button
-                                    size="icon"
-                                    variant="ghost"
-                                    onClick={() => handleToggleFavorite(entry.id, entry.is_favorite || false)}
-                                    className="h-8 w-8"
-                                  >
-                                    <Star className={`w-4 h-4 ${entry.is_favorite ? "fill-yellow-400 text-yellow-400" : ""}`} />
-                                  </Button>
-                                  <Button
-                                    size="icon"
-                                    variant="ghost"
-                                    onClick={() => handleEditEntry(entry)}
-                                    className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
-                                  >
-                                    <Edit className="w-4 h-4" />
-                                  </Button>
-                                  <Button
-                                    size="icon"
-                                    variant="ghost"
-                                    onClick={() => handleDeleteEntry(entry.id)}
-                                    className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-100 dark:hover:bg-red-900/20"
-                                  >
-                                    <Trash2 className="w-4 h-4 text-red-600" />
-                                  </Button>
-                                </div>
-                              </div>
-                              
-                              <p className="text-foreground leading-relaxed whitespace-pre-wrap">
-                                {entry.entry_text}
-                              </p>
-                              
-                              {entry.tags && entry.tags.length > 0 && (
-                                <div className="flex flex-wrap gap-2">
-                                  {entry.tags.map((tag, idx) => (
-                                    <Badge key={idx} variant="secondary" className="text-xs">
-                                      {tag}
-                                    </Badge>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
+                                    
+                                    <p className="text-sm text-foreground leading-relaxed line-clamp-4 flex-1">
+                                      {entry.entry_text}
+                                    </p>
+                                    
+                                    {entry.tags && entry.tags.length > 0 && (
+                                      <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t">
+                                        {entry.tags.slice(0, 3).map((tag, idx) => (
+                                          <Badge key={idx} variant="secondary" className="text-xs px-2 py-0">
+                                            {tag}
+                                          </Badge>
+                                        ))}
+                                        {entry.tags.length > 3 && (
+                                          <Badge variant="secondary" className="text-xs px-2 py-0">
+                                            +{entry.tags.length - 3}
+                                          </Badge>
+                                        )}
+                                      </div>
+                                    )}
+                                  </CardContent>
+                                </Card>
+                              </CarouselItem>
+                            );
+                          })}
+                        </CarouselContent>
+                        <div className="flex items-center justify-center gap-2 mt-4">
+                          <CarouselPrevious className="relative left-0 translate-y-0" />
+                          <CarouselNext className="relative right-0 translate-y-0" />
+                        </div>
+                      </Carousel>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -769,8 +813,10 @@ export default function GratitudePage() {
                           </CarouselItem>
                         ))}
                       </CarouselContent>
-                      <CarouselPrevious className="hidden md:flex -left-12" />
-                      <CarouselNext className="hidden md:flex -right-12" />
+                      <div className="flex items-center justify-center gap-2 mt-4">
+                        <CarouselPrevious className="relative left-0 translate-y-0" />
+                        <CarouselNext className="relative right-0 translate-y-0" />
+                      </div>
                     </Carousel>
                   </div>
                 ))
@@ -833,6 +879,9 @@ export default function GratitudePage() {
                 value={entryTags}
                 onChange={(e) => setEntryTags(e.target.value)}
               />
+              <p className="text-xs text-muted-foreground">
+                Tags help organize your entries into categories
+              </p>
             </div>
 
             <div className="flex gap-3 pt-4">
