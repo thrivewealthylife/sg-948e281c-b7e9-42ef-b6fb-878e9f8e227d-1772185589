@@ -7,6 +7,7 @@
     import { Loader2, ShieldAlert, Activity, CheckCircle2, XCircle } from "lucide-react";
     import { useAuth } from "@/contexts/AuthContext";
     import { useToast } from "@/hooks/use-toast";
+    import { envPublicMasterAdminEmail } from "@/lib/env";
 
     type HealthOk = {
       ok: true;
@@ -51,6 +52,20 @@
       const { toast } = useToast();
       const [loading, setLoading] = useState(false);
       const [result, setResult] = useState<HealthOk | HealthErr | null>(null);
+
+      const publicEmail = (envPublicMasterAdminEmail() || "maf@thrivewealthylife.com").toLowerCase();
+      const envSnippet = `MASTER_ADMIN_EMAIL=${publicEmail}
+MASTER_ADMIN_PASSWORD=REPLACE_WITH_SECURE_PASSWORD
+NEXT_PUBLIC_MASTER_ADMIN_EMAIL=${publicEmail}`;
+
+      const copyEnv = async () => {
+        try {
+          await navigator.clipboard.writeText(envSnippet);
+          toast({ title: "Copied", description: "ENV lines copied as plain text" });
+        } catch {
+          toast({ title: "Copy failed", description: "Select and copy manually", variant: "destructive" });
+        }
+      };
 
       const runCheck = async () => {
         if (!session?.access_token) {
@@ -139,6 +154,22 @@
                 {loading ? "Running…" : "Run Health Check"}
               </Button>
             </div>
+
+            {/* Copy .env helper */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Copy .env keys (plain text)</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  Use these exact keys with underscores. The password is a placeholder for security.
+                </p>
+                <pre className="text-xs bg-muted/50 rounded p-3 overflow-auto whitespace-pre-wrap">{envSnippet}</pre>
+                <div className="flex justify-end">
+                  <Button onClick={copyEnv}>Copy lines</Button>
+                </div>
+              </CardContent>
+            </Card>
 
             <Card>
               <CardHeader>

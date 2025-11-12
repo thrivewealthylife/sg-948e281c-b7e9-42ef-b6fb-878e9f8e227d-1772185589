@@ -3,6 +3,7 @@
     import { setSecurityHeaders, rateLimiter, requireMethod } from "@/lib/security";
     import { createClient } from "@supabase/supabase-js";
     import { timingSafeEqual } from "crypto";
+    import { envMasterAdminEmail, envMasterAdminPassword } from "@/lib/env";
 
     type ApiResponse =
       | { ok: true; userId: string; newRole: "admin" | "user" }
@@ -28,8 +29,8 @@
       const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
       const supabaseAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
       const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
-      const MASTER_ADMIN_EMAIL = (process.env.MASTER_ADMIN_EMAIL || "maf@thrivewealthylife.com").toLowerCase();
-      const MASTER_ADMIN_PASSWORD = process.env.MASTER_ADMIN_PASSWORD || "";
+      const MASTER_ADMIN_EMAIL = (envMasterAdminEmail() || "maf@thrivewealthylife.com").toLowerCase();
+      const MASTER_ADMIN_PASSWORD = envMasterAdminPassword() || "";
 
       const authHeader = (req.headers.authorization as string | undefined) || "";
       if (!supabaseUrl || !supabaseAnon || !authHeader) {
@@ -138,4 +139,4 @@
 
       res.status(200).json({ ok: true, userId, newRole });
     }
-  
+ 

@@ -80,6 +80,7 @@ import { MediaUploadInput } from "@/components/MediaUploadInput";
 import type { ContentCategory } from "@/services/mediaUploadService";
 import { pricingService } from "@/services/pricingService";
 import { Price } from "@/components/Price";
+import { envPublicMasterAdminEmail } from "@/lib/env";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" | "gratitude" | "short";
@@ -133,7 +134,7 @@ export default function AdminDashboard() {
   const router = useRouter();
   const { user, profile, session, isLoading: authLoading, checkUser } = useAuth();
   const { toast } = useToast();
-  const MASTER_ADMIN_EMAIL_CLIENT = (process.env.NEXT_PUBLIC_MASTER_ADMIN_EMAIL || "maf@thrivewealthylife.com").toLowerCase();
+  const MASTER_ADMIN_EMAIL_CLIENT = (envPublicMasterAdminEmail() || "maf@thrivewealthylife.com").toLowerCase();
   const [activeTab, setActiveTab] = useState("overview");
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthorized, setIsAuthorized] = useState(false);
