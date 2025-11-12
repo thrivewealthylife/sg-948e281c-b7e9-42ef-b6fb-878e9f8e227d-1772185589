@@ -106,6 +106,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   const [isNavigating, setIsNavigating] = useState(false);
   const [activeRoute, setActiveRoute] = useState(router.pathname);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [isDesktopMoreOpen, setIsDesktopMoreOpen] = useState(false);
   const [toolQuery, setToolQuery] = useState("");
   const [pinnedTools, setPinnedTools] = useState<string[]>([]);
   useEffect(() => {
@@ -829,67 +830,278 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
           </div>
 
           {/* Navigation Items */}
-          <nav className="p-4 space-y-2">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = isActive(item.href);
-              
-              const buttonContent = (
-                <Button
-                  variant={active ? "secondary" : "ghost"}
-                  className={cn(
-                    "w-full transition-all duration-200",
-                    shouldShowExpanded ? "justify-start gap-3" : "justify-center",
-                    active && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20",
-                    item.isPrimary && "bg-gradient-to-r from-brand-primary to-brand-secondary text-white hover:opacity-90"
-                  )}
-                >
-                  <Icon className="w-5 h-5 flex-shrink-0" />
-                  {shouldShowExpanded && (
-                    <>
-                      <span className="font-medium">{item.label}</span>
-                      {item.isPrimary && <Sparkles className="w-4 h-4 ml-auto" />}
-                    </>
-                  )}
-                </Button>
-              );
-
-              if (!shouldShowExpanded) {
-                return (
-                  <Tooltip key={item.href}>
-                    <TooltipTrigger asChild>
-                      <Link href={item.href}>
-                        {buttonContent}
-                      </Link>
-                    </TooltipTrigger>
-                    <TooltipContent side="right">
-                      {item.label}
-                    </TooltipContent>
-                  </Tooltip>
+          <nav className="p-4 space-y-4 flex-1 overflow-y-auto">
+            {/* Primary navigation */}
+            <div className="space-y-2">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = isActive(item.href);
+                
+                const buttonContent = (
+                  <Button
+                    variant={active ? "secondary" : "ghost"}
+                    className={cn(
+                      "w-full transition-all duration-200",
+                      shouldShowExpanded ? "justify-start gap-3" : "justify-center",
+                      active && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20",
+                      item.isPrimary && "bg-gradient-to-r from-brand-primary to-brand-secondary text-white hover:opacity-90"
+                    )}
+                  >
+                    <Icon className="w-5 h-5 flex-shrink-0" />
+                    {shouldShowExpanded && (
+                      <>
+                        <span className="font-medium">{item.label}</span>
+                        {item.isPrimary && <Sparkles className="w-4 h-4 ml-auto" />}
+                      </>
+                    )}
+                  </Button>
                 );
-              }
 
-              return (
-                <Link key={item.href} href={item.href}>
-                  {buttonContent}
-                </Link>
-              );
-            })}
-          </nav>
+                if (!shouldShowExpanded) {
+                  return (
+                    <Tooltip key={item.href}>
+                      <TooltipTrigger asChild>
+                        <Link href={item.href}>
+                          {buttonContent}
+                        </Link>
+                      </TooltipTrigger>
+                      <TooltipContent side="right">
+                        {item.label}
+                      </TooltipContent>
+                    </Tooltip>
+                  );
+                }
 
-          {/* Resize Handle (desktop, pinned + expanded) */}
-          {isPinned && shouldShowExpanded && (
-            <div
-              className="absolute right-0 top-0 h-full w-1 bg-border/30 hover:bg-border hover:w-1.5 cursor-col-resize transition-all group/handle"
-              onMouseDown={onHandleMouseDown}
-              onTouchStart={onHandleTouchStart}
-              aria-label="Resize sidebar"
-              role="separator"
-            >
-              {/* Visual grip indicator on hover */}
-              <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-1 bg-brand-primary/0 group-hover/handle:bg-brand-primary/50 transition-colors" />
+                return (
+                  <Link key={item.href} href={item.href}>
+                    {buttonContent}
+                  </Link>
+                );
+              })}
+
+              {/* More Button - Desktop */}
+              <Sheet open={isDesktopMoreOpen} onOpenChange={setIsDesktopMoreOpen}>
+                <SheetTrigger asChild>
+                  {shouldShowExpanded ? (
+                    <Button
+                      variant="ghost"
+                      className="w-full justify-start gap-3 transition-all duration-200"
+                    >
+                      <Menu className="w-5 h-5 flex-shrink-0" />
+                      <span className="font-medium">More</span>
+                    </Button>
+                  ) : (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          className="w-full justify-center transition-all duration-200"
+                        >
+                          <Menu className="w-5 h-5 flex-shrink-0" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="right">More</TooltipContent>
+                    </Tooltip>
+                  )}
+                </SheetTrigger>
+                <SheetContent side="right" className="w-[500px] sm:w-[600px]">
+                  <SheetHeader>
+                    <SheetTitle className="text-2xl bg-clip-text text-transparent bg-gradient-to-r from-brand-primary to-brand-secondary">
+                      Wellness & Coaching Tools
+                    </SheetTitle>
+                    <SheetDescription>
+                      Explore our comprehensive suite of mindset and wellness tools
+                    </SheetDescription>
+                  </SheetHeader>
+
+                  <div className="mt-6">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input
+                        value={toolQuery}
+                        onChange={(e) => setToolQuery(e.target.value)}
+                        placeholder="Search tools..."
+                        aria-label="Search tools"
+                        className="pl-10 h-11"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mt-6 space-y-4">
+                    <AnimatePresence initial={false}>
+                      {pinnedFiltered.length > 0 && normalizedQuery.length === 0 && (
+                        <motion.div
+                          key="pinned"
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: 8 }}
+                          transition={{ duration: 0.2 }}
+                          className="space-y-3"
+                        >
+                          <h4 className="text-sm font-semibold text-foreground px-1">Pinned Tools</h4>
+                          <div className="grid grid-cols-3 gap-3">
+                            {pinnedFiltered.map((tool) => {
+                              const Icon = tool.icon;
+                              const active = isActive(tool.href);
+                              return (
+                                <Link
+                                  key={`pinned-${tool.href}`}
+                                  href={tool.href}
+                                  onClick={() => setIsDesktopMoreOpen(false)}
+                                  aria-label={tool.label}
+                                >
+                                  <motion.div
+                                    whileHover={{ y: -2, scale: 1.02 }}
+                                    whileTap={{ scale: 0.98 }}
+                                    className="group relative rounded-2xl p-[1px] bg-gradient-to-br from-brand-primary/40 to-brand-secondary/40"
+                                  >
+                                    <div className={cn(
+                                      "rounded-2xl bg-background/95 backdrop-blur p-4 flex flex-col items-center gap-3 border transition-all",
+                                      active ? "border-brand-primary/40 shadow-lg shadow-brand-primary/20" : "border-border/60"
+                                    )}>
+                                      <button
+                                        type="button"
+                                        aria-label={isToolPinned(tool.href) ? "Unpin tool" : "Pin tool"}
+                                        className={cn(
+                                          "absolute top-2 right-2 z-10 rounded-md p-1.5 transition-colors",
+                                          "bg-background/80 border border-border/60 hover:bg-muted"
+                                        )}
+                                        onClick={(e) => {
+                                          e.preventDefault();
+                                          e.stopPropagation();
+                                          togglePinTool(tool.href);
+                                        }}
+                                      >
+                                        {isToolPinned(tool.href) ? (
+                                          <Pin className="w-3.5 h-3.5 text-brand-primary" />
+                                        ) : (
+                                          <PinOff className="w-3.5 h-3.5 text-muted-foreground" />
+                                        )}
+                                      </button>
+
+                                      <div className={cn(
+                                        "w-14 h-14 rounded-xl flex items-center justify-center shadow-inner transition-colors",
+                                        active ? "bg-brand-primary/20" : "bg-muted/70"
+                                      )}>
+                                        <Icon className={cn("w-7 h-7", active ? "text-brand-primary" : "text-foreground")} />
+                                      </div>
+                                      <span className="text-sm font-medium text-center leading-tight">{tool.label}</span>
+                                    </div>
+                                  </motion.div>
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    <div className="space-y-3">
+                      <h4 className="text-sm font-semibold text-foreground px-1">All Tools</h4>
+                      <div className="grid grid-cols-3 gap-3">
+                        {othersFiltered.map((tool) => {
+                          const Icon = tool.icon;
+                          const active = isActive(tool.href);
+                          return (
+                            <Link
+                              key={tool.href}
+                              href={tool.href}
+                              onClick={() => setIsDesktopMoreOpen(false)}
+                              aria-label={tool.label}
+                            >
+                              <motion.div
+                                whileHover={{ y: -2, scale: 1.02 }}
+                                whileTap={{ scale: 0.98 }}
+                                className="group relative rounded-2xl p-[1px] bg-gradient-to-br from-brand-primary/30 to-brand-secondary/30"
+                              >
+                                <div className={cn(
+                                  "rounded-2xl bg-background/95 backdrop-blur p-4 flex flex-col items-center gap-3 border transition-all",
+                                  active ? "border-brand-primary/40 shadow-lg shadow-brand-primary/20" : "border-border/60",
+                                  "group-hover:shadow-xl"
+                                )}>
+                                  <button
+                                    type="button"
+                                    aria-label={isToolPinned(tool.href) ? "Unpin tool" : "Pin tool"}
+                                    className={cn(
+                                      "absolute top-2 right-2 z-10 rounded-md p-1.5 transition-colors",
+                                      "bg-background/80 border border-border/60 hover:bg-muted"
+                                    )}
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      e.stopPropagation();
+                                      togglePinTool(tool.href);
+                                    }}
+                                  >
+                                    {isToolPinned(tool.href) ? (
+                                      <Pin className="w-3.5 h-3.5 text-brand-primary" />
+                                    ) : (
+                                      <PinOff className="w-3.5 h-3.5 text-muted-foreground" />
+                                    )}
+                                  </button>
+
+                                  <div className={cn(
+                                    "w-14 h-14 rounded-xl flex items-center justify-center shadow-inner transition-colors",
+                                    active ? "bg-brand-primary/20" : "bg-muted/70"
+                                  )}>
+                                    <Icon className={cn("w-7 h-7", active ? "text-brand-primary" : "text-foreground")} />
+                                  </div>
+                                  <span className="text-sm font-medium text-center leading-tight">{tool.label}</span>
+                                </div>
+                              </motion.div>
+                            </Link>
+                          );
+                        })}
+                        {othersFiltered.length === 0 && pinnedFiltered.length === 0 && (
+                          <div className="col-span-3 text-center text-sm text-muted-foreground py-8">
+                            No tools match your search.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </SheetContent>
+              </Sheet>
+
+              {/* Admin Button (if admin) */}
+              {profile?.role === "admin" && (() => {
+                const Icon = ShieldAlert;
+                const active = isActive("/admin");
+                
+                const buttonContent = (
+                  <Button
+                    variant={active ? "secondary" : "ghost"}
+                    className={cn(
+                      "w-full transition-all duration-200",
+                      shouldShowExpanded ? "justify-start gap-3" : "justify-center",
+                      active && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20"
+                    )}
+                  >
+                    <Icon className="w-5 h-5 flex-shrink-0" />
+                    {shouldShowExpanded && <span className="font-medium">Admin</span>}
+                  </Button>
+                );
+
+                if (!shouldShowExpanded) {
+                  return (
+                    <Tooltip key="/admin">
+                      <TooltipTrigger asChild>
+                        <Link href="/admin">
+                          {buttonContent}
+                        </Link>
+                      </TooltipTrigger>
+                      <TooltipContent side="right">Admin</TooltipContent>
+                    </Tooltip>
+                  );
+                }
+
+                return (
+                  <Link key="/admin" href="/admin">
+                    {buttonContent}
+                  </Link>
+                );
+              })()}
             </div>
-          )}
+          </nav>
         </aside>
       </TooltipProvider>
     </div>
