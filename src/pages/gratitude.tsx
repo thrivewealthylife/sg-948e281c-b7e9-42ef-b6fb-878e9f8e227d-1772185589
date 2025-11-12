@@ -483,45 +483,45 @@ export default function GratitudePage() {
 
           {activeView === "journal" ? (
             <div className="space-y-6">
-              {/* Stats Dashboard */}
-              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <Card className="shadow-lg hover:shadow-xl transition-shadow">
-                  <CardContent className="pt-6 text-center space-y-2">
-                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${getMoodColor("grateful")} flex items-center justify-center mx-auto shadow-lg`}>
-                      <Flame className="w-6 h-6 text-white" />
+              {/* Condensed Stats Dashboard - 4 in 1 row on desktop, 2x2 on mobile */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <Card className="shadow-md hover:shadow-lg transition-shadow">
+                  <CardContent className="p-4 text-center space-y-1">
+                    <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${getMoodColor("grateful")} flex items-center justify-center mx-auto shadow-md`}>
+                      <Flame className="w-5 h-5 text-white" />
                     </div>
-                    <p className="text-3xl font-bold text-foreground">{stats.currentStreak}</p>
-                    <p className="text-sm text-muted-foreground">Day Streak</p>
+                    <p className="text-2xl font-bold text-foreground">{stats.currentStreak}</p>
+                    <p className="text-xs text-muted-foreground">Day Streak</p>
                   </CardContent>
                 </Card>
                 
-                <Card className="shadow-lg hover:shadow-xl transition-shadow">
-                  <CardContent className="pt-6 text-center space-y-2">
-                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br from-blue-400 to-cyan-500 flex items-center justify-center mx-auto shadow-lg`}>
-                      <BookHeart className="w-6 h-6 text-white" />
+                <Card className="shadow-md hover:shadow-lg transition-shadow">
+                  <CardContent className="p-4 text-center space-y-1">
+                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-400 to-cyan-500 flex items-center justify-center mx-auto shadow-md">
+                      <BookHeart className="w-5 h-5 text-white" />
                     </div>
-                    <p className="text-3xl font-bold text-foreground">{stats.totalEntries}</p>
-                    <p className="text-sm text-muted-foreground">Total Entries</p>
+                    <p className="text-2xl font-bold text-foreground">{stats.totalEntries}</p>
+                    <p className="text-xs text-muted-foreground">Total Entries</p>
                   </CardContent>
                 </Card>
                 
-                <Card className="shadow-lg hover:shadow-xl transition-shadow">
-                  <CardContent className="pt-6 text-center space-y-2">
-                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center mx-auto shadow-lg`}>
-                      <TrendingUp className="w-6 h-6 text-white" />
+                <Card className="shadow-md hover:shadow-lg transition-shadow">
+                  <CardContent className="p-4 text-center space-y-1">
+                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center mx-auto shadow-md">
+                      <TrendingUp className="w-5 h-5 text-white" />
                     </div>
-                    <p className="text-3xl font-bold text-foreground">{stats.entriesThisWeek}</p>
-                    <p className="text-sm text-muted-foreground">This Week</p>
+                    <p className="text-2xl font-bold text-foreground">{stats.entriesThisWeek}</p>
+                    <p className="text-xs text-muted-foreground">This Week</p>
                   </CardContent>
                 </Card>
                 
-                <Card className="shadow-lg hover:shadow-xl transition-shadow">
-                  <CardContent className="pt-6 text-center space-y-2">
-                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center mx-auto shadow-lg`}>
-                      <Award className="w-6 h-6 text-white" />
+                <Card className="shadow-md hover:shadow-lg transition-shadow">
+                  <CardContent className="p-4 text-center space-y-1">
+                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center mx-auto shadow-md">
+                      <Award className="w-5 h-5 text-white" />
                     </div>
-                    <p className="text-3xl font-bold text-foreground">{stats.longestStreak}</p>
-                    <p className="text-sm text-muted-foreground">Longest Streak</p>
+                    <p className="text-2xl font-bold text-foreground">{stats.longestStreak}</p>
+                    <p className="text-xs text-muted-foreground">Longest Streak</p>
                   </CardContent>
                 </Card>
               </div>
@@ -578,7 +578,7 @@ export default function GratitudePage() {
                 </Card>
               )}
 
-              {/* Categorized Entries with Carousels */}
+              {/* Categorized Entries with Carousels - 2 cards mobile, 4 desktop */}
               {isLoadingEntries ? (
                 <div className="flex items-center justify-center py-12">
                   <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
@@ -625,7 +625,7 @@ export default function GratitudePage() {
                             return (
                               <CarouselItem
                                 key={entry.id}
-                                className="pl-2 md:pl-4 basis-full sm:basis-1/2 lg:basis-1/3"
+                                className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
                               >
                                 <Card className="group hover:shadow-xl transition-all h-full border-2 hover:border-brand-primary/30">
                                   <CardContent className="p-4 h-full flex flex-col">
@@ -711,7 +711,7 @@ export default function GratitudePage() {
               )}
             </div>
           ) : (
-            /* Library View */
+            /* Library View - 2 cards mobile, 4 desktop */
             <div className="space-y-12">
               {isLoadingPrompts ? (
                 <div className="space-y-12">
