@@ -131,7 +131,7 @@ const colorPresets = [
 
 export default function AdminDashboard() {
   const router = useRouter();
-  const { user, profile, isLoading: authLoading, checkUser } = useAuth();
+  const { user, profile, session, isLoading: authLoading, checkUser } = useAuth();
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("overview");
   const [isLoading, setIsLoading] = useState(true);
@@ -162,6 +162,7 @@ export default function AdminDashboard() {
   // User management
   const [users, setUsers] = useState<Profile[]>([]);
   const [userSearch, setUserSearch] = useState("");
+  const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
 
   // Content library state
   const [contentTab, setContentTab] = useState<ContentType>("meditation");
@@ -343,6 +344,61 @@ export default function AdminDashboard() {
     } catch (error) {
       console.error("Error updating user role:", error);
       alert("Failed to update user role");
+    }
+  };
+
+  const handleDeleteUser = async (userId: string, email?: string) => {
+    if (!session?.access_token) {
+      toast({ title: "Unauthorized", description: "Missing admin session token", variant: "destructive" });
+      return;
+    }
+    const confirmText = email ? `Delete user ${email}? This cannot be undone.` : "Delete this user? This cannot be undone.";
+    if (!window.confirm(confirmText)) return;
+
+    try {
+      setDeletingUserId(userId);
+      const res = await fetch("/api/admin/delete-user", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({ userId })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        if ((data as any)?.code === "missing_service_role_key") {
+          toast({
+            title: "Service key required",
+            description: "Add SUPABASE_SERVICE_ROLE_KEY in Environment settings to enable user deletion.",
+            variant: "destructive"
+          });
+        } else {
+          toast({
+            title: "Failed to delete user",
+            description: (data as any)?.error || "Please try again.",
+            variant: "destructive"
+          });
+        }
+        return;
+      }
+
+      setUsers((prev) => prev.filter((u) => u.id !== userId));
+      toast({
+        title: "User deleted",
+        description: data.hardDeleted ? "Account removed from auth and profile deleted." : "User removed.",
+      });
+    } catch (err) {
+      console.error("Delete user error:", err);
+      toast({
+        title: "Error",
+        description: "Unexpected error deleting user.",
+        variant: "destructive"
+      });
+    } finally {
+      setDeletingUserId(null);
     }
   };
 
@@ -1619,6 +1675,20 @@ export default function AdminDashboard() {
                               }}
                             >
                               {u.role === "admin" ? "Revoke Admin" : "Make Admin"}
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleDeleteUser(u.id, u.email || u.full_name || "user")}
+                              disabled={deletingUserId === u.id}
+                              className="hover:bg-red-100 dark:hover:bg-red-900/20"
+                              title="Delete user"
+                            >
+                              {deletingUserId === u.id ? (
+                                <Loader2 className="w-4 h-4 animate-spin text-red-600" />
+                              ) : (
+                                <Trash2 className="w-4 h-4 text-red-600" />
+                              )}
                             </Button>
                           </div>
                         </div>
