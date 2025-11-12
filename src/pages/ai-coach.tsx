@@ -10,6 +10,7 @@ import { userGoalsService } from "@/services/userGoalsService";
 import { progressService } from "@/services/progressService";
 import { deviceAccessService } from "@/services/deviceAccessService";
 import { ttsService } from "@/services/ttsService";
+import { ParsedUrlQuery } from "querystring";
 
 const quickActions = [
   "Help me master my mindset and overcome limiting thoughts.",
@@ -29,6 +30,7 @@ export default function AICoachPage() {
 
   const [ttsEnabled, setTtsEnabled] = useState<boolean>(false);
   const [listening, setListening] = useState<boolean>(false);
+  const intentHandledRef = useState<boolean>(false)[0] as unknown as { current: boolean };
 
   useEffect(() => {
     try {
@@ -104,6 +106,36 @@ export default function AICoachPage() {
       console.error("Error loading user context:", error);
     }
   };
+
+  useEffect(() => {
+    if (!router.isReady || !userContext) return;
+    const q = router.query as ParsedUrlQuery & { intent?: string; contentId?: string };
+    const intent = typeof q.intent === "string" ? q.intent : undefined;
+    const contentId = typeof q.contentId === "string" ? q.contentId : undefined;
+
+    // Back-compat guard: ensure we trigger only once per mount
+    const already = (intentHandledRef as any).current === true;
+    if (!intent || already) return;
+
+    (intentHandledRef as any).current = true;
+
+    const firstName = profile?.full_name?.split(" ")[0] || "Friend";
+    let kickoff = "";
+
+    if (intent === "meditation_today") {
+      kickoff = `Start the meditation_today flow for ${firstName}. If a content library item is provided, use it as reference. contentId: ${contentId || "none"}. Keep the guidance concise and calming, and adapt to the user's plan and needs.`;
+    } else if (intent === "affirmation_today") {
+      kickoff = `Help ${firstName} with today's affirmation. If a content library item is provided, reference it. contentId: ${contentId || "none"}. Keep it short, specific, and empowering.`;
+    } else {
+      kickoff = `Begin a focused session aligned with the user's daily plan. intent: ${intent}, contentId: ${contentId || "none"}.`;
+    }
+
+    // Use the chat pipeline so the UI is consistent
+    setShowChat(true);
+    setTimeout(() => {
+      handleSendMessage(kickoff);
+    }, 0);
+  }, [router.isReady, router.query, userContext]);
 
   const handleSendMessage = async (message?: string) => {
     const messageToSend = message || input;

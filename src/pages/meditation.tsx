@@ -28,6 +28,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { meditationFavoritesService } from "@/services/meditationFavoritesService";
+import { useMemo } from "react";
 
 export default function MeditationPage() {
   const router = useRouter();
@@ -52,6 +53,30 @@ export default function MeditationPage() {
       loadFavoriteStatus();
     }
   }, [user, playerMeditation]);
+
+  useEffect(() => {
+    if (!router.isReady || isLoading) return;
+    const { contentId } = router.query as { contentId?: string };
+    if (!contentId) return;
+
+    const openById = async (id: string) => {
+      // Try local list first
+      const existing = meditations.find(m => m.id === id);
+      if (existing) {
+        handleOpenPlayer(existing);
+        return;
+      }
+      try {
+        const fetched = await meditationLibraryService.getById(id);
+        handleOpenPlayer(fetched);
+      } catch (err) {
+        console.error("Failed to load meditation by contentId:", err);
+      }
+    };
+
+    openById(contentId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.isReady, router.query, isLoading, meditations.length]);
 
   const loadFavoriteStatus = async () => {
     if (!user || !playerMeditation?.id) return;

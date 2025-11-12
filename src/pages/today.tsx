@@ -50,6 +50,7 @@ import { affirmationFavoritesService } from "@/services/affirmationFavoritesServ
 import { meditationFavoritesService } from "@/services/meditationFavoritesService";
 import { gratitudeFavoritesService } from "@/services/gratitudeFavoritesService";
 import { shortsLibraryService, ShortItem } from "@/services/contentLibraryService";
+import { ConciergePanel } from "@/components/ConciergePanel";
 
 type UserGoal = Database["public"]["Tables"]["user_goals"]["Row"];
 type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
@@ -333,6 +334,24 @@ export default function TodayPage() {
 
   const supportsFavorite = ["affirmation", "gratitude", "meditation"].includes(String(playerContent?.type || "").toLowerCase());
 
+  const firstName = profile?.full_name?.split(" ")[0] || "Friend";
+
+  const suggestedMeditation = todaysMeditations && todaysMeditations.length > 0 ? todaysMeditations[0] : null;
+
+  const handleStartGuidedMeditation = () => {
+    if (!suggestedMeditation) return;
+    const contentId = suggestedMeditation.id;
+    router.push({
+      pathname: "/ai-coach",
+      query: { intent: "meditation_today", contentId }
+    });
+  };
+
+  const handlePlayRecordedMeditation = () => {
+    if (!suggestedMeditation) return;
+    handleOpenPlayer({ ...suggestedMeditation, type: "meditation" }, "meditation");
+  };
+
   return (
     <AppLayout>
       <div className="min-h-screen bg-background p-6 pb-24 lg:pb-6 space-y-8">
@@ -351,6 +370,14 @@ export default function TodayPage() {
             </Badge>
           </div>
         </div>
+
+        {/* Concierge Panel */}
+        <ConciergePanel
+          firstName={firstName}
+          meditation={suggestedMeditation}
+          onStartGuided={handleStartGuidedMeditation}
+          onPlayRecorded={handlePlayRecordedMeditation}
+        />
 
         {/* Primary Focus Pillar */}
         {primaryPillar && (
