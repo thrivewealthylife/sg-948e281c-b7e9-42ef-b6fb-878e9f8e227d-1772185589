@@ -78,6 +78,18 @@ export default function TodayPage() {
   const [currentIsFavorited, setCurrentIsFavorited] = useState(false);
   const [dailyShorts, setDailyShorts] = useState<ShortItem[]>([]);
 
+  // NEW: client-only time and greeting to prevent SSR hydration mismatch
+  const [nowStr, setNowStr] = useState<string>("");
+  const [greeting, setGreeting] = useState<string>("");
+  useEffect(() => {
+    const d = new Date();
+    setNowStr(d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }));
+    const hour = d.getHours();
+    setGreeting(hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
+  }, []);
+  const displayGreeting = greeting || "Welcome";
+  const today = nowStr;
+
   useEffect(() => {
     if (!user) {
       router.push("/welcome");
@@ -296,15 +308,6 @@ export default function TodayPage() {
 
   if (!user) return null;
 
-  const today = new Date().toLocaleDateString("en-US", { 
-    weekday: "long", 
-    month: "long", 
-    day: "numeric" 
-  });
-
-  const currentHour = new Date().getHours();
-  const greeting = currentHour < 12 ? "Good morning" : currentHour < 18 ? "Good afternoon" : "Good evening";
-
   const dailyShortsFallback = [
     {
       message: "Your thoughts create your reality. Choose them wisely.",
@@ -329,7 +332,7 @@ export default function TodayPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-foreground">
-              {greeting}, {profile?.full_name?.split(" ")[0]}! ✨
+              {displayGreeting}, {profile?.full_name?.split(" ")[0]}! ✨
             </h1>
             <p className="text-muted-foreground mt-1">{today}</p>
           </div>
