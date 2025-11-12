@@ -382,67 +382,73 @@ export default function TodayPage() {
               ))}
             </div>
           ) : (
-            <Carousel
-              opts={{
-                align: "start",
-                loop: false,
-              }}
-              className="w-full"
-            >
-              <CarouselContent className="-ml-2 md:-ml-4">
-                {todaysMeditations.map((meditation) => (
-                  <CarouselItem
-                    key={meditation.id}
-                    className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
-                  >
-                    <Card
-                      className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
-                      onClick={() => handleOpenPlayer(meditation, "meditation")}
+            <div className="space-y-4">
+              <Carousel
+                opts={{
+                  align: "start",
+                  loop: false,
+                }}
+                className="w-full"
+              >
+                <CarouselContent className="-ml-2 md:-ml-4">
+                  {todaysMeditations.map((meditation) => (
+                    <CarouselItem
+                      key={meditation.id}
+                      className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
                     >
-                      <CardContent className="p-0 h-full relative">
-                        <div className="absolute inset-0 overflow-hidden">
-                          {meditation.image_url ? (
-                            <img
-                              src={meditation.image_url}
-                              alt={meditation.title}
-                              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                            />
-                          ) : (
-                            <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 opacity-80">
-                              <div className="w-full h-full flex items-center justify-center">
-                                <Brain className="w-16 h-16 text-white/30" />
+                      <Card
+                        className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
+                        onClick={() => handleOpenPlayer(meditation, "meditation")}
+                      >
+                        <CardContent className="p-0 h-full relative">
+                          <div className="absolute inset-0 overflow-hidden">
+                            {meditation.image_url ? (
+                              <img
+                                src={meditation.image_url}
+                                alt={meditation.title}
+                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                              />
+                            ) : (
+                              <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 opacity-80">
+                                <div className="w-full h-full flex items-center justify-center">
+                                  <Brain className="w-16 h-16 text-white/30" />
+                                </div>
                               </div>
-                            </div>
-                          )}
-                        </div>
-                        
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
-                        
-                        <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
-                          <Badge 
-                            variant="outline" 
-                            className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg"
-                          >
-                            {meditation.category}
-                          </Badge>
-                          <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm shadow-lg">
-                            <span className="text-xs">{(meditation.duration || "10 min").replace(/^Under\s+/i, "")}</span>
-                          </Badge>
-                        </div>
+                            )}
+                          </div>
+                          
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                          
+                          <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
+                            <Badge 
+                              variant="outline" 
+                              className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg"
+                            >
+                              {meditation.category}
+                            </Badge>
+                            <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm shadow-lg">
+                              <span className="text-xs">{(meditation.duration || "10 min").replace(/^Under\s+/i, "")}</span>
+                            </Badge>
+                          </div>
 
-                        <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
-                          <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
-                            {meditation.title}
-                          </h3>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-              <CarouselPrevious className="-left-4 md:-left-12 h-10 w-10 md:h-12 md:w-12 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
-              <CarouselNext className="-right-4 md:-right-12 h-10 w-10 md:h-12 md:w-12 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
-            </Carousel>
+                          <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
+                            <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
+                              {meditation.title}
+                            </h3>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </CarouselItem>
+                  ))}
+                </CarouselContent>
+              </Carousel>
+              
+              {/* Navigation Arrows Below Cards */}
+              <div className="flex items-center justify-center gap-3">
+                <CarouselPrevious className="static translate-x-0 translate-y-0 h-10 w-10 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
+                <CarouselNext className="static translate-x-0 translate-y-0 h-10 w-10 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
+              </div>
+            </div>
           )}
         </div>
 
@@ -459,67 +465,73 @@ export default function TodayPage() {
               </p>
             </div>
 
-            <Carousel
-              opts={{
-                align: "start",
-                loop: false,
-              }}
-              className="w-full"
-            >
-              <CarouselContent className="-ml-2 md:-ml-4">
-                {quickResetTools.map((tool) => (
-                  <CarouselItem
-                    key={tool.id}
-                    className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
-                  >
-                    <Card 
-                      className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
-                      onClick={() => handleOpenPlayer(tool, "quickfix")}
+            <div className="space-y-4">
+              <Carousel
+                opts={{
+                  align: "start",
+                  loop: false,
+                }}
+                className="w-full"
+              >
+                <CarouselContent className="-ml-2 md:-ml-4">
+                  {quickResetTools.map((tool) => (
+                    <CarouselItem
+                      key={tool.id}
+                      className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
                     >
-                      <CardContent className="p-0 h-full relative">
-                        <div className="absolute inset-0 overflow-hidden">
-                          {tool.image_url ? (
-                            <img
-                              src={tool.image_url}
-                              alt={tool.title}
-                              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                            />
-                          ) : (
-                            <div className={`w-full h-full bg-gradient-to-br ${tool.color_gradient || "from-blue-400 to-cyan-500"} opacity-80`}>
-                              <div className="w-full h-full flex items-center justify-center">
-                                <Zap className="w-16 h-16 text-white/30" />
+                      <Card 
+                        className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
+                        onClick={() => handleOpenPlayer(tool, "quickfix")}
+                      >
+                        <CardContent className="p-0 h-full relative">
+                          <div className="absolute inset-0 overflow-hidden">
+                            {tool.image_url ? (
+                              <img
+                                src={tool.image_url}
+                                alt={tool.title}
+                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                              />
+                            ) : (
+                              <div className={`w-full h-full bg-gradient-to-br ${tool.color_gradient || "from-blue-400 to-cyan-500"} opacity-80`}>
+                                <div className="w-full h-full flex items-center justify-center">
+                                  <Zap className="w-16 h-16 text-white/30" />
+                                </div>
                               </div>
-                            </div>
-                          )}
-                        </div>
-                        
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
-                        
-                        <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
-                          <Badge 
-                            variant="outline" 
-                            className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg"
-                          >
-                            Quick Fix
-                          </Badge>
-                          <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm shadow-lg">
-                            <span className="text-xs">{tool.duration.replace(/^Under\s+/i, "")}</span>
-                          </Badge>
-                        </div>
+                            )}
+                          </div>
+                          
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                          
+                          <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
+                            <Badge 
+                              variant="outline" 
+                              className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg"
+                            >
+                              Quick Fix
+                            </Badge>
+                            <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm shadow-lg">
+                              <span className="text-xs">{tool.duration.replace(/^Under\s+/i, "")}</span>
+                            </Badge>
+                          </div>
 
-                        <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
-                          <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
-                            {tool.title}
-                          </h3>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </CarouselItem>
-                ))}
-              </CarouselContent>
-              <CarouselPrevious className="-left-4 md:-left-12 h-10 w-10 md:h-12 md:w-12 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
-              <CarouselNext className="-right-4 md:-right-12 h-10 w-10 md:h-12 md:w-12 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
-            </Carousel>
+                          <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
+                            <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
+                              {tool.title}
+                            </h3>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </CarouselItem>
+                  ))}
+                </CarouselContent>
+              </Carousel>
+              
+              {/* Navigation Arrows Below Cards */}
+              <div className="flex items-center justify-center gap-3">
+                <CarouselPrevious className="static translate-x-0 translate-y-0 h-10 w-10 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
+                <CarouselNext className="static translate-x-0 translate-y-0 h-10 w-10 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
+              </div>
+            </div>
           </div>
         )}
 
@@ -542,73 +554,79 @@ export default function TodayPage() {
               ))}
             </div>
           ) : (
-            <Carousel
-              opts={{
-                align: "start",
-                loop: false,
-              }}
-              className="w-full"
-            >
-              <CarouselContent className="-ml-2 md:-ml-4">
-                {aiRecommendations.map((rec: any, index) => {
-                  const title = rec.title || rec.content || rec.prompt || "Practice";
-                  const Icon = rec.type === "Affirmation" ? Sparkles : rec.type === "Gratitude" ? Heart : Star;
-                  
-                  return (
-                    <CarouselItem
-                      key={rec.id || index}
-                      className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
-                    >
-                      <Card 
-                        className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
-                        onClick={() => handleOpenPlayer(rec, rec.type?.toLowerCase() || "practice")}
+            <div className="space-y-4">
+              <Carousel
+                opts={{
+                  align: "start",
+                  loop: false,
+                }}
+                className="w-full"
+              >
+                <CarouselContent className="-ml-2 md:-ml-4">
+                  {aiRecommendations.map((rec: any, index) => {
+                    const title = rec.title || rec.content || rec.prompt || "Practice";
+                    const Icon = rec.type === "Affirmation" ? Sparkles : rec.type === "Gratitude" ? Heart : Star;
+                    
+                    return (
+                      <CarouselItem
+                        key={rec.id || index}
+                        className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
                       >
-                        <CardContent className="p-0 h-full relative">
-                          <div className="absolute inset-0 overflow-hidden">
-                            {rec.image_url ? (
-                              <img
-                                src={rec.image_url}
-                                alt={title}
-                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                              />
-                            ) : (
-                              <div className="w-full h-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 opacity-80">
-                                <div className="w-full h-full flex items-center justify-center">
-                                  <Icon className="w-16 h-16 text-white/30" />
+                        <Card 
+                          className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
+                          onClick={() => handleOpenPlayer(rec, rec.type?.toLowerCase() || "practice")}
+                        >
+                          <CardContent className="p-0 h-full relative">
+                            <div className="absolute inset-0 overflow-hidden">
+                              {rec.image_url ? (
+                                <img
+                                  src={rec.image_url}
+                                  alt={title}
+                                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                />
+                              ) : (
+                                <div className="w-full h-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 opacity-80">
+                                  <div className="w-full h-full flex items-center justify-center">
+                                    <Icon className="w-16 h-16 text-white/30" />
+                                  </div>
                                 </div>
-                              </div>
-                            )}
-                          </div>
-                          
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
-                          
-                          <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
-                            <Badge 
-                              variant="outline" 
-                              className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg"
-                            >
-                              {rec.category || rec.type}
-                            </Badge>
-                            <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
-                              <Icon className="w-3 h-3" />
-                              <span className="text-xs">{rec.type}</span>
-                            </Badge>
-                          </div>
+                              )}
+                            </div>
+                            
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                            
+                            <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
+                              <Badge 
+                                variant="outline" 
+                                className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg"
+                              >
+                                {rec.category || rec.type}
+                              </Badge>
+                              <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
+                                <Icon className="w-3 h-3" />
+                                <span className="text-xs">{rec.type}</span>
+                              </Badge>
+                            </div>
 
-                          <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
-                            <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
-                              {title}
-                            </h3>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </CarouselItem>
-                  );
-                })}
-              </CarouselContent>
-              <CarouselPrevious className="-left-4 md:-left-12 h-10 w-10 md:h-12 md:w-12 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
-              <CarouselNext className="-right-4 md:-right-12 h-10 w-10 md:h-12 md:w-12 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
-            </Carousel>
+                            <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
+                              <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
+                                {title}
+                              </h3>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </CarouselItem>
+                    );
+                  })}
+                </CarouselContent>
+              </Carousel>
+              
+              {/* Navigation Arrows Below Cards */}
+              <div className="flex items-center justify-center gap-3">
+                <CarouselPrevious className="static translate-x-0 translate-y-0 h-10 w-10 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
+                <CarouselNext className="static translate-x-0 translate-y-0 h-10 w-10 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
+              </div>
+            </div>
           )}
         </div>
 
@@ -622,55 +640,61 @@ export default function TodayPage() {
             <p className="text-sm text-muted-foreground mt-1">Wisdom to inspire your day</p>
           </div>
 
-          <Carousel
-            opts={{
-              align: "start",
-              loop: false,
-            }}
-            className="w-full"
-          >
-            <CarouselContent className="-ml-2 md:-ml-4">
-              {dailyShorts.map((short, index) => {
-                const shortCoverImages = [
-                  "photo-1519834785169-98be25ec3f84",
-                  "photo-1506126613408-eca07ce68773",
-                  "photo-1499209974431-9dddcece7f88"
-                ];
-                return (
-                  <CarouselItem
-                    key={index}
-                    className="pl-2 md:pl-4 basis-1/2 lg:basis-1/3"
-                  >
-                    <Card className="bg-gradient-to-br from-muted/50 to-muted border-2 overflow-hidden group hover:shadow-xl transition-all aspect-square">
-                      <div className="relative h-full overflow-hidden flex flex-col">
-                        <div className="relative h-1/2 overflow-hidden flex-shrink-0">
-                          <img
-                            src={`https://images.unsplash.com/${shortCoverImages[index]}?w=600&q=80&fit=crop`}
-                            alt="Daily wisdom"
-                            className="w-full h-full object-cover opacity-40 group-hover:opacity-60 group-hover:scale-110 transition-all duration-500"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
-                        </div>
-                        <CardContent className="p-4 md:p-6 flex-1 flex flex-col justify-center relative z-10">
-                          <div className="space-y-2 md:space-y-3">
-                            <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center shadow-lg">
-                              <Sparkles className="w-4 h-4 md:w-5 md:h-5 text-white" />
-                            </div>
-                            <p className="text-xs md:text-sm font-medium text-foreground leading-relaxed italic line-clamp-3">
-                              "{short.message}"
-                            </p>
-                            <p className="text-[10px] md:text-xs text-muted-foreground">— {short.author}</p>
+          <div className="space-y-4">
+            <Carousel
+              opts={{
+                align: "start",
+                loop: false,
+              }}
+              className="w-full"
+            >
+              <CarouselContent className="-ml-2 md:-ml-4">
+                {dailyShorts.map((short, index) => {
+                  const shortCoverImages = [
+                    "photo-1519834785169-98be25ec3f84",
+                    "photo-1506126613408-eca07ce68773",
+                    "photo-1499209974431-9dddcece7f88"
+                  ];
+                  return (
+                    <CarouselItem
+                      key={index}
+                      className="pl-2 md:pl-4 basis-1/2 lg:basis-1/3"
+                    >
+                      <Card className="bg-gradient-to-br from-muted/50 to-muted border-2 overflow-hidden group hover:shadow-xl transition-all aspect-square">
+                        <div className="relative h-full overflow-hidden flex flex-col">
+                          <div className="relative h-1/2 overflow-hidden flex-shrink-0">
+                            <img
+                              src={`https://images.unsplash.com/${shortCoverImages[index]}?w=600&q=80&fit=crop`}
+                              alt="Daily wisdom"
+                              className="w-full h-full object-cover opacity-40 group-hover:opacity-60 group-hover:scale-110 transition-all duration-500"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
                           </div>
-                        </CardContent>
-                      </div>
-                    </Card>
-                  </CarouselItem>
-                );
-              })}
-            </CarouselContent>
-            <CarouselPrevious className="-left-4 md:-left-12 h-10 w-10 md:h-12 md:w-12 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
-            <CarouselNext className="-right-4 md:-right-12 h-10 w-10 md:h-12 md:w-12 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
-          </Carousel>
+                          <CardContent className="p-4 md:p-6 flex-1 flex flex-col justify-center relative z-10">
+                            <div className="space-y-2 md:space-y-3">
+                              <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center shadow-lg">
+                                <Sparkles className="w-4 h-4 md:w-5 md:h-5 text-white" />
+                              </div>
+                              <p className="text-xs md:text-sm font-medium text-foreground leading-relaxed italic line-clamp-3">
+                                "{short.message}"
+                              </p>
+                              <p className="text-[10px] md:text-xs text-muted-foreground">— {short.author}</p>
+                            </div>
+                          </CardContent>
+                        </div>
+                      </Card>
+                    </CarouselItem>
+                  );
+                })}
+              </CarouselContent>
+            </Carousel>
+            
+            {/* Navigation Arrows Below Cards */}
+            <div className="flex items-center justify-center gap-3">
+              <CarouselPrevious className="static translate-x-0 translate-y-0 h-10 w-10 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
+              <CarouselNext className="static translate-x-0 translate-y-0 h-10 w-10 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
+            </div>
+          </div>
         </div>
 
         {/* Premium Upgrade CTA */}
