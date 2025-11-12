@@ -1,10 +1,28 @@
+
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
 import { ImmersiveMediaPlayer } from "@/components/ImmersiveMediaPlayer";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Carousel,
   CarouselContent,
@@ -18,35 +36,99 @@ import {
   Volume2,
   BookOpen,
   ChevronRight,
-  Heart
+  Heart,
+  Plus,
+  Calendar as CalendarIcon,
+  TrendingUp,
+  Award,
+  Search,
+  Filter,
+  Star,
+  Edit,
+  Trash2,
+  Flame,
+  Smile,
+  Meh,
+  Frown,
+  Loader2,
+  Clock,
+  ArrowLeft,
+  BookHeart
 } from "lucide-react";
 import {
   gratitudeLibraryService,
   GratitudeItem
 } from "@/services/contentLibraryService";
+import { gratitudeJournalService } from "@/services/gratitudeJournalService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { gratitudeFavoritesService } from "@/services/gratitudeFavoritesService";
+import type { Database } from "@/integrations/supabase/types";
+
+type GratitudeEntry = Database["public"]["Tables"]["gratitude_entries"]["Row"];
+
+const MOODS = [
+  { value: "joyful", label: "Joyful", icon: Smile, color: "from-yellow-400 to-orange-500" },
+  { value: "peaceful", label: "Peaceful", icon: Meh, color: "from-blue-400 to-cyan-500" },
+  { value: "reflective", label: "Reflective", icon: Frown, color: "from-purple-400 to-pink-500" },
+  { value: "grateful", label: "Grateful", icon: Heart, color: "from-rose-400 to-pink-500" },
+  { value: "hopeful", label: "Hopeful", icon: Star, color: "from-green-400 to-emerald-500" },
+];
 
 export default function GratitudePage() {
   const router = useRouter();
   const { user } = useAuth();
   const { toast } = useToast();
+
+  // Prompt library state
   const [gratitudePrompts, setGratitudePrompts] = useState<GratitudeItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingPrompts, setIsLoadingPrompts] = useState(true);
   const [showPlayer, setShowPlayer] = useState(false);
   const [playerGratitude, setPlayerGratitude] = useState<GratitudeItem | null>(null);
   const [playerIndex, setPlayerIndex] = useState(0);
-
-  // NEW: Track favorite status for the currently playing gratitude prompt
   const [currentIsFavorited, setCurrentIsFavorited] = useState(false);
+
+  // Journal state
+  const [entries, setEntries] = useState<GratitudeEntry[]>([]);
+  const [isLoadingEntries, setIsLoadingEntries] = useState(true);
+  const [showNewEntryDialog, setShowNewEntryDialog] = useState(false);
+  const [editingEntry, setEditingEntry] = useState<GratitudeEntry | null>(null);
+  const [savingEntry, setSavingEntry] = useState(false);
+
+  // Form state
+  const [entryText, setEntryText] = useState("");
+  const [selectedMood, setSelectedMood] = useState<string>("grateful");
+  const [entryTags, setEntryTags] = useState("");
+
+  // Stats state
+  const [stats, setStats] = useState<{
+    totalEntries: number;
+    currentStreak: number;
+    longestStreak: number;
+    entriesThisWeek: number;
+    favoriteCount: number;
+  }>({
+    totalEntries: 0,
+    currentStreak: 0,
+    longestStreak: 0,
+    entriesThisWeek: 0,
+    favoriteCount: 0,
+  });
+
+  // View state
+  const [activeView, setActiveView] = useState<"journal" | "library">("journal");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterMood, setFilterMood] = useState<string>("all");
 
   useEffect(() => {
     loadGratitudePrompts();
-  }, []);
+    if (user) {
+      loadEntries();
+      loadStats();
+    }
+  }, [user]);
 
-  // NEW: Load favorite status when player gratitude changes
   useEffect(() => {
     if (user && playerGratitude) {
       loadFavoriteStatus();
@@ -66,42 +148,161 @@ export default function GratitudePage() {
 
   const loadGratitudePrompts = async () => {
     try {
-      setIsLoading(true);
+      setIsLoadingPrompts(true);
       const data = await gratitudeLibraryService.getAll();
-      
-      // DEBUG: Log loaded data
-      console.log("=== GRATITUDE PROMPTS LOADED ===");
-      console.log("Total prompts:", data.length);
-      console.log("Prompts with images:", data.filter(g => g.image_url).length);
-      console.log("Prompts without images:", data.filter(g => !g.image_url).length);
-      
-      const missingImages = data.filter(g => !g.image_url);
-      if (missingImages.length > 0) {
-        console.warn("⚠️ WARNING: Some gratitude prompts are missing image_url:");
-        missingImages.forEach(item => {
-          console.log(`- ${item.prompt} (ID: ${item.id})`);
-        });
-      }
-      
       setGratitudePrompts(data);
     } catch (error) {
       console.error("Error loading gratitude prompts:", error);
     } finally {
-      setIsLoading(false);
+      setIsLoadingPrompts(false);
     }
   };
 
-  const categorizedGratitude = gratitudePrompts.reduce((acc, gratitude) => {
-    const category = gratitude.category;
-    if (!acc[category]) {
-      acc[category] = [];
+  const loadEntries = async () => {
+    if (!user) return;
+    
+    try {
+      setIsLoadingEntries(true);
+      const data = await gratitudeJournalService.getUserEntries(user.id, { limit: 50 });
+      setEntries(data);
+    } catch (error) {
+      console.error("Error loading entries:", error);
+      toast({
+        title: "Error loading entries",
+        description: "Please try refreshing the page",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoadingEntries(false);
     }
-    acc[category].push(gratitude);
-    return acc;
-  }, {} as Record<string, GratitudeItem[]>);
+  };
+
+  const loadStats = async () => {
+    if (!user) return;
+    
+    try {
+      const statsData = await gratitudeJournalService.getEntryStats(user.id);
+      setStats(statsData);
+    } catch (error) {
+      console.error("Error loading stats:", error);
+    }
+  };
+
+  const handleSaveEntry = async () => {
+    if (!user || !entryText.trim()) return;
+    
+    try {
+      setSavingEntry(true);
+      
+      const tagsArray = entryTags
+        .split(",")
+        .map(tag => tag.trim())
+        .filter(tag => tag.length > 0);
+
+      if (editingEntry) {
+        // Update existing entry
+        await gratitudeJournalService.updateEntry(editingEntry.id, {
+          entry_text: entryText,
+          mood: selectedMood,
+          tags: tagsArray,
+        });
+        
+        toast({
+          title: "Entry updated!",
+          description: "Your gratitude entry has been saved",
+        });
+      } else {
+        // Create new entry
+        const newEntry = await gratitudeJournalService.createEntry({
+          user_id: user.id,
+          entry_text: entryText,
+          mood: selectedMood,
+          tags: tagsArray,
+          is_favorite: false,
+        });
+        
+        setEntries([newEntry, ...entries]);
+        
+        toast({
+          title: "Entry saved!",
+          description: "Your gratitude has been recorded",
+        });
+      }
+
+      // Reset form
+      setEntryText("");
+      setSelectedMood("grateful");
+      setEntryTags("");
+      setEditingEntry(null);
+      setShowNewEntryDialog(false);
+      
+      // Reload data
+      await loadEntries();
+      await loadStats();
+    } catch (error) {
+      console.error("Error saving entry:", error);
+      toast({
+        title: "Error saving entry",
+        description: "Please try again",
+        variant: "destructive",
+      });
+    } finally {
+      setSavingEntry(false);
+    }
+  };
+
+  const handleEditEntry = (entry: GratitudeEntry) => {
+    setEditingEntry(entry);
+    setEntryText(entry.entry_text);
+    setSelectedMood(entry.mood || "grateful");
+    setEntryTags(entry.tags?.join(", ") || "");
+    setShowNewEntryDialog(true);
+  };
+
+  const handleDeleteEntry = async (entryId: string) => {
+    if (!confirm("Are you sure you want to delete this entry?")) return;
+    
+    try {
+      await gratitudeJournalService.deleteEntry(entryId);
+      setEntries(entries.filter(e => e.id !== entryId));
+      await loadStats();
+      
+      toast({
+        title: "Entry deleted",
+        description: "Your entry has been removed",
+      });
+    } catch (error) {
+      console.error("Error deleting entry:", error);
+      toast({
+        title: "Error deleting entry",
+        description: "Please try again",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleToggleFavorite = async (entryId: string, currentStatus: boolean) => {
+    try {
+      await gratitudeJournalService.toggleFavorite(entryId, !currentStatus);
+      setEntries(entries.map(e => 
+        e.id === entryId ? { ...e, is_favorite: !currentStatus } : e
+      ));
+      await loadStats();
+      
+      toast({
+        title: !currentStatus ? "Added to favorites" : "Removed from favorites",
+      });
+    } catch (error) {
+      console.error("Error toggling favorite:", error);
+      toast({
+        title: "Error updating favorite",
+        description: "Please try again",
+        variant: "destructive",
+      });
+    }
+  };
 
   const handleOpenPlayer = (gratitude: GratitudeItem) => {
-    // Find the index of this gratitude prompt in the full list
     const index = gratitudePrompts.findIndex(g => g.id === gratitude.id);
     setPlayerIndex(index >= 0 ? index : 0);
     setPlayerGratitude(gratitude);
@@ -137,9 +338,6 @@ export default function GratitudePage() {
       
       toast({
         title: newFavStatus ? "Added to favorites" : "Removed from favorites",
-        description: newFavStatus 
-          ? "This gratitude prompt has been added to your favorites" 
-          : "This gratitude prompt has been removed from your favorites"
       });
     } catch (error) {
       console.error("Error toggling favorite:", error);
@@ -151,54 +349,91 @@ export default function GratitudePage() {
     }
   };
 
-  const handleViewAll = (category: string) => {
-    router.push(`/gratitude?category=${category.toLowerCase()}`);
+  const categorizedGratitude = gratitudePrompts.reduce((acc, gratitude) => {
+    const category = gratitude.category;
+    if (!acc[category]) {
+      acc[category] = [];
+    }
+    acc[category].push(gratitude);
+    return acc;
+  }, {} as Record<string, GratitudeItem[]>);
+
+  // Filter entries
+  const filteredEntries = entries.filter(entry => {
+    const matchesSearch = searchTerm 
+      ? entry.entry_text.toLowerCase().includes(searchTerm.toLowerCase())
+      : true;
+    const matchesMood = filterMood === "all" || entry.mood === filterMood;
+    return matchesSearch && matchesMood;
+  });
+
+  const getMoodIcon = (mood: string) => {
+    const moodObj = MOODS.find(m => m.value === mood);
+    return moodObj ? moodObj.icon : Heart;
   };
 
+  const getMoodColor = (mood: string) => {
+    const moodObj = MOODS.find(m => m.value === mood);
+    return moodObj ? moodObj.color : "from-rose-400 to-pink-500";
+  };
+
+  if (!user) {
+    return (
+      <AppLayout hideTopMenu>
+        <div className="flex items-center justify-center min-h-screen">
+          <Card className="max-w-md w-full mx-4">
+            <CardContent className="pt-6 text-center space-y-4">
+              <BookHeart className="w-16 h-16 text-muted-foreground mx-auto" />
+              <div className="space-y-2">
+                <h3 className="text-lg font-semibold">Sign in to start your gratitude journal</h3>
+                <p className="text-sm text-muted-foreground">
+                  Create an account to write and track your daily gratitude
+                </p>
+              </div>
+              <Button onClick={() => router.push("/login")} className="w-full">
+                Sign In
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </AppLayout>
+    );
+  }
+
   return (
-    <AppLayout>
-      <div className="min-h-screen">
-        <div className="relative h-[40vh] md:h-[45vh] overflow-hidden">
+    <AppLayout hideTopMenu>
+      <div className="min-h-screen pb-24 lg:pb-6">
+        {/* Hero Header */}
+        <div className="relative h-[35vh] md:h-[40vh] overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400"></div>
           <div className="absolute inset-0 opacity-20">
             <div className="absolute top-0 left-0 w-96 h-96 bg-pink-300 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
             <div className="absolute top-0 right-0 w-96 h-96 bg-orange-300 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
             <div className="absolute bottom-0 left-1/2 w-96 h-96 bg-rose-300 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000"></div>
           </div>
-          <div className="absolute inset-0 opacity-[0.07]">
-            <div className="absolute inset-0" style={{
-              backgroundImage: `radial-gradient(circle, rgba(255,255,255,0.8) 1px, transparent 1px)`,
-              backgroundSize: '60px 60px',
-              backgroundPosition: '0 0, 30px 30px'
-            }}></div>
-          </div>
+          
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/20"></div>
           
-          <div className="relative h-full flex items-center justify-center px-4 sm:px-6 lg:px-8">
-            <div className="text-center space-y-4 sm:space-y-6 max-w-4xl mx-auto z-10">
-              <Badge className="bg-white/25 text-white border-0 backdrop-blur-md hover:bg-white/35 transition-all text-xs sm:text-sm px-3 sm:px-4 py-1 sm:py-1.5 shadow-lg">
-                <Heart className="w-3 h-3 sm:w-4 sm:h-4 mr-1.5 fill-current" />
-                Gratitude Library
-              </Badge>
-              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight px-4 drop-shadow-lg">
-                Gratitude Practice
-              </h1>
-              <p className="text-base sm:text-lg md:text-xl text-white/95 max-w-2xl mx-auto leading-relaxed px-4 drop-shadow">
-                Cultivate appreciation and abundance through daily gratitude
-              </p>
-              <div className="flex flex-wrap justify-center gap-4 sm:gap-6 pt-4 px-4">
-                <div className="bg-white/20 backdrop-blur-sm rounded-xl px-4 py-2 sm:px-6 sm:py-3 border border-white/30">
-                  <p className="text-xl sm:text-2xl font-bold text-white">{gratitudePrompts.length}+</p>
-                  <p className="text-xs sm:text-sm text-white/90">Prompts</p>
-                </div>
-                <div className="bg-white/20 backdrop-blur-sm rounded-xl px-4 py-2 sm:px-6 sm:py-3 border border-white/30">
-                  <p className="text-xl sm:text-2xl font-bold text-white">{Object.keys(categorizedGratitude).length}</p>
-                  <p className="text-xs sm:text-sm text-white/90">Categories</p>
-                </div>
-                <div className="bg-white/20 backdrop-blur-sm rounded-xl px-4 py-2 sm:px-6 sm:py-3 border border-white/30">
-                  <p className="text-xl sm:text-2xl font-bold text-white">2k+</p>
-                  <p className="text-xs sm:text-sm text-white/90">Daily Users</p>
-                </div>
+          <div className="relative h-full flex flex-col justify-center px-4 sm:px-6 lg:px-8">
+            <div className="max-w-6xl mx-auto w-full">
+              <button
+                onClick={() => router.back()}
+                className="mb-4 hover:bg-white/10 rounded-lg p-2 -ml-2 transition-colors inline-flex items-center text-white"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+              
+              <div className="space-y-4">
+                <Badge className="bg-white/25 text-white border-0 backdrop-blur-md hover:bg-white/35 transition-all text-xs sm:text-sm px-3 sm:px-4 py-1 sm:py-1.5 shadow-lg">
+                  <Heart className="w-3 h-3 sm:w-4 sm:h-4 mr-1.5 fill-current" />
+                  Gratitude Practice
+                </Badge>
+                <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white leading-tight drop-shadow-lg">
+                  Your Gratitude Journal
+                </h1>
+                <p className="text-base sm:text-lg text-white/95 max-w-2xl leading-relaxed drop-shadow">
+                  Cultivate appreciation through daily reflection
+                </p>
               </div>
             </div>
           </div>
@@ -210,124 +445,430 @@ export default function GratitudePage() {
           </div>
         </div>
 
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
-          {isLoading ? (
-            <div className="space-y-12">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="space-y-4">
-                  <Skeleton className="h-8 w-48" />
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    {[1, 2, 3, 4].map((j) => (
-                      <Skeleton key={j} className="aspect-square rounded-lg" />
-                    ))}
-                  </div>
-                </div>
-              ))}
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-8 sm:-mt-12 relative z-10">
+          {/* View Toggle */}
+          <div className="flex justify-center mb-6">
+            <div className="inline-flex rounded-lg bg-muted p-1 shadow-lg">
+              <Button
+                variant={activeView === "journal" ? "default" : "ghost"}
+                onClick={() => setActiveView("journal")}
+                className="rounded-md"
+              >
+                <BookHeart className="w-4 h-4 mr-2" />
+                My Journal
+              </Button>
+              <Button
+                variant={activeView === "library" ? "default" : "ghost"}
+                onClick={() => setActiveView("library")}
+                className="rounded-md"
+              >
+                <Sparkles className="w-4 h-4 mr-2" />
+                Prompts Library
+              </Button>
             </div>
-          ) : (
-            Object.entries(categorizedGratitude).map(([category, items]) => (
-              <div key={category} className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-2xl sm:text-3xl font-bold text-foreground lowercase">
-                    {category}
-                  </h2>
-                  <Button
-                    variant="ghost"
-                    onClick={() => handleViewAll(category)}
-                    className="text-muted-foreground hover:text-foreground uppercase text-sm font-medium"
-                  >
-                    VIEW ALL
-                    <ChevronRight className="w-4 h-4 ml-1" />
-                  </Button>
-                </div>
+          </div>
 
-                <Carousel
-                  opts={{
-                    align: "start",
-                    loop: false,
-                  }}
-                  className="w-full"
-                >
-                  <CarouselContent className="-ml-2 md:-ml-4">
-                    {items.map((gratitude) => (
-                      <CarouselItem
-                        key={gratitude.id}
-                        className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
-                      >
-                        <Card
-                          className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
-                          onClick={() => handleOpenPlayer(gratitude)}
-                        >
-                          <CardContent className="p-0 h-full relative">
-                            <div className="absolute inset-0 overflow-hidden">
-                              {gratitude.image_url ? (
-                                <img
-                                  src={gratitude.image_url}
-                                  alt={gratitude.prompt}
-                                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                />
-                              ) : (
-                                <div className="w-full h-full bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400 opacity-80">
-                                  <div className="w-full h-full flex items-center justify-center">
-                                    <Heart className="w-16 h-16 text-white/30 fill-current" />
+          {activeView === "journal" ? (
+            <div className="space-y-6">
+              {/* Stats Dashboard */}
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <Card className="shadow-lg hover:shadow-xl transition-shadow">
+                  <CardContent className="pt-6 text-center space-y-2">
+                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${getMoodColor("grateful")} flex items-center justify-center mx-auto shadow-lg`}>
+                      <Flame className="w-6 h-6 text-white" />
+                    </div>
+                    <p className="text-3xl font-bold text-foreground">{stats.currentStreak}</p>
+                    <p className="text-sm text-muted-foreground">Day Streak</p>
+                  </CardContent>
+                </Card>
+                
+                <Card className="shadow-lg hover:shadow-xl transition-shadow">
+                  <CardContent className="pt-6 text-center space-y-2">
+                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br from-blue-400 to-cyan-500 flex items-center justify-center mx-auto shadow-lg`}>
+                      <BookHeart className="w-6 h-6 text-white" />
+                    </div>
+                    <p className="text-3xl font-bold text-foreground">{stats.totalEntries}</p>
+                    <p className="text-sm text-muted-foreground">Total Entries</p>
+                  </CardContent>
+                </Card>
+                
+                <Card className="shadow-lg hover:shadow-xl transition-shadow">
+                  <CardContent className="pt-6 text-center space-y-2">
+                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center mx-auto shadow-lg`}>
+                      <TrendingUp className="w-6 h-6 text-white" />
+                    </div>
+                    <p className="text-3xl font-bold text-foreground">{stats.entriesThisWeek}</p>
+                    <p className="text-sm text-muted-foreground">This Week</p>
+                  </CardContent>
+                </Card>
+                
+                <Card className="shadow-lg hover:shadow-xl transition-shadow">
+                  <CardContent className="pt-6 text-center space-y-2">
+                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center mx-auto shadow-lg`}>
+                      <Award className="w-6 h-6 text-white" />
+                    </div>
+                    <p className="text-3xl font-bold text-foreground">{stats.longestStreak}</p>
+                    <p className="text-sm text-muted-foreground">Longest Streak</p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* New Entry Button */}
+              <Card className="shadow-lg border-2 border-brand-primary/20 hover:border-brand-primary/40 transition-colors">
+                <CardContent className="p-6">
+                  <Button
+                    onClick={() => {
+                      setEditingEntry(null);
+                      setEntryText("");
+                      setSelectedMood("grateful");
+                      setEntryTags("");
+                      setShowNewEntryDialog(true);
+                    }}
+                    className="w-full h-auto py-6 text-lg bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 shadow-lg"
+                  >
+                    <Plus className="w-6 h-6 mr-2" />
+                    Write Today's Gratitude Entry
+                  </Button>
+                </CardContent>
+              </Card>
+
+              {/* Search and Filter */}
+              {entries.length > 0 && (
+                <Card className="shadow-lg">
+                  <CardContent className="p-4 space-y-4">
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <div className="relative flex-1">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <Input
+                          placeholder="Search your entries..."
+                          value={searchTerm}
+                          onChange={(e) => setSearchTerm(e.target.value)}
+                          className="pl-10"
+                        />
+                      </div>
+                      <Select value={filterMood} onValueChange={setFilterMood}>
+                        <SelectTrigger className="w-full sm:w-[180px]">
+                          <Filter className="w-4 h-4 mr-2" />
+                          <SelectValue placeholder="Filter by mood" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Moods</SelectItem>
+                          {MOODS.map(mood => (
+                            <SelectItem key={mood.value} value={mood.value}>
+                              {mood.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Entries List */}
+              {isLoadingEntries ? (
+                <div className="flex items-center justify-center py-12">
+                  <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
+                </div>
+              ) : filteredEntries.length === 0 ? (
+                <Card className="border-2 border-dashed border-border">
+                  <CardContent className="p-12 text-center space-y-4">
+                    <BookHeart className="w-16 h-16 text-muted-foreground/30 mx-auto" />
+                    <div className="space-y-2">
+                      <h4 className="text-lg font-semibold text-foreground">
+                        {entries.length === 0 ? "Start your gratitude journey" : "No entries match your filters"}
+                      </h4>
+                      <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                        {entries.length === 0 
+                          ? "Write your first gratitude entry to begin building a daily practice"
+                          : "Try adjusting your search or filter criteria"}
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="space-y-4">
+                  {filteredEntries.map((entry) => {
+                    const MoodIcon = getMoodIcon(entry.mood || "grateful");
+                    return (
+                      <Card key={entry.id} className="group hover:shadow-xl transition-all overflow-hidden">
+                        <CardContent className="p-6">
+                          <div className="flex items-start gap-4">
+                            <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${getMoodColor(entry.mood || "grateful")} flex items-center justify-center flex-shrink-0 shadow-lg`}>
+                              <MoodIcon className="w-6 h-6 text-white" />
+                            </div>
+                            
+                            <div className="flex-1 min-w-0 space-y-3">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="space-y-1 flex-1">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <Badge variant="outline" className="text-xs">
+                                      {MOODS.find(m => m.value === entry.mood)?.label || "Grateful"}
+                                    </Badge>
+                                    <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                                      <Clock className="w-3 h-3" />
+                                      {new Date(entry.created_at).toLocaleDateString("en-US", { 
+                                        month: "short", 
+                                        day: "numeric", 
+                                        year: "numeric" 
+                                      })}
+                                    </div>
                                   </div>
+                                </div>
+                                
+                                <div className="flex items-center gap-1 flex-shrink-0">
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    onClick={() => handleToggleFavorite(entry.id, entry.is_favorite || false)}
+                                    className="h-8 w-8"
+                                  >
+                                    <Star className={`w-4 h-4 ${entry.is_favorite ? "fill-yellow-400 text-yellow-400" : ""}`} />
+                                  </Button>
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    onClick={() => handleEditEntry(entry)}
+                                    className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                                  >
+                                    <Edit className="w-4 h-4" />
+                                  </Button>
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    onClick={() => handleDeleteEntry(entry.id)}
+                                    className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-100 dark:hover:bg-red-900/20"
+                                  >
+                                    <Trash2 className="w-4 h-4 text-red-600" />
+                                  </Button>
+                                </div>
+                              </div>
+                              
+                              <p className="text-foreground leading-relaxed whitespace-pre-wrap">
+                                {entry.entry_text}
+                              </p>
+                              
+                              {entry.tags && entry.tags.length > 0 && (
+                                <div className="flex flex-wrap gap-2">
+                                  {entry.tags.map((tag, idx) => (
+                                    <Badge key={idx} variant="secondary" className="text-xs">
+                                      {tag}
+                                    </Badge>
+                                  ))}
                                 </div>
                               )}
                             </div>
-                            
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
-                            
-                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
-                              <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/95 backdrop-blur-sm flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-transform">
-                                <Play className="w-8 h-8 md:w-10 md:h-10 text-brand-primary ml-1" fill="currentColor" />
-                              </div>
-                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : (
+            /* Library View */
+            <div className="space-y-12">
+              {isLoadingPrompts ? (
+                <div className="space-y-12">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="space-y-4">
+                      <Skeleton className="h-8 w-48" />
+                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                        {[1, 2, 3, 4].map((j) => (
+                          <Skeleton key={j} className="aspect-square rounded-lg" />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                Object.entries(categorizedGratitude).map(([category, items]) => (
+                  <div key={category} className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-2xl sm:text-3xl font-bold text-foreground">
+                        {category}
+                      </h2>
+                    </div>
 
-                            <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
-                              <Badge 
-                                variant="outline" 
-                                className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg"
-                              >
-                                {category}
-                              </Badge>
+                    <Carousel
+                      opts={{
+                        align: "start",
+                        loop: false,
+                      }}
+                      className="w-full"
+                    >
+                      <CarouselContent className="-ml-2 md:-ml-4">
+                        {items.map((gratitude) => (
+                          <CarouselItem
+                            key={gratitude.id}
+                            className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
+                          >
+                            <Card
+                              className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
+                              onClick={() => handleOpenPlayer(gratitude)}
+                            >
+                              <CardContent className="p-0 h-full relative">
+                                <div className="absolute inset-0 overflow-hidden">
+                                  {gratitude.image_url ? (
+                                    <img
+                                      src={gratitude.image_url}
+                                      alt={gratitude.prompt}
+                                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400 opacity-80">
+                                      <div className="w-full h-full flex items-center justify-center">
+                                        <Heart className="w-16 h-16 text-white/30 fill-current" />
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                                
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                                
+                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
+                                  <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/95 backdrop-blur-sm flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-transform">
+                                    <Play className="w-8 h-8 md:w-10 md:h-10 text-brand-primary ml-1" fill="currentColor" />
+                                  </div>
+                                </div>
 
-                              {gratitude.has_audio ? (
-                                <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
-                                  <Volume2 className="w-3 h-3" />
-                                  <span className="hidden sm:inline">Audio</span>
-                                </Badge>
-                              ) : (
-                                <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
-                                  <BookOpen className="w-3 h-3" />
-                                  <span className="hidden sm:inline">Text</span>
-                                </Badge>
-                              )}
-                            </div>
+                                <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
+                                  <Badge 
+                                    variant="outline" 
+                                    className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg"
+                                  >
+                                    {category}
+                                  </Badge>
 
-                            <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
-                              <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
-                                {gratitude.prompt}
-                              </h3>
-                              <div className="flex items-center justify-between">
-                                <p className="text-xs text-white/90 font-medium">
-                                  2-5 Min
-                                </p>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      </CarouselItem>
-                    ))}
-                  </CarouselContent>
-                  <CarouselPrevious className="hidden md:flex -left-12" />
-                  <CarouselNext className="hidden md:flex -right-12" />
-                </Carousel>
-              </div>
-            ))
+                                  {gratitude.has_audio ? (
+                                    <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
+                                      <Volume2 className="w-3 h-3" />
+                                      <span className="hidden sm:inline">Audio</span>
+                                    </Badge>
+                                  ) : (
+                                    <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
+                                      <BookOpen className="w-3 h-3" />
+                                      <span className="hidden sm:inline">Text</span>
+                                    </Badge>
+                                  )}
+                                </div>
+
+                                <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
+                                  <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
+                                    {gratitude.prompt}
+                                  </h3>
+                                  <div className="flex items-center justify-between">
+                                    <p className="text-xs text-white/90 font-medium">
+                                      2-5 Min
+                                    </p>
+                                  </div>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          </CarouselItem>
+                        ))}
+                      </CarouselContent>
+                      <CarouselPrevious className="hidden md:flex -left-12" />
+                      <CarouselNext className="hidden md:flex -right-12" />
+                    </Carousel>
+                  </div>
+                ))
+              )}
+            </div>
           )}
         </div>
       </div>
 
+      {/* New/Edit Entry Dialog */}
+      <Dialog open={showNewEntryDialog} onOpenChange={setShowNewEntryDialog}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-2xl">
+              {editingEntry ? "Edit Gratitude Entry" : "New Gratitude Entry"}
+            </DialogTitle>
+            <DialogDescription>
+              Take a moment to reflect on what you're grateful for today
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-6 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">How are you feeling?</label>
+              <div className="grid grid-cols-5 gap-2">
+                {MOODS.map((mood) => {
+                  const MoodIcon = mood.icon;
+                  return (
+                    <button
+                      key={mood.value}
+                      onClick={() => setSelectedMood(mood.value)}
+                      className={`p-4 rounded-xl border-2 transition-all ${
+                        selectedMood === mood.value
+                          ? `bg-gradient-to-br ${mood.color} text-white border-transparent shadow-lg`
+                          : "border-border hover:border-brand-primary/50 bg-background"
+                      }`}
+                    >
+                      <MoodIcon className="w-6 h-6 mx-auto mb-1" />
+                      <p className="text-xs font-medium">{mood.label}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">What are you grateful for today?</label>
+              <Textarea
+                placeholder="Write your thoughts here... Take your time and be specific about what brings you gratitude today."
+                value={entryText}
+                onChange={(e) => setEntryText(e.target.value)}
+                className="min-h-[200px] text-base leading-relaxed"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Tags (optional)</label>
+              <Input
+                placeholder="family, health, career, friends (comma-separated)"
+                value={entryTags}
+                onChange={(e) => setEntryTags(e.target.value)}
+              />
+            </div>
+
+            <div className="flex gap-3 pt-4">
+              <Button
+                onClick={handleSaveEntry}
+                disabled={!entryText.trim() || savingEntry}
+                className="flex-1 bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90"
+              >
+                {savingEntry ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Heart className="w-4 h-4 mr-2" />
+                    {editingEntry ? "Update Entry" : "Save Entry"}
+                  </>
+                )}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowNewEntryDialog(false);
+                  setEditingEntry(null);
+                }}
+                disabled={savingEntry}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Player */}
       {showPlayer && playerGratitude && (
         <ImmersiveMediaPlayer
           title={playerGratitude.prompt}

@@ -833,6 +833,39 @@ export type Database = {
         }
         Relationships: []
       }
+      gratitude_entries: {
+        Row: {
+          created_at: string | null
+          entry_text: string
+          id: string
+          is_favorite: boolean | null
+          mood: string | null
+          tags: string[] | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          entry_text: string
+          id?: string
+          is_favorite?: boolean | null
+          mood?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          entry_text?: string
+          id?: string
+          is_favorite?: boolean | null
+          mood?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       gratitude_favorites: {
         Row: {
           created_at: string | null
