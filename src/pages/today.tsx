@@ -612,7 +612,7 @@ export default function TodayPage() {
           )}
         </div>
 
-        {/* Daily Shorts (Wisdom) */}
+        {/* Daily Shorts (Wisdom) - CAROUSEL LAYOUT */}
         <div className="space-y-4">
           <div>
             <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
@@ -622,38 +622,55 @@ export default function TodayPage() {
             <p className="text-sm text-muted-foreground mt-1">Wisdom to inspire your day</p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-4">
-            {dailyShorts.map((short, index) => {
-              const shortCoverImages = [
-                "photo-1519834785169-98be25ec3f84",
-                "photo-1506126613408-eca07ce68773",
-                "photo-1499209974431-9dddcece7f88"
-              ];
-              return (
-                <Card key={index} className="bg-gradient-to-br from-muted/50 to-muted border-2 overflow-hidden group hover:shadow-xl transition-all">
-                  <div className="relative h-32 overflow-hidden">
-                    <img
-                      src={`https://images.unsplash.com/${shortCoverImages[index]}?w=600&q=80&fit=crop`}
-                      alt="Daily wisdom"
-                      className="w-full h-full object-cover opacity-40 group-hover:opacity-60 group-hover:scale-110 transition-all duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
-                  </div>
-                  <CardContent className="p-6 -mt-8 relative z-10">
-                    <div className="space-y-3">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center shadow-lg">
-                        <Sparkles className="w-5 h-5 text-white" />
+          <Carousel
+            opts={{
+              align: "start",
+              loop: false,
+            }}
+            className="w-full"
+          >
+            <CarouselContent className="-ml-2 md:-ml-4">
+              {dailyShorts.map((short, index) => {
+                const shortCoverImages = [
+                  "photo-1519834785169-98be25ec3f84",
+                  "photo-1506126613408-eca07ce68773",
+                  "photo-1499209974431-9dddcece7f88"
+                ];
+                return (
+                  <CarouselItem
+                    key={index}
+                    className="pl-2 md:pl-4 basis-1/2 lg:basis-1/3"
+                  >
+                    <Card className="bg-gradient-to-br from-muted/50 to-muted border-2 overflow-hidden group hover:shadow-xl transition-all aspect-square">
+                      <div className="relative h-full overflow-hidden flex flex-col">
+                        <div className="relative h-1/2 overflow-hidden flex-shrink-0">
+                          <img
+                            src={`https://images.unsplash.com/${shortCoverImages[index]}?w=600&q=80&fit=crop`}
+                            alt="Daily wisdom"
+                            className="w-full h-full object-cover opacity-40 group-hover:opacity-60 group-hover:scale-110 transition-all duration-500"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/80 to-transparent"></div>
+                        </div>
+                        <CardContent className="p-4 md:p-6 flex-1 flex flex-col justify-center relative z-10">
+                          <div className="space-y-2 md:space-y-3">
+                            <div className="w-8 h-8 md:w-10 md:h-10 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center shadow-lg">
+                              <Sparkles className="w-4 h-4 md:w-5 md:h-5 text-white" />
+                            </div>
+                            <p className="text-xs md:text-sm font-medium text-foreground leading-relaxed italic line-clamp-3">
+                              "{short.message}"
+                            </p>
+                            <p className="text-[10px] md:text-xs text-muted-foreground">— {short.author}</p>
+                          </div>
+                        </CardContent>
                       </div>
-                      <p className="text-sm font-medium text-foreground leading-relaxed italic">
-                        "{short.message}"
-                      </p>
-                      <p className="text-xs text-muted-foreground">— {short.author}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
+                    </Card>
+                  </CarouselItem>
+                );
+              })}
+            </CarouselContent>
+            <CarouselPrevious className="hidden md:flex -left-12" />
+            <CarouselNext className="hidden md:flex -right-12" />
+          </Carousel>
         </div>
 
         {/* Premium Upgrade CTA */}
