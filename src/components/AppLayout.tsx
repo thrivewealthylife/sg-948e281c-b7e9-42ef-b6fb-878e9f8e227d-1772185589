@@ -48,6 +48,15 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { Brain, Eye, Image as ImageIcon } from "lucide-react";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+  SheetTrigger
+} from "@/components/ui/sheet";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -93,6 +102,21 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   // Mobile navigation state - ADD THIS
   const [isNavigating, setIsNavigating] = useState(false);
   const [activeRoute, setActiveRoute] = useState(router.pathname);
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
+
+  // Add wellness tools list for the More sheet (exclude Settings, Today, Explore)
+  type ToolItem = { href: string; label: string; icon: React.ElementType };
+  const wellnessTools: ToolItem[] = [
+    { href: "/ai-coach", label: "AI Coach", icon: Bot },
+    { href: "/meditation", label: "Meditation", icon: Brain },
+    { href: "/affirmations", label: "Affirmations", icon: Sparkles },
+    { href: "/gratitude", label: "Gratitude", icon: Heart },
+    { href: "/journaling", label: "Journal", icon: BookOpen },
+    { href: "/habits", label: "Habits", icon: Calendar },
+    { href: "/vision-board", label: "Vision Board", icon: ImageIcon },
+    { href: "/visualization", label: "Visualization", icon: Eye },
+    { href: "/quick-reset", label: "Quick Reset", icon: Zap }
+  ];
 
   // Add admin navigation item dynamically
   const navItems: NavItem[] = profile?.role === "admin" 
@@ -451,10 +475,12 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
             </div>
           </Link>
 
-          {navItems.slice(3, 5).map((item) => {
+          {/* Right side: Journal + More (replace Quick Fix with More) */}
+          {/* Journaling button (kept) */}
+          {(() => {
+            const item = navItems[3];
             const Icon = item.icon;
             const active = isActive(item.href);
-            
             return (
               <Link key={item.href} href={item.href} className="flex-1 relative z-10">
                 <Button
@@ -488,7 +514,59 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                 </Button>
               </Link>
             );
-          })}
+          })()}
+
+          {/* More sheet trigger */}
+          <div className="flex-1 relative z-10">
+            <Sheet open={isMoreOpen} onOpenChange={setIsMoreOpen}>
+              <SheetTrigger asChild>
+                <Button
+                  variant="ghost"
+                  className={cn(
+                    "flex flex-col items-center justify-center h-full gap-1.5 w-full transition-all duration-300 rounded-2xl",
+                    "hover:bg-muted/50 active:scale-95"
+                  )}
+                  aria-label="Open tools menu"
+                >
+                  <div className="relative transition-all duration-300">
+                    <Menu className="w-7 h-7" />
+                  </div>
+                  <span className="text-[11px] font-medium">More</span>
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="bottom" className="rounded-t-3xl pb-[calc(env(safe-area-inset-bottom)+20px)]">
+                <SheetHeader>
+                  <SheetTitle>Tools</SheetTitle>
+                  <SheetDescription>Mindset & wellness</SheetDescription>
+                </SheetHeader>
+                <div className="grid grid-cols-3 gap-4 pt-4">
+                  {wellnessTools.map((tool) => {
+                    const Icon = tool.icon;
+                    const active = isActive(tool.href);
+                    return (
+                      <Link
+                        key={tool.href}
+                        href={tool.href}
+                        onClick={() => setIsMoreOpen(false)}
+                        className={cn(
+                          "flex flex-col items-center gap-2 p-3 rounded-xl border transition-all",
+                          active ? "border-brand-primary/40 bg-brand-primary/5 text-brand-primary" : "border-border hover:bg-muted/60"
+                        )}
+                      >
+                        <div className={cn(
+                          "w-12 h-12 rounded-xl flex items-center justify-center",
+                          active ? "bg-brand-primary/20" : "bg-muted"
+                        )}>
+                          <Icon className={cn("w-6 h-6", active ? "text-brand-primary" : "text-foreground")} />
+                        </div>
+                        <span className="text-xs font-medium text-center">{tool.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
         </div>
       </nav>
 
