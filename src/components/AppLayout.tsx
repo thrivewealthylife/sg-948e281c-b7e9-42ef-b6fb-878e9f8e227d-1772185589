@@ -371,43 +371,79 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
       </main>
 
       {/* Mobile Bottom Navigation - ENHANCED VERSION WITH BIGGER ICONS */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 lg:hidden">
-        <div className="flex items-center justify-around h-20 px-2">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background/95 backdrop-blur-lg supports-[backdrop-filter]:bg-background/60 lg:hidden shadow-2xl">
+        <div className="flex items-center justify-around h-20 px-2 relative">
+          {/* Gradient overlay for premium feel */}
+          <div className="absolute inset-0 bg-gradient-to-t from-background/50 to-transparent pointer-events-none" />
+          
           {navItems.slice(0, 2).map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             
             return (
-              <Link key={item.href} href={item.href} className="flex-1">
+              <Link key={item.href} href={item.href} className="flex-1 relative z-10">
                 <Button
                   variant="ghost"
                   className={cn(
-                    "flex flex-col items-center justify-center h-full gap-2 w-full transition-colors duration-200",
-                    active && "text-brand-primary",
-                    isNavigating && "opacity-50"
+                    "flex flex-col items-center justify-center h-full gap-1.5 w-full transition-all duration-300 rounded-2xl",
+                    "hover:bg-muted/50 active:scale-95",
+                    active && "text-brand-primary bg-brand-primary/5",
+                    isNavigating && "opacity-50 cursor-not-allowed"
                   )}
                   disabled={isNavigating}
                 >
-                  <Icon className={cn("w-7 h-7 transition-all", active && "fill-brand-primary/20")} />
-                  <span className="text-xs font-medium">{item.label}</span>
+                  <div className={cn(
+                    "relative transition-all duration-300",
+                    active && "scale-110"
+                  )}>
+                    <Icon className={cn(
+                      "w-6 h-6 transition-all duration-300",
+                      active && "fill-brand-primary/20 stroke-[2.5]"
+                    )} />
+                    {active && (
+                      <div className="absolute inset-0 bg-brand-primary/20 blur-xl rounded-full animate-pulse" />
+                    )}
+                  </div>
+                  <span className={cn(
+                    "text-[11px] font-medium transition-all duration-300",
+                    active && "font-semibold"
+                  )}>
+                    {item.label}
+                  </span>
                 </Button>
               </Link>
             );
           })}
           
-          {/* Center Primary Button - Enhanced */}
-          <Link href="/ai-coach" className="flex-1 flex justify-center">
-            <div className="relative -top-6">
+          {/* Center Primary Button - TWL AI with enhanced visuals */}
+          <Link href="/ai-coach" className="flex-1 flex justify-center relative z-10">
+            <div className="relative -top-6 flex flex-col items-center">
               <Button
                 className={cn(
-                  "w-16 h-16 rounded-full shadow-2xl bg-gradient-to-br from-brand-primary to-brand-secondary hover:scale-110 transition-all duration-200",
-                  isNavigating && "opacity-50 scale-95"
+                  "w-16 h-16 rounded-full shadow-2xl relative overflow-hidden",
+                  "bg-gradient-to-br from-brand-primary via-brand-accent to-brand-secondary",
+                  "hover:scale-110 active:scale-100",
+                  "transition-all duration-300 ease-out",
+                  "ring-4 ring-background",
+                  isNavigating && "opacity-50 scale-95 cursor-not-allowed"
                 )}
                 disabled={isNavigating}
               >
-                <Bot className="w-8 h-8 text-white" />
+                {/* Animated gradient overlay */}
+                <div className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                
+                {/* Pulsing glow effect */}
+                {isActive("/ai-coach") && (
+                  <div className="absolute inset-0 bg-brand-primary rounded-full animate-ping opacity-20" />
+                )}
+                
+                <Bot className="w-8 h-8 text-white relative z-10 drop-shadow-lg" />
               </Button>
-              <p className="text-[10px] font-semibold text-center mt-2 text-foreground whitespace-nowrap">
+              
+              <p className={cn(
+                "text-[10px] font-semibold text-center mt-2 whitespace-nowrap transition-all duration-300",
+                isActive("/ai-coach") && "text-brand-primary scale-105"
+              )}>
                 TWL AI
               </p>
             </div>
@@ -418,18 +454,35 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
             const active = isActive(item.href);
             
             return (
-              <Link key={item.href} href={item.href} className="flex-1">
+              <Link key={item.href} href={item.href} className="flex-1 relative z-10">
                 <Button
                   variant="ghost"
                   className={cn(
-                    "flex flex-col items-center justify-center h-full gap-2 w-full transition-colors duration-200",
-                    active && "text-brand-primary",
-                    isNavigating && "opacity-50"
+                    "flex flex-col items-center justify-center h-full gap-1.5 w-full transition-all duration-300 rounded-2xl",
+                    "hover:bg-muted/50 active:scale-95",
+                    active && "text-brand-primary bg-brand-primary/5",
+                    isNavigating && "opacity-50 cursor-not-allowed"
                   )}
                   disabled={isNavigating}
                 >
-                  <Icon className={cn("w-7 h-7 transition-all", active && "fill-brand-primary/20")} />
-                  <span className="text-xs font-medium">{item.label}</span>
+                  <div className={cn(
+                    "relative transition-all duration-300",
+                    active && "scale-110"
+                  )}>
+                    <Icon className={cn(
+                      "w-6 h-6 transition-all duration-300",
+                      active && "fill-brand-primary/20 stroke-[2.5]"
+                    )} />
+                    {active && (
+                      <div className="absolute inset-0 bg-brand-primary/20 blur-xl rounded-full animate-pulse" />
+                    )}
+                  </div>
+                  <span className={cn(
+                    "text-[11px] font-medium transition-all duration-300",
+                    active && "font-semibold"
+                  )}>
+                    {item.label}
+                  </span>
                 </Button>
               </Link>
             );
