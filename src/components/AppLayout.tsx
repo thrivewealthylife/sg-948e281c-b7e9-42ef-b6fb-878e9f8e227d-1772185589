@@ -833,7 +833,8 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
           <nav className="p-4 space-y-4 flex-1 overflow-y-auto">
             {/* Primary navigation */}
             <div className="space-y-2">
-              {navItems.map((item) => {
+              {/* Render first 4 navigation items: Today, Explore, TWL AI, Quick Fix */}
+              {navigationItems.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.href);
                 
@@ -879,7 +880,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                 );
               })}
 
-              {/* More Button - Desktop - NOW IN 5TH POSITION (after Quick Fix, before Admin) */}
+              {/* More Button - 5TH POSITION (after Quick Fix, before Admin) */}
               <Sheet open={isDesktopMoreOpen} onOpenChange={setIsDesktopMoreOpen}>
                 <SheetTrigger asChild>
                   {shouldShowExpanded ? (
@@ -1062,7 +1063,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                 </SheetContent>
               </Sheet>
 
-              {/* Admin Button (if admin) - NOW IN 6TH POSITION (after More) */}
+              {/* Admin Button - 6TH POSITION (after More) */}
               {profile?.role === "admin" && (() => {
                 const Icon = ShieldAlert;
                 const active = isActive("/admin");
