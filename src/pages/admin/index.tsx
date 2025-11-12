@@ -133,6 +133,7 @@ export default function AdminDashboard() {
   const router = useRouter();
   const { user, profile, session, isLoading: authLoading, checkUser } = useAuth();
   const { toast } = useToast();
+  const MASTER_ADMIN_EMAIL_CLIENT = (process.env.NEXT_PUBLIC_MASTER_ADMIN_EMAIL || "maf@thrivewealthylife.com").toLowerCase();
   const [activeTab, setActiveTab] = useState("overview");
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthorized, setIsAuthorized] = useState(false);
