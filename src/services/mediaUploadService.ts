@@ -83,6 +83,60 @@ export const mediaUploadService = {
     return `${cleanName}_${timestamp}_${randomStr}.${extension}`;
   },
 
+  async optimizeImage(file: File, opts?: { maxWidth?: number; maxHeight?: number; quality?: number }): Promise<File> {
+    const maxWidth = opts?.maxWidth ?? 1600;
+    const maxHeight = opts?.maxHeight ?? 1600;
+    const quality = opts?.quality ?? 0.82;
+
+    try {
+      const blobURL = URL.createObjectURL(file);
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("Failed to load image for optimization"));
+        image.src = blobURL;
+      });
+
+      const { width, height } = img;
+      let targetW = width;
+      let targetH = height;
+
+      const scale = Math.min(maxWidth / width, maxHeight / height, 1);
+      targetW = Math.round(width * scale);
+      targetH = Math.round(height * scale);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = targetW;
+      canvas.height = targetH;
+
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        URL.revokeObjectURL(blobURL);
+        return file;
+      }
+
+      ctx.drawImage(img, 0, 0, targetW, targetH);
+
+      const optimizedBlob: Blob | null = await new Promise((resolve) => {
+        canvas.toBlob(
+          (b) => resolve(b),
+          "image/webp",
+          quality
+        );
+      });
+
+      URL.revokeObjectURL(blobURL);
+
+      if (!optimizedBlob) return file;
+
+      const newName = file.name.replace(/\.[^/.]+$/, "") + ".webp";
+      const optimizedFile = new File([optimizedBlob], newName, { type: "image/webp", lastModified: Date.now() });
+      return optimizedFile;
+    } catch {
+      return file;
+    }
+  },
+
   /**
    * Upload media file to Supabase Storage
    * 
@@ -104,8 +158,14 @@ export const mediaUploadService = {
       throw new Error(validation.error);
     }
 
+    let fileToUpload: File = file;
+    if (mediaType === "image") {
+      // Best-effort optimization; fallback to original if anything fails
+      fileToUpload = await this.optimizeImage(file);
+    }
+
     // Generate unique filename
-    const fileName = this.generateFileName(file.name);
+    const fileName = this.generateFileName(fileToUpload.name);
     const filePath = `${category}/${mediaType}/${fileName}`;
 
     // Use existing bucket name - must be pre-created in Supabase dashboard
@@ -114,7 +174,7 @@ export const mediaUploadService = {
     // Upload file directly without trying to create bucket
     const { data, error } = await supabase.storage
       .from(bucketName)
-      .upload(filePath, file, {
+      .upload(filePath, fileToUpload, {
         cacheControl: "3600",
         upsert: false
       });
@@ -143,6 +203,10 @@ export const mediaUploadService = {
 
     if (!urlData?.publicUrl) {
       throw new Error("Failed to get public URL");
+    }
+
+    if (typeof onProgress === "function") {
+      onProgress(100);
     }
 
     return {

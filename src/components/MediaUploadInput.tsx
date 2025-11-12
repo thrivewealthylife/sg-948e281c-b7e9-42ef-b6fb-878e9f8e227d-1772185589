@@ -208,6 +208,11 @@ export function MediaUploadInput({
               <Badge variant="secondary" className="text-xs">
                 {mediaType.toUpperCase()}
               </Badge>
+              {mediaType === "image" && (
+                <p className="text-[11px] text-muted-foreground mt-1">
+                  Images are auto-optimized (resized & converted to WebP) before upload for faster loading.
+                </p>
+              )}
             </div>
           </div>
           <Input
@@ -281,7 +286,7 @@ export function MediaUploadInput({
             <div className="space-y-2">
               <Progress value={uploadProgress} className="h-2" />
               <p className="text-xs text-center text-muted-foreground">
-                Uploading... {uploadProgress}%
+                {mediaType === "image" ? "Optimizing and uploading..." : "Uploading..."} {uploadProgress}%
               </p>
             </div>
           )}

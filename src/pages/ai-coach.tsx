@@ -3,11 +3,13 @@ import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
-import { X, Send, Sparkles, Loader2 } from "lucide-react";
+import { X, Send, Sparkles, Loader2, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
 import { useRouter } from "next/router";
 import { noemAiService, UserContext, ChatMessage } from "@/services/noemAiService";
 import { userGoalsService } from "@/services/userGoalsService";
 import { progressService } from "@/services/progressService";
+import { deviceAccessService } from "@/services/deviceAccessService";
+import { ttsService } from "@/services/ttsService";
 
 const quickActions = [
   "Help me master my mindset and overcome limiting thoughts.",
@@ -24,6 +26,52 @@ export default function AICoachPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [userContext, setUserContext] = useState<UserContext | null>(null);
   const router = useRouter();
+
+  const [ttsEnabled, setTtsEnabled] = useState<boolean>(false);
+  const [listening, setListening] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("twl-tts-enabled");
+      setTtsEnabled(saved === "true");
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("twl-tts-enabled", String(ttsEnabled));
+    } catch {}
+  }, [ttsEnabled]);
+
+  // Auto-speak assistant replies when enabled
+  useEffect(() => {
+    if (!ttsEnabled || messages.length === 0) return;
+    const last = messages[messages.length - 1];
+    if (last.role === "assistant" && typeof window !== "undefined") {
+      ttsService.speak(last.content);
+    }
+  }, [messages, ttsEnabled]);
+
+  const toggleListening = () => {
+    if (listening) {
+      deviceAccessService.stopSpeechRecognition();
+      setListening(false);
+      return;
+    }
+    const { error } = deviceAccessService.startSpeechRecognition((transcript, isFinal) => {
+      setInput(prev => {
+        const next = prev && !prev.endsWith(" ") ? prev + " " + transcript : prev + transcript;
+        return next.trimStart();
+      });
+      // Optional: auto-send on final result if input was empty initially
+    }, (err) => {
+      setListening(false);
+      console.error("STT error:", err);
+    });
+    if (!error) {
+      setListening(true);
+    }
+  };
 
   const firstName = profile?.full_name?.split(" ")[0] || "Friend";
 
@@ -161,15 +209,37 @@ export default function AICoachPage() {
 
           {/* Input area */}
           <div className="border-t p-4 bg-background">
-            <div className="flex gap-3">
-              <Input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyPress={(e) => e.key === "Enter" && !isLoading && handleSendMessage()}
-                placeholder="Ask TWL AI..."
-                className="flex-1 h-12 bg-muted/50 border-muted"
-                disabled={isLoading}
-              />
+            <div className="flex gap-3 items-center">
+              <Button
+                type="button"
+                variant={listening ? "secondary" : "outline"}
+                onClick={toggleListening}
+                className={listening ? "bg-red-500/10 border-red-500/40 text-red-600" : ""}
+                aria-pressed={listening}
+                title={listening ? "Stop listening" : "Push to talk"}
+              >
+                {listening ? <MicOff className="w-4 h-4 mr-2" /> : <Mic className="w-4 h-4 mr-2" />}
+                {listening ? "Listening..." : "Speak"}
+              </Button>
+              <div className="flex-1 relative">
+                <Input
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyPress={(e) => e.key === "Enter" && !isLoading && handleSendMessage()}
+                  placeholder="Ask TWL AI..."
+                  className="h-12 bg-muted/50 border-muted pr-12"
+                  disabled={isLoading}
+                />
+                <button
+                  type="button"
+                  onClick={() => setTtsEnabled((v) => !v)}
+                  className="absolute right-2 top-2 h-8 w-8 rounded-full flex items-center justify-center border text-muted-foreground hover:text-foreground"
+                  aria-pressed={ttsEnabled}
+                  title={ttsEnabled ? "TTS on (tap to disable)" : "TTS off (tap to enable)"}
+                >
+                  {ttsEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                </button>
+              </div>
               <Button
                 onClick={() => handleSendMessage()}
                 disabled={!input.trim() || isLoading}
@@ -235,17 +305,37 @@ export default function AICoachPage() {
                 onChange={(e) => setInput(e.target.value)}
                 onKeyPress={(e) => e.key === "Enter" && handleSendMessage()}
                 placeholder="Ask TWL AI"
-                className="h-14 text-base bg-muted/50 border-muted pr-12"
+                className="h-14 text-base bg-muted/50 border-muted pr-24"
               />
-              {input.trim() && (
+              <div className="absolute right-2 top-2 flex gap-2">
                 <Button
-                  onClick={() => handleSendMessage()}
-                  size="icon"
-                  className="absolute right-2 top-2 h-10 w-10 rounded-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90"
+                  type="button"
+                  variant={listening ? "secondary" : "outline"}
+                  onClick={toggleListening}
+                  className={"h-10 w-10 rounded-full " + (listening ? "bg-red-500/10 border-red-500/40 text-red-600" : "")}
+                  title={listening ? "Stop listening" : "Speak"}
                 >
-                  <Send className="w-5 h-5 text-white" />
+                  {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
                 </Button>
-              )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setTtsEnabled((v) => !v)}
+                  className="h-10 w-10 rounded-full"
+                  title={ttsEnabled ? "Disable TTS" : "Enable TTS"}
+                >
+                  {ttsEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                </Button>
+                {input.trim() && (
+                  <Button
+                    onClick={() => handleSendMessage()}
+                    size="icon"
+                    className="h-10 w-10 rounded-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90"
+                  >
+                    <Send className="w-5 h-5 text-white" />
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
         </div>
