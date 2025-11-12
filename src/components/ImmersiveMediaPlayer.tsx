@@ -587,11 +587,12 @@ export function ImmersiveMediaPlayer({
         )}
 
         {/* Secondary Controls - Favorites, Volume, Share (properly spaced) */}
-        <div className="mx-auto w-full max-w-[640px] flex items-center justify-between pt-4 border-t border-white/10">
+        <div className="w-full flex items-center justify-between pt-4 border-t border-white/10 px-2 sm:px-3 md:px-4">
           {/* Favorite Button - Enhanced with better touch targets and RED when favorited */}
           <button
             onClick={handleFavorite}
             className={cn(
+              "ml-1 sm:ml-2",
               "flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full backdrop-blur-md border-2 transition-all active:scale-90",
               "touch-manipulation cursor-pointer",
               localFavorited 
@@ -655,6 +656,7 @@ export function ImmersiveMediaPlayer({
           <button
             onClick={handleShare}
             className={cn(
+              "mr-1 sm:mr-2",
               "flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full backdrop-blur-md border-2 transition-all active:scale-90",
               "touch-manipulation cursor-pointer",
               "bg-white/10 hover:bg-white/20 border-white/30 hover:border-white/50"
