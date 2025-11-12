@@ -78,6 +78,7 @@ import {
 } from "@/components/ui/dialog";
 import { MediaUploadInput } from "@/components/MediaUploadInput";
 import type { ContentCategory } from "@/services/mediaUploadService";
+import { pricingService } from "@/services/pricingService";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" | "gratitude" | "short";
@@ -221,7 +222,8 @@ export default function AdminDashboard() {
       await Promise.all([
         loadStats(),
         loadUsers(),
-        loadAllContent()
+        loadAllContent(),
+        loadPricing()
       ]);
     } catch (error) {
       console.error("Error loading dashboard data:", error);
@@ -304,6 +306,25 @@ export default function AdminDashboard() {
       setShorts(shortsData);
     } catch (error) {
       console.error("Error loading content:", error);
+    }
+  };
+
+  const loadPricing = async () => {
+    try {
+      const [premium, lifetime] = await Promise.all([
+        pricingService.getPlan("premium"),
+        pricingService.getPlan("lifetime"),
+      ]);
+      if (premium) {
+        setPremiumPrice(String(premium.price));
+        setPremiumStripeId(premium.stripe_price_id ?? "");
+      }
+      if (lifetime) {
+        setLifetimePrice(String(lifetime.price));
+        setLifetimeStripeId(lifetime.stripe_price_id ?? "");
+      }
+    } catch (error) {
+      console.error("Error loading pricing:", error);
     }
   };
 
@@ -534,22 +555,27 @@ export default function AdminDashboard() {
   const handleSavePremiumPricing = async () => {
     try {
       setIsSavingPricing(true);
-      
-      // Validate price
       const price = parseFloat(premiumPrice);
       if (isNaN(price) || price <= 0) {
         throw new Error("Invalid price amount");
       }
-
-      // Here you would save to your database/config
-      // For now, we'll just show success feedback
-      console.log("Saving Premium pricing:", { price, stripeId: premiumStripeId });
-      
+      const saved = await pricingService.upsertPlan({
+        plan_type: "premium",
+        price,
+        stripe_price_id: premiumStripeId || null,
+        currency: "USD",
+        billing_interval: "monthly",
+        is_active: true,
+      });
+      setPremiumPrice(String(saved.price));
+      setPremiumStripeId(saved.stripe_price_id ?? "");
+      await loadPricing();
       toast({
         title: "Premium Plan Updated",
         description: `Price set to $${price.toFixed(2)}/month`,
       });
     } catch (error) {
+      console.error("Error updating premium pricing:", error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to update pricing",
@@ -563,22 +589,27 @@ export default function AdminDashboard() {
   const handleSaveLifetimePricing = async () => {
     try {
       setIsSavingPricing(true);
-      
-      // Validate price
       const price = parseFloat(lifetimePrice);
       if (isNaN(price) || price <= 0) {
         throw new Error("Invalid price amount");
       }
-
-      // Here you would save to your database/config
-      // For now, we'll just show success feedback
-      console.log("Saving Lifetime pricing:", { price, stripeId: lifetimeStripeId });
-      
+      const saved = await pricingService.upsertPlan({
+        plan_type: "lifetime",
+        price,
+        stripe_price_id: lifetimeStripeId || null,
+        currency: "USD",
+        billing_interval: "lifetime",
+        is_active: true,
+      });
+      setLifetimePrice(String(saved.price));
+      setLifetimeStripeId(saved.stripe_price_id ?? "");
+      await loadPricing();
       toast({
         title: "Lifetime Plan Updated",
         description: `Price set to $${price.toFixed(2)} one-time`,
       });
     } catch (error) {
+      console.error("Error updating lifetime pricing:", error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to update pricing",

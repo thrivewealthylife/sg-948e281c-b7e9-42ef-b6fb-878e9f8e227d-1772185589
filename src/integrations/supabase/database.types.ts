@@ -1452,6 +1452,45 @@ export type Database = {
         }
         Relationships: []
       }
+      pricing_plans: {
+        Row: {
+          billing_interval: string | null
+          created_at: string | null
+          currency: string | null
+          features: Json | null
+          id: string
+          is_active: boolean | null
+          plan_type: string
+          price: number
+          stripe_price_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          billing_interval?: string | null
+          created_at?: string | null
+          currency?: string | null
+          features?: Json | null
+          id?: string
+          is_active?: boolean | null
+          plan_type: string
+          price: number
+          stripe_price_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          billing_interval?: string | null
+          created_at?: string | null
+          currency?: string | null
+          features?: Json | null
+          id?: string
+          is_active?: boolean | null
+          plan_type?: string
+          price?: number
+          stripe_price_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
