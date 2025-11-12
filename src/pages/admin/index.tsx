@@ -79,6 +79,7 @@ import {
 import { MediaUploadInput } from "@/components/MediaUploadInput";
 import type { ContentCategory } from "@/services/mediaUploadService";
 import { pricingService } from "@/services/pricingService";
+import { Price } from "@/components/Price";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" | "gratitude" | "short";
@@ -1341,8 +1342,12 @@ export default function AdminDashboard() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold mb-2">${stats.totalRevenue.toFixed(2)}</div>
-                <p className="text-sm text-muted-foreground">Total revenue from {stats.premiumUsers} premium subscriptions</p>
+                <div className="text-3xl font-bold mb-1">
+                  <Price amountUSD={stats.totalRevenue} />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  USD ${stats.totalRevenue.toFixed(2)} • {stats.premiumUsers} premium subscriptions
+                </p>
               </CardContent>
             </Card>
 

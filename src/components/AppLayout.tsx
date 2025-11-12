@@ -61,6 +61,8 @@ import {
   SheetTrigger
 } from "@/components/ui/sheet";
 import { profileService } from "@/services/profileService";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -86,6 +88,7 @@ const navigationItems: NavItem[] = [
 export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   const router = useRouter();
   const { user, profile, logout, isLoading } = useAuth();
+  const { currency, setCurrency, supported } = useCurrency();
   
   // Sidebar state management
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -442,6 +445,19 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
 
             <div className="flex items-center gap-2">
               <ThemeSwitch />
+              {/* Currency selector */}
+              <div className="hidden sm:block">
+                <Select value={currency} onValueChange={(v) => setCurrency(v as any)}>
+                  <SelectTrigger className="w-[110px]">
+                    <SelectValue placeholder="Currency" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {supported.map((c) => (
+                      <SelectItem key={c} value={c}>{c}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <Link href="/settings">
                 <Button variant="ghost" size="icon">
                   <Settings className="w-5 h-5" />
