@@ -31,6 +31,21 @@
 
     type HealthErr = { ok: false; error: string; code?: string; details?: Record<string, unknown> };
 
+    // Add helper to render the error branch with explicit HealthErr typing
+    const renderErrorBlock = (err: HealthErr) => (
+      <>
+        <div className="p-3 rounded bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+          <p className="text-sm text-red-700 dark:text-red-300 font-medium">Health check failed</p>
+          <p className="text-xs text-red-600 dark:text-red-400">
+            {err.error} {err.code ? `(code: ${err.code})` : ""}
+          </p>
+        </div>
+        {err.details ? (
+          <pre className="text-xs bg-muted/50 rounded p-3 overflow-auto">{JSON.stringify(err.details, null, 2)}</pre>
+        ) : null}
+      </>
+    );
+
     export default function AdminHealthCheckPage() {
       const { user, profile, session, isLoading } = useAuth();
       const { toast } = useToast();
@@ -167,15 +182,8 @@
                     </div>
                   </>
                 ) : (
-                  <>
-                    <div className="p-3 rounded bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
-                      <p className="text-sm text-red-700 dark:text-red-300 font-medium">Health check failed</p>
-                      <p className="text-xs text-red-600 dark:text-red-400">{result.error} {result.code ? `(code: ${result.code})` : ""}</p>
-                    </div>
-                    {result.details ? (
-                      <pre className="text-xs bg-muted/50 rounded p-3 overflow-auto">{JSON.stringify(result.details, null, 2)}</pre>
-                    ) : null}
-                  </>
+                  // Use the helper to avoid union access errors
+                  renderErrorBlock(result as HealthErr)
                 )}
               </CardContent>
             </Card>
@@ -183,4 +191,3 @@
         </AppLayout>
       );
     }
-  
