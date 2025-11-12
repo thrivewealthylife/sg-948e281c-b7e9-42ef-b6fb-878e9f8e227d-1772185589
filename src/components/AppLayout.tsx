@@ -127,10 +127,6 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
     });
   };
   const isToolPinned = (href: string) => pinnedTools.includes(href);
-  const normalizedQuery = toolQuery.trim().toLowerCase();
-  const filteredTools = wellnessTools.filter(t => t.label.toLowerCase().includes(normalizedQuery));
-  const pinnedFiltered = filteredTools.filter(t => isToolPinned(t.href));
-  const othersFiltered = filteredTools.filter(t => !isToolPinned(t.href));
 
   // Add wellness tools list for the More sheet (exclude Settings, Today, Explore)
   type ToolItem = { href: string; label: string; icon: React.ElementType };
@@ -143,6 +139,12 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
     { href: "/meditation", label: "Meditation", icon: Brain },
     { href: "/vision-board", label: "Vision Board", icon: ImageIcon }
   ];
+
+  // Derived lists based on query and pinning
+  const normalizedQuery = toolQuery.trim().toLowerCase();
+  const filteredTools = wellnessTools.filter(t => t.label.toLowerCase().includes(normalizedQuery));
+  const pinnedFiltered = filteredTools.filter(t => isToolPinned(t.href));
+  const othersFiltered = filteredTools.filter(t => !isToolPinned(t.href));
 
   // Add admin navigation item dynamically
   const navItems: NavItem[] = profile?.role === "admin" 
