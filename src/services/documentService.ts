@@ -13,6 +13,41 @@ export interface DocumentReference {
   updated_at: string;
 }
 
+/**
+ * Ensure the documents bucket exists in Supabase Storage
+ * This should be called before any upload operations
+ */
+async function ensureBucketExists(): Promise<void> {
+  try {
+    // Try to get bucket info
+    const { data: buckets, error: listError } = await supabase.storage.listBuckets();
+    
+    if (listError) {
+      console.error("Error listing buckets:", listError);
+      throw new Error("Unable to access storage buckets. Please contact support.");
+    }
+
+    // Check if documents bucket exists
+    const bucketExists = buckets?.some(bucket => bucket.name === "documents");
+    
+    if (!bucketExists) {
+      // Bucket doesn't exist - inform user to create it manually
+      throw new Error(
+        "Storage bucket 'documents' not found. Please create it in your Supabase dashboard:\n" +
+        "1. Go to Storage in your Supabase dashboard\n" +
+        "2. Create a new bucket named 'documents'\n" +
+        "3. Set it as public or private based on your needs\n" +
+        "4. Try uploading again"
+      );
+    }
+  } catch (error) {
+    if (error instanceof Error) {
+      throw error;
+    }
+    throw new Error("Failed to verify storage bucket");
+  }
+}
+
 export const documentService = {
   /**
    * Upload a file to Supabase Storage
@@ -24,6 +59,9 @@ export const documentService = {
   ): Promise<{ path: string; url: string }> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("User not authenticated");
+
+    // Ensure bucket exists before upload
+    await ensureBucketExists();
 
     // Generate unique file path
     const fileExt = file.name.split(".").pop();
