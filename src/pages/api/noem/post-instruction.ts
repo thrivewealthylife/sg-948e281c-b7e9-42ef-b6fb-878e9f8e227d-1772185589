@@ -1,0 +1,292 @@
+import type { NextApiRequest, NextApiResponse } from "next";
+import { supabase } from "@/integrations/supabase/client";
+
+/**
+ * API Endpoint: POST Instruction from Noem Agent
+ * 
+ * Purpose: Allows Noem agent to send suggestions/instructions to TWL app
+ * 
+ * TWL app is the MASTER - it decides whether to accept or reject instructions
+ * 
+ * Supported instruction types:
+ * - suggest_meditation: Suggest a meditation by ID or category
+ * - suggest_affirmation: Suggest an affirmation
+ * - suggest_practice: Suggest a wellness practice
+ * - update_preference: Update user preferences
+ * - celebrate_milestone: Celebrate user achievement
+ * - encourage_user: Send encouragement message
+ */
+
+interface NoemInstruction {
+  instruction_type: string;
+  user_id: string;
+  payload: any;
+  reason?: string;
+  metadata?: any;
+}
+
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  // Only allow POST requests
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  try {
+    const instruction = req.body as NoemInstruction;
+
+    // Validate required fields
+    if (!instruction.instruction_type || !instruction.user_id) {
+      return res.status(400).json({
+        error: "Invalid instruction format",
+        message: "instruction_type and user_id are required"
+      });
+    }
+
+    // Verify user exists
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("id, full_name")
+      .eq("id", instruction.user_id)
+      .single();
+
+    if (profileError || !profile) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    // Process instruction based on type
+    let result: any = null;
+    let accepted = false;
+
+    switch (instruction.instruction_type) {
+      case "suggest_meditation":
+        result = await handleSuggestMeditation(instruction);
+        accepted = true;
+        break;
+
+      case "suggest_affirmation":
+        result = await handleSuggestAffirmation(instruction);
+        accepted = true;
+        break;
+
+      case "suggest_practice":
+        result = await handleSuggestPractice(instruction);
+        accepted = true;
+        break;
+
+      case "update_preference":
+        result = await handleUpdatePreference(instruction);
+        accepted = true;
+        break;
+
+      case "celebrate_milestone":
+        result = await handleCelebrateMilestone(instruction);
+        accepted = true;
+        break;
+
+      case "encourage_user":
+        result = await handleEncourageUser(instruction);
+        accepted = true;
+        break;
+
+      default:
+        return res.status(400).json({
+          error: "Unknown instruction type",
+          message: `Instruction type '${instruction.instruction_type}' is not supported`
+        });
+    }
+
+    // Log the instruction for tracking
+    await supabase.from("noem_instructions_log").insert({
+      user_id: instruction.user_id,
+      instruction_type: instruction.instruction_type,
+      payload: instruction.payload,
+      reason: instruction.reason,
+      accepted,
+      result,
+      created_at: new Date().toISOString()
+    });
+
+    return res.status(200).json({
+      success: true,
+      accepted,
+      instruction_type: instruction.instruction_type,
+      result,
+      timestamp: new Date().toISOString()
+    });
+
+  } catch (error) {
+    console.error("[Noem API] Error processing instruction:", error);
+    return res.status(500).json({
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error"
+    });
+  }
+}
+
+/**
+ * Handle meditation suggestion from Noem
+ */
+async function handleSuggestMeditation(instruction: NoemInstruction) {
+  const { meditation_id, category, duration } = instruction.payload;
+
+  // TWL app validates the suggestion
+  if (meditation_id) {
+    // Verify meditation exists
+    const { data: meditation } = await supabase
+      .from("meditation_library")
+      .select("*")
+      .eq("id", meditation_id)
+      .single();
+
+    if (!meditation) {
+      return { error: "Meditation not found", accepted: false };
+    }
+
+    return { meditation, accepted: true };
+  }
+
+  // If no ID, search by category/duration
+  if (category) {
+    const query = supabase
+      .from("meditation_library")
+      .select("*")
+      .eq("category", category);
+
+    if (duration) {
+      query.eq("duration", duration);
+    }
+
+    const { data: meditations } = await query.limit(1);
+
+    if (!meditations || meditations.length === 0) {
+      return { error: "No matching meditation found", accepted: false };
+    }
+
+    return { meditation: meditations[0], accepted: true };
+  }
+
+  return { error: "Invalid meditation suggestion", accepted: false };
+}
+
+/**
+ * Handle affirmation suggestion from Noem
+ */
+async function handleSuggestAffirmation(instruction: NoemInstruction) {
+  const { affirmation_id, category } = instruction.payload;
+
+  if (affirmation_id) {
+    const { data: affirmation } = await supabase
+      .from("affirmation_library")
+      .select("*")
+      .eq("id", affirmation_id)
+      .single();
+
+    if (!affirmation) {
+      return { error: "Affirmation not found", accepted: false };
+    }
+
+    return { affirmation, accepted: true };
+  }
+
+  if (category) {
+    const { data: affirmations } = await supabase
+      .from("affirmation_library")
+      .select("*")
+      .eq("category", category)
+      .limit(1);
+
+    if (!affirmations || affirmations.length === 0) {
+      return { error: "No matching affirmation found", accepted: false };
+    }
+
+    return { affirmation: affirmations[0], accepted: true };
+  }
+
+  return { error: "Invalid affirmation suggestion", accepted: false };
+}
+
+/**
+ * Handle practice suggestion from Noem
+ */
+async function handleSuggestPractice(instruction: NoemInstruction) {
+  const { practice_type, content } = instruction.payload;
+
+  // TWL app can accept custom practice suggestions
+  return {
+    practice_type,
+    content,
+    accepted: true,
+    message: "Practice suggestion received"
+  };
+}
+
+/**
+ * Handle preference update from Noem
+ */
+async function handleUpdatePreference(instruction: NoemInstruction) {
+  const { preference_key, preference_value } = instruction.payload;
+
+  // TWL app validates and applies preference changes
+  const allowedPreferences = [
+    "favorite_categories",
+    "preferred_meditation_duration",
+    "preferred_time_of_day"
+  ];
+
+  if (!allowedPreferences.includes(preference_key)) {
+    return { error: "Invalid preference key", accepted: false };
+  }
+
+  // Update user metadata
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      metadata: supabase.raw(`
+        COALESCE(metadata, '{}'::jsonb) || 
+        jsonb_build_object('preferences', 
+          COALESCE((metadata->'preferences')::jsonb, '{}'::jsonb) || 
+          jsonb_build_object('${preference_key}', '${JSON.stringify(preference_value)}')
+        )
+      `)
+    })
+    .eq("id", instruction.user_id);
+
+  if (error) {
+    return { error: "Failed to update preference", accepted: false };
+  }
+
+  return { updated: true, accepted: true };
+}
+
+/**
+ * Handle milestone celebration from Noem
+ */
+async function handleCelebrateMilestone(instruction: NoemInstruction) {
+  const { milestone_type, message } = instruction.payload;
+
+  // Log the celebration
+  return {
+    milestone_type,
+    message,
+    celebrated: true,
+    accepted: true
+  };
+}
+
+/**
+ * Handle encouragement message from Noem
+ */
+async function handleEncourageUser(instruction: NoemInstruction) {
+  const { message, context } = instruction.payload;
+
+  // TWL app can display this in UI or send as notification
+  return {
+    message,
+    context,
+    delivered: true,
+    accepted: true
+  };
+}
