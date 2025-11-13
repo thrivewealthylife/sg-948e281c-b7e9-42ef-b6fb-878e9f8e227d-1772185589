@@ -18,6 +18,7 @@ import { documentService } from "@/services/documentService";
 
 interface DocumentUploadInputProps {
   category?: string;
+  folder?: string;
   onUploadComplete?: (documentId: string, fileName: string) => void;
   onRemove?: () => void;
   label?: string;
@@ -41,6 +42,7 @@ const DEFAULT_MAX_SIZE_MB = 10;
 
 export function DocumentUploadInput({
   category = "reference",
+  folder = "personal",
   onUploadComplete,
   onRemove,
   label = "Upload Document",
@@ -178,7 +180,8 @@ export function DocumentUploadInput({
       console.log("Starting upload for file:", {
         name: selectedFile.name,
         type: selectedFile.type,
-        size: selectedFile.size
+        size: selectedFile.size,
+        folder: folder
       });
 
       // Extract text content
@@ -218,7 +221,8 @@ export function DocumentUploadInput({
           selectedFile.name,
           selectedFile.type || getMimeTypeFromExtension(selectedFile.name),
           category,
-          storageResult.path
+          storageResult.path,
+          folder
         );
         console.log("Document reference saved:", document.id);
       } catch (dbError) {

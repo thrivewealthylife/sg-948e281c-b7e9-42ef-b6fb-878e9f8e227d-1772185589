@@ -8,6 +8,7 @@ export interface DocumentReference {
   file_name: string;
   file_type: string;
   category: string;
+  folder?: string;
   storage_path?: string;
   created_at: string;
   updated_at: string;
@@ -164,7 +165,8 @@ export const documentService = {
     fileName: string,
     fileType: string,
     category: string = "reference",
-    storagePath?: string
+    storagePath?: string,
+    folder?: string
   ): Promise<DocumentReference> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("User not authenticated");
@@ -175,7 +177,8 @@ export const documentService = {
       content,
       file_name: fileName,
       file_type: fileType,
-      category
+      category,
+      folder: folder || "personal"
     };
 
     if (storagePath) {
