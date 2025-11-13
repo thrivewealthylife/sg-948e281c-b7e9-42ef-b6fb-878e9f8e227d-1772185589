@@ -14,6 +14,43 @@ export interface DocumentReference {
 }
 
 /**
+ * Get MIME type based on file extension
+ */
+function getMimeType(fileName: string): string {
+  const extension = fileName.split(".").pop()?.toLowerCase();
+  
+  const mimeTypes: Record<string, string> = {
+    // Text documents
+    "txt": "text/plain",
+    "md": "text/markdown",
+    "rtf": "application/rtf",
+    
+    // Microsoft Office
+    "doc": "application/msword",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "xls": "application/vnd.ms-excel",
+    "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "ppt": "application/vnd.ms-powerpoint",
+    "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    
+    // PDF
+    "pdf": "application/pdf",
+    
+    // OpenDocument
+    "odt": "application/vnd.oasis.opendocument.text",
+    "ods": "application/vnd.oasis.opendocument.spreadsheet",
+    "odp": "application/vnd.oasis.opendocument.presentation",
+    
+    // Other
+    "csv": "text/csv",
+    "json": "application/json",
+    "xml": "application/xml"
+  };
+  
+  return mimeTypes[extension || ""] || "application/octet-stream";
+}
+
+/**
  * Ensure the documents bucket exists in Supabase Storage
  * Simplified check that attempts to list files instead of buckets
  */
@@ -85,15 +122,19 @@ export const documentService = {
     const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
     const filePath = `${user.id}/${category}/${fileName}`;
 
+    // Determine MIME type
+    const contentType = file.type || getMimeType(file.name);
+
     // Simulate progress for file reading
     onProgress?.(30);
 
-    // Upload to Supabase Storage
+    // Upload to Supabase Storage with explicit contentType
     const { data, error } = await supabase.storage
       .from("documents")
       .upload(filePath, file, {
         cacheControl: "3600",
-        upsert: false
+        upsert: false,
+        contentType: contentType
       });
 
     if (error) {

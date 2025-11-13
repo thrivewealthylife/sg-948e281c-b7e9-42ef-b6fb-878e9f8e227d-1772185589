@@ -280,7 +280,9 @@ export default function QuickResetPage() {
                   <div className="relative h-48 overflow-hidden bg-muted">
                     {!hasImageError ? (
                       <img
-                        src={`https://images.unsplash.com/photo-${getQuickResetCoverImage(reset.title)}?w=600&h=400&q=80&fit=crop`}
+                        src={reset.image_url && reset.image_url.trim().length > 0
+                          ? reset.image_url
+                          : `https://images.unsplash.com/photo-${getQuickResetCoverImage(reset.title)}?w=600&h=400&q=80&fit=crop`}
                         alt={reset.title}
                         loading="lazy"
                         onError={() => handleImageError(reset.id)}
