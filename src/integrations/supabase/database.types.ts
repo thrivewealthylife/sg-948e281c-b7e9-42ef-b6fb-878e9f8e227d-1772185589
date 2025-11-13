@@ -2418,7 +2418,29 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      content_library: {
+        Row: {
+          audio_url: string | null
+          category: string | null
+          created_at: string | null
+          description: string | null
+          display_order: number | null
+          duration: string | null
+          has_audio: boolean | null
+          id: string | null
+          image_url: string | null
+          is_active: boolean | null
+          module_number: number | null
+          prerequisites: Json | null
+          program_day: number | null
+          program_id: string | null
+          program_week: number | null
+          sequence_order: number | null
+          title: string | null
+          type: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       [_ in never]: never

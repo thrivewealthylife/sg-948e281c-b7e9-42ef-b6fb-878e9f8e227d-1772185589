@@ -1,17 +1,15 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
+// Correctly type against the new database view and tables
 type ProgramEnrollment = Database["public"]["Tables"]["program_enrollments"]["Row"];
 type ModuleCompletion = Database["public"]["Tables"]["module_completions"]["Row"];
-type ContentLibraryItem = Database["public"]["Tables"]["content_library"]["Row"];
+type ContentLibraryItem = Database["public"]["Views"]["content_library"]["Row"];
+type ModuleCompletionInsert = Database["public"]["Tables"]["module_completions"]["Insert"];
+type Program = Database["public"]["Tables"]["programs"]["Row"];
 
 export interface ProgramProgress {
-  program: {
-    id: string;
-    name: string;
-    description: string;
-    total_modules: number;
-  };
+  program: Program;
   enrollment: ProgramEnrollment;
   completed_modules: number;
   total_modules: number;
@@ -23,42 +21,39 @@ export interface ProgramProgress {
 }
 
 export interface ModuleCompletionData {
-  content_id: string;
   user_id: string;
+  program_id: string;
+  enrollment_id: string;
+  content_id: string;
+  content_type: string;
+  module_number: number;
+  week_number?: number;
+  day_number?: number;
   completion_source: "guided" | "recorded" | "manual";
-  session_data?: Record<string, unknown>;
+  session_duration?: number;
+  noem_session_id?: string;
+  notes?: string;
+  rating?: number;
+  metadata?: Record<string, unknown>;
 }
 
 export const programService = {
   /**
-   * Enroll user in the 6 Pillar Program
+   * Enroll user in a program.
    */
   async enrollUser(userId: string, programId: string): Promise<ProgramEnrollment> {
-    // Check if already enrolled
     const { data: existing } = await supabase
       .from("program_enrollments")
-      .select("*")
+      .select("id")
       .eq("user_id", userId)
       .eq("program_id", programId)
       .single();
 
-    if (existing) {
-      return existing as ProgramEnrollment;
-    }
-
-    // Calculate target completion date (90 days from now for 6 Pillar Program)
-    const targetDate = new Date();
-    targetDate.setDate(targetDate.getDate() + 90);
+    if (existing) return existing as ProgramEnrollment;
 
     const { data, error } = await supabase
       .from("program_enrollments")
-      .insert({
-        user_id: userId,
-        program_id: programId,
-        enrolled_at: new Date().toISOString(),
-        target_completion_date: targetDate.toISOString(),
-        status: "active"
-      })
+      .insert({ user_id: userId, program_id: programId, status: "active" })
       .select()
       .single();
 
@@ -67,31 +62,24 @@ export const programService = {
   },
 
   /**
-   * Record module completion from Noem agent
+   * Record module completion from Noem agent or other sources.
    */
   async recordModuleCompletion(data: ModuleCompletionData): Promise<ModuleCompletion> {
-    // Check if already completed
     const { data: existing } = await supabase
       .from("module_completions")
-      .select("*")
+      .select("id")
       .eq("user_id", data.user_id)
       .eq("content_id", data.content_id)
       .single();
 
     if (existing) {
-      console.log("Module already completed:", data.content_id);
+      console.warn(`Module ${data.content_id} already completed by user ${data.user_id}.`);
       return existing as ModuleCompletion;
     }
 
     const { data: completion, error } = await supabase
       .from("module_completions")
-      .insert({
-        user_id: data.user_id,
-        content_id: data.content_id,
-        completed_at: new Date().toISOString(),
-        completion_source: data.completion_source,
-        session_data: data.session_data
-      })
+      .insert(data as ModuleCompletionInsert) // Cast to Insert type to ensure compatibility
       .select()
       .single();
 
@@ -100,10 +88,9 @@ export const programService = {
   },
 
   /**
-   * Get user's program progress
+   * Get user's progress for a specific program.
    */
   async getProgramProgress(userId: string, programId: string): Promise<ProgramProgress | null> {
-    // Get enrollment
     const { data: enrollment, error: enrollmentError } = await supabase
       .from("program_enrollments")
       .select("*")
@@ -111,87 +98,55 @@ export const programService = {
       .eq("program_id", programId)
       .single();
 
-    if (enrollmentError || !enrollment) {
-      return null;
-    }
+    if (enrollmentError || !enrollment) return null;
 
-    // Get all modules in the program
+    const { data: program, error: programError } = await supabase
+      .from("programs")
+      .select("*")
+      .eq("id", programId)
+      .single();
+
+    if (programError || !program) return null;
+
     const { data: allModules, error: modulesError } = await supabase
       .from("content_library")
       .select("*")
-      .eq("program_id", programId)
-      .eq("type", "program_module")
-      .eq("is_active", true)
+      .eq("program_id", program.slug) // Match by program slug in the view
       .order("sequence_order", { ascending: true });
 
     if (modulesError) throw modulesError;
 
     const totalModules = allModules?.length || 0;
 
-    // Get completed modules
     const { data: completions, error: completionsError } = await supabase
       .from("module_completions")
-      .select(`
-        *,
-        content_library!module_completions_content_id_fkey (
-          id,
-          title,
-          program_id,
-          sequence_order
-        )
-      `)
-      .eq("user_id", userId)
-      .in(
-        "content_id",
-        allModules?.map(m => m.id) || []
-      );
+      .select("content_id")
+      .eq("enrollment_id", enrollment.id);
 
     if (completionsError) throw completionsError;
 
-    const completedModules = completions?.length || 0;
-    const completionPercentage = totalModules > 0 ? (completedModules / totalModules) * 100 : 0;
-
-    // Find next uncompleted module
     const completedIds = new Set(completions?.map(c => c.content_id) || []);
-    const nextModule = allModules?.find(m => !completedIds.has(m.id));
+    const completedModulesCount = completedIds.size;
+    const completionPercentage = totalModules > 0 ? (completedModulesCount / totalModules) * 100 : 0;
 
-    // Calculate current week/day based on completed modules
-    // Assuming 7 days per week structure
-    const currentDay = completedModules % 7 || 7;
-    const currentWeek = Math.floor(completedModules / 7) + 1;
-
-    // Get upcoming 5 modules
-    const upcomingModules = allModules
-      ?.filter(m => !completedIds.has(m.id))
-      .slice(0, 5) || [];
-
-    // Get program metadata
-    const { data: program } = await supabase
-      .from("programs")
-      .select("id, name, description, total_modules")
-      .eq("id", programId)
-      .single();
+    const nextModule = allModules?.find(m => !completedIds.has(m.id!));
+    const upcomingModules = allModules?.filter(m => !completedIds.has(m.id!)).slice(0, 5) || [];
 
     return {
-      program: program || {
-        id: programId,
-        name: "6 Pillar Program",
-        description: "Complete transformation program",
-        total_modules: totalModules
-      },
-      enrollment: enrollment as ProgramEnrollment,
-      completed_modules: completedModules,
+      program,
+      enrollment,
+      completed_modules: completedModulesCount,
       total_modules: totalModules,
-      completion_percentage: completionPercentage,
-      current_week: currentWeek,
-      current_day: currentDay,
-      next_module: nextModule as ContentLibraryItem | undefined,
-      upcoming_modules: upcomingModules as ContentLibraryItem[]
+      completion_percentage,
+      current_week: Math.floor(completedModulesCount / 7) + 1,
+      current_day: (completedModulesCount % 7) + 1,
+      next_module: nextModule || undefined,
+      upcoming_modules,
     };
   },
 
   /**
-   * Get all user enrollments with progress
+   * Get all user enrollments with progress.
    */
   async getUserEnrollments(userId: string): Promise<ProgramProgress[]> {
     const { data: enrollments, error } = await supabase
@@ -202,16 +157,13 @@ export const programService = {
 
     if (error) throw error;
 
-    const progressPromises = enrollments?.map(e => 
-      this.getProgramProgress(userId, e.program_id)
-    ) || [];
-
+    const progressPromises = enrollments?.map(e => this.getProgramProgress(userId, e.program_id)) || [];
     const results = await Promise.all(progressPromises);
     return results.filter((p): p is ProgramProgress => p !== null);
   },
 
   /**
-   * Get module details by content ID
+   * Get details for a single module by its content ID.
    */
   async getModuleDetails(contentId: string): Promise<ContentLibraryItem | null> {
     const { data, error } = await supabase
@@ -221,48 +173,38 @@ export const programService = {
       .single();
 
     if (error) {
-      console.error("Error fetching module details:", error);
+      console.error(`Error fetching module details for ${contentId}:`, error);
       return null;
     }
-
-    return data as ContentLibraryItem;
+    return data;
   },
 
   /**
-   * Check if user has completed a specific module
+   * Get user's recent module completions with details.
    */
-  async hasCompletedModule(userId: string, contentId: string): Promise<boolean> {
-    const { data, error } = await supabase
+  async getRecentCompletions(userId: string, limit: number = 10): Promise<(ModuleCompletion & { content_details: ContentLibraryItem | null })[]> {
+    const { data: completions, error } = await supabase
       .from("module_completions")
-      .select("id")
-      .eq("user_id", userId)
-      .eq("content_id", contentId)
-      .single();
-
-    return !error && !!data;
-  },
-
-  /**
-   * Get user's recent module completions
-   */
-  async getRecentCompletions(userId: string, limit: number = 10): Promise<ModuleCompletion[]> {
-    const { data, error } = await supabase
-      .from("module_completions")
-      .select(`
-        *,
-        content_library!module_completions_content_id_fkey (
-          id,
-          title,
-          description,
-          duration,
-          category
-        )
-      `)
+      .select("*")
       .eq("user_id", userId)
       .order("completed_at", { ascending: false })
       .limit(limit);
 
     if (error) throw error;
-    return (data || []) as ModuleCompletion[];
+
+    const contentIds = completions.map(c => c.content_id);
+    const { data: contentDetails, error: contentError } = await supabase
+      .from("content_library")
+      .select("*")
+      .in("id", contentIds);
+
+    if (contentError) throw contentError;
+    
+    const contentMap = new Map(contentDetails.map(c => [c.id, c]));
+
+    return completions.map(c => ({
+      ...c,
+      content_details: contentMap.get(c.content_id) || null
+    }));
   }
 };
