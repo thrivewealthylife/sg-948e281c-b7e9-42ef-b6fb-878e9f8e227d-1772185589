@@ -3,7 +3,7 @@ import { useRouter } from "next/router";
 import { useAuth } from "@/contexts/AuthContext";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import dynamic from "next/dynamic";
 import Image from "next/image";
@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { userGoalsService } from "@/services/userGoalsService";
 import { progressService } from "@/services/progressService";
-import { pillarsService } from "@/services/pillarsService";
+import { pillarsService, PillarProgress } from "@/services/pillarsService";
 import { personalizationService } from "@/services/personalizationService";
 import {
   meditationLibraryService,
@@ -51,6 +51,7 @@ import { meditationFavoritesService } from "@/services/meditationFavoritesServic
 import { gratitudeFavoritesService } from "@/services/gratitudeFavoritesService";
 import { shortsLibraryService, ShortItem } from "@/services/contentLibraryService";
 import { ConciergePanel } from "@/components/ConciergePanel";
+import { Progress } from "@/components/ui/progress";
 
 type UserGoal = Database["public"]["Tables"]["user_goals"]["Row"];
 type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
@@ -71,6 +72,7 @@ export default function TodayPage() {
   const [userGoals, setUserGoals] = useState<UserGoal | null>(null);
   const [primaryPillar, setPrimaryPillar] = useState<Pillar | null>(null);
   const [currentStreak, setCurrentStreak] = useState(0);
+  const [pillarProgress, setPillarProgress] = useState<PillarProgress[]>([]);
   
   // Personalized content
   const [isLoading, setIsLoading] = useState(true);
@@ -115,14 +117,16 @@ export default function TodayPage() {
       setIsLoading(true);
 
       // Load user-specific data
-      const [goals, streak, personalizationData] = await Promise.all([
+      const [goals, streak, personalizationData, progressData] = await Promise.all([
         userGoalsService.getUserGoals(user.id),
         progressService.calculateStreak(user.id),
-        personalizationService.getDailyPersonalizedContent(user.id)
+        personalizationService.getDailyPersonalizedContent(user.id),
+        pillarsService.getPillarProgress()
       ]);
 
       setUserGoals(goals);
       setCurrentStreak(streak);
+      setPillarProgress(progressData);
 
       // Load primary pillar
       if (goals?.primary_focus_pillar_id) {
@@ -381,6 +385,53 @@ export default function TodayPage() {
             </Badge>
           </div>
         </div>
+
+        {/* Pillar Progress Overview */}
+        {pillarProgress.length > 0 && (
+          <Card className="border-2 border-brand-accent/20 bg-gradient-to-br from-background to-brand-accent/5">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="flex items-center gap-2">
+                    <TrendingUp className="w-5 h-5 text-brand-primary" />
+                    Your Transformation Progress
+                  </CardTitle>
+                  <CardDescription className="mt-1">
+                    Track your growth across all 6 pillars
+                  </CardDescription>
+                </div>
+                <Link href="/pillars">
+                  <Button variant="outline" size="sm" className="gap-2">
+                    View Details
+                    <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {pillarProgress.map((pillar) => (
+                  <Card key={pillar.id} className="bg-muted/30 border-border/50">
+                    <CardContent className="p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-semibold text-sm">{pillar.pillar_name}</h4>
+                        <Badge variant="outline" className="text-xs">
+                          {pillar.progress_percentage}%
+                        </Badge>
+                      </div>
+                      <div className="space-y-2">
+                        <Progress value={pillar.progress_percentage} className="h-2" />
+                        <p className="text-xs text-muted-foreground">
+                          {pillar.completed_activities} of {pillar.total_activities} activities completed
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Concierge Panel */}
         <ConciergePanel
