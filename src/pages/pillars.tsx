@@ -5,6 +5,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
+import {
   Brain,
   Zap,
   Heart,
@@ -175,7 +182,7 @@ const pillars: Pillar[] = [
     icon: Sparkles,
     color: "text-indigo-600 dark:text-indigo-400",
     gradient: "from-indigo-600 to-indigo-400",
-    coverImage: "/favicon.ico",
+    coverImage: "/6._Quantum_Manifestation.webp",
     tagline: "Step beyond logic into the field of infinite possibilities.",
     description: "Here, intention becomes creation. Energy becomes matter. Vision becomes reality. When you combine clarity, emotion, and action — you don't just manifest… you co-create with the universe.",
     longDescription: "Step beyond logic into the field of infinite possibilities. This pillar teaches you to work with quantum principles to manifest your desires. Here, intention becomes creation. Energy becomes matter. Vision becomes reality. When you combine clarity, emotion, and action — you don't just manifest… you co-create with the universe.",
@@ -218,73 +225,87 @@ export default function PillarsPage() {
             </p>
           </motion.div>
 
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {pillars.map((pillar, index) => {
-              const Icon = pillar.icon;
-              return (
-                <motion.div
-                  key={pillar.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                >
-                  <Card
-                    className={cn(
-                      "group cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-[1.02] border-2 overflow-hidden h-full",
-                      selectedPillar.id === pillar.id
-                        ? "border-brand-primary shadow-lg shadow-brand-primary/20 ring-2 ring-brand-primary/20"
-                        : "border-border/50 hover:border-brand-primary/50"
-                    )}
-                    onClick={() => setSelectedPillar(pillar)}
-                  >
-                    <div className="relative h-48 w-full overflow-hidden">
-                      <Image
-                        src={pillar.coverImage}
-                        alt={pillar.name}
-                        fill
-                        className="object-cover transition-transform duration-500 group-hover:scale-110"
-                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                        priority={index < 3}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-                      <div className="absolute top-4 left-4 flex items-center gap-2">
-                        <div className={cn("p-2.5 rounded-xl bg-white/20 backdrop-blur-md border border-white/30 shadow-xl")}>
-                          <Icon className="w-5 h-5 text-white drop-shadow-lg" />
-                        </div>
-                        <Badge className="bg-white/20 backdrop-blur-md text-white border-white/30">
-                          {pillar.emoji} Pillar {pillar.number}
-                        </Badge>
-                      </div>
-                      <div className="absolute bottom-4 left-4 right-4">
-                        <h3 className="text-xl font-bold text-white drop-shadow-lg mb-1">
-                          {pillar.name}
-                        </h3>
-                      </div>
-                    </div>
-                    <CardContent className="p-5">
-                      <p className="text-sm font-medium text-brand-primary mb-2">
-                        {pillar.tagline}
-                      </p>
-                      <p className="text-sm text-muted-foreground line-clamp-2 mb-4">
-                        {pillar.description}
-                      </p>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="w-full justify-between group-hover:bg-brand-primary/10 group-hover:text-brand-primary transition-colors"
+          <Carousel
+            opts={{
+              align: "start",
+              loop: true,
+            }}
+            className="w-full"
+          >
+            <CarouselContent className="-ml-2 md:-ml-4">
+              {pillars.map((pillar, index) => {
+                const Icon = pillar.icon;
+                return (
+                  <CarouselItem key={pillar.id} className="pl-2 md:pl-4 basis-full md:basis-1/2">
+                    <motion.div
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: index * 0.1 }}
+                      className="h-full"
+                    >
+                      <Card
+                        className={cn(
+                          "group cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-[1.02] border-2 overflow-hidden h-full",
+                          selectedPillar.id === pillar.id
+                            ? "border-brand-primary shadow-lg shadow-brand-primary/20 ring-2 ring-brand-primary/20"
+                            : "border-border/50 hover:border-brand-primary/50"
+                        )}
+                        onClick={() => setSelectedPillar(pillar)}
                       >
-                        <span className="text-sm font-medium">Explore Pillar</span>
-                        <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                      </Button>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              );
-            })}
-          </div>
+                        <div className="relative h-64 md:h-72 w-full overflow-hidden">
+                          <Image
+                            src={pillar.coverImage}
+                            alt={pillar.name}
+                            fill
+                            className="object-cover transition-transform duration-500 group-hover:scale-110"
+                            sizes="(max-width: 768px) 100vw, 50vw"
+                            priority={index < 2}
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+                          <div className="absolute top-4 left-4 flex items-center gap-2">
+                            <div className={cn("p-2.5 rounded-xl bg-white/20 backdrop-blur-md border border-white/30 shadow-xl")}>
+                              <Icon className="w-5 h-5 text-white drop-shadow-lg" />
+                            </div>
+                            <Badge className="bg-white/20 backdrop-blur-md text-white border-white/30">
+                              {pillar.emoji} Pillar {pillar.number}
+                            </Badge>
+                          </div>
+                          <div className="absolute bottom-4 left-4 right-4">
+                            <h3 className="text-xl md:text-2xl font-bold text-white drop-shadow-lg mb-2">
+                              {pillar.name}
+                            </h3>
+                          </div>
+                        </div>
+                        <CardContent className="p-5 md:p-6">
+                          <p className="text-sm font-medium text-brand-primary mb-3">
+                            {pillar.tagline}
+                          </p>
+                          <p className="text-sm text-muted-foreground line-clamp-3 mb-4 leading-relaxed">
+                            {pillar.description}
+                          </p>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="w-full justify-between group-hover:bg-brand-primary/10 group-hover:text-brand-primary transition-colors"
+                          >
+                            <span className="text-sm font-medium">Explore Pillar</span>
+                            <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                          </Button>
+                        </CardContent>
+                      </Card>
+                    </motion.div>
+                  </CarouselItem>
+                );
+              })}
+            </CarouselContent>
+            <div className="hidden md:block">
+              <CarouselPrevious className="-left-12 bg-background border-2 border-border shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
+              <CarouselNext className="-right-12 bg-background border-2 border-border shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
+            </div>
+          </Carousel>
 
           <Card className="border-2 border-brand-primary/20 shadow-xl overflow-hidden">
-            <div className="relative h-64 w-full">
+            <div className="relative h-64 md:h-80 w-full">
               <Image
                 src={selectedPillar.coverImage}
                 alt={selectedPillar.name}
@@ -294,7 +315,7 @@ export default function PillarsPage() {
                 priority
               />
               <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
-              <div className="absolute bottom-0 left-0 right-0 p-8">
+              <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8">
                 <div className="flex items-center gap-4 mb-3">
                   <div className={cn("p-3 rounded-xl bg-white/20 backdrop-blur-md border border-white/30 shadow-xl")}>
                     {(() => {
@@ -306,7 +327,7 @@ export default function PillarsPage() {
                     {selectedPillar.emoji} Pillar {selectedPillar.number} of 6
                   </Badge>
                 </div>
-                <h2 className="text-3xl font-bold text-white drop-shadow-lg mb-2">
+                <h2 className="text-2xl md:text-3xl font-bold text-white drop-shadow-lg mb-2">
                   {selectedPillar.name}
                 </h2>
                 <p className="text-white/90 drop-shadow-md text-base max-w-3xl font-medium">
@@ -315,7 +336,7 @@ export default function PillarsPage() {
               </div>
             </div>
 
-            <CardContent className="p-8 space-y-6">
+            <CardContent className="p-6 md:p-8 space-y-6">
               <Tabs defaultValue="overview" className="w-full">
                 <TabsList className="grid w-full grid-cols-3">
                   <TabsTrigger value="overview">Overview</TabsTrigger>
