@@ -57,20 +57,26 @@ export function ConciergePanel({
             <p className="text-white/90 text-sm">
               Hi {firstName}, this is your best-fit meditation for today.
             </p>
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Button
-                onClick={onStartGuided}
-                className="bg-gradient-to-r from-brand-primary to-brand-secondary text-white shadow-lg"
-              >
-                <Sparkles className="w-4 h-4 mr-2" />
-                Start Guided
-              </Button>
-              <Button variant="secondary" onClick={onPlayRecorded} className="backdrop-blur bg-white/85 text-gray-900">
-                <Play className="w-4 h-4 mr-2" />
-                Play Recorded
-              </Button>
-              <Link href="/meditation" className="ml-auto">
-                <Button variant="outline" className="border-2">
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              <div className="flex gap-3">
+                <Button
+                  onClick={onStartGuided}
+                  className="flex-1 sm:flex-none bg-gradient-to-r from-brand-primary to-brand-secondary text-white shadow-lg"
+                >
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  Start Guided
+                </Button>
+                <Button 
+                  variant="secondary" 
+                  onClick={onPlayRecorded} 
+                  className="flex-1 sm:flex-none backdrop-blur bg-white/85 text-gray-900"
+                >
+                  <Play className="w-4 h-4 mr-2" />
+                  Play Recorded
+                </Button>
+              </div>
+              <Link href="/meditation" className="w-full sm:w-auto sm:ml-auto flex justify-center">
+                <Button variant="outline" className="border-2 w-full sm:w-auto">
                   <Brain className="w-4 h-4 mr-2" />
                   See Library
                 </Button>
@@ -82,4 +88,3 @@ export function ConciergePanel({
     </Card>
   );
 }
-  
