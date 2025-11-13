@@ -15,36 +15,53 @@ export interface DocumentReference {
 
 /**
  * Ensure the documents bucket exists in Supabase Storage
- * This should be called before any upload operations
+ * Simplified check that attempts to list files instead of buckets
  */
 async function ensureBucketExists(): Promise<void> {
   try {
-    // Try to get bucket info
-    const { data: buckets, error: listError } = await supabase.storage.listBuckets();
+    // Instead of listing buckets (which may require admin permissions),
+    // try to list files in the bucket (which only requires bucket access)
+    const { data, error } = await supabase.storage
+      .from("documents")
+      .list("", { limit: 1 });
     
-    if (listError) {
-      console.error("Error listing buckets:", listError);
-      throw new Error("Unable to access storage buckets. Please contact support.");
+    // If we can list files (even if empty), bucket exists and we have access
+    if (!error) {
+      return; // Success - bucket exists and we have access
     }
 
-    // Check if documents bucket exists
-    const bucketExists = buckets?.some(bucket => bucket.name === "documents");
-    
-    if (!bucketExists) {
-      // Bucket doesn't exist - inform user to create it manually
+    // Check for specific error types
+    if (error.message?.includes("not found") || error.message?.includes("does not exist")) {
       throw new Error(
         "Storage bucket 'documents' not found. Please create it in your Supabase dashboard:\n" +
         "1. Go to Storage in your Supabase dashboard\n" +
-        "2. Create a new bucket named 'documents'\n" +
-        "3. Set it as public or private based on your needs\n" +
+        "2. Click 'New bucket'\n" +
+        "3. Name it exactly 'documents' (lowercase)\n" +
+        "4. Set it as public\n" +
+        "5. Try uploading again"
+      );
+    }
+
+    // Check for permission/policy errors
+    if (error.message?.includes("permission") || error.message?.includes("policy") || error.message?.includes("RLS")) {
+      throw new Error(
+        "Storage bucket 'documents' exists but access is denied. Please add RLS policies:\n" +
+        "1. Go to Storage → documents bucket → Policies\n" +
+        "2. Create policies for SELECT, INSERT, UPDATE, DELETE\n" +
+        "3. Use policy definition: bucket_id = 'documents' AND (storage.foldername(name))[1] = auth.uid()::text\n" +
         "4. Try uploading again"
       );
     }
+
+    // Generic error
+    console.error("Bucket verification error:", error);
+    throw new Error(`Unable to access storage bucket: ${error.message}`);
+    
   } catch (error) {
     if (error instanceof Error) {
       throw error;
     }
-    throw new Error("Failed to verify storage bucket");
+    throw new Error("Failed to verify storage bucket access");
   }
 }
 
