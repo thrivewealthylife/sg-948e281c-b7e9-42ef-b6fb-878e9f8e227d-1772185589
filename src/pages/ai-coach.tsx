@@ -109,9 +109,12 @@ export default function AICoachPage() {
 
   useEffect(() => {
     if (!router.isReady || !userContext) return;
-    const q = router.query as ParsedUrlQuery & { intent?: string; contentId?: string };
+    const q = router.query as ParsedUrlQuery & { intent?: string; contentId?: string; category?: string; duration?: string; pillarName?: string; timeOfDay?: string };
     const intent = typeof q.intent === "string" ? q.intent : undefined;
-    const contentId = typeof q.contentId === "string" ? q.contentId : undefined;
+    const category = typeof q.category === "string" ? q.category : undefined;
+    const duration = typeof q.duration === "string" ? q.duration : undefined;
+    const pillarName = typeof q.pillarName === "string" ? q.pillarName : undefined;
+    const timeOfDay = typeof q.timeOfDay === "string" ? q.timeOfDay : undefined;
 
     // Back-compat guard: ensure we trigger only once per mount
     const already = (intentHandledRef as any).current === true;
@@ -123,11 +126,11 @@ export default function AICoachPage() {
     let kickoff = "";
 
     if (intent === "meditation_today") {
-      kickoff = `Start the meditation_today flow for ${firstName}. If a content library item is provided, use it as reference. contentId: ${contentId || "none"}. Keep the guidance concise and calming, and adapt to the user's plan and needs.`;
+      kickoff = `Start today's guided meditation for ${firstName} using your own Noem content library. Base your selection on these tags if helpful: category=${category || "any"}, duration=${duration || "any"}, pillar=${pillarName || "none"}, timeOfDay=${timeOfDay || "unspecified"}. Keep guidance concise and calming, and align with the user's daily plan and needs.`;
     } else if (intent === "affirmation_today") {
-      kickoff = `Help ${firstName} with today's affirmation. If a content library item is provided, reference it. contentId: ${contentId || "none"}. Keep it short, specific, and empowering.`;
+      kickoff = `Help ${firstName} with today's affirmation using your own Noem content library. Keep it short, specific, and empowering.`;
     } else {
-      kickoff = `Begin a focused session aligned with the user's daily plan. intent: ${intent}, contentId: ${contentId || "none"}.`;
+      kickoff = `Begin a focused session aligned with the user's daily plan. intent=${intent}. If content is needed, select it from your Noem content library.`;
     }
 
     // Use the chat pipeline so the UI is consistent

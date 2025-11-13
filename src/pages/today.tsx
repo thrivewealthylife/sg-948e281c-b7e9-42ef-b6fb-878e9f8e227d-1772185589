@@ -339,11 +339,22 @@ export default function TodayPage() {
   const suggestedMeditation = todaysMeditations && todaysMeditations.length > 0 ? todaysMeditations[0] : null;
 
   const handleStartGuidedMeditation = () => {
-    if (!suggestedMeditation) return;
-    const contentId = suggestedMeditation.id;
+    const timeFilter = personalizationService.getTimeBasedFilter();
+    const category = suggestedMeditation?.category || primaryPillar?.name || (timeFilter.categories[0] || "Meditation");
+    const duration = suggestedMeditation?.duration || (timeFilter.durations[0] || "10 min");
+    const pillarName = primaryPillar?.name || "";
+    const hour = new Date().getHours();
+    const timeOfDay = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+
     router.push({
       pathname: "/ai-coach",
-      query: { intent: "meditation_today", contentId }
+      query: {
+        intent: "meditation_today",
+        category,
+        duration,
+        pillarName,
+        timeOfDay
+      }
     });
   };
 
