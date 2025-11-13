@@ -136,6 +136,12 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean | null
+          module_number: number | null
+          prerequisites: Json | null
+          program_day: number | null
+          program_id: string | null
+          program_week: number | null
+          sequence_order: number | null
           title: string
           updated_at: string | null
         }
@@ -149,6 +155,12 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          module_number?: number | null
+          prerequisites?: Json | null
+          program_day?: number | null
+          program_id?: string | null
+          program_week?: number | null
+          sequence_order?: number | null
           title: string
           updated_at?: string | null
         }
@@ -162,6 +174,12 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          module_number?: number | null
+          prerequisites?: Json | null
+          program_day?: number | null
+          program_id?: string | null
+          program_week?: number | null
+          sequence_order?: number | null
           title?: string
           updated_at?: string | null
         }
@@ -912,7 +930,13 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean | null
+          module_number: number | null
+          prerequisites: Json | null
+          program_day: number | null
+          program_id: string | null
+          program_week: number | null
           prompt: string
+          sequence_order: number | null
           updated_at: string | null
         }
         Insert: {
@@ -924,7 +948,13 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          module_number?: number | null
+          prerequisites?: Json | null
+          program_day?: number | null
+          program_id?: string | null
+          program_week?: number | null
           prompt: string
+          sequence_order?: number | null
           updated_at?: string | null
         }
         Update: {
@@ -936,7 +966,13 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          module_number?: number | null
+          prerequisites?: Json | null
+          program_day?: number | null
+          program_id?: string | null
+          program_week?: number | null
           prompt?: string
+          sequence_order?: number | null
           updated_at?: string | null
         }
         Relationships: []
@@ -1273,6 +1309,12 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean | null
+          module_number: number | null
+          prerequisites: Json | null
+          program_day: number | null
+          program_id: string | null
+          program_week: number | null
+          sequence_order: number | null
           title: string
           updated_at: string | null
         }
@@ -1287,6 +1329,12 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          module_number?: number | null
+          prerequisites?: Json | null
+          program_day?: number | null
+          program_id?: string | null
+          program_week?: number | null
+          sequence_order?: number | null
           title: string
           updated_at?: string | null
         }
@@ -1301,10 +1349,91 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          module_number?: number | null
+          prerequisites?: Json | null
+          program_day?: number | null
+          program_id?: string | null
+          program_week?: number | null
+          sequence_order?: number | null
           title?: string
           updated_at?: string | null
         }
         Relationships: []
+      }
+      module_completions: {
+        Row: {
+          completed_at: string | null
+          completion_source: string
+          content_id: string
+          content_type: string
+          created_at: string | null
+          day_number: number | null
+          enrollment_id: string
+          id: string
+          metadata: Json | null
+          module_number: number
+          noem_session_id: string | null
+          notes: string | null
+          program_id: string
+          rating: number | null
+          session_duration: number | null
+          user_id: string
+          week_number: number | null
+        }
+        Insert: {
+          completed_at?: string | null
+          completion_source?: string
+          content_id: string
+          content_type: string
+          created_at?: string | null
+          day_number?: number | null
+          enrollment_id: string
+          id?: string
+          metadata?: Json | null
+          module_number: number
+          noem_session_id?: string | null
+          notes?: string | null
+          program_id: string
+          rating?: number | null
+          session_duration?: number | null
+          user_id: string
+          week_number?: number | null
+        }
+        Update: {
+          completed_at?: string | null
+          completion_source?: string
+          content_id?: string
+          content_type?: string
+          created_at?: string | null
+          day_number?: number | null
+          enrollment_id?: string
+          id?: string
+          metadata?: Json | null
+          module_number?: number
+          noem_session_id?: string | null
+          notes?: string | null
+          program_id?: string
+          rating?: number | null
+          session_duration?: number | null
+          user_id?: string
+          week_number?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "module_completions_enrollment_id_fkey"
+            columns: ["enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "program_enrollments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "module_completions_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "programs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       noem_ai_webhook_logs: {
         Row: {
@@ -1532,6 +1661,110 @@ export type Database = {
           phone?: string | null
           plan?: string | null
           role?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      program_enrollments: {
+        Row: {
+          completion_percentage: number | null
+          created_at: string | null
+          current_day: number | null
+          current_module: number | null
+          current_week: number | null
+          enrolled_at: string | null
+          id: string
+          last_activity_date: string | null
+          metadata: Json | null
+          program_id: string
+          status: string
+          target_completion_date: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          completion_percentage?: number | null
+          created_at?: string | null
+          current_day?: number | null
+          current_module?: number | null
+          current_week?: number | null
+          enrolled_at?: string | null
+          id?: string
+          last_activity_date?: string | null
+          metadata?: Json | null
+          program_id: string
+          status?: string
+          target_completion_date?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          completion_percentage?: number | null
+          created_at?: string | null
+          current_day?: number | null
+          current_module?: number | null
+          current_week?: number | null
+          enrolled_at?: string | null
+          id?: string
+          last_activity_date?: string | null
+          metadata?: Json | null
+          program_id?: string
+          status?: string
+          target_completion_date?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "program_enrollments_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      programs: {
+        Row: {
+          auto_enroll_on_signup: boolean
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean
+          metadata: Json | null
+          name: string
+          program_type: string
+          slug: string
+          total_modules: number
+          total_weeks: number
+          updated_at: string | null
+        }
+        Insert: {
+          auto_enroll_on_signup?: boolean
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          metadata?: Json | null
+          name: string
+          program_type?: string
+          slug: string
+          total_modules?: number
+          total_weeks?: number
+          updated_at?: string | null
+        }
+        Update: {
+          auto_enroll_on_signup?: boolean
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          metadata?: Json | null
+          name?: string
+          program_type?: string
+          slug?: string
+          total_modules?: number
+          total_weeks?: number
           updated_at?: string | null
         }
         Relationships: []

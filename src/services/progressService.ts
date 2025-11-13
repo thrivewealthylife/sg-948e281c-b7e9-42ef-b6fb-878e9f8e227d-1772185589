@@ -1,6 +1,6 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { programService } from "./programService";
 
 type UserProgress = Database["public"]["Tables"]["user_progress"]["Row"];
 type UserProgressInsert = Database["public"]["Tables"]["user_progress"]["Insert"];
@@ -215,11 +215,47 @@ export const progressService = {
       0
     );
 
+    // Add program-based progress
+    let programProgress = null;
+    try {
+      const enrollments = await programService.getUserEnrollments(userId);
+      if (enrollments.length > 0) {
+        // Use the first active enrollment (typically 6 Pillar Program)
+        programProgress = enrollments[0];
+      }
+    } catch (error) {
+      console.error("Error fetching program progress:", error);
+    }
+
     return {
       totalSessions,
       currentStreak,
       longestStreak,
-      activePillars: allProgress.length
+      activePillars: allProgress.length,
+      programProgress
+    };
+  },
+
+  /**
+   * Get comprehensive stats including program progress
+   */
+  async getComprehensiveStats(userId: string) {
+    const [basicProgress, enrollments] = await Promise.all([
+      this.getTotalProgress(userId),
+      programService.getUserEnrollments(userId)
+    ]);
+
+    return {
+      ...basicProgress,
+      programs: enrollments,
+      totalModulesCompleted: enrollments.reduce(
+        (sum, p) => sum + p.completed_modules,
+        0
+      ),
+      totalModules: enrollments.reduce(
+        (sum, p) => sum + p.total_modules,
+        0
+      )
     };
   }
 };
