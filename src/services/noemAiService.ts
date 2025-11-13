@@ -7,6 +7,8 @@ export interface NoemAiConfig {
   baseUrl?: string;
 }
 
+export type AgentKey = "TWL_AI" | "ONBOARDING" | "QUICK_FIX" | "INNERCISE";
+
 export interface ChatMessage {
   role: "user" | "assistant" | "system";
   content: string;
@@ -31,6 +33,17 @@ export interface UserContext {
   progressData?: Record<string, unknown>;
 }
 
+function resolveAgentId(agentKey?: AgentKey, agentIdOverride?: string, fallbackId?: string): string {
+  const env = process.env;
+  const map: Record<AgentKey, string | undefined> = {
+    TWL_AI: env.NEXT_PUBLIC_NOEM_TWL_AGENT_ID || env.NEXT_PUBLIC_NOEM_AI_AGENT_ID,
+    ONBOARDING: env.NEXT_PUBLIC_NOEM_ONBOARDING_AGENT_ID,
+    QUICK_FIX: env.NEXT_PUBLIC_NOEM_QUICKFIX_AGENT_ID || env.NEXT_PUBLIC_NOEM_QUICK_RESET_AGENT_ID,
+    INNERCISE: env.NEXT_PUBLIC_NOEM_INNERCISE_AGENT_ID,
+  };
+  return agentIdOverride || (agentKey ? map[agentKey] : undefined) || fallbackId || "";
+}
+
 export const noemAiService = {
   config: {
     baseUrl: process.env.NEXT_PUBLIC_NOEM_AI_BASE_URL || "https://api.noem.ai/v1",
@@ -41,10 +54,18 @@ export const noemAiService = {
   async sendMessage(
     message: string,
     userContext: UserContext,
-    conversationHistory: ChatMessage[] = []
+    conversationHistory: ChatMessage[] = [],
+    options?: {
+      agentKey?: AgentKey;
+      agentIdOverride?: string;
+      intent?: string;
+      tags?: Record<string, string | undefined>;
+    }
   ): Promise<NoemAiResponse> {
     try {
-      if (!this.config.apiKey || !this.config.agentId) {
+      const selectedAgentId = resolveAgentId(options?.agentKey, options?.agentIdOverride, this.config.agentId);
+
+      if (!this.config.apiKey || !selectedAgentId) {
         return {
           message: "AI integration is not configured. Please add your Noem AI credentials in the settings.",
           metadata: { error: "missing_credentials" }
@@ -60,7 +81,7 @@ export const noemAiService = {
           "Authorization": `Bearer ${this.config.apiKey}`,
         },
         body: JSON.stringify({
-          agent_id: this.config.agentId,
+          agent_id: selectedAgentId,
           messages: [
             { role: "system", content: systemPrompt },
             ...conversationHistory.slice(-10),
@@ -75,7 +96,9 @@ export const noemAiService = {
               engagement_frequency: userContext.engagementFrequency,
               coaching_tone: userContext.coachingTone,
               current_streak: userContext.currentStreak,
-              progress: userContext.progressData
+              progress: userContext.progressData,
+              intent: options?.intent,
+              tags: options?.tags
             }
           }
         }),
@@ -89,7 +112,6 @@ export const noemAiService = {
 
       await this.logInteraction(userContext.userId, message, data.message);
 
-      // Check if webhooks need to be triggered
       const webhookResults = await this.processWebhooks(data, userContext.userId);
 
       return {
@@ -116,14 +138,13 @@ export const noemAiService = {
   ): Promise<WebhookExecutionResult[]> {
     const results: WebhookExecutionResult[] = [];
 
-    // Check if AI response includes function calls
-    if (aiResponse.function_calls && Array.isArray(aiResponse.function_calls)) {
-      for (const functionCall of aiResponse.function_calls) {
-        if (functionCall.webhook_id && functionCall.data) {
+    if ((aiResponse as any).function_calls && Array.isArray((aiResponse as any).function_calls)) {
+      for (const functionCall of (aiResponse as any).function_calls as any[]) {
+        if ((functionCall as any).webhook_id && (functionCall as any).data) {
           try {
             const result = await noemWebhookService.executeWebhook(
-              functionCall.webhook_id,
-              functionCall.data,
+              (functionCall as any).webhook_id,
+              (functionCall as any).data,
               userId
             );
             results.push(result);

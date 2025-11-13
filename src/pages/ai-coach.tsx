@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { X, Send, Sparkles, Loader2, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
 import { useRouter } from "next/router";
-import { noemAiService, UserContext, ChatMessage } from "@/services/noemAiService";
+import { noemAiService, UserContext, ChatMessage, AgentKey } from "@/services/noemAiService";
 import { userGoalsService } from "@/services/userGoalsService";
 import { progressService } from "@/services/progressService";
 import { deviceAccessService } from "@/services/deviceAccessService";
@@ -32,6 +32,18 @@ export default function AICoachPage() {
   const [listening, setListening] = useState<boolean>(false);
   const intentHandledRef = useState<boolean>(false)[0] as unknown as { current: boolean };
 
+  const [activeAgent, setActiveAgent] = useState<AgentKey>("TWL_AI");
+  const agentLabelMap: Record<AgentKey, string> = {
+    TWL_AI: "TWL AI Coach",
+    ONBOARDING: "Onboarding Coach",
+    QUICK_FIX: "Quick Fix Agent",
+    INNERCISE: "Innercise Coach"
+  };
+
+  const [currentIntent, setCurrentIntent] = useState<string | undefined>(undefined);
+  const [sessionTags, setSessionTags] = useState<Record<string, string>>({});
+  const [handoffDone, setHandoffDone] = useState(false);
+
   useEffect(() => {
     try {
       const saved = localStorage.getItem("twl-tts-enabled");
@@ -45,7 +57,6 @@ export default function AICoachPage() {
     } catch {}
   }, [ttsEnabled]);
 
-  // Auto-speak assistant replies when enabled
   useEffect(() => {
     if (!ttsEnabled || messages.length === 0) return;
     const last = messages[messages.length - 1];
@@ -65,7 +76,6 @@ export default function AICoachPage() {
         const next = prev && !prev.endsWith(" ") ? prev + " " + transcript : prev + transcript;
         return next.trimStart();
       });
-      // Optional: auto-send on final result if input was empty initially
     }, (err) => {
       setListening(false);
       console.error("STT error:", err);
@@ -109,12 +119,20 @@ export default function AICoachPage() {
 
   useEffect(() => {
     if (!router.isReady || !userContext) return;
-    const q = router.query as ParsedUrlQuery & { intent?: string; contentId?: string; category?: string; duration?: string; pillarName?: string; timeOfDay?: string };
+    const q = router.query as ParsedUrlQuery & { intent?: string; category?: string; duration?: string; pillarName?: string; timeOfDay?: string };
     const intent = typeof q.intent === "string" ? q.intent : undefined;
     const category = typeof q.category === "string" ? q.category : undefined;
     const duration = typeof q.duration === "string" ? q.duration : undefined;
     const pillarName = typeof q.pillarName === "string" ? q.pillarName : undefined;
     const timeOfDay = typeof q.timeOfDay === "string" ? q.timeOfDay : undefined;
+
+    setCurrentIntent(intent);
+    setSessionTags({
+      ...(category ? { category } : {}),
+      ...(duration ? { duration } : {}),
+      ...(pillarName ? { pillar: pillarName } : {}),
+      ...(timeOfDay ? { timeOfDay } : {})
+    });
 
     // Back-compat guard: ensure we trigger only once per mount
     const already = (intentHandledRef as any).current === true;
@@ -122,13 +140,13 @@ export default function AICoachPage() {
 
     (intentHandledRef as any).current = true;
 
-    const firstName = profile?.full_name?.split(" ")[0] || "Friend";
+    const firstNameLocal = profile?.full_name?.split(" ")[0] || "Friend";
     let kickoff = "";
 
     if (intent === "meditation_today") {
-      kickoff = `Start today's guided meditation for ${firstName} using your own Noem content library. Base your selection on these tags if helpful: category=${category || "any"}, duration=${duration || "any"}, pillar=${pillarName || "none"}, timeOfDay=${timeOfDay || "unspecified"}. Keep guidance concise and calming, and align with the user's daily plan and needs.`;
+      kickoff = `Start today's guided meditation for ${firstNameLocal} using your own Noem content library. Base your selection on these tags if helpful: category=${category || "any"}, duration=${duration || "any"}, pillar=${pillarName || "none"}, timeOfDay=${timeOfDay || "unspecified"}. Keep guidance concise and calming, and align with the user's daily plan and needs.`;
     } else if (intent === "affirmation_today") {
-      kickoff = `Help ${firstName} with today's affirmation using your own Noem content library. Keep it short, specific, and empowering.`;
+      kickoff = `Help ${firstNameLocal} with today's affirmation using your own Noem content library. Keep it short, specific, and empowering.`;
     } else {
       kickoff = `Begin a focused session aligned with the user's daily plan. intent=${intent}. If content is needed, select it from your Noem content library.`;
     }
@@ -140,9 +158,11 @@ export default function AICoachPage() {
     }, 0);
   }, [router.isReady, router.query, userContext]);
 
-  const handleSendMessage = async (message?: string) => {
+  const handleSendMessage = async (message?: string, opts?: { agentKey?: AgentKey }) => {
     const messageToSend = message || input;
     if (!messageToSend.trim() || !userContext) return;
+
+    const targetAgent: AgentKey = opts?.agentKey || activeAgent;
 
     setShowChat(true);
     const userMessage: ChatMessage = { role: "user", content: messageToSend };
@@ -154,7 +174,12 @@ export default function AICoachPage() {
       const response = await noemAiService.sendMessage(
         messageToSend,
         userContext,
-        messages
+        messages,
+        {
+          agentKey: targetAgent,
+          intent: currentIntent,
+          tags: sessionTags
+        }
       );
 
       const aiMessage: ChatMessage = {
@@ -178,6 +203,18 @@ export default function AICoachPage() {
     handleSendMessage(action);
   };
 
+  const handleAgentHandoff = async (target: AgentKey) => {
+    setActiveAgent(target);
+    setHandoffDone(true);
+
+    const kickoff =
+      target === "INNERCISE"
+        ? "Handoff: I just completed a guided meditation. Please begin an Innercise micro-coaching session to help me integrate and apply insights."
+        : "Handoff: I just completed a guided meditation. Please diagnose my current state and guide a fast intervention (Quick Reset).";
+
+    await handleSendMessage(kickoff, { agentKey: target });
+  };
+
   if (showChat) {
     return (
       <AppLayout hideTopMenu>
@@ -189,7 +226,7 @@ export default function AICoachPage() {
                 <Sparkles className="w-6 h-6 text-brand-primary" />
               </div>
               <div>
-                <h2 className="text-lg font-semibold text-foreground">TWL AI Coach</h2>
+                <h2 className="text-lg font-semibold text-foreground">{agentLabelMap[activeAgent]}</h2>
                 <p className="text-xs text-muted-foreground">Always here to help</p>
               </div>
             </div>
@@ -198,6 +235,9 @@ export default function AICoachPage() {
               size="icon"
               onClick={() => {
                 setShowChat(false);
+                setHandoffDone(false);
+                setActiveAgent("TWL_AI");
+                setMessages([]);
                 router.push("/today");
               }}
               className="rounded-full"
@@ -223,7 +263,7 @@ export default function AICoachPage() {
                   {message.role === "assistant" && (
                     <div className="flex items-center gap-2 mb-2">
                       <Sparkles className="w-4 h-4 text-brand-primary" />
-                      <span className="text-xs font-semibold">TWL AI</span>
+                      <span className="text-xs font-semibold">{agentLabelMap[activeAgent]}</span>
                     </div>
                   )}
                   <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
@@ -235,12 +275,32 @@ export default function AICoachPage() {
                 <div className="max-w-[80%] rounded-2xl p-4 bg-muted">
                   <div className="flex items-center gap-3">
                     <Loader2 className="w-4 h-4 animate-spin text-brand-primary" />
-                    <span className="text-sm text-muted-foreground">TWL AI is thinking...</span>
+                    <span className="text-sm text-muted-foreground">{agentLabelMap[activeAgent]} is thinking...</span>
                   </div>
                 </div>
               </div>
             )}
           </div>
+
+          {/* Handoff row for guided meditation */}
+          {currentIntent === "meditation_today" && !handoffDone && (
+            <div className="px-4 pb-2">
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  onClick={() => handleAgentHandoff("INNERCISE")}
+                  className="bg-gradient-to-r from-brand-primary to-brand-secondary text-white"
+                >
+                  Done · Handoff to Innercise
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => handleAgentHandoff("QUICK_FIX")}
+                >
+                  Handoff to Quick Fix
+                </Button>
+              </div>
+            </div>
+          )}
 
           {/* Input area */}
           <div className="border-t p-4 bg-background">
@@ -261,7 +321,7 @@ export default function AICoachPage() {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyPress={(e) => e.key === "Enter" && !isLoading && handleSendMessage()}
-                  placeholder="Ask TWL AI..."
+                  placeholder={`Ask ${agentLabelMap[activeAgent]}...`}
                   className="h-12 bg-muted/50 border-muted pr-12"
                   disabled={isLoading}
                 />
