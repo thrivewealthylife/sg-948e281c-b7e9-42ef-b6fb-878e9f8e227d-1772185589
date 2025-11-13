@@ -153,6 +153,11 @@ export default function WebhooksAdminPage() {
     return <AppLayout>{renderLoading()}</AppLayout>;
   }
 
+  // Wait for profile to be loaded before checking role
+  if (!profile) {
+    return <AppLayout>{renderLoading()}</AppLayout>;
+  }
+
   if (profile?.role !== "admin") {
     return <AppLayout>{renderAccessDenied()}</AppLayout>;
   }

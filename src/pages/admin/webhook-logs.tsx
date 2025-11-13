@@ -71,6 +71,17 @@ export default function WebhookLogsPage() {
     );
   }
 
+  // Wait for profile to be loaded before checking role
+  if (!profile) {
+    return (
+      <AppLayout>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-primary"></div>
+        </div>
+      </AppLayout>
+    );
+  }
+
   // Check if user has admin role
   const isAdmin = profile?.role === "admin";
 
