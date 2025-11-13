@@ -82,11 +82,21 @@ const pillars: Pillar[] = [
 ];
 
 export default function PillarsPage() {
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentPage, setCurrentPage] = useState(0);
   const [direction, setDirection] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
 
-  const currentPillar = pillars[currentIndex];
-  const Icon = currentPillar.icon;
+  const cardsPerPage = isMobile ? 1 : 3;
+  const totalPages = Math.ceil(pillars.length / cardsPerPage);
+  const startIndex = currentPage * cardsPerPage;
+  const visiblePillars = pillars.slice(startIndex, startIndex + cardsPerPage);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 1024);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
 
   const slideVariants = {
     enter: (direction: number) => ({
@@ -105,22 +115,16 @@ export default function PillarsPage() {
     })
   };
 
-  const swipeConfidenceThreshold = 10000;
-  const swipePower = (offset: number, velocity: number) => {
-    return Math.abs(offset) * velocity;
-  };
-
   const paginate = (newDirection: number) => {
     setDirection(newDirection);
-    setCurrentIndex((prevIndex) => {
-      let nextIndex = prevIndex + newDirection;
-      if (nextIndex < 0) nextIndex = pillars.length - 1;
-      if (nextIndex >= pillars.length) nextIndex = 0;
-      return nextIndex;
+    setCurrentPage((prevPage) => {
+      let nextPage = prevPage + newDirection;
+      if (nextPage < 0) nextPage = totalPages - 1;
+      if (nextPage >= totalPages) nextPage = 0;
+      return nextPage;
     });
   };
 
-  // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "ArrowLeft") paginate(-1);
@@ -132,141 +136,9 @@ export default function PillarsPage() {
 
   return (
     <AppLayout>
-      {/* Full-Screen Immersive Pillar Experience */}
-      <div className="fixed inset-0 w-screen h-screen overflow-hidden bg-black">
-        <AnimatePresence initial={false} custom={direction}>
-          <motion.div
-            key={currentIndex}
-            custom={direction}
-            variants={slideVariants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={{
-              x: { type: "spring", stiffness: 300, damping: 30 },
-              opacity: { duration: 0.2 }
-            }}
-            drag="x"
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={1}
-            onDragEnd={(e, { offset, velocity }) => {
-              const swipe = swipePower(offset.x, velocity.x);
-
-              if (swipe < -swipeConfidenceThreshold) {
-                paginate(1);
-              } else if (swipe > swipeConfidenceThreshold) {
-                paginate(-1);
-              }
-            }}
-            className="absolute inset-0 w-full h-full"
-          >
-            {/* Background Image with Overlay */}
-            <div className="absolute inset-0 w-full h-full">
-              <div className="absolute inset-0 w-full h-1/2">
-                <Image
-                  src={currentPillar.coverImage}
-                  alt={currentPillar.name}
-                  fill
-                  className="object-cover object-top"
-                  priority
-                  quality={100}
-                />
-                {/* Fade to cream at the bottom of image */}
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#F5F0E8]" />
-              </div>
-              {/* Solid cream background for lower half */}
-              <div className="absolute bottom-0 left-0 right-0 h-1/2 bg-[#F5F0E8]" />
-            </div>
-
-            {/* Content Overlay - Title and Text in lower third */}
-            <div className="relative z-10 h-full w-full flex flex-col justify-end pb-32">
-              <motion.div
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3, duration: 0.6 }}
-                className="px-6 md:px-12 space-y-4 max-w-4xl"
-              >
-                {/* Badge and Icon */}
-                <div className="flex items-center gap-3">
-                  <div className="p-3 rounded-xl bg-gray-800/10 backdrop-blur-sm border border-gray-300">
-                    <Icon className="w-6 h-6 text-gray-900" />
-                  </div>
-                  <Badge className="bg-gray-800/10 backdrop-blur-sm text-gray-900 border-gray-300 text-base px-4 py-1.5">
-                    {currentPillar.emoji} Pillar {currentPillar.number} of 6
-                  </Badge>
-                </div>
-                
-                {/* Title - Close to text */}
-                <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight tracking-tight">
-                  {currentPillar.name}
-                </h1>
-
-                {/* Description Text - Right after title with minimal spacing */}
-                <div className="space-y-3 pt-1">
-                  <p className="text-xl md:text-2xl font-semibold text-gray-900 leading-relaxed">
-                    {currentPillar.tagline}
-                  </p>
-                  <p className="text-base md:text-lg text-gray-700 leading-relaxed">
-                    {currentPillar.description}
-                  </p>
-                </div>
-              </motion.div>
-            </div>
-
-            {/* Navigation Dots - Fixed at bottom */}
-            <div className="absolute bottom-8 left-0 right-0 z-20 flex items-center justify-center gap-2">
-              {pillars.map((_, index) => (
-                <button
-                  key={index}
-                  onClick={() => {
-                    setDirection(index > currentIndex ? 1 : -1);
-                    setCurrentIndex(index);
-                  }}
-                  className={cn(
-                    "h-2 rounded-full transition-all duration-300",
-                    index === currentIndex
-                      ? "w-12 bg-gray-800"
-                      : "w-2 bg-gray-400 hover:bg-gray-600"
-                  )}
-                  aria-label={`Go to pillar ${index + 1}`}
-                />
-              ))}
-            </div>
-          </motion.div>
-        </AnimatePresence>
-
-        {/* Navigation Arrows - Fixed at bottom with spacing from dots */}
-        <div className="fixed left-6 bottom-6 z-20">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => paginate(-1)}
-            className="h-12 w-12 rounded-full bg-gray-800/90 hover:bg-gray-700 text-white border-gray-700 shadow-xl transition-all hover:scale-110"
-          >
-            <ChevronLeft className="h-6 w-6" />
-          </Button>
-        </div>
-
-        <div className="fixed right-6 bottom-6 z-20">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => paginate(1)}
-            className="h-12 w-12 rounded-full bg-gray-800/90 hover:bg-gray-700 text-white border-gray-700 shadow-xl transition-all hover:scale-110"
-          >
-            <ChevronRight className="h-6 w-6" />
-          </Button>
-        </div>
-
-        {/* Progress Indicator - Top Right */}
-        <div className="fixed top-6 right-6 z-20">
-          <div className="px-5 py-2 rounded-full bg-gray-800/90 text-white text-sm font-medium shadow-xl">
-            {currentIndex + 1} / {pillars.length}
-          </div>
-        </div>
-
-        {/* Exit Button - Top Left */}
-        <div className="fixed top-6 left-6 z-20">
+      <div className="fixed inset-0 w-screen h-screen overflow-hidden bg-[#F5F0E8]">
+        {/* Header */}
+        <div className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-6 py-6">
           <Button
             variant="outline"
             onClick={() => window.history.back()}
@@ -274,6 +146,138 @@ export default function PillarsPage() {
           >
             ← Back
           </Button>
+          <div className="px-5 py-2 rounded-full bg-gray-800/90 text-white text-sm font-medium shadow-xl">
+            {startIndex + 1}-{Math.min(startIndex + cardsPerPage, pillars.length)} / {pillars.length}
+          </div>
+        </div>
+
+        {/* Cards Container */}
+        <div className="relative h-full w-full pt-24 pb-32">
+          <AnimatePresence initial={false} custom={direction} mode="wait">
+            <motion.div
+              key={currentPage}
+              custom={direction}
+              variants={slideVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{
+                x: { type: "spring", stiffness: 300, damping: 30 },
+                opacity: { duration: 0.2 }
+              }}
+              className="absolute inset-0 flex items-center justify-center px-6 lg:px-12"
+            >
+              <div className={cn(
+                "grid gap-6 w-full max-w-7xl",
+                isMobile ? "grid-cols-1" : "grid-cols-3"
+              )}>
+                {visiblePillars.map((pillar, index) => {
+                  const Icon = pillar.icon;
+                  return (
+                    <motion.div
+                      key={pillar.id}
+                      initial={{ opacity: 0, y: 30 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: index * 0.1, duration: 0.5 }}
+                      className="group relative bg-white rounded-3xl overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-500 hover:-translate-y-2"
+                    >
+                      {/* Card Image */}
+                      <div className="relative h-64 lg:h-80 w-full overflow-hidden">
+                        <Image
+                          src={pillar.coverImage}
+                          alt={pillar.name}
+                          fill
+                          className="object-cover object-top transition-transform duration-700 group-hover:scale-110"
+                          priority
+                          quality={100}
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white/90" />
+                      </div>
+
+                      {/* Card Content */}
+                      <div className="relative p-6 lg:p-8 space-y-4">
+                        {/* Badge and Icon */}
+                        <div className="flex items-center gap-3">
+                          <div className="p-2.5 rounded-xl bg-gray-100 border border-gray-200">
+                            <Icon className="w-5 h-5 text-gray-900" />
+                          </div>
+                          <Badge className="bg-gray-100 text-gray-900 border-gray-200 text-sm px-3 py-1">
+                            {pillar.emoji} Pillar {pillar.number}
+                          </Badge>
+                        </div>
+                        
+                        {/* Title */}
+                        <h2 className="text-2xl lg:text-3xl font-bold text-gray-900 leading-tight">
+                          {pillar.name}
+                        </h2>
+
+                        {/* Description */}
+                        <div className="space-y-2">
+                          <p className="text-lg font-semibold text-gray-800 leading-relaxed">
+                            {pillar.tagline}
+                          </p>
+                          <p className="text-sm text-gray-600 leading-relaxed line-clamp-3 lg:line-clamp-4">
+                            {pillar.description}
+                          </p>
+                        </div>
+
+                        {/* Learn More Button */}
+                        <Button 
+                          className="w-full mt-4 bg-gray-900 hover:bg-gray-800 text-white rounded-xl py-6 text-base font-medium transition-all duration-300 group-hover:bg-gray-800"
+                        >
+                          Explore Pillar {pillar.number}
+                        </Button>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        {/* Navigation - Bottom */}
+        <div className="absolute bottom-0 left-0 right-0 z-20 pb-8">
+          {/* Navigation Dots */}
+          <div className="flex items-center justify-center gap-2 mb-6">
+            {Array.from({ length: totalPages }).map((_, index) => (
+              <button
+                key={index}
+                onClick={() => {
+                  setDirection(index > currentPage ? 1 : -1);
+                  setCurrentPage(index);
+                }}
+                className={cn(
+                  "h-2 rounded-full transition-all duration-300",
+                  index === currentPage
+                    ? "w-12 bg-gray-800"
+                    : "w-2 bg-gray-400 hover:bg-gray-600"
+                )}
+                aria-label={`Go to page ${index + 1}`}
+              />
+            ))}
+          </div>
+
+          {/* Navigation Arrows */}
+          <div className="flex items-center justify-center gap-4">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => paginate(-1)}
+              className="h-12 w-12 rounded-full bg-gray-800/90 hover:bg-gray-700 text-white border-gray-700 shadow-xl transition-all hover:scale-110"
+            >
+              <ChevronLeft className="h-6 w-6" />
+            </Button>
+
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => paginate(1)}
+              className="h-12 w-12 rounded-full bg-gray-800/90 hover:bg-gray-700 text-white border-gray-700 shadow-xl transition-all hover:scale-110"
+            >
+              <ChevronRight className="h-6 w-6" />
+            </Button>
+          </div>
         </div>
       </div>
     </AppLayout>
