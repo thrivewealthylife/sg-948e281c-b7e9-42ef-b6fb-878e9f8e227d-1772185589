@@ -1,13 +1,13 @@
-
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { noemWebhookService, WebhookLog, WebhookConfig } from "@/services/noemWebhookService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/router";
-import { CheckCircle, XCircle, ArrowLeft, ExternalLink } from "lucide-react";
+import { CheckCircle, XCircle, ArrowLeft, ExternalLink, ShieldAlert } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dialog";
 
 export default function WebhookLogsPage() {
-  const { user } = useAuth();
+  const { user, profile, isLoading: authIsLoading } = useAuth();
   const router = useRouter();
   const [logs, setLogs] = useState<WebhookLog[]>([]);
   const [webhooks, setWebhooks] = useState<WebhookConfig[]>([]);
@@ -24,12 +24,18 @@ export default function WebhookLogsPage() {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    // Wait for auth to finish loading before checking user
+    if (authIsLoading) return;
+
+    // If not logged in, redirect to login
     if (!user) {
       router.push("/login");
       return;
     }
+
+    // Load data for authenticated users (admin check will show access denied UI)
     loadData();
-  }, [user, router]);
+  }, [user, authIsLoading, router]);
 
   const loadData = async () => {
     if (!user) return;
@@ -54,6 +60,45 @@ export default function WebhookLogsPage() {
     return webhook?.name || "Unknown";
   };
 
+  // Show loading spinner while checking authentication
+  if (authIsLoading) {
+    return (
+      <AppLayout>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-primary"></div>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  // Check if user has admin role
+  const isAdmin = profile?.role === "admin";
+
+  // Show access denied for non-admin users
+  if (!isAdmin) {
+    return (
+      <AppLayout>
+        <div className="container mx-auto px-4 py-8 max-w-4xl">
+          <Alert variant="destructive">
+            <ShieldAlert className="h-4 w-4" />
+            <AlertDescription>
+              <strong>Access Denied</strong>
+              <p className="mt-2">
+                You do not have permission to view webhook logs. This page is restricted to administrators only.
+              </p>
+            </AlertDescription>
+          </Alert>
+          <div className="mt-6">
+            <Button variant="outline" onClick={() => router.push("/")}>
+              <ArrowLeft className="mr-2 h-4 w-4" /> Return to Dashboard
+            </Button>
+          </div>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  // Show loading spinner while fetching data
   if (isLoading) {
     return (
       <AppLayout>
@@ -90,7 +135,7 @@ export default function WebhookLogsPage() {
                 {logs.map((log) => (
                   <div
                     key={log.id}
-                    className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 cursor-pointer"
+                    className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
                     onClick={() => setSelectedLog(log)}
                   >
                     <div className="flex items-center gap-4 flex-1">
