@@ -81,7 +81,7 @@ const navigationItems: NavItem[] = [
   { href: "/today", icon: Sunrise, label: "Today" },
   { href: "/explore", icon: Compass, label: "Explore" },
   { href: "/ai-coach", icon: Sparkles, label: "TWL AI", isPrimary: true },
-  { href: "/quick-reset", icon: Zap, label: "Quick Fix" },
+  { href: "/quick-reset", icon: Zap, label: "Quick Reset" },
   { href: "/documents", icon: FileText, label: "Documents" },
   { href: "/pillars", icon: Target, label: "6 Pillars" },
 ];
@@ -105,7 +105,7 @@ const mainNavLinks = [
   {
     href: "/quick-reset",
     icon: Zap,
-    label: "Quick Fix",
+    label: "Quick Reset",
   },
 ];
 
@@ -203,7 +203,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   // Add wellness tools list for the More sheet (exclude Settings, Today, Explore)
   type ToolItem = { href: string; label: string; icon: React.ElementType };
   const wellnessTools: ToolItem[] = [
-    { href: "/quick-reset", label: "Quick Fix", icon: Zap },
+    { href: "/quick-reset", label: "Quick Reset", icon: Zap },
     { href: "/habits", label: "Habits", icon: Calendar },
     { href: "/gratitude", label: "Gratitude", icon: Heart },
     { href: "/visualization", label: "Visualization", icon: Eye },
@@ -503,7 +503,8 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
           {/* Gradient overlay for premium feel */}
           <div className="absolute inset-0 bg-gradient-to-t from-background/50 to-transparent pointer-events-none" />
           
-          {mainNavLinks.map((item) => {
+          {/* Left buttons: Today, Explore */}
+          {mainNavLinks.slice(0, 2).map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             
@@ -576,8 +577,8 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
             </div>
           </Link>
 
-          {/* Right side: Journal + More (replace Quick Fix with More) */}
-          {/* Journaling button (kept) */}
+          {/* Right side: Gratitude Journal + More */}
+          {/* Gratitude Journal button */}
           {(() => {
             const item = secondaryNavLinks[0];
             const Icon = item.icon;
@@ -610,14 +611,14 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                     "text-[11px] font-medium transition-all duration-300",
                     active && "font-semibold"
                   )}>
-                    {item.label}
+                    Journal
                   </span>
                 </Button>
               </Link>
             );
           })()}
 
-          {/* More sheet trigger */}
+          {/* More sheet trigger - rightmost position */}
           <div className="flex-1 relative z-10">
             <Sheet open={isMoreOpen} onOpenChange={setIsMoreOpen}>
               <SheetTrigger asChild>
@@ -642,9 +643,9 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
 
                 <SheetHeader className="text-center">
                   <SheetTitle className="bg-clip-text text-transparent bg-gradient-to-r from-brand-primary to-brand-secondary text-xl">
-                    Tools
+                    Wellness Tools
                   </SheetTitle>
-                  <SheetDescription>Mindset &</SheetDescription>
+                  <SheetDescription>Mindset & Transformation</SheetDescription>
                 </SheetHeader>
 
                 <div className="mt-4">
