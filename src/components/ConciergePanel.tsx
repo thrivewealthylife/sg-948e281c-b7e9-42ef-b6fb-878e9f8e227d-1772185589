@@ -76,7 +76,10 @@ export function ConciergePanel({
                 </Button>
               </div>
               <Link href="/meditation" className="w-full sm:w-auto sm:ml-auto flex justify-center">
-                <Button variant="outline" className="border-2 w-full sm:w-auto">
+                <Button 
+                  variant="secondary" 
+                  className="backdrop-blur bg-white/85 text-gray-900 border-2 border-white/50 w-full sm:w-auto"
+                >
                   <Brain className="w-4 h-4 mr-2" />
                   See Library
                 </Button>
