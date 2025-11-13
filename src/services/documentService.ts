@@ -8,38 +8,101 @@ export interface DocumentReference {
   file_name: string;
   file_type: string;
   category: string;
+  storage_path?: string;
   created_at: string;
   updated_at: string;
 }
 
 export const documentService = {
+  /**
+   * Upload a file to Supabase Storage
+   */
+  async uploadToStorage(
+    file: File,
+    category: string = "reference",
+    onProgress?: (progress: number) => void
+  ): Promise<{ path: string; url: string }> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("User not authenticated");
+
+    // Generate unique file path
+    const fileExt = file.name.split(".").pop();
+    const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
+    const filePath = `${user.id}/${category}/${fileName}`;
+
+    // Simulate progress for file reading
+    onProgress?.(30);
+
+    // Upload to Supabase Storage
+    const { data, error } = await supabase.storage
+      .from("documents")
+      .upload(filePath, file, {
+        cacheControl: "3600",
+        upsert: false
+      });
+
+    if (error) {
+      console.error("Storage upload error:", error);
+      throw new Error(`Failed to upload file: ${error.message}`);
+    }
+
+    onProgress?.(100);
+
+    // Get public URL
+    const { data: { publicUrl } } = supabase.storage
+      .from("documents")
+      .getPublicUrl(filePath);
+
+    return {
+      path: data.path,
+      url: publicUrl
+    };
+  },
+
+  /**
+   * Save document reference to database
+   */
   async saveDocument(
     title: string,
     content: string,
     fileName: string,
     fileType: string,
-    category: string = "reference"
+    category: string = "reference",
+    storagePath?: string
   ): Promise<DocumentReference> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("User not authenticated");
 
+    const documentData: any = {
+      user_id: user.id,
+      title,
+      content,
+      file_name: fileName,
+      file_type: fileType,
+      category
+    };
+
+    if (storagePath) {
+      documentData.storage_path = storagePath;
+    }
+
     const { data, error } = await supabase
       .from("document_references")
-      .insert({
-        user_id: user.id,
-        title,
-        content,
-        file_name: fileName,
-        file_type: fileType,
-        category
-      })
+      .insert(documentData)
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      console.error("Database insert error:", error);
+      throw new Error(`Failed to save document reference: ${error.message}`);
+    }
+
     return data;
   },
 
+  /**
+   * Get all documents for the current user
+   */
   async getDocuments(category?: string): Promise<DocumentReference[]> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("User not authenticated");
@@ -59,6 +122,9 @@ export const documentService = {
     return data || [];
   },
 
+  /**
+   * Get a single document by ID
+   */
   async getDocument(id: string): Promise<DocumentReference> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("User not authenticated");
@@ -74,6 +140,9 @@ export const documentService = {
     return data;
   },
 
+  /**
+   * Update document metadata
+   */
   async updateDocument(
     id: string,
     updates: Partial<Pick<DocumentReference, "title" | "content" | "category">>
@@ -93,10 +162,29 @@ export const documentService = {
     return data;
   },
 
+  /**
+   * Delete document and its storage file
+   */
   async deleteDocument(id: string): Promise<void> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("User not authenticated");
 
+    // Get document to find storage path
+    const document = await this.getDocument(id);
+
+    // Delete from storage if exists
+    if (document.storage_path) {
+      const { error: storageError } = await supabase.storage
+        .from("documents")
+        .remove([document.storage_path]);
+
+      if (storageError) {
+        console.error("Storage delete error:", storageError);
+        // Continue with database deletion even if storage fails
+      }
+    }
+
+    // Delete from database
     const { error } = await supabase
       .from("document_references")
       .delete()
@@ -104,5 +192,17 @@ export const documentService = {
       .eq("user_id", user.id);
 
     if (error) throw error;
+  },
+
+  /**
+   * Download document from storage
+   */
+  async downloadDocument(storagePath: string): Promise<Blob> {
+    const { data, error } = await supabase.storage
+      .from("documents")
+      .download(storagePath);
+
+    if (error) throw error;
+    return data;
   }
 };

@@ -10,13 +10,15 @@ import {
   FileText,
   File,
   Check,
-  Download
+  AlertCircle
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { documentService } from "@/services/documentService";
 
 interface DocumentUploadInputProps {
-  onUploadComplete: (content: string, fileName: string, fileType: string) => void;
+  category?: string;
+  onUploadComplete?: (documentId: string, fileName: string) => void;
   onRemove?: () => void;
   label?: string;
   description?: string;
@@ -38,6 +40,7 @@ const DEFAULT_ACCEPTED_TYPES = [
 const DEFAULT_MAX_SIZE_MB = 10;
 
 export function DocumentUploadInput({
+  category = "reference",
   onUploadComplete,
   onRemove,
   label = "Upload Document",
@@ -52,10 +55,10 @@ export function DocumentUploadInput({
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [documentInfo, setDocumentInfo] = useState<{
+  const [uploadedDoc, setUploadedDoc] = useState<{
+    id: string;
     name: string;
     size: string;
-    type: string;
   } | null>(null);
 
   const validateFile = (file: File): { valid: boolean; error?: string } => {
@@ -79,7 +82,7 @@ export function DocumentUploadInput({
     return { valid: true };
   };
 
-  const readFileContent = async (file: File): Promise<string> => {
+  const extractTextContent = async (file: File): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       
@@ -92,12 +95,18 @@ export function DocumentUploadInput({
         reject(new Error("Failed to read file"));
       };
 
-      // Read as text for text-based files
-      if (file.type.includes("text") || file.name.endsWith(".txt") || file.name.endsWith(".md")) {
+      // For text-based files, read as text
+      if (
+        file.type.includes("text") || 
+        file.name.endsWith(".txt") || 
+        file.name.endsWith(".md") ||
+        file.name.endsWith(".rtf")
+      ) {
         reader.readAsText(file);
       } else {
-        // For binary files like PDF, DOC, read as data URL
-        reader.readAsDataURL(file);
+        // For binary files (PDF, DOC), store a placeholder
+        // In a production app, you'd use a service to extract text from PDFs
+        resolve(`[Binary file: ${file.name}]\nFile type: ${file.type}\nSize: ${(file.size / 1024).toFixed(2)} KB\n\nThis is a binary document. Full text extraction requires additional processing.`);
       }
     });
   };
@@ -115,11 +124,7 @@ export function DocumentUploadInput({
     }
 
     setSelectedFile(file);
-    setDocumentInfo({
-      name: file.name,
-      size: (file.size / (1024 * 1024)).toFixed(2) + " MB",
-      type: file.type || "Unknown"
-    });
+    setUploadedDoc(null);
   };
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -149,33 +154,61 @@ export function DocumentUploadInput({
     }
   };
 
-  const handleProcess = async () => {
+  const handleUpload = async () => {
     if (!selectedFile) return;
 
     try {
       setIsProcessing(true);
-      setProgress(30);
+      setProgress(20);
 
-      const content = await readFileContent(selectedFile);
-      setProgress(70);
+      // Extract text content
+      const textContent = await extractTextContent(selectedFile);
+      setProgress(40);
 
-      onUploadComplete(content, selectedFile.name, selectedFile.type);
+      // Upload to Supabase Storage
+      const storageResult = await documentService.uploadToStorage(
+        selectedFile,
+        category,
+        (uploadProgress) => {
+          setProgress(40 + uploadProgress * 0.4); // 40% to 80%
+        }
+      );
+      setProgress(80);
+
+      // Save document reference to database
+      const document = await documentService.saveDocument(
+        selectedFile.name,
+        textContent,
+        selectedFile.name,
+        selectedFile.type,
+        category,
+        storageResult.path
+      );
       setProgress(100);
 
-      toast({
-        title: "Document processed!",
-        description: `${selectedFile.name} has been successfully uploaded`
+      setUploadedDoc({
+        id: document.id,
+        name: selectedFile.name,
+        size: (selectedFile.size / (1024 * 1024)).toFixed(2) + " MB"
       });
 
+      toast({
+        title: "Document uploaded!",
+        description: `${selectedFile.name} has been successfully saved`
+      });
+
+      onUploadComplete?.(document.id, selectedFile.name);
+
       setTimeout(() => {
+        setSelectedFile(null);
         setProgress(0);
-      }, 1000);
+      }, 2000);
 
     } catch (error) {
-      console.error("Processing error:", error);
+      console.error("Upload error:", error);
       toast({
-        title: "Processing failed",
-        description: error instanceof Error ? error.message : "Failed to process document",
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Failed to upload document",
         variant: "destructive"
       });
       setProgress(0);
@@ -186,12 +219,14 @@ export function DocumentUploadInput({
 
   const handleRemove = () => {
     setSelectedFile(null);
-    setDocumentInfo(null);
+    setUploadedDoc(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
     onRemove?.();
   };
+
+  const hasContent = !!selectedFile || !!uploadedDoc;
 
   return (
     <div className={cn("space-y-4", className)}>
@@ -203,7 +238,7 @@ export function DocumentUploadInput({
       </div>
 
       {/* Upload Area */}
-      {!selectedFile && (
+      {!hasContent && (
         <div
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
@@ -244,8 +279,8 @@ export function DocumentUploadInput({
         </div>
       )}
 
-      {/* Document Selected */}
-      {selectedFile && documentInfo && (
+      {/* Document Selected/Uploaded */}
+      {hasContent && (
         <div className="border rounded-lg p-4 space-y-4">
           {/* Document Info */}
           <div className="flex items-start gap-3">
@@ -253,14 +288,21 @@ export function DocumentUploadInput({
               <File className="w-5 h-5" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-medium text-sm truncate">{documentInfo.name}</p>
+              <p className="font-medium text-sm truncate">
+                {selectedFile?.name || uploadedDoc?.name}
+              </p>
               <div className="flex items-center gap-2 mt-1">
                 <Badge variant="secondary" className="text-xs">
-                  {documentInfo.size}
+                  {selectedFile 
+                    ? (selectedFile.size / (1024 * 1024)).toFixed(2) + " MB"
+                    : uploadedDoc?.size
+                  }
                 </Badge>
-                <span className="text-xs text-muted-foreground">
-                  {documentInfo.type}
-                </span>
+                {selectedFile && (
+                  <span className="text-xs text-muted-foreground">
+                    {selectedFile.type || "Unknown type"}
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -270,24 +312,25 @@ export function DocumentUploadInput({
             <div className="space-y-2">
               <Progress value={progress} className="h-2" />
               <p className="text-xs text-center text-muted-foreground">
-                Processing document... {progress}%
+                {progress < 40 ? "Reading document..." : 
+                 progress < 80 ? "Uploading to storage..." : 
+                 "Saving reference..."}
               </p>
             </div>
           )}
 
           {/* Actions */}
           <div className="flex gap-2">
-            {!isProcessing && progress === 0 && (
+            {selectedFile && !isProcessing && !uploadedDoc && (
               <Button
-                onClick={handleProcess}
+                onClick={handleUpload}
                 className="flex-1 gap-2"
-                disabled={isProcessing}
               >
                 <Upload className="w-4 h-4" />
-                Upload & Process
+                Upload Document
               </Button>
             )}
-            {progress === 100 && !isProcessing && (
+            {uploadedDoc && (
               <div className="flex-1 flex items-center justify-center gap-2 text-sm text-green-600">
                 <Check className="w-4 h-4" />
                 Document uploaded successfully
