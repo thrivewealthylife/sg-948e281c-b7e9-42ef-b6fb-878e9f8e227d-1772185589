@@ -31,7 +31,8 @@ import {
   Menu,
   X,
   Sunrise,
-  Zap
+  Zap,
+  Target
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -82,6 +83,7 @@ const navigationItems: NavItem[] = [
   { href: "/ai-coach", icon: Sparkles, label: "TWL AI", isPrimary: true },
   { href: "/quick-reset", icon: Zap, label: "Quick Fix" },
   { href: "/documents", icon: FileText, label: "Documents" },
+  { href: "/pillars", icon: Target, label: "6 Pillars" },
 ];
 
 const mainNavLinks = [
@@ -642,7 +644,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                   <SheetTitle className="bg-clip-text text-transparent bg-gradient-to-r from-brand-primary to-brand-secondary text-xl">
                     Tools
                   </SheetTitle>
-                  <SheetDescription>Mindset & Wellness</SheetDescription>
+                  <SheetDescription>Mindset &</SheetDescription>
                 </SheetHeader>
 
                 <div className="mt-4">

@@ -1,39 +1,71 @@
 
 import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
 
-type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
+export interface PillarProgress {
+  id: string;
+  user_id: string;
+  pillar_id: string;
+  pillar_name: string;
+  progress_percentage: number;
+  completed_activities: number;
+  total_activities: number;
+  last_activity_date: string;
+  created_at: string;
+  updated_at: string;
+}
 
 export const pillarsService = {
-  async getAllPillars() {
+  /**
+   * Get user's progress across all 6 pillars
+   */
+  async getPillarProgress(): Promise<PillarProgress[]> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("User not authenticated");
+
     const { data, error } = await supabase
-      .from("pillars")
+      .from("pillar_progress")
       .select("*")
-      .order("order_index", { ascending: true });
+      .eq("user_id", user.id)
+      .order("pillar_id", { ascending: true });
 
     if (error) throw error;
-    return data as Pillar[];
+    return data || [];
   },
 
-  async getPillarBySlug(slug: string) {
-    const { data, error } = await supabase
-      .from("pillars")
-      .select("*")
-      .eq("slug", slug)
-      .single();
+  /**
+   * Update progress for a specific pillar
+   */
+  async updatePillarProgress(
+    pillarId: string,
+    progressPercentage: number,
+    completedActivities: number,
+    totalActivities: number
+  ): Promise<void> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("User not authenticated");
+
+    const { error } = await supabase
+      .from("pillar_progress")
+      .upsert({
+        user_id: user.id,
+        pillar_id: pillarId,
+        progress_percentage: progressPercentage,
+        completed_activities: completedActivities,
+        total_activities: totalActivities,
+        last_activity_date: new Date().toISOString()
+      });
 
     if (error) throw error;
-    return data as Pillar;
   },
 
-  async getPillarById(id: string) {
-    const { data, error } = await supabase
-      .from("pillars")
-      .select("*")
-      .eq("id", id)
-      .single();
+  /**
+   * Calculate overall transformation progress across all pillars
+   */
+  async getOverallProgress(): Promise<number> {
+    const progress = await this.getPillarProgress();
+    if (progress.length === 0) return 0;
 
-    if (error) throw error;
-    return data as Pillar;
+    const total = progress.reduce((sum, p) => sum + p.progress_percentage, 0);
+    return Math.round(total / progress.length);
   }
 };
