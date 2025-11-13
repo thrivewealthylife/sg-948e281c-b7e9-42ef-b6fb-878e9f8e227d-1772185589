@@ -170,8 +170,8 @@ export default function PillarsPage() {
                 priority
                 quality={100}
               />
-              {/* Sophisticated gradient overlay - darker at top and bottom for text readability */}
-              <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/20 to-black/70" />
+              {/* Sophisticated gradient overlay - subtle at top, stronger at bottom for text readability */}
+              <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/85" />
             </div>
 
             {/* Content Overlay - Title at Top, Text at Bottom */}
@@ -204,11 +204,11 @@ export default function PillarsPage() {
                 transition={{ delay: 0.5, duration: 0.6 }}
                 className="space-y-6 max-w-4xl"
               >
-                <div className="space-y-4 p-8 rounded-2xl bg-stone-50/95 dark:bg-stone-900/95 backdrop-blur-lg border border-stone-200/50 dark:border-stone-800/50 shadow-2xl">
-                  <p className="text-xl md:text-2xl lg:text-3xl font-semibold text-stone-900 dark:text-stone-50 leading-relaxed">
+                <div className="space-y-4">
+                  <p className="text-xl md:text-2xl lg:text-3xl font-semibold text-white leading-relaxed drop-shadow-2xl">
                     {currentPillar.tagline}
                   </p>
-                  <p className="text-base md:text-lg lg:text-xl text-stone-700 dark:text-stone-200 leading-relaxed">
+                  <p className="text-base md:text-lg lg:text-xl text-white/90 leading-relaxed drop-shadow-xl">
                     {currentPillar.description}
                   </p>
                 </div>
