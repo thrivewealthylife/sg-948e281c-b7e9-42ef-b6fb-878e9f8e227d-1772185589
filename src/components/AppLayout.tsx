@@ -83,6 +83,42 @@ const navigationItems: NavItem[] = [
   { href: "/quick-reset", icon: Zap, label: "Quick Fix" }
 ];
 
+const mainNavLinks = [
+  {
+    href: "/today",
+    icon: <Sunrise className="h-5 w-5" />,
+    label: "Today",
+  },
+  {
+    href: "/explore",
+    icon: <Compass className="h-5 w-5" />,
+    label: "Explore",
+  },
+  {
+    href: "/ai-coach",
+    icon: <Sparkles className="h-5 w-5" />,
+    label: "TWL AI",
+  },
+  {
+    href: "/quick-reset",
+    icon: <Zap className="h-5 w-5" />,
+    label: "Quick Fix",
+  },
+];
+
+const secondaryNavLinks = [
+  {
+    href: "/gratitude",
+    icon: <Sparkles className="h-5 w-5" />,
+    label: "Gratitude Journal",
+  },
+  {
+    href: "/documents",
+    icon: <FileText className="h-5 w-5" />,
+    label: "Documents",
+  },
+];
+
 export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
   const router = useRouter();
   const { user, profile, logout, isLoading } = useAuth();
@@ -469,7 +505,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
           {/* Gradient overlay for premium feel */}
           <div className="absolute inset-0 bg-gradient-to-t from-background/50 to-transparent pointer-events-none" />
           
-          {navItems.slice(0, 2).map((item) => {
+          {mainNavLinks.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             
@@ -545,7 +581,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
           {/* Right side: Journal + More (replace Quick Fix with More) */}
           {/* Journaling button (kept) */}
           {(() => {
-            const item = navItems[3];
+            const item = secondaryNavLinks[0];
             const Icon = item.icon;
             const active = isActive(item.href);
             return (

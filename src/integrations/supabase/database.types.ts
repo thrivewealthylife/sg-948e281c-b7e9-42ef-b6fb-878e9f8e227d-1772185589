@@ -586,6 +586,42 @@ export type Database = {
           },
         ]
       }
+      document_references: {
+        Row: {
+          category: string
+          content: string
+          created_at: string | null
+          file_name: string
+          file_type: string
+          id: string
+          title: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          category?: string
+          content: string
+          created_at?: string | null
+          file_name: string
+          file_type: string
+          id?: string
+          title: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          category?: string
+          content?: string
+          created_at?: string | null
+          file_name?: string
+          file_type?: string
+          id?: string
+          title?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       email_queue: {
         Row: {
           created_at: string | null
