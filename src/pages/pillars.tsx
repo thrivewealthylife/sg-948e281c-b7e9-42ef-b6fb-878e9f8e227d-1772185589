@@ -162,26 +162,30 @@ export default function PillarsPage() {
           >
             {/* Background Image with Overlay */}
             <div className="absolute inset-0 w-full h-full">
-              <Image
-                src={currentPillar.coverImage}
-                alt={currentPillar.name}
-                fill
-                className="object-cover"
-                priority
-                quality={100}
-              />
-              {/* Sophisticated gradient overlay - subtle at top, stronger at bottom for text readability */}
-              <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/85" />
+              <div className="absolute inset-0 w-full h-1/2">
+                <Image
+                  src={currentPillar.coverImage}
+                  alt={currentPillar.name}
+                  fill
+                  className="object-cover object-top"
+                  priority
+                  quality={100}
+                />
+                {/* Fade to cream at the bottom of image */}
+                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#F5F0E8]" />
+              </div>
+              {/* Solid cream background for lower half */}
+              <div className="absolute bottom-0 left-0 right-0 h-1/2 bg-[#F5F0E8]" />
             </div>
 
-            {/* Content Overlay - Title at Top, Text at Bottom */}
-            <div className="relative z-10 h-full w-full flex flex-col justify-between p-6 md:p-12">
-              {/* Top Section - Title and Badge */}
+            {/* Content Overlay - Title at top of image, Text starts at middle */}
+            <div className="relative z-10 h-full w-full flex flex-col">
+              {/* Top Section - Title and Badge on the image */}
               <motion.div
                 initial={{ opacity: 0, y: -30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3, duration: 0.6 }}
-                className="space-y-4 max-w-4xl"
+                className="pt-20 px-6 md:px-12 space-y-4 max-w-4xl"
               >
                 <div className="flex items-center gap-3">
                   <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/20">
@@ -192,29 +196,29 @@ export default function PillarsPage() {
                   </Badge>
                 </div>
                 
-                <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold text-white leading-tight tracking-tight drop-shadow-2xl">
+                <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight tracking-tight drop-shadow-2xl">
                   {currentPillar.name}
                 </h1>
               </motion.div>
 
-              {/* Bottom Section - Description Text */}
+              {/* Middle/Lower Section - Text on cream background starting from middle */}
               <motion.div
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.5, duration: 0.6 }}
-                className="space-y-6 max-w-4xl"
+                className="flex-1 flex flex-col justify-start pt-8 md:pt-12 px-6 md:px-12 space-y-6 max-w-4xl"
               >
                 <div className="space-y-4">
-                  <p className="text-xl md:text-2xl lg:text-3xl font-semibold text-white leading-relaxed drop-shadow-2xl">
+                  <p className="text-xl md:text-2xl font-semibold text-gray-900 leading-relaxed">
                     {currentPillar.tagline}
                   </p>
-                  <p className="text-base md:text-lg lg:text-xl text-white/90 leading-relaxed drop-shadow-xl">
+                  <p className="text-base md:text-lg text-gray-700 leading-relaxed">
                     {currentPillar.description}
                   </p>
                 </div>
 
                 {/* Navigation Dots */}
-                <div className="flex items-center justify-center gap-2 pt-2">
+                <div className="flex items-center justify-center gap-2 pt-6">
                   {pillars.map((_, index) => (
                     <button
                       key={index}
@@ -225,8 +229,8 @@ export default function PillarsPage() {
                       className={cn(
                         "h-2 rounded-full transition-all duration-300",
                         index === currentIndex
-                          ? "w-12 bg-white shadow-lg shadow-white/50"
-                          : "w-2 bg-white/40 hover:bg-white/60"
+                          ? "w-12 bg-gray-800"
+                          : "w-2 bg-gray-400 hover:bg-gray-600"
                       )}
                       aria-label={`Go to pillar ${index + 1}`}
                     />
@@ -243,9 +247,9 @@ export default function PillarsPage() {
             variant="outline"
             size="icon"
             onClick={() => paginate(-1)}
-            className="h-14 w-14 rounded-full bg-white/10 backdrop-blur-md border-white/20 hover:bg-white/20 text-white shadow-2xl transition-all hover:scale-110"
+            className="h-12 w-12 rounded-full bg-gray-800/90 hover:bg-gray-700 text-white border-gray-700 shadow-xl transition-all hover:scale-110"
           >
-            <ChevronLeft className="h-7 w-7" />
+            <ChevronLeft className="h-6 w-6" />
           </Button>
         </div>
 
@@ -254,15 +258,15 @@ export default function PillarsPage() {
             variant="outline"
             size="icon"
             onClick={() => paginate(1)}
-            className="h-14 w-14 rounded-full bg-white/10 backdrop-blur-md border-white/20 hover:bg-white/20 text-white shadow-2xl transition-all hover:scale-110"
+            className="h-12 w-12 rounded-full bg-gray-800/90 hover:bg-gray-700 text-white border-gray-700 shadow-xl transition-all hover:scale-110"
           >
-            <ChevronRight className="h-7 w-7" />
+            <ChevronRight className="h-6 w-6" />
           </Button>
         </div>
 
         {/* Progress Indicator - Top Right */}
         <div className="fixed top-6 right-6 z-20">
-          <div className="px-6 py-3 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-sm font-medium shadow-2xl">
+          <div className="px-5 py-2 rounded-full bg-gray-800/90 text-white text-sm font-medium shadow-xl">
             {currentIndex + 1} / {pillars.length}
           </div>
         </div>
@@ -272,7 +276,7 @@ export default function PillarsPage() {
           <Button
             variant="outline"
             onClick={() => window.history.back()}
-            className="rounded-full bg-white/10 backdrop-blur-md border-white/20 hover:bg-white/20 text-white shadow-2xl px-6"
+            className="rounded-full bg-gray-800/90 hover:bg-gray-700 text-white border-gray-700 shadow-xl px-6"
           >
             ← Back
           </Button>
