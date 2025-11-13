@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -9,7 +8,7 @@ import { WebhookForm } from "@/components/admin/WebhookForm";
 import { noemWebhookService, WebhookConfig, WebhookLog } from "@/services/noemWebhookService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/router";
-import { Plus, ExternalLink, Trash2, Edit2, Activity, CheckCircle, XCircle, Info } from "lucide-react";
+import { Plus, ExternalLink, Trash2, Edit2, Activity, CheckCircle, XCircle, Info, ShieldAlert } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -29,7 +28,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export default function WebhooksAdminPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, loading } = useAuth();
   const router = useRouter();
   const [webhooks, setWebhooks] = useState<WebhookConfig[]>([]);
   const [logs, setLogs] = useState<WebhookLog[]>([]);
@@ -40,15 +39,18 @@ export default function WebhooksAdminPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
+    // Wait for auth to finish loading before checking access
+    if (loading) return;
+
     if (!user) {
       router.push("/login");
       return;
     }
 
-    // Check if user is admin (you can add a role check here)
+    // Only load data if we have a user (no role restriction for now)
     loadWebhooks();
     loadLogs();
-  }, [user, router]);
+  }, [user, profile, loading, router]);
 
   const loadWebhooks = async () => {
     try {
@@ -118,6 +120,18 @@ export default function WebhooksAdminPage() {
     }
   };
 
+  // Show loading state while auth is being determined
+  if (loading) {
+    return (
+      <AppLayout>
+        <div className="flex items-center justify-center min-h-[60vh]">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-primary"></div>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  // Show loading state while data is being fetched
   if (isLoading) {
     return (
       <AppLayout>
