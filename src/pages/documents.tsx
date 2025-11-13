@@ -5,12 +5,14 @@ import { documentService, DocumentReference } from "@/services/documentService";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { FileText, Trash2, Download, MoreVertical, Folder, FolderOpen } from "lucide-react";
+import { FileText, Trash2, Download, MoreVertical, Folder, FolderOpen, Search, X, ArrowUpDown } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const PRACTICE_FOLDERS = [
   { id: "six-pillars", label: "🏛️ 6 Pillars", icon: "columns" },
@@ -69,6 +71,8 @@ export default function DocumentsPage() {
   const [documents, setDocuments] = useState<DocumentReference[]>([]);
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<"name-asc" | "name-desc" | "date-desc" | "date-asc">("date-desc");
   const { toast } = useToast();
 
   const fetchDocuments = async () => {
@@ -145,8 +149,39 @@ export default function DocumentsPage() {
     ? documents.filter(doc => doc.folder?.toLowerCase() === selectedFolder.toLowerCase())
     : documents;
 
+  // Apply search filter
+  const searchedDocuments = searchQuery.trim()
+    ? filteredDocuments.filter(doc => {
+        const query = searchQuery.toLowerCase();
+        return (
+          doc.title?.toLowerCase().includes(query) ||
+          doc.file_name?.toLowerCase().includes(query) ||
+          doc.content?.toLowerCase().includes(query)
+        );
+      })
+    : filteredDocuments;
+
+  // Apply sorting
+  const sortedDocuments = [...searchedDocuments].sort((a, b) => {
+    switch (sortBy) {
+      case "name-asc":
+        return (a.title || a.file_name).localeCompare(b.title || b.file_name);
+      case "name-desc":
+        return (b.title || b.file_name).localeCompare(a.title || a.file_name);
+      case "date-asc":
+        return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+      case "date-desc":
+      default:
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    }
+  });
+
   const getDocumentCount = (folderId: string) => {
     return documents.filter(doc => doc.folder?.toLowerCase() === folderId.toLowerCase()).length;
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery("");
   };
 
   return (
@@ -236,15 +271,58 @@ export default function DocumentsPage() {
               {/* Documents List */}
               <Card>
                 <CardHeader>
-                  <CardTitle>
-                    {selectedFolder 
-                      ? PRACTICE_FOLDERS.find(f => f.id === selectedFolder)?.label || "Documents"
-                      : "All Documents"
-                    }
-                  </CardTitle>
-                  <CardDescription>
-                    {filteredDocuments.length} {filteredDocuments.length === 1 ? "document" : "documents"}
-                  </CardDescription>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <CardTitle>
+                        {selectedFolder 
+                          ? PRACTICE_FOLDERS.find(f => f.id === selectedFolder)?.label || "Documents"
+                          : "All Documents"
+                        }
+                      </CardTitle>
+                      <CardDescription>
+                        {sortedDocuments.length} {sortedDocuments.length === 1 ? "document" : "documents"}
+                        {searchQuery && ` matching "${searchQuery}"`}
+                      </CardDescription>
+                    </div>
+                    
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      {/* Search Input */}
+                      <div className="relative flex-1 sm:w-64">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          type="text"
+                          placeholder="Search documents..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className="pl-9 pr-9"
+                        />
+                        {searchQuery && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7"
+                            onClick={handleClearSearch}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+
+                      {/* Sort Dropdown */}
+                      <Select value={sortBy} onValueChange={(value: typeof sortBy) => setSortBy(value)}>
+                        <SelectTrigger className="w-full sm:w-[180px]">
+                          <ArrowUpDown className="mr-2 h-4 w-4" />
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="date-desc">Newest First</SelectItem>
+                          <SelectItem value="date-asc">Oldest First</SelectItem>
+                          <SelectItem value="name-asc">Name (A-Z)</SelectItem>
+                          <SelectItem value="name-desc">Name (Z-A)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
                 </CardHeader>
                 <CardContent className="p-0">
                   {isLoading ? (
@@ -253,22 +331,36 @@ export default function DocumentsPage() {
                       <Skeleton className="h-16 w-full" />
                       <Skeleton className="h-16 w-full" />
                     </div>
-                  ) : filteredDocuments.length > 0 ? (
+                  ) : sortedDocuments.length > 0 ? (
                     <div>
-                      {filteredDocuments.map(doc => (
+                      {sortedDocuments.map(doc => (
                         <DocumentItem key={doc.id} doc={doc} onDelete={handleDelete} onDownload={handleDownload} />
                       ))}
                     </div>
                   ) : (
                     <div className="text-center py-12">
                       <FileText className="mx-auto h-12 w-12 text-muted-foreground" />
-                      <h3 className="mt-4 text-sm font-medium">No documents</h3>
+                      <h3 className="mt-4 text-sm font-medium">
+                        {searchQuery ? "No documents found" : "No documents"}
+                      </h3>
                       <p className="mt-2 text-sm text-muted-foreground">
-                        {selectedFolder 
-                          ? "Upload your first document to this folder."
-                          : "Get started by uploading a document above."
+                        {searchQuery 
+                          ? `No documents match "${searchQuery}". Try a different search term.`
+                          : selectedFolder 
+                            ? "Upload your first document to this folder."
+                            : "Get started by uploading a document above."
                         }
                       </p>
+                      {searchQuery && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="mt-4"
+                          onClick={handleClearSearch}
+                        >
+                          Clear Search
+                        </Button>
+                      )}
                     </div>
                   )}
                 </CardContent>
