@@ -399,7 +399,7 @@ function getMimeTypeFromExtension(fileName: string): string {
   
   const mimeTypes: Record<string, string> = {
     "txt": "text/plain",
-    "md": "text/markdown",
+    "md": "text/plain",  // Changed from "text/markdown" - Supabase Storage may reject text/markdown
     "rtf": "application/rtf",
     "doc": "application/msword",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

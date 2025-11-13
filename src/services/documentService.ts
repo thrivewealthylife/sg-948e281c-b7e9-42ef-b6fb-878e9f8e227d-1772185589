@@ -22,7 +22,7 @@ function getMimeType(fileName: string): string {
   const mimeTypes: Record<string, string> = {
     // Text documents
     "txt": "text/plain",
-    "md": "text/markdown",
+    "md": "text/plain",  // Changed from "text/markdown" - Supabase Storage may reject text/markdown
     "rtf": "application/rtf",
     
     // Microsoft Office
