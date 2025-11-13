@@ -21,17 +21,32 @@ export const personalizationService = {
    * Get user's content preferences
    */
   async getUserPreferences(userId: string): Promise<UserPreferences | null> {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("metadata")
-      .eq("id", userId)
-      .single();
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("metadata")
+        .eq("id", userId)
+        .single();
 
-    if (error || !data || !data.metadata) return null;
+      // If profile doesn't exist yet, return null (graceful fallback)
+      if (error) {
+        if (error.code === "PGRST116") {
+          // No rows found - profile doesn't exist yet
+          console.log("[personalizationService] Profile not found, returning null preferences");
+          return null;
+        }
+        console.error("[personalizationService] Error fetching preferences:", error);
+        return null;
+      }
 
-    // Safely access the 'preferences' property from the JSONB 'metadata' field.
-    // Casting to 'any' is a common and accepted pattern here.
-    return (data.metadata as any)?.preferences || null;
+      if (!data || !data.metadata) return null;
+
+      // Safely access the 'preferences' property from the JSONB 'metadata' field
+      return (data.metadata as any)?.preferences || null;
+    } catch (error) {
+      console.error("[personalizationService] Unexpected error fetching preferences:", error);
+      return null;
+    }
   },
 
   /**
@@ -116,27 +131,35 @@ export const personalizationService = {
    */
   async getDailyPersonalizedContent(userId: string) {
     try {
-      // Get user preferences and activity history
+      // Get user preferences (may be null if profile doesn't exist yet)
       const preferences = await this.getUserPreferences(userId);
       const timeFilter = this.getTimeBasedFilter();
       const dailySeed = this.getDailyRotationSeed();
 
-      // Get user's active goals and pillars
-      const { data: goalsData } = await supabase
+      // Get user's active goals and pillars (may be empty if user is new)
+      const { data: goalsData, error: goalsError } = await supabase
         .from("user_goals")
         .select("*")
         .eq("user_id", userId);
       
+      if (goalsError) {
+        console.error("[personalizationService] Error fetching goals:", goalsError);
+      }
+      
       const goals = goalsData || [];
 
-      // Get recent activity to avoid repetition
-      const { data: recentSessions } = await supabase
+      // Get recent activity to avoid repetition (may be empty for new users)
+      const { data: recentSessions, error: sessionsError } = await supabase
         .from("daily_sessions")
         .select("content_ids, created_at")
         .eq("user_id", userId)
         .gte("created_at", new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
         .order("created_at", { ascending: false })
         .limit(10);
+
+      if (sessionsError) {
+        console.error("[personalizationService] Error fetching recent sessions:", sessionsError);
+      }
 
       const recentContentIds = new Set(
         recentSessions?.flatMap(s => s.content_ids || []) || []
@@ -165,8 +188,16 @@ export const personalizationService = {
         goals: goals || []
       };
     } catch (error) {
-      console.error("Error getting personalized content:", error);
-      return null;
+      console.error("[personalizationService] Error getting personalized content:", error);
+      // Return default personalization data on error
+      return {
+        preferences: null,
+        timeFilter: this.getTimeBasedFilter(),
+        dailySeed: this.getDailyRotationSeed(),
+        priorityCategories: this.getTimeBasedFilter().categories,
+        recentContentIds: [],
+        goals: []
+      };
     }
   },
 

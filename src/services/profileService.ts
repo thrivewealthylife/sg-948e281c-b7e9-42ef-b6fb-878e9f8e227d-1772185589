@@ -220,10 +220,18 @@ export const profileService = {
         .select("metadata")
         .eq("id", userId)
         .single();
+      
+      // If profile doesn't exist, return empty preferences
       if (error) {
+        if (error.code === "PGRST116") {
+          // No rows found - profile doesn't exist yet
+          console.log("Profile not found, returning empty preferences");
+          return {};
+        }
         console.error("Error fetching preferences:", error);
         return {};
       }
+      
       const md = (data as any)?.metadata || {};
       const prefs = (md && typeof md === "object" ? (md as any).preferences : {}) || {};
       return (prefs ?? {}) as Preferences;
