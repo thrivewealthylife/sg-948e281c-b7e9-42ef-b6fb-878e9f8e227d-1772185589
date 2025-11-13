@@ -235,8 +235,8 @@ export default function PillarsPage() {
           </motion.div>
         </AnimatePresence>
 
-        {/* Navigation Arrows - Fixed Position */}
-        <div className="fixed left-6 top-1/2 -translate-y-1/2 z-20">
+        {/* Navigation Arrows - Fixed at bottom with spacing from dots */}
+        <div className="fixed left-6 bottom-6 z-20">
           <Button
             variant="outline"
             size="icon"
@@ -247,7 +247,7 @@ export default function PillarsPage() {
           </Button>
         </div>
 
-        <div className="fixed right-6 top-1/2 -translate-y-1/2 z-20">
+        <div className="fixed right-6 bottom-6 z-20">
           <Button
             variant="outline"
             size="icon"
