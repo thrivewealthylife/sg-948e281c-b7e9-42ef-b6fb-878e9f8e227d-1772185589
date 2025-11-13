@@ -149,6 +149,19 @@ export default function TodayPage() {
         allMeditations,
         personalizationData
       );
+      
+      // CRITICAL: Ensure the first meditation (suggested meditation) has complete data
+      // This is what gets displayed in ConciergePanel with image cover
+      const suggestedMeditationWithFullData = personalizedMeditations[0];
+      
+      // DEBUG: Log to verify image_url is present
+      console.log("[Today] Suggested meditation for concierge:", {
+        id: suggestedMeditationWithFullData?.id,
+        title: suggestedMeditationWithFullData?.title,
+        has_image: !!suggestedMeditationWithFullData?.image_url,
+        image_url: suggestedMeditationWithFullData?.image_url
+      });
+      
       setTodaysMeditations(personalizedMeditations.slice(0, 3));
 
       // Set Quick Reset tools (dynamic from database)

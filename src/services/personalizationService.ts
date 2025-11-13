@@ -18,6 +18,58 @@ export interface PersonalizedRecommendation {
 
 export const personalizationService = {
   /**
+   * Match AI-suggested content to library items by ID or title
+   * Returns complete content object with image_url
+   */
+  async matchSuggestionToContent<T extends { id: string, title?: string, description?: string }>(
+    suggestion: string | { id?: string, title?: string },
+    contentArray: T[]
+  ): Promise<T | null> {
+    try {
+      // If suggestion is just a string (title/description)
+      if (typeof suggestion === "string") {
+        const normalizedSuggestion = suggestion.toLowerCase().trim();
+        
+        // Try exact title match first
+        let match = contentArray.find(item => 
+          item.title?.toLowerCase().trim() === normalizedSuggestion ||
+          item.description?.toLowerCase().trim() === normalizedSuggestion
+        );
+        
+        // Try partial match if no exact match
+        if (!match) {
+          match = contentArray.find(item =>
+            item.title?.toLowerCase().includes(normalizedSuggestion) ||
+            item.description?.toLowerCase().includes(normalizedSuggestion)
+          );
+        }
+        
+        return match || null;
+      }
+      
+      // If suggestion is an object with ID
+      if (suggestion.id) {
+        const match = contentArray.find(item => item.id === suggestion.id);
+        return match || null;
+      }
+      
+      // If suggestion has title
+      if (suggestion.title) {
+        const normalizedTitle = suggestion.title.toLowerCase().trim();
+        const match = contentArray.find(item =>
+          item.title?.toLowerCase().trim() === normalizedTitle
+        );
+        return match || null;
+      }
+      
+      return null;
+    } catch (error) {
+      console.error("[personalizationService] Error matching suggestion to content:", error);
+      return null;
+    }
+  },
+
+  /**
    * Get user's content preferences
    */
   async getUserPreferences(userId: string): Promise<UserPreferences | null> {

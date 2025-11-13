@@ -21,14 +21,38 @@ export function ConciergePanel({
   const title = meditation?.title || meditation?.description || "Personalized Meditation";
   const duration = meditation?.duration || "10 min";
   const category = meditation?.category || "Meditation";
+  const imageUrl = meditation?.image_url;
+  
+  // DEBUG: Log meditation data to verify image_url
+  console.log("[ConciergePanel] Rendering with meditation:", {
+    id: meditation?.id,
+    title,
+    has_image: !!imageUrl,
+    image_url: imageUrl
+  });
 
   return (
     <Card className="overflow-hidden border-2 bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10">
       <CardContent className="relative p-0">
         <div className="relative h-56 md:h-64">
-          {/* Brand color gradient background */}
-          <div className="absolute inset-0 bg-gradient-to-br from-brand-primary via-brand-primary/80 to-brand-secondary" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/0" />
+          {/* Background: Use meditation image if available, otherwise brand gradient */}
+          {imageUrl ? (
+            <>
+              {/* Actual meditation cover image */}
+              <div 
+                className="absolute inset-0 bg-cover bg-center"
+                style={{ backgroundImage: `url(${imageUrl})` }}
+              />
+              {/* Overlay for text readability */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/0" />
+            </>
+          ) : (
+            <>
+              {/* Fallback: Brand gradient if no image */}
+              <div className="absolute inset-0 bg-gradient-to-br from-brand-primary via-brand-primary/80 to-brand-secondary" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/0" />
+            </>
+          )}
           <div className="absolute inset-0 p-4 md:p-6 flex flex-col justify-end gap-2">
             <div className="flex items-center gap-2">
               <Badge variant="outline" className="bg-white/90 text-gray-900 border-0 text-xs shadow">
