@@ -52,6 +52,7 @@ export const pillarsService = {
    */
   async updatePillarProgress(
     pillarId: string,
+    pillarName: string,
     progressPercentage: number,
     completedActivities: number,
     totalActivities: number
@@ -64,6 +65,7 @@ export const pillarsService = {
       .upsert({
         user_id: user.id,
         pillar_id: pillarId,
+        pillar_name: pillarName,
         progress_percentage: progressPercentage,
         completed_activities: completedActivities,
         total_activities: totalActivities,
