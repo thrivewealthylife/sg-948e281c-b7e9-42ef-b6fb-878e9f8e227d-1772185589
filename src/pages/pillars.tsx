@@ -252,16 +252,16 @@ export default function PillarsPage() {
                         )}
                         onClick={() => setSelectedPillar(pillar)}
                       >
-                        <div className="relative h-64 md:h-72 w-full overflow-hidden">
+                        <div className="relative w-full" style={{ aspectRatio: '2/3' }}>
                           <Image
                             src={pillar.coverImage}
                             alt={pillar.name}
                             fill
-                            className="object-cover transition-transform duration-500 group-hover:scale-110"
+                            className="object-contain transition-transform duration-500 group-hover:scale-105"
                             sizes="(max-width: 768px) 100vw, 50vw"
                             priority={index < 2}
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                           <div className="absolute top-4 left-4 flex items-center gap-2">
                             <div className={cn("p-2.5 rounded-xl bg-white/20 backdrop-blur-md border border-white/30 shadow-xl")}>
                               <Icon className="w-5 h-5 text-white drop-shadow-lg" />
