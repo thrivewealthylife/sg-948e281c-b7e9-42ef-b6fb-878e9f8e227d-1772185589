@@ -16,6 +16,7 @@ export interface WebhookConfig {
   method: "POST" | "GET" | "PUT" | "DELETE";
   headers: Record<string, string>;
   data_properties: WebhookDataProperty[];
+  events: string[]; // Added to filter webhooks by event type
   is_active: boolean;
   hide_function_log: boolean;
   created_at?: string;
@@ -303,6 +304,24 @@ export const noemWebhookService = {
       .eq("id", id);
 
     if (error) throw error;
+  },
+
+  /**
+   * Get active webhooks subscribed to a specific event
+   */
+  async getWebhooksForEvent(eventType: string): Promise<WebhookConfig[]> {
+    const { data, error } = await supabase
+      .from("noem_ai_webhooks")
+      .select("*")
+      .eq("is_active", true)
+      .contains("events", [eventType]); // Use contains to find event in array
+
+    if (error) {
+      console.error(`Failed to get webhooks for event '${eventType}':`, error);
+      return [];
+    }
+
+    return (data as any[]) || [];
   },
 
   /**

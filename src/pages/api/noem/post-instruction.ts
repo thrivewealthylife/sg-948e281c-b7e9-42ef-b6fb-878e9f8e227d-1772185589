@@ -240,21 +240,39 @@ async function handleUpdatePreference(instruction: NoemInstruction) {
     return { error: "Invalid preference key", accepted: false };
   }
 
+  // Refactored: Fetch, update, and then set the metadata to avoid using supabase.raw()
+  const { data: profile, error: fetchError } = await supabase
+    .from("profiles")
+    .select("metadata")
+    .eq("id", instruction.user_id)
+    .single();
+
+  if (fetchError) {
+    console.error("Failed to fetch profile for preference update:", fetchError);
+    return { error: "Failed to fetch profile", accepted: false };
+  }
+  
+  const currentMetadata = (profile?.metadata as any) || {};
+  const currentPreferences = currentMetadata.preferences || {};
+
+  const newPreferences = {
+    ...currentPreferences,
+    [preference_key]: preference_value,
+  };
+
+  const newMetadata = {
+    ...currentMetadata,
+    preferences: newPreferences,
+  };
+
   // Update user metadata
   const { error } = await supabase
     .from("profiles")
-    .update({
-      metadata: supabase.raw(`
-        COALESCE(metadata, '{}'::jsonb) || 
-        jsonb_build_object('preferences', 
-          COALESCE((metadata->'preferences')::jsonb, '{}'::jsonb) || 
-          jsonb_build_object('${preference_key}', '${JSON.stringify(preference_value)}')
-        )
-      `)
-    })
+    .update({ metadata: newMetadata })
     .eq("id", instruction.user_id);
 
   if (error) {
+    console.error("Failed to update preference:", error);
     return { error: "Failed to update preference", accepted: false };
   }
 

@@ -78,13 +78,13 @@ export default async function handler(
         name: profile.full_name,
         email: profile.email,
         plan: profile.plan,
-        language: profile.language || "en",
-        timezone: profile.timezone || "UTC"
+        language: (profile.metadata as any)?.language || "en",
+        timezone: (profile.metadata as any)?.timezone || "UTC"
       },
       goals: goals ? {
         primary_pillar: goals.primary_focus_pillar_id,
-        focus_areas: goals.focus_areas || [],
-        target_completion_date: goals.target_completion_date
+        focus_areas: goals.goals || [],
+        target_completion_date: (goals as any).target_completion_date
       } : null,
       progress: {
         current_streak: currentStreak,

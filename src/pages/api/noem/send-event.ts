@@ -43,32 +43,30 @@ export default async function handler(
       });
     }
 
-    // Get user's active Noem webhook configuration
-    const { data: webhooks } = await noemWebhookService.getWebhooksForUser(event.user_id);
+    // Get active webhooks configured for this event type
+    const webhooks = await noemWebhookService.getWebhooksForEvent(event.event_type);
 
     if (!webhooks || webhooks.length === 0) {
-      // No webhooks configured - that's okay, just return success
+      // No webhooks configured for this event - that's okay, just return success
       return res.status(200).json({
         success: true,
-        message: "No webhooks configured for this user",
+        message: `No webhooks configured for event type '${event.event_type}'`,
         webhooks_notified: 0
       });
     }
 
-    // Send event to all active webhooks
+    // Send event to all subscribed webhooks
     const results = await Promise.allSettled(
       webhooks.map(webhook => 
-        noemWebhookService.sendWebhook(webhook.id, {
+        noemWebhookService.executeWebhook(webhook.id!, { // webhook.id is guaranteed to exist here
           event_type: event.event_type,
           user_id: event.user_id,
-          data: event.data,
-          metadata: event.metadata,
-          timestamp: new Date().toISOString()
-        })
+          ...event.data,
+        }, event.user_id)
       )
     );
 
-    const successful = results.filter(r => r.status === "fulfilled").length;
+    const successful = results.filter(r => r.status === "fulfilled" && (r.value as any).success).length;
     const failed = results.filter(r => r.status === "rejected").length;
 
     return res.status(200).json({
