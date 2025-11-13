@@ -201,12 +201,12 @@ export default function PillarsPage() {
                 </h1>
               </motion.div>
 
-              {/* Middle/Lower Section - Text on cream background starting from middle */}
+              {/* Middle/Lower Section - Text on cream background starting from exact middle */}
               <motion.div
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.5, duration: 0.6 }}
-                className="flex-1 flex flex-col justify-start pt-8 md:pt-12 px-6 md:px-12 space-y-6 max-w-4xl"
+                className="flex-1 flex flex-col justify-center px-6 md:px-12 space-y-6 max-w-4xl pb-20"
               >
                 <div className="space-y-4">
                   <p className="text-xl md:text-2xl font-semibold text-gray-900 leading-relaxed">
@@ -216,27 +216,27 @@ export default function PillarsPage() {
                     {currentPillar.description}
                   </p>
                 </div>
-
-                {/* Navigation Dots */}
-                <div className="flex items-center justify-center gap-2 pt-6">
-                  {pillars.map((_, index) => (
-                    <button
-                      key={index}
-                      onClick={() => {
-                        setDirection(index > currentIndex ? 1 : -1);
-                        setCurrentIndex(index);
-                      }}
-                      className={cn(
-                        "h-2 rounded-full transition-all duration-300",
-                        index === currentIndex
-                          ? "w-12 bg-gray-800"
-                          : "w-2 bg-gray-400 hover:bg-gray-600"
-                      )}
-                      aria-label={`Go to pillar ${index + 1}`}
-                    />
-                  ))}
-                </div>
               </motion.div>
+            </div>
+
+            {/* Navigation Dots - Fixed at bottom */}
+            <div className="absolute bottom-8 left-0 right-0 z-20 flex items-center justify-center gap-2">
+              {pillars.map((_, index) => (
+                <button
+                  key={index}
+                  onClick={() => {
+                    setDirection(index > currentIndex ? 1 : -1);
+                    setCurrentIndex(index);
+                  }}
+                  className={cn(
+                    "h-2 rounded-full transition-all duration-300",
+                    index === currentIndex
+                      ? "w-12 bg-gray-800"
+                      : "w-2 bg-gray-400 hover:bg-gray-600"
+                  )}
+                  aria-label={`Go to pillar ${index + 1}`}
+                />
+              ))}
             </div>
           </motion.div>
         </AnimatePresence>
