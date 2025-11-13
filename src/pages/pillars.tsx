@@ -10,9 +10,8 @@ import {
   Heart,
   Lightbulb,
   Radio,
-  Coins,
-  ChevronRight,
   Sparkles,
+  ChevronRight,
   Target,
   TrendingUp
 } from "lucide-react";
@@ -24,10 +23,12 @@ import { cn } from "@/lib/utils";
 interface Pillar {
   id: string;
   number: number;
+  emoji: string;
   name: string;
   icon: React.ElementType;
   color: string;
   gradient: string;
+  tagline: string;
   description: string;
   longDescription: string;
   keyPrinciples: string[];
@@ -44,13 +45,15 @@ const pillars: Pillar[] = [
   {
     id: "mind-mastery",
     number: 1,
+    emoji: "🌟",
     name: "Master Your Mind",
     icon: Brain,
     color: "text-purple-600 dark:text-purple-400",
     gradient: "from-purple-600 to-purple-400",
-    coverImage: "/1. Master Your Mind.webp",
-    description: "Rewire your thoughts, dissolve limiting beliefs, and align your conscious and subconscious mind",
-    longDescription: "Mind Mastery is the foundation of transformation. When you master your mind, you gain the power to reshape your reality. This pillar teaches you to identify and dissolve limiting beliefs, rewire neural pathways, and align your conscious desires with your subconscious programming.",
+    coverImage: "/1._Master_Your_Mind.webp",
+    tagline: "Unlock the limitless potential within you.",
+    description: "Through clarity, focus, and resilience, you'll learn to rewire your thoughts, break unconscious patterns, and create from intention — not reaction. Because when you master your mind, you master your reality.",
+    longDescription: "Mind Mastery is the foundation of transformation. When you master your mind, you gain the power to reshape your reality. This pillar teaches you to identify and dissolve limiting beliefs, rewire neural pathways, and align your conscious desires with your subconscious programming. Through clarity, focus, and resilience, you'll learn to break unconscious patterns and create from intention — not reaction.",
     keyPrinciples: [
       "Thoughts create reality - your mindset shapes outcomes",
       "Limiting beliefs can be identified and transformed",
@@ -67,22 +70,24 @@ const pillars: Pillar[] = [
   {
     id: "energy-alignment",
     number: 2,
+    emoji: "⚡",
     name: "Align with Opportunity",
     icon: Zap,
     color: "text-yellow-600 dark:text-yellow-400",
     gradient: "from-yellow-600 to-yellow-400",
-    coverImage: "/2. Align with Opportunity.webp",
-    description: "Master your energy field, activate your chakras, and strengthen your vitality and flow",
-    longDescription: "Energy is the foundation of all creation. When your energy flows freely and is properly aligned, you become magnetic to opportunities, health, and abundance. This pillar teaches you to recognize, manage, and elevate your energetic state.",
+    coverImage: "/2._Align_with_Opportunity.webp",
+    tagline: "When your energy and beliefs move in harmony, life begins to flow in your favor.",
+    description: "Opportunities appear not by chance, but by alignment. We help you tune your inner frequency so that the right people, paths, and possibilities naturally find you.",
+    longDescription: "Energy is the foundation of all creation. When your energy flows freely and is properly aligned, you become magnetic to opportunities, health, and abundance. This pillar teaches you to recognize, manage, and elevate your energetic state. When your energy and beliefs move in harmony, life begins to flow in your favor — opportunities appear not by chance, but by alignment.",
     keyPrinciples: [
       "Energy flows where attention goes",
       "Your energetic state determines what you attract",
-      "Chakra alignment creates harmony and vitality",
+      "Alignment creates magnetic pull for opportunities",
       "High vibration attracts high experiences"
     ],
     relatedTools: [
       { name: "Meditation", href: "/meditation", description: "Balance and activate your energy centers" },
-      { name: "Quick Fix", href: "/quick-reset", description: "Rapidly shift your energetic state" },
+      { name: "Quick Reset", href: "/quick-reset", description: "Rapidly shift your energetic state" },
       { name: "Visualization", href: "/visualization", description: "Direct energy toward your desired reality" }
     ],
     coreQuestion: "What is my current energetic state, and how can I elevate it?"
@@ -90,22 +95,24 @@ const pillars: Pillar[] = [
   {
     id: "emotional-resilience",
     number: 3,
+    emoji: "💫",
     name: "Emotional Liberation",
     icon: Heart,
     color: "text-rose-600 dark:text-rose-400",
     gradient: "from-rose-600 to-rose-400",
-    coverImage: "/3. Emotional Liberation.webp",
-    description: "Transform your relationship with emotions, heal past wounds, and build strength through challenges",
-    longDescription: "Emotions are messengers, not masters. Emotional Resilience means developing the capacity to feel deeply while remaining centered. This pillar teaches you to transform emotional wounds into wisdom and challenges into stepping stones.",
+    coverImage: "/3._Emotional_Liberation.webp",
+    tagline: "Release the weight you've carried for too long.",
+    description: "Learn to free yourself from emotional triggers, old wounds, and hidden resistance. When you let go of what no longer serves you, you make space for peace, clarity, and joy.",
+    longDescription: "Emotions are messengers, not masters. Emotional Liberation means developing the capacity to feel deeply while remaining centered. This pillar teaches you to transform emotional wounds into wisdom and challenges into stepping stones. Release the weight you've carried for too long, free yourself from emotional triggers and old wounds, and make space for peace, clarity, and joy.",
     keyPrinciples: [
       "Every emotion has wisdom to share",
-      "Resilience comes from feeling, not suppressing",
+      "Liberation comes from feeling, not suppressing",
       "Past wounds can become sources of power",
       "Emotional mastery creates unshakeable peace"
     ],
     relatedTools: [
       { name: "Gratitude Journal", href: "/gratitude", description: "Shift emotions through appreciation" },
-      { name: "TWL AI Coach", href: "/ai-coach", description: "Process emotions with guided support" },
+      { name: "AI Coach", href: "/ai-coach", description: "Process emotions with guided support" },
       { name: "Journaling", href: "/journaling", description: "Explore and release emotional patterns" }
     ],
     coreQuestion: "What are my emotions teaching me, and how can I use them as fuel?"
@@ -113,13 +120,15 @@ const pillars: Pillar[] = [
   {
     id: "belief-identity",
     number: 4,
+    emoji: "🔑",
     name: "Belief System Reprogramming",
     icon: Lightbulb,
     color: "text-blue-600 dark:text-blue-400",
     gradient: "from-blue-600 to-blue-400",
-    coverImage: "/4. Belief System Reprogramming.webp",
-    description: "Rewrite hidden scripts, step into empowering identities, and align actions with your truth",
-    longDescription: "You become what you believe you are. This pillar focuses on identifying the hidden beliefs that shape your identity and consciously choosing who you want to become. Your identity is the architect of your reality.",
+    coverImage: "/4._Belief_System_Reprogramming.webp",
+    tagline: "Your beliefs are the blueprint of your reality.",
+    description: "We'll help you identify and dissolve limiting stories, then install empowering truths that align with your vision. Recode your mind — and watch your outer world transform.",
+    longDescription: "You become what you believe you are. This pillar focuses on identifying the hidden beliefs that shape your identity and consciously choosing who you want to become. Your beliefs are the blueprint of your reality. We'll help you identify and dissolve limiting stories, then install empowering truths that align with your vision. Your identity is the architect of your reality.",
     keyPrinciples: [
       "Identity precedes results - be before you do",
       "Hidden beliefs control visible outcomes",
@@ -136,13 +145,15 @@ const pillars: Pillar[] = [
   {
     id: "vibration-quantum",
     number: 5,
+    emoji: "🌈",
     name: "Vibrational Alignment",
     icon: Radio,
     color: "text-teal-600 dark:text-teal-400",
     gradient: "from-teal-600 to-teal-400",
-    coverImage: "/5. Vibrational Alignment.webp",
-    description: "Match the frequency of your desired reality and become a magnet for opportunities",
-    longDescription: "At the quantum level, everything is energy and vibration. This pillar teaches you to consciously align with the frequency of your desires, making you a powerful magnet for synchronicities, opportunities, and abundance.",
+    coverImage: "/5._Vibrational_Alignment.webp",
+    tagline: "Everything is energy — and you are a transmitter of frequency.",
+    description: "By aligning your thoughts and emotions with the life you desire, you become magnetic to abundance, love, and success. You don't chase your dreams. You tune in to them.",
+    longDescription: "At the quantum level, everything is energy and vibration. This pillar teaches you to consciously align with the frequency of your desires, making you a powerful magnet for synchronicities, opportunities, and abundance. Everything is energy — and you are a transmitter of frequency. By aligning your thoughts and emotions with the life you desire, you become magnetic to what you seek.",
     keyPrinciples: [
       "Like attracts like - frequency determines reality",
       "You attract what you are, not what you want",
@@ -157,27 +168,29 @@ const pillars: Pillar[] = [
     coreQuestion: "What frequency am I broadcasting, and does it match my desired reality?"
   },
   {
-    id: "wealth-abundance",
+    id: "quantum-manifestation",
     number: 6,
-    name: "Wealth & Abundance Creation",
-    icon: Coins,
-    color: "text-green-600 dark:text-green-400",
-    gradient: "from-green-600 to-green-400",
+    emoji: "🌌",
+    name: "Quantum Manifestation",
+    icon: Sparkles,
+    color: "text-indigo-600 dark:text-indigo-400",
+    gradient: "from-indigo-600 to-indigo-400",
     coverImage: "/favicon.ico",
-    description: "Dissolve scarcity programs, align with infinite supply, and create sustainable financial flow",
-    longDescription: "True wealth is a mindset before it becomes a reality. This pillar dissolves scarcity programming and teaches you to align with the infinite abundance of the universe. Prosperity becomes a natural expression of who you are.",
+    tagline: "Step beyond logic into the field of infinite possibilities.",
+    description: "Here, intention becomes creation. Energy becomes matter. Vision becomes reality. When you combine clarity, emotion, and action — you don't just manifest… you co-create with the universe.",
+    longDescription: "Step beyond logic into the field of infinite possibilities. This pillar teaches you to work with quantum principles to manifest your desires. Here, intention becomes creation. Energy becomes matter. Vision becomes reality. When you combine clarity, emotion, and action — you don't just manifest… you co-create with the universe.",
     keyPrinciples: [
-      "Abundance is a lifestyle, not a destination",
-      "Scarcity is a learned belief that can be unlearned",
-      "Financial flow follows energetic alignment",
-      "Wealth consciousness attracts material wealth"
+      "Intention is the starting point of all creation",
+      "Energy precedes physical manifestation",
+      "Vision must be felt before it is seen",
+      "Co-creation requires alignment with universal flow"
     ],
     relatedTools: [
-      { name: "Habits Tracker", href: "/habits", description: "Build wealth-creating behaviors" },
-      { name: "Vision Board", href: "/vision-board", description: "Visualize your abundant life" },
-      { name: "Affirmations", href: "/affirmations", description: "Reprogram abundance beliefs" }
+      { name: "Vision Board", href: "/vision-board", description: "Visualize your quantum reality" },
+      { name: "Visualization", href: "/visualization", description: "Step into your desired timeline" },
+      { name: "Meditation", href: "/meditation", description: "Connect with infinite possibilities" }
     ],
-    coreQuestion: "Am I living from abundance or scarcity, and what would change if I fully believed in infinite supply?"
+    coreQuestion: "Am I creating from limitation or infinite possibility?"
   }
 ];
 
@@ -239,7 +252,7 @@ export default function PillarsPage() {
                           <Icon className="w-5 h-5 text-white drop-shadow-lg" />
                         </div>
                         <Badge className="bg-white/20 backdrop-blur-md text-white border-white/30">
-                          Pillar {pillar.number}
+                          {pillar.emoji} Pillar {pillar.number}
                         </Badge>
                       </div>
                       <div className="absolute bottom-4 left-4 right-4">
@@ -249,6 +262,9 @@ export default function PillarsPage() {
                       </div>
                     </div>
                     <CardContent className="p-5">
+                      <p className="text-sm font-medium text-brand-primary mb-2">
+                        {pillar.tagline}
+                      </p>
                       <p className="text-sm text-muted-foreground line-clamp-2 mb-4">
                         {pillar.description}
                       </p>
@@ -286,15 +302,15 @@ export default function PillarsPage() {
                       return <Icon className="w-7 h-7 text-white drop-shadow-lg" />;
                     })()}
                   </div>
-                  <Badge className="bg-white/20 backdrop-blur-md text-white border-white/30">
-                    Pillar {selectedPillar.number} of 6
+                  <Badge className="bg-white/20 backdrop-blur-md text-white border-white/30 text-base">
+                    {selectedPillar.emoji} Pillar {selectedPillar.number} of 6
                   </Badge>
                 </div>
                 <h2 className="text-3xl font-bold text-white drop-shadow-lg mb-2">
                   {selectedPillar.name}
                 </h2>
-                <p className="text-white/90 drop-shadow-md text-base max-w-3xl">
-                  {selectedPillar.description}
+                <p className="text-white/90 drop-shadow-md text-base max-w-3xl font-medium">
+                  {selectedPillar.tagline}
                 </p>
               </div>
             </div>
