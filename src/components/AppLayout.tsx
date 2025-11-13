@@ -80,28 +80,29 @@ const navigationItems: NavItem[] = [
   { href: "/today", icon: Sunrise, label: "Today" },
   { href: "/explore", icon: Compass, label: "Explore" },
   { href: "/ai-coach", icon: Sparkles, label: "TWL AI", isPrimary: true },
-  { href: "/quick-reset", icon: Zap, label: "Quick Fix" }
+  { href: "/quick-reset", icon: Zap, label: "Quick Fix" },
+  { href: "/documents", icon: FileText, label: "Documents" },
 ];
 
 const mainNavLinks = [
   {
     href: "/today",
-    icon: <Sunrise className="h-5 w-5" />,
+    icon: Sunrise,
     label: "Today",
   },
   {
     href: "/explore",
-    icon: <Compass className="h-5 w-5" />,
+    icon: Compass,
     label: "Explore",
   },
   {
     href: "/ai-coach",
-    icon: <Sparkles className="h-5 w-5" />,
+    icon: Sparkles,
     label: "TWL AI",
   },
   {
     href: "/quick-reset",
-    icon: <Zap className="h-5 w-5" />,
+    icon: Zap,
     label: "Quick Fix",
   },
 ];
@@ -109,13 +110,8 @@ const mainNavLinks = [
 const secondaryNavLinks = [
   {
     href: "/gratitude",
-    icon: <Sparkles className="h-5 w-5" />,
+    icon: Sparkles,
     label: "Gratitude Journal",
-  },
-  {
-    href: "/documents",
-    icon: <FileText className="h-5 w-5" />,
-    label: "Documents",
   },
 ];
 
@@ -646,7 +642,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
                   <SheetTitle className="bg-clip-text text-transparent bg-gradient-to-r from-brand-primary to-brand-secondary text-xl">
                     Tools
                   </SheetTitle>
-                  <SheetDescription>Mindset & wellness</SheetDescription>
+                  <SheetDescription>Mindset & Wellness</SheetDescription>
                 </SheetHeader>
 
                 <div className="mt-4">
