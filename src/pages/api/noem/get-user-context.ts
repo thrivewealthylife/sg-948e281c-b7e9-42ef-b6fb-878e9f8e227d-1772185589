@@ -83,7 +83,7 @@ export default async function handler(
       },
       goals: goals ? {
         primary_pillar: goals.primary_focus_pillar_id,
-        focus_areas: goals.goals || [],
+        focus_areas: goals.goals || [], // CORRECTED: Was focus_areas, schema shows 'goals'
         target_completion_date: (goals as any).target_completion_date
       } : null,
       progress: {
