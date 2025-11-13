@@ -10,7 +10,8 @@ import {
   FileText,
   File,
   Check,
-  AlertCircle
+  AlertCircle,
+  Loader2
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -26,6 +27,16 @@ interface DocumentUploadInputProps {
   className?: string;
   acceptedTypes?: string[];
   maxSizeMB?: number;
+  allowMultiple?: boolean;
+}
+
+interface FileUploadState {
+  file: File;
+  id: string;
+  status: "pending" | "uploading" | "success" | "error";
+  progress: number;
+  error?: string;
+  documentId?: string;
 }
 
 const DEFAULT_ACCEPTED_TYPES = [
@@ -49,19 +60,14 @@ export function DocumentUploadInput({
   description = "Upload PDF, Word, or text documents for reference",
   className,
   acceptedTypes = DEFAULT_ACCEPTED_TYPES,
-  maxSizeMB = DEFAULT_MAX_SIZE_MB
+  maxSizeMB = DEFAULT_MAX_SIZE_MB,
+  allowMultiple = true
 }: DocumentUploadInputProps) {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [uploadedDoc, setUploadedDoc] = useState<{
-    id: string;
-    name: string;
-    size: string;
-  } | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<FileUploadState[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
 
   const validateFile = (file: File): { valid: boolean; error?: string } => {
     const maxSizeBytes = maxSizeMB * 1024 * 1024;
@@ -127,26 +133,39 @@ export function DocumentUploadInput({
     });
   };
 
-  const handleFileSelect = async (file: File) => {
-    const validation = validateFile(file);
-    
-    if (!validation.valid) {
-      toast({
-        title: "Invalid file",
-        description: validation.error,
-        variant: "destructive"
+  const handleFilesSelect = async (files: FileList | File[]) => {
+    const fileArray = Array.from(files);
+    const validFiles: FileUploadState[] = [];
+
+    for (const file of fileArray) {
+      const validation = validateFile(file);
+      
+      if (!validation.valid) {
+        toast({
+          title: "Invalid file",
+          description: `${file.name}: ${validation.error}`,
+          variant: "destructive"
+        });
+        continue;
+      }
+
+      validFiles.push({
+        file,
+        id: `${Date.now()}_${Math.random().toString(36).substring(7)}`,
+        status: "pending",
+        progress: 0
       });
-      return;
     }
 
-    setSelectedFile(file);
-    setUploadedDoc(null);
+    if (validFiles.length > 0) {
+      setSelectedFiles(prev => [...prev, ...validFiles]);
+    }
   };
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      handleFileSelect(file);
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      handleFilesSelect(files);
     }
   };
 
@@ -164,114 +183,124 @@ export function DocumentUploadInput({
     e.preventDefault();
     setIsDragging(false);
 
-    const file = e.dataTransfer.files[0];
-    if (file) {
-      handleFileSelect(file);
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      handleFilesSelect(files);
     }
   };
 
-  const handleUpload = async () => {
-    if (!selectedFile) return;
+  const uploadSingleFile = async (fileState: FileUploadState): Promise<void> => {
+    const updateFileState = (updates: Partial<FileUploadState>) => {
+      setSelectedFiles(prev =>
+        prev.map(f => f.id === fileState.id ? { ...f, ...updates } : f)
+      );
+    };
 
     try {
-      setIsProcessing(true);
-      setProgress(20);
-
-      console.log("Starting upload for file:", {
-        name: selectedFile.name,
-        type: selectedFile.type,
-        size: selectedFile.size,
-        folder: folder
-      });
+      updateFileState({ status: "uploading", progress: 20 });
 
       // Extract text content
-      let textContent: string;
-      try {
-        textContent = await extractTextContent(selectedFile);
-        console.log("Text content extracted, length:", textContent.length);
-      } catch (extractError) {
-        console.error("Text extraction error:", extractError);
-        throw new Error(`Failed to read file content: ${extractError instanceof Error ? extractError.message : "Unknown error"}`);
-      }
-      setProgress(40);
+      const textContent = await extractTextContent(fileState.file);
+      updateFileState({ progress: 40 });
 
       // Upload to Supabase Storage
-      let storageResult;
-      try {
-        storageResult = await documentService.uploadToStorage(
-          selectedFile,
-          category,
-          (uploadProgress) => {
-            setProgress(40 + uploadProgress * 0.4);
-          }
-        );
-        console.log("File uploaded to storage:", storageResult.path);
-      } catch (storageError) {
-        console.error("Storage upload error:", storageError);
-        throw new Error(`Failed to upload to storage: ${storageError instanceof Error ? storageError.message : "Unknown error"}`);
-      }
-      setProgress(80);
+      const storageResult = await documentService.uploadToStorage(
+        fileState.file,
+        category,
+        (uploadProgress) => {
+          updateFileState({ progress: 40 + uploadProgress * 0.4 });
+        }
+      );
+      updateFileState({ progress: 80 });
 
       // Save document reference to database
-      let document;
-      try {
-        document = await documentService.saveDocument(
-          selectedFile.name,
-          textContent,
-          selectedFile.name,
-          selectedFile.type || getMimeTypeFromExtension(selectedFile.name),
-          category,
-          storageResult.path,
-          folder
-        );
-        console.log("Document reference saved:", document.id);
-      } catch (dbError) {
-        console.error("Database save error:", dbError);
-        throw new Error(`Failed to save document reference: ${dbError instanceof Error ? dbError.message : "Unknown error"}`);
-      }
-      setProgress(100);
+      const document = await documentService.saveDocument(
+        fileState.file.name,
+        textContent,
+        fileState.file.name,
+        fileState.file.type || getMimeTypeFromExtension(fileState.file.name),
+        category,
+        storageResult.path,
+        folder
+      );
 
-      setUploadedDoc({
-        id: document.id,
-        name: selectedFile.name,
-        size: (selectedFile.size / (1024 * 1024)).toFixed(2) + " MB"
+      updateFileState({
+        status: "success",
+        progress: 100,
+        documentId: document.id
       });
 
-      toast({
-        title: "Document uploaded!",
-        description: `${selectedFile.name} has been successfully saved`
-      });
-
-      onUploadComplete?.(document.id, selectedFile.name);
-
-      setTimeout(() => {
-        setSelectedFile(null);
-        setProgress(0);
-      }, 2000);
+      onUploadComplete?.(document.id, fileState.file.name);
 
     } catch (error) {
-      console.error("Upload error:", error);
-      toast({
-        title: "Upload failed",
-        description: error instanceof Error ? error.message : "Failed to upload document",
-        variant: "destructive"
+      console.error("Upload error for file:", fileState.file.name, error);
+      updateFileState({
+        status: "error",
+        progress: 0,
+        error: error instanceof Error ? error.message : "Upload failed"
       });
-      setProgress(0);
-    } finally {
-      setIsProcessing(false);
     }
   };
 
-  const handleRemove = () => {
-    setSelectedFile(null);
-    setUploadedDoc(null);
+  const handleUploadAll = async () => {
+    const pendingFiles = selectedFiles.filter(f => f.status === "pending");
+    
+    if (pendingFiles.length === 0) return;
+
+    setIsUploading(true);
+
+    try {
+      // Upload files sequentially to avoid overwhelming the system
+      for (const fileState of pendingFiles) {
+        await uploadSingleFile(fileState);
+      }
+
+      const successCount = selectedFiles.filter(f => f.status === "success").length;
+      const errorCount = selectedFiles.filter(f => f.status === "error").length;
+
+      if (successCount > 0) {
+        toast({
+          title: "Upload complete!",
+          description: `${successCount} document${successCount > 1 ? "s" : ""} uploaded successfully${errorCount > 0 ? `, ${errorCount} failed` : ""}`
+        });
+      }
+
+      // Auto-clear successful uploads after 3 seconds
+      setTimeout(() => {
+        setSelectedFiles(prev => prev.filter(f => f.status !== "success"));
+      }, 3000);
+
+    } catch (error) {
+      console.error("Bulk upload error:", error);
+      toast({
+        title: "Upload error",
+        description: "Some files failed to upload",
+        variant: "destructive"
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleRemoveFile = (fileId: string) => {
+    setSelectedFiles(prev => prev.filter(f => f.id !== fileId));
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleClearAll = () => {
+    setSelectedFiles([]);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
     onRemove?.();
   };
 
-  const hasContent = !!selectedFile || !!uploadedDoc;
+  const hasFiles = selectedFiles.length > 0;
+  const pendingCount = selectedFiles.filter(f => f.status === "pending").length;
+  const successCount = selectedFiles.filter(f => f.status === "success").length;
+  const errorCount = selectedFiles.filter(f => f.status === "error").length;
 
   return (
     <div className={cn("space-y-4", className)}>
@@ -283,114 +312,162 @@ export function DocumentUploadInput({
       </div>
 
       {/* Upload Area */}
-      {!hasContent && (
-        <div
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          className={cn(
-            "border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer hover:border-primary",
-            isDragging && "border-primary bg-primary/5"
-          )}
-          onClick={() => fileInputRef.current?.click()}
-        >
-          <div className="flex flex-col items-center gap-4">
-            <div className="text-muted-foreground">
-              <FileText className="w-8 h-8" />
-            </div>
-            <div className="space-y-2">
-              <p className="text-sm font-medium">
-                Click to upload or drag and drop
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Max file size: {maxSizeMB}MB
-              </p>
-              <div className="flex flex-wrap justify-center gap-1">
-                {acceptedTypes.map((type) => (
-                  <Badge key={type} variant="secondary" className="text-xs">
-                    {type.replace(".", "").toUpperCase()}
-                  </Badge>
-                ))}
-              </div>
-            </div>
+      <div
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        className={cn(
+          "border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer hover:border-primary",
+          isDragging && "border-primary bg-primary/5"
+        )}
+        onClick={() => fileInputRef.current?.click()}
+      >
+        <div className="flex flex-col items-center gap-4">
+          <div className="text-muted-foreground">
+            <FileText className="w-8 h-8" />
           </div>
-          <Input
-            ref={fileInputRef}
-            type="file"
-            accept={acceptedTypes.join(",")}
-            onChange={handleInputChange}
-            className="hidden"
-          />
-        </div>
-      )}
-
-      {/* Document Selected/Uploaded */}
-      {hasContent && (
-        <div className="border rounded-lg p-4 space-y-4">
-          {/* Document Info */}
-          <div className="flex items-start gap-3">
-            <div className="p-2 rounded-lg bg-primary/10 text-primary">
-              <File className="w-5 h-5" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-medium text-sm truncate">
-                {selectedFile?.name || uploadedDoc?.name}
-              </p>
-              <div className="flex items-center gap-2 mt-1">
-                <Badge variant="secondary" className="text-xs">
-                  {selectedFile 
-                    ? (selectedFile.size / (1024 * 1024)).toFixed(2) + " MB"
-                    : uploadedDoc?.size
-                  }
+          <div className="space-y-2">
+            <p className="text-sm font-medium">
+              {allowMultiple 
+                ? "Click to upload or drag and drop multiple files"
+                : "Click to upload or drag and drop"
+              }
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Max file size: {maxSizeMB}MB {allowMultiple && "per file"}
+            </p>
+            <div className="flex flex-wrap justify-center gap-1">
+              {acceptedTypes.map((type) => (
+                <Badge key={type} variant="secondary" className="text-xs">
+                  {type.replace(".", "").toUpperCase()}
                 </Badge>
-                {selectedFile && (
-                  <span className="text-xs text-muted-foreground">
-                    {selectedFile.type || "Unknown type"}
-                  </span>
-                )}
-              </div>
+              ))}
             </div>
           </div>
+        </div>
+        <Input
+          ref={fileInputRef}
+          type="file"
+          accept={acceptedTypes.join(",")}
+          onChange={handleInputChange}
+          multiple={allowMultiple}
+          className="hidden"
+        />
+      </div>
 
-          {/* Processing Progress */}
-          {isProcessing && (
-            <div className="space-y-2">
-              <Progress value={progress} className="h-2" />
-              <p className="text-xs text-center text-muted-foreground">
-                {progress < 40 ? "Reading document..." : 
-                 progress < 80 ? "Uploading to storage..." : 
-                 "Saving reference..."}
-              </p>
+      {/* Selected Files List */}
+      {hasFiles && (
+        <div className="space-y-4">
+          {/* Summary */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium">
+                {selectedFiles.length} file{selectedFiles.length > 1 ? "s" : ""} selected
+              </span>
+              {successCount > 0 && (
+                <Badge variant="secondary" className="bg-green-500/10 text-green-600">
+                  {successCount} uploaded
+                </Badge>
+              )}
+              {errorCount > 0 && (
+                <Badge variant="secondary" className="bg-red-500/10 text-red-600">
+                  {errorCount} failed
+                </Badge>
+              )}
             </div>
-          )}
-
-          {/* Actions */}
-          <div className="flex gap-2">
-            {selectedFile && !isProcessing && !uploadedDoc && (
-              <Button
-                onClick={handleUpload}
-                className="flex-1 gap-2"
-              >
-                <Upload className="w-4 h-4" />
-                Upload Document
-              </Button>
-            )}
-            {uploadedDoc && (
-              <div className="flex-1 flex items-center justify-center gap-2 text-sm text-green-600">
-                <Check className="w-4 h-4" />
-                Document uploaded successfully
-              </div>
-            )}
             <Button
-              variant="outline"
-              onClick={handleRemove}
-              disabled={isProcessing}
-              className="gap-2"
+              variant="ghost"
+              size="sm"
+              onClick={handleClearAll}
+              disabled={isUploading}
             >
-              <X className="w-4 h-4" />
-              Remove
+              Clear all
             </Button>
           </div>
+
+          {/* Files List */}
+          <div className="space-y-2 max-h-96 overflow-y-auto">
+            {selectedFiles.map((fileState) => (
+              <div
+                key={fileState.id}
+                className="border rounded-lg p-3 space-y-2"
+              >
+                {/* File Info */}
+                <div className="flex items-start gap-3">
+                  <div className={cn(
+                    "p-2 rounded-lg",
+                    fileState.status === "success" && "bg-green-500/10 text-green-600",
+                    fileState.status === "error" && "bg-red-500/10 text-red-600",
+                    fileState.status === "uploading" && "bg-blue-500/10 text-blue-600",
+                    fileState.status === "pending" && "bg-gray-500/10 text-gray-600"
+                  )}>
+                    {fileState.status === "success" && <Check className="w-4 h-4" />}
+                    {fileState.status === "error" && <AlertCircle className="w-4 h-4" />}
+                    {fileState.status === "uploading" && <Loader2 className="w-4 h-4 animate-spin" />}
+                    {fileState.status === "pending" && <File className="w-4 h-4" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-sm truncate">
+                      {fileState.file.name}
+                    </p>
+                    <div className="flex items-center gap-2 mt-1">
+                      <Badge variant="secondary" className="text-xs">
+                        {(fileState.file.size / (1024 * 1024)).toFixed(2)} MB
+                      </Badge>
+                      {fileState.status === "error" && fileState.error && (
+                        <span className="text-xs text-red-600">
+                          {fileState.error}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  {fileState.status === "pending" && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveFile(fileState.id)}
+                      disabled={isUploading}
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  )}
+                </div>
+
+                {/* Upload Progress */}
+                {fileState.status === "uploading" && (
+                  <div className="space-y-1">
+                    <Progress value={fileState.progress} className="h-1" />
+                    <p className="text-xs text-center text-muted-foreground">
+                      {fileState.progress < 40 ? "Reading..." : 
+                       fileState.progress < 80 ? "Uploading..." : 
+                       "Saving..."}
+                    </p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Upload All Button */}
+          {pendingCount > 0 && (
+            <Button
+              onClick={handleUploadAll}
+              disabled={isUploading}
+              className="w-full gap-2"
+            >
+              {isUploading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Uploading {pendingCount} file{pendingCount > 1 ? "s" : ""}...
+                </>
+              ) : (
+                <>
+                  <Upload className="w-4 h-4" />
+                  Upload {pendingCount} file{pendingCount > 1 ? "s" : ""}
+                </>
+              )}
+            </Button>
+          )}
         </div>
       )}
     </div>
@@ -403,7 +480,7 @@ function getMimeTypeFromExtension(fileName: string): string {
   
   const mimeTypes: Record<string, string> = {
     "txt": "text/plain",
-    "md": "text/plain",  // Changed from "text/markdown" - Supabase Storage may reject text/markdown
+    "md": "text/plain",
     "rtf": "application/rtf",
     "doc": "application/msword",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
