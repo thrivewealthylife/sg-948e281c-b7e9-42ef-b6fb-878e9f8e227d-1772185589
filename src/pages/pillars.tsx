@@ -35,6 +35,7 @@ interface Pillar {
   icon: React.ElementType;
   color: string;
   gradient: string;
+  bgGradient: string;
   tagline: string;
   description: string;
   longDescription: string;
@@ -57,6 +58,7 @@ const pillars: Pillar[] = [
     icon: Brain,
     color: "text-purple-600 dark:text-purple-400",
     gradient: "from-purple-600 to-purple-400",
+    bgGradient: "from-purple-950/90 via-purple-900/70 to-amber-950/90",
     coverImage: "/1._Master_Your_Mind.webp",
     tagline: "Unlock the limitless potential within you.",
     description: "Through clarity, focus, and resilience, you'll learn to rewire your thoughts, break unconscious patterns, and create from intention — not reaction. Because when you master your mind, you master your reality.",
@@ -82,6 +84,7 @@ const pillars: Pillar[] = [
     icon: Zap,
     color: "text-yellow-600 dark:text-yellow-400",
     gradient: "from-yellow-600 to-yellow-400",
+    bgGradient: "from-blue-950/90 via-cyan-900/70 to-amber-950/90",
     coverImage: "/2._Align_with_Opportunity.webp",
     tagline: "When your energy and beliefs move in harmony, life begins to flow in your favor.",
     description: "Opportunities appear not by chance, but by alignment. We help you tune your inner frequency so that the right people, paths, and possibilities naturally find you.",
@@ -107,6 +110,7 @@ const pillars: Pillar[] = [
     icon: Heart,
     color: "text-rose-600 dark:text-rose-400",
     gradient: "from-rose-600 to-rose-400",
+    bgGradient: "from-rose-950/90 via-orange-900/70 to-amber-950/90",
     coverImage: "/3._Emotional_Liberation.webp",
     tagline: "Release the weight you've carried for too long.",
     description: "Learn to free yourself from emotional triggers, old wounds, and hidden resistance. When you let go of what no longer serves you, you make space for peace, clarity, and joy.",
@@ -132,6 +136,7 @@ const pillars: Pillar[] = [
     icon: Lightbulb,
     color: "text-blue-600 dark:text-blue-400",
     gradient: "from-blue-600 to-blue-400",
+    bgGradient: "from-amber-950/90 via-orange-900/70 to-rose-950/90",
     coverImage: "/4._Belief_System_Reprogramming.webp",
     tagline: "Your beliefs are the blueprint of your reality.",
     description: "We'll help you identify and dissolve limiting stories, then install empowering truths that align with your vision. Recode your mind — and watch your outer world transform.",
@@ -157,6 +162,7 @@ const pillars: Pillar[] = [
     icon: Radio,
     color: "text-teal-600 dark:text-teal-400",
     gradient: "from-teal-600 to-teal-400",
+    bgGradient: "from-violet-950/90 via-fuchsia-900/70 to-pink-950/90",
     coverImage: "/5._Vibrational_Alignment.webp",
     tagline: "Everything is energy — and you are a transmitter of frequency.",
     description: "By aligning your thoughts and emotions with the life you desire, you become magnetic to abundance, love, and success. You don't chase your dreams. You tune in to them.",
@@ -182,6 +188,7 @@ const pillars: Pillar[] = [
     icon: Sparkles,
     color: "text-indigo-600 dark:text-indigo-400",
     gradient: "from-indigo-600 to-indigo-400",
+    bgGradient: "from-indigo-950/90 via-purple-900/70 to-blue-950/90",
     coverImage: "/6._Quantum_Manifestation.webp",
     tagline: "Step beyond logic into the field of infinite possibilities.",
     description: "Here, intention becomes creation. Energy becomes matter. Vision becomes reality. When you combine clarity, emotion, and action — you don't just manifest… you co-create with the universe.",
@@ -245,53 +252,63 @@ export default function PillarsPage() {
                     >
                       <Card
                         className={cn(
-                          "group cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-[1.02] border-2 overflow-hidden h-full",
+                          "group cursor-pointer transition-all duration-300 hover:shadow-2xl overflow-hidden h-[85vh] flex flex-col",
                           selectedPillar.id === pillar.id
-                            ? "border-brand-primary shadow-lg shadow-brand-primary/20 ring-2 ring-brand-primary/20"
-                            : "border-border/50 hover:border-brand-primary/50"
+                            ? "ring-2 ring-brand-primary shadow-lg shadow-brand-primary/20"
+                            : "hover:ring-2 hover:ring-brand-primary/50"
                         )}
                         onClick={() => setSelectedPillar(pillar)}
                       >
-                        <div className="relative w-full" style={{ aspectRatio: '2/3' }}>
+                        {/* Image Section - 50% height */}
+                        <div className="relative w-full h-[50%] overflow-hidden rounded-t-lg">
                           <Image
                             src={pillar.coverImage}
                             alt={pillar.name}
                             fill
-                            className="object-contain transition-transform duration-500 group-hover:scale-105"
+                            className="object-cover transition-transform duration-500 group-hover:scale-105"
                             sizes="(max-width: 768px) 100vw, 50vw"
                             priority={index < 2}
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                          <div className="absolute top-4 left-4 flex items-center gap-2">
-                            <div className={cn("p-2.5 rounded-xl bg-white/20 backdrop-blur-md border border-white/30 shadow-xl")}>
-                              <Icon className="w-5 h-5 text-white drop-shadow-lg" />
+                          <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/60" />
+                        </div>
+
+                        {/* Content Section - 50% height with gradient background */}
+                        <div className={cn(
+                          "relative h-[50%] bg-gradient-to-b p-6 flex flex-col justify-between",
+                          pillar.bgGradient
+                        )}>
+                          {/* Top badge and title */}
+                          <div className="space-y-3">
+                            <div className="flex items-center gap-2">
+                              <div className="p-2 rounded-lg bg-white/10 backdrop-blur-sm border border-white/20">
+                                <Icon className="w-5 h-5 text-white" />
+                              </div>
+                              <Badge className="bg-white/10 backdrop-blur-sm text-white border-white/20">
+                                {pillar.emoji} Pillar {pillar.number}
+                              </Badge>
                             </div>
-                            <Badge className="bg-white/20 backdrop-blur-md text-white border-white/30">
-                              {pillar.emoji} Pillar {pillar.number}
-                            </Badge>
-                          </div>
-                          <div className="absolute bottom-4 left-4 right-4">
-                            <h3 className="text-xl md:text-2xl font-bold text-white drop-shadow-lg mb-2">
+                            
+                            <h3 className="text-2xl md:text-3xl font-bold text-white leading-tight">
                               {pillar.name}
                             </h3>
                           </div>
-                        </div>
-                        <CardContent className="p-5 md:p-6">
-                          <p className="text-sm font-medium text-brand-primary mb-3">
-                            {pillar.tagline}
-                          </p>
-                          <p className="text-sm text-muted-foreground line-clamp-3 mb-4 leading-relaxed">
-                            {pillar.description}
-                          </p>
+
+                          {/* Middle description */}
+                          <div className="flex-1 flex items-center">
+                            <p className="text-white/90 text-sm md:text-base leading-relaxed">
+                              {pillar.tagline}
+                            </p>
+                          </div>
+
+                          {/* Bottom button */}
                           <Button
-                            variant="ghost"
-                            size="sm"
-                            className="w-full justify-between group-hover:bg-brand-primary/10 group-hover:text-brand-primary transition-colors"
+                            variant="secondary"
+                            className="w-full justify-between bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-sm"
                           >
-                            <span className="text-sm font-medium">Explore Pillar</span>
+                            <span className="font-medium">Explore This Pillar</span>
                             <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                           </Button>
-                        </CardContent>
+                        </div>
                       </Card>
                     </motion.div>
                   </CarouselItem>
