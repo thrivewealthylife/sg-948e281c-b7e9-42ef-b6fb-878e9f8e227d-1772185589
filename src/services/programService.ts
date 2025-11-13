@@ -137,11 +137,11 @@ export const programService = {
       enrollment,
       completed_modules: completedModulesCount,
       total_modules: totalModules,
-      completion_percentage,
+      completion_percentage: completionPercentage,
       current_week: Math.floor(completedModulesCount / 7) + 1,
       current_day: (completedModulesCount % 7) + 1,
       next_module: nextModule || undefined,
-      upcoming_modules,
+      upcoming_modules: upcomingModules,
     };
   },
 

@@ -1,5 +1,6 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import { programService } from "@/services/programService";
+import { supabase } from "@/integrations/supabase/client";
 
 /**
  * Webhook endpoint for Noem agent to report module completion
@@ -48,6 +49,26 @@ export default async function handler(
       });
     }
 
+    // --- Start: Look up required fields ---
+    const moduleDetails = await programService.getModuleDetails(content_id);
+    if (!moduleDetails || !moduleDetails.program_id) {
+        return res.status(404).json({ error: "Module or program not found for the given content_id" });
+    }
+
+    const { data: enrollment, error: enrollmentError } = await supabase
+        .from("program_enrollments")
+        .select("id, program_id")
+        .eq("user_id", user_id)
+        // Ensure we get the enrollment for the program this module belongs to
+        .eq("program_id", moduleDetails.program_id) 
+        .single();
+    
+    if (enrollmentError || !enrollment) {
+        return res.status(404).json({ error: "User is not enrolled in the program for this module." });
+    }
+    // --- End: Look up required fields ---
+
+
     // Validate completion_source
     const validSources = ["guided", "recorded", "manual"];
     if (!validSources.includes(completion_source)) {
@@ -59,17 +80,20 @@ export default async function handler(
     // Record completion
     const completion = await programService.recordModuleCompletion({
       user_id,
+      program_id: enrollment.program_id,
+      enrollment_id: enrollment.id,
       content_id,
+      content_type: moduleDetails.type || "unknown",
+      module_number: moduleDetails.module_number || 0,
+      week_number: moduleDetails.program_week,
+      day_number: moduleDetails.program_day,
       completion_source,
-      session_data: {
+      metadata: {
         ...session_data,
         webhook_timestamp: timestamp,
         received_at: new Date().toISOString()
       }
     });
-
-    // Get updated progress for response
-    const moduleDetails = await programService.getModuleDetails(content_id);
 
     console.log(`Module completion recorded: ${content_id} for user ${user_id}`);
 
