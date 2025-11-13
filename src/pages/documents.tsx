@@ -13,6 +13,7 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
 const PRACTICE_FOLDERS = [
+  { id: "six-pillars", label: "🏛️ 6 Pillars", icon: "columns" },
   { id: "meditation", label: "🧘 Meditation Resources", icon: "meditation" },
   { id: "affirmations", label: "✨ Affirmations", icon: "sparkles" },
   { id: "gratitude", label: "🙏 Gratitude Journals", icon: "heart" },
