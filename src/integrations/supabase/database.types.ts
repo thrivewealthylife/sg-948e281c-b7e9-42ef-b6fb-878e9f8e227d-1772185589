@@ -594,6 +594,7 @@ export type Database = {
           file_name: string
           file_type: string
           id: string
+          storage_path: string | null
           title: string
           updated_at: string | null
           user_id: string
@@ -605,6 +606,7 @@ export type Database = {
           file_name: string
           file_type: string
           id?: string
+          storage_path?: string | null
           title: string
           updated_at?: string | null
           user_id: string
@@ -616,6 +618,7 @@ export type Database = {
           file_name?: string
           file_type?: string
           id?: string
+          storage_path?: string | null
           title?: string
           updated_at?: string | null
           user_id?: string
