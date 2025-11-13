@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export default function WebhooksAdminPage() {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, isLoading: authIsLoading } = useAuth();
   const router = useRouter();
   const [webhooks, setWebhooks] = useState<WebhookConfig[]>([]);
   const [logs, setLogs] = useState<WebhookLog[]>([]);
@@ -39,28 +39,36 @@ export default function WebhooksAdminPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    // Wait for auth to finish loading before checking access
-    if (loading) return;
+    if (authIsLoading) {
+      return; // Wait for auth to finish loading
+    }
 
     if (!user) {
-      router.push("/login");
+      router.push("/login?redirect=/admin/webhooks");
       return;
     }
 
-    // Only load data if we have a user (no role restriction for now)
-    loadWebhooks();
-    loadLogs();
-  }, [user, profile, loading, router]);
+    if (profile?.role !== "admin") {
+      setIsLoading(false); // Stop the data loading spinner
+      return; // Render will show access denied
+    }
+
+    // User is an admin, load data
+    const loadData = async () => {
+      setIsLoading(true);
+      await Promise.all([loadWebhooks(), loadLogs()]);
+      setIsLoading(false);
+    };
+
+    loadData();
+  }, [user, profile, authIsLoading, router]);
 
   const loadWebhooks = async () => {
     try {
-      setIsLoading(true);
       const data = await noemWebhookService.getWebhooks();
       setWebhooks(data);
     } catch (error) {
       console.error("Error loading webhooks:", error);
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -120,26 +128,37 @@ export default function WebhooksAdminPage() {
     }
   };
 
-  // Show loading state while auth is being determined
-  if (loading) {
-    return (
-      <AppLayout>
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-primary"></div>
-        </div>
-      </AppLayout>
-    );
+  const renderLoading = () => (
+    <div className="flex items-center justify-center min-h-[60vh]">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-primary"></div>
+    </div>
+  );
+
+  const renderAccessDenied = () => (
+    <div className="container mx-auto px-4 py-8 max-w-2xl text-center">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-2xl">Access Denied</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ShieldAlert className="h-12 w-12 text-destructive mx-auto mb-4" />
+          <p className="text-muted-foreground">You do not have permission to view this page.</p>
+          <Button onClick={() => router.push("/")} className="mt-6">Go to Dashboard</Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+
+  if (authIsLoading) {
+    return <AppLayout>{renderLoading()}</AppLayout>;
   }
 
-  // Show loading state while data is being fetched
+  if (profile?.role !== "admin") {
+    return <AppLayout>{renderAccessDenied()}</AppLayout>;
+  }
+
   if (isLoading) {
-    return (
-      <AppLayout>
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-primary"></div>
-        </div>
-      </AppLayout>
-    );
+    return <AppLayout>{renderLoading()}</AppLayout>;
   }
 
   return (
