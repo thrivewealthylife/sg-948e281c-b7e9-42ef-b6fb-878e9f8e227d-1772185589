@@ -87,12 +87,22 @@ export function DocumentUploadInput({
       const reader = new FileReader();
       
       reader.onload = (e) => {
-        const content = e.target?.result as string;
-        resolve(content);
+        try {
+          const content = e.target?.result as string;
+          if (!content) {
+            reject(new Error("Failed to read file content"));
+            return;
+          }
+          resolve(content);
+        } catch (error) {
+          console.error("Error processing file content:", error);
+          reject(new Error("Failed to process file content"));
+        }
       };
       
-      reader.onerror = () => {
-        reject(new Error("Failed to read file"));
+      reader.onerror = (error) => {
+        console.error("FileReader error:", error);
+        reject(new Error(`Failed to read file: ${reader.error?.message || "Unknown error"}`));
       };
 
       // For text-based files, read as text
@@ -102,10 +112,14 @@ export function DocumentUploadInput({
         file.name.endsWith(".md") ||
         file.name.endsWith(".rtf")
       ) {
-        reader.readAsText(file);
+        try {
+          reader.readAsText(file);
+        } catch (error) {
+          console.error("Error starting file read:", error);
+          reject(new Error("Failed to start reading file"));
+        }
       } else {
         // For binary files (PDF, DOC), store a placeholder
-        // In a production app, you'd use a service to extract text from PDFs
         resolve(`[Binary file: ${file.name}]\nFile type: ${file.type}\nSize: ${(file.size / 1024).toFixed(2)} KB\n\nThis is a binary document. Full text extraction requires additional processing.`);
       }
     });
@@ -161,29 +175,56 @@ export function DocumentUploadInput({
       setIsProcessing(true);
       setProgress(20);
 
+      console.log("Starting upload for file:", {
+        name: selectedFile.name,
+        type: selectedFile.type,
+        size: selectedFile.size
+      });
+
       // Extract text content
-      const textContent = await extractTextContent(selectedFile);
+      let textContent: string;
+      try {
+        textContent = await extractTextContent(selectedFile);
+        console.log("Text content extracted, length:", textContent.length);
+      } catch (extractError) {
+        console.error("Text extraction error:", extractError);
+        throw new Error(`Failed to read file content: ${extractError instanceof Error ? extractError.message : "Unknown error"}`);
+      }
       setProgress(40);
 
       // Upload to Supabase Storage
-      const storageResult = await documentService.uploadToStorage(
-        selectedFile,
-        category,
-        (uploadProgress) => {
-          setProgress(40 + uploadProgress * 0.4); // 40% to 80%
-        }
-      );
+      let storageResult;
+      try {
+        storageResult = await documentService.uploadToStorage(
+          selectedFile,
+          category,
+          (uploadProgress) => {
+            setProgress(40 + uploadProgress * 0.4);
+          }
+        );
+        console.log("File uploaded to storage:", storageResult.path);
+      } catch (storageError) {
+        console.error("Storage upload error:", storageError);
+        throw new Error(`Failed to upload to storage: ${storageError instanceof Error ? storageError.message : "Unknown error"}`);
+      }
       setProgress(80);
 
       // Save document reference to database
-      const document = await documentService.saveDocument(
-        selectedFile.name,
-        textContent,
-        selectedFile.name,
-        selectedFile.type,
-        category,
-        storageResult.path
-      );
+      let document;
+      try {
+        document = await documentService.saveDocument(
+          selectedFile.name,
+          textContent,
+          selectedFile.name,
+          selectedFile.type || getMimeTypeFromExtension(selectedFile.name),
+          category,
+          storageResult.path
+        );
+        console.log("Document reference saved:", document.id);
+      } catch (dbError) {
+        console.error("Database save error:", dbError);
+        throw new Error(`Failed to save document reference: ${dbError instanceof Error ? dbError.message : "Unknown error"}`);
+      }
       setProgress(100);
 
       setUploadedDoc({
@@ -350,4 +391,21 @@ export function DocumentUploadInput({
       )}
     </div>
   );
+}
+
+// Helper function to get MIME type from file extension
+function getMimeTypeFromExtension(fileName: string): string {
+  const extension = fileName.split(".").pop()?.toLowerCase();
+  
+  const mimeTypes: Record<string, string> = {
+    "txt": "text/plain",
+    "md": "text/markdown",
+    "rtf": "application/rtf",
+    "doc": "application/msword",
+    "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "pdf": "application/pdf",
+    "odt": "application/vnd.oasis.opendocument.text"
+  };
+  
+  return mimeTypes[extension || ""] || "application/octet-stream";
 }
