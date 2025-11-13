@@ -1,10 +1,8 @@
-
 import { useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Brain,
@@ -19,6 +17,7 @@ import {
   TrendingUp
 } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
@@ -38,16 +37,18 @@ interface Pillar {
     description: string;
   }>;
   coreQuestion: string;
+  coverImage: string;
 }
 
 const pillars: Pillar[] = [
   {
     id: "mind-mastery",
     number: 1,
-    name: "Mind Mastery",
+    name: "Master Your Mind",
     icon: Brain,
     color: "text-purple-600 dark:text-purple-400",
     gradient: "from-purple-600 to-purple-400",
+    coverImage: "/1. Master Your Mind.webp",
     description: "Rewire your thoughts, dissolve limiting beliefs, and align your conscious and subconscious mind",
     longDescription: "Mind Mastery is the foundation of transformation. When you master your mind, you gain the power to reshape your reality. This pillar teaches you to identify and dissolve limiting beliefs, rewire neural pathways, and align your conscious desires with your subconscious programming.",
     keyPrinciples: [
@@ -66,10 +67,11 @@ const pillars: Pillar[] = [
   {
     id: "energy-alignment",
     number: 2,
-    name: "Energy Alignment",
+    name: "Align with Opportunity",
     icon: Zap,
     color: "text-yellow-600 dark:text-yellow-400",
     gradient: "from-yellow-600 to-yellow-400",
+    coverImage: "/2. Align with Opportunity.webp",
     description: "Master your energy field, activate your chakras, and strengthen your vitality and flow",
     longDescription: "Energy is the foundation of all creation. When your energy flows freely and is properly aligned, you become magnetic to opportunities, health, and abundance. This pillar teaches you to recognize, manage, and elevate your energetic state.",
     keyPrinciples: [
@@ -88,10 +90,11 @@ const pillars: Pillar[] = [
   {
     id: "emotional-resilience",
     number: 3,
-    name: "Emotional Resilience",
+    name: "Emotional Liberation",
     icon: Heart,
     color: "text-rose-600 dark:text-rose-400",
     gradient: "from-rose-600 to-rose-400",
+    coverImage: "/3. Emotional Liberation.webp",
     description: "Transform your relationship with emotions, heal past wounds, and build strength through challenges",
     longDescription: "Emotions are messengers, not masters. Emotional Resilience means developing the capacity to feel deeply while remaining centered. This pillar teaches you to transform emotional wounds into wisdom and challenges into stepping stones.",
     keyPrinciples: [
@@ -110,10 +113,11 @@ const pillars: Pillar[] = [
   {
     id: "belief-identity",
     number: 4,
-    name: "Belief & Identity Shift",
+    name: "Belief System Reprogramming",
     icon: Lightbulb,
     color: "text-blue-600 dark:text-blue-400",
     gradient: "from-blue-600 to-blue-400",
+    coverImage: "/4. Belief System Reprogramming.webp",
     description: "Rewrite hidden scripts, step into empowering identities, and align actions with your truth",
     longDescription: "You become what you believe you are. This pillar focuses on identifying the hidden beliefs that shape your identity and consciously choosing who you want to become. Your identity is the architect of your reality.",
     keyPrinciples: [
@@ -132,10 +136,11 @@ const pillars: Pillar[] = [
   {
     id: "vibration-quantum",
     number: 5,
-    name: "Vibration & Quantum Field Connection",
+    name: "Vibrational Alignment",
     icon: Radio,
     color: "text-teal-600 dark:text-teal-400",
     gradient: "from-teal-600 to-teal-400",
+    coverImage: "/5. Vibrational Alignment.webp",
     description: "Match the frequency of your desired reality and become a magnet for opportunities",
     longDescription: "At the quantum level, everything is energy and vibration. This pillar teaches you to consciously align with the frequency of your desires, making you a powerful magnet for synchronicities, opportunities, and abundance.",
     keyPrinciples: [
@@ -158,6 +163,7 @@ const pillars: Pillar[] = [
     icon: Coins,
     color: "text-green-600 dark:text-green-400",
     gradient: "from-green-600 to-green-400",
+    coverImage: "/favicon.ico",
     description: "Dissolve scarcity programs, align with infinite supply, and create sustainable financial flow",
     longDescription: "True wealth is a mindset before it becomes a reality. This pillar dissolves scarcity programming and teaches you to align with the infinite abundance of the universe. Prosperity becomes a natural expression of who you are.",
     keyPrinciples: [
@@ -182,7 +188,6 @@ export default function PillarsPage() {
     <AppLayout>
       <div className="container mx-auto py-8 px-4 sm:px-6 lg:px-8 max-w-7xl">
         <div className="space-y-8">
-          {/* Hero Section */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -200,8 +205,7 @@ export default function PillarsPage() {
             </p>
           </motion.div>
 
-          {/* Pillars Overview Grid */}
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {pillars.map((pillar, index) => {
               const Icon = pillar.icon;
               return (
@@ -213,34 +217,48 @@ export default function PillarsPage() {
                 >
                   <Card
                     className={cn(
-                      "group cursor-pointer transition-all duration-300 hover:shadow-xl hover:scale-[1.02] border-2",
+                      "group cursor-pointer transition-all duration-300 hover:shadow-2xl hover:scale-[1.02] border-2 overflow-hidden h-full",
                       selectedPillar.id === pillar.id
-                        ? "border-brand-primary shadow-lg shadow-brand-primary/20"
+                        ? "border-brand-primary shadow-lg shadow-brand-primary/20 ring-2 ring-brand-primary/20"
                         : "border-border/50 hover:border-brand-primary/50"
                     )}
                     onClick={() => setSelectedPillar(pillar)}
                   >
-                    <CardHeader>
-                      <div className="flex items-start justify-between">
-                        <div className={cn("p-3 rounded-xl bg-gradient-to-br", pillar.gradient, "text-white shadow-lg")}>
-                          <Icon className="w-6 h-6" />
+                    <div className="relative h-48 w-full overflow-hidden">
+                      <Image
+                        src={pillar.coverImage}
+                        alt={pillar.name}
+                        fill
+                        className="object-cover transition-transform duration-500 group-hover:scale-110"
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                        priority={index < 3}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+                      <div className="absolute top-4 left-4 flex items-center gap-2">
+                        <div className={cn("p-2.5 rounded-xl bg-white/20 backdrop-blur-md border border-white/30 shadow-xl")}>
+                          <Icon className="w-5 h-5 text-white drop-shadow-lg" />
                         </div>
-                        <Badge variant="outline" className="text-xs">
+                        <Badge className="bg-white/20 backdrop-blur-md text-white border-white/30">
                           Pillar {pillar.number}
                         </Badge>
                       </div>
-                      <CardTitle className="text-xl mt-4">{pillar.name}</CardTitle>
-                      <CardDescription className="line-clamp-2">
+                      <div className="absolute bottom-4 left-4 right-4">
+                        <h3 className="text-xl font-bold text-white drop-shadow-lg mb-1">
+                          {pillar.name}
+                        </h3>
+                      </div>
+                    </div>
+                    <CardContent className="p-5">
+                      <p className="text-sm text-muted-foreground line-clamp-2 mb-4">
                         {pillar.description}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
+                      </p>
                       <Button
                         variant="ghost"
+                        size="sm"
                         className="w-full justify-between group-hover:bg-brand-primary/10 group-hover:text-brand-primary transition-colors"
                       >
-                        <span>Learn More</span>
-                        <ChevronRight className="w-4 h-4" />
+                        <span className="text-sm font-medium">Explore Pillar</span>
+                        <ChevronRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                       </Button>
                     </CardContent>
                   </Card>
@@ -249,28 +267,39 @@ export default function PillarsPage() {
             })}
           </div>
 
-          {/* Detailed Pillar View */}
-          <Card className="border-2 border-brand-primary/20 shadow-xl">
-            <CardHeader>
-              <div className="flex items-center gap-4 mb-4">
-                <div className={cn("p-4 rounded-2xl bg-gradient-to-br", selectedPillar.gradient, "text-white shadow-lg")}>
-                  {(() => {
-                    const Icon = selectedPillar.icon;
-                    return <Icon className="w-8 h-8" />;
-                  })()}
-                </div>
-                <div>
-                  <Badge variant="outline" className="mb-2">
+          <Card className="border-2 border-brand-primary/20 shadow-xl overflow-hidden">
+            <div className="relative h-64 w-full">
+              <Image
+                src={selectedPillar.coverImage}
+                alt={selectedPillar.name}
+                fill
+                className="object-cover"
+                sizes="100vw"
+                priority
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
+              <div className="absolute bottom-0 left-0 right-0 p-8">
+                <div className="flex items-center gap-4 mb-3">
+                  <div className={cn("p-3 rounded-xl bg-white/20 backdrop-blur-md border border-white/30 shadow-xl")}>
+                    {(() => {
+                      const Icon = selectedPillar.icon;
+                      return <Icon className="w-7 h-7 text-white drop-shadow-lg" />;
+                    })()}
+                  </div>
+                  <Badge className="bg-white/20 backdrop-blur-md text-white border-white/30">
                     Pillar {selectedPillar.number} of 6
                   </Badge>
-                  <CardTitle className="text-3xl">{selectedPillar.name}</CardTitle>
                 </div>
+                <h2 className="text-3xl font-bold text-white drop-shadow-lg mb-2">
+                  {selectedPillar.name}
+                </h2>
+                <p className="text-white/90 drop-shadow-md text-base max-w-3xl">
+                  {selectedPillar.description}
+                </p>
               </div>
-              <CardDescription className="text-base">
-                {selectedPillar.description}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
+            </div>
+
+            <CardContent className="p-8 space-y-6">
               <Tabs defaultValue="overview" className="w-full">
                 <TabsList className="grid w-full grid-cols-3">
                   <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -353,7 +382,6 @@ export default function PillarsPage() {
             </CardContent>
           </Card>
 
-          {/* Call to Action */}
           <Card className="bg-gradient-to-br from-brand-primary/10 via-brand-accent/10 to-brand-secondary/10 border-2 border-brand-primary/30">
             <CardHeader className="text-center">
               <CardTitle className="text-2xl">Ready to Begin Your Transformation?</CardTitle>
