@@ -1527,6 +1527,7 @@ export type Database = {
           data_properties: Json | null
           description: string | null
           endpoint_url: string
+          events: string[] | null
           headers: Json | null
           hide_function_log: boolean | null
           id: string
@@ -1540,6 +1541,7 @@ export type Database = {
           data_properties?: Json | null
           description?: string | null
           endpoint_url: string
+          events?: string[] | null
           headers?: Json | null
           hide_function_log?: boolean | null
           id?: string
@@ -1553,6 +1555,7 @@ export type Database = {
           data_properties?: Json | null
           description?: string | null
           endpoint_url?: string
+          events?: string[] | null
           headers?: Json | null
           hide_function_log?: boolean | null
           id?: string
@@ -1560,6 +1563,39 @@ export type Database = {
           method?: string
           name?: string
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      noem_instructions_log: {
+        Row: {
+          accepted: boolean
+          created_at: string | null
+          id: string
+          instruction_type: string
+          payload: Json
+          reason: string | null
+          result: Json | null
+          user_id: string
+        }
+        Insert: {
+          accepted?: boolean
+          created_at?: string | null
+          id?: string
+          instruction_type: string
+          payload: Json
+          reason?: string | null
+          result?: Json | null
+          user_id: string
+        }
+        Update: {
+          accepted?: boolean
+          created_at?: string | null
+          id?: string
+          instruction_type?: string
+          payload?: Json
+          reason?: string | null
+          result?: Json | null
+          user_id?: string
         }
         Relationships: []
       }
