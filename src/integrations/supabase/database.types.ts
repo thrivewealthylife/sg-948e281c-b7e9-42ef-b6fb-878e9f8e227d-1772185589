@@ -1563,6 +1563,45 @@ export type Database = {
         }
         Relationships: []
       }
+      pillar_progress: {
+        Row: {
+          completed_activities: number
+          created_at: string | null
+          id: string
+          last_activity_date: string | null
+          pillar_id: string
+          pillar_name: string
+          progress_percentage: number
+          total_activities: number
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          completed_activities?: number
+          created_at?: string | null
+          id?: string
+          last_activity_date?: string | null
+          pillar_id: string
+          pillar_name: string
+          progress_percentage?: number
+          total_activities?: number
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          completed_activities?: number
+          created_at?: string | null
+          id?: string
+          last_activity_date?: string | null
+          pillar_id?: string
+          pillar_name?: string
+          progress_percentage?: number
+          total_activities?: number
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       pillars: {
         Row: {
           created_at: string | null

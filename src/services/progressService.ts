@@ -268,12 +268,20 @@ export const progressService = {
     activityType: "meditation" | "affirmation" | "gratitude" | "journaling" | "visualization" | "habit"
   ): Promise<void> {
     try {
+      const { data: pillars } = await supabase.from("pillars").select("id").eq("name", pillarName).single();
+      if (!pillars) {
+        console.warn(`Pillar with name "${pillarName}" not found. Cannot track progress.`);
+        return;
+      }
+      const pillarId = pillars.id;
+
+
       // Get current progress
       const { data: progress } = await supabase
         .from("pillar_progress")
         .select("*")
         .eq("user_id", userId)
-        .eq("pillar_name", pillarName)
+        .eq("pillar_id", pillarId)
         .single();
 
       if (progress) {
@@ -295,23 +303,14 @@ export const progressService = {
           .eq("id", progress.id);
       } else {
         // Create initial progress entry
-        const pillarIdMap: Record<string, string> = {
-          "Mind Mastery": "mind-mastery",
-          "Energy Alignment": "energy-alignment",
-          "Emotional Resilience": "emotional-resilience",
-          "Belief & Identity Shift": "belief-identity",
-          "Vibration & Quantum Field Connection": "vibration-quantum",
-          "Wealth & Abundance Creation": "wealth-abundance"
-        };
-
         await supabase
           .from("pillar_progress")
           .insert({
             user_id: userId,
-            pillar_id: pillarIdMap[pillarName] || pillarName.toLowerCase().replace(/\s+/g, "-"),
+            pillar_id: pillarId,
             pillar_name: pillarName,
             completed_activities: 1,
-            total_activities: 100,
+            total_activities: 100, // Default total activities
             progress_percentage: 1,
             last_activity_date: new Date().toISOString()
           });
@@ -326,26 +325,27 @@ export const progressService = {
    * Initialize pillar progress for new users
    */
   async initializePillarProgress(userId: string): Promise<void> {
-    const pillars = [
-      { id: "mind-mastery", name: "Mind Mastery" },
-      { id: "energy-alignment", name: "Energy Alignment" },
-      { id: "emotional-resilience", name: "Emotional Resilience" },
-      { id: "belief-identity", name: "Belief & Identity Shift" },
-      { id: "vibration-quantum", name: "Vibration & Quantum Field Connection" },
-      { id: "wealth-abundance", name: "Wealth & Abundance Creation" }
-    ];
+    const { data: pillars } = await supabase.from("pillars").select("id, name");
+    if (!pillars) return;
 
-    const progressEntries = pillars.map(pillar => ({
-      user_id: userId,
-      pillar_id: pillar.id,
-      pillar_name: pillar.name,
-      completed_activities: 0,
-      total_activities: 100,
-      progress_percentage: 0
+    const { data: existingProgress } = await supabase.from("pillar_progress").select("pillar_id").eq("user_id", userId);
+    const existingPillarIds = existingProgress?.map(p => p.pillar_id) || [];
+
+    const progressEntries = pillars
+      .filter(p => !existingPillarIds.includes(p.id))
+      .map(pillar => ({
+        user_id: userId,
+        pillar_id: pillar.id,
+        pillar_name: pillar.name,
+        completed_activities: 0,
+        total_activities: 100, // Default total activities
+        progress_percentage: 0
     }));
 
-    await supabase
-      .from("pillar_progress")
-      .insert(progressEntries);
+    if (progressEntries.length > 0) {
+        await supabase
+          .from("pillar_progress")
+          .insert(progressEntries);
+    }
   }
 };

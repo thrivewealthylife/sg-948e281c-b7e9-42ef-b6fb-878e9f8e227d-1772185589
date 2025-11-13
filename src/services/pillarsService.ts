@@ -1,5 +1,7 @@
-
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+
+export type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
 
 export interface PillarProgress {
   id: string;
@@ -15,6 +17,19 @@ export interface PillarProgress {
 }
 
 export const pillarsService = {
+  /**
+   * Get all defined pillars
+   */
+  async getAllPillars(): Promise<Pillar[]> {
+    const { data, error } = await supabase
+      .from("pillars")
+      .select("*")
+      .order("id", { ascending: true });
+
+    if (error) throw error;
+    return data || [];
+  },
+
   /**
    * Get user's progress across all 6 pillars
    */
