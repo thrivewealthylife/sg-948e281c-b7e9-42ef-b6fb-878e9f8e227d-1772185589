@@ -195,9 +195,9 @@ export default function PillarsPage() {
                       </div>
 
                       {/* Card Content */}
-                      <div className="relative p-6 lg:p-8 space-y-4">
+                      <div className="relative p-6 lg:p-8 flex flex-col h-[280px]">
                         {/* Badge and Icon */}
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 mb-4">
                           <div className="p-2.5 rounded-xl bg-gray-100 border border-gray-200">
                             <Icon className="w-5 h-5 text-gray-900" />
                           </div>
@@ -207,21 +207,16 @@ export default function PillarsPage() {
                         </div>
                         
                         {/* Title */}
-                        <h2 className="text-2xl lg:text-3xl font-bold text-gray-900 leading-tight">
+                        <h2 className="text-2xl lg:text-3xl font-bold text-gray-900 leading-tight mb-4">
                           {pillar.name}
                         </h2>
 
-                        {/* Description */}
-                        <div className="space-y-2">
-                          <p className="text-lg font-semibold text-gray-800 leading-relaxed">
-                            {pillar.tagline}
-                          </p>
-                          <p className="text-sm text-gray-600 leading-relaxed line-clamp-3 lg:line-clamp-4">
-                            {pillar.description}
-                          </p>
-                        </div>
+                        {/* Description - grows to fill space */}
+                        <p className="text-sm text-gray-600 leading-relaxed line-clamp-4 flex-grow">
+                          {pillar.description}
+                        </p>
 
-                        {/* Learn More Button */}
+                        {/* Learn More Button - always at bottom */}
                         <Button 
                           className="w-full mt-4 bg-gray-900 hover:bg-gray-800 text-white rounded-xl py-6 text-base font-medium transition-all duration-300 group-hover:bg-gray-800"
                         >
@@ -239,7 +234,7 @@ export default function PillarsPage() {
         {/* Navigation - Bottom */}
         <div className="absolute bottom-0 left-0 right-0 z-20 pb-8">
           {/* Navigation Dots */}
-          <div className="flex items-center justify-center gap-2 mb-6">
+          <div className="flex items-center justify-center gap-2 mb-8">
             {Array.from({ length: totalPages }).map((_, index) => (
               <button
                 key={index}
@@ -258,8 +253,8 @@ export default function PillarsPage() {
             ))}
           </div>
 
-          {/* Navigation Arrows */}
-          <div className="flex items-center justify-center gap-4">
+          {/* Navigation Arrows - more spacing from dots */}
+          <div className="flex items-center justify-center gap-6">
             <Button
               variant="outline"
               size="icon"
