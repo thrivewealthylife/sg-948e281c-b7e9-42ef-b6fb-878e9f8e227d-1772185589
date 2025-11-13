@@ -178,13 +178,13 @@ export default function PillarsPage() {
               <div className="absolute bottom-0 left-0 right-0 h-1/2 bg-[#F5F0E8]" />
             </div>
 
-            {/* Content Overlay - Title and Text together starting from middle */}
-            <div className="relative z-10 h-full w-full flex flex-col justify-center pb-20">
+            {/* Content Overlay - Title and Text in lower third */}
+            <div className="relative z-10 h-full w-full flex flex-col justify-end pb-32">
               <motion.div
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3, duration: 0.6 }}
-                className="px-6 md:px-12 space-y-6 max-w-4xl"
+                className="px-6 md:px-12 space-y-4 max-w-4xl"
               >
                 {/* Badge and Icon */}
                 <div className="flex items-center gap-3">
@@ -201,8 +201,8 @@ export default function PillarsPage() {
                   {currentPillar.name}
                 </h1>
 
-                {/* Description Text - Right after title */}
-                <div className="space-y-4 pt-2">
+                {/* Description Text - Right after title with minimal spacing */}
+                <div className="space-y-3 pt-1">
                   <p className="text-xl md:text-2xl font-semibold text-gray-900 leading-relaxed">
                     {currentPillar.tagline}
                   </p>
