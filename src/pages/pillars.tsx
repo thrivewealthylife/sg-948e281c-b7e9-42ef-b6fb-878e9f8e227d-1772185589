@@ -178,37 +178,31 @@ export default function PillarsPage() {
               <div className="absolute bottom-0 left-0 right-0 h-1/2 bg-[#F5F0E8]" />
             </div>
 
-            {/* Content Overlay - Title at top of image, Text starts at middle */}
-            <div className="relative z-10 h-full w-full flex flex-col">
-              {/* Top Section - Title and Badge on the image */}
+            {/* Content Overlay - Title and Text together starting from middle */}
+            <div className="relative z-10 h-full w-full flex flex-col justify-center pb-20">
               <motion.div
-                initial={{ opacity: 0, y: -30 }}
+                initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3, duration: 0.6 }}
-                className="pt-20 px-6 md:px-12 space-y-4 max-w-4xl"
+                className="px-6 md:px-12 space-y-6 max-w-4xl"
               >
+                {/* Badge and Icon */}
                 <div className="flex items-center gap-3">
-                  <div className="p-3 rounded-xl bg-white/10 backdrop-blur-md border border-white/20">
-                    <Icon className="w-6 h-6 text-white" />
+                  <div className="p-3 rounded-xl bg-gray-800/10 backdrop-blur-sm border border-gray-300">
+                    <Icon className="w-6 h-6 text-gray-900" />
                   </div>
-                  <Badge className="bg-white/10 backdrop-blur-md text-white border-white/20 text-base px-4 py-1.5">
+                  <Badge className="bg-gray-800/10 backdrop-blur-sm text-gray-900 border-gray-300 text-base px-4 py-1.5">
                     {currentPillar.emoji} Pillar {currentPillar.number} of 6
                   </Badge>
                 </div>
                 
-                <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight tracking-tight drop-shadow-2xl">
+                {/* Title - Close to text */}
+                <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight tracking-tight">
                   {currentPillar.name}
                 </h1>
-              </motion.div>
 
-              {/* Middle/Lower Section - Text on cream background starting from exact middle */}
-              <motion.div
-                initial={{ opacity: 0, y: 30 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5, duration: 0.6 }}
-                className="flex-1 flex flex-col justify-center px-6 md:px-12 space-y-6 max-w-4xl pb-20"
-              >
-                <div className="space-y-4">
+                {/* Description Text - Right after title */}
+                <div className="space-y-4 pt-2">
                   <p className="text-xl md:text-2xl font-semibold text-gray-900 leading-relaxed">
                     {currentPillar.tagline}
                   </p>
