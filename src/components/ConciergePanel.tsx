@@ -56,7 +56,7 @@ export function ConciergePanel({
                 <Button 
                   variant="secondary" 
                   onClick={onPlayRecorded} 
-                  className="flex-1 sm:flex-none backdrop-blur bg-white/85 text-gray-900"
+                  className="flex-1 sm:flex-none backdrop-blur bg-white/85 text-gray-900 hover:text-white"
                 >
                   <Play className="w-4 h-4 mr-2" />
                   Play Recorded
@@ -65,7 +65,7 @@ export function ConciergePanel({
               <Link href="/meditation" className="w-full sm:w-auto sm:ml-auto flex justify-center">
                 <Button 
                   variant="secondary" 
-                  className="backdrop-blur bg-white/85 text-gray-900 border-2 border-white/50 w-full sm:w-auto"
+                  className="backdrop-blur bg-white/85 text-gray-900 hover:text-white border-2 border-white/50 w-full sm:w-auto"
                 >
                   <Brain className="w-4 h-4 mr-2" />
                   See Library
