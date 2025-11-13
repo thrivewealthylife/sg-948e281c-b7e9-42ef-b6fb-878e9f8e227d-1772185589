@@ -1,5 +1,3 @@
-
-import Image from "next/image";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -23,24 +21,13 @@ export function ConciergePanel({
   const title = meditation?.title || meditation?.description || "Personalized Meditation";
   const duration = meditation?.duration || "10 min";
   const category = meditation?.category || "Meditation";
-  const imageUrl = meditation?.image_url;
 
   return (
     <Card className="overflow-hidden border-2 bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10">
       <CardContent className="relative p-0">
         <div className="relative h-56 md:h-64">
-          {imageUrl ? (
-            <Image
-              src={imageUrl}
-              alt={title}
-              fill
-              sizes="(max-width: 768px) 100vw, 50vw"
-              className="object-cover"
-              priority
-            />
-          ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500" />
-          )}
+          {/* Brand color gradient background */}
+          <div className="absolute inset-0 bg-gradient-to-br from-brand-primary via-brand-primary/80 to-brand-secondary" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/0" />
           <div className="absolute inset-0 p-4 md:p-6 flex flex-col justify-end gap-2">
             <div className="flex items-center gap-2">
