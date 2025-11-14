@@ -215,20 +215,28 @@ export const profileService = {
 
   async getPreferences(userId: string): Promise<Preferences> {
     try {
+      // First check if profile exists by querying just the ID (lightweight check)
+      const { data: profileCheck, error: checkError } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("id", userId)
+        .maybeSingle();
+      
+      // If profile doesn't exist, return empty preferences immediately
+      if (checkError || !profileCheck) {
+        console.log("[profileService] Profile not found, returning empty preferences");
+        return {};
+      }
+      
+      // Profile exists, now fetch the metadata
       const { data, error } = await supabase
         .from("profiles")
         .select("metadata")
         .eq("id", userId)
         .single();
       
-      // If profile doesn't exist, return empty preferences
       if (error) {
-        if (error.code === "PGRST116") {
-          // No rows found - profile doesn't exist yet
-          console.log("Profile not found, returning empty preferences");
-          return {};
-        }
-        console.error("Error fetching preferences:", error);
+        console.error("[profileService] Error fetching preferences:", error);
         return {};
       }
       
@@ -236,7 +244,7 @@ export const profileService = {
       const prefs = (md && typeof md === "object" ? (md as any).preferences : {}) || {};
       return (prefs ?? {}) as Preferences;
     } catch (error) {
-      console.error("Unexpected error fetching preferences:", error);
+      console.error("[profileService] Unexpected error fetching preferences:", error);
       return {};
     }
   },
