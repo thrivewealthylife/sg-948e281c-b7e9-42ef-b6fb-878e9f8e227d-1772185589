@@ -204,7 +204,7 @@ export default function PillarsPage() {
                             {pillar.description}
                           </p>
                         </div>
-                        <div className="mt-auto pt-5 relative z-10 block">
+                        <div className="mt-auto pt-5 relative z-10 hidden md:block">
                           <Link href={`/explore?pillar=${pillar.id}`} className="block">
                             <Button className="w-full rounded-xl py-4 text-base font-medium bg-gray-900 hover:bg-gray-800 text-white shadow-md">
                               Explore Pillar {pillar.number}
