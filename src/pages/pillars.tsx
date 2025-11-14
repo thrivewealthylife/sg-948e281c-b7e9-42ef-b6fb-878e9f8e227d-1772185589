@@ -164,11 +164,11 @@ export default function PillarsPage() {
                 x: { type: "spring", stiffness: 300, damping: 30 },
                 opacity: { duration: 0.2 }
               }}
-              className="absolute inset-0 px-6 lg:px-12 pt-24 pb-40"
+              className="absolute inset-0 flex items-center justify-center px-6 lg:px-12"
             >
               <div
                 className={cn(
-                  "grid h-full items-stretch gap-6 w-full max-w-7xl auto-rows-[1fr]",
+                  "grid h-[calc(100vh-280px)] items-stretch gap-6 w-full max-w-7xl mx-auto",
                   isMobile ? "grid-cols-1" : "grid-cols-3"
                 )}
               >
@@ -197,14 +197,14 @@ export default function PillarsPage() {
                       </div>
 
                       {/* Bottom: Text area (~45% height), adapts to space */}
-                      <div className="flex-[45%] flex flex-col p-6 lg:p-8">
+                      <div className="flex-[45%] flex flex-col p-6 lg:p-8 bg-[#F5F0E8] dark:bg-gray-950">
                         <h2 className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white leading-tight mb-3">
                           {pillar.name}
                         </h2>
-                        <p className="text-sm lg:text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-6 line-clamp-4 lg:line-clamp-5 xl:line-clamp-6">
+                        <p className="text-sm lg:text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-4 flex-1 overflow-hidden">
                           {pillar.description}
                         </p>
-                        <div className="mt-auto">
+                        <div className="mt-auto pt-2">
                           <Button className="w-full rounded-xl py-4 text-base font-medium bg-gray-900 hover:bg-gray-800 text-white shadow-md">
                             Explore Pillar {pillar.number}
                           </Button>
