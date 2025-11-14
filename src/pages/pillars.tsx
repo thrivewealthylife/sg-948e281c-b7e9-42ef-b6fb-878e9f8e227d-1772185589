@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, Sparkles, Brain, Zap, Heart, Lightbulb, Radio, X } from "lucide-react";
@@ -92,6 +92,23 @@ export default function PillarsPage() {
   const [isMobile, setIsMobile] = useState(false);
   const [columns, setColumns] = useState(1);
 
+  // Add robust close handler
+  const onClose = useCallback(() => {
+    try {
+      const startPath = typeof window !== "undefined" ? window.location.pathname : "";
+      void router.push("/today");
+      setTimeout(() => {
+        if (typeof window !== "undefined" && window.location.pathname === startPath) {
+          window.location.href = "/today";
+        }
+      }, 400);
+    } catch {
+      if (typeof window !== "undefined") {
+        window.location.href = "/today";
+      }
+    }
+  }, [router]);
+
   useEffect(() => {
     const onResize = () => {
       const w = window.innerWidth;
@@ -152,19 +169,14 @@ export default function PillarsPage() {
     <AppLayout hideTopMenu headerBorderless>
       <div className="fixed inset-0 w-screen h-screen bg-background">
         {/* Header */}
-        <div className="absolute top-0 left-0 right-0 z-30 py-3">
+        <div className="absolute top-0 left-0 right-0 z-50 py-3">
           <div className="max-w-7xl mx-auto flex items-center justify-between px-4 md:px-6">
             <Button
               variant="outline"
               size="icon"
               aria-label="Close"
-              onClick={() => {
-                if (window.history.length > 1) {
-                  router.back();
-                } else {
-                  router.push("/explore");
-                }
-              }}
+              type="button"
+              onClick={onClose}
               className="h-10 w-10 rounded-full bg-gray-800/80 hover:bg-gray-700 text-white border-gray-700 shadow-md"
             >
               <X className="h-5 w-5" />
