@@ -134,8 +134,9 @@ const Carousel = React.forwardRef<
       >
         <div
           ref={ref}
+          tabIndex={0}
           onKeyDownCapture={handleKeyDown}
-          className={cn("relative", className)}
+          className={cn("relative focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2", className)}
           role="region"
           aria-roledescription="carousel"
           {...props}

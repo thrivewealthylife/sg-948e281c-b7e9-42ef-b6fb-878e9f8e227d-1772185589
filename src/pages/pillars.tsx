@@ -108,6 +108,29 @@ export default function PillarsPage() {
     };
   }, [api]);
 
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (!api) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target) {
+        const tag = target.tagName;
+        if (target.isContentEditable || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+          return;
+        }
+      }
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        api.scrollPrev();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        api.scrollNext();
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [api]);
+
   const visibleCount = isMobile ? 1 : 3;
   const headerRange = useMemo(() => {
     const start = selected + 1;
@@ -220,23 +243,24 @@ export default function PillarsPage() {
           </Carousel>
 
           {/* Mobile: dots */}
-          <div className="md:hidden absolute left-0 right-0 bottom-[6.5rem] flex items-center justify-center gap-2">
+          <div className="md:hidden absolute left-0 right-0 bottom-[12rem] flex items-center justify-center gap-3 px-6 pointer-events-auto">
             {pillars.map((_, i) => (
               <button
                 key={i}
                 onClick={() => api?.scrollTo(i)}
                 className={cn(
-                  "h-1.5 w-1.5 rounded-full transition-all",
+                  "h-3 w-3 rounded-full transition-all touch-manipulation active:scale-90",
                   i === selected ? "bg-foreground scale-110" : "bg-foreground/30"
                 )}
                 aria-label={`Go to slide ${i + 1}`}
+                aria-pressed={i === selected}
               />
             ))}
           </div>
 
           {/* Mobile: first-time swipe hint */}
           {isMobile && selected === 0 && (
-            <div className="md:hidden absolute left-0 right-0 bottom-[8rem] text-center text-xs text-foreground/70">
+            <div className="md:hidden absolute left-0 right-0 bottom-[14.75rem] text-center text-xs text-foreground/70 px-4">
               Swipe to explore all 6 pillars
             </div>
           )}
