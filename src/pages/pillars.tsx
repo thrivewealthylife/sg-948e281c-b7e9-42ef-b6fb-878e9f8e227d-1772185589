@@ -87,7 +87,7 @@ export default function PillarsPage() {
   const [isMobile, setIsMobile] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  const cardsPerPage = isMobile ? 1 : 3;
+  const cardsPerPage = pillars.length;
   const totalPages = Math.ceil(pillars.length / cardsPerPage);
   const startIndex = currentPage * cardsPerPage;
   const visiblePillars = pillars.slice(startIndex, startIndex + cardsPerPage);
@@ -255,7 +255,7 @@ export default function PillarsPage() {
                             {pillar.description}
                           </p>
                         </div>
-                        <div className="mt-auto pt-5 relative z-10 hidden md:block">
+                        <div className="mt-auto pt-5 relative z-10 block">
                           <Link href={`/explore?pillar=${pillar.id}`} className="block">
                             <Button className="w-full rounded-xl py-4 text-base font-medium bg-gray-900 hover:bg-gray-800 text-white shadow-md">
                               Explore Pillar {pillar.number}
@@ -291,7 +291,7 @@ export default function PillarsPage() {
             </div>
           )}
           {/* Fixed mobile Explore CTA */}
-          {isMobile && currentPillar && (
+          {isMobile && currentPillar && totalPages > 1 && (
             <div className="md:hidden fixed left-0 right-0 bottom-[8rem] z-40 px-6">
               <Link href={`/explore?pillar=${currentPillar.id}`} className="block">
                 <Button className="w-full rounded-xl py-4 text-base font-semibold bg-gray-900 hover:bg-gray-800 text-white shadow-xl">
@@ -303,6 +303,7 @@ export default function PillarsPage() {
         </div>
 
         {/* Navigation Arrows - Desktop only */}
+        {totalPages > 1 && (
         <div className="hidden md:block fixed bottom-12 left-0 right-0 z-30">
           <div className="flex items-center justify-center gap-6">
             <Button
@@ -324,6 +325,7 @@ export default function PillarsPage() {
             </Button>
           </div>
         </div>
+        )}
       </div>
     </AppLayout>
   );
