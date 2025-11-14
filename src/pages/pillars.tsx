@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, Sparkles, Brain, Zap, Heart, Lightbulb, Radio } from "lucide-react";
@@ -84,6 +84,7 @@ export default function PillarsPage() {
   const [currentPage, setCurrentPage] = useState(0);
   const [direction, setDirection] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const cardsPerPage = isMobile ? 1 : 3;
   const totalPages = Math.ceil(pillars.length / cardsPerPage);
@@ -122,6 +123,36 @@ export default function PillarsPage() {
       if (nextPage >= totalPages) nextPage = 0;
       return nextPage;
     });
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches?.[0];
+    if (!t) return;
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    // Intentionally empty to allow future threshold logic if needed
+    // Keeping for clarity and potential cancellation patterns
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (!touchStartRef.current) return;
+    const t = e.changedTouches?.[0];
+    if (!t) {
+      touchStartRef.current = null;
+      return;
+    }
+    const dx = t.clientX - touchStartRef.current.x;
+    const dy = t.clientY - touchStartRef.current.y;
+    touchStartRef.current = null;
+    if (Math.abs(dx) > 50 && Math.abs(dy) < 40) {
+      if (dx < 0) {
+        paginate(1);
+      } else if (dx > 0) {
+        paginate(-1);
+      }
+    }
   };
 
   useEffect(() => {
@@ -165,6 +196,9 @@ export default function PillarsPage() {
                 opacity: { duration: 0.2 }
               }}
               className="absolute inset-0 flex items-start justify-center pt-2 md:pt-4 pb-0 md:pb-20"
+              onTouchStart={handleTouchStart}
+              onTouchMove={handleTouchMove}
+              onTouchEnd={handleTouchEnd}
             >
               <div
                 className={cn(
@@ -183,7 +217,7 @@ export default function PillarsPage() {
                       className="group relative flex flex-col h-full rounded-3xl overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-500 hover:-translate-y-2 bg-transparent"
                     >
                       {/* Top: Image area (mobile taller, desktop ratio-based) */}
-                      <div className="relative w-full overflow-hidden h-56 sm:h-64 md:flex-[45%] md:min-h-[45%] md:h-auto">
+                      <div className="relative w-full overflow-hidden h-64 sm:h-72 md:flex-[45%] md:min-h-[45%] md:h-auto">
                         <Image
                           src={pillar.coverImage}
                           alt={pillar.name}
@@ -192,21 +226,31 @@ export default function PillarsPage() {
                           priority
                           quality={100}
                         />
-                        {/* Subtle image-bottom fade (reduced) */}
-                        <div className="absolute inset-x-0 bottom-0 h-2 md:h-3 bg-gradient-to-b from-transparent via-background/0 to-background/30 pointer-events-none" />
+                        {/* Deeper image-bottom fade to blend into content area */}
+                        <div className="absolute inset-x-0 bottom-0 h-20 sm:h-24 md:h-28 bg-gradient-to-b from-transparent via-background/20 to-background pointer-events-none" />
                       </div>
 
-                      {/* Bottom: Text area on solid white with blend starting at title */}
-                      <div className="relative flex-1 md:flex-[55%] flex flex-col pt-20 sm:pt-24 pb-2 lg:pt-8 lg:pb-8 px-6 lg:px-8 bg-background -mt-6 lg:-mt-8">
-                        {/* Upward blend from white background into image, aligned to title level */}
-                        <div className="pointer-events-none absolute left-0 right-0 -top-6 lg:-top-8 h-6 lg:h-8 bg-gradient-to-t from-background to-transparent" />
-                        <h2 className="text-3xl lg:text-3xl font-bold text-gray-900 dark:text-white leading-tight mb-3">
-                          {pillar.name}
-                        </h2>
-                        <p className="text-base lg:text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-4 flex-1 overflow-auto">
-                          {pillar.description}
-                        </p>
-                        <div className="mt-auto pt-5">
+                      {/* Bottom: Text area with masked background so area above title stays transparent */}
+                      <div className="relative flex-1 md:flex-[55%] flex flex-col pt-24 sm:pt-28 pb-4 lg:pt-10 lg:pb-8 px-6 lg:px-8 bg-transparent -mt-12 lg:-mt-10">
+                        <div
+                          className="pointer-events-none absolute inset-0 z-0"
+                          style={{
+                            background: "hsl(var(--background))",
+                            WebkitMaskImage:
+                              "linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.06) 40%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0.6) 68%, rgba(0,0,0,0.85) 78%, rgba(0,0,0,1) 86%, rgba(0,0,0,1) 100%)",
+                            maskImage:
+                              "linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 86%)"
+                          }}
+                        />
+                        <div className="relative z-10">
+                          <h2 className="text-3xl lg:text-3xl font-bold text-gray-900 dark:text-white leading-tight mb-3">
+                            {pillar.name}
+                          </h2>
+                          <p className="text-base lg:text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-4">
+                            {pillar.description}
+                          </p>
+                        </div>
+                        <div className="mt-auto pt-5 relative z-10">
                           <Button className="w-full rounded-xl py-4 text-base font-medium bg-gray-900 hover:bg-gray-800 text-white shadow-md">
                             Explore Pillar {pillar.number}
                           </Button>
@@ -218,6 +262,27 @@ export default function PillarsPage() {
               </div>
             </motion.div>
           </AnimatePresence>
+
+          {/* Mobile swipe hint (first page only) */}
+          {isMobile && currentPage === 0 && totalPages > 1 && (
+            <div className="md:hidden absolute left-0 right-0 bottom-[8rem] text-center text-xs text-foreground/70">
+              Swipe to explore all 6 pillars
+            </div>
+          )}
+          {/* Mobile pagination dots */}
+          {totalPages > 1 && (
+            <div className="md:hidden absolute left-0 right-0 bottom-[6.5rem] flex items-center justify-center gap-2">
+              {Array.from({ length: totalPages }).map((_, i) => (
+                <span
+                  key={i}
+                  className={cn(
+                    "h-1.5 w-1.5 rounded-full transition-all",
+                    i === currentPage ? "bg-foreground scale-110" : "bg-foreground/30"
+                  )}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Navigation Arrows - Desktop only */}
