@@ -192,7 +192,13 @@ export default function PillarsPage() {
                       className="group relative flex flex-col h-[100svh] md:h-[70vh] rounded-none md:rounded-3xl overflow-hidden shadow-none md:shadow-2xl md:hover:shadow-3xl transition-all duration-500 md:hover:-translate-y-2 bg-transparent"
                     >
                       {/* Image section */}
-                      <div className="relative w-full overflow-hidden h-64 sm:h-72 md:flex-[45%] md:min-h-[45%] md:h-auto">
+                      <div
+                        className="relative w-full overflow-hidden h-64 sm:h-72 md:flex-[45%] md:min-h-[45%] md:h-auto"
+                        style={{
+                          WebkitMaskImage: "linear-gradient(to bottom, black 78%, transparent 100%)",
+                          maskImage: "linear-gradient(to bottom, black 78%, transparent 100%)"
+                        }}
+                      >
                         <div className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full text-xs font-semibold bg-black/60 text-white backdrop-blur-md">
                           Pillar {pillar.number} of {pillars.length}
                         </div>
@@ -204,19 +210,10 @@ export default function PillarsPage() {
                           priority={index < 2}
                           quality={100}
                         />
-                        <div className="absolute inset-x-0 bottom-0 h-20 sm:h-24 md:h-28 bg-gradient-to-b from-transparent via-background/10 to-transparent pointer-events-none" />
                       </div>
 
                       {/* Text section */}
-                      <div className="relative flex-1 md:flex-[55%] flex flex-col pt-24 sm:pt-28 pb-4 lg:pt-10 lg:pb-8 px-6 lg:px-8 bg-transparent -mt-12 lg:-mt-10">
-                        <div
-                          className="pointer-events-none absolute inset-0 z-0"
-                          style={{
-                            background: "transparent",
-                            WebkitMaskImage: "none",
-                            maskImage: "none"
-                          }}
-                        />
+                      <div className="relative flex-1 md:flex-[55%] flex flex-col pt-24 sm:pt-28 pb-4 lg:pt-10 lg:pb-8 px-6 lg:px-8 bg-transparent -mt-16 lg:-mt-10">
                         <div className="relative z-10">
                           <h2 className="text-3xl lg:text-3xl font-bold text-gray-900 dark:text-white leading-tight mb-3">
                             {pillar.name}
