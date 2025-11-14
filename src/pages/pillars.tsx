@@ -151,7 +151,7 @@ export default function PillarsPage() {
         </div>
 
         {/* Cards Container */}
-        <div className="relative h-full w-full pb-28 pt-0 overflow-y-auto overflow-x-hidden">
+        <div className="relative h-full w-full pb-[calc(6.25rem+env(safe-area-inset-bottom))] pt-0 overflow-y-auto overflow-x-hidden">
           <AnimatePresence initial={false} custom={direction} mode="wait">
             <motion.div
               key={currentPage}
@@ -164,12 +164,12 @@ export default function PillarsPage() {
                 x: { type: "spring", stiffness: 300, damping: 30 },
                 opacity: { duration: 0.2 }
               }}
-              className="absolute inset-0 flex items-start justify-center pt-2 md:pt-4 pb-28 md:pb-20"
+              className="absolute inset-0 flex items-start justify-center pt-2 md:pt-4 pb-0 md:pb-20"
             >
               <div
                 className={cn(
                   "grid items-stretch gap-6 w-full max-w-7xl mx-auto px-4",
-                  isMobile ? "grid-cols-1 h-auto" : "grid-cols-3 h-[70vh]"
+                  isMobile ? "grid-cols-1 h-full" : "grid-cols-3 h-[70vh]"
                 )}
               >
                 {visiblePillars.map((pillar, index) => {
@@ -197,7 +197,7 @@ export default function PillarsPage() {
                       </div>
 
                       {/* Bottom: Text area on solid white with blend starting at title */}
-                      <div className="relative flex-[60%] flex flex-col pt-6 pb-6 lg:pt-8 lg:pb-8 px-6 lg:px-8 bg-background -mt-6 lg:-mt-8">
+                      <div className="relative flex-1 md:flex-[55%] flex flex-col pt-20 sm:pt-24 pb-2 lg:pt-8 lg:pb-8 px-6 lg:px-8 bg-background -mt-6 lg:-mt-8">
                         {/* Upward blend from white background into image, aligned to title level */}
                         <div className="pointer-events-none absolute left-0 right-0 -top-6 lg:-top-8 h-6 lg:h-8 bg-gradient-to-t from-background to-transparent" />
                         <h2 className="text-3xl lg:text-3xl font-bold text-gray-900 dark:text-white leading-tight mb-3">
@@ -206,7 +206,7 @@ export default function PillarsPage() {
                         <p className="text-base lg:text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-4 flex-1 overflow-auto">
                           {pillar.description}
                         </p>
-                        <div className="mt-auto pt-2">
+                        <div className="mt-auto pt-5">
                           <Button className="w-full rounded-xl py-4 text-base font-medium bg-gray-900 hover:bg-gray-800 text-white shadow-md">
                             Explore Pillar {pillar.number}
                           </Button>
@@ -220,8 +220,8 @@ export default function PillarsPage() {
           </AnimatePresence>
         </div>
 
-        {/* Navigation Arrows - Fixed at Bottom with more space on mobile */}
-        <div className="fixed bottom-24 md:bottom-12 left-0 right-0 z-30">
+        {/* Navigation Arrows - Desktop only */}
+        <div className="hidden md:block fixed bottom-12 left-0 right-0 z-30">
           <div className="flex items-center justify-center gap-6">
             <Button
               variant="outline"
