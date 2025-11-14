@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Sparkles, Brain, Zap, Heart, Lightbulb, Radi
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 interface Pillar {
   id: string;
@@ -218,6 +219,9 @@ export default function PillarsPage() {
                     >
                       {/* Top: Image area (mobile taller, desktop ratio-based) */}
                       <div className="relative w-full overflow-hidden h-64 sm:h-72 md:flex-[45%] md:min-h-[45%] md:h-auto">
+                        <div className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full text-xs font-semibold bg-black/60 text-white backdrop-blur-md">
+                          Pillar {pillar.number} of {pillars.length}
+                        </div>
                         <Image
                           src={pillar.coverImage}
                           alt={pillar.name}
@@ -251,9 +255,11 @@ export default function PillarsPage() {
                           </p>
                         </div>
                         <div className="mt-auto pt-5 relative z-10">
-                          <Button className="w-full rounded-xl py-4 text-base font-medium bg-gray-900 hover:bg-gray-800 text-white shadow-md">
-                            Explore Pillar {pillar.number}
-                          </Button>
+                          <Link href={`/explore?pillar=${pillar.id}`} className="block">
+                            <Button className="w-full rounded-xl py-4 text-base font-medium bg-gray-900 hover:bg-gray-800 text-white shadow-md">
+                              Explore Pillar {pillar.number}
+                            </Button>
+                          </Link>
                         </div>
                       </div>
                     </motion.div>
