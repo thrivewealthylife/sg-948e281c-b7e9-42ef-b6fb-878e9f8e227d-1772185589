@@ -192,12 +192,14 @@ export default function PillarsPage() {
                           priority
                           quality={100}
                         />
-                        {/* Blend image into card background at bottom */}
-                        <div className="absolute inset-x-0 bottom-0 h-6 md:h-10 bg-gradient-to-b from-transparent via-background/10 to-background/50 pointer-events-none" />
+                        {/* Subtle image-bottom fade (reduced) */}
+                        <div className="absolute inset-x-0 bottom-0 h-2 md:h-3 bg-gradient-to-b from-transparent via-background/0 to-background/30 pointer-events-none" />
                       </div>
 
-                      {/* Bottom: Text area (60% height), more room for text */}
-                      <div className="flex-[60%] flex flex-col p-6 lg:p-8 bg-background">
+                      {/* Bottom: Text area on solid white with blend starting at title */}
+                      <div className="relative flex-[60%] flex flex-col pt-6 pb-6 lg:pt-8 lg:pb-8 px-6 lg:px-8 bg-background -mt-6 lg:-mt-8">
+                        {/* Upward blend from white background into image, aligned to title level */}
+                        <div className="pointer-events-none absolute left-0 right-0 -top-6 lg:-top-8 h-6 lg:h-8 bg-gradient-to-t from-background to-transparent" />
                         <h2 className="text-3xl lg:text-3xl font-bold text-gray-900 dark:text-white leading-tight mb-3">
                           {pillar.name}
                         </h2>
