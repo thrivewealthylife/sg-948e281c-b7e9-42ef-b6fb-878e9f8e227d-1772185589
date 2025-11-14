@@ -164,12 +164,14 @@ export default function PillarsPage() {
                 x: { type: "spring", stiffness: 300, damping: 30 },
                 opacity: { duration: 0.2 }
               }}
-              className="absolute inset-0 flex items-center justify-center px-6 lg:px-12"
+              className="absolute inset-0 px-6 lg:px-12 pt-24 pb-40"
             >
-              <div className={cn(
-                "grid gap-6 w-full max-w-7xl",
-                isMobile ? "grid-cols-1" : "grid-cols-3"
-              )}>
+              <div
+                className={cn(
+                  "grid h-full items-stretch gap-6 w-full max-w-7xl auto-rows-[1fr]",
+                  isMobile ? "grid-cols-1" : "grid-cols-3"
+                )}
+              >
                 {visiblePillars.map((pillar, index) => {
                   const Icon = pillar.icon;
                   return (
@@ -178,10 +180,10 @@ export default function PillarsPage() {
                       initial={{ opacity: 0, y: 30 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: index * 0.1, duration: 0.5 }}
-                      className="group relative rounded-3xl overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-500 hover:-translate-y-2"
+                      className="group relative flex flex-col h-full rounded-3xl overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-500 hover:-translate-y-2 bg-transparent"
                     >
-                      {/* Card Image - Full height */}
-                      <div className="relative h-[500px] lg:h-[600px] w-full overflow-hidden">
+                      {/* Top: Image area (~55% height) */}
+                      <div className="relative flex-[55%] min-h-[45%] w-full overflow-hidden">
                         <Image
                           src={pillar.coverImage}
                           alt={pillar.name}
@@ -190,28 +192,23 @@ export default function PillarsPage() {
                           priority
                           quality={100}
                         />
-                        {/* Gradient overlay for text readability - starts from middle */}
-                        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/40 to-black/80" />
+                        {/* Blend image into card background at bottom */}
+                        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-[#F5F0E8] dark:to-gray-950" />
                       </div>
 
-                      {/* Card Content - No white box, text blends with gradient */}
-                      <div className="absolute inset-0 flex flex-col justify-end p-6 lg:p-8 pb-8">
-                        {/* Title */}
-                        <h2 className="text-2xl lg:text-3xl font-bold text-white leading-tight mb-3 drop-shadow-2xl">
+                      {/* Bottom: Text area (~45% height), adapts to space */}
+                      <div className="flex-[45%] flex flex-col p-6 lg:p-8">
+                        <h2 className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white leading-tight mb-3">
                           {pillar.name}
                         </h2>
-
-                        {/* Description */}
-                        <p className="text-sm lg:text-base text-white/90 leading-relaxed mb-6 line-clamp-3 drop-shadow-lg">
+                        <p className="text-sm lg:text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-6 line-clamp-4 lg:line-clamp-5 xl:line-clamp-6">
                           {pillar.description}
                         </p>
-
-                        {/* Learn More Button */}
-                        <Button 
-                          className="w-full bg-white/95 hover:bg-white text-gray-900 rounded-xl py-6 text-base font-medium transition-all duration-300 shadow-xl backdrop-blur-sm"
-                        >
-                          Explore Pillar {pillar.number}
-                        </Button>
+                        <div className="mt-auto">
+                          <Button className="w-full rounded-xl py-4 text-base font-medium bg-gray-900 hover:bg-gray-800 text-white shadow-md">
+                            Explore Pillar {pillar.number}
+                          </Button>
+                        </div>
                       </div>
                     </motion.div>
                   );
