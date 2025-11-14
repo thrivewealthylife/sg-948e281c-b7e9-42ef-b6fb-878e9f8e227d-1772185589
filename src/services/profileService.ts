@@ -215,25 +215,17 @@ export const profileService = {
 
   async getPreferences(userId: string): Promise<Preferences> {
     try {
-      // First check if profile exists by querying just the ID (lightweight check)
-      const { data: profileCheck, error: checkError } = await supabase
-        .from("profiles")
-        .select("id")
-        .eq("id", userId)
-        .maybeSingle();
-      
-      // If profile doesn't exist, return empty preferences immediately
-      if (checkError || !profileCheck) {
-        console.log("[profileService] Profile not found, returning empty preferences");
-        return {};
-      }
-      
-      // Profile exists, now fetch the metadata
+      // Use maybeSingle() to gracefully handle missing profiles without throwing errors
       const { data, error } = await supabase
         .from("profiles")
         .select("metadata")
         .eq("id", userId)
-        .single();
+        .maybeSingle();
+      
+      // If no profile exists, return empty preferences without logging an error
+      if (!data) {
+        return {};
+      }
       
       if (error) {
         console.error("[profileService] Error fetching preferences:", error);
