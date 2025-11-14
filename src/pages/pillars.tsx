@@ -193,10 +193,10 @@ export default function PillarsPage() {
                     >
                       {/* Image section */}
                       <div
-                        className="relative w-full overflow-hidden h-64 sm:h-72 md:flex-[45%] md:min-h-[45%] md:h-auto"
+                        className="relative w-full overflow-hidden h-72 sm:h-80 md:flex-[45%] md:min-h-[45%] md:h-auto"
                         style={{
-                          WebkitMaskImage: "linear-gradient(to bottom, black 78%, transparent 100%)",
-                          maskImage: "linear-gradient(to bottom, black 78%, transparent 100%)"
+                          WebkitMaskImage: "linear-gradient(to bottom, black 92%, transparent 100%)",
+                          maskImage: "linear-gradient(to bottom, black 92%, transparent 100%)"
                         }}
                       >
                         <div className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full text-xs font-semibold bg-black/60 text-white backdrop-blur-md">
@@ -213,7 +213,7 @@ export default function PillarsPage() {
                       </div>
 
                       {/* Text section */}
-                      <div className="relative flex-1 md:flex-[55%] flex flex-col pt-24 sm:pt-28 pb-4 lg:pt-10 lg:pb-8 px-6 lg:px-8 bg-transparent -mt-16 lg:-mt-10">
+                      <div className="relative flex-1 md:flex-[55%] flex flex-col pt-8 sm:pt-10 pb-4 lg:pt-8 lg:pb-8 px-6 lg:px-8 bg-transparent -mt-14 lg:-mt-8">
                         <div className="relative z-10">
                           <h2 className="text-3xl lg:text-3xl font-bold text-gray-900 dark:text-white leading-tight mb-3">
                             {pillar.name}
