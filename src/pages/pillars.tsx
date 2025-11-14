@@ -164,7 +164,7 @@ export default function PillarsPage() {
                 x: { type: "spring", stiffness: 300, damping: 30 },
                 opacity: { duration: 0.2 }
               }}
-              className="absolute inset-0 flex items-center justify-center pt-20 pb-32"
+              className="absolute inset-0 flex items-center justify-center pt-0 pb-40 md:pb-32"
             >
               <div
                 className={cn(
@@ -219,7 +219,7 @@ export default function PillarsPage() {
         </div>
 
         {/* Navigation Arrows - Fixed at Bottom with more space on mobile */}
-        <div className="fixed bottom-20 md:bottom-16 left-0 right-0 z-30">
+        <div className="fixed bottom-36 md:bottom-16 left-0 right-0 z-30">
           <div className="flex items-center justify-center gap-6">
             <Button
               variant="outline"
