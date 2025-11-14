@@ -151,7 +151,7 @@ export default function PillarsPage() {
         </div>
 
         {/* Cards Container */}
-        <div className="relative h-full w-full pt-5 pb-48 md:pb-40 lg:pb-36 overflow-y-auto overflow-x-hidden">
+        <div className="relative h-full w-full pb-48 md:pb-40 lg:pb-36 overflow-y-auto overflow-x-hidden">
           <AnimatePresence initial={false} custom={direction} mode="wait">
             <motion.div
               key={currentPage}
@@ -164,7 +164,7 @@ export default function PillarsPage() {
                 x: { type: "spring", stiffness: 300, damping: 30 },
                 opacity: { duration: 0.2 }
               }}
-              className="absolute inset-0 flex items-center justify-center px-6 lg:px-12 overflow-y-auto"
+              className="absolute inset-0 flex items-center justify-center px-6 lg:px-12 overflow-y-auto pt-24"
             >
               <div
                 className={cn(
