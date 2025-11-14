@@ -242,30 +242,6 @@ export default function PillarsPage() {
           </div>
         </div>
 
-        {/* Mobile: small arrow controls above TWL AI */}
-        {isMobile && (
-          <>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => api?.scrollPrev()}
-              className="md:hidden fixed z-40 bottom-[6rem] left-[33.333333%] -translate-x-1/2 h-9 w-9 rounded-full bg-gray-900/90 hover:bg-gray-800 text-white border-white/10 shadow-lg active:scale-95"
-              aria-label="Previous"
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => api?.scrollNext()}
-              className="md:hidden fixed z-40 bottom-[6rem] left-[66.666667%] -translate-x-1/2 h-9 w-9 rounded-full bg-gray-900/90 hover:bg-gray-800 text-white border-white/10 shadow-lg active:scale-95"
-              aria-label="Next"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </Button>
-          </>
-        )}
-
         {/* Desktop: bottom-centered arrow controls */}
         {!isMobile && (
           <div className="hidden md:flex fixed left-0 right-0 bottom-10 z-40 justify-center">
