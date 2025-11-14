@@ -90,9 +90,15 @@ export default function PillarsPage() {
   const [api, setApi] = useState<CarouselApi | null>(null);
   const [selected, setSelected] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
+  const [columns, setColumns] = useState(1);
 
   useEffect(() => {
-    const onResize = () => setIsMobile(window.innerWidth < 768);
+    const onResize = () => {
+      const w = window.innerWidth;
+      const mobile = w < 768;
+      setIsMobile(mobile);
+      setColumns(w < 768 ? 1 : w < 1024 ? 2 : 3);
+    };
     onResize();
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -133,7 +139,7 @@ export default function PillarsPage() {
     return () => window.removeEventListener("keydown", handler);
   }, [api]);
 
-  const visibleCount = isMobile ? 1 : 3;
+  const visibleCount = columns;
   const headerRange = useMemo(() => {
     const start = selected + 1;
     const end = Math.min(selected + visibleCount, pillars.length);
@@ -180,6 +186,8 @@ export default function PillarsPage() {
                 align: "start",
                 duration: 18,
                 dragFree: false,
+                slidesToScroll: 1,
+                containScroll: "trimSnaps",
               }}
             >
               <CarouselContent
