@@ -164,7 +164,7 @@ export default function PillarsPage() {
                 x: { type: "spring", stiffness: 300, damping: 30 },
                 opacity: { duration: 0.2 }
               }}
-              className="absolute inset-0 flex items-center justify-center pb-40 md:pb-32"
+              className="absolute inset-0 flex items-start justify-center pt-2 md:pt-4 pb-40 md:pb-32"
             >
               <div
                 className={cn(
@@ -182,18 +182,18 @@ export default function PillarsPage() {
                       transition={{ delay: index * 0.1, duration: 0.5 }}
                       className="group relative flex flex-col h-full rounded-3xl overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-500 hover:-translate-y-2 bg-transparent"
                     >
-                      {/* Top: Image area (40% height) */}
-                      <div className="relative flex-[40%] min-h-[35%] w-full overflow-hidden">
+                      {/* Top: Image area (mobile taller, desktop ratio-based) */}
+                      <div className="relative w-full overflow-hidden h-48 sm:h-56 md:flex-[40%] md:min-h-[35%] md:h-auto">
                         <Image
                           src={pillar.coverImage}
                           alt={pillar.name}
                           fill
-                          className="object-cover object-center transition-transform duration-700 group-hover:scale-110"
+                          className="object-cover object-top md:object-center transition-transform duration-700 group-hover:scale-110"
                           priority
                           quality={100}
                         />
                         {/* Blend image into card background at bottom */}
-                        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-background" />
+                        <div className="absolute inset-x-0 bottom-0 h-16 md:h-24 bg-gradient-to-b from-transparent to-background" />
                       </div>
 
                       {/* Bottom: Text area (60% height), more room for text */}
