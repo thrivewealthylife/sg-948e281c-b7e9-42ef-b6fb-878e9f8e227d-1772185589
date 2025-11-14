@@ -158,7 +158,7 @@ export default function PillarsPage() {
         </div>
 
         {/* Carousel */}
-        <div className="relative h-full w-full pb-[calc(6.25rem+env(safe-area-inset-bottom))] pt-2 overflow-hidden">
+        <div className="relative h-full w-full pt-2 overflow-hidden">
           <Carousel
             className="h-full"
             setApi={setApi}
@@ -171,7 +171,7 @@ export default function PillarsPage() {
           >
             <CarouselContent
               className={cn(
-                "h-full px-4",
+                "h-full px-0 md:px-4",
                 "md:pt-2 md:pb-20"
               )}
             >
@@ -189,7 +189,7 @@ export default function PillarsPage() {
                       whileInView={{ opacity: 1, y: 0 }}
                       viewport={{ once: true, amount: 0.2 }}
                       transition={{ duration: 0.4, delay: 0.05 * (index % visibleCount) }}
-                      className="group relative flex flex-col h-[82vh] md:h-[70vh] rounded-3xl overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-500 hover:-translate-y-2 bg-transparent"
+                      className="group relative flex flex-col h-[100svh] md:h-[70vh] rounded-none md:rounded-3xl overflow-hidden shadow-none md:shadow-2xl md:hover:shadow-3xl transition-all duration-500 md:hover:-translate-y-2 bg-transparent"
                     >
                       {/* Image section */}
                       <div className="relative w-full overflow-hidden h-64 sm:h-72 md:flex-[45%] md:min-h-[45%] md:h-auto">
@@ -249,7 +249,7 @@ export default function PillarsPage() {
                 variant="outline"
                 size="icon"
                 onClick={() => api?.scrollPrev()}
-                className="md:hidden fixed z-40 bottom-[10.5rem] left-[30%] -translate-x-1/2 h-9 w-9 rounded-full bg-gray-900/90 hover:bg-gray-800 text-white border-white/10 shadow-lg active:scale-95"
+                className="md:hidden fixed z-40 bottom-[6rem] left-[30%] -translate-x-1/2 h-9 w-9 rounded-full bg-gray-900/90 hover:bg-gray-800 text-white border-white/10 shadow-lg active:scale-95"
                 aria-label="Previous"
               >
                 <ChevronLeft className="h-5 w-5" />
@@ -258,7 +258,7 @@ export default function PillarsPage() {
                 variant="outline"
                 size="icon"
                 onClick={() => api?.scrollNext()}
-                className="md:hidden fixed z-40 bottom-[10.5rem] left-[60%] -translate-x-1/2 h-9 w-9 rounded-full bg-gray-900/90 hover:bg-gray-800 text-white border-white/10 shadow-lg active:scale-95"
+                className="md:hidden fixed z-40 bottom-[6rem] left-[60%] -translate-x-1/2 h-9 w-9 rounded-full bg-gray-900/90 hover:bg-gray-800 text-white border-white/10 shadow-lg active:scale-95"
                 aria-label="Next"
               >
                 <ChevronRight className="h-5 w-5" />
