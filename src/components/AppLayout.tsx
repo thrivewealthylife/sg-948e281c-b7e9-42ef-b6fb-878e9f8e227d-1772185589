@@ -66,6 +66,8 @@ import { profileService } from "@/services/profileService";
 interface AppLayoutProps {
   children: ReactNode;
   hideTopMenu?: boolean;
+  headerBorderless?: boolean;
+  fullBleed?: boolean;
 }
 
 // Define the type for navigation items
@@ -117,7 +119,7 @@ const secondaryNavLinks = [
   },
 ];
 
-export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
+export function AppLayout({ children, hideTopMenu = false, headerBorderless = false, fullBleed = false }: AppLayoutProps) {
   const router = useRouter();
   const { user, profile, logout, isLoading } = useAuth();
   // Remove currency usage
@@ -389,7 +391,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
       }
     >
       {!hideTopMenu && (
-        <header className="sticky top-0 z-50 w-full border-b bg-background">
+        <header className={cn("sticky top-0 z-50 w-full bg-background", !headerBorderless && "border-b")}>
           <div className="container flex h-16 items-center justify-between px-4">
             <div className="flex items-center gap-4">
               <DropdownMenu>
@@ -490,7 +492,8 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
 
       <main 
         className={cn(
-          "container mx-auto max-w-7xl transition-all duration-300 main-offset p-0"
+          "transition-all duration-300",
+          fullBleed ? "p-0 m-0" : "container mx-auto max-w-7xl main-offset p-0"
         )}
       >
         {children}

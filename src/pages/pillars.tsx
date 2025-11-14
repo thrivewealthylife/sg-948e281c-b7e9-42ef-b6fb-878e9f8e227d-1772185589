@@ -134,7 +134,7 @@ export default function PillarsPage() {
   }, []);
 
   return (
-    <AppLayout>
+    <AppLayout headerBorderless fullBleed>
       <div className="fixed inset-0 w-screen h-screen bg-background">
         {/* Header */}
         <div className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-6 py-6">
@@ -164,7 +164,7 @@ export default function PillarsPage() {
                 x: { type: "spring", stiffness: 300, damping: 30 },
                 opacity: { duration: 0.2 }
               }}
-              className="absolute inset-0 flex items-center justify-center pt-0 pb-40 md:pb-32"
+              className="absolute inset-0 flex items-center justify-center pb-40 md:pb-32"
             >
               <div
                 className={cn(
