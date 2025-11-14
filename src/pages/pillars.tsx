@@ -178,41 +178,40 @@ export default function PillarsPage() {
                       initial={{ opacity: 0, y: 30 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: index * 0.1, duration: 0.5 }}
-                      className="group relative bg-white rounded-3xl overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-500 hover:-translate-y-2"
+                      className="group relative rounded-3xl overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-500 hover:-translate-y-2"
                     >
-                      {/* Card Image */}
-                      <div className="relative h-64 lg:h-80 w-full overflow-hidden">
+                      {/* Card Image - Full height */}
+                      <div className="relative h-[500px] lg:h-[600px] w-full overflow-hidden">
                         <Image
                           src={pillar.coverImage}
                           alt={pillar.name}
                           fill
-                          className="object-cover object-top transition-transform duration-700 group-hover:scale-110"
+                          className="object-cover object-center transition-transform duration-700 group-hover:scale-110"
                           priority
                           quality={100}
                         />
-                        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white/90" />
+                        {/* Gradient overlay for text readability - starts from middle */}
+                        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/40 to-black/80" />
                       </div>
 
-                      {/* Card Content - Positioned to start from middle */}
-                      <div className="absolute inset-0 flex flex-col justify-end p-6 lg:p-8">
-                        <div className="bg-white/95 backdrop-blur-sm rounded-2xl p-6 lg:p-8 shadow-2xl">
-                          {/* Title */}
-                          <h2 className="text-2xl lg:text-3xl font-bold text-gray-900 leading-tight mb-4">
-                            {pillar.name}
-                          </h2>
+                      {/* Card Content - No white box, text blends with gradient */}
+                      <div className="absolute inset-0 flex flex-col justify-end p-6 lg:p-8 pb-8">
+                        {/* Title */}
+                        <h2 className="text-2xl lg:text-3xl font-bold text-white leading-tight mb-3 drop-shadow-2xl">
+                          {pillar.name}
+                        </h2>
 
-                          {/* Description */}
-                          <p className="text-sm text-gray-600 leading-relaxed mb-6 line-clamp-3">
-                            {pillar.description}
-                          </p>
+                        {/* Description */}
+                        <p className="text-sm lg:text-base text-white/90 leading-relaxed mb-6 line-clamp-3 drop-shadow-lg">
+                          {pillar.description}
+                        </p>
 
-                          {/* Learn More Button */}
-                          <Button 
-                            className="w-full bg-gray-900 hover:bg-gray-800 text-white rounded-xl py-6 text-base font-medium transition-all duration-300 group-hover:bg-gray-800"
-                          >
-                            Explore Pillar {pillar.number}
-                          </Button>
-                        </div>
+                        {/* Learn More Button */}
+                        <Button 
+                          className="w-full bg-white/95 hover:bg-white text-gray-900 rounded-xl py-6 text-base font-medium transition-all duration-300 shadow-xl backdrop-blur-sm"
+                        >
+                          Explore Pillar {pillar.number}
+                        </Button>
                       </div>
                     </motion.div>
                   );
