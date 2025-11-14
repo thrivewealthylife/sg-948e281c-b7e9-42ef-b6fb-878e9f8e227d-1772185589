@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Sparkles, Brain, Zap, Heart, Lightbulb, Radio, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sparkles, Brain, Zap, Heart, Lightbulb, Radio } from "lucide-react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -189,20 +189,17 @@ export default function PillarsPage() {
       <div className="fixed inset-0 w-screen h-screen bg-background">
         {/* Header */}
         <div className="absolute top-0 left-0 right-0 z-50 py-3">
-          <div className="max-w-7xl mx-auto flex items-center justify-between px-4 md:px-6">
+          <div className="max-w-7xl mx-auto flex items-center justify-start px-4 md:px-6">
             <Button
               variant="outline"
               size="icon"
-              aria-label="Close"
+              aria-label="Back"
               type="button"
               onClick={onClose}
-              className="h-10 w-10 rounded-full bg-gray-800/80 hover:bg-gray-700 text-white border-gray-700 shadow-md"
+              className="h-9 w-9 rounded-full bg-gray-800/80 hover:bg-gray-700 text-white border-gray-700 shadow-md"
             >
-              <X className="h-5 w-5" />
+              <ChevronLeft className="h-5 w-5" />
             </Button>
-            <div className="px-5 py-2 rounded-full bg-gray-800/70 text-white text-sm font-medium shadow-md">
-              {headerRange}
-            </div>
           </div>
         </div>
 
@@ -251,7 +248,7 @@ export default function PillarsPage() {
                             maskImage: "linear-gradient(to bottom, black 92%, transparent 100%)"
                           }}
                         >
-                          <div className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full text-xs font-semibold bg-black/60 text-white backdrop-blur-md">
+                          <div className="absolute top-3 left-14 md:left-3 z-20 px-2.5 py-1 rounded-full text-xs font-semibold bg-black/60 text-white backdrop-blur-md">
                             Pillar {pillar.number} of {pillars.length}
                           </div>
                           <Image
