@@ -151,7 +151,7 @@ export default function PillarsPage() {
         </div>
 
         {/* Cards Container */}
-        <div className="relative h-full w-full pt-16 pb-32">
+        <div className="relative h-full w-full pt-5 pb-36">
           <AnimatePresence initial={false} custom={direction} mode="wait">
             <motion.div
               key={currentPage}
@@ -168,7 +168,7 @@ export default function PillarsPage() {
             >
               <div
                 className={cn(
-                  "grid h-[calc(100vh-240px)] items-stretch gap-6 w-full max-w-7xl mx-auto",
+                  "grid h-[calc(100vh-200px)] items-stretch gap-6 w-full max-w-7xl mx-auto",
                   isMobile ? "grid-cols-1" : "grid-cols-3"
                 )}
               >
@@ -182,8 +182,8 @@ export default function PillarsPage() {
                       transition={{ delay: index * 0.1, duration: 0.5 }}
                       className="group relative flex flex-col h-full rounded-3xl overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-500 hover:-translate-y-2 bg-transparent"
                     >
-                      {/* Top: Image area (50% height) */}
-                      <div className="relative flex-[50%] min-h-[45%] w-full overflow-hidden">
+                      {/* Top: Image area (40% height) */}
+                      <div className="relative flex-[40%] min-h-[35%] w-full overflow-hidden">
                         <Image
                           src={pillar.coverImage}
                           alt={pillar.name}
@@ -196,12 +196,12 @@ export default function PillarsPage() {
                         <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-[#F5F0E8] dark:to-gray-950" />
                       </div>
 
-                      {/* Bottom: Text area (50% height), more room for text */}
-                      <div className="flex-[50%] flex flex-col p-6 lg:p-8 bg-[#F5F0E8] dark:bg-gray-950">
+                      {/* Bottom: Text area (60% height), more room for text */}
+                      <div className="flex-[60%] flex flex-col p-6 lg:p-8 bg-[#F5F0E8] dark:bg-gray-950">
                         <h2 className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white leading-tight mb-3">
                           {pillar.name}
                         </h2>
-                        <p className="text-sm lg:text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-4 flex-1 overflow-hidden">
+                        <p className="text-sm lg:text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-4 flex-1 overflow-auto">
                           {pillar.description}
                         </p>
                         <div className="mt-auto pt-2">
