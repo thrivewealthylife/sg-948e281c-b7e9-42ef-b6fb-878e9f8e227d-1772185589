@@ -151,7 +151,7 @@ export default function PillarsPage() {
         </div>
 
         {/* Cards Container */}
-        <div className="relative h-full w-full pt-5 pb-36">
+        <div className="relative h-full w-full pt-5 pb-40 lg:pb-36">
           <AnimatePresence initial={false} custom={direction} mode="wait">
             <motion.div
               key={currentPage}
@@ -198,10 +198,10 @@ export default function PillarsPage() {
 
                       {/* Bottom: Text area (60% height), more room for text */}
                       <div className="flex-[60%] flex flex-col p-6 lg:p-8 bg-[#F5F0E8] dark:bg-gray-950">
-                        <h2 className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white leading-tight mb-3">
+                        <h2 className="text-3xl lg:text-3xl font-bold text-gray-900 dark:text-white leading-tight mb-3">
                           {pillar.name}
                         </h2>
-                        <p className="text-sm lg:text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-4 flex-1 overflow-auto">
+                        <p className="text-base lg:text-base text-gray-700 dark:text-gray-300 leading-relaxed mb-4 flex-1 overflow-auto">
                           {pillar.description}
                         </p>
                         <div className="mt-auto pt-2">
