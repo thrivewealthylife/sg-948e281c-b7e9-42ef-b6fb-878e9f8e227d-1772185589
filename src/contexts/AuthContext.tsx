@@ -29,18 +29,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [profileLoading, setProfileLoading] = useState(false);
   const router = useRouter();
   
   const isProcessingAuthRef = useRef(false);
   const profileCacheRef = useRef<{ userId: string; profile: Profile } | null>(null);
 
   const loadProfile = async (userId: string) => {
-    setProfileLoading(true);
     try {
+      // Use cached profile if available
       if (profileCacheRef.current?.userId === userId) {
         return profileCacheRef.current.profile;
       }
+      
+      // Fetch or create profile
       const fetchedProfile = await profileService.getOrCreateProfile(userId);
       if (fetchedProfile) {
         profileCacheRef.current = { userId, profile: fetchedProfile };
@@ -50,8 +51,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error('[AuthContext] Error loading profile:', error);
       return null;
-    } finally {
-      setProfileLoading(false);
     }
   };
 
@@ -72,7 +71,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let mounted = true;
 
     const initAuth = async () => {
-      setIsLoading(true);
       try {
         const currentSession = await authService.getCurrentSession();
         if (!mounted) return;
@@ -82,10 +80,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(currentUser);
           setSession(currentSession);
           
-          // Wait for profile to be fully loaded before marking as ready
+          // CRITICAL: Wait for profile to be fully loaded before marking as ready
+          // This prevents race conditions where pages try to load data before profile exists
           const userProfile = await loadProfile(currentUser.id);
-          if (mounted && userProfile) {
+          if (mounted) {
             setProfile(userProfile);
+            // Only mark as loaded AFTER profile is ready
+            setIsLoading(false);
+          }
+        } else {
+          // No session, mark as loaded immediately
+          if (mounted) {
+            setIsLoading(false);
           }
         }
       } catch (error: any) {
@@ -100,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           profileCacheRef.current = null;
           sessionStorage.setItem('sessionExpired', 'true');
         }
-      } finally {
+        
         if (mounted) {
           setIsLoading(false);
         }
