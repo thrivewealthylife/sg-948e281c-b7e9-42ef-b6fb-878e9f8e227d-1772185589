@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight, Sparkles, Brain, Zap, Heart, Lightbulb, Radio } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sparkles, Brain, Zap, Heart, Lightbulb, Radio, X } from "lucide-react";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -9,6 +9,7 @@ import Link from "next/link";
 import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
 import type { CarouselApi } from "@/components/ui/carousel";
 import type React from "react";
+import { useRouter } from "next/router";
 
 interface Pillar {
   id: string;
@@ -85,6 +86,7 @@ const pillars: Pillar[] = [
 ];
 
 export default function PillarsPage() {
+  const router = useRouter();
   const [api, setApi] = useState<CarouselApi | null>(null);
   const [selected, setSelected] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
@@ -141,17 +143,25 @@ export default function PillarsPage() {
   const currentPillar = pillars[selected % pillars.length];
 
   return (
-    <AppLayout headerBorderless>
+    <AppLayout hideTopMenu headerBorderless>
       <div className="fixed inset-0 w-screen h-screen bg-background">
         {/* Header */}
         <div className="absolute top-0 left-0 right-0 z-30 py-3">
           <div className="max-w-7xl mx-auto flex items-center justify-between px-4 md:px-6">
             <Button
               variant="outline"
-              onClick={() => window.history.back()}
-              className="rounded-full bg-gray-800/80 hover:bg-gray-700 text-white border-gray-700 shadow-md px-5"
+              size="icon"
+              aria-label="Close"
+              onClick={() => {
+                if (window.history.length > 1) {
+                  router.back();
+                } else {
+                  router.push("/explore");
+                }
+              }}
+              className="h-10 w-10 rounded-full bg-gray-800/80 hover:bg-gray-700 text-white border-gray-700 shadow-md"
             >
-              ← Back
+              <X className="h-5 w-5" />
             </Button>
             <div className="px-5 py-2 rounded-full bg-gray-800/70 text-white text-sm font-medium shadow-md">
               {headerRange}
