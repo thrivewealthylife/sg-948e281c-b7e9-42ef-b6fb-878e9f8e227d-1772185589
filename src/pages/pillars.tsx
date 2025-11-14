@@ -242,27 +242,28 @@ export default function PillarsPage() {
             </CarouselContent>
           </Carousel>
 
-          {/* Mobile: dots */}
-          <div className="md:hidden absolute left-0 right-0 bottom-[12rem] flex items-center justify-center gap-3 px-6 pointer-events-auto">
-            {pillars.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => api?.scrollTo(i)}
-                className={cn(
-                  "h-3 w-3 rounded-full transition-all touch-manipulation active:scale-90",
-                  i === selected ? "bg-foreground scale-110" : "bg-foreground/30"
-                )}
-                aria-label={`Go to slide ${i + 1}`}
-                aria-pressed={i === selected}
-              />
-            ))}
-          </div>
-
-          {/* Mobile: first-time swipe hint */}
-          {isMobile && selected === 0 && (
-            <div className="md:hidden absolute left-0 right-0 bottom-[14.75rem] text-center text-xs text-foreground/70 px-4">
-              Swipe to explore all 6 pillars
-            </div>
+          {/* Mobile: small arrow controls above TWL AI */}
+          {isMobile && (
+            <>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => api?.scrollPrev()}
+                className="md:hidden fixed z-40 bottom-[10.5rem] left-[30%] -translate-x-1/2 h-9 w-9 rounded-full bg-gray-900/90 hover:bg-gray-800 text-white border-white/10 shadow-lg active:scale-95"
+                aria-label="Previous"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => api?.scrollNext()}
+                className="md:hidden fixed z-40 bottom-[10.5rem] left-[60%] -translate-x-1/2 h-9 w-9 rounded-full bg-gray-900/90 hover:bg-gray-800 text-white border-white/10 shadow-lg active:scale-95"
+                aria-label="Next"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </Button>
+            </>
           )}
 
           {/* Mobile fixed Explore CTA */}
