@@ -185,7 +185,7 @@ export default function PillarsPage() {
   const currentPillar = pillars[selected % pillars.length];
 
   return (
-    <AppLayout hideTopMenu headerBorderless>
+    <AppLayout hideTopMenu headerBorderless noBottomSafeArea>
       <div className="fixed inset-0 w-screen h-screen bg-background">
         {/* Header */}
         <div className="absolute top-0 left-0 right-0 z-50 py-3">

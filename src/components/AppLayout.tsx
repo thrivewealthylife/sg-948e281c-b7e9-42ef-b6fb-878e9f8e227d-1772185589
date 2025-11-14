@@ -68,6 +68,7 @@ interface AppLayoutProps {
   hideTopMenu?: boolean;
   headerBorderless?: boolean;
   fullBleed?: boolean;
+  noBottomSafeArea?: boolean;
 }
 
 // Define the type for navigation items
@@ -119,7 +120,7 @@ const secondaryNavLinks = [
   },
 ];
 
-export function AppLayout({ children, hideTopMenu = false, headerBorderless = false, fullBleed = false }: AppLayoutProps) {
+export function AppLayout({ children, hideTopMenu = false, headerBorderless = false, fullBleed = false, noBottomSafeArea = false }: AppLayoutProps) {
   const router = useRouter();
   const { user, profile, logout, isLoading } = useAuth();
   // Remove currency usage
@@ -497,6 +498,12 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
         )}
       >
         {children}
+        {!noBottomSafeArea && (
+          <div
+            aria-hidden
+            className="block lg:hidden h-[calc(3.75rem+env(safe-area-inset-bottom,0px))]"
+          />
+        )}
       </main>
 
       {/* Mobile Bottom Navigation - ENHANCED VERSION WITH BIGGER ICONS */}
