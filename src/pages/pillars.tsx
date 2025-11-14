@@ -175,7 +175,7 @@ export default function PillarsPage() {
               <CarouselContent
                 className={cn(
                   "h-full px-0 md:px-4",
-                  "md:pt-2 md:pb-20"
+                  "md:pt-2 md:pb-10"
                 )}
               >
                 {pillars.map((pillar, index) => {
@@ -192,7 +192,7 @@ export default function PillarsPage() {
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true, amount: 0.2 }}
                         transition={{ duration: 0.4, delay: 0.05 * (index % visibleCount) }}
-                        className="group relative flex flex-col h-[100svh] md:h-[70vh] rounded-none md:rounded-3xl overflow-hidden shadow-none md:shadow-2xl md:hover:shadow-3xl transition-all duration-500 md:hover:-translate-y-2 bg-transparent"
+                        className="group relative flex flex-col h-[100svh] md:h-[80vh] rounded-none md:rounded-3xl overflow-hidden shadow-none md:shadow-2xl md:hover:shadow-3xl transition-all duration-500 md:hover:-translate-y-2 bg-transparent"
                       >
                         {/* Image section */}
                         <div
@@ -216,7 +216,7 @@ export default function PillarsPage() {
                         </div>
 
                         {/* Text section */}
-                        <div className="relative flex-1 md:flex-[55%] flex flex-col pt-8 sm:pt-10 md:pt-20 pb-4 lg:pb-8 md:pb-24 px-6 lg:px-8 bg-transparent -mt-14 lg:-mt-8">
+                        <div className="relative flex-1 md:flex-[55%] flex flex-col pt-14 sm:pt-16 md:pt-10 pb-4 lg:pb-8 md:pb-24 px-6 lg:px-8 bg-transparent -mt-14 lg:-mt-8">
                           <div className="relative z-10">
                             <h2 className="text-3xl lg:text-3xl font-bold text-gray-900 dark:text-white leading-tight mb-3">
                               {pillar.name}
