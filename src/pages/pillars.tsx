@@ -87,7 +87,7 @@ export default function PillarsPage() {
   const [isMobile, setIsMobile] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  const cardsPerPage = pillars.length;
+  const cardsPerPage = isMobile ? 1 : 3;
   const totalPages = Math.ceil(pillars.length / cardsPerPage);
   const startIndex = currentPage * cardsPerPage;
   const visiblePillars = pillars.slice(startIndex, startIndex + cardsPerPage);
