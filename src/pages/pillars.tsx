@@ -216,7 +216,7 @@ export default function PillarsPage() {
                         </div>
 
                         {/* Text section */}
-                        <div className="relative flex-1 md:flex-[55%] flex flex-col pt-8 sm:pt-10 pb-4 lg:pt-8 lg:pb-8 px-6 lg:px-8 bg-transparent -mt-14 lg:-mt-8">
+                        <div className="relative flex-1 md:flex-[55%] flex flex-col pt-8 sm:pt-10 md:pt-20 pb-4 lg:pb-8 md:pb-24 px-6 lg:px-8 bg-transparent -mt-14 lg:-mt-8">
                           <div className="relative z-10">
                             <h2 className="text-3xl lg:text-3xl font-bold text-gray-900 dark:text-white leading-tight mb-3">
                               {pillar.name}
@@ -225,7 +225,7 @@ export default function PillarsPage() {
                               {pillar.description}
                             </p>
                           </div>
-                          <div className="mt-auto pt-5 relative z-10 hidden md:block">
+                          <div className="hidden md:block absolute bottom-6 lg:bottom-8 left-6 right-6 lg:left-8 lg:right-8 z-10">
                             <Link href={`/explore?pillar=${pillar.id}`} className="block">
                               <Button className="w-full rounded-xl py-4 text-base font-medium bg-gray-900 hover:bg-gray-800 text-white shadow-md">
                                 Explore Pillar {pillar.number}
