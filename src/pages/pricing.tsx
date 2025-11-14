@@ -1,0 +1,301 @@
+
+    import { useEffect, useMemo, useState, useCallback } from "react";
+    import { AppLayout } from "@/components/AppLayout";
+    import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+    import { Badge } from "@/components/ui/badge";
+    import { Button } from "@/components/ui/button";
+    import { Check, ArrowRight, ShieldCheck, Sparkles, CreditCard, Crown, Calendar, Infinity as InfinityIcon } from "lucide-react";
+    import { Price } from "@/components/Price";
+    import { billingService } from "@/services/billingService";
+    import { pricingService } from "@/services/pricingService";
+    import { useAuth } from "@/contexts/AuthContext";
+    import { useToast } from "@/hooks/use-toast";
+    import Link from "next/link";
+
+    type ActivePlan = {
+      plan_type: "premium" | "lifetime";
+      stripe_price_id: string | null;
+      billing_interval: string | null;
+    };
+
+    export default function PricingPage() {
+      const { user } = useAuth();
+      const { toast } = useToast();
+      const [plans, setPlans] = useState<ActivePlan[]>([]);
+      const [loading, setLoading] = useState(true);
+      const [starting, setStarting] = useState<"monthly" | "yearly" | "lifetime" | null>(null);
+      const [openingPortal, setOpeningPortal] = useState(false);
+
+      useEffect(() => {
+        let mounted = true;
+        const load = async () => {
+          try {
+            setLoading(true);
+            const active = await pricingService.getActivePlans();
+            const simplified = active.map((p: any) => ({
+              plan_type: p.plan_type,
+              stripe_price_id: p.stripe_price_id ?? null,
+              billing_interval: p.billing_interval ?? null
+            })) as ActivePlan[];
+            if (mounted) setPlans(simplified);
+          } catch {
+            // Non-blocking for UI
+          } finally {
+            if (mounted) setLoading(false);
+          }
+        };
+        load();
+        return () => { mounted = false; };
+      }, []);
+
+      const priceIds = useMemo(() => {
+        const get = (interval: string) =>
+          plans.find(p => p.plan_type === "premium" && (p.billing_interval || "").toLowerCase().includes(interval))?.stripe_price_id || null;
+        const monthly = get("month");
+        const yearly = get("year");
+        const lifetime = plans.find(p => p.plan_type === "lifetime")?.stripe_price_id || null;
+        return { monthly, yearly, lifetime };
+      }, [plans]);
+
+      const startCheckout = useCallback(async (which: "monthly" | "yearly" | "lifetime") => {
+        if (!user) {
+          toast({ title: "Sign in required", description: "Please sign in to continue to checkout.", variant: "destructive" });
+          return;
+        }
+        try {
+          setStarting(which);
+          const priceId =
+            which === "monthly" ? priceIds.monthly :
+            which === "yearly" ? priceIds.yearly :
+            priceIds.lifetime;
+
+          if (!priceId) {
+            toast({
+              title: "Billing not configured",
+              description: "This plan is not configured yet. Please set the Stripe Price ID in your Admin/Billing settings.",
+              variant: "destructive"
+            });
+            return;
+          }
+
+          const result = await billingService.startCheckout({ priceId });
+          if (!result.ok || !result.url) {
+            toast({
+              title: "Checkout failed",
+              description: result.error || "Unable to start checkout. Please try again.",
+              variant: "destructive"
+            });
+            return;
+          }
+          window.location.href = result.url;
+        } finally {
+          setStarting(null);
+        }
+      }, [user, toast, priceIds]);
+
+      const openPortal = useCallback(async () => {
+        if (!user) {
+          toast({ title: "Sign in required", description: "Please sign in to manage billing.", variant: "destructive" });
+          return;
+        }
+        try {
+          setOpeningPortal(true);
+          const result = await billingService.openCustomerPortal();
+          if (!result.ok || !result.url) {
+            toast({
+              title: "Portal unavailable",
+              description: result.error || "Unable to open billing portal.",
+              variant: "destructive"
+            });
+            return;
+          }
+          window.location.href = result.url;
+        } finally {
+          setOpeningPortal(false);
+        }
+      }, [user, toast]);
+
+      return (
+        <AppLayout>
+          <div className="min-h-screen">
+            {/* Hero Cover */}
+            <div className="relative h-[42vh] md:h-[48vh] overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-br from-brand-primary/90 via-brand-secondary/70 to-brand-primary/90 dark:from-brand-primary/70 dark:via-brand-secondary/50 dark:to-brand-primary/70"></div>
+              <div className="absolute inset-0 opacity-20 pointer-events-none">
+                <div className="absolute -top-16 -left-16 w-96 h-96 bg-white/20 rounded-full blur-3xl"></div>
+                <div className="absolute -bottom-10 right-10 w-[28rem] h-[28rem] bg-white/10 rounded-full blur-3xl"></div>
+              </div>
+              <div className="absolute inset-0 bg-gradient-to-b from-black/5 via-transparent to-black/20"></div>
+
+              <div className="relative h-full flex items-center justify-center px-4 sm:px-6 lg:px-8">
+                <div className="text-center space-y-4 sm:space-y-6 max-w-3xl mx-auto z-10">
+                  <Badge className="bg-white/25 text-white border-0 backdrop-blur-md hover:bg-white/35 transition-all text-xs sm:text-sm px-3 sm:px-4 py-1 sm:py-1.5 shadow-lg gap-1.5">
+                    <Crown className="w-3 h-3 sm:w-4 sm:h-4" />
+                    Thrive Wealthy Life Membership
+                  </Badge>
+                  <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white leading-tight drop-shadow-lg">
+                    Choose the plan that fits your transformation
+                  </h1>
+                  <p className="text-base sm:text-lg text-white/95 leading-relaxed px-4 drop-shadow">
+                    Unlock premium guidance, rituals, and AI-supported growth. Cancel anytime for subscriptions.
+                  </p>
+                </div>
+              </div>
+
+              <div className="absolute bottom-0 left-0 right-0">
+                <svg viewBox="0 0 1440 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto">
+                  <path d="M0 100L60 90C120 80 240 60 360 50C480 40 600 40 720 45C840 50 960 60 1080 65C1200 70 1320 70 1380 70L1440 70V100H1380C1320 100 1200 100 1080 100C960 100 840 100 720 100C600 100 480 100 360 100C240 100 120 100 60 100H0Z" fill="currentColor" className="text-background"/>
+                </svg>
+              </div>
+            </div>
+
+            {/* Pricing Table */}
+            <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-10 sm:-mt-14 relative z-10 pb-16">
+              <div className="grid gap-6 md:gap-8 grid-cols-1 md:grid-cols-3">
+                {/* Monthly */}
+                <Card className="border-2 hover:shadow-2xl transition-all group">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <Badge variant="secondary" className="gap-1.5"><Calendar className="w-3.5 h-3.5" /> Monthly</Badge>
+                    </div>
+                    <CardTitle className="text-2xl">Starter Focus</CardTitle>
+                    <CardDescription>Flexible access, billed monthly</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-5">
+                    <div className="flex items-end gap-1">
+                      <span className="text-4xl font-extrabold tracking-tight">
+                        <Price amountUSD={29} />
+                      </span>
+                      <span className="text-muted-foreground mb-1">/month</span>
+                    </div>
+                    <ul className="space-y-2 text-sm">
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> Core libraries & daily rituals</li>
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> Personalized recommendations</li>
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> Progress tracking</li>
+                    </ul>
+                    <Button
+                      className="w-full gap-2"
+                      onClick={() => startCheckout("monthly")}
+                      disabled={starting !== null}
+                    >
+                      {starting === "monthly" ? "Redirecting..." : "Get Monthly"}
+                      <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  </CardContent>
+                </Card>
+
+                {/* Yearly - Highlight */}
+                <Card className="border-2 border-brand-primary/40 shadow-xl ring-1 ring-brand-primary/20 relative overflow-visible">
+                  <div className="absolute -top-3 right-4">
+                    <Badge className="bg-green-600 hover:bg-green-700 text-white shadow-lg">Save 43%</Badge>
+                  </div>
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <Badge variant="secondary" className="gap-1.5"><Calendar className="w-3.5 h-3.5" /> Yearly</Badge>
+                      <Badge className="bg-brand-primary text-white">Most Popular</Badge>
+                    </div>
+                    <CardTitle className="text-2xl">Deep Transformation</CardTitle>
+                    <CardDescription>Commit and save with annual billing</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-5">
+                    <div className="flex items-end gap-1">
+                      <span className="text-4xl font-extrabold tracking-tight">
+                        <Price amountUSD={199} />
+                      </span>
+                      <span className="text-muted-foreground mb-1">/year</span>
+                    </div>
+                    <ul className="space-y-2 text-sm">
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> Everything in Monthly</li>
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> Priority updates and content drops</li>
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> Exclusive seasonal programs</li>
+                    </ul>
+                    <Button
+                      className="w-full gap-2 bg-gradient-to-r from-brand-primary to-brand-secondary text-white"
+                      onClick={() => startCheckout("yearly")}
+                      disabled={starting !== null}
+                    >
+                      {starting === "yearly" ? "Redirecting..." : "Get Yearly"}
+                      <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  </CardContent>
+                </Card>
+
+                {/* Lifetime */}
+                <Card className="border-2 hover:shadow-2xl transition-all group">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <Badge variant="secondary" className="gap-1.5"><InfinityIcon className="w-3.5 h-3.5" /> Lifetime</Badge>
+                    </div>
+                    <CardTitle className="text-2xl">Lifetime Access</CardTitle>
+                    <CardDescription>One-time payment, future updates included</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-5">
+                    <div className="flex items-end gap-1">
+                      <span className="text-4xl font-extrabold tracking-tight">
+                        <Price amountUSD={399} />
+                      </span>
+                      <span className="text-muted-foreground mb-1">one-time</span>
+                    </div>
+                    <ul className="space-y-2 text-sm">
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> All current & future content</li>
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> No recurring fees</li>
+                      <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> Best long-term value</li>
+                    </ul>
+                    <Button
+                      className="w-full gap-2"
+                      onClick={() => startCheckout("lifetime")}
+                      disabled={starting !== null}
+                    >
+                      {starting === "lifetime" ? "Redirecting..." : "Get Lifetime"}
+                      <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Bottom reassurance + portal */}
+              <div className="mt-10 grid gap-4 md:grid-cols-2">
+                <Card className="border-2">
+                  <CardContent className="p-5 flex items-center gap-3">
+                    <ShieldCheck className="w-6 h-6 text-green-600" />
+                    <div>
+                      <p className="font-medium">30-day satisfaction promise</p>
+                      <p className="text-sm text-muted-foreground">If it’s not a fit, cancel your subscription anytime.</p>
+                    </div>
+                  </CardContent>
+                </Card>
+                <Card className="border-2">
+                  <CardContent className="p-5 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <CreditCard className="w-6 h-6 text-brand-primary" />
+                      <div>
+                        <p className="font-medium">Already a customer?</p>
+                        <p className="text-sm text-muted-foreground">Manage payment method, invoices, and plan.</p>
+                      </div>
+                    </div>
+                    <Button variant="outline" className="gap-2" onClick={openPortal} disabled={openingPortal}>
+                      {openingPortal ? "Opening..." : "Manage billing"}
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="mt-8 text-center text-sm text-muted-foreground">
+                <span className="inline-flex items-center gap-1">
+                  <Sparkles className="w-4 h-4" /> Prices in USD. Taxes may apply.
+                </span>
+              </div>
+
+              {!user && (
+                <div className="mt-6 text-center">
+                  <Link href="/login">
+                    <Button variant="ghost" className="text-sm">Sign in to purchase</Button>
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        </AppLayout>
+      );
+    }
+  

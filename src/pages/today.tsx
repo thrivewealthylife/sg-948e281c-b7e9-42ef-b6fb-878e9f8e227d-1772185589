@@ -517,7 +517,7 @@ export default function TodayPage() {
                   {todaysMeditations.map((meditation) => (
                     <CarouselItem
                       key={meditation.id}
-                      className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
+                      className="pl-2 md:pl-4 basis-full sm:basis-1/2 lg:basis-1/4"
                     >
                       <Card
                         className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
@@ -600,7 +600,7 @@ export default function TodayPage() {
                   {quickResetTools.map((tool) => (
                     <CarouselItem
                       key={tool.id}
-                      className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
+                      className="pl-2 md:pl-4 basis-full sm:basis-1/2 lg:basis-1/4"
                     >
                       <Card 
                         className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
@@ -693,7 +693,7 @@ export default function TodayPage() {
                     return (
                       <CarouselItem
                         key={rec.id || index}
-                        className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
+                        className="pl-2 md:pl-4 basis-full sm:basis-1/2 lg:basis-1/4"
                       >
                         <Card 
                           className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
@@ -795,7 +795,7 @@ export default function TodayPage() {
                   return (
                     <CarouselItem
                       key={short.id || index}
-                      className="pl-2 md:pl-4 basis-1/2 lg:basis-1/3"
+                      className="pl-2 md:pl-4 basis-full sm:basis-1/2 lg:basis-1/3"
                     >
                       <Card
                         className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"

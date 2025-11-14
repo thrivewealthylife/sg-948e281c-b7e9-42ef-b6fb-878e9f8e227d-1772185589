@@ -851,7 +851,7 @@ export default function JournalingPage() {
                     {items.map((entry) => (
                       <CarouselItem
                         key={entry.id}
-                        className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
+                        className="pl-2 md:pl-4 basis-full sm:basis-1/2 lg:basis-1/4"
                       >
                         <Card
                           className="group hover:shadow-xl transition-all h-full border-2 hover:border-brand-primary/30 overflow-hidden focus-ring cursor-pointer"

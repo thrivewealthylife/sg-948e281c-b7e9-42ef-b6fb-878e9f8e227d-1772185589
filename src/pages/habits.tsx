@@ -565,7 +565,7 @@ export default function HabitsPage() {
                           {categoryHabits.map((habit) => (
                             <CarouselItem
                               key={habit.id}
-                              className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
+                              className="pl-2 md:pl-4 basis-full sm:basis-1/2 lg:basis-1/4"
                             >
                               <Card className="group hover:shadow-xl transition-all h-full border-2 hover:border-brand-primary/30">
                                 <div className="relative h-32 overflow-hidden">

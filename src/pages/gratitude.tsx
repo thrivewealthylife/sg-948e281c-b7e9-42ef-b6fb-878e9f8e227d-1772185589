@@ -625,7 +625,7 @@ export default function GratitudePage() {
                             return (
                               <CarouselItem
                                 key={entry.id}
-                                className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
+                                className="pl-2 md:pl-4 basis-full sm:basis-1/2 lg:basis-1/4"
                               >
                                 <Card className="group hover:shadow-xl transition-all h-full border-2 hover:border-brand-primary/30">
                                   <CardContent className="p-4 h-full flex flex-col">
@@ -746,7 +746,7 @@ export default function GratitudePage() {
                         {items.map((gratitude) => (
                           <CarouselItem
                             key={gratitude.id}
-                            className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
+                            className="pl-2 md:pl-4 basis-full sm:basis-1/2 lg:basis-1/4"
                           >
                             <Card
                               className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
