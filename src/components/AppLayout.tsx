@@ -395,7 +395,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="rounded-full">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white font-bold shadow-sm ring-2 ring-background">
+                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white font-bold ring-2 ring-background">
                       {profile?.full_name?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || "U"}
                     </div>
                   </Button>
@@ -478,7 +478,6 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
 
             <div className="flex items-center gap-2">
               <ThemeSwitch />
-              {/* Removed currency selector to standardize pricing in USD */}
               <Link href="/settings">
                 <Button variant="ghost" size="icon">
                   <Settings className="w-5 h-5" />
