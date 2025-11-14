@@ -19,6 +19,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import Link from "next/link";
+import { useRouter } from "next/router";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const categories = [
   { id: "all", name: "All", icon: Sparkles },
@@ -107,6 +109,16 @@ const programs = [
 
 export default function ExplorePage() {
   const { hasAccess } = useAuth();
+  const router = useRouter();
+  const pillarParam = typeof router.query.pillar === "string" ? router.query.pillar : undefined;
+  const pillarMeta: Record<string, { number: number; name: string }> = {
+    "mind-mastery": { number: 1, name: "Master Your Mind" },
+    "energy-alignment": { number: 2, name: "Align with Opportunity" },
+    "emotional-resilience": { number: 3, name: "Emotional Liberation" },
+    "belief-identity": { number: 4, name: "Belief System Reprogramming" },
+    "vibration-quantum": { number: 5, name: "Vibrational Alignment" },
+    "quantum-manifestation": { number: 6, name: "Quantum Manifestation" },
+  };
 
   return (
     <AppLayout>
@@ -117,6 +129,14 @@ export default function ExplorePage() {
             <p className="text-muted-foreground mt-1">Discover transformational programs and practices</p>
           </div>
         </div>
+
+        {pillarParam && pillarMeta[pillarParam] && (
+          <Alert className="border-brand-primary/30 bg-brand-primary/5">
+            <AlertDescription>
+              Exploring Pillar {pillarMeta[pillarParam].number}: {pillarMeta[pillarParam].name}. Content suggestions are tuned to this pillar.
+            </AlertDescription>
+          </Alert>
+        )}
 
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
