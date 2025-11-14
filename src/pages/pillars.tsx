@@ -164,7 +164,7 @@ export default function PillarsPage() {
                 x: { type: "spring", stiffness: 300, damping: 30 },
                 opacity: { duration: 0.2 }
               }}
-              className="absolute inset-0 flex items-center justify-center px-6 lg:px-12 overflow-y-auto pt-24"
+              className="absolute inset-0 flex items-center justify-center px-6 lg:px-12 overflow-y-auto"
             >
               <div
                 className={cn(
