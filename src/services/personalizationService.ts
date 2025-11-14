@@ -74,29 +74,20 @@ export const personalizationService = {
    */
   async getUserPreferences(userId: string): Promise<UserPreferences | null> {
     try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("metadata")
-        .eq("id", userId)
-        .single();
-
-      // If profile doesn't exist yet, return null (graceful fallback)
-      if (error) {
-        if (error.code === "PGRST116") {
-          // No rows found - profile doesn't exist yet
-          console.log("[personalizationService] Profile not found, returning null preferences");
-          return null;
-        }
-        console.error("[personalizationService] Error fetching preferences:", error);
+      // Call the profileService to get preferences
+      // This will handle checking if profile exists and returning empty preferences if not
+      const preferences = await import("./profileService").then(m => m.profileService.getPreferences(userId));
+      
+      // If preferences is empty object or null, return null
+      if (!preferences || Object.keys(preferences).length === 0) {
         return null;
       }
-
-      if (!data || !data.metadata) return null;
-
-      // Safely access the 'preferences' property from the JSONB 'metadata' field
-      return (data.metadata as any)?.preferences || null;
+      
+      // Return the preferences (if it exists in the expected format)
+      return preferences as UserPreferences | null;
     } catch (error) {
-      console.error("[personalizationService] Unexpected error fetching preferences:", error);
+      // Catch any network errors and return null gracefully
+      console.log("[personalizationService] Profile preferences not available, using defaults");
       return null;
     }
   },
