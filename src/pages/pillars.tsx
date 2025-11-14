@@ -137,21 +137,21 @@ export default function PillarsPage() {
     <AppLayout headerBorderless fullBleed>
       <div className="fixed inset-0 w-screen h-screen bg-background">
         {/* Header */}
-        <div className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-6 py-6">
+        <div className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-6 py-3">
           <Button
             variant="outline"
             onClick={() => window.history.back()}
-            className="rounded-full bg-gray-800/90 hover:bg-gray-700 text-white border-gray-700 shadow-xl px-6"
+            className="rounded-full bg-gray-800/80 hover:bg-gray-700 text-white border-gray-700 shadow-md px-5"
           >
             ← Back
           </Button>
-          <div className="px-5 py-2 rounded-full bg-gray-800/90 text-white text-sm font-medium shadow-xl">
+          <div className="px-5 py-2 rounded-full bg-gray-800/70 text-white text-sm font-medium shadow-md">
             {startIndex + 1}-{Math.min(startIndex + cardsPerPage, pillars.length)} / {pillars.length}
           </div>
         </div>
 
         {/* Cards Container */}
-        <div className="relative h-full w-full pb-32 pt-0 overflow-y-auto overflow-x-hidden">
+        <div className="relative h-full w-full pb-28 pt-0 overflow-y-auto overflow-x-hidden">
           <AnimatePresence initial={false} custom={direction} mode="wait">
             <motion.div
               key={currentPage}
@@ -164,7 +164,7 @@ export default function PillarsPage() {
                 x: { type: "spring", stiffness: 300, damping: 30 },
                 opacity: { duration: 0.2 }
               }}
-              className="absolute inset-0 flex items-start justify-center pt-2 md:pt-4 pb-40 md:pb-32"
+              className="absolute inset-0 flex items-start justify-center pt-2 md:pt-4 pb-28 md:pb-20"
             >
               <div
                 className={cn(
@@ -183,17 +183,17 @@ export default function PillarsPage() {
                       className="group relative flex flex-col h-full rounded-3xl overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-500 hover:-translate-y-2 bg-transparent"
                     >
                       {/* Top: Image area (mobile taller, desktop ratio-based) */}
-                      <div className="relative w-full overflow-hidden h-48 sm:h-56 md:flex-[40%] md:min-h-[35%] md:h-auto">
+                      <div className="relative w-full overflow-hidden h-56 sm:h-64 md:flex-[45%] md:min-h-[45%] md:h-auto">
                         <Image
                           src={pillar.coverImage}
                           alt={pillar.name}
                           fill
-                          className="object-cover object-top md:object-center transition-transform duration-700 group-hover:scale-110"
+                          className="object-cover object-top transition-transform duration-700 group-hover:scale-110"
                           priority
                           quality={100}
                         />
                         {/* Blend image into card background at bottom */}
-                        <div className="absolute inset-x-0 bottom-0 h-16 md:h-24 bg-gradient-to-b from-transparent to-background" />
+                        <div className="absolute inset-x-0 bottom-0 h-6 md:h-10 bg-gradient-to-b from-transparent via-background/10 to-background/50 pointer-events-none" />
                       </div>
 
                       {/* Bottom: Text area (60% height), more room for text */}
@@ -219,7 +219,7 @@ export default function PillarsPage() {
         </div>
 
         {/* Navigation Arrows - Fixed at Bottom with more space on mobile */}
-        <div className="fixed bottom-36 md:bottom-16 left-0 right-0 z-30">
+        <div className="fixed bottom-24 md:bottom-12 left-0 right-0 z-30">
           <div className="flex items-center justify-center gap-6">
             <Button
               variant="outline"
