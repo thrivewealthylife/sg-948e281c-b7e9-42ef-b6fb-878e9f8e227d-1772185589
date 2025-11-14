@@ -355,7 +355,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
     return (
       <div className="min-h-screen bg-background">
         {!hideTopMenu && (
-          <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+          <header className="sticky top-0 z-50 w-full border-b bg-background">
             <div className="container flex h-16 items-center justify-between px-4">
               <div className="flex items-center gap-4">
                 <div className="w-9 h-9 rounded-full bg-muted animate-pulse"></div>
@@ -389,7 +389,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
       }
     >
       {!hideTopMenu && (
-        <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <header className="sticky top-0 z-50 w-full border-b bg-background">
           <div className="container flex h-16 items-center justify-between px-4">
             <div className="flex items-center gap-4">
               <DropdownMenu>
@@ -497,7 +497,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
       </main>
 
       {/* Mobile Bottom Navigation - ENHANCED VERSION WITH BIGGER ICONS */}
-      <nav className="fixed bottom-0 left-0 right-0 z-50 border bg-background/95 backdrop-blur-lg supports-[backdrop-filter]:bg-background/60 lg:hidden shadow-2xl rounded-t-3xl overflow-visible">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background lg:hidden shadow-2xl rounded-t-3xl overflow-visible">
         <div className="flex items-center justify-around h-20 px-2 relative pb-[max(env(safe-area-inset-bottom),0px)] pl-[max(env(safe-area-inset-left),0px)] pr-[max(env(safe-area-inset-right),0px)]">
           {/* Gradient overlay for premium feel */}
           <div className="absolute inset-0 bg-gradient-to-t from-background/50 to-transparent pointer-events-none" />
@@ -806,7 +806,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
       <TooltipProvider>
         <aside 
           className={cn(
-            "hidden lg:block fixed left-0 top-16 bottom-0 border-r bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 overflow-hidden transition-all duration-300 z-40"
+            "hidden lg:block fixed left-0 top-16 bottom-0 border-r bg-background overflow-hidden transition-all duration-300 z-40"
           )}
           style={{
             width: shouldShowExpanded ? `${sidebarWidth}px` : `${COLLAPSED_WIDTH}px`,
