@@ -135,7 +135,7 @@ export default function PillarsPage() {
 
   return (
     <AppLayout>
-      <div className="fixed inset-0 w-screen h-screen bg-[#F5F0E8]">
+      <div className="fixed inset-0 w-screen h-screen bg-background">
         {/* Header */}
         <div className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-6 py-6">
           <Button
@@ -193,11 +193,11 @@ export default function PillarsPage() {
                           quality={100}
                         />
                         {/* Blend image into card background at bottom */}
-                        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-[#F5F0E8] dark:to-gray-950" />
+                        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-background" />
                       </div>
 
                       {/* Bottom: Text area (60% height), more room for text */}
-                      <div className="flex-[60%] flex flex-col p-6 lg:p-8 bg-[#F5F0E8] dark:bg-gray-950">
+                      <div className="flex-[60%] flex flex-col p-6 lg:p-8 bg-background">
                         <h2 className="text-3xl lg:text-3xl font-bold text-gray-900 dark:text-white leading-tight mb-3">
                           {pillar.name}
                         </h2>
