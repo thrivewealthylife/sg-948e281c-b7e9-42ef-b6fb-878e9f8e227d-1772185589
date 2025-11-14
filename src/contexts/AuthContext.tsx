@@ -29,12 +29,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [profileLoading, setProfileLoading] = useState(false);
   const router = useRouter();
   
   const isProcessingAuthRef = useRef(false);
   const profileCacheRef = useRef<{ userId: string; profile: Profile } | null>(null);
 
   const loadProfile = async (userId: string) => {
+    setProfileLoading(true);
     try {
       if (profileCacheRef.current?.userId === userId) {
         return profileCacheRef.current.profile;
@@ -48,6 +50,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error('[AuthContext] Error loading profile:', error);
       return null;
+    } finally {
+      setProfileLoading(false);
     }
   };
 
@@ -77,6 +81,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const currentUser = currentSession.user;
           setUser(currentUser);
           setSession(currentSession);
+          
+          // Wait for profile to be fully loaded before marking as ready
           const userProfile = await loadProfile(currentUser.id);
           if (mounted && userProfile) {
             setProfile(userProfile);
