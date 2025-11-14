@@ -151,7 +151,7 @@ export default function PillarsPage() {
         </div>
 
         {/* Cards Container */}
-        <div className="relative h-full w-full pt-24 pb-32">
+        <div className="relative h-full w-full pt-16 pb-32">
           <AnimatePresence initial={false} custom={direction} mode="wait">
             <motion.div
               key={currentPage}
@@ -168,7 +168,7 @@ export default function PillarsPage() {
             >
               <div
                 className={cn(
-                  "grid h-[calc(100vh-280px)] items-stretch gap-6 w-full max-w-7xl mx-auto",
+                  "grid h-[calc(100vh-240px)] items-stretch gap-6 w-full max-w-7xl mx-auto",
                   isMobile ? "grid-cols-1" : "grid-cols-3"
                 )}
               >
@@ -182,8 +182,8 @@ export default function PillarsPage() {
                       transition={{ delay: index * 0.1, duration: 0.5 }}
                       className="group relative flex flex-col h-full rounded-3xl overflow-hidden shadow-2xl hover:shadow-3xl transition-all duration-500 hover:-translate-y-2 bg-transparent"
                     >
-                      {/* Top: Image area (~55% height) */}
-                      <div className="relative flex-[55%] min-h-[45%] w-full overflow-hidden">
+                      {/* Top: Image area (50% height) */}
+                      <div className="relative flex-[50%] min-h-[45%] w-full overflow-hidden">
                         <Image
                           src={pillar.coverImage}
                           alt={pillar.name}
@@ -196,8 +196,8 @@ export default function PillarsPage() {
                         <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-[#F5F0E8] dark:to-gray-950" />
                       </div>
 
-                      {/* Bottom: Text area (~45% height), adapts to space */}
-                      <div className="flex-[45%] flex flex-col p-6 lg:p-8 bg-[#F5F0E8] dark:bg-gray-950">
+                      {/* Bottom: Text area (50% height), more room for text */}
+                      <div className="flex-[50%] flex flex-col p-6 lg:p-8 bg-[#F5F0E8] dark:bg-gray-950">
                         <h2 className="text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white leading-tight mb-3">
                           {pillar.name}
                         </h2>
@@ -218,46 +218,26 @@ export default function PillarsPage() {
           </AnimatePresence>
         </div>
 
-        {/* Navigation - Bottom */}
+        {/* Navigation - Bottom (arrows only, no dots) */}
         <div className="absolute bottom-0 left-0 right-0 z-20 pb-8">
-          {/* Navigation Dots */}
-          <div className="flex items-center justify-center gap-2 mb-8">
-            {Array.from({ length: totalPages }).map((_, index) => (
-              <button
-                key={index}
-                onClick={() => {
-                  setDirection(index > currentPage ? 1 : -1);
-                  setCurrentPage(index);
-                }}
-                className={cn(
-                  "h-2 rounded-full transition-all duration-300",
-                  index === currentPage
-                    ? "w-12 bg-gray-800"
-                    : "w-2 bg-gray-400 hover:bg-gray-600"
-                )}
-                aria-label={`Go to page ${index + 1}`}
-              />
-            ))}
-          </div>
-
-          {/* Navigation Arrows - more spacing from dots */}
+          {/* Navigation Arrows - centered, smaller size */}
           <div className="flex items-center justify-center gap-6">
             <Button
               variant="outline"
               size="icon"
               onClick={() => paginate(-1)}
-              className="h-12 w-12 rounded-full bg-gray-800/90 hover:bg-gray-700 text-white border-gray-700 shadow-xl transition-all hover:scale-110"
+              className="h-10 w-10 rounded-full bg-gray-800/90 hover:bg-gray-700 text-white border-gray-700 shadow-xl transition-all hover:scale-110"
             >
-              <ChevronLeft className="h-6 w-6" />
+              <ChevronLeft className="h-5 w-5" />
             </Button>
 
             <Button
               variant="outline"
               size="icon"
               onClick={() => paginate(1)}
-              className="h-12 w-12 rounded-full bg-gray-800/90 hover:bg-gray-700 text-white border-gray-700 shadow-xl transition-all hover:scale-110"
+              className="h-10 w-10 rounded-full bg-gray-800/90 hover:bg-gray-700 text-white border-gray-700 shadow-xl transition-all hover:scale-110"
             >
-              <ChevronRight className="h-6 w-6" />
+              <ChevronRight className="h-5 w-5" />
             </Button>
           </div>
         </div>
