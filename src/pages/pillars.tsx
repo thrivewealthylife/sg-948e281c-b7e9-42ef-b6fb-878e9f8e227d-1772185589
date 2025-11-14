@@ -109,6 +109,18 @@ export default function PillarsPage() {
     }
   }, [router]);
 
+  // New: force one-at-a-time navigation irrespective of grouping
+  const scrollByOne = useCallback(
+    (direction: "prev" | "next") => {
+      if (!api) return;
+      const inView = api.slidesInView();
+      const current = Array.isArray(inView) && inView.length > 0 ? inView[0] : api.selectedScrollSnap();
+      const target = direction === "next" ? current + 1 : current - 1;
+      api.scrollTo(target);
+    },
+    [api]
+  );
+
   useEffect(() => {
     const onResize = () => {
       const w = window.innerWidth;
@@ -123,7 +135,11 @@ export default function PillarsPage() {
 
   useEffect(() => {
     if (!api) return;
-    const onSelect = () => setSelected(api.selectedScrollSnap());
+    const onSelect = () => {
+      const inView = api.slidesInView();
+      const first = Array.isArray(inView) && inView.length > 0 ? inView[0] : api.selectedScrollSnap();
+      setSelected(first);
+    };
     api.on("select", onSelect);
     api.on("reInit", onSelect);
     onSelect();
@@ -146,19 +162,22 @@ export default function PillarsPage() {
       }
       if (e.key === "ArrowLeft") {
         e.preventDefault();
-        api.scrollPrev();
+        scrollByOne("prev");
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
-        api.scrollNext();
+        scrollByOne("next");
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [api]);
+  }, [api, scrollByOne]);
 
   const visibleCount = columns;
   const headerRange = useMemo(() => {
     const start = selected + 1;
+    if (visibleCount <= 1) {
+      return `${start} / ${pillars.length}`;
+    }
     const end = Math.min(selected + visibleCount, pillars.length);
     return `${start}-${end} / ${pillars.length}`;
   }, [selected, visibleCount]);
@@ -279,7 +298,7 @@ export default function PillarsPage() {
               <Button
                 variant="outline"
                 size="icon"
-                onClick={() => api?.scrollPrev()}
+                onClick={() => scrollByOne("prev")}
                 className="h-10 w-10 rounded-full bg-gray-900/90 hover:bg-gray-800 text-white border-white/10 shadow-lg active:scale-95"
                 aria-label="Previous"
               >
@@ -288,7 +307,7 @@ export default function PillarsPage() {
               <Button
                 variant="outline"
                 size="icon"
-                onClick={() => api?.scrollNext()}
+                onClick={() => scrollByOne("next")}
                 className="h-10 w-10 rounded-full bg-gray-900/90 hover:bg-gray-800 text-white border-white/10 shadow-lg active:scale-95"
                 aria-label="Next"
               >
