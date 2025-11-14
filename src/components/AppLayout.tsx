@@ -490,7 +490,7 @@ export function AppLayout({ children, hideTopMenu = false }: AppLayoutProps) {
 
       <main 
         className={cn(
-          "container mx-auto max-w-7xl transition-all duration-300 main-offset"
+          "container mx-auto max-w-7xl transition-all duration-300 main-offset p-0"
         )}
       >
         {children}

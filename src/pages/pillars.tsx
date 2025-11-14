@@ -151,7 +151,7 @@ export default function PillarsPage() {
         </div>
 
         {/* Cards Container */}
-        <div className="relative h-full w-full pb-48 md:pb-40 lg:pb-36 overflow-y-auto overflow-x-hidden">
+        <div className="relative h-full w-full pb-32 pt-0 overflow-y-auto overflow-x-hidden">
           <AnimatePresence initial={false} custom={direction} mode="wait">
             <motion.div
               key={currentPage}
@@ -164,12 +164,12 @@ export default function PillarsPage() {
                 x: { type: "spring", stiffness: 300, damping: 30 },
                 opacity: { duration: 0.2 }
               }}
-              className="absolute inset-0 flex items-center justify-center overflow-y-auto"
+              className="absolute inset-0 flex items-center justify-center pt-20 pb-32"
             >
               <div
                 className={cn(
-                  "grid h-[calc(100vh-240px)] md:h-[calc(100vh-200px)] lg:h-[calc(100vh-200px)] items-stretch gap-6 w-full max-w-7xl mx-auto",
-                  isMobile ? "grid-cols-1" : "grid-cols-3"
+                  "grid items-stretch gap-6 w-full max-w-7xl mx-auto px-4",
+                  isMobile ? "grid-cols-1 h-auto" : "grid-cols-3 h-[70vh]"
                 )}
               >
                 {visiblePillars.map((pillar, index) => {
