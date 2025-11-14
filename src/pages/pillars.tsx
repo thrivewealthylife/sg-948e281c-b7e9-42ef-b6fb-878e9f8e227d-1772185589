@@ -204,7 +204,7 @@ export default function PillarsPage() {
                           priority={index < 2}
                           quality={100}
                         />
-                        <div className="absolute inset-x-0 bottom-0 h-20 sm:h-24 md:h-28 bg-gradient-to-b from-transparent via-background/20 to-background pointer-events-none" />
+                        <div className="absolute inset-x-0 bottom-0 h-20 sm:h-24 md:h-28 bg-gradient-to-b from-transparent via-background/10 to-transparent pointer-events-none" />
                       </div>
 
                       {/* Text section */}
@@ -212,11 +212,9 @@ export default function PillarsPage() {
                         <div
                           className="pointer-events-none absolute inset-0 z-0"
                           style={{
-                            background: "hsl(var(--background))",
-                            WebkitMaskImage:
-                              "linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.06) 40%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0.6) 68%, rgba(0,0,0,0.85) 78%, rgba(0,0,0,1) 86%, rgba(0,0,0,1) 100%)",
-                            maskImage:
-                              "linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 86%)"
+                            background: "transparent",
+                            WebkitMaskImage: "none",
+                            maskImage: "none"
                           }}
                         />
                         <div className="relative z-10">
