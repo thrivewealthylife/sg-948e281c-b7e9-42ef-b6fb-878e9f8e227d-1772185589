@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { ChevronLeft, ChevronRight, Sparkles, Brain, Zap, Heart, Lightbulb, Radio } from "lucide-react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
@@ -194,34 +193,26 @@ export default function PillarsPage() {
                         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-white/90" />
                       </div>
 
-                      {/* Card Content */}
-                      <div className="relative p-6 lg:p-8 flex flex-col h-[280px]">
-                        {/* Badge and Icon */}
-                        <div className="flex items-center gap-3 mb-4">
-                          <div className="p-2.5 rounded-xl bg-gray-100 border border-gray-200">
-                            <Icon className="w-5 h-5 text-gray-900" />
-                          </div>
-                          <Badge className="bg-gray-100 text-gray-900 border-gray-200 text-sm px-3 py-1">
-                            {pillar.emoji} Pillar {pillar.number}
-                          </Badge>
+                      {/* Card Content - Positioned to start from middle */}
+                      <div className="absolute inset-0 flex flex-col justify-end p-6 lg:p-8">
+                        <div className="bg-white/95 backdrop-blur-sm rounded-2xl p-6 lg:p-8 shadow-2xl">
+                          {/* Title */}
+                          <h2 className="text-2xl lg:text-3xl font-bold text-gray-900 leading-tight mb-4">
+                            {pillar.name}
+                          </h2>
+
+                          {/* Description */}
+                          <p className="text-sm text-gray-600 leading-relaxed mb-6 line-clamp-3">
+                            {pillar.description}
+                          </p>
+
+                          {/* Learn More Button */}
+                          <Button 
+                            className="w-full bg-gray-900 hover:bg-gray-800 text-white rounded-xl py-6 text-base font-medium transition-all duration-300 group-hover:bg-gray-800"
+                          >
+                            Explore Pillar {pillar.number}
+                          </Button>
                         </div>
-                        
-                        {/* Title */}
-                        <h2 className="text-2xl lg:text-3xl font-bold text-gray-900 leading-tight mb-4">
-                          {pillar.name}
-                        </h2>
-
-                        {/* Description - grows to fill space */}
-                        <p className="text-sm text-gray-600 leading-relaxed line-clamp-4 flex-grow">
-                          {pillar.description}
-                        </p>
-
-                        {/* Learn More Button - always at bottom */}
-                        <Button 
-                          className="w-full mt-4 bg-gray-900 hover:bg-gray-800 text-white rounded-xl py-6 text-base font-medium transition-all duration-300 group-hover:bg-gray-800"
-                        >
-                          Explore Pillar {pillar.number}
-                        </Button>
                       </div>
                     </motion.div>
                   );
