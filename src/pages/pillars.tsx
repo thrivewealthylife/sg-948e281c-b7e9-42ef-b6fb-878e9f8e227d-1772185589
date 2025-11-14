@@ -135,7 +135,7 @@ export default function PillarsPage() {
 
   return (
     <AppLayout>
-      <div className="fixed inset-0 w-screen h-screen overflow-hidden bg-[#F5F0E8]">
+      <div className="fixed inset-0 w-screen h-screen bg-[#F5F0E8]">
         {/* Header */}
         <div className="absolute top-0 left-0 right-0 z-30 flex items-center justify-between px-6 py-6">
           <Button
@@ -151,7 +151,7 @@ export default function PillarsPage() {
         </div>
 
         {/* Cards Container */}
-        <div className="relative h-full w-full pt-5 pb-40 lg:pb-36">
+        <div className="relative h-full w-full pt-5 pb-40 lg:pb-36 overflow-y-auto overflow-x-hidden">
           <AnimatePresence initial={false} custom={direction} mode="wait">
             <motion.div
               key={currentPage}
@@ -164,11 +164,11 @@ export default function PillarsPage() {
                 x: { type: "spring", stiffness: 300, damping: 30 },
                 opacity: { duration: 0.2 }
               }}
-              className="absolute inset-0 flex items-center justify-center px-6 lg:px-12"
+              className="absolute inset-0 flex items-center justify-center px-6 lg:px-12 overflow-y-auto"
             >
               <div
                 className={cn(
-                  "grid h-[calc(100vh-200px)] items-stretch gap-6 w-full max-w-7xl mx-auto",
+                  "grid h-[calc(100vh-200px)] lg:h-[calc(100vh-200px)] items-stretch gap-6 w-full max-w-7xl mx-auto",
                   isMobile ? "grid-cols-1" : "grid-cols-3"
                 )}
               >
