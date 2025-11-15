@@ -37,7 +37,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 function CourseBuilderPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, isLoading, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
   
@@ -48,6 +48,7 @@ function CourseBuilderPage() {
   const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [initialized, setInitialized] = useState(false);
   
   // Form states
   const [showCourseDialog, setShowCourseDialog] = useState(false);
@@ -83,12 +84,18 @@ function CourseBuilderPage() {
   });
 
   useEffect(() => {
-    if (profile?.role !== "admin") {
-      router.push("/");
+    if (isLoading) return;
+    if (!isAuthenticated) return;
+    if (!profile) return;
+    if (profile.role !== "admin") {
+      router.replace("/");
       return;
     }
-    loadData();
-  }, [profile, router]);
+    if (!initialized) {
+      setInitialized(true);
+      loadData();
+    }
+  }, [isLoading, isAuthenticated, profile, initialized, router]);
 
   const loadData = async () => {
     try {
