@@ -32,7 +32,7 @@ import {
   AlertCircle
 } from "lucide-react";
 import { useRouter } from "next/router";
-import ProtectedRoute from "@/components/ProtectedRoute";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
