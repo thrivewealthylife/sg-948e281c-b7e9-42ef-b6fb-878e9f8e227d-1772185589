@@ -7,6 +7,10 @@ export type CourseModule = Database["public"]["Tables"]["course_modules"]["Row"]
 export type CourseLesson = Database["public"]["Tables"]["course_lessons"]["Row"];
 export type LessonTask = Database["public"]["Tables"]["lesson_tasks"]["Row"];
 export type UserLessonProgress = Database["public"]["Tables"]["user_lesson_progress"]["Row"];
+export type LessonQuiz = Database["public"]["Tables"]["lesson_quizzes"]["Row"];
+export type QuizQuestion = Database["public"]["Tables"]["quiz_questions"]["Row"];
+export type QuizAttempt = Database["public"]["Tables"]["quiz_attempts"]["Row"];
+export type Certificate = Database["public"]["Tables"]["course_certificates"]["Row"];
 
 // Insert/Update types
 export type CourseInsert = Database["public"]["Tables"]["courses"]["Insert"];

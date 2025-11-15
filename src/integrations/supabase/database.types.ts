@@ -1,4 +1,4 @@
- 
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 export type Json =
   | string
   | number
@@ -469,6 +469,53 @@ export type Database = {
           valid_from?: string | null
         }
         Relationships: []
+      }
+      course_certificates: {
+        Row: {
+          certificate_number: string
+          certificate_url: string | null
+          completion_percentage: number
+          course_id: string
+          created_at: string | null
+          id: string
+          issued_at: string | null
+          total_hours: number | null
+          total_lessons: number
+          user_id: string
+        }
+        Insert: {
+          certificate_number: string
+          certificate_url?: string | null
+          completion_percentage?: number
+          course_id: string
+          created_at?: string | null
+          id?: string
+          issued_at?: string | null
+          total_hours?: number | null
+          total_lessons: number
+          user_id: string
+        }
+        Update: {
+          certificate_number?: string
+          certificate_url?: string | null
+          completion_percentage?: number
+          course_id?: string
+          created_at?: string | null
+          id?: string
+          issued_at?: string | null
+          total_hours?: number | null
+          total_lessons?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_certificates_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       course_lessons: {
         Row: {
@@ -1407,6 +1454,104 @@ export type Database = {
         }
         Relationships: []
       }
+      lesson_quizzes: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          is_required: boolean
+          lesson_id: string
+          max_attempts: number | null
+          order_index: number
+          passing_score: number
+          time_limit_minutes: number | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_required?: boolean
+          lesson_id: string
+          max_attempts?: number | null
+          order_index?: number
+          passing_score?: number
+          time_limit_minutes?: number | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_required?: boolean
+          lesson_id?: string
+          max_attempts?: number | null
+          order_index?: number
+          passing_score?: number
+          time_limit_minutes?: number | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_quizzes_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lesson_schedules: {
+        Row: {
+          created_at: string | null
+          days_after_enrollment: number | null
+          id: string
+          lesson_id: string
+          prerequisite_lesson_id: string | null
+          unlock_date: string | null
+          unlock_type: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          days_after_enrollment?: number | null
+          id?: string
+          lesson_id: string
+          prerequisite_lesson_id?: string | null
+          unlock_date?: string | null
+          unlock_type: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          days_after_enrollment?: number | null
+          id?: string
+          lesson_id?: string
+          prerequisite_lesson_id?: string | null
+          unlock_date?: string | null
+          unlock_type?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_schedules_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: true
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lesson_schedules_prerequisite_lesson_id_fkey"
+            columns: ["prerequisite_lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lesson_tasks: {
         Row: {
           content: string | null
@@ -2138,6 +2283,82 @@ export type Database = {
         }
         Relationships: []
       }
+      quiz_answers: {
+        Row: {
+          answer_text: string
+          created_at: string | null
+          id: string
+          is_correct: boolean
+          order_index: number
+          question_id: string
+        }
+        Insert: {
+          answer_text: string
+          created_at?: string | null
+          id?: string
+          is_correct?: boolean
+          order_index?: number
+          question_id: string
+        }
+        Update: {
+          answer_text?: string
+          created_at?: string | null
+          id?: string
+          is_correct?: boolean
+          order_index?: number
+          question_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_answers_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "quiz_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quiz_questions: {
+        Row: {
+          created_at: string | null
+          explanation: string | null
+          id: string
+          order_index: number
+          points: number
+          question_text: string
+          question_type: string
+          quiz_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          explanation?: string | null
+          id?: string
+          order_index?: number
+          points?: number
+          question_text: string
+          question_type: string
+          quiz_id: string
+        }
+        Update: {
+          created_at?: string | null
+          explanation?: string | null
+          id?: string
+          order_index?: number
+          points?: number
+          question_text?: string
+          question_type?: string
+          quiz_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_questions_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "lesson_quizzes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shorts_library: {
         Row: {
           author: string | null
@@ -2408,6 +2629,44 @@ export type Database = {
         }
         Relationships: []
       }
+      user_course_enrollments: {
+        Row: {
+          completed_at: string | null
+          course_id: string
+          enrolled_at: string | null
+          id: string
+          last_accessed_at: string | null
+          progress_percentage: number
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          course_id: string
+          enrolled_at?: string | null
+          id?: string
+          last_accessed_at?: string | null
+          progress_percentage?: number
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          course_id?: string
+          enrolled_at?: string | null
+          id?: string
+          last_accessed_at?: string | null
+          progress_percentage?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_course_enrollments_course_id_fkey"
+            columns: ["course_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_goals: {
         Row: {
           coaching_tone: string
@@ -2572,6 +2831,53 @@ export type Database = {
             columns: ["pillar_id"]
             isOneToOne: false
             referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_quiz_attempts: {
+        Row: {
+          answers_json: Json | null
+          attempt_number: number
+          created_at: string | null
+          id: string
+          passed: boolean
+          quiz_id: string
+          score: number
+          time_taken_seconds: number | null
+          total_points: number
+          user_id: string
+        }
+        Insert: {
+          answers_json?: Json | null
+          attempt_number?: number
+          created_at?: string | null
+          id?: string
+          passed?: boolean
+          quiz_id: string
+          score: number
+          time_taken_seconds?: number | null
+          total_points: number
+          user_id: string
+        }
+        Update: {
+          answers_json?: Json | null
+          attempt_number?: number
+          created_at?: string | null
+          id?: string
+          passed?: boolean
+          quiz_id?: string
+          score?: number
+          time_taken_seconds?: number | null
+          total_points?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_quiz_attempts_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "lesson_quizzes"
             referencedColumns: ["id"]
           },
         ]
