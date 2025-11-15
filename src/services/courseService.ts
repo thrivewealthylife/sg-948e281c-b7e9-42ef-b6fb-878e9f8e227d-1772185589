@@ -19,12 +19,17 @@ export type ModuleInsert = Database["public"]["Tables"]["course_modules"]["Inser
 export type ModuleUpdate = Database["public"]["Tables"]["course_modules"]["Update"];
 export type LessonInsert = Database["public"]["Tables"]["course_lessons"]["Insert"];
 export type LessonUpdate = Database["public"]["Tables"]["course_lessons"]["Update"];
+export type QuizInsert = Database["public"]["Tables"]["lesson_quizzes"]["Insert"];
+export type QuizUpdate = Database["public"]["Tables"]["lesson_quizzes"]["Update"];
+export type QuestionInsert = Database["public"]["Tables"]["quiz_questions"]["Insert"];
+export type AttemptInsert = Database["public"]["Tables"]["quiz_attempts"]["Insert"];
 
 
 // Interfaces for nested data structures
 export interface CourseLessonWithProgress extends CourseLesson {
   progress?: UserLessonProgress;
   tasks?: LessonTask[];
+  quiz?: LessonQuiz;
 }
 
 export interface ModuleWithLessons extends CourseModule {
@@ -33,6 +38,17 @@ export interface ModuleWithLessons extends CourseModule {
 
 export interface CourseWithModules extends Course {
   modules: ModuleWithLessons[];
+}
+
+export interface QuizWithQuestions extends LessonQuiz {
+  questions: QuizQuestion[];
+}
+
+export interface QuizResult {
+  score: number;
+  totalPoints: number;
+  passed: boolean;
+  answers: Record<string, string>;
 }
 
 
@@ -288,5 +304,185 @@ export const courseService = {
     const percentage = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
 
     return { completedLessons, totalLessons, percentage };
+  },
+
+  // --- QUIZ METHODS ---
+  async getQuizByLessonId(lessonId: string): Promise<QuizWithQuestions | null> {
+    const { data: quiz, error: quizError } = await supabase
+      .from("lesson_quizzes")
+      .select("*")
+      .eq("lesson_id", lessonId)
+      .maybeSingle();
+
+    if (quizError || !quiz) return null;
+
+    const { data: questions, error: questionsError } = await supabase
+      .from("quiz_questions")
+      .select("*")
+      .eq("quiz_id", quiz.id)
+      .order("order_index", { ascending: true });
+
+    if (questionsError) return null;
+
+    return { ...quiz, questions: questions || [] };
+  },
+
+  async createQuiz(quizData: Partial<QuizInsert>): Promise<LessonQuiz> {
+    const { data, error } = await supabase
+      .from("lesson_quizzes")
+      .insert([quizData as unknown as QuizInsert])
+      .select()
+      .single();
+    if (error) throw error;
+    return data as LessonQuiz;
+  },
+
+  async updateQuiz(quizId: string, updates: Partial<QuizUpdate>): Promise<LessonQuiz> {
+    const { data, error } = await supabase
+      .from("lesson_quizzes")
+      .update(updates)
+      .eq("id", quizId)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
+  async deleteQuiz(quizId: string): Promise<void> {
+    const { error } = await supabase.from("lesson_quizzes").delete().eq("id", quizId);
+    if (error) throw error;
+  },
+
+  async createQuestion(questionData: Partial<QuestionInsert>): Promise<QuizQuestion> {
+    const { data, error } = await supabase
+      .from("quiz_questions")
+      .insert([questionData as unknown as QuestionInsert])
+      .select()
+      .single();
+    if (error) throw error;
+    return data as QuizQuestion;
+  },
+
+  async updateQuestion(questionId: string, updates: Partial<QuestionInsert>): Promise<QuizQuestion> {
+    const { data, error } = await supabase
+      .from("quiz_questions")
+      .update(updates)
+      .eq("id", questionId)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
+  async deleteQuestion(questionId: string): Promise<void> {
+    const { error } = await supabase.from("quiz_questions").delete().eq("id", questionId);
+    if (error) throw error;
+  },
+
+  async submitQuizAttempt(
+    quizId: string,
+    answers: Record<string, string>,
+    timeTakenSeconds: number
+  ): Promise<QuizResult> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("User not authenticated");
+
+    const quiz = await this.getQuizByLessonId(quizId);
+    if (!quiz) throw new Error("Quiz not found");
+
+    let score = 0;
+    const totalPoints = quiz.questions.reduce((sum, q) => sum + (q.points || 1), 0);
+
+    quiz.questions.forEach(q => {
+      const userAnswer = answers[q.id];
+      if (userAnswer && userAnswer.toLowerCase().trim() === q.correct_answer.toLowerCase().trim()) {
+        score += q.points || 1;
+      }
+    });
+
+    const passed = (score / totalPoints) * 100 >= (quiz.passing_score || 70);
+
+    const { error } = await supabase
+      .from("quiz_attempts")
+      .insert([{
+        user_id: user.id,
+        quiz_id: quizId,
+        score,
+        total_points: totalPoints,
+        passed,
+        answers,
+        completed_at: new Date().toISOString(),
+        time_taken_seconds: timeTakenSeconds
+      } as unknown as AttemptInsert]);
+
+    if (error) throw error;
+
+    return { score, totalPoints, passed, answers };
+  },
+
+  async getQuizAttempts(quizId: string): Promise<QuizAttempt[]> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return [];
+
+    const { data, error } = await supabase
+      .from("quiz_attempts")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("quiz_id", quizId)
+      .order("started_at", { ascending: false });
+
+    if (error) throw error;
+    return data || [];
+  },
+
+  // --- CERTIFICATE METHODS ---
+  async issueCertificate(courseId: string): Promise<Certificate> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("User not authenticated");
+
+    const progress = await this.getCourseProgress(courseId);
+    
+    const { data, error } = await supabase
+      .from("course_certificates")
+      .upsert({
+        user_id: user.id,
+        course_id: courseId,
+        completion_percentage: progress.percentage,
+        issued_at: new Date().toISOString()
+      }, { onConflict: "user_id,course_id" })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data as Certificate;
+  },
+
+  async getCertificate(courseId: string): Promise<Certificate | null> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return null;
+
+    const { data, error } = await supabase
+      .from("course_certificates")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("course_id", courseId)
+      .maybeSingle();
+
+    if (error) return null;
+    return data;
+  },
+
+  async getUserCertificates(): Promise<Certificate[]> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return [];
+
+    const { data, error } = await supabase
+      .from("course_certificates")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("issued_at", { ascending: false });
+
+    if (error) return [];
+    return data || [];
   }
 };
