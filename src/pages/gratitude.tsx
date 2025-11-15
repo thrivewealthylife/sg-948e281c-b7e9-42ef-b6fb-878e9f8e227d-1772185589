@@ -726,7 +726,7 @@ export default function GratitudePage() {
               )}
             </div>
           ) : (
-            /* Library View with optional category deep-link */
+            {/* Library View with optional category deep-link */}
             <div className="space-y-12">
               {categoryParamRaw ? (
                 <div className="space-y-6">
