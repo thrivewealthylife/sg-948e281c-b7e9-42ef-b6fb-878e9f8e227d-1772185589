@@ -576,6 +576,7 @@ export type Database = {
           created_at: string | null
           description: string | null
           id: string
+          is_published: boolean
           pillar_id: string
           title: string
           total_duration_minutes: number | null
@@ -586,6 +587,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           id?: string
+          is_published?: boolean
           pillar_id: string
           title: string
           total_duration_minutes?: number | null
@@ -596,6 +598,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           id?: string
+          is_published?: boolean
           pillar_id?: string
           title?: string
           total_duration_minutes?: number | null

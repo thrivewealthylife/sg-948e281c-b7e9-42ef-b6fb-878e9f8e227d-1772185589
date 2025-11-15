@@ -46,11 +46,11 @@ export const courseService = {
   async createCourse(courseData: Partial<CourseInsert>): Promise<Course> {
     const { data, error } = await supabase
       .from("courses")
-      .insert(courseData)
+      .insert([courseData as unknown as CourseInsert])
       .select()
       .single();
     if (error) throw error;
-    return data;
+    return data as Course;
   },
 
   async updateCourse(courseId: string, updates: Partial<CourseUpdate>): Promise<Course> {
@@ -93,11 +93,11 @@ export const courseService = {
   async createModule(moduleData: Partial<ModuleInsert>): Promise<CourseModule> {
     const { data, error } = await supabase
       .from("course_modules")
-      .insert(moduleData)
+      .insert([moduleData as unknown as ModuleInsert])
       .select()
       .single();
     if (error) throw error;
-    return data;
+    return data as CourseModule;
   },
 
   async updateModule(moduleId: string, updates: Partial<ModuleUpdate>): Promise<CourseModule> {
@@ -119,11 +119,11 @@ export const courseService = {
   async createLesson(lessonData: Partial<LessonInsert>): Promise<CourseLesson> {
     const { data, error } = await supabase
       .from("course_lessons")
-      .insert(lessonData)
+      .insert([lessonData as unknown as LessonInsert])
       .select()
       .single();
     if (error) throw error;
-    return data;
+    return data as CourseLesson;
   },
 
   async updateLesson(lessonId: string, updates: Partial<LessonUpdate>): Promise<CourseLesson> {

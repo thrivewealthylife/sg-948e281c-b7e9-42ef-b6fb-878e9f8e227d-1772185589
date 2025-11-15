@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
-import { courseService, type Course, type CourseModule, type CourseLesson } from "@/services/courseService";
+import { courseService, type Course, type ModuleWithLessons, type CourseLesson } from "@/services/courseService";
 import { pillarsService } from "@/services/pillarsService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -44,7 +44,7 @@ function CourseBuilderPage() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [pillars, setPillars] = useState<any[]>([]);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
-  const [modules, setModules] = useState<CourseModule[]>([]);
+  const [modules, setModules] = useState<ModuleWithLessons[]>([]);
   const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -368,7 +368,7 @@ function CourseBuilderPage() {
     setShowCourseDialog(true);
   };
 
-  const handleEditModule = (module: CourseModule) => {
+  const handleEditModule = (module: ModuleWithLessons) => {
     setEditingItem(module);
     setModuleForm({
       title: module.title,
@@ -995,7 +995,7 @@ function CourseBuilderPage() {
 
 export default function ProtectedCourseBuilderPage() {
   return (
-    <ProtectedRoute requireRole="admin">
+    <ProtectedRoute>
       <CourseBuilderPage />
     </ProtectedRoute>
   );
