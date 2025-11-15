@@ -156,6 +156,21 @@ export default function ExplorePage() {
     });
   }, [affirmations, query, categoryFilter, audioOnly]);
 
+  // Build subcategory list for Affirmations tab based on current filters
+  const affirmationCategories = useMemo(() => {
+    const groups: Record<string, { name: string; count: number; imageUrl?: string; hasAudioAny: boolean }> = {};
+    for (const a of filteredAffirmations) {
+      const name = a.category || "General";
+      if (!groups[name]) {
+        groups[name] = { name, count: 0, imageUrl: undefined, hasAudioAny: false };
+      }
+      groups[name].count += 1;
+      if (!groups[name].imageUrl && a.image_url) groups[name].imageUrl = a.image_url;
+      if (a.has_audio || a.audio_url) groups[name].hasAudioAny = true;
+    }
+    return Object.values(groups).sort((a, b) => a.name.localeCompare(b.name));
+  }, [filteredAffirmations]);
+
   const filteredMeditations = useMemo(() => {
     return meditations.filter(m => {
       const matchesQuery = includesQuery(`${m.title} ${m.description} ${m.category}`);
@@ -359,19 +374,19 @@ export default function ExplorePage() {
                   <Card key={i} className="h-64 animate-pulse bg-muted/30" />
                 ))}
               </div>
-            ) : filteredAffirmations.length === 0 ? (
-              <EmptyState message="No affirmations match your filters." />
+            ) : affirmationCategories.length === 0 ? (
+              <EmptyState message="No categories match your filters." />
             ) : (
               <div className={DEFAULT_CARD_GRID}>
-                {filteredAffirmations.map((a) => (
+                {affirmationCategories.map((cat) => (
                   <DefaultCard
-                    key={a.id}
-                    title={a.title || a.content || "Affirmation"}
-                    subtitle={a.category || undefined}
-                    imageUrl={a.image_url || undefined}
-                    href="/affirmations"
+                    key={cat.name}
+                    title={cat.name}
+                    subtitle={`${cat.count} affirmations`}
+                    imageUrl={cat.imageUrl}
+                    href={`/affirmations?category=${encodeURIComponent(cat.name)}`}
                     badges={[
-                      ...(a.has_audio || a.audio_url ? [{ label: "Audio", variant: "default" as const }] : []),
+                      ...(cat.hasAudioAny ? [{ label: "Audio", variant: "default" as const }] : []),
                     ]}
                   />
                 ))}

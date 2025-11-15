@@ -31,6 +31,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { DEFAULT_CARD_GRID } from "@/lib/utils";
 
 export default function AffirmationsPage() {
   const router = useRouter();
@@ -104,6 +105,14 @@ export default function AffirmationsPage() {
     acc[category].push(affirmation);
     return acc;
   }, {} as Record<string, AffirmationItem[]>);
+
+  // Read category from query string for deep-link view
+  const categoryParamRaw = typeof router.query.category === "string" ? router.query.category : undefined;
+  const selectedCategoryItems = categoryParamRaw
+    ? affirmations.filter(
+        (a) => (a.category || "").toLowerCase() === categoryParamRaw.toLowerCase()
+      )
+    : [];
 
   const handleOpenPlayer = (affirmation: AffirmationItem) => {
     // Find the index of this affirmation in the full list
@@ -213,130 +222,198 @@ export default function AffirmationsPage() {
           </div>
         </div>
 
-        {/* Categories Section */}
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
-          {isLoading ? (
-            <div className="space-y-12">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="space-y-4">
-                  <Skeleton className="h-8 w-48" />
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    {[1, 2, 3, 4].map((j) => (
-                      <Skeleton key={j} className="aspect-square rounded-lg" />
-                    ))}
-                  </div>
-                </div>
-              ))}
+        {/* Categories or Single Category View */}
+        {categoryParamRaw ? (
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl sm:text-3xl font-bold text-foreground lowercase">
+                {categoryParamRaw}
+              </h2>
+              <Button
+                variant="ghost"
+                onClick={() => router.push("/affirmations")}
+                className="text-muted-foreground hover:text-foreground uppercase text-sm font-medium"
+              >
+                ALL CATEGORIES
+              </Button>
             </div>
-          ) : (
-            Object.entries(categorizedAffirmations).map(([category, items]) => (
-              <div key={category} className="space-y-4">
-                {/* Category Header */}
-                <div className="flex items-center justify-between">
-                  <h2 className="text-2xl sm:text-3xl font-bold text-foreground lowercase">
-                    {category}
-                  </h2>
-                  <Button
-                    variant="ghost"
-                    onClick={() => handleViewAll(category)}
-                    className="text-muted-foreground hover:text-foreground uppercase text-sm font-medium"
-                  >
-                    VIEW ALL
-                    <ChevronRight className="w-4 h-4 ml-1" />
-                  </Button>
-                </div>
-
-                {/* Carousel */}
-                <Carousel
-                  opts={{
-                    align: "start",
-                    loop: false,
-                  }}
-                  className="w-full"
-                >
-                  <CarouselContent className="-ml-2 md:-ml-4">
-                    {items.map((affirmation) => (
-                      <CarouselItem
-                        key={affirmation.id}
-                        className="pl-2 md:pl-4 basis-full sm:basis-1/2 lg:basis-1/4"
-                      >
-                        <Card
-                          className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
-                          onClick={() => handleOpenPlayer(affirmation)}
-                        >
-                          <CardContent className="p-0 h-full relative">
-                            {/* Background Cover Image - Full Card */}
-                            <div className="absolute inset-0 overflow-hidden">
-                              {affirmation.image_url ? (
-                                <img
-                                  src={affirmation.image_url}
-                                  alt={affirmation.title || affirmation.content}
-                                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                />
-                              ) : (
-                                <div className="w-full h-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 opacity-80">
-                                  <div className="w-full h-full flex items-center justify-center">
-                                    <Sparkles className="w-16 h-16 text-white/30" />
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                            
-                            {/* Gradient Overlay for Readability */}
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
-                            
-                            {/* Play Button Overlay - Center */}
-                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
-                              <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/95 backdrop-blur-sm flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-transform">
-                                <Play className="w-8 h-8 md:w-10 md:h-10 text-brand-primary ml-1" fill="currentColor" />
-                              </div>
-                            </div>
-
-                            {/* Top Badges */}
-                            <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
-                              <Badge 
-                                variant="outline" 
-                                className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg"
-                              >
-                                {affirmation.category}
-                              </Badge>
-
-                              {affirmation.has_audio ? (
-                                <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
-                                  <Volume2 className="w-3 h-3" />
-                                  <span className="hidden sm:inline">Audio</span>
-                                </Badge>
-                              ) : (
-                                <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
-                                  <BookOpen className="w-3 h-3" />
-                                  <span className="hidden sm:inline">Text</span>
-                                </Badge>
-                              )}
-                            </div>
-
-                            {/* Bottom Content */}
-                            <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
-                              <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
-                                {affirmation.title || affirmation.content}
-                              </h3>
-                              <div className="flex items-center justify-between">
-                                <p className="text-xs text-white/90 font-medium">
-                                  5 Min
-                                </p>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      </CarouselItem>
-                    ))}
-                  </CarouselContent>
-                  <CarouselPrevious className="hidden md:flex -left-12" />
-                  <CarouselNext className="hidden md:flex -right-12" />
-                </Carousel>
+            {isLoading ? (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {[1, 2, 3, 4].map((j) => (
+                  <Skeleton key={j} className="aspect-square rounded-lg" />
+                ))}
               </div>
-            ))
-          )}
-        </div>
+            ) : selectedCategoryItems.length === 0 ? (
+              <div className="text-sm text-muted-foreground py-8">
+                No affirmations found in this category.
+              </div>
+            ) : (
+              <div className={DEFAULT_CARD_GRID}>
+                {selectedCategoryItems.map((affirmation) => (
+                  <Card
+                    key={affirmation.id}
+                    className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
+                    onClick={() => handleOpenPlayer(affirmation)}
+                  >
+                    <CardContent className="p-0 h-full relative">
+                      <div className="absolute inset-0 overflow-hidden">
+                        {affirmation.image_url ? (
+                          <img
+                            src={affirmation.image_url}
+                            alt={affirmation.title || affirmation.content}
+                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 opacity-80">
+                            <div className="w-full h-full flex items-center justify-center">
+                              <Sparkles className="w-16 h-16 text-white/30" />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                      <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
+                        <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/95 backdrop-blur-sm flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-transform">
+                          <Play className="w-8 h-8 md:w-10 md:h-10 text-brand-primary ml-1" fill="currentColor" />
+                        </div>
+                      </div>
+                      <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
+                        <Badge 
+                          variant="outline" 
+                          className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg"
+                        >
+                          {affirmation.category}
+                        </Badge>
+                        {affirmation.has_audio ? (
+                          <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
+                            <Volume2 className="w-3 h-3" />
+                            <span className="hidden sm:inline">Audio</span>
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
+                            <BookOpen className="w-3 h-3" />
+                            <span className="hidden sm:inline">Text</span>
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
+                        <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
+                          {affirmation.title || affirmation.content}
+                        </h3>
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs text-white/90 font-medium">5 Min</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
+            {isLoading ? (
+              <div className="space-y-12">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="space-y-4">
+                    <Skeleton className="h-8 w-48" />
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                      {[1, 2, 3, 4].map((j) => (
+                        <Skeleton key={j} className="aspect-square rounded-lg" />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              Object.entries(categorizedAffirmations).map(([category, items]) => (
+                <div key={category} className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-2xl sm:text-3xl font-bold text-foreground lowercase">
+                      {category}
+                    </h2>
+                    <Button
+                      variant="ghost"
+                      onClick={() => handleViewAll(category)}
+                      className="text-muted-foreground hover:text-foreground uppercase text-sm font-medium"
+                    >
+                      VIEW ALL
+                      <ChevronRight className="w-4 h-4 ml-1" />
+                    </Button>
+                  </div>
+                  <Carousel
+                    opts={{ align: "start", loop: false }}
+                    className="w-full"
+                  >
+                    <CarouselContent className="-ml-2 md:-ml-4">
+                      {items.map((affirmation) => (
+                        <CarouselItem
+                          key={affirmation.id}
+                          className="pl-2 md:pl-4 basis-full sm:basis-1/2 lg:basis-1/4"
+                        >
+                          <Card
+                            className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
+                            onClick={() => handleOpenPlayer(affirmation)}
+                          >
+                            <CardContent className="p-0 h-full relative">
+                              <div className="absolute inset-0 overflow-hidden">
+                                {affirmation.image_url ? (
+                                  <img
+                                    src={affirmation.image_url}
+                                    alt={affirmation.title || affirmation.content}
+                                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                  />
+                                ) : (
+                                  <div className="w-full h-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-500 opacity-80">
+                                    <div className="w-full h-full flex items-center justify-center">
+                                      <Sparkles className="w-16 h-16 text-white/30" />
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                              <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
+                                <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/95 backdrop-blur-sm flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-transform">
+                                  <Play className="w-8 h-8 md:w-10 md:h-10 text-brand-primary ml-1" fill="currentColor" />
+                                </div>
+                              </div>
+                              <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
+                                <Badge variant="outline" className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg">
+                                  {affirmation.category}
+                                </Badge>
+                                {affirmation.has_audio ? (
+                                  <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
+                                    <Volume2 className="w-3 h-3" />
+                                    <span className="hidden sm:inline">Audio</span>
+                                  </Badge>
+                                ) : (
+                                  <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
+                                    <BookOpen className="w-3 h-3" />
+                                    <span className="hidden sm:inline">Text</span>
+                                  </Badge>
+                                )}
+                              </div>
+                              <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
+                                <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
+                                  {affirmation.title || affirmation.content}
+                                </h3>
+                                <div className="flex items-center justify-between">
+                                  <p className="text-xs text-white/90 font-medium">5 Min</p>
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        </CarouselItem>
+                      ))}
+                    </CarouselContent>
+                    <CarouselPrevious className="hidden md:flex -left-12" />
+                    <CarouselNext className="hidden md:flex -right-12" />
+                  </Carousel>
+                </div>
+              ))
+            )}
+          </div>
+        )}
       </div>
 
       {/* Immersive Media Player with carousel navigation */}
