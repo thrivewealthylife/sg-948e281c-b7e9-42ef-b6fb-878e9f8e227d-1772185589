@@ -16,6 +16,12 @@ export interface PillarProgress {
   updated_at: string;
 }
 
+// Helper function to check if a string is a valid UUID
+const isUuid = (str: string): boolean => {
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  return uuidRegex.test(str);
+};
+
 export const pillarsService = {
   /**
    * Get all defined pillars
@@ -31,13 +37,17 @@ export const pillarsService = {
   },
 
   /**
-   * Get single pillar by slug
+   * Get single pillar by slug or UUID
+   * Automatically detects if input is a UUID and queries the appropriate column
    */
-  async getPillarBySlug(slug: string): Promise<Pillar> {
+  async getPillarBySlug(slugOrId: string): Promise<Pillar> {
+    // Detect if input is a UUID
+    const isId = isUuid(slugOrId);
+    
     const { data, error } = await supabase
       .from("pillars")
       .select("*")
-      .eq("slug", slug)
+      .eq(isId ? "id" : "slug", slugOrId)
       .single();
 
     if (error) throw error;
