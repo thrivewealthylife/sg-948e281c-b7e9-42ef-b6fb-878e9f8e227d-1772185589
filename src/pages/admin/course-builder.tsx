@@ -29,7 +29,8 @@ import {
   ChevronRight,
   Eye,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  PlayCircle
 } from "lucide-react";
 import { useRouter } from "next/router";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
@@ -108,13 +109,11 @@ function CourseBuilderPage() {
         return;
       }
 
-      // Previously: redirected to /welcome here causing flicker/close
       if (!isAuthenticated) {
         console.log("[CourseBuilder] Not authenticated; letting ProtectedRoute handle");
         return;
       }
 
-      // Wait for profile briefly, then proceed to load data to avoid long spinner
       if (!profile) {
         console.log("[CourseBuilder] Profile not loaded yet, waiting...");
         timeoutId = setTimeout(async () => {
@@ -138,7 +137,6 @@ function CourseBuilderPage() {
         return;
       }
 
-      // Role gating: accept admin-like roles, no auto-redirect to prevent flicker
       if (!isAdminRole(profile.role)) {
         console.log('[CourseBuilder] Access denied - insufficient role', { role: profile.role });
         setAccessDenied(true);
@@ -211,7 +209,7 @@ function CourseBuilderPage() {
         description: "Failed to load course data",
         variant: "destructive"
       });
-      throw error; // Re-throw to be caught by initialization
+      throw error;
     } finally {
       setLoading(false);
     }
@@ -222,7 +220,6 @@ function CourseBuilderPage() {
     try {
       const modulesData = await courseService.getCourseModules(course.id);
       setModules(modulesData);
-      // Expand all modules by default
       setExpandedModules(new Set(modulesData.map(m => m.id)));
     } catch (error) {
       console.error("Failed to load modules:", error);
@@ -497,7 +494,19 @@ function CourseBuilderPage() {
     setShowLessonDialog(true);
   };
 
-  // Show access denied message
+  const handleAddLesson = (moduleId: string) => {
+    const module = modules.find(m => m.id === moduleId);
+    if (module) {
+      resetLessonForm();
+      setSelectedModuleId(moduleId);
+      setLessonForm(prev => ({
+        ...prev,
+        order_index: (module.lessons?.length || 0)
+      }));
+      setShowLessonDialog(true);
+    }
+  };
+
   if (accessDenied) {
     return (
       <AppLayout>
@@ -533,6 +542,8 @@ function CourseBuilderPage() {
       </AppLayout>
     );
   }
+
+  const selectedModule = selectedModuleId ? modules.find(m => m.id === selectedModuleId) : null;
 
   return (
     <AppLayout>
@@ -686,15 +697,12 @@ function CourseBuilderPage() {
                             {module.lessons?.length || 0} lessons
                           </Badge>
                           <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => {
-                              setSelectedModuleId(module.id);
-                              resetLessonForm();
-                              setShowLessonDialog(true);
-                            }}
+                            size="sm"
+                            className="gap-2"
+                            onClick={() => handleAddLesson(module.id)}
                           >
                             <Plus className="w-4 h-4" />
+                            Add Lesson
                           </Button>
                           <Button
                             size="icon"
@@ -725,7 +733,7 @@ function CourseBuilderPage() {
                                 <GripVertical className="w-4 h-4 text-muted-foreground" />
                                 <div className="flex-1">
                                   <div className="flex items-center gap-2">
-                                    <Video className="w-4 h-4 text-brand-primary" />
+                                    <PlayCircle className="w-4 h-4 text-brand-primary" />
                                     <span className="font-medium">
                                       Lesson {lessonIndex + 1}: {lesson.title}
                                     </span>
@@ -797,17 +805,12 @@ function CourseBuilderPage() {
                           ))}
                           {(module.lessons || []).length === 0 && (
                             <div className="p-8 text-center text-muted-foreground">
-                              <Video className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                              <p className="text-sm">No lessons yet</p>
+                              <PlayCircle className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                              <p className="text-sm mb-3">No lessons yet in this module</p>
                               <Button
                                 size="sm"
-                                variant="outline"
-                                className="mt-3 gap-2"
-                                onClick={() => {
-                                  setSelectedModuleId(module.id);
-                                  resetLessonForm();
-                                  setShowLessonDialog(true);
-                                }}
+                                className="gap-2"
+                                onClick={() => handleAddLesson(module.id)}
                               >
                                 <Plus className="w-3 h-3" />
                                 Add First Lesson
@@ -983,15 +986,21 @@ function CourseBuilderPage() {
           </DialogContent>
         </Dialog>
 
-        {/* Lesson Dialog */}
+        {/* Lesson Dialog - ENHANCED */}
         <Dialog open={showLessonDialog} onOpenChange={setShowLessonDialog}>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>
+              <DialogTitle className="flex items-center gap-2">
+                <PlayCircle className="w-5 h-5 text-brand-primary" />
                 {editingItem ? "Edit Lesson" : "Create New Lesson"}
               </DialogTitle>
+              {selectedModule && (
+                <p className="text-sm text-muted-foreground mt-2">
+                  Adding to: <span className="font-semibold">{selectedModule.title}</span>
+                </p>
+              )}
             </DialogHeader>
-            <div className="space-y-4">
+            <div className="space-y-6">
               {!editingItem && (
                 <div>
                   <Label htmlFor="lesson-module">Module *</Label>
@@ -1012,105 +1021,141 @@ function CourseBuilderPage() {
                   </Select>
                 </div>
               )}
-              <div>
-                <Label htmlFor="lesson-title">Lesson Title *</Label>
-                <Input
-                  id="lesson-title"
-                  value={lessonForm.title}
-                  onChange={e => setLessonForm({...lessonForm, title: e.target.value})}
-                  placeholder="e.g., Introduction to Mindfulness"
-                />
-              </div>
-              <div>
-                <Label htmlFor="lesson-description">Description</Label>
-                <Textarea
-                  id="lesson-description"
-                  value={lessonForm.description}
-                  onChange={e => setLessonForm({...lessonForm, description: e.target.value})}
-                  placeholder="Brief overview of the lesson..."
-                  rows={2}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
+              
+              {/* Basic Info Section */}
+              <div className="space-y-4">
+                <h4 className="text-sm font-semibold text-foreground">Basic Information</h4>
                 <div>
-                  <Label htmlFor="lesson-video">Video URL</Label>
+                  <Label htmlFor="lesson-title">Lesson Title *</Label>
                   <Input
-                    id="lesson-video"
-                    value={lessonForm.video_url}
-                    onChange={e => setLessonForm({...lessonForm, video_url: e.target.value})}
+                    id="lesson-title"
+                    value={lessonForm.title}
+                    onChange={e => setLessonForm({...lessonForm, title: e.target.value})}
+                    placeholder="e.g., Introduction to Mindfulness"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="lesson-description">Short Description</Label>
+                  <Textarea
+                    id="lesson-description"
+                    value={lessonForm.description}
+                    onChange={e => setLessonForm({...lessonForm, description: e.target.value})}
+                    placeholder="Brief overview that appears in the lesson list..."
+                    rows={2}
+                  />
+                </div>
+              </div>
+
+              {/* Media Section */}
+              <div className="space-y-4">
+                <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                  <Video className="w-4 h-4" />
+                  Media & Assets
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="lesson-video">Video URL</Label>
+                    <Input
+                      id="lesson-video"
+                      value={lessonForm.video_url}
+                      onChange={e => setLessonForm({...lessonForm, video_url: e.target.value})}
+                      placeholder="https://..."
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">Direct link to MP4 or video file</p>
+                  </div>
+                  <div>
+                    <Label htmlFor="lesson-duration">Duration (minutes)</Label>
+                    <Input
+                      id="lesson-duration"
+                      type="number"
+                      value={lessonForm.duration_minutes}
+                      onChange={e => setLessonForm({...lessonForm, duration_minutes: parseInt(e.target.value) || 0})}
+                      placeholder="15"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="lesson-cover">Cover Image URL</Label>
+                  <Input
+                    id="lesson-cover"
+                    value={lessonForm.cover_image}
+                    onChange={e => setLessonForm({...lessonForm, cover_image: e.target.value})}
                     placeholder="https://..."
                   />
+                  <p className="text-xs text-muted-foreground mt-1">Thumbnail/poster image for the lesson</p>
+                </div>
+              </div>
+
+              {/* Content Section */}
+              <div className="space-y-4">
+                <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                  <FileText className="w-4 h-4" />
+                  Lesson Content
+                </h4>
+                <div>
+                  <Label htmlFor="lesson-content">Detailed Content</Label>
+                  <Textarea
+                    id="lesson-content"
+                    value={lessonForm.content}
+                    onChange={e => setLessonForm({...lessonForm, content: e.target.value})}
+                    placeholder="Full lesson content that appears on the lesson page. Explain concepts, provide guidance, and set context for the video..."
+                    rows={6}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">This appears in the "Lesson Overview" tab</p>
                 </div>
                 <div>
-                  <Label htmlFor="lesson-duration">Duration (minutes)</Label>
-                  <Input
-                    id="lesson-duration"
-                    type="number"
-                    value={lessonForm.duration_minutes}
-                    onChange={e => setLessonForm({...lessonForm, duration_minutes: parseInt(e.target.value) || 0})}
-                    placeholder="15"
+                  <Label htmlFor="lesson-journal">Journal Prompt (Optional)</Label>
+                  <Textarea
+                    id="lesson-journal"
+                    value={lessonForm.journal_prompt}
+                    onChange={e => setLessonForm({...lessonForm, journal_prompt: e.target.value})}
+                    placeholder="Ask a reflective question for students to journal about..."
+                    rows={3}
                   />
+                  <p className="text-xs text-muted-foreground mt-1">Encourages reflection after the lesson</p>
                 </div>
               </div>
-              <div>
-                <Label htmlFor="lesson-cover">Cover Image URL</Label>
-                <Input
-                  id="lesson-cover"
-                  value={lessonForm.cover_image}
-                  onChange={e => setLessonForm({...lessonForm, cover_image: e.target.value})}
-                  placeholder="https://..."
-                />
-              </div>
-              <div>
-                <Label htmlFor="lesson-content">Lesson Content</Label>
-                <Textarea
-                  id="lesson-content"
-                  value={lessonForm.content}
-                  onChange={e => setLessonForm({...lessonForm, content: e.target.value})}
-                  placeholder="Detailed lesson content that appears on the lesson page..."
-                  rows={4}
-                />
-              </div>
-              <div>
-                <Label htmlFor="lesson-journal">Journal Prompt</Label>
-                <Textarea
-                  id="lesson-journal"
-                  value={lessonForm.journal_prompt}
-                  onChange={e => setLessonForm({...lessonForm, journal_prompt: e.target.value})}
-                  placeholder="Reflective question for students..."
-                  rows={2}
-                />
-              </div>
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="lesson-locked"
-                  checked={lessonForm.is_locked}
-                  onCheckedChange={checked => 
-                    setLessonForm({...lessonForm, is_locked: checked as boolean})
-                  }
-                />
-                <Label htmlFor="lesson-locked" className="cursor-pointer">
-                  Lock lesson (requires previous lessons to be completed)
-                </Label>
+
+              {/* Settings Section */}
+              <div className="space-y-4">
+                <h4 className="text-sm font-semibold text-foreground">Lesson Settings</h4>
+                <div className="flex items-center space-x-2 p-4 border rounded-lg">
+                  <Checkbox
+                    id="lesson-locked"
+                    checked={lessonForm.is_locked}
+                    onCheckedChange={checked => 
+                      setLessonForm({...lessonForm, is_locked: checked as boolean})
+                    }
+                  />
+                  <div className="flex-1">
+                    <Label htmlFor="lesson-locked" className="cursor-pointer font-medium">
+                      Lock this lesson
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      Students must complete previous lessons before accessing this one
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
-            <DialogFooter>
+            <DialogFooter className="gap-2">
               <Button variant="outline" onClick={() => setShowLessonDialog(false)}>
                 Cancel
               </Button>
               <Button 
                 onClick={handleSaveLesson} 
                 disabled={saving || !lessonForm.title || !selectedModuleId}
+                className="gap-2"
               >
                 {saving ? (
                   <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                     Saving...
                   </>
                 ) : (
                   <>
-                    <Save className="w-4 h-4 mr-2" />
-                    Save Lesson
+                    <Save className="w-4 h-4" />
+                    {editingItem ? "Update Lesson" : "Create Lesson"}
                   </>
                 )}
               </Button>
