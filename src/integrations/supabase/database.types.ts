@@ -1,4 +1,4 @@
- 
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 export type Json =
   | string
   | number
@@ -360,6 +360,30 @@ export type Database = {
           },
         ]
       }
+      content_categories: {
+        Row: {
+          cover_image_url: string | null
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          cover_image_url?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          cover_image_url?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       coupon_redemptions: {
         Row: {
           coupon_id: string
@@ -593,6 +617,7 @@ export type Database = {
           created_at: string | null
           file_name: string
           file_type: string
+          folder: string | null
           id: string
           storage_path: string | null
           title: string
@@ -605,6 +630,7 @@ export type Database = {
           created_at?: string | null
           file_name: string
           file_type: string
+          folder?: string | null
           id?: string
           storage_path?: string | null
           title: string
@@ -617,6 +643,7 @@ export type Database = {
           created_at?: string | null
           file_name?: string
           file_type?: string
+          folder?: string | null
           id?: string
           storage_path?: string | null
           title?: string
@@ -2557,7 +2584,7 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      is_admin: { Args: never; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
