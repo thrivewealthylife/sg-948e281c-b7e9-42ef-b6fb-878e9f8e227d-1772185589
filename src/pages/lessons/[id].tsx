@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { courseService, type CourseLessonWithProgress, type LessonTask } from "@/services/courseService";
-import { noemAiService, type UserContext, type NoemAiResponse } from "@/services/noemAiService";
+import { noemAiService, type UserContext, type NoemAiResponse, type ChatMessage } from "@/services/noemAiService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { 
@@ -27,12 +27,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-
-interface ChatMessage {
-  role: "user" | "assistant";
-  content: string;
-  timestamp: Date;
-}
 
 export default function LessonDetailPage() {
   const router = useRouter();
@@ -153,7 +147,7 @@ export default function LessonDetailPage() {
     const userMessage: ChatMessage = {
       role: "user",
       content: chatInput.trim(),
-      timestamp: new Date()
+      timestamp: new Date().toISOString()
     };
     
     setChatMessages(prev => [...prev, userMessage]);
@@ -180,7 +174,7 @@ export default function LessonDetailPage() {
       const assistantMessage: ChatMessage = {
         role: "assistant",
         content: response.message,
-        timestamp: new Date()
+        timestamp: new Date().toISOString()
       };
       
       setChatMessages(prev => [...prev, assistantMessage]);
@@ -424,12 +418,14 @@ export default function LessonDetailPage() {
                             )}
                           >
                             <p className="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
-                            <p className={cn(
-                              "text-xs mt-1",
-                              msg.role === "user" ? "text-white/70" : "text-muted-foreground"
-                            )}>
-                              {msg.timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                            </p>
+                            {msg.timestamp && (
+                              <p className={cn(
+                                "text-xs mt-1",
+                                msg.role === "user" ? "text-white/70" : "text-muted-foreground"
+                              )}>
+                                {new Date(msg.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                              </p>
+                            )}
                           </div>
                         </div>
                       ))}
