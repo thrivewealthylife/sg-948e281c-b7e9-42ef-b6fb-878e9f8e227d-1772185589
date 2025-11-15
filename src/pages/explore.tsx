@@ -1,111 +1,50 @@
+import { useEffect, useMemo, useState } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { 
-  Search, 
-  Sparkles, 
-  Brain, 
-  Heart, 
+import { Label } from "@/components/ui/label";
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent
+} from "@/components/ui/tabs";
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import {
+  Search,
+  Sparkles,
+  Brain,
+  Heart,
   Eye,
-  Target,
-  BookOpen,
-  TrendingUp,
+  Headphones,
   Clock,
-  Crown,
-  Play,
-  Lock
+  Image as ImageIcon,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  affirmationLibraryService,
+  meditationLibraryService,
+  gratitudeLibraryService,
+  visualizationLibraryService,
+  type AffirmationItem,
+  type MeditationItem,
+  type GratitudeItem,
+  type VisualizationItem
+} from "@/services/contentLibraryService";
 
-const categories = [
-  { id: "all", name: "All", icon: Sparkles },
-  { id: "affirmations", name: "Affirmations", icon: Sparkles },
-  { id: "meditation", name: "Meditation", icon: Brain },
-  { id: "gratitude", name: "Gratitude", icon: Heart },
-  { id: "visualization", name: "Visualization", icon: Eye },
-  { id: "habits", name: "Habits", icon: Target },
-  { id: "journaling", name: "Journaling", icon: BookOpen }
-];
-
-const programs = [
-  {
-    id: 1,
-    title: "Wealth Mindset Mastery",
-    description: "Transform limiting beliefs about money and abundance",
-    duration: "8 weeks",
-    level: "Beginner",
-    category: "affirmations",
-    premium: false,
-    enrolled: 1234,
-    rating: 4.9,
-    image: "from-emerald-400 to-teal-500"
-  },
-  {
-    id: 2,
-    title: "Morning Energy Ritual",
-    description: "Start your day with powerful energy practices",
-    duration: "21 days",
-    level: "All Levels",
-    category: "meditation",
-    premium: false,
-    enrolled: 892,
-    rating: 4.8,
-    image: "from-indigo-400 to-purple-500"
-  },
-  {
-    id: 3,
-    title: "Emotional Freedom Course",
-    description: "Release emotional blocks and find inner peace",
-    duration: "6 weeks",
-    level: "Intermediate",
-    category: "meditation",
-    premium: true,
-    enrolled: 567,
-    rating: 5.0,
-    image: "from-rose-400 to-pink-500"
-  },
-  {
-    id: 4,
-    title: "Gratitude Practice Challenge",
-    description: "30 days to transform your mindset through gratitude",
-    duration: "30 days",
-    level: "Beginner",
-    category: "gratitude",
-    premium: false,
-    enrolled: 2341,
-    rating: 4.7,
-    image: "from-purple-400 to-indigo-500"
-  },
-  {
-    id: 5,
-    title: "Vision Board Manifestation",
-    description: "Create powerful vision boards that work",
-    duration: "4 weeks",
-    level: "All Levels",
-    category: "visualization",
-    premium: true,
-    enrolled: 445,
-    rating: 4.9,
-    image: "from-blue-400 to-cyan-500"
-  },
-  {
-    id: 6,
-    title: "Habit Stacking System",
-    description: "Build lasting habits with proven techniques",
-    duration: "12 weeks",
-    level: "Advanced",
-    category: "habits",
-    premium: true,
-    enrolled: 789,
-    rating: 4.8,
-    image: "from-green-400 to-emerald-500"
-  }
-];
+type TabKey = "affirmations" | "meditation" | "gratitude" | "visualization";
 
 export default function ExplorePage() {
   const { hasAccess } = useAuth();
@@ -120,13 +59,251 @@ export default function ExplorePage() {
     "quantum-manifestation": { number: 6, name: "Quantum Manifestation" },
   };
 
+  const [activeTab, setActiveTab] = useState<TabKey>("affirmations");
+
+  const [loading, setLoading] = useState(true);
+  const [affirmations, setAffirmations] = useState<AffirmationItem[]>([]);
+  const [meditations, setMeditations] = useState<MeditationItem[]>([]);
+  const [gratitude, setGratitude] = useState<GratitudeItem[]>([]);
+  const [visualizations, setVisualizations] = useState<VisualizationItem[]>([]);
+
+  // Shared search state
+  const [query, setQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [durationFilter, setDurationFilter] = useState<string>("all");
+  const [audioOnly, setAudioOnly] = useState<boolean>(false);
+
+  useEffect(() => {
+    let isMounted = true;
+    const loadAll = async () => {
+      try {
+        setLoading(true);
+        const [a, m, g, v] = await Promise.all([
+          affirmationLibraryService.getAll(),
+          meditationLibraryService.getAll(),
+          gratitudeLibraryService.getAll(),
+          visualizationLibraryService.getAll(),
+        ]);
+        if (!isMounted) return;
+        setAffirmations(a || []);
+        setMeditations(m || []);
+        setGratitude(g || []);
+        setVisualizations(v || []);
+      } catch (e) {
+        console.error("Explore load error:", e);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+    loadAll();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Reset filters when switching tab (keep search text to feel natural)
+  useEffect(() => {
+    setCategoryFilter("all");
+    setDurationFilter("all");
+    setAudioOnly(false);
+  }, [activeTab]);
+
+  // Helpers
+  const normalize = (s: unknown) => String(s || "").toLowerCase();
+  const includesQuery = (text: string) => {
+    const q = normalize(query).trim();
+    if (!q) return true;
+    return normalize(text).includes(q);
+  };
+
+  const uniqueValues = (arr: string[]) => Array.from(new Set(arr.filter(Boolean))).sort((a, b) => a.localeCompare(b));
+
+  // Build filter options per tab
+  const categoriesForTab = useMemo(() => {
+    switch (activeTab) {
+      case "affirmations":
+        return uniqueValues(affirmations.map(a => a.category || ""));
+      case "meditation":
+        return uniqueValues(meditations.map(m => m.category || ""));
+      case "gratitude":
+        return uniqueValues(gratitude.map(g => g.category || ""));
+      case "visualization":
+        return uniqueValues(visualizations.map(v => v.category || ""));
+      default:
+        return [];
+    }
+  }, [activeTab, affirmations, meditations, gratitude, visualizations]);
+
+  const durationsForTab = useMemo(() => {
+    switch (activeTab) {
+      case "meditation":
+        return uniqueValues(meditations.map(m => m.duration || ""));
+      case "visualization":
+        return uniqueValues(visualizations.map(v => v.duration || ""));
+      default:
+        return [];
+    }
+  }, [activeTab, meditations, visualizations]);
+
+  // Apply filters per tab
+  const filteredAffirmations = useMemo(() => {
+    return affirmations.filter(a => {
+      const matchesQuery = includesQuery(`${a.title} ${a.content} ${a.category}`);
+      const matchesCategory = categoryFilter === "all" ? true : normalize(a.category || "") === normalize(categoryFilter);
+      const matchesAudio = audioOnly ? !!a.has_audio || !!a.audio_url : true;
+      return matchesQuery && matchesCategory && matchesAudio;
+    });
+  }, [affirmations, query, categoryFilter, audioOnly]);
+
+  const filteredMeditations = useMemo(() => {
+    return meditations.filter(m => {
+      const matchesQuery = includesQuery(`${m.title} ${m.description} ${m.category}`);
+      const matchesCategory = categoryFilter === "all" ? true : normalize(m.category || "") === normalize(categoryFilter);
+      const matchesDuration = durationFilter === "all" ? true : normalize(m.duration || "") === normalize(durationFilter);
+      const matchesAudio = audioOnly ? !!m.has_audio || !!m.audio_url : true;
+      return matchesQuery && matchesCategory && matchesDuration && matchesAudio;
+    });
+  }, [meditations, query, categoryFilter, durationFilter, audioOnly]);
+
+  const filteredGratitude = useMemo(() => {
+    return gratitude.filter(g => {
+      const matchesQuery = includesQuery(`${g.prompt} ${g.category}`);
+      const matchesCategory = categoryFilter === "all" ? true : normalize(g.category || "") === normalize(categoryFilter);
+      const matchesAudio = audioOnly ? !!g.has_audio || !!g.audio_url : true;
+      return matchesQuery && matchesCategory && matchesAudio;
+    });
+  }, [gratitude, query, categoryFilter, audioOnly]);
+
+  const filteredVisualizations = useMemo(() => {
+    return visualizations.filter(v => {
+      const matchesQuery = includesQuery(`${v.title} ${v.description} ${v.category}`);
+      const matchesCategory = categoryFilter === "all" ? true : normalize(v.category || "") === normalize(categoryFilter);
+      const matchesDuration = durationFilter === "all" ? true : normalize(v.duration || "") === normalize(durationFilter);
+      return matchesQuery && matchesCategory && matchesDuration;
+    });
+  }, [visualizations, query, categoryFilter, durationFilter]);
+
+  // Render helpers
+  const FilterBar = () => {
+    return (
+      <div className="space-y-3">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+          <Input
+            placeholder="Search by title, content, or category..."
+            className="pl-10 h-11 bg-background"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+
+        <div className="flex flex-col md:flex-row md:items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Label htmlFor="category">Category</Label>
+            <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <SelectTrigger id="category" className="w-44">
+                <SelectValue placeholder="All" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All</SelectItem>
+                {categoriesForTab.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {c}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {(activeTab === "meditation" || activeTab === "visualization") && (
+            <div className="flex items-center gap-2">
+              <Label htmlFor="duration">Duration</Label>
+              <Select value={durationFilter} onValueChange={setDurationFilter}>
+                <SelectTrigger id="duration" className="w-44">
+                  <SelectValue placeholder="All" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All</SelectItem>
+                  {durationsForTab.map((d) => (
+                    <SelectItem key={d} value={d}>
+                      {d}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          {(activeTab === "affirmations" || activeTab === "meditation" || activeTab === "gratitude") && (
+            <div className="flex items-center gap-2">
+              <Switch id="audioOnly" checked={audioOnly} onCheckedChange={setAudioOnly} />
+              <Label htmlFor="audioOnly" className="flex items-center gap-1">
+                <Headphones className="w-4 h-4" />
+                Audio only
+              </Label>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const EmptyState = ({ message }: { message: string }) => (
+    <div className="text-sm text-muted-foreground py-8">{message}</div>
+  );
+
+  const DefaultCard = ({
+    title,
+    subtitle,
+    imageUrl,
+    href,
+    badges,
+  }: {
+    title: string;
+    subtitle?: string;
+    imageUrl?: string;
+    href: string;
+    badges?: { label: string; variant?: "outline" | "default" }[];
+  }) => {
+    const fallback = imageUrl || "https://images.unsplash.com/photo-1499209974431-9dddcece7f88?w=800&q=80&fit=crop";
+    return (
+      <Link href={href}>
+        <Card className="overflow-hidden hover:shadow-lg transition-shadow h-full">
+          <div className="h-40 w-full overflow-hidden">
+            {/* Default card layout: simple image top */}
+            <img
+              src={fallback}
+              alt={title}
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <CardHeader>
+            <CardTitle className="text-lg">{title}</CardTitle>
+            {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+          </CardHeader>
+          {badges && badges.length > 0 && (
+            <CardContent className="pt-0">
+              <div className="flex flex-wrap gap-2">
+                {badges.map((b, idx) => (
+                  <Badge key={idx} variant={b.variant || "outline"} className="text-xs">
+                    {b.label}
+                  </Badge>
+                ))}
+              </div>
+            </CardContent>
+          )}
+        </Card>
+      </Link>
+    );
+  };
+
   return (
     <AppLayout>
       <div className="p-6 pb-24 lg:pb-6 space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-foreground">Explore</h1>
-            <p className="text-muted-foreground mt-1">Discover transformational programs and practices</p>
+            <p className="text-muted-foreground mt-1">Discover transformational content across categories</p>
           </div>
         </div>
 
@@ -138,102 +315,139 @@ export default function ExplorePage() {
           </Alert>
         )}
 
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-          <Input
-            placeholder="Search programs, practices, topics..."
-            className="pl-10 h-12 bg-background"
-          />
-        </div>
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TabKey)} className="space-y-6">
+          <TabsList className="grid grid-cols-4 md:w-[720px]">
+            <TabsTrigger value="affirmations" className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4" />
+              Affirmations
+            </TabsTrigger>
+            <TabsTrigger value="meditation" className="flex items-center gap-2">
+              <Brain className="w-4 h-4" />
+              Meditation
+            </TabsTrigger>
+            <TabsTrigger value="gratitude" className="flex items-center gap-2">
+              <Heart className="w-4 h-4" />
+              Gratitude
+            </TabsTrigger>
+            <TabsTrigger value="visualization" className="flex items-center gap-2">
+              <Eye className="w-4 h-4" />
+              Visualization
+            </TabsTrigger>
+          </TabsList>
 
-        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-          {categories.map((category) => {
-            const Icon = category.icon;
-            return (
-              <Button
-                key={category.id}
-                variant="outline"
-                className="flex items-center gap-2 whitespace-nowrap"
-              >
-                <Icon className="w-4 h-4" />
-                {category.name}
-              </Button>
-            );
-          })}
-        </div>
+          <TabsContent value="affirmations" className="space-y-6">
+            <FilterBar />
+            {loading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {[...Array(6)].map((_, i) => (
+                  <Card key={i} className="h-64 animate-pulse bg-muted/30" />
+                ))}
+              </div>
+            ) : filteredAffirmations.length === 0 ? (
+              <EmptyState message="No affirmations match your filters." />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredAffirmations.map((a) => (
+                  <DefaultCard
+                    key={a.id}
+                    title={a.title || a.content || "Affirmation"}
+                    subtitle={a.category || undefined}
+                    imageUrl={a.image_url || undefined}
+                    href="/affirmations"
+                    badges={[
+                      ...(a.has_audio || a.audio_url ? [{ label: "Audio", variant: "default" as const }] : []),
+                    ]}
+                  />
+                ))}
+              </div>
+            )}
+          </TabsContent>
 
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-foreground">Featured Programs</h2>
-            <Button variant="ghost" size="sm">
-              View All
-            </Button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {programs.map((program) => {
-              const canAccess = !program.premium || hasAccess("premium");
-              
-              return (
-                <Card key={program.id} className="overflow-hidden hover:shadow-lg transition-shadow">
-                  <div className={`h-32 bg-gradient-to-br ${program.image} relative`}>
-                    {program.premium && (
-                      <Badge className="absolute top-3 right-3 bg-black/50 backdrop-blur-sm border-0">
-                        <Crown className="w-3 h-3 mr-1" />
-                        Premium
-                      </Badge>
-                    )}
-                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
-                      <div className="w-12 h-12 rounded-full bg-white/90 flex items-center justify-center">
-                        {canAccess ? (
-                          <Play className="w-6 h-6 text-foreground ml-0.5" />
-                        ) : (
-                          <Lock className="w-6 h-6 text-foreground" />
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <CardHeader>
-                    <div className="flex items-start justify-between gap-2">
-                      <CardTitle className="text-lg">{program.title}</CardTitle>
-                      <div className="flex items-center gap-1 text-sm">
-                        <span className="text-yellow-500">★</span>
-                        <span className="font-semibold">{program.rating}</span>
-                      </div>
-                    </div>
-                    <p className="text-sm text-muted-foreground">{program.description}</p>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                      <div className="flex items-center gap-1">
-                        <Clock className="w-4 h-4" />
-                        {program.duration}
-                      </div>
-                      <Badge variant="outline" className="text-xs">
-                        {program.level}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                      <TrendingUp className="w-4 h-4" />
-                      {program.enrolled.toLocaleString()} enrolled
-                    </div>
-                    {canAccess ? (
-                      <Button className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white">
-                        Start Program
-                      </Button>
-                    ) : (
-                      <Link href="/settings">
-                        <Button variant="outline" className="w-full">
-                          <Crown className="w-4 h-4 mr-2" />
-                          Upgrade to Access
-                        </Button>
-                      </Link>
-                    )}
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        </div>
+          <TabsContent value="meditation" className="space-y-6">
+            <FilterBar />
+            {loading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {[...Array(6)].map((_, i) => (
+                  <Card key={i} className="h-64 animate-pulse bgMuted/30" />
+                ))}
+              </div>
+            ) : filteredMeditations.length === 0 ? (
+              <EmptyState message="No meditations match your filters." />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredMeditations.map((m) => (
+                  <DefaultCard
+                    key={m.id}
+                    title={m.title}
+                    subtitle={`${m.category || ""}${m.category && m.duration ? " • " : ""}${m.duration || ""}`}
+                    imageUrl={m.image_url || undefined}
+                    href="/meditation"
+                    badges={[
+                      ...(m.duration ? [{ label: m.duration }] : []),
+                      ...(m.has_audio || m.audio_url ? [{ label: "Audio", variant: "default" as const }] : []),
+                    ]}
+                  />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="gratitude" className="space-y-6">
+            <FilterBar />
+            {loading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {[...Array(6)].map((_, i) => (
+                  <Card key={i} className="h-64 animate-pulse bg-muted/30" />
+                ))}
+              </div>
+            ) : filteredGratitude.length === 0 ? (
+              <EmptyState message="No gratitude prompts match your filters." />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredGratitude.map((g) => (
+                  <DefaultCard
+                    key={g.id}
+                    title={g.prompt}
+                    subtitle={g.category || undefined}
+                    imageUrl={g.image_url || undefined}
+                    href="/gratitude"
+                    badges={[
+                      ...(g.has_audio || g.audio_url ? [{ label: "Audio", variant: "default" as const }] : []),
+                    ]}
+                  />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="visualization" className="space-y-6">
+            <FilterBar />
+            {loading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {[...Array(6)].map((_, i) => (
+                  <Card key={i} className="h-64 animate-pulse bg-muted/30" />
+                ))}
+              </div>
+            ) : filteredVisualizations.length === 0 ? (
+              <EmptyState message="No visualizations match your filters." />
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredVisualizations.map((v) => (
+                  <DefaultCard
+                    key={v.id}
+                    title={v.title}
+                    subtitle={`${v.category || ""}${v.category && v.duration ? " • " : ""}${v.duration || ""}`}
+                    imageUrl={v.image_url || undefined}
+                    href="/visualization"
+                    badges={[
+                      ...(v.duration ? [{ label: v.duration }] : []),
+                    ]}
+                  />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
     </AppLayout>
   );
