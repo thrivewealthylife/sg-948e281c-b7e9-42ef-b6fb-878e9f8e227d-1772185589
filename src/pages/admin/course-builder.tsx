@@ -467,12 +467,12 @@ function CourseBuilderPage() {
     setShowCourseDialog(true);
   };
 
-  const handleEditModule = (module: ModuleWithLessons) => {
-    setEditingItem(module);
+  const handleEditModule = (mod: ModuleWithLessons) => {
+    setEditingItem(mod);
     setModuleForm({
-      title: module.title,
-      description: module.description || "",
-      order_index: module.order_index
+      title: mod.title,
+      description: mod.description || "",
+      order_index: mod.order_index
     });
     setShowModuleDialog(true);
   };
@@ -495,13 +495,13 @@ function CourseBuilderPage() {
   };
 
   const handleAddLesson = (moduleId: string) => {
-    const module = modules.find(m => m.id === moduleId);
-    if (module) {
+    const mod = modules.find(m => m.id === moduleId);
+    if (mod) {
       resetLessonForm();
       setSelectedModuleId(moduleId);
       setLessonForm(prev => ({
         ...prev,
-        order_index: (module.lessons?.length || 0)
+        order_index: (mod.lessons?.length || 0)
       }));
       setShowLessonDialog(true);
     }
@@ -543,7 +543,7 @@ function CourseBuilderPage() {
     );
   }
 
-  const selectedModule = selectedModuleId ? modules.find(m => m.id === selectedModuleId) : null;
+  const selectedMod = selectedModuleId ? modules.find(m => m.id === selectedModuleId) : null;
 
   return (
     <AppLayout>
@@ -664,8 +664,8 @@ function CourseBuilderPage() {
                   <p>No modules yet. Add your first module to get started!</p>
                 </div>
               ) : (
-                modules.map((module, moduleIndex) => (
-                  <Card key={module.id} className="border-2">
+                modules.map((mod, moduleIndex) => (
+                  <Card key={mod.id} className="border-2">
                     <CardContent className="p-0">
                       {/* Module Header */}
                       <div className="p-4 bg-muted/50 flex items-center justify-between border-b">
@@ -673,9 +673,9 @@ function CourseBuilderPage() {
                           <Button
                             size="icon"
                             variant="ghost"
-                            onClick={() => toggleModuleExpand(module.id)}
+                            onClick={() => toggleModuleExpand(mod.id)}
                           >
-                            {expandedModules.has(module.id) ? (
+                            {expandedModules.has(mod.id) ? (
                               <ChevronDown className="w-4 h-4" />
                             ) : (
                               <ChevronRight className="w-4 h-4" />
@@ -683,23 +683,23 @@ function CourseBuilderPage() {
                           </Button>
                           <div className="flex-1">
                             <h4 className="font-semibold">
-                              Module {moduleIndex + 1}: {module.title}
+                              Module {moduleIndex + 1}: {mod.title}
                             </h4>
-                            {module.description && (
+                            {mod.description && (
                               <p className="text-sm text-muted-foreground mt-1">
-                                {module.description}
+                                {mod.description}
                               </p>
                             )}
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
                           <Badge variant="outline">
-                            {module.lessons?.length || 0} lessons
+                            {mod.lessons?.length || 0} lessons
                           </Badge>
                           <Button
                             size="sm"
                             className="gap-2"
-                            onClick={() => handleAddLesson(module.id)}
+                            onClick={() => handleAddLesson(mod.id)}
                           >
                             <Plus className="w-4 h-4" />
                             Add Lesson
@@ -707,14 +707,14 @@ function CourseBuilderPage() {
                           <Button
                             size="icon"
                             variant="ghost"
-                            onClick={() => handleEditModule(module)}
+                            onClick={() => handleEditModule(mod)}
                           >
                             <Edit className="w-4 h-4" />
                           </Button>
                           <Button
                             size="icon"
                             variant="ghost"
-                            onClick={() => handleDeleteModule(module.id)}
+                            onClick={() => handleDeleteModule(mod.id)}
                           >
                             <Trash2 className="w-4 h-4 text-destructive" />
                           </Button>
@@ -722,9 +722,9 @@ function CourseBuilderPage() {
                       </div>
 
                       {/* Lessons */}
-                      {expandedModules.has(module.id) && (
+                      {expandedModules.has(mod.id) && (
                         <div className="divide-y">
-                          {(module.lessons || []).map((lesson, lessonIndex) => (
+                          {(mod.lessons || []).map((lesson, lessonIndex) => (
                             <div
                               key={lesson.id}
                               className="p-4 hover:bg-muted/30 transition-colors"
@@ -803,14 +803,14 @@ function CourseBuilderPage() {
                               </div>
                             </div>
                           ))}
-                          {(module.lessons || []).length === 0 && (
+                          {(mod.lessons || []).length === 0 && (
                             <div className="p-8 text-center text-muted-foreground">
                               <PlayCircle className="w-8 h-8 mx-auto mb-2 opacity-50" />
                               <p className="text-sm mb-3">No lessons yet in this module</p>
                               <Button
                                 size="sm"
                                 className="gap-2"
-                                onClick={() => handleAddLesson(module.id)}
+                                onClick={() => handleAddLesson(mod.id)}
                               >
                                 <Plus className="w-3 h-3" />
                                 Add First Lesson
@@ -994,9 +994,9 @@ function CourseBuilderPage() {
                 <PlayCircle className="w-5 h-5 text-brand-primary" />
                 {editingItem ? "Edit Lesson" : "Create New Lesson"}
               </DialogTitle>
-              {selectedModule && (
+              {selectedMod && (
                 <p className="text-sm text-muted-foreground mt-2">
-                  Adding to: <span className="font-semibold">{selectedModule.title}</span>
+                  Adding to: <span className="font-semibold">{selectedMod.title}</span>
                 </p>
               )}
             </DialogHeader>
@@ -1012,9 +1012,9 @@ function CourseBuilderPage() {
                       <SelectValue placeholder="Select a module..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {modules.map(module => (
-                        <SelectItem key={module.id} value={module.id}>
-                          {module.title}
+                      {modules.map(mod => (
+                        <SelectItem key={mod.id} value={mod.id}>
+                          {mod.title}
                         </SelectItem>
                       ))}
                     </SelectContent>
