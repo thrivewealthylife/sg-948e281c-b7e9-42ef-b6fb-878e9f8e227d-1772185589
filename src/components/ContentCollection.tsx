@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Play, Heart, Clock, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { DEFAULT_CARD_GRID } from "@/lib/utils";
 
 export interface Collection {
   id: string;
@@ -34,7 +35,7 @@ export function ContentCollection({ collections, title, description }: ContentCo
         )}
       </div>
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className={DEFAULT_CARD_GRID}>
         {collections.map((collection) => {
           const Icon = collection.icon;
           return (

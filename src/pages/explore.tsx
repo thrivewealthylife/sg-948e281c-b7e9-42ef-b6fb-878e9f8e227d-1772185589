@@ -43,6 +43,7 @@ import {
   type GratitudeItem,
   type VisualizationItem
 } from "@/services/contentLibraryService";
+import { DEFAULT_CARD_GRID } from "@/lib/utils";
 
 type TabKey = "affirmations" | "meditation" | "gratitude" | "visualization";
 
@@ -338,7 +339,7 @@ export default function ExplorePage() {
           <TabsContent value="affirmations" className="space-y-6">
             <FilterBar />
             {loading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className={DEFAULT_CARD_GRID}>
                 {[...Array(6)].map((_, i) => (
                   <Card key={i} className="h-64 animate-pulse bg-muted/30" />
                 ))}
@@ -346,7 +347,7 @@ export default function ExplorePage() {
             ) : filteredAffirmations.length === 0 ? (
               <EmptyState message="No affirmations match your filters." />
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className={DEFAULT_CARD_GRID}>
                 {filteredAffirmations.map((a) => (
                   <DefaultCard
                     key={a.id}
@@ -366,15 +367,15 @@ export default function ExplorePage() {
           <TabsContent value="meditation" className="space-y-6">
             <FilterBar />
             {loading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className={DEFAULT_CARD_GRID}>
                 {[...Array(6)].map((_, i) => (
-                  <Card key={i} className="h-64 animate-pulse bgMuted/30" />
+                  <Card key={i} className="h-64 animate-pulse bg-muted/30" />
                 ))}
               </div>
             ) : filteredMeditations.length === 0 ? (
               <EmptyState message="No meditations match your filters." />
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className={DEFAULT_CARD_GRID}>
                 {filteredMeditations.map((m) => (
                   <DefaultCard
                     key={m.id}
@@ -395,7 +396,7 @@ export default function ExplorePage() {
           <TabsContent value="gratitude" className="space-y-6">
             <FilterBar />
             {loading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className={DEFAULT_CARD_GRID}>
                 {[...Array(6)].map((_, i) => (
                   <Card key={i} className="h-64 animate-pulse bg-muted/30" />
                 ))}
@@ -403,7 +404,7 @@ export default function ExplorePage() {
             ) : filteredGratitude.length === 0 ? (
               <EmptyState message="No gratitude prompts match your filters." />
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className={DEFAULT_CARD_GRID}>
                 {filteredGratitude.map((g) => (
                   <DefaultCard
                     key={g.id}
@@ -423,7 +424,7 @@ export default function ExplorePage() {
           <TabsContent value="visualization" className="space-y-6">
             <FilterBar />
             {loading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className={DEFAULT_CARD_GRID}>
                 {[...Array(6)].map((_, i) => (
                   <Card key={i} className="h-64 animate-pulse bg-muted/30" />
                 ))}
@@ -431,7 +432,7 @@ export default function ExplorePage() {
             ) : filteredVisualizations.length === 0 ? (
               <EmptyState message="No visualizations match your filters." />
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className={DEFAULT_CARD_GRID}>
                 {filteredVisualizations.map((v) => (
                   <DefaultCard
                     key={v.id}
