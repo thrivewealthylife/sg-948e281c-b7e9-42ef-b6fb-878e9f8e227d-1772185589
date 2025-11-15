@@ -107,7 +107,12 @@ export default function TodayPage() {
       return;
     }
 
-    loadTodayData();
+    // Add a small delay to ensure user session is fully established
+    const timer = setTimeout(() => {
+      loadTodayData();
+    }, 100);
+
+    return () => clearTimeout(timer);
   }, [user, router]);
 
   const loadTodayData = async () => {
@@ -116,13 +121,43 @@ export default function TodayPage() {
     try {
       setIsLoading(true);
 
-      // Load user-specific data
-      const [goals, streak, personalizationData, progressData] = await Promise.all([
-        userGoalsService.getUserGoals(user.id),
-        progressService.calculateStreak(user.id),
-        personalizationService.getDailyPersonalizedContent(user.id),
-        pillarsService.getPillarProgress()
-      ]);
+      // Load user-specific data with error handling for each
+      let goals = null;
+      let streak = 0;
+      let personalizationData = null;
+      let progressData: PillarProgress[] = [];
+
+      // Try to load user goals with retry
+      try {
+        goals = await userGoalsService.getUserGoals(user.id);
+      } catch (error) {
+        console.error("Failed to load user goals:", error);
+        // If user_goals doesn't exist yet, that's okay - they haven't completed onboarding
+        toast({
+          title: "Welcome!",
+          description: "Complete your profile setup to get personalized recommendations.",
+        });
+      }
+
+      // Load other data
+      try {
+        streak = await progressService.calculateStreak(user.id);
+      } catch (error) {
+        console.error("Failed to load streak:", error);
+        // Default to 0 if streak calculation fails
+      }
+
+      try {
+        personalizationData = await personalizationService.getDailyPersonalizedContent(user.id);
+      } catch (error) {
+        console.error("Failed to load personalization data:", error);
+      }
+
+      try {
+        progressData = await pillarsService.getPillarProgress();
+      } catch (error) {
+        console.error("Failed to load pillar progress:", error);
+      }
 
       setUserGoals(goals);
       setCurrentStreak(streak);
@@ -130,9 +165,13 @@ export default function TodayPage() {
 
       // Load primary pillar
       if (goals?.primary_focus_pillar_id) {
-        const pillars = await pillarsService.getAllPillars();
-        const pillar = pillars.find(p => p.id === goals.primary_focus_pillar_id);
-        setPrimaryPillar(pillar || null);
+        try {
+          const pillars = await pillarsService.getAllPillars();
+          const pillar = pillars.find(p => p.id === goals.primary_focus_pillar_id);
+          setPrimaryPillar(pillar || null);
+        } catch (error) {
+          console.error("Failed to load primary pillar:", error);
+        }
       }
 
       // Load all content

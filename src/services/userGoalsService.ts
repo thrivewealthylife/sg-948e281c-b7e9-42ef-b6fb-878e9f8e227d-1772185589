@@ -7,58 +7,95 @@ type UserGoalUpdate = Database["public"]["Tables"]["user_goals"]["Update"];
 
 export const userGoalsService = {
   async getUserGoals(userId: string) {
-    const { data, error } = await supabase
-      .from("user_goals")
-      .select(`
-        *,
-        pillars!user_goals_primary_focus_pillar_id_fkey (
-          id,
-          name,
-          slug,
-          description
-        )
-      `)
-      .eq("user_id", userId)
-      .maybeSingle();
+    try {
+      // First, try to get user goals with the pillar relationship
+      const { data, error } = await supabase
+        .from("user_goals")
+        .select(`
+          *,
+          pillars (
+            id,
+            name,
+            slug,
+            description
+          )
+        `)
+        .eq("user_id", userId)
+        .maybeSingle();
 
-    if (error) throw error;
-    return data;
+      if (error) {
+        console.error("[userGoalsService] Error fetching user goals:", error);
+        throw error;
+      }
+
+      return data;
+    } catch (error) {
+      console.error("[userGoalsService] Exception in getUserGoals:", error);
+      throw error;
+    }
   },
 
   async createUserGoals(goals: UserGoalInsert) {
-    const { data, error } = await supabase
-      .from("user_goals")
-      .insert(goals)
-      .select()
-      .single();
+    try {
+      const { data, error } = await supabase
+        .from("user_goals")
+        .insert(goals)
+        .select()
+        .single();
 
-    if (error) throw error;
-    return data as UserGoal;
+      if (error) {
+        console.error("[userGoalsService] Error creating user goals:", error);
+        throw error;
+      }
+
+      return data as UserGoal;
+    } catch (error) {
+      console.error("[userGoalsService] Exception in createUserGoals:", error);
+      throw error;
+    }
   },
 
   async updateUserGoals(userId: string, updates: UserGoalUpdate) {
-    const { data, error } = await supabase
-      .from("user_goals")
-      .update({
-        ...updates,
-        updated_at: new Date().toISOString()
-      })
-      .eq("user_id", userId)
-      .select()
-      .single();
+    try {
+      const { data, error } = await supabase
+        .from("user_goals")
+        .update({
+          ...updates,
+          updated_at: new Date().toISOString()
+        })
+        .eq("user_id", userId)
+        .select()
+        .single();
 
-    if (error) throw error;
-    return data as UserGoal;
+      if (error) {
+        console.error("[userGoalsService] Error updating user goals:", error);
+        throw error;
+      }
+
+      return data as UserGoal;
+    } catch (error) {
+      console.error("[userGoalsService] Exception in updateUserGoals:", error);
+      throw error;
+    }
   },
 
   async upsertUserGoals(goals: UserGoalInsert) {
-    const { data, error } = await supabase
-      .from("user_goals")
-      .upsert(goals, { onConflict: "user_id" })
-      .select()
-      .single();
+    try {
+      const { data, error } = await supabase
+        .from("user_goals")
+        .upsert(goals, { onConflict: "user_id" })
+        .select()
+        .single();
 
-    if (error) throw error;
-    return data as UserGoal;
+      if (error) {
+        console.error("[userGoalsService] Error upserting user goals:", error);
+        throw error;
+      }
+
+      return data as UserGoal;
+    } catch (error) {
+      console.error("[userGoalsService] Exception in upsertUserGoals:", error);
+      throw error;
+    }
   }
 };
