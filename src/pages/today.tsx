@@ -499,7 +499,7 @@ export default function TodayPage() {
           </div>
 
           {isLoading ? (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-2 gap-4">
               {[1, 2, 3, 4].map((i) => (
                 <Skeleton key={i} className="aspect-square rounded-lg" />
               ))}
@@ -517,7 +517,7 @@ export default function TodayPage() {
                   {todaysMeditations.map((meditation) => (
                     <CarouselItem
                       key={meditation.id}
-                      className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
+                      className="pl-2 md:pl-4 basis-1/2"
                     >
                       <Card
                         className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
@@ -600,7 +600,7 @@ export default function TodayPage() {
                   {quickResetTools.map((tool) => (
                     <CarouselItem
                       key={tool.id}
-                      className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
+                      className="pl-2 md:pl-4 basis-1/2"
                     >
                       <Card 
                         className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
@@ -671,7 +671,7 @@ export default function TodayPage() {
           </div>
 
           {isLoading ? (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 lg:grid-cols-2 gap-4">
               {[1, 2, 3].map((i) => (
                 <Skeleton key={i} className="aspect-square rounded-lg" />
               ))}
@@ -693,7 +693,7 @@ export default function TodayPage() {
                     return (
                       <CarouselItem
                         key={rec.id || index}
-                        className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
+                        className="pl-2 md:pl-4 basis-1/2"
                       >
                         <Card 
                           className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
@@ -794,7 +794,7 @@ export default function TodayPage() {
                   return (
                     <CarouselItem
                       key={short.id || index}
-                      className="pl-2 md:pl-4 basis-1/2 lg:basis-1/4"
+                      className="pl-2 md:pl-4 basis-1/2"
                     >
                       <Card
                         className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
