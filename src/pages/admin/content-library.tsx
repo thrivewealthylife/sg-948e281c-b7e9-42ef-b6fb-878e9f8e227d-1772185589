@@ -80,6 +80,30 @@ export default function ContentLibraryAdminPage() {
   // ENHANCED: More robust admin check
   const isAdmin = profile?.role === "admin";
 
+  // Controlled main tabs (default to 'assign', sync with ?tab=)
+  const [activeMainTab, setActiveMainTab] = useState<"subcategories" | "assign">(
+    (typeof router.query.tab === "string" && (router.query.tab === "assign" || router.query.tab === "subcategories"))
+      ? (router.query.tab as "subcategories" | "assign")
+      : "assign"
+  );
+
+  useEffect(() => {
+    const q = router.query.tab;
+    if (typeof q === "string" && (q === "assign" || q === "subcategories")) {
+      setActiveMainTab(q);
+    }
+  }, [router.query.tab]);
+
+  const handleMainTabChange = (val: string) => {
+    const v = (val === "assign" || val === "subcategories") ? val : "assign";
+    setActiveMainTab(v);
+    router.replace(
+      { pathname: router.pathname, query: { ...router.query, tab: v } },
+      undefined,
+      { shallow: true }
+    );
+  };
+
   // ENHANCED: Track when auth check is complete
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
@@ -389,7 +413,7 @@ export default function ContentLibraryAdminPage() {
           </Badge>
         </div>
 
-        <Tabs defaultValue="subcategories" className="space-y-6">
+        <Tabs value={activeMainTab} onValueChange={handleMainTabChange} className="space-y-6">
           <div className="-mx-2 sm:mx-0">
             <TabsList className="flex w-full overflow-x-auto gap-2 p-1 rounded-xl bg-muted/60 supports-[backdrop-filter]:backdrop-blur sm:justify-start">
               <TabsTrigger value="subcategories" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
