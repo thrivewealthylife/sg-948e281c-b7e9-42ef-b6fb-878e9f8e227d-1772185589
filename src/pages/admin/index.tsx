@@ -83,6 +83,7 @@ import { Price } from "@/components/Price";
 import { envPublicMasterAdminEmail } from "@/lib/env";
 import { billingService } from "@/services/billingService";
 import { contentQuotaService } from "@/services/contentQuotaService";
+import Link from "next/link";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" | "gratitude" | "short";
@@ -1104,11 +1105,19 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
 
           <TabsContent value="content" className="space-y-6">
             <Card>
-              <CardHeader>
-                <CardTitle>Content Library</CardTitle>
-                <CardDescription>
-                  Uploads this week: {uploadsThisWeek}/{UPLOAD_LIMIT}
-                </CardDescription>
+              <CardHeader className="flex items-center justify-between">
+                <div>
+                  <CardTitle>Content Manager</CardTitle>
+                  <CardDescription>
+                    Uploads this week: {uploadsThisWeek}/{UPLOAD_LIMIT}. To manage subcategories and assign items to them, open the Content Library workspace.
+                  </CardDescription>
+                </div>
+                <Link href="/admin/content-library?tab=assign">
+                  <Button variant="outline" className="gap-2">
+                    <Library className="w-4 h-4" />
+                    Manage subcategories &amp; assign
+                  </Button>
+                </Link>
               </CardHeader>
             </Card>
             <Tabs value={contentTab} onValueChange={(v) => setContentTab(v as ContentType)}>
