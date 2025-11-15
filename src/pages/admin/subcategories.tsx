@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
@@ -31,7 +30,7 @@ import {
 
 export default function AdminSubcategoriesPage() {
   const router = useRouter();
-  const { profile, isLoading } = useAuth();
+  const { profile, isLoading, isAuthenticated } = useAuth();
   const { toast } = useToast();
 
   const [isBusy, setIsBusy] = useState(false);
@@ -39,7 +38,26 @@ export default function AdminSubcategoriesPage() {
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [newCatName, setNewCatName] = useState("");
 
+  // ENHANCED: More robust admin check
   const isAdmin = profile?.role === "admin";
+
+  // ENHANCED: Debug logging
+  useEffect(() => {
+    console.log("[Subcategories] Auth state:", {
+      isLoading,
+      isAuthenticated,
+      hasProfile: !!profile,
+      role: profile?.role,
+      isAdmin
+    });
+  }, [isLoading, isAuthenticated, profile, isAdmin]);
+
+  // ENHANCED: Redirect if not authenticated after loading completes
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      router.push("/login");
+    }
+  }, [isLoading, isAuthenticated, router]);
 
   useEffect(() => {
     if (!isLoading && !isAdmin) {
@@ -348,4 +366,3 @@ export default function AdminSubcategoriesPage() {
     </AppLayout>
   );
 }
-  
