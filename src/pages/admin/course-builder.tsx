@@ -84,6 +84,12 @@ function CourseBuilderPage() {
     is_locked: false
   });
 
+  // Accept admin-like roles
+  const isAdminRole = (role?: string | null) => {
+    const r = (role || "").toString().trim().toLowerCase();
+    return ["admin", "owner", "superadmin"].includes(r);
+  };
+
   useEffect(() => {
     let mounted = true;
     let timeoutId: NodeJS.Timeout;
@@ -97,41 +103,44 @@ function CourseBuilderPage() {
         initialized
       });
 
-      // Wait for auth to finish loading
       if (isLoading) {
         console.log('[CourseBuilder] Auth still loading...');
         return;
       }
 
-      // Check authentication
       if (!isAuthenticated) {
         console.log('[CourseBuilder] Not authenticated, redirecting to welcome');
         router.replace("/welcome");
         return;
       }
 
-      // Wait for profile to load
+      // Wait for profile briefly, then proceed to load data to avoid long spinner
       if (!profile) {
-        console.log('[CourseBuilder] Profile not loaded yet, waiting...');
-        // Set a timeout to prevent infinite waiting
-        timeoutId = setTimeout(() => {
-          if (mounted && !profile) {
-            console.error('[CourseBuilder] Profile load timeout');
-            setAccessDenied(true);
-            setLoading(false);
-            toast({
-              title: "Error",
-              description: "Failed to load profile. Please try refreshing the page.",
-              variant: "destructive"
-            });
+        console.log("[CourseBuilder] Profile not loaded yet, waiting...");
+        timeoutId = setTimeout(async () => {
+          if (mounted && !initialized) {
+            console.warn("[CourseBuilder] Profile load timeout - proceeding without role check");
+            setInitialized(true);
+            try {
+              await loadData();
+            } catch (e) {
+              console.error("[CourseBuilder] Fallback load error:", e);
+              toast({
+                title: "Error",
+                description: "Failed to load course data. Please refresh.",
+                variant: "destructive"
+              });
+            } finally {
+              setLoading(false);
+            }
           }
-        }, 10000); // 10 second timeout
+        }, 3000);
         return;
       }
 
-      // Check admin role
-      if (profile.role !== "admin") {
-        console.log('[CourseBuilder] Access denied - not admin', { role: profile.role });
+      // Role gating: accept admin-like roles, no auto-redirect to prevent flicker
+      if (!isAdminRole(profile.role)) {
+        console.log('[CourseBuilder] Access denied - insufficient role', { role: profile.role });
         setAccessDenied(true);
         setLoading(false);
         toast({
@@ -139,14 +148,9 @@ function CourseBuilderPage() {
           description: "You don't have permission to access the Course Builder.",
           variant: "destructive"
         });
-        // Redirect after showing toast
-        setTimeout(() => {
-          router.replace("/");
-        }, 2000);
         return;
       }
 
-      // Only initialize once
       if (initialized) {
         console.log('[CourseBuilder] Already initialized');
         return;

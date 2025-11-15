@@ -81,10 +81,9 @@ export const courseService = {
     
     if (error) throw error;
 
-    // Supabase returns lessons unsorted inside modules, so we sort them here
-    const sortedModules = (modules || []).map(module => ({
+    const sortedModules = (modules || []).map((module: any) => ({
         ...module,
-        lessons: (module.lessons || []).sort((a, b) => a.order_index - b.order_index)
+        lessons: (module.lessons || []).sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0))
     }));
 
     return sortedModules as ModuleWithLessons[];
