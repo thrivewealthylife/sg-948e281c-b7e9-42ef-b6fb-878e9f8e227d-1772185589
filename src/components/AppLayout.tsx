@@ -221,8 +221,14 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   const pinnedFiltered = filteredTools.filter(t => isToolPinned(t.href));
   const othersFiltered = filteredTools.filter(t => !isToolPinned(t.href));
 
+  // Accept admin-like roles
+  const isAdminRole = (role?: string | null) => {
+    const r = (role || "").toString().trim().toLowerCase();
+    return ["admin", "owner", "superadmin"].includes(r);
+  };
+
   // Add admin navigation item dynamically
-  const navItems: NavItem[] = profile?.role === "admin" 
+  const navItems: NavItem[] = isAdminRole(profile?.role) 
     ? [...navigationItems, { href: "/admin", icon: ShieldAlert, label: "Admin", isAdmin: true }]
     : navigationItems;
 
@@ -1111,7 +1117,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
               </Sheet>
 
               {/* Admin Button - 6TH POSITION (after More) */}
-              {profile?.role === "admin" && (() => {
+              {isAdminRole(profile?.role) && (() => {
                 const Icon = ShieldAlert;
                 const active = isActive("/admin");
                 

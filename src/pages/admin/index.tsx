@@ -202,6 +202,12 @@ export default function AdminDashboard() {
     short: ["Wisdom", "Affirmation", "Reminder", "Inspiration", "Video"]
   });
 
+  // Accept admin-like roles
+  const isAdminRole = (role?: string | null) => {
+    const r = (role || "").toString().trim().toLowerCase();
+    return ["admin", "owner", "superadmin"].includes(r);
+  };
+
   // Authorization check
   useEffect(() => {
     if (authLoading) return;
@@ -216,7 +222,7 @@ export default function AdminDashboard() {
       return;
     }
 
-    if (profile.role === "admin") {
+    if (isAdminRole(profile.role)) {
       setIsAuthorized(true);
       setShowAccessDenied(false);
     } else {
