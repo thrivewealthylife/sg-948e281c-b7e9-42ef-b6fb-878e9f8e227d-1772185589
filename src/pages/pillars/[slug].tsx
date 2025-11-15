@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import Image from "next/image";
@@ -10,8 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { pillarsService, type Pillar as DBPillar } from "@/services/pillarsService";
 import { cn } from "@/lib/utils";
-import { Play, ChevronLeft } from "lucide-react";
+import { Play, ChevronLeft, ChevronRight, Lock, Clock, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
+import { courseService, type CourseWithModules, type ModuleWithLessons } from "@/services/courseService";
 
 type PillarMeta = {
   slug: string;
@@ -76,6 +76,8 @@ export default function PillarDetailPage() {
   const [loading, setLoading] = useState(true);
   const [pillar, setPillar] = useState<PillarData | null>(null);
   const [activeTab, setActiveTab] = useState<"overview" | "course" | "reference">("overview");
+  const [course, setCourse] = useState<CourseWithModules | null>(null);
+  const [courseLoading, setCourseLoading] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -107,6 +109,34 @@ export default function PillarDetailPage() {
       mounted = false;
     };
   }, [slug]);
+
+  // Load course data when Course tab is active
+  useEffect(() => {
+    let mounted = true;
+    const loadCourse = async () => {
+      if (activeTab !== "course" || !pillar || courseLoading || course) return;
+      
+      try {
+        setCourseLoading(true);
+        // Try to get pillar ID from database
+        const dbPillar = await pillarsService.getPillarBySlug(slug).catch(() => null);
+        if (!mounted || !dbPillar) return;
+
+        const courseData = await courseService.getCourseByPillarId(dbPillar.id);
+        if (mounted) {
+          setCourse(courseData);
+        }
+      } catch (err) {
+        console.error("Failed to load course:", err);
+      } finally {
+        if (mounted) setCourseLoading(false);
+      }
+    };
+    loadCourse();
+    return () => {
+      mounted = false;
+    };
+  }, [activeTab, pillar, slug]);
 
   const title = pillar?.name || "Pillar";
   const description = pillar?.description || pillar?.tagline || "This pillar guides your transformation journey.";
@@ -221,29 +251,111 @@ export default function PillarDetailPage() {
                 <CardHeader>
                   <CardTitle>Course</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3">
-                  <p className="text-sm text-muted-foreground">
-                    Structured practices and lessons aligned with the {title} pillar. This section can host modules, sessions,
-                    and recommended content.
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <Card className="border-dashed">
-                      <CardHeader>
-                        <CardTitle className="text-base">Module 1</CardTitle>
-                      </CardHeader>
-                      <CardContent className="text-sm text-muted-foreground">
-                        Getting started with fundamentals. Content to be configured.
-                      </CardContent>
-                    </Card>
-                    <Card className="border-dashed">
-                      <CardHeader>
-                        <CardTitle className="text-base">Module 2</CardTitle>
-                      </CardHeader>
-                      <CardContent className="text-sm text-muted-foreground">
-                        Practices and integration. Content to be configured.
-                      </CardContent>
-                    </Card>
-                  </div>
+                <CardContent className="space-y-6">
+                  {courseLoading ? (
+                    <div className="space-y-4">
+                      {[1, 2, 3].map(i => (
+                        <div key={i} className="h-20 bg-muted animate-pulse rounded-lg" />
+                      ))}
+                    </div>
+                  ) : !course ? (
+                    <p className="text-sm text-muted-foreground">
+                      No course content available yet for this pillar. Check back soon!
+                    </p>
+                  ) : (
+                    <div className="space-y-8">
+                      {course.modules.map((module, moduleIdx) => (
+                        <div key={module.id} className="space-y-4">
+                          {/* Module Header */}
+                          <div className="flex items-center gap-3">
+                            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-brand-primary/10 flex items-center justify-center text-sm font-semibold text-brand-primary">
+                              {moduleIdx + 1}
+                            </div>
+                            <div>
+                              <h3 className="font-semibold text-base">{module.title}</h3>
+                              {module.description && (
+                                <p className="text-xs text-muted-foreground mt-0.5">{module.description}</p>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Lessons List */}
+                          <div className="space-y-2 pl-11">
+                            {module.lessons.map((lesson, lessonIdx) => {
+                              const isCompleted = lesson.progress?.completed || false;
+                              const isLocked = false; // Add your lock logic here based on prerequisites
+                              
+                              return (
+                                <Link 
+                                  key={lesson.id} 
+                                  href={`/lessons/${lesson.id}`}
+                                  className={cn(
+                                    "block group",
+                                    isLocked && "pointer-events-none opacity-60"
+                                  )}
+                                >
+                                  <div className="flex items-center gap-3 p-3 rounded-lg border-2 hover:border-brand-primary/50 hover:bg-brand-primary/5 transition-all">
+                                    {/* Thumbnail */}
+                                    <div className="relative w-24 h-16 flex-shrink-0 rounded-md overflow-hidden bg-muted">
+                                      {lesson.thumbnail_url ? (
+                                        <Image
+                                          src={lesson.thumbnail_url}
+                                          alt={lesson.title}
+                                          fill
+                                          className="object-cover"
+                                        />
+                                      ) : (
+                                        <div className="w-full h-full bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
+                                          <Play className="w-6 h-6 text-white" />
+                                        </div>
+                                      )}
+                                      {isCompleted && (
+                                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                                          <CheckCircle2 className="w-6 h-6 text-green-500" />
+                                        </div>
+                                      )}
+                                    </div>
+
+                                    {/* Lesson Info */}
+                                    <div className="flex-1 min-w-0">
+                                      <div className="flex items-start gap-2">
+                                        <span className="text-xs text-muted-foreground font-medium">
+                                          LESSON {module.order_index * 10 + lessonIdx + 1}
+                                        </span>
+                                      </div>
+                                      <h4 className="font-medium text-sm mt-0.5 line-clamp-1 group-hover:text-brand-primary transition-colors">
+                                        {lesson.title}
+                                      </h4>
+                                      <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
+                                        {lesson.duration_minutes && (
+                                          <span className="flex items-center gap-1">
+                                            <Clock className="w-3 h-3" />
+                                            {lesson.duration_minutes} mins
+                                          </span>
+                                        )}
+                                        {isCompleted && (
+                                          <Badge variant="secondary" className="h-5 text-xs">
+                                            Completed
+                                          </Badge>
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    {/* Lock Icon */}
+                                    {isLocked ? (
+                                      <Lock className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                                    ) : (
+                                      <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-brand-primary transition-colors flex-shrink-0" />
+                                    )}
+                                  </div>
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
@@ -277,4 +389,3 @@ export default function PillarDetailPage() {
     </AppLayout>
   );
 }
-  
