@@ -2171,6 +2171,39 @@ export type Database = {
         }
         Relationships: []
       }
+      user_backups: {
+        Row: {
+          created_at: string
+          data: Json | null
+          encrypted: boolean
+          id: string
+          provider: string
+          size: number
+          storage_path: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          data?: Json | null
+          encrypted?: boolean
+          id?: string
+          provider?: string
+          size?: number
+          storage_path?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json | null
+          encrypted?: boolean
+          id?: string
+          provider?: string
+          size?: number
+          storage_path?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_content_interactions: {
         Row: {
           content_id: string
