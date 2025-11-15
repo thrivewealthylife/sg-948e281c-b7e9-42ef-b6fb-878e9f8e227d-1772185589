@@ -42,6 +42,10 @@ export function DropboxSection({ passphrase }: Props) {
       toast({ title: "Dropbox", description: "Paste your Dropbox access token first.", variant: "destructive" });
       return;
     }
+    if (!passphrase || passphrase.trim().length === 0) {
+      toast({ title: "Passphrase required", description: "Enter a passphrase to encrypt your backup.", variant: "destructive" });
+      return;
+    }
     setIsBackingUp(true);
     try {
       const { metadata, error } = await backupService.createBackupDropbox(token, passphrase);
@@ -144,4 +148,3 @@ export function DropboxSection({ passphrase }: Props) {
     </div>
   );
 }
-  

@@ -1,7 +1,5 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { journalEntryService } from "./userContentService";
-import { visionBoardService } from "./visionBoardService";
 import { encryptJSON, decryptJSON } from "@/lib/crypto";
 
 export interface BackupData {
@@ -848,4 +846,3 @@ class BackupService {
 }
 
 export const backupService = new BackupService();
-  

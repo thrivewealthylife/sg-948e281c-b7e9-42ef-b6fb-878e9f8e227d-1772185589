@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { backupService, type BackupMetadata } from "@/services/backupService";
 import { Button } from "@/components/ui/button";
@@ -36,6 +35,10 @@ export function SupabaseCloudSection({ passphrase }: Props) {
   }, []);
 
   const createBackup = async () => {
+    if (!passphrase || passphrase.trim().length === 0) {
+      toast({ title: "Passphrase required", description: "Enter a passphrase to encrypt your backup.", variant: "destructive" });
+      return;
+    }
     setIsBackingUp(true);
     try {
       const { metadata, error } = await backupService.createBackupSupabase(passphrase);
@@ -129,4 +132,3 @@ export function SupabaseCloudSection({ passphrase }: Props) {
     </div>
   );
 }
-  

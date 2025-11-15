@@ -59,6 +59,10 @@ export function BackupRecoveryPanel() {
       toast({ title: "Not signed in", description: "Please log in to create a backup.", variant: "destructive" });
       return;
     }
+    if (!passphrase || passphrase.trim().length === 0) {
+      toast({ title: "Passphrase required", description: "Enter a passphrase to encrypt your backup.", variant: "destructive" });
+      return;
+    }
     setIsBackingUpLocal(true);
     try {
       const result = await backupService.exportBackupFile(passphrase || undefined);
@@ -141,6 +145,10 @@ export function BackupRecoveryPanel() {
       toast({ title: "Connect Google Drive", description: "Authorize Google Drive first.", variant: "destructive" });
       return;
     }
+    if (!passphrase || passphrase.trim().length === 0) {
+      toast({ title: "Passphrase required", description: "Enter a passphrase to encrypt your backup.", variant: "destructive" });
+      return;
+    }
     setIsCloudBackingUp(true);
     try {
       const { metadata, error } = await backupService.createBackupGoogle(googleToken, passphrase || undefined);
@@ -212,7 +220,7 @@ export function BackupRecoveryPanel() {
           <div className="space-y-2">
             <Label className="flex items-center gap-2">
               <Lock className="w-4 h-4" />
-              Optional encryption passphrase
+              Required encryption passphrase
             </Label>
             <Input
               type="password"
@@ -221,7 +229,7 @@ export function BackupRecoveryPanel() {
               onChange={(e) => setPassphrase(e.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              We never store your passphrase. Keep it safe — you’ll need it to restore encrypted backups.
+              All backups require a passphrase. We never store it. Keep it safe — you’ll need it to restore encrypted backups.
             </p>
           </div>
 
@@ -332,4 +340,3 @@ export function BackupRecoveryPanel() {
     </div>
   );
 }
-  

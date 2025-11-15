@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { backupService, type BackupMetadata } from "@/services/backupService";
 import { Button } from "@/components/ui/button";
@@ -40,6 +39,10 @@ export function OneDriveSection({ passphrase }: Props) {
   const createBackup = async () => {
     if (!token) {
       toast({ title: "OneDrive", description: "Paste your Microsoft Graph access token first.", variant: "destructive" });
+      return;
+    }
+    if (!passphrase || passphrase.trim().length === 0) {
+      toast({ title: "Passphrase required", description: "Enter a passphrase to encrypt your backup.", variant: "destructive" });
       return;
     }
     setIsBackingUp(true);
@@ -144,4 +147,3 @@ export function OneDriveSection({ passphrase }: Props) {
     </div>
   );
 }
-  

@@ -1,6 +1,3 @@
-
-import { } from "react";
-
 export interface EncryptionEnvelope {
   alg: "AES-GCM";
   iv: string;
@@ -71,4 +68,3 @@ export async function decryptJSON(envelope: any, passphrase: string): Promise<un
   const decoded = textDecoder.decode(new Uint8Array(plaintext));
   return JSON.parse(decoded);
 }
-  
