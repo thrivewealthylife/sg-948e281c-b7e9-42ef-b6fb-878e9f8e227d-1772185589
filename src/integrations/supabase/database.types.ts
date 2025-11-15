@@ -473,12 +473,14 @@ export type Database = {
       course_lessons: {
         Row: {
           audio_url: string | null
+          content: string | null
           cover_image: string | null
           created_at: string | null
           description: string | null
           duration_minutes: number | null
           id: string
           is_locked: boolean | null
+          journal_prompt: string | null
           module_id: string
           order_index: number
           subtitle: string | null
@@ -488,12 +490,14 @@ export type Database = {
         }
         Insert: {
           audio_url?: string | null
+          content?: string | null
           cover_image?: string | null
           created_at?: string | null
           description?: string | null
           duration_minutes?: number | null
           id?: string
           is_locked?: boolean | null
+          journal_prompt?: string | null
           module_id: string
           order_index?: number
           subtitle?: string | null
@@ -503,12 +507,14 @@ export type Database = {
         }
         Update: {
           audio_url?: string | null
+          content?: string | null
           cover_image?: string | null
           created_at?: string | null
           description?: string | null
           duration_minutes?: number | null
           id?: string
           is_locked?: boolean | null
+          journal_prompt?: string | null
           module_id?: string
           order_index?: number
           subtitle?: string | null

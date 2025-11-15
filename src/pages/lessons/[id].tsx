@@ -149,7 +149,7 @@ export default function LessonDetailPage() {
 
   // AI Chat handlers
   const handleSendMessage = async () => {
-    if (!chatInput.trim() || chatLoading || !lesson) return;
+    if (!chatInput.trim() || chatLoading || !lesson || !user) return;
     
     const userMessage: ChatMessage = {
       role: "user",
@@ -162,16 +162,21 @@ export default function LessonDetailPage() {
     setChatLoading(true);
     
     try {
-      const context = `You are TWL AI, helping a user understand a lesson titled "${lesson.title}". ${lesson.description ? `Lesson description: ${lesson.description}` : ""}`;
+      const lessonContext = `You are TWL AI, helping a user understand a lesson titled "${lesson.title}". ${lesson.description ? `Lesson description: ${lesson.description}` : ""} ${lesson.content ? `Lesson content: ${lesson.content}` : ""}`;
       
-      const response = await noemAiService.sendChatMessage(
+      const response = await noemAiService.sendMessage(
         userMessage.content,
-        context
+        {
+          userId: user.id,
+          profile: { full_name: user.user_metadata.full_name },
+          lessonContext: lessonContext,
+        },
+        chatMessages
       );
       
       const assistantMessage: ChatMessage = {
         role: "assistant",
-        content: response,
+        content: response.text,
         timestamp: new Date()
       };
       
@@ -217,7 +222,7 @@ export default function LessonDetailPage() {
                   controls
                   playsInline
                   className="w-full h-full object-cover bg-black"
-                  poster={lesson.thumbnail_url || undefined}
+                  poster={lesson.cover_image || undefined}
                   onPlay={handlePlay}
                   onPause={handlePause}
                   onTimeUpdate={handleTimeUpdate}

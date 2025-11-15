@@ -297,9 +297,9 @@ export default function PillarDetailPage() {
                                   <div className="flex items-center gap-3 p-3 rounded-lg border-2 hover:border-brand-primary/50 hover:bg-brand-primary/5 transition-all">
                                     {/* Thumbnail */}
                                     <div className="relative w-24 h-16 flex-shrink-0 rounded-md overflow-hidden bg-muted">
-                                      {lesson.thumbnail_url ? (
+                                      {lesson.cover_image ? (
                                         <Image
-                                          src={lesson.thumbnail_url}
+                                          src={lesson.cover_image}
                                           alt={lesson.title}
                                           fill
                                           className="object-cover"
