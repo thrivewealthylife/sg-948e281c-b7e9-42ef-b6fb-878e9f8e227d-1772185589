@@ -41,7 +41,11 @@ export default function AdminSubcategoriesPage() {
   const [authInitialized, setAuthInitialized] = useState(false);
 
   // ENHANCED: More robust admin check
-  const isAdmin = profile?.role === "admin";
+  const isAdminRole = (role?: string | null) => {
+    const r = (role || "").toString().trim().toLowerCase();
+    return ["admin", "owner", "superadmin"].includes(r);
+  };
+  const isAdmin = isAdminRole(profile?.role);
 
   // ENHANCED: Track when auth check is complete
   useEffect(() => {

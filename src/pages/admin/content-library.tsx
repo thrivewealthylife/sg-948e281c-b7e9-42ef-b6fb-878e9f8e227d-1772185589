@@ -78,7 +78,11 @@ export default function ContentLibraryAdminPage() {
   const [authInitialized, setAuthInitialized] = useState(false);
 
   // ENHANCED: More robust admin check
-  const isAdmin = profile?.role === "admin";
+  const isAdminRole = (role?: string | null) => {
+    const r = (role || "").toString().trim().toLowerCase();
+    return ["admin", "owner", "superadmin"].includes(r);
+  };
+  const isAdmin = isAdminRole(profile?.role);
 
   // Controlled main tabs (default to 'assign', sync with ?tab=)
   const [activeMainTab, setActiveMainTab] = useState<"subcategories" | "assign">(
