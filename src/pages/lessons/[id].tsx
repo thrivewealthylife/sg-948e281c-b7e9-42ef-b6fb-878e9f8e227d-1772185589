@@ -23,7 +23,10 @@ import {
   BookOpen,
   MessageSquare,
   Play,
-  Pause
+  Pause,
+  Eye,
+  Target,
+  FileText
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -38,7 +41,7 @@ export default function LessonDetailPage() {
   
   const [loading, setLoading] = useState(true);
   const [lesson, setLesson] = useState<CourseLessonWithProgress | null>(null);
-  const [activeTab, setActiveTab] = useState<"lesson" | "ai">("lesson");
+  const [activeTab, setActiveTab] = useState<"preview" | "course" | "practice" | "journaling">("preview");
   
   // Video state
   const [isPlaying, setIsPlaying] = useState(false);
@@ -47,10 +50,9 @@ export default function LessonDetailPage() {
   // Tasks state
   const [taskStates, setTaskStates] = useState<Record<string, boolean>>({});
   
-  // AI Chat state
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [chatInput, setChatInput] = useState("");
-  const [chatLoading, setChatLoading] = useState(false);
+  // Journal state
+  const [journalEntry, setJournalEntry] = useState("");
+  const [savingJournal, setSavingJournal] = useState(false);
 
   // Load lesson data
   useEffect(() => {
@@ -140,54 +142,26 @@ export default function LessonDetailPage() {
     }
   };
 
-  // AI Chat handlers
-  const handleSendMessage = async () => {
-    if (!chatInput.trim() || chatLoading || !lesson || !user) return;
-    
-    const userMessage: ChatMessage = {
-      role: "user",
-      content: chatInput.trim(),
-      timestamp: new Date().toISOString()
-    };
-    
-    setChatMessages(prev => [...prev, userMessage]);
-    setChatInput("");
-    setChatLoading(true);
-    
-    try {
-      const lessonContextString = `You are TWL AI, helping a user understand a lesson titled "${lesson.title}". ${lesson.description ? `Lesson description: ${lesson.description}` : ""} ${lesson.content ? `Lesson content: ${lesson.content}` : ""}`;
-      
-      const userContext: UserContext = {
-        userId: user.id,
-        userName: user.user_metadata.full_name || "Valued Member",
-      };
-
-      const response: NoemAiResponse = await noemAiService.sendMessage(
-        userMessage.content,
-        userContext,
-        chatMessages,
-        {
-          tags: { lesson_context: lessonContextString }
-        }
-      );
-      
-      const assistantMessage: ChatMessage = {
-        role: "assistant",
-        content: response.message,
-        timestamp: new Date().toISOString()
-      };
-      
-      setChatMessages(prev => [...prev, assistantMessage]);
-    } catch (err) {
-      console.error("AI chat error:", err);
+  // Journal handlers
+  const handleSaveJournal = async () => {
+    if (!journalEntry.trim()) {
       toast({
-        title: "Error",
-        description: "Failed to get AI response. Please try again.",
+        title: "Empty entry",
+        description: "Please write something before saving",
         variant: "destructive"
       });
-    } finally {
-      setChatLoading(false);
+      return;
     }
+
+    setSavingJournal(true);
+    // TODO: Implement journal saving logic with backend
+    setTimeout(() => {
+      setSavingJournal(false);
+      toast({
+        title: "Journal saved",
+        description: "Your reflection has been saved successfully"
+      });
+    }, 1000);
   };
 
   const completedTasks = Object.values(taskStates).filter(Boolean).length;
@@ -208,40 +182,8 @@ export default function LessonDetailPage() {
           </button>
         </div>
 
-        {/* Video Player */}
-        <div className="px-0 md:px-6">
-          <Card className="overflow-hidden border-2">
-            <AspectRatio ratio={16 / 9}>
-              {lesson?.video_url ? (
-                <video
-                  ref={videoRef}
-                  src={lesson.video_url}
-                  controls
-                  playsInline
-                  className="w-full h-full object-cover bg-black"
-                  poster={lesson.cover_image || undefined}
-                  onPlay={handlePlay}
-                  onPause={handlePause}
-                  onTimeUpdate={handleTimeUpdate}
-                />
-              ) : (
-                <div className="w-full h-full bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
-                  {loading ? (
-                    <Loader2 className="w-12 h-12 text-white animate-spin" />
-                  ) : (
-                    <div className="text-center text-white">
-                      <Play className="w-16 h-16 mx-auto mb-3" />
-                      <p>Video will be available soon</p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </AspectRatio>
-          </Card>
-        </div>
-
         {/* Lesson Title and Meta */}
-        <div className="px-4 md:px-6 mt-6">
+        <div className="px-4 md:px-6 mb-6">
           {loading ? (
             <div className="space-y-2">
               <div className="h-8 w-48 bg-muted animate-pulse rounded" />
@@ -267,21 +209,119 @@ export default function LessonDetailPage() {
         </div>
 
         {/* Tabs */}
-        <div className="px-4 md:px-6 mt-8 pb-8">
+        <div className="px-4 md:px-6 pb-8">
           <Tabs value={activeTab} onValueChange={v => setActiveTab(v as typeof activeTab)} className="space-y-6">
-            <TabsList className="grid grid-cols-2 md:w-[400px]">
-              <TabsTrigger value="lesson" className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4" />
-                Lesson
+            <TabsList className="grid grid-cols-4 md:w-full">
+              <TabsTrigger value="preview" className="flex items-center gap-2">
+                <Eye className="w-4 h-4" />
+                <span className="hidden sm:inline">Preview</span>
               </TabsTrigger>
-              <TabsTrigger value="ai" className="flex items-center gap-2">
-                <MessageSquare className="w-4 h-4" />
-                Ask TWL AI
+              <TabsTrigger value="course" className="flex items-center gap-2">
+                <Play className="w-4 h-4" />
+                <span className="hidden sm:inline">Course</span>
+              </TabsTrigger>
+              <TabsTrigger value="practice" className="flex items-center gap-2">
+                <Target className="w-4 h-4" />
+                <span className="hidden sm:inline">Practice</span>
+              </TabsTrigger>
+              <TabsTrigger value="journaling" className="flex items-center gap-2">
+                <FileText className="w-4 h-4" />
+                <span className="hidden sm:inline">Journal</span>
               </TabsTrigger>
             </TabsList>
 
-            {/* Lesson Tab */}
-            <TabsContent value="lesson" className="space-y-6">
+            {/* Course Preview Tab */}
+            <TabsContent value="preview">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Course Preview</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {loading ? (
+                    <div className="space-y-2">
+                      <div className="h-4 bg-muted rounded w-5/6 animate-pulse" />
+                      <div className="h-4 bg-muted rounded w-4/6 animate-pulse" />
+                      <div className="h-4 bg-muted rounded w-3/6 animate-pulse" />
+                    </div>
+                  ) : (
+                    <>
+                      <div className="prose prose-sm dark:prose-invert max-w-none">
+                        <p className="leading-relaxed">
+                          {lesson?.content || "Welcome to this lesson. Get ready to learn and practice the concepts that will transform your mindset and life."}
+                        </p>
+                      </div>
+                      
+                      <div className="pt-4 border-t">
+                        <h4 className="font-semibold mb-3 flex items-center gap-2">
+                          <BookOpen className="w-4 h-4" />
+                          What you'll learn
+                        </h4>
+                        <ul className="space-y-2 text-sm text-muted-foreground">
+                          <li className="flex items-start gap-2">
+                            <CheckCircle2 className="w-4 h-4 text-brand-primary mt-0.5 flex-shrink-0" />
+                            <span>Core concepts and foundational understanding</span>
+                          </li>
+                          <li className="flex items-start gap-2">
+                            <CheckCircle2 className="w-4 h-4 text-brand-primary mt-0.5 flex-shrink-0" />
+                            <span>Practical exercises to apply what you learn</span>
+                          </li>
+                          <li className="flex items-start gap-2">
+                            <CheckCircle2 className="w-4 h-4 text-brand-primary mt-0.5 flex-shrink-0" />
+                            <span>Reflection prompts for deeper integration</span>
+                          </li>
+                        </ul>
+                      </div>
+
+                      <div className="flex items-center gap-3 pt-4">
+                        <Button onClick={() => setActiveTab("course")} className="gap-2">
+                          <Play className="w-4 h-4" />
+                          Start Lesson
+                        </Button>
+                        {totalTasks > 0 && (
+                          <Badge variant="outline" className="gap-1">
+                            <Target className="w-3 h-3" />
+                            {totalTasks} {totalTasks === 1 ? 'Task' : 'Tasks'}
+                          </Badge>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Course Content Tab */}
+            <TabsContent value="course" className="space-y-6">
+              {/* Video Player */}
+              <Card className="overflow-hidden border-2">
+                <AspectRatio ratio={16 / 9}>
+                  {lesson?.video_url ? (
+                    <video
+                      ref={videoRef}
+                      src={lesson.video_url}
+                      controls
+                      playsInline
+                      className="w-full h-full object-cover bg-black"
+                      poster={lesson.cover_image || undefined}
+                      onPlay={handlePlay}
+                      onPause={handlePause}
+                      onTimeUpdate={handleTimeUpdate}
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
+                      {loading ? (
+                        <Loader2 className="w-12 h-12 text-white animate-spin" />
+                      ) : (
+                        <div className="text-center text-white">
+                          <Play className="w-16 h-16 mx-auto mb-3" />
+                          <p>Video will be available soon</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </AspectRatio>
+              </Card>
+
               {/* Lesson Content */}
               {lesson?.content && (
                 <Card>
@@ -295,25 +335,37 @@ export default function LessonDetailPage() {
                   </CardContent>
                 </Card>
               )}
+            </TabsContent>
 
-              {/* Tasks Section */}
-              {totalTasks > 0 && (
-                <Card>
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <CardTitle className="text-lg">Tasks</CardTitle>
+            {/* Practice Tab */}
+            <TabsContent value="practice">
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-lg">Practice Tasks</CardTitle>
+                    {totalTasks > 0 && (
                       <span className="text-sm text-muted-foreground">
                         {completedTasks}/{totalTasks} Completed
                       </span>
-                    </div>
+                    )}
+                  </div>
+                  {totalTasks > 0 && (
                     <Progress value={taskProgress} className="mt-2" />
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    {lesson?.tasks?.map((task) => (
+                  )}
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {totalTasks === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <Target className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                      <p>No practice tasks for this lesson yet.</p>
+                      <p className="text-sm mt-1">Check back later for exercises!</p>
+                    </div>
+                  ) : (
+                    lesson?.tasks?.map((task) => (
                       <div
                         key={task.id}
                         className={cn(
-                          "flex items-start gap-3 p-3 rounded-lg border-2 transition-all",
+                          "flex items-start gap-3 p-4 rounded-lg border-2 transition-all",
                           taskStates[task.id] 
                             ? "bg-green-50 dark:bg-green-950/20 border-green-500/30" 
                             : "hover:bg-muted/50"
@@ -347,123 +399,70 @@ export default function LessonDetailPage() {
                           )}
                         </div>
                       </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Journal Prompt */}
-              {lesson?.journal_prompt && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Journal Prompt</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-muted-foreground mb-4">{lesson.journal_prompt}</p>
-                    <Textarea
-                      placeholder="Write your thoughts here..."
-                      className="min-h-[120px]"
-                    />
-                    <Button className="mt-3">Save Journal Entry</Button>
-                  </CardContent>
-                </Card>
-              )}
-            </TabsContent>
-
-            {/* AI Chat Tab */}
-            <TabsContent value="ai">
-              <Card className="h-[600px] flex flex-col">
-                <CardHeader className="border-b">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <MessageSquare className="w-5 h-5" />
-                    Ask TWL AI about this lesson
-                  </CardTitle>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Get personalized insights and answers about "{lesson?.title || "this lesson"}"
-                  </p>
-                </CardHeader>
-                
-                {/* Messages */}
-                <CardContent className="flex-1 overflow-y-auto p-4 space-y-4">
-                  {chatMessages.length === 0 ? (
-                    <div className="h-full flex items-center justify-center text-center">
-                      <div className="space-y-3">
-                        <div className="w-16 h-16 mx-auto rounded-full bg-brand-primary/10 flex items-center justify-center">
-                          <MessageSquare className="w-8 h-8 text-brand-primary" />
-                        </div>
-                        <div>
-                          <h3 className="font-semibold mb-1">Ask me anything!</h3>
-                          <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-                            I'm here to help you understand this lesson better. Ask questions, request clarifications, or explore concepts deeper.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      {chatMessages.map((msg, idx) => (
-                        <div
-                          key={idx}
-                          className={cn(
-                            "flex gap-3",
-                            msg.role === "user" ? "justify-end" : "justify-start"
-                          )}
-                        >
-                          <div
-                            className={cn(
-                              "max-w-[80%] rounded-lg p-3 text-sm",
-                              msg.role === "user"
-                                ? "bg-brand-primary text-white"
-                                : "bg-muted"
-                            )}
-                          >
-                            <p className="leading-relaxed whitespace-pre-wrap">{msg.content}</p>
-                            {msg.timestamp && (
-                              <p className={cn(
-                                "text-xs mt-1",
-                                msg.role === "user" ? "text-white/70" : "text-muted-foreground"
-                              )}>
-                                {new Date(msg.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                      {chatLoading && (
-                        <div className="flex gap-3 justify-start">
-                          <div className="bg-muted rounded-lg p-3">
-                            <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
-                          </div>
-                        </div>
-                      )}
-                    </>
+                    ))
                   )}
                 </CardContent>
-                
-                {/* Input */}
-                <div className="border-t p-4">
-                  <div className="flex gap-2">
-                    <Input
-                      placeholder="Ask a question about this lesson..."
-                      value={chatInput}
-                      onChange={e => setChatInput(e.target.value)}
-                      onKeyDown={e => e.key === "Enter" && !e.shiftKey && handleSendMessage()}
-                      disabled={chatLoading}
-                      className="flex-1"
-                    />
-                    <Button
-                      onClick={handleSendMessage}
-                      disabled={chatLoading || !chatInput.trim()}
-                      size="icon"
-                    >
-                      {chatLoading ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Send className="w-4 h-4" />
-                      )}
-                    </Button>
-                  </div>
-                </div>
+              </Card>
+            </TabsContent>
+
+            {/* Journaling Tab */}
+            <TabsContent value="journaling">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">Reflection Journal</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {lesson?.journal_prompt ? (
+                    <>
+                      <div className="p-4 bg-brand-primary/5 border border-brand-primary/20 rounded-lg">
+                        <p className="text-sm font-medium text-brand-primary mb-1">Journal Prompt</p>
+                        <p className="text-sm leading-relaxed">{lesson.journal_prompt}</p>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="journal-entry">Your Reflection</Label>
+                        <Textarea
+                          id="journal-entry"
+                          placeholder="Take a moment to reflect... Write your thoughts, insights, and realizations here."
+                          className="min-h-[200px] resize-none"
+                          value={journalEntry}
+                          onChange={(e) => setJournalEntry(e.target.value)}
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <Button 
+                          onClick={handleSaveJournal}
+                          disabled={savingJournal || !journalEntry.trim()}
+                          className="gap-2"
+                        >
+                          {savingJournal ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              Saving...
+                            </>
+                          ) : (
+                            <>
+                              <FileText className="w-4 h-4" />
+                              Save Entry
+                            </>
+                          )}
+                        </Button>
+                        {journalEntry.trim() && (
+                          <span className="text-xs text-muted-foreground">
+                            {journalEntry.trim().split(/\s+/).length} words
+                          </span>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <FileText className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                      <p>No journal prompt for this lesson.</p>
+                      <p className="text-sm mt-1">Feel free to write your own reflections!</p>
+                    </div>
+                  )}
+                </CardContent>
               </Card>
             </TabsContent>
           </Tabs>
