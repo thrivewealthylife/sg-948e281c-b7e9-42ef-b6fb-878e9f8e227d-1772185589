@@ -108,9 +108,9 @@ function CourseBuilderPage() {
         return;
       }
 
+      // Previously: redirected to /welcome here causing flicker/close
       if (!isAuthenticated) {
-        console.log('[CourseBuilder] Not authenticated, redirecting to welcome');
-        router.replace("/welcome");
+        console.log("[CourseBuilder] Not authenticated; letting ProtectedRoute handle");
         return;
       }
 
