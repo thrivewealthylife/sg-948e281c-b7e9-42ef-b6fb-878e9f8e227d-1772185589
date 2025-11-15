@@ -57,7 +57,7 @@ import {
 
 export default function ContentLibraryAdminPage() {
   const router = useRouter();
-  const { profile, isLoading } = useAuth();
+  const { profile, isLoading, isAuthenticated } = useAuth();
   const { toast } = useToast();
 
   const [isBusy, setIsBusy] = useState<boolean>(false);
@@ -74,11 +74,45 @@ export default function ContentLibraryAdminPage() {
   const [loadingAssign, setLoadingAssign] = useState<boolean>(true);
   const [searchAssign, setSearchAssign] = useState<string>("");
 
+  // ENHANCED: Add initialized state to track when auth check is complete
+  const [authInitialized, setAuthInitialized] = useState(false);
+
+  // ENHANCED: More robust admin check
   const isAdmin = profile?.role === "admin";
+
+  // ENHANCED: Track when auth check is complete
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      // Wait a moment for profile to be fully available
+      const timer = setTimeout(() => {
+        setAuthInitialized(true);
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [isLoading, isAuthenticated]);
+
+  // ENHANCED: Debug logging
+  useEffect(() => {
+    console.log("[ContentLibrary] Auth state:", {
+      isLoading,
+      isAuthenticated,
+      hasProfile: !!profile,
+      role: profile?.role,
+      isAdmin,
+      authInitialized
+    });
+  }, [isLoading, isAuthenticated, profile, isAdmin, authInitialized]);
+
+  // ENHANCED: Redirect if not authenticated after loading completes
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      router.push("/login");
+    }
+  }, [isLoading, isAuthenticated, router]);
 
   useEffect(() => {
     if (!isLoading && !isAdmin) {
-      // Not admin → soft guard; leave them here but show 403 card
+      // Soft guard; page shows restricted card below
     }
   }, [isLoading, isAdmin]);
 
@@ -299,7 +333,8 @@ export default function ContentLibraryAdminPage() {
     }
   };
 
-  if (isLoading) {
+  // ENHANCED: Show loading state until auth is fully initialized
+  if (isLoading || !authInitialized) {
     return (
       <AppLayout>
         <div className="p-6 space-y-6">
@@ -313,6 +348,7 @@ export default function ContentLibraryAdminPage() {
     );
   }
 
+  // ENHANCED: Only show restricted area after auth is fully initialized
   if (!isAdmin) {
     return (
       <AppLayout>
@@ -326,7 +362,12 @@ export default function ContentLibraryAdminPage() {
               <CardDescription>Only administrators can access the Content Library Admin.</CardDescription>
             </CardHeader>
             <CardContent>
-              <Button variant="outline" onClick={() => router.push("/welcome")}>Go Home</Button>
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Current role: <Badge variant="outline">{profile?.role || 'none'}</Badge>
+                </p>
+                <Button variant="outline" onClick={() => router.push("/welcome")}>Go Home</Button>
+              </div>
             </CardContent>
           </Card>
         </div>
