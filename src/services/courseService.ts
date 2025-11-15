@@ -151,9 +151,14 @@ export const courseService = {
       .select("*")
       .eq("pillar_id", pillarId)
       .eq("is_published", true)
-      .single();
+      .maybeSingle();
 
-    if (courseError || !course) return null;
+    if (courseError) {
+      console.error("[courseService] Error fetching course:", courseError);
+      throw courseError;
+    }
+    
+    if (!course) return null;
 
     const modulesData = await this.getCourseModules(course.id);
     
