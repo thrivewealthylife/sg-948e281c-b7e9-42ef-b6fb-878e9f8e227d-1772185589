@@ -538,8 +538,8 @@ export default function TodayPage() {
           </div>
 
           {isLoading ? (
-            <div className="grid grid-cols-2 lg:grid-cols-2 gap-4">
-              {[1, 2, 3, 4].map((i) => (
+            <div className="grid grid-cols-2 gap-4">
+              {[1, 2].map((i) => (
                 <Skeleton key={i} className="aspect-square rounded-lg" />
               ))}
             </div>
@@ -710,8 +710,8 @@ export default function TodayPage() {
           </div>
 
           {isLoading ? (
-            <div className="grid grid-cols-2 lg:grid-cols-2 gap-4">
-              {[1, 2, 3].map((i) => (
+            <div className="grid grid-cols-2 gap-4">
+              {[1, 2].map((i) => (
                 <Skeleton key={i} className="aspect-square rounded-lg" />
               ))}
             </div>
