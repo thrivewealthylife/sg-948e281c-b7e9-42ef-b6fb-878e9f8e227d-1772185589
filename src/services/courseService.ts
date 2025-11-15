@@ -442,13 +442,18 @@ export const courseService = {
 
     const progress = await this.getCourseProgress(courseId);
     
+    // Generate a unique certificate number
+    const certificate_number = `TWL-${courseId.substring(0, 4)}-${user.id.substring(0, 4)}-${new Date().getFullYear()}`;
+
     const { data, error } = await supabase
       .from("course_certificates")
       .upsert({
         user_id: user.id,
         course_id: courseId,
         completion_percentage: progress.percentage,
-        issued_at: new Date().toISOString()
+        issued_at: new Date().toISOString(),
+        total_lessons: progress.totalLessons, // Add total_lessons
+        certificate_number: certificate_number, // Add certificate_number
       }, { onConflict: "user_id,course_id" })
       .select()
       .single();
