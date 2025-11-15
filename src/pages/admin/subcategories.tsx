@@ -37,9 +37,22 @@ export default function AdminSubcategoriesPage() {
   const [categories, setCategories] = useState<Subcat[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [newCatName, setNewCatName] = useState("");
+  // ENHANCED: Add initialized state to track when auth check is complete
+  const [authInitialized, setAuthInitialized] = useState(false);
 
   // ENHANCED: More robust admin check
   const isAdmin = profile?.role === "admin";
+
+  // ENHANCED: Track when auth check is complete
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      // Wait a moment for profile to be fully available
+      const timer = setTimeout(() => {
+        setAuthInitialized(true);
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [isLoading, isAuthenticated]);
 
   // ENHANCED: Debug logging
   useEffect(() => {
@@ -48,9 +61,10 @@ export default function AdminSubcategoriesPage() {
       isAuthenticated,
       hasProfile: !!profile,
       role: profile?.role,
-      isAdmin
+      isAdmin,
+      authInitialized
     });
-  }, [isLoading, isAuthenticated, profile, isAdmin]);
+  }, [isLoading, isAuthenticated, profile, isAdmin, authInitialized]);
 
   // ENHANCED: Redirect if not authenticated after loading completes
   useEffect(() => {
@@ -204,7 +218,8 @@ export default function AdminSubcategoriesPage() {
     }
   };
 
-  if (isLoading) {
+  // ENHANCED: Show loading state until auth is fully initialized
+  if (isLoading || !authInitialized) {
     return (
       <AppLayout>
         <div className="p-6 space-y-6">
@@ -218,6 +233,7 @@ export default function AdminSubcategoriesPage() {
     );
   }
 
+  // ENHANCED: Only show restricted area after auth is fully initialized
   if (!isAdmin) {
     return (
       <AppLayout>
@@ -231,7 +247,12 @@ export default function AdminSubcategoriesPage() {
               <CardDescription>Only administrators can access Subcategories.</CardDescription>
             </CardHeader>
             <CardContent>
-              <Button variant="outline" onClick={() => router.push("/welcome")}>Go Home</Button>
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Current role: <Badge variant="outline">{profile?.role || 'none'}</Badge>
+                </p>
+                <Button variant="outline" onClick={() => router.push("/welcome")}>Go Home</Button>
+              </div>
             </CardContent>
           </Card>
         </div>
