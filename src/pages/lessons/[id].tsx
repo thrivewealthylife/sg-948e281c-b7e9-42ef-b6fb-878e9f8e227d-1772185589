@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Label } from "@/components/ui/label";
 import { courseService, type CourseLessonWithProgress, type LessonTask } from "@/services/courseService";
 import { noemAiService, type UserContext, type NoemAiResponse, type ChatMessage } from "@/services/noemAiService";
 import { useAuth } from "@/contexts/AuthContext";
