@@ -932,13 +932,32 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
         </Dialog>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-6 h-auto">
-            <TabsTrigger value="overview" className="flex-col gap-1 py-3"><LayoutDashboard className="w-4 h-4" /><span>Overview</span></TabsTrigger>
-            <TabsTrigger value="billing" className="flex-col gap-1 py-3"><CreditCard className="w-4 h-4" /><span>Billing</span></TabsTrigger>
-            <TabsTrigger value="customization" className="flex-col gap-1 py-3"><Palette className="w-4 h-4" /><span>Customization</span></TabsTrigger>
-            <TabsTrigger value="users" className="flex-col gap-1 py-3"><Users className="w-4 h-4" /><span>Users</span></TabsTrigger>
-            <TabsTrigger value="integrations" className="flex-col gap-1 py-3"><Plug className="w-4 h-4" /><span>Integrations</span></TabsTrigger>
-            <TabsTrigger value="content" className="flex-col gap-1 py-3"><Library className="w-4 h-4" /><span>Content</span></TabsTrigger>
+          {/* Main admin tabs: mobile scrollable, desktop grid */}
+          <TabsList className="flex w-full overflow-x-auto gap-2 p-1 rounded-xl bg-muted/60 supports-[backdrop-filter]:backdrop-blur md:grid md:grid-cols-6 h-auto">
+            <TabsTrigger value="overview" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
+              <LayoutDashboard className="w-4 h-4" />
+              <span>Overview</span>
+            </TabsTrigger>
+            <TabsTrigger value="billing" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
+              <CreditCard className="w-4 h-4" />
+              <span>Billing</span>
+            </TabsTrigger>
+            <TabsTrigger value="customization" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
+              <Palette className="w-4 h-4" />
+              <span>Customization</span>
+            </TabsTrigger>
+            <TabsTrigger value="users" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
+              <Users className="w-4 h-4" />
+              <span>Users</span>
+            </TabsTrigger>
+            <TabsTrigger value="integrations" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
+              <Plug className="w-4 h-4" />
+              <span>Integrations</span>
+            </TabsTrigger>
+            <TabsTrigger value="content" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
+              <Library className="w-4 h-4" />
+              <span>Content</span>
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6">
@@ -1061,7 +1080,8 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
           <TabsContent value="content" className="space-y-6">
             <Card><CardHeader><CardTitle>Content Library</CardTitle></CardHeader></Card>
             <Tabs value={contentTab} onValueChange={(v) => setContentTab(v as ContentType)}>
-              <TabsList className="grid w-full grid-cols-6">
+              {/* Content inner tabs: mobile scrollable, desktop grid */}
+              <TabsList className="flex w-full overflow-x-auto gap-2 p-1 rounded-xl bg-muted/60 supports-[backdrop-filter]:backdrop-blur md:grid md:grid-cols-6">
                 <TabsTrigger value="meditation">Meditation</TabsTrigger>
                 <TabsTrigger value="affirmation">Affirmation</TabsTrigger>
                 <TabsTrigger value="quickfix">Quick Fix</TabsTrigger>

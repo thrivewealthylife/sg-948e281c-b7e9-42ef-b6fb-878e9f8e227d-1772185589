@@ -349,16 +349,18 @@ export default function ContentLibraryAdminPage() {
         </div>
 
         <Tabs defaultValue="subcategories" className="space-y-6">
-          <TabsList className="grid grid-cols-2 md:w-[520px]">
-            <TabsTrigger value="subcategories" className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4" />
-              Subcategories
-            </TabsTrigger>
-            <TabsTrigger value="assign" className="flex items-center gap-2">
-              <Upload className="w-4 h-4" />
-              Assign Content
-            </TabsTrigger>
-          </TabsList>
+          <div className="-mx-2 sm:mx-0">
+            <TabsList className="flex w-full overflow-x-auto gap-2 p-1 rounded-xl bg-muted/60 supports-[backdrop-filter]:backdrop-blur sm:justify-start">
+              <TabsTrigger value="subcategories" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
+                <Sparkles className="w-4 h-4" />
+                Subcategories
+              </TabsTrigger>
+              <TabsTrigger value="assign" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
+                <Upload className="w-4 h-4" />
+                Assign Content
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           <TabsContent value="subcategories" className="space-y-6">
             <Card className="border-2 border-brand-primary/20">
@@ -490,20 +492,22 @@ export default function ContentLibraryAdminPage() {
                 </div>
 
                 <Tabs defaultValue="meditation" className="space-y-6">
-                  <TabsList className="grid grid-cols-3 md:w-[540px]">
-                    <TabsTrigger value="meditation" className="flex items-center gap-2">
-                      <Brain className="w-4 h-4" />
-                      Meditation
-                    </TabsTrigger>
-                    <TabsTrigger value="gratitude" className="flex items-center gap-2">
-                      <Heart className="w-4 h-4" />
-                      Gratitude
-                    </TabsTrigger>
-                    <TabsTrigger value="visualization" className="flex items-center gap-2">
-                      <Eye className="w-4 h-4" />
-                      Visualization
-                    </TabsTrigger>
-                  </TabsList>
+                  <div className="-mx-2 sm:mx-0">
+                    <TabsList className="flex w-full overflow-x-auto gap-2 p-1 rounded-xl bg-muted/60 supports-[backdrop-filter]:backdrop-blur">
+                      <TabsTrigger value="meditation" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
+                        <Brain className="w-4 h-4" />
+                        Meditation
+                      </TabsTrigger>
+                      <TabsTrigger value="gratitude" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
+                        <Heart className="w-4 h-4" />
+                        Gratitude
+                      </TabsTrigger>
+                      <TabsTrigger value="visualization" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
+                        <Eye className="w-4 h-4" />
+                        Visualization
+                      </TabsTrigger>
+                    </TabsList>
+                  </div>
 
                   <TabsContent value="meditation" className="space-y-4">
                     {loadingAssign ? (
