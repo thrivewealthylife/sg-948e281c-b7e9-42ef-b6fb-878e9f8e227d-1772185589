@@ -1,4 +1,3 @@
-
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
@@ -12,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { courseService, type CourseLessonWithProgress, type LessonTask } from "@/services/courseService";
-import { noemAiService } from "@/services/noemAiService";
+import { noemAiService, type UserContext, type NoemAiResponse } from "@/services/noemAiService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { 
@@ -162,21 +161,25 @@ export default function LessonDetailPage() {
     setChatLoading(true);
     
     try {
-      const lessonContext = `You are TWL AI, helping a user understand a lesson titled "${lesson.title}". ${lesson.description ? `Lesson description: ${lesson.description}` : ""} ${lesson.content ? `Lesson content: ${lesson.content}` : ""}`;
+      const lessonContextString = `You are TWL AI, helping a user understand a lesson titled "${lesson.title}". ${lesson.description ? `Lesson description: ${lesson.description}` : ""} ${lesson.content ? `Lesson content: ${lesson.content}` : ""}`;
       
-      const response = await noemAiService.sendMessage(
+      const userContext: UserContext = {
+        userId: user.id,
+        userName: user.user_metadata.full_name || "Valued Member",
+      };
+
+      const response: NoemAiResponse = await noemAiService.sendMessage(
         userMessage.content,
+        userContext,
+        chatMessages,
         {
-          userId: user.id,
-          profile: { full_name: user.user_metadata.full_name },
-          lessonContext: lessonContext,
-        },
-        chatMessages
+          tags: { lesson_context: lessonContextString }
+        }
       );
       
       const assistantMessage: ChatMessage = {
         role: "assistant",
-        content: response.text,
+        content: response.message,
         timestamp: new Date()
       };
       
