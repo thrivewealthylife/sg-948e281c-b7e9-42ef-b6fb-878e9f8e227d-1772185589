@@ -518,14 +518,14 @@ export default function ContentLibraryAdminPage() {
           <TabsContent value="assign" className="space-y-6">
             <Card className="border-2 border-brand-primary/20">
               <CardHeader className="flex flex-col gap-2">
-                <CardTitle>Assign Content to Subcategories</CardTitle>
-                <CardDescription>Update the “category” field for items in each section</CardDescription>
+                <CardTitle>Content by Subcategory</CardTitle>
+                <CardDescription>View and manage content organized by subcategories</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
-                    placeholder="Search by title/description/prompt/category…"
+                    placeholder="Search subcategories…"
                     className="pl-9"
                     value={searchAssign}
                     onChange={(e) => setSearchAssign(e.target.value)}
@@ -537,174 +537,420 @@ export default function ContentLibraryAdminPage() {
                     <TabsList className="flex w-full overflow-x-auto gap-2 p-1 rounded-xl bg-muted/60 supports-[backdrop-filter]:backdrop-blur">
                       <TabsTrigger value="meditation" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
                         <Brain className="w-4 h-4" />
-                        Meditation
+                        Meditation ({meditations.length})
                       </TabsTrigger>
                       <TabsTrigger value="gratitude" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
                         <Heart className="w-4 h-4" />
-                        Gratitude
+                        Gratitude ({gratitudes.length})
                       </TabsTrigger>
                       <TabsTrigger value="visualization" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
                         <Eye className="w-4 h-4" />
-                        Visualization
+                        Visualization ({visualizations.length})
                       </TabsTrigger>
                     </TabsList>
                   </div>
 
                   <TabsContent value="meditation" className="space-y-4">
-                    {loadingAssign ? (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {[...Array(6)].map((_, i) => (
-                          <Card key={i}><CardContent className="p-4"><Skeleton className="h-28 w-full" /></CardContent></Card>
+                    {loadingAssign || loadingCategories ? (
+                      <div className="grid grid-cols-1 gap-4">
+                        {[...Array(3)].map((_, i) => (
+                          <Card key={i}><CardContent className="p-4"><Skeleton className="h-32 w-full" /></CardContent></Card>
                         ))}
                       </div>
-                    ) : filteredMeditations.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">No meditations found.</p>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {filteredMeditations.map((m) => (
-                          <Card key={m.id} className="overflow-hidden">
-                            <div className="grid grid-cols-[96px_1fr] gap-4 p-4">
-                              <div className="h-24 w-24 rounded-lg overflow-hidden">
-                                {m.image_url ? (
-                                  <img src={m.image_url} alt={m.title} className="h-full w-full object-cover" />
-                                ) : (
-                                  <div className="h-full w-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500" />
-                                )}
-                              </div>
-                              <div className="space-y-2">
-                                <div className="flex items-center justify-between gap-3">
-                                  <p className="font-medium line-clamp-1">{m.title || m.description}</p>
-                                  <Badge variant="outline">{m.duration || "—"}</Badge>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <Badge variant="secondary">{m.category || "Uncategorized"}</Badge>
-                                  <span className="text-xs text-muted-foreground">ID: {m.id.slice(0, 6)}…</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <Select
-                                    value={m.category || ""}
-                                    onValueChange={(val) => handleAssignCategory("meditation", m.id, val)}
-                                  >
-                                    <SelectTrigger className="w-full">
-                                      <SelectValue placeholder="Select subcategory" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {categoryNames.map((name) => (
-                                        <SelectItem key={name} value={name}>{name}</SelectItem>
+                      <div className="space-y-4">
+                        {categories
+                          .filter(cat => !searchAssign || cat.name.toLowerCase().includes(searchAssign.toLowerCase()))
+                          .map((cat) => {
+                            const categoryMeditations = meditations.filter(m => m.category === cat.name);
+                            
+                            return (
+                              <Card key={cat.id} className="overflow-hidden border-2">
+                                <CardHeader className="bg-muted/30">
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                      <div className="w-12 h-12 rounded-lg overflow-hidden">
+                                        {cat.cover_image_url ? (
+                                          <img src={cat.cover_image_url} alt={cat.name} className="w-full h-full object-cover" />
+                                        ) : (
+                                          <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500" />
+                                        )}
+                                      </div>
+                                      <div>
+                                        <CardTitle className="text-lg">{cat.name}</CardTitle>
+                                        <p className="text-sm text-muted-foreground">{categoryMeditations.length} meditation{categoryMeditations.length !== 1 ? 's' : ''}</p>
+                                      </div>
+                                    </div>
+                                    <Badge variant="secondary" className="gap-1">
+                                      <Brain className="w-3 h-3" />
+                                      {categoryMeditations.length}
+                                    </Badge>
+                                  </div>
+                                </CardHeader>
+                                <CardContent className="p-4">
+                                  {categoryMeditations.length === 0 ? (
+                                    <p className="text-sm text-muted-foreground text-center py-4">No meditations in this subcategory</p>
+                                  ) : (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                      {categoryMeditations.map((m) => (
+                                        <div key={m.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors">
+                                          <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
+                                            {m.image_url ? (
+                                              <img src={m.image_url} alt={m.title} className="w-full h-full object-cover" />
+                                            ) : (
+                                              <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500" />
+                                            )}
+                                          </div>
+                                          <div className="flex-1 min-w-0">
+                                            <p className="font-medium text-sm line-clamp-1">{m.title}</p>
+                                            <div className="flex items-center gap-2 mt-1">
+                                              <Badge variant="outline" className="text-xs">{m.duration || "—"}</Badge>
+                                              <span className="text-xs text-muted-foreground">ID: {m.id.slice(0, 6)}…</span>
+                                            </div>
+                                          </div>
+                                        </div>
                                       ))}
-                                    </SelectContent>
-                                  </Select>
+                                    </div>
+                                  )}
+                                </CardContent>
+                              </Card>
+                            );
+                          })}
+                        
+                        {/* Uncategorized section */}
+                        {(() => {
+                          const uncategorized = meditations.filter(m => !m.category || !categories.some(c => c.name === m.category));
+                          if (uncategorized.length === 0) return null;
+                          
+                          return (
+                            <Card className="overflow-hidden border-2 border-orange-200 dark:border-orange-800">
+                              <CardHeader className="bg-orange-50 dark:bg-orange-950/20">
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-12 h-12 rounded-lg bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center">
+                                      <ShieldAlert className="w-6 h-6 text-orange-600" />
+                                    </div>
+                                    <div>
+                                      <CardTitle className="text-lg">Uncategorized</CardTitle>
+                                      <p className="text-sm text-muted-foreground">{uncategorized.length} meditation{uncategorized.length !== 1 ? 's' : ''} without subcategory</p>
+                                    </div>
+                                  </div>
+                                  <Badge variant="secondary" className="gap-1 bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400">
+                                    <Brain className="w-3 h-3" />
+                                    {uncategorized.length}
+                                  </Badge>
                                 </div>
-                              </div>
-                            </div>
-                          </Card>
-                        ))}
+                              </CardHeader>
+                              <CardContent className="p-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                  {uncategorized.map((m) => (
+                                    <div key={m.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card">
+                                      <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
+                                        {m.image_url ? (
+                                          <img src={m.image_url} alt={m.title} className="w-full h-full object-cover" />
+                                        ) : (
+                                          <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500" />
+                                        )}
+                                      </div>
+                                      <div className="flex-1 min-w-0 space-y-2">
+                                        <div>
+                                          <p className="font-medium text-sm line-clamp-1">{m.title}</p>
+                                          <div className="flex items-center gap-2 mt-1">
+                                            <Badge variant="outline" className="text-xs">{m.duration || "—"}</Badge>
+                                            <span className="text-xs text-muted-foreground">ID: {m.id.slice(0, 6)}…</span>
+                                          </div>
+                                        </div>
+                                        <Select
+                                          value={m.category || ""}
+                                          onValueChange={(val) => handleAssignCategory("meditation", m.id, val)}
+                                        >
+                                          <SelectTrigger className="w-full h-8 text-xs">
+                                            <SelectValue placeholder="Assign subcategory" />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            {categoryNames.map((name) => (
+                                              <SelectItem key={name} value={name}>{name}</SelectItem>
+                                            ))}
+                                          </SelectContent>
+                                        </Select>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </CardContent>
+                            </Card>
+                          );
+                        })()}
                       </div>
                     )}
                   </TabsContent>
 
                   <TabsContent value="gratitude" className="space-y-4">
-                    {loadingAssign ? (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {[...Array(6)].map((_, i) => (
-                          <Card key={i}><CardContent className="p-4"><Skeleton className="h-28 w-full" /></CardContent></Card>
+                    {loadingAssign || loadingCategories ? (
+                      <div className="grid grid-cols-1 gap-4">
+                        {[...Array(3)].map((_, i) => (
+                          <Card key={i}><CardContent className="p-4"><Skeleton className="h-32 w-full" /></CardContent></Card>
                         ))}
                       </div>
-                    ) : filteredGratitudes.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">No gratitude prompts found.</p>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {filteredGratitudes.map((g) => (
-                          <Card key={g.id} className="overflow-hidden">
-                            <div className="grid grid-cols-[96px_1fr] gap-4 p-4">
-                              <div className="h-24 w-24 rounded-lg overflow-hidden">
-                                {g.image_url ? (
-                                  <img src={g.image_url} alt={g.prompt} className="h-full w-full object-cover" />
-                                ) : (
-                                  <div className="h-full w-full bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400" />
-                                )}
-                              </div>
-                              <div className="space-y-2">
-                                <div className="flex items-center justify-between gap-3">
-                                  <p className="font-medium line-clamp-1">{g.prompt}</p>
-                                  <Badge variant="outline">{g.has_audio ? "Audio" : "Text"}</Badge>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <Badge variant="secondary">{g.category || "Uncategorized"}</Badge>
-                                  <span className="text-xs text-muted-foreground">ID: {g.id.slice(0, 6)}…</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <Select
-                                    value={g.category || ""}
-                                    onValueChange={(val) => handleAssignCategory("gratitude", g.id, val)}
-                                  >
-                                    <SelectTrigger className="w-full">
-                                      <SelectValue placeholder="Select subcategory" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {categoryNames.map((name) => (
-                                        <SelectItem key={name} value={name}>{name}</SelectItem>
+                      <div className="space-y-4">
+                        {categories
+                          .filter(cat => !searchAssign || cat.name.toLowerCase().includes(searchAssign.toLowerCase()))
+                          .map((cat) => {
+                            const categoryGratitudes = gratitudes.filter(g => g.category === cat.name);
+                            
+                            return (
+                              <Card key={cat.id} className="overflow-hidden border-2">
+                                <CardHeader className="bg-muted/30">
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                      <div className="w-12 h-12 rounded-lg overflow-hidden">
+                                        {cat.cover_image_url ? (
+                                          <img src={cat.cover_image_url} alt={cat.name} className="w-full h-full object-cover" />
+                                        ) : (
+                                          <div className="w-full h-full bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400" />
+                                        )}
+                                      </div>
+                                      <div>
+                                        <CardTitle className="text-lg">{cat.name}</CardTitle>
+                                        <p className="text-sm text-muted-foreground">{categoryGratitudes.length} prompt{categoryGratitudes.length !== 1 ? 's' : ''}</p>
+                                      </div>
+                                    </div>
+                                    <Badge variant="secondary" className="gap-1">
+                                      <Heart className="w-3 h-3" />
+                                      {categoryGratitudes.length}
+                                    </Badge>
+                                  </div>
+                                </CardHeader>
+                                <CardContent className="p-4">
+                                  {categoryGratitudes.length === 0 ? (
+                                    <p className="text-sm text-muted-foreground text-center py-4">No gratitude prompts in this subcategory</p>
+                                  ) : (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                      {categoryGratitudes.map((g) => (
+                                        <div key={g.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors">
+                                          <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
+                                            {g.image_url ? (
+                                              <img src={g.image_url} alt={g.prompt} className="w-full h-full object-cover" />
+                                            ) : (
+                                              <div className="w-full h-full bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400" />
+                                            )}
+                                          </div>
+                                          <div className="flex-1 min-w-0">
+                                            <p className="font-medium text-sm line-clamp-2">{g.prompt}</p>
+                                            <div className="flex items-center gap-2 mt-1">
+                                              <Badge variant="outline" className="text-xs">{g.has_audio ? "Audio" : "Text"}</Badge>
+                                              <span className="text-xs text-muted-foreground">ID: {g.id.slice(0, 6)}…</span>
+                                            </div>
+                                          </div>
+                                        </div>
                                       ))}
-                                    </SelectContent>
-                                  </Select>
+                                    </div>
+                                  )}
+                                </CardContent>
+                              </Card>
+                            );
+                          })}
+                        
+                        {/* Uncategorized section */}
+                        {(() => {
+                          const uncategorized = gratitudes.filter(g => !g.category || !categories.some(c => c.name === g.category));
+                          if (uncategorized.length === 0) return null;
+                          
+                          return (
+                            <Card className="overflow-hidden border-2 border-orange-200 dark:border-orange-800">
+                              <CardHeader className="bg-orange-50 dark:bg-orange-950/20">
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-12 h-12 rounded-lg bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center">
+                                      <ShieldAlert className="w-6 h-6 text-orange-600" />
+                                    </div>
+                                    <div>
+                                      <CardTitle className="text-lg">Uncategorized</CardTitle>
+                                      <p className="text-sm text-muted-foreground">{uncategorized.length} prompt{uncategorized.length !== 1 ? 's' : ''} without subcategory</p>
+                                    </div>
+                                  </div>
+                                  <Badge variant="secondary" className="gap-1 bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400">
+                                    <Heart className="w-3 h-3" />
+                                    {uncategorized.length}
+                                  </Badge>
                                 </div>
-                              </div>
-                            </div>
-                          </Card>
-                        ))}
+                              </CardHeader>
+                              <CardContent className="p-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                  {uncategorized.map((g) => (
+                                    <div key={g.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card">
+                                      <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
+                                        {g.image_url ? (
+                                          <img src={g.image_url} alt={g.prompt} className="w-full h-full object-cover" />
+                                        ) : (
+                                          <div className="w-full h-full bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400" />
+                                        )}
+                                      </div>
+                                      <div className="flex-1 min-w-0 space-y-2">
+                                        <div>
+                                          <p className="font-medium text-sm line-clamp-2">{g.prompt}</p>
+                                          <div className="flex items-center gap-2 mt-1">
+                                            <Badge variant="outline" className="text-xs">{g.has_audio ? "Audio" : "Text"}</Badge>
+                                            <span className="text-xs text-muted-foreground">ID: {g.id.slice(0, 6)}…</span>
+                                          </div>
+                                        </div>
+                                        <Select
+                                          value={g.category || ""}
+                                          onValueChange={(val) => handleAssignCategory("gratitude", g.id, val)}
+                                        >
+                                          <SelectTrigger className="w-full h-8 text-xs">
+                                            <SelectValue placeholder="Assign subcategory" />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            {categoryNames.map((name) => (
+                                              <SelectItem key={name} value={name}>{name}</SelectItem>
+                                            ))}
+                                          </SelectContent>
+                                        </Select>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </CardContent>
+                            </Card>
+                          );
+                        })()}
                       </div>
                     )}
                   </TabsContent>
 
                   <TabsContent value="visualization" className="space-y-4">
-                    {loadingAssign ? (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {[...Array(6)].map((_, i) => (
-                          <Card key={i}><CardContent className="p-4"><Skeleton className="h-28 w-full" /></CardContent></Card>
+                    {loadingAssign || loadingCategories ? (
+                      <div className="grid grid-cols-1 gap-4">
+                        {[...Array(3)].map((_, i) => (
+                          <Card key={i}><CardContent className="p-4"><Skeleton className="h-32 w-full" /></CardContent></Card>
                         ))}
                       </div>
-                    ) : filteredVisualizations.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">No visualizations found.</p>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {filteredVisualizations.map((v) => (
-                          <Card key={v.id} className="overflow-hidden">
-                            <div className="grid grid-cols-[96px_1fr] gap-4 p-4">
-                              <div className="h-24 w-24 rounded-lg overflow-hidden">
-                                {v.image_url ? (
-                                  <img src={v.image_url} alt={v.title} className="h-full w-full object-cover" />
-                                ) : (
-                                  <div className="h-full w-full bg-gradient-to-br from-purple-400 to-indigo-500" />
-                                )}
-                              </div>
-                              <div className="space-y-2">
-                                <div className="flex items-center justify-between gap-3">
-                                  <p className="font-medium line-clamp-1">{v.title}</p>
-                                  <Badge variant="outline">{v.duration || "—"}</Badge>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <Badge variant="secondary">{v.category || "Uncategorized"}</Badge>
-                                  <span className="text-xs text-muted-foreground">ID: {v.id.slice(0, 6)}…</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <Select
-                                    value={v.category || ""}
-                                    onValueChange={(val) => handleAssignCategory("visualization", v.id, val)}
-                                  >
-                                    <SelectTrigger className="w-full">
-                                      <SelectValue placeholder="Select subcategory" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      {categoryNames.map((name) => (
-                                        <SelectItem key={name} value={name}>{name}</SelectItem>
+                      <div className="space-y-4">
+                        {categories
+                          .filter(cat => !searchAssign || cat.name.toLowerCase().includes(searchAssign.toLowerCase()))
+                          .map((cat) => {
+                            const categoryVisualizations = visualizations.filter(v => v.category === cat.name);
+                            
+                            return (
+                              <Card key={cat.id} className="overflow-hidden border-2">
+                                <CardHeader className="bg-muted/30">
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-3">
+                                      <div className="w-12 h-12 rounded-lg overflow-hidden">
+                                        {cat.cover_image_url ? (
+                                          <img src={cat.cover_image_url} alt={cat.name} className="w-full h-full object-cover" />
+                                        ) : (
+                                          <div className="w-full h-full bg-gradient-to-br from-purple-400 to-indigo-500" />
+                                        )}
+                                      </div>
+                                      <div>
+                                        <CardTitle className="text-lg">{cat.name}</CardTitle>
+                                        <p className="text-sm text-muted-foreground">{categoryVisualizations.length} visualization{categoryVisualizations.length !== 1 ? 's' : ''}</p>
+                                      </div>
+                                    </div>
+                                    <Badge variant="secondary" className="gap-1">
+                                      <Eye className="w-3 h-3" />
+                                      {categoryVisualizations.length}
+                                    </Badge>
+                                  </div>
+                                </CardHeader>
+                                <CardContent className="p-4">
+                                  {categoryVisualizations.length === 0 ? (
+                                    <p className="text-sm text-muted-foreground text-center py-4">No visualizations in this subcategory</p>
+                                  ) : (
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                      {categoryVisualizations.map((v) => (
+                                        <div key={v.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors">
+                                          <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
+                                            {v.image_url ? (
+                                              <img src={v.image_url} alt={v.title} className="w-full h-full object-cover" />
+                                            ) : (
+                                              <div className="w-full h-full bg-gradient-to-br from-purple-400 to-indigo-500" />
+                                            )}
+                                          </div>
+                                          <div className="flex-1 min-w-0">
+                                            <p className="font-medium text-sm line-clamp-1">{v.title}</p>
+                                            <div className="flex items-center gap-2 mt-1">
+                                              <Badge variant="outline" className="text-xs">{v.duration || "—"}</Badge>
+                                              <span className="text-xs text-muted-foreground">ID: {v.id.slice(0, 6)}…</span>
+                                            </div>
+                                          </div>
+                                        </div>
                                       ))}
-                                    </SelectContent>
-                                  </Select>
+                                    </div>
+                                  )}
+                                </CardContent>
+                              </Card>
+                            );
+                          })}
+                        
+                        {/* Uncategorized section */}
+                        {(() => {
+                          const uncategorized = visualizations.filter(v => !v.category || !categories.some(c => c.name === v.category));
+                          if (uncategorized.length === 0) return null;
+                          
+                          return (
+                            <Card className="overflow-hidden border-2 border-orange-200 dark:border-orange-800">
+                              <CardHeader className="bg-orange-50 dark:bg-orange-950/20">
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-12 h-12 rounded-lg bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center">
+                                      <ShieldAlert className="w-6 h-6 text-orange-600" />
+                                    </div>
+                                    <div>
+                                      <CardTitle className="text-lg">Uncategorized</CardTitle>
+                                      <p className="text-sm text-muted-foreground">{uncategorized.length} visualization{uncategorized.length !== 1 ? 's' : ''} without subcategory</p>
+                                    </div>
+                                  </div>
+                                  <Badge variant="secondary" className="gap-1 bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400">
+                                    <Eye className="w-3 h-3" />
+                                    {uncategorized.length}
+                                  </Badge>
                                 </div>
-                              </div>
-                            </div>
-                          </Card>
-                        ))}
+                              </CardHeader>
+                              <CardContent className="p-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                  {uncategorized.map((v) => (
+                                    <div key={v.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card">
+                                      <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
+                                        {v.image_url ? (
+                                          <img src={v.image_url} alt={v.title} className="w-full h-full object-cover" />
+                                        ) : (
+                                          <div className="w-full h-full bg-gradient-to-br from-purple-400 to-indigo-500" />
+                                        )}
+                                      </div>
+                                      <div className="flex-1 min-w-0 space-y-2">
+                                        <div>
+                                          <p className="font-medium text-sm line-clamp-1">{v.title}</p>
+                                          <div className="flex items-center gap-2 mt-1">
+                                            <Badge variant="outline" className="text-xs">{v.duration || "—"}</Badge>
+                                            <span className="text-xs text-muted-foreground">ID: {v.id.slice(0, 6)}…</span>
+                                          </div>
+                                        </div>
+                                        <Select
+                                          value={v.category || ""}
+                                          onValueChange={(val) => handleAssignCategory("visualization", v.id, val)}
+                                        >
+                                          <SelectTrigger className="w-full h-8 text-xs">
+                                            <SelectValue placeholder="Assign subcategory" />
+                                          </SelectTrigger>
+                                          <SelectContent>
+                                            {categoryNames.map((name) => (
+                                              <SelectItem key={name} value={name}>{name}</SelectItem>
+                                            ))}
+                                          </SelectContent>
+                                        </Select>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </CardContent>
+                            </Card>
+                          );
+                        })()}
                       </div>
                     )}
                   </TabsContent>
