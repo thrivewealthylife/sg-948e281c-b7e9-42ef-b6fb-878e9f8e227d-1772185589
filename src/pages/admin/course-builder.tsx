@@ -49,6 +49,7 @@ function CourseBuilderPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [initialized, setInitialized] = useState(false);
+  const [accessDenied, setAccessDenied] = useState(false);
   
   // Form states
   const [showCourseDialog, setShowCourseDialog] = useState(false);
@@ -84,39 +85,129 @@ function CourseBuilderPage() {
   });
 
   useEffect(() => {
-    if (isLoading) return;
-    if (!isAuthenticated) return;
-    if (!profile) return;
-    if (profile.role !== "admin") {
-      router.replace("/");
-      return;
-    }
-    if (!initialized) {
+    let mounted = true;
+    let timeoutId: NodeJS.Timeout;
+
+    const initializePage = async () => {
+      console.log('[CourseBuilder] Initialization started', {
+        isLoading,
+        isAuthenticated,
+        hasProfile: !!profile,
+        role: profile?.role,
+        initialized
+      });
+
+      // Wait for auth to finish loading
+      if (isLoading) {
+        console.log('[CourseBuilder] Auth still loading...');
+        return;
+      }
+
+      // Check authentication
+      if (!isAuthenticated) {
+        console.log('[CourseBuilder] Not authenticated, redirecting to welcome');
+        router.replace("/welcome");
+        return;
+      }
+
+      // Wait for profile to load
+      if (!profile) {
+        console.log('[CourseBuilder] Profile not loaded yet, waiting...');
+        // Set a timeout to prevent infinite waiting
+        timeoutId = setTimeout(() => {
+          if (mounted && !profile) {
+            console.error('[CourseBuilder] Profile load timeout');
+            setAccessDenied(true);
+            setLoading(false);
+            toast({
+              title: "Error",
+              description: "Failed to load profile. Please try refreshing the page.",
+              variant: "destructive"
+            });
+          }
+        }, 10000); // 10 second timeout
+        return;
+      }
+
+      // Check admin role
+      if (profile.role !== "admin") {
+        console.log('[CourseBuilder] Access denied - not admin', { role: profile.role });
+        setAccessDenied(true);
+        setLoading(false);
+        toast({
+          title: "Access Denied",
+          description: "You don't have permission to access the Course Builder.",
+          variant: "destructive"
+        });
+        // Redirect after showing toast
+        setTimeout(() => {
+          router.replace("/");
+        }, 2000);
+        return;
+      }
+
+      // Only initialize once
+      if (initialized) {
+        console.log('[CourseBuilder] Already initialized');
+        return;
+      }
+
+      console.log('[CourseBuilder] All checks passed, loading data...');
       setInitialized(true);
-      loadData();
-    }
-  }, [isLoading, isAuthenticated, profile, initialized, router]);
+      
+      try {
+        await loadData();
+        console.log('[CourseBuilder] Data loaded successfully');
+      } catch (error) {
+        console.error('[CourseBuilder] Error loading data:', error);
+        if (mounted) {
+          toast({
+            title: "Error",
+            description: "Failed to load course data. Please try refreshing.",
+            variant: "destructive"
+          });
+          setLoading(false);
+        }
+      }
+    };
+
+    initializePage();
+
+    return () => {
+      mounted = false;
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [isLoading, isAuthenticated, profile, initialized, router, toast]);
 
   const loadData = async () => {
     try {
       setLoading(true);
+      console.log('[CourseBuilder] Fetching courses and pillars...');
+      
       const [coursesData, pillarsData] = await Promise.all([
         courseService.getAllCourses(),
         pillarsService.getAllPillars()
       ]);
+      
+      console.log('[CourseBuilder] Loaded:', {
+        coursesCount: coursesData.length,
+        pillarsCount: pillarsData.length
+      });
+      
       setCourses(coursesData);
       setPillars(pillarsData);
       
       if (coursesData.length > 0 && !selectedCourse) {
-        handleSelectCourse(coursesData[0]);
+        await handleSelectCourse(coursesData[0]);
       }
     } catch (error) {
-      console.error("Failed to load data:", error);
+      console.error("[CourseBuilder] Failed to load data:", error);
       toast({
         title: "Error",
         description: "Failed to load course data",
         variant: "destructive"
       });
+      throw error; // Re-throw to be caught by initialization
     } finally {
       setLoading(false);
     }
@@ -402,11 +493,38 @@ function CourseBuilderPage() {
     setShowLessonDialog(true);
   };
 
+  // Show access denied message
+  if (accessDenied) {
+    return (
+      <AppLayout>
+        <div className="flex items-center justify-center min-h-screen">
+          <Card className="max-w-md">
+            <CardContent className="p-8 text-center space-y-4">
+              <AlertCircle className="w-12 h-12 mx-auto text-destructive" />
+              <div>
+                <h2 className="text-xl font-bold mb-2">Access Denied</h2>
+                <p className="text-muted-foreground">
+                  You don't have permission to access the Course Builder.
+                </p>
+              </div>
+              <Button onClick={() => router.push("/")} className="w-full">
+                Return to Dashboard
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </AppLayout>
+    );
+  }
+
   if (loading) {
     return (
       <AppLayout>
         <div className="flex items-center justify-center min-h-screen">
-          <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
+          <div className="text-center space-y-4">
+            <Loader2 className="w-8 h-8 animate-spin text-brand-primary mx-auto" />
+            <p className="text-muted-foreground">Loading Course Builder...</p>
+          </div>
         </div>
       </AppLayout>
     );
