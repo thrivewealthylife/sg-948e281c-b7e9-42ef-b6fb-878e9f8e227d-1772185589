@@ -783,9 +783,10 @@ export default function TodayPage() {
                     );
                   })}
                 </CarouselContent>
-                {/* Restore default overlay arrows to remove extra bottom spacing */}
-                <CarouselPrevious />
-                <CarouselNext />
+                <div className="flex items-center justify-center gap-3 pt-2">
+                  <CarouselPrevious className="static translate-x-0 translate-y-0 h-10 w-10 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
+                  <CarouselNext className="static translate-x-0 translate-y-0 h-10 w-10 bg-background/95 backdrop-blur-sm border-2 shadow-lg hover:bg-brand-primary hover:text-white hover:border-brand-primary transition-all" />
+                </div>
               </Carousel>
             </div>
           )}

@@ -530,6 +530,7 @@ export type Database = {
           journal_prompt: string | null
           module_id: string
           order_index: number
+          release_days_after_enrollment: number | null
           subtitle: string | null
           title: string
           updated_at: string | null
@@ -547,6 +548,7 @@ export type Database = {
           journal_prompt?: string | null
           module_id: string
           order_index?: number
+          release_days_after_enrollment?: number | null
           subtitle?: string | null
           title: string
           updated_at?: string | null
@@ -564,6 +566,7 @@ export type Database = {
           journal_prompt?: string | null
           module_id?: string
           order_index?: number
+          release_days_after_enrollment?: number | null
           subtitle?: string | null
           title?: string
           updated_at?: string | null
@@ -2314,6 +2317,53 @@ export type Database = {
             columns: ["question_id"]
             isOneToOne: false
             referencedRelation: "quiz_questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quiz_attempts: {
+        Row: {
+          answers: Json | null
+          completed_at: string | null
+          id: string
+          passed: boolean
+          quiz_id: string
+          score: number
+          started_at: string | null
+          time_taken_seconds: number | null
+          total_points: number
+          user_id: string
+        }
+        Insert: {
+          answers?: Json | null
+          completed_at?: string | null
+          id?: string
+          passed: boolean
+          quiz_id: string
+          score: number
+          started_at?: string | null
+          time_taken_seconds?: number | null
+          total_points: number
+          user_id: string
+        }
+        Update: {
+          answers?: Json | null
+          completed_at?: string | null
+          id?: string
+          passed?: boolean
+          quiz_id?: string
+          score?: number
+          started_at?: string | null
+          time_taken_seconds?: number | null
+          total_points?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_attempts_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "lesson_quizzes"
             referencedColumns: ["id"]
           },
         ]
