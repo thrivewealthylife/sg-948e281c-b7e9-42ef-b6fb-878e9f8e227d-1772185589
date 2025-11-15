@@ -269,30 +269,45 @@ export default function ExplorePage() {
     const fallback = imageUrl || "https://images.unsplash.com/photo-1499209974431-9dddcece7f88?w=800&q=80&fit=crop";
     return (
       <Link href={href}>
-        <Card className="overflow-hidden hover:shadow-lg transition-shadow h-full">
-          <div className="h-40 w-full overflow-hidden">
-            {/* Default card layout: simple image top */}
+        <Card className="group relative cursor-pointer overflow-hidden border-2 hover:border-brand-primary/50 hover:shadow-2xl transition-all duration-300 aspect-square">
+          {/* Background image */}
+          <div className="absolute inset-0 overflow-hidden">
             <img
               src={fallback}
               alt={title}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
             />
           </div>
-          <CardHeader>
-            <CardTitle className="text-lg">{title}</CardTitle>
-            {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
-          </CardHeader>
+
+          {/* Readability gradient */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+
+          {/* Floating badges (optional) */}
           {badges && badges.length > 0 && (
-            <CardContent className="pt-0">
-              <div className="flex flex-wrap gap-2">
-                {badges.map((b, idx) => (
-                  <Badge key={idx} variant={b.variant || "outline"} className="text-xs">
-                    {b.label}
-                  </Badge>
-                ))}
-              </div>
-            </CardContent>
+            <div className="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-start gap-2">
+              {badges.map((b, idx) => (
+                <Badge
+                  key={idx}
+                  variant={b.variant || "outline"}
+                  className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow"
+                >
+                  {b.label}
+                </Badge>
+              ))}
+            </div>
           )}
+
+          {/* Floating title/subtitle */}
+          <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-10">
+            <h3 className="font-semibold text-white text-sm md:text-base leading-tight drop-shadow-lg line-clamp-2">
+              {title}
+            </h3>
+            {subtitle && (
+              <p className="text-xs md:text-sm text-white/80 mt-1 line-clamp-1">
+                {subtitle}
+              </p>
+            )}
+          </div>
         </Card>
       </Link>
     );
