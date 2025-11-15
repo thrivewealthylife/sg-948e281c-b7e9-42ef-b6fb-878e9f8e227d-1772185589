@@ -62,6 +62,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { gratitudeFavoritesService } from "@/services/gratitudeFavoritesService";
 import type { Database } from "@/integrations/supabase/types";
+import { DEFAULT_CARD_GRID } from "@/lib/utils";
 
 type GratitudeEntry = Database["public"]["Tables"]["gratitude_entries"]["Row"];
 
@@ -117,6 +118,20 @@ export default function GratitudePage() {
   const [activeView, setActiveView] = useState<"journal" | "library">("journal");
   const [searchTerm, setSearchTerm] = useState("");
   const [filterMood, setFilterMood] = useState<string>("all");
+
+  // Read category from query string for deep-link view
+  const categoryParamRaw = typeof router.query.category === "string" ? router.query.category : undefined;
+  const selectedCategoryItems = categoryParamRaw
+    ? gratitudePrompts.filter(
+        (g) => (g.category || "").toLowerCase() === categoryParamRaw.toLowerCase()
+      )
+    : [];
+
+  useEffect(() => {
+    if (categoryParamRaw) {
+      setActiveView("library");
+    }
+  }, [categoryParamRaw]);
 
   useEffect(() => {
     loadGratitudePrompts();
@@ -711,115 +726,213 @@ export default function GratitudePage() {
               )}
             </div>
           ) : (
-            /* Library View - 2 cards mobile, 4 desktop */
+            /* Library View with optional category deep-link */
             <div className="space-y-12">
-              {isLoadingPrompts ? (
-                <div className="space-y-12">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="space-y-4">
-                      <Skeleton className="h-8 w-48" />
-                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                        {[1, 2, 3, 4].map((j) => (
-                          <Skeleton key={j} className="aspect-square rounded-lg" />
-                        ))}
-                      </div>
+              {categoryParamRaw ? (
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-2xl sm:text-3xl font-bold text-foreground">
+                      {categoryParamRaw}
+                    </h2>
+                    <Button
+                      variant="ghost"
+                      onClick={() => router.push("/gratitude")}
+                      className="text-muted-foreground hover:text-foreground uppercase text-sm font-medium"
+                    >
+                      ALL CATEGORIES
+                    </Button>
+                  </div>
+                  {isLoadingPrompts ? (
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                      {[1, 2, 3, 4].map((j) => (
+                        <Skeleton key={j} className="aspect-square rounded-lg" />
+                      ))}
                     </div>
-                  ))}
+                  ) : selectedCategoryItems.length === 0 ? (
+                    <div className="text-sm text-muted-foreground py-8">
+                      No prompts found in this category.
+                    </div>
+                  ) : (
+                    <div className={DEFAULT_CARD_GRID}>
+                      {selectedCategoryItems.map((gratitude) => (
+                        <Card
+                          key={gratitude.id}
+                          className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
+                          onClick={() => handleOpenPlayer(gratitude)}
+                        >
+                          <CardContent className="p-0 h-full relative">
+                            <div className="absolute inset-0 overflow-hidden">
+                              {gratitude.image_url ? (
+                                <img
+                                  src={gratitude.image_url}
+                                  alt={gratitude.prompt}
+                                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                />
+                              ) : (
+                                <div className="w-full h-full bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400 opacity-80">
+                                  <div className="w-full h-full flex items-center justify-center">
+                                    <Heart className="w-16 h-16 text-white/30 fill-current" />
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                            
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                            
+                            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
+                              <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/95 backdrop-blur-sm flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-transform">
+                                <Play className="w-8 h-8 md:w-10 md:h-10 text-brand-primary ml-1" fill="currentColor" />
+                              </div>
+                            </div>
+
+                            <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
+                              <Badge 
+                                variant="outline" 
+                                className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg"
+                              >
+                                {gratitude.category}
+                              </Badge>
+
+                              {gratitude.has_audio ? (
+                                <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
+                                  <Volume2 className="w-3 h-3" />
+                                  <span className="hidden sm:inline">Audio</span>
+                                </Badge>
+                              ) : (
+                                <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
+                                  <BookOpen className="w-3 h-3" />
+                                  <span className="hidden sm:inline">Text</span>
+                                </Badge>
+                              )}
+                            </div>
+
+                            <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
+                              <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
+                                {gratitude.prompt}
+                              </h3>
+                              <div className="flex items-center justify-between">
+                                <p className="text-xs text-white/90 font-medium">
+                                  2-5 Min
+                                </p>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ) : (
-                Object.entries(categorizedGratitude).map(([category, items]) => (
-                  <div key={category} className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-2xl sm:text-3xl font-bold text-foreground">
-                        {category}
-                      </h2>
+                <>
+                  {isLoadingPrompts ? (
+                    <div className="space-y-12">
+                      {[1, 2, 3].map((i) => (
+                        <div key={i} className="space-y-4">
+                          <Skeleton className="h-8 w-48" />
+                          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                            {[1, 2, 3, 4].map((j) => (
+                              <Skeleton key={j} className="aspect-square rounded-lg" />
+                            ))}
+                          </div>
+                        </div>
+                      ))}
                     </div>
+                  ) : (
+                    Object.entries(categorizedGratitude).map(([category, items]) => (
+                      <div key={category} className="space-y-4">
+                        <div className="flex items-center justify-between">
+                          <h2 className="text-2xl sm:text-3xl font-bold text-foreground">
+                            {category}
+                          </h2>
+                        </div>
 
-                    <Carousel
-                      opts={{
-                        align: "start",
-                        loop: false,
-                      }}
-                      className="w-full"
-                    >
-                      <CarouselContent className="-ml-2 md:-ml-4">
-                        {items.map((gratitude) => (
-                          <CarouselItem
-                            key={gratitude.id}
-                            className="pl-2 md:pl-4 basis-full sm:basis-1/2 lg:basis-1/4"
-                          >
-                            <Card
-                              className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
-                              onClick={() => handleOpenPlayer(gratitude)}
-                            >
-                              <CardContent className="p-0 h-full relative">
-                                <div className="absolute inset-0 overflow-hidden">
-                                  {gratitude.image_url ? (
-                                    <img
-                                      src={gratitude.image_url}
-                                      alt={gratitude.prompt}
-                                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                                    />
-                                  ) : (
-                                    <div className="w-full h-full bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400 opacity-80">
-                                      <div className="w-full h-full flex items-center justify-center">
-                                        <Heart className="w-16 h-16 text-white/30 fill-current" />
+                        <Carousel
+                          opts={{
+                            align: "start",
+                            loop: false,
+                          }}
+                          className="w-full"
+                        >
+                          <CarouselContent className="-ml-2 md:-ml-4">
+                            {items.map((gratitude) => (
+                              <CarouselItem
+                                key={gratitude.id}
+                                className="pl-2 md:pl-4 basis-full sm:basis-1/2 lg:basis-1/4"
+                              >
+                                <Card
+                                  className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
+                                  onClick={() => handleOpenPlayer(gratitude)}
+                                >
+                                  <CardContent className="p-0 h-full relative">
+                                    <div className="absolute inset-0 overflow-hidden">
+                                      {gratitude.image_url ? (
+                                        <img
+                                          src={gratitude.image_url}
+                                          alt={gratitude.prompt}
+                                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                        />
+                                      ) : (
+                                        <div className="w-full h-full bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400 opacity-80">
+                                          <div className="w-full h-full flex items-center justify-center">
+                                            <Heart className="w-16 h-16 text-white/30 fill-current" />
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
+                                    
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                                    
+                                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
+                                      <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/95 backdrop-blur-sm flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-transform">
+                                        <Play className="w-8 h-8 md:w-10 md:h-10 text-brand-primary ml-1" fill="currentColor" />
                                       </div>
                                     </div>
-                                  )}
-                                </div>
-                                
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
-                                
-                                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10">
-                                  <div className="w-16 h-16 md:w-20 md:h-20 rounded-full bg-white/95 backdrop-blur-sm flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-transform">
-                                    <Play className="w-8 h-8 md:w-10 md:h-10 text-brand-primary ml-1" fill="currentColor" />
-                                  </div>
-                                </div>
 
-                                <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
-                                  <Badge 
-                                    variant="outline" 
-                                    className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg"
-                                  >
-                                    {category}
-                                  </Badge>
+                                    <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
+                                      <Badge 
+                                        variant="outline" 
+                                        className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg"
+                                      >
+                                        {category}
+                                      </Badge>
 
-                                  {gratitude.has_audio ? (
-                                    <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
-                                      <Volume2 className="w-3 h-3" />
-                                      <span className="hidden sm:inline">Audio</span>
-                                    </Badge>
-                                  ) : (
-                                    <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
-                                      <BookOpen className="w-3 h-3" />
-                                      <span className="hidden sm:inline">Text</span>
-                                    </Badge>
-                                  )}
-                                </div>
+                                      {gratitude.has_audio ? (
+                                        <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
+                                          <Volume2 className="w-3 h-3" />
+                                          <span className="hidden sm:inline">Audio</span>
+                                        </Badge>
+                                      ) : (
+                                        <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
+                                          <BookOpen className="w-3 h-3" />
+                                          <span className="hidden sm:inline">Text</span>
+                                        </Badge>
+                                      )}
+                                    </div>
 
-                                <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
-                                  <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
-                                    {gratitude.prompt}
-                                  </h3>
-                                  <div className="flex items-center justify-between">
-                                    <p className="text-xs text-white/90 font-medium">
-                                      2-5 Min
-                                    </p>
-                                  </div>
-                                </div>
-                              </CardContent>
-                            </Card>
-                          </CarouselItem>
-                        ))}
-                      </CarouselContent>
-                      <div className="flex items-center justify-center gap-2 mt-4">
-                        <CarouselPrevious className="relative left-0 translate-y-0" />
-                        <CarouselNext className="relative right-0 translate-y-0" />
+                                    <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
+                                      <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
+                                        {gratitude.prompt}
+                                      </h3>
+                                      <div className="flex items-center justify-between">
+                                        <p className="text-xs text-white/90 font-medium">
+                                          2-5 Min
+                                        </p>
+                                      </div>
+                                    </div>
+                                  </CardContent>
+                                </Card>
+                              </CarouselItem>
+                            ))}
+                          </CarouselContent>
+                          <div className="flex items-center justify-center gap-2 mt-4">
+                            <CarouselPrevious className="relative left-0 translate-y-0" />
+                            <CarouselNext className="relative right-0 translate-y-0" />
+                          </div>
+                        </Carousel>
                       </div>
-                    </Carousel>
-                  </div>
-                ))
+                    ))}
+                  )}
+                </>
               )}
             </div>
           )}

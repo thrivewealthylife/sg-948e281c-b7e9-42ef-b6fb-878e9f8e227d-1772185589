@@ -29,6 +29,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { meditationFavoritesService } from "@/services/meditationFavoritesService";
 import { useMemo } from "react";
+import { DEFAULT_CARD_GRID } from "@/lib/utils";
 
 export default function MeditationPage() {
   const router = useRouter();
@@ -180,6 +181,14 @@ export default function MeditationPage() {
     router.push(`/meditation?category=${category.toLowerCase()}`);
   };
 
+  // Read category from query string for deep-link view
+  const categoryParamRaw = typeof router.query.category === "string" ? router.query.category : undefined;
+  const selectedCategoryItems = categoryParamRaw
+    ? meditations.filter(
+        (m) => (m.category || "").toLowerCase() === categoryParamRaw.toLowerCase()
+      )
+    : [];
+
   return (
     <AppLayout>
       <div className="min-h-screen">
@@ -232,6 +241,94 @@ export default function MeditationPage() {
           </div>
         </div>
 
+        {categoryParamRaw ? (
+          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl sm:text-3xl font-bold text-foreground lowercase">
+                {categoryParamRaw}
+              </h2>
+              <Button
+                variant="ghost"
+                onClick={() => router.push("/meditation")}
+                className="text-muted-foreground hover:text-foreground uppercase text-sm font-medium"
+              >
+                ALL CATEGORIES
+              </Button>
+            </div>
+            {isLoading ? (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {[1, 2, 3, 4].map((j) => (
+                  <Skeleton key={j} className="aspect-square rounded-lg" />
+                ))}
+              </div>
+            ) : selectedCategoryItems.length === 0 ? (
+              <div className="text-sm text-muted-foreground py-8">
+                No meditations found in this category.
+              </div>
+            ) : (
+              <div className={DEFAULT_CARD_GRID}>
+                {selectedCategoryItems.map((meditation) => (
+                  <Card
+                    key={meditation.id}
+                    className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
+                    onClick={() => handleOpenPlayer(meditation)}
+                  >
+                    <CardContent className="p-0 h-full relative">
+                      <div className="absolute inset-0 overflow-hidden">
+                        {meditation.image_url ? (
+                          <img
+                            src={meditation.image_url}
+                            alt={meditation.title || meditation.description}
+                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 opacity-80">
+                            <div className="w-full h-full flex items-center justify-center">
+                              <Moon className="w-16 h-16 text-white/30" />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                      
+                      <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
+                        <Badge 
+                          variant="outline" 
+                          className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg"
+                        >
+                          {meditation.category}
+                        </Badge>
+                        {meditation.has_audio ? (
+                          <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
+                            <Volume2 className="w-3 h-3" />
+                            <span className="hidden sm:inline">Audio</span>
+                          </Badge>
+                        ) : (
+                          <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
+                            <BookOpen className="w-3 h-3" />
+                            <span className="hidden sm:inline">Text</span>
+                          </Badge>
+                        )}
+                      </div>
+
+                      <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
+                        <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
+                          {meditation.title || meditation.description}
+                        </h3>
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs text-white/90 font-medium">
+                            {meditation.duration || "10 Min"}
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
           {isLoading ? (
             <div className="space-y-12">
@@ -348,6 +445,7 @@ export default function MeditationPage() {
             ))
           )}
         </div>
+        )}
       </div>
 
       {showPlayer && playerMeditation && (

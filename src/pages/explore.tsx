@@ -181,6 +181,22 @@ export default function ExplorePage() {
     });
   }, [meditations, query, categoryFilter, durationFilter, audioOnly]);
 
+  // Grouped categories for Meditation
+  const meditationCategories = useMemo(() => {
+    const groups: Record<string, { name: string; count: number; imageUrl?: string; hasAudioAny: boolean; sampleDuration?: string }> = {};
+    for (const m of filteredMeditations) {
+      const name = m.category || "General";
+      if (!groups[name]) {
+        groups[name] = { name, count: 0, imageUrl: undefined, hasAudioAny: false, sampleDuration: undefined };
+      }
+      groups[name].count += 1;
+      if (!groups[name].imageUrl && m.image_url) groups[name].imageUrl = m.image_url;
+      if (m.has_audio || m.audio_url) groups[name].hasAudioAny = true;
+      if (!groups[name].sampleDuration && m.duration) groups[name].sampleDuration = m.duration;
+    }
+    return Object.values(groups).sort((a, b) => a.name.localeCompare(b.name));
+  }, [filteredMeditations]);
+
   const filteredGratitude = useMemo(() => {
     return gratitude.filter(g => {
       const matchesQuery = includesQuery(`${g.prompt} ${g.category}`);
@@ -190,6 +206,21 @@ export default function ExplorePage() {
     });
   }, [gratitude, query, categoryFilter, audioOnly]);
 
+  // Grouped categories for Gratitude
+  const gratitudeCategories = useMemo(() => {
+    const groups: Record<string, { name: string; count: number; imageUrl?: string; hasAudioAny: boolean }> = {};
+    for (const g of filteredGratitude) {
+      const name = g.category || "General";
+      if (!groups[name]) {
+        groups[name] = { name, count: 0, imageUrl: undefined, hasAudioAny: false };
+      }
+      groups[name].count += 1;
+      if (!groups[name].imageUrl && g.image_url) groups[name].imageUrl = g.image_url;
+      if (g.has_audio || g.audio_url) groups[name].hasAudioAny = true;
+    }
+    return Object.values(groups).sort((a, b) => a.name.localeCompare(b.name));
+  }, [filteredGratitude]);
+
   const filteredVisualizations = useMemo(() => {
     return visualizations.filter(v => {
       const matchesQuery = includesQuery(`${v.title} ${v.description} ${v.category}`);
@@ -198,6 +229,21 @@ export default function ExplorePage() {
       return matchesQuery && matchesCategory && matchesDuration;
     });
   }, [visualizations, query, categoryFilter, durationFilter]);
+
+  // Grouped categories for Visualization
+  const visualizationCategories = useMemo(() => {
+    const groups: Record<string, { name: string; count: number; imageUrl?: string; sampleDuration?: string }> = {};
+    for (const v of filteredVisualizations) {
+      const name = v.category || "General";
+      if (!groups[name]) {
+        groups[name] = { name, count: 0, imageUrl: undefined, sampleDuration: undefined };
+      }
+      groups[name].count += 1;
+      if (!groups[name].imageUrl && v.image_url) groups[name].imageUrl = v.image_url;
+      if (!groups[name].sampleDuration && v.duration) groups[name].sampleDuration = v.duration;
+    }
+    return Object.values(groups).sort((a, b) => a.name.localeCompare(b.name));
+  }, [filteredVisualizations]);
 
   // Render helpers
   const FilterBar = () => {
@@ -402,20 +448,20 @@ export default function ExplorePage() {
                   <Card key={i} className="h-64 animate-pulse bg-muted/30" />
                 ))}
               </div>
-            ) : filteredMeditations.length === 0 ? (
-              <EmptyState message="No meditations match your filters." />
+            ) : meditationCategories.length === 0 ? (
+              <EmptyState message="No categories match your filters." />
             ) : (
               <div className={DEFAULT_CARD_GRID}>
-                {filteredMeditations.map((m) => (
+                {meditationCategories.map((cat) => (
                   <DefaultCard
-                    key={m.id}
-                    title={m.title}
-                    subtitle={`${m.category || ""}${m.category && m.duration ? " • " : ""}${m.duration || ""}`}
-                    imageUrl={m.image_url || undefined}
-                    href="/meditation"
+                    key={cat.name}
+                    title={cat.name}
+                    subtitle={`${cat.count} meditations${cat.sampleDuration ? ` • ${cat.sampleDuration}` : ""}`}
+                    imageUrl={cat.imageUrl}
+                    href={`/meditation?category=${encodeURIComponent(cat.name)}`}
                     badges={[
-                      ...(m.duration ? [{ label: m.duration }] : []),
-                      ...(m.has_audio || m.audio_url ? [{ label: "Audio", variant: "default" as const }] : []),
+                      ...(cat.sampleDuration ? [{ label: cat.sampleDuration }] : []),
+                      ...(cat.hasAudioAny ? [{ label: "Audio", variant: "default" as const }] : []),
                     ]}
                   />
                 ))}
@@ -431,19 +477,19 @@ export default function ExplorePage() {
                   <Card key={i} className="h-64 animate-pulse bg-muted/30" />
                 ))}
               </div>
-            ) : filteredGratitude.length === 0 ? (
-              <EmptyState message="No gratitude prompts match your filters." />
+            ) : gratitudeCategories.length === 0 ? (
+              <EmptyState message="No categories match your filters." />
             ) : (
               <div className={DEFAULT_CARD_GRID}>
-                {filteredGratitude.map((g) => (
+                {gratitudeCategories.map((cat) => (
                   <DefaultCard
-                    key={g.id}
-                    title={g.prompt}
-                    subtitle={g.category || undefined}
-                    imageUrl={g.image_url || undefined}
-                    href="/gratitude"
+                    key={cat.name}
+                    title={cat.name}
+                    subtitle={`${cat.count} prompts`}
+                    imageUrl={cat.imageUrl}
+                    href={`/gratitude?category=${encodeURIComponent(cat.name)}`}
                     badges={[
-                      ...(g.has_audio || g.audio_url ? [{ label: "Audio", variant: "default" as const }] : []),
+                      ...(cat.hasAudioAny ? [{ label: "Audio", variant: "default" as const }] : []),
                     ]}
                   />
                 ))}
@@ -459,19 +505,19 @@ export default function ExplorePage() {
                   <Card key={i} className="h-64 animate-pulse bg-muted/30" />
                 ))}
               </div>
-            ) : filteredVisualizations.length === 0 ? (
-              <EmptyState message="No visualizations match your filters." />
+            ) : visualizationCategories.length === 0 ? (
+              <EmptyState message="No categories match your filters." />
             ) : (
               <div className={DEFAULT_CARD_GRID}>
-                {filteredVisualizations.map((v) => (
+                {visualizationCategories.map((cat) => (
                   <DefaultCard
-                    key={v.id}
-                    title={v.title}
-                    subtitle={`${v.category || ""}${v.category && v.duration ? " • " : ""}${v.duration || ""}`}
-                    imageUrl={v.image_url || undefined}
-                    href="/visualization"
+                    key={cat.name}
+                    title={cat.name}
+                    subtitle={`${cat.count} visualizations${cat.sampleDuration ? ` • ${cat.sampleDuration}` : ""}`}
+                    imageUrl={cat.imageUrl}
+                    href={`/visualization?category=${encodeURIComponent(cat.name)}`}
                     badges={[
-                      ...(v.duration ? [{ label: v.duration }] : []),
+                      ...(cat.sampleDuration ? [{ label: cat.sampleDuration }] : []),
                     ]}
                   />
                 ))}

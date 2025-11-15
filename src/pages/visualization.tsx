@@ -23,6 +23,7 @@ import {
   visualizationLibraryService,
   VisualizationItem
 } from "@/services/contentLibraryService";
+import { DEFAULT_CARD_GRID } from "@/lib/utils";
 
 // Icon mapping utility
 const iconMap: Record<string, any> = {
@@ -44,6 +45,7 @@ const getIconComponent = (iconName?: string) => {
 
 export default function VisualizationPage() {
   const router = useRouter();
+  const categoryParamRaw = typeof router.query?.category === "string" ? router.query.category : undefined;
   const [isPlaying, setIsPlaying] = useState(false);
   const [selectedViz, setSelectedViz] = useState<VisualizationItem | null>(null);
   const [visualizations, setVisualizations] = useState<VisualizationItem[]>([]);
@@ -78,6 +80,12 @@ export default function VisualizationPage() {
       router.back();
     }
   };
+
+  const selectedCategoryItems = categoryParamRaw
+    ? visualizations.filter(
+        (v) => (v.category || "").toLowerCase() === categoryParamRaw.toLowerCase()
+      )
+    : [];
 
   return (
     <AppLayout hideTopMenu>
@@ -191,7 +199,82 @@ export default function VisualizationPage() {
           </div>
         ) : (
           <>
-            {isLoading ? (
+            {categoryParamRaw ? (
+              <div className="space-y-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-2xl sm:text-3xl font-bold text-foreground">
+                    {categoryParamRaw}
+                  </h2>
+                  <Button
+                    variant="ghost"
+                    onClick={() => router.push("/visualization")}
+                    className="text-muted-foreground hover:text-foreground uppercase text-sm font-medium"
+                  >
+                    ALL CATEGORIES
+                  </Button>
+                </div>
+                {isLoading ? (
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    {[1, 2, 3, 4].map((j) => (
+                      <div key={j} className="aspect-square rounded-lg bg-muted/30 animate-pulse" />
+                    ))}
+                  </div>
+                ) : selectedCategoryItems.length === 0 ? (
+                  <Card className="border-2 border-dashed border-border">
+                    <CardContent className="p-12 text-center">
+                      <p className="text-muted-foreground">No visualizations found in this category.</p>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className={DEFAULT_CARD_GRID}>
+                    {selectedCategoryItems.map((viz) => (
+                      <Card
+                        key={viz.id}
+                        className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
+                        onClick={() => handleVisualizationClick(viz)}
+                      >
+                        <CardContent className="p-0 h-full relative">
+                          <div className="absolute inset-0 overflow-hidden">
+                            {viz.image_url ? (
+                              <img
+                                src={viz.image_url}
+                                alt={viz.title}
+                                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                              />
+                            ) : (
+                              <div className={`w-full h-full bg-gradient-to-br ${viz.color_gradient || "from-purple-400 to-indigo-500"} opacity-80`}>
+                                <div className="w-full h-full flex items-center justify-center">
+                                  {(() => {
+                                    const Icon = getIconComponent(viz.icon_name);
+                                    return <Icon className="w-16 h-16 text-white/30" />;
+                                  })()}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                          <div className="absolute top-3 left-3 right-3 flex items-start justify-between z-20">
+                            <Badge variant="outline" className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg">
+                              {viz.category}
+                            </Badge>
+                            {viz.duration && (
+                              <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm text-xs font-medium shadow-lg">
+                                {viz.duration}
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="absolute bottom-0 left-0 right-0 p-3 md:p-4 z-20">
+                            <h3 className="font-semibold text-white text-sm md:text-base line-clamp-2 leading-tight drop-shadow-lg mb-1.5">
+                              {viz.title}
+                            </h3>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : isLoading ? (
               <Card>
                 <CardContent className="p-12 text-center">
                   <p className="text-muted-foreground">Loading visualizations...</p>
