@@ -50,12 +50,18 @@ import { profileService } from "@/services/profileService";
 import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useI18n } from "@/contexts/I18nContext";
+import { BackupRecoveryPanel } from "@/components/BackupRecoveryPanel";
 
 export default function SettingsPage() {
   const { user, profile, checkUser, logout } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const { lang, setLang } = useI18n();
+  const [activeTab, setActiveTab] = useState<string>("profile");
+  useEffect(() => {
+    const tab = typeof router.query.tab === "string" ? router.query.tab : null;
+    if (tab) setActiveTab(tab);
+  }, [router.query.tab]);
   
   const [notifications, setNotifications] = useState({
     affirmations: true,
@@ -351,8 +357,8 @@ export default function SettingsPage() {
           </Card>
         )}
 
-        <Tabs defaultValue="profile" className="w-full">
-          <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-5 lg:w-auto lg:inline-grid">
             <TabsTrigger value="profile" className="gap-2">
               <User className="w-4 h-4" />
               <span className="hidden sm:inline">Profile</span>
@@ -368,6 +374,10 @@ export default function SettingsPage() {
             <TabsTrigger value="plans" className="gap-2">
               <CreditCard className="w-4 h-4" />
               <span className="hidden sm:inline">Plans</span>
+            </TabsTrigger>
+            <TabsTrigger value="backup" className="gap-2">
+              <Shield className="w-4 h-4" />
+              <span className="hidden sm:inline">Backup</span>
             </TabsTrigger>
           </TabsList>
 
@@ -752,6 +762,10 @@ export default function SettingsPage() {
                 ))}
               </div>
             </div>
+          </TabsContent>
+
+          <TabsContent value="backup" className="space-y-6 mt-6">
+            <BackupRecoveryPanel />
           </TabsContent>
         </Tabs>
       </div>

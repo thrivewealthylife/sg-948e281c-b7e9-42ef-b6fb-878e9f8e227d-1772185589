@@ -82,6 +82,7 @@ import { pricingService } from "@/services/pricingService";
 import { Price } from "@/components/Price";
 import { envPublicMasterAdminEmail } from "@/lib/env";
 import { billingService } from "@/services/billingService";
+import { contentQuotaService } from "@/services/contentQuotaService";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" | "gratitude" | "short";
@@ -188,6 +189,8 @@ export default function AdminDashboard() {
   const [shorts, setShorts] = useState<ShortItem[]>([]);
   const [newCategory, setNewCategory] = useState("");
   const [showAddCategory, setShowAddCategory] = useState(false);
+  const [uploadsThisWeek, setUploadsThisWeek] = useState(0);
+  const UPLOAD_LIMIT = 10;
 
   // Category lists for each content type
   const [categories, setCategories] = useState({
@@ -238,6 +241,8 @@ export default function AdminDashboard() {
         loadAllContent(),
         loadPricing()
       ]);
+      const count = await contentQuotaService.getUploadsCountThisWeek();
+      setUploadsThisWeek(count);
     } catch (error) {
       console.error("Error loading dashboard data:", error);
     } finally {
@@ -530,6 +535,17 @@ export default function AdminDashboard() {
 
   const handleSaveContent = async () => {
     try {
+      if (!editingItem) {
+        if (uploadsThisWeek >= UPLOAD_LIMIT) {
+          toast({
+            title: "Weekly upload limit reached",
+            description: `You have reached ${UPLOAD_LIMIT} new uploads this week. Try again after the weekly reset.`,
+            variant: "destructive",
+          });
+          return;
+        }
+      }
+
       if (editingItem?.image_url && !formData.image_url) {
         formData.image_url = editingItem.image_url;
       }
@@ -552,6 +568,9 @@ export default function AdminDashboard() {
       }
       
       await loadAllContent();
+      if (!editingItem) {
+        setUploadsThisWeek((c) => Math.min(UPLOAD_LIMIT, c + 1));
+      }
       setShowContentForm(false);
       setFormData({});
       setEditingItem(null);
@@ -1078,7 +1097,14 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
           </TabsContent>
 
           <TabsContent value="content" className="space-y-6">
-            <Card><CardHeader><CardTitle>Content Library</CardTitle></CardHeader></Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Content Library</CardTitle>
+                <CardDescription>
+                  Uploads this week: {uploadsThisWeek}/{UPLOAD_LIMIT}
+                </CardDescription>
+              </CardHeader>
+            </Card>
             <Tabs value={contentTab} onValueChange={(v) => setContentTab(v as ContentType)}>
               {/* Content inner tabs: mobile scrollable, desktop grid */}
               <TabsList className="flex w-full overflow-x-auto gap-2 p-1 rounded-xl bg-muted/60 supports-[backdrop-filter]:backdrop-blur md:grid md:grid-cols-6">
@@ -1089,12 +1115,12 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                 <TabsTrigger value="gratitude">Gratitude</TabsTrigger>
                 <TabsTrigger value="short">Shorts</TabsTrigger>
               </TabsList>
-              <TabsContent value="meditation" className="space-y-4"><Button onClick={() => handleAddContent("meditation")} className="w-full"><Plus className="w-4 h-4 mr-2" />Add Meditation</Button><div className="grid gap-3">{meditations.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.title}</h4><p className="text-sm text-muted-foreground">{item.description}</p><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.category}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("meditation", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
-              <TabsContent value="affirmation" className="space-y-4"><Button onClick={() => handleAddContent("affirmation")} className="w-full"><Plus className="w-4 h-4 mr-2" />Add Affirmation</Button><div className="grid gap-3">{affirmations.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.title}</h4><p className="text-sm text-muted-foreground">{item.content}</p><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.category}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("affirmation", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
-              <TabsContent value="quickfix" className="space-y-4"><Button onClick={() => handleAddContent("quickfix")} className="w-full"><Plus className="w-4 h-4 mr-2" />Add Quick Fix</Button><div className="grid gap-3">{quickFixes.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.title}</h4><p className="text-sm text-muted-foreground">{item.description}</p><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.category}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("quickfix", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
-              <TabsContent value="visualization" className="space-y-4"><Button onClick={() => handleAddContent("visualization")} className="w-full"><Plus className="w-4 h-4 mr-2" />Add Visualization</Button><div className="grid gap-3">{visualizations.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.title}</h4><p className="text-sm text-muted-foreground">{item.description}</p><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.category}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("visualization", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
-              <TabsContent value="gratitude" className="space-y-4"><Button onClick={() => handleAddContent("gratitude")} className="w-full"><Plus className="w-4 h-4 mr-2" />Add Gratitude</Button><div className="grid gap-3">{gratitudes.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.prompt}</h4><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.category}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("gratitude", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
-              <TabsContent value="short" className="space-y-4"><Button onClick={() => handleAddContent("short")} className="w-full"><Plus className="w-4 h-4 mr-2" />Add Short</Button><div className="grid gap-3">{shorts.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.message || item.title}</h4><p className="text-sm text-muted-foreground">{item.author}</p><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.type}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("short", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
+              <TabsContent value="meditation" className="space-y-4"><Button onClick={() => handleAddContent("meditation")} className="w-full" disabled={uploadsThisWeek >= UPLOAD_LIMIT}><Plus className="w-4 h-4 mr-2" />Add Meditation</Button><div className="grid gap-3">{meditations.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.title}</h4><p className="text-sm text-muted-foreground">{item.description}</p><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.category}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("meditation", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
+              <TabsContent value="affirmation" className="space-y-4"><Button onClick={() => handleAddContent("affirmation")} className="w-full" disabled={uploadsThisWeek >= UPLOAD_LIMIT}><Plus className="w-4 h-4 mr-2" />Add Affirmation</Button><div className="grid gap-3">{affirmations.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.title}</h4><p className="text-sm text-muted-foreground">{item.content}</p><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.category}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("affirmation", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
+              <TabsContent value="quickfix" className="space-y-4"><Button onClick={() => handleAddContent("quickfix")} className="w-full" disabled={uploadsThisWeek >= UPLOAD_LIMIT}><Plus className="w-4 h-4 mr-2" />Add Quick Fix</Button><div className="grid gap-3">{quickFixes.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.title}</h4><p className="text-sm text-muted-foreground">{item.description}</p><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.category}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("quickfix", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
+              <TabsContent value="visualization" className="space-y-4"><Button onClick={() => handleAddContent("visualization")} className="w-full" disabled={uploadsThisWeek >= UPLOAD_LIMIT}><Plus className="w-4 h-4 mr-2" />Add Visualization</Button><div className="grid gap-3">{visualizations.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.title}</h4><p className="text-sm text-muted-foreground">{item.description}</p><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.category}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("visualization", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
+              <TabsContent value="gratitude" className="space-y-4"><Button onClick={() => handleAddContent("gratitude")} className="w-full" disabled={uploadsThisWeek >= UPLOAD_LIMIT}><Plus className="w-4 h-4 mr-2" />Add Gratitude</Button><div className="grid gap-3">{gratitudes.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.prompt}</h4><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.category}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("gratitude", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
+              <TabsContent value="short" className="space-y-4"><Button onClick={() => handleAddContent("short")} className="w-full" disabled={uploadsThisWeek >= UPLOAD_LIMIT}><Plus className="w-4 h-4 mr-2" />Add Short</Button><div className="grid gap-3">{shorts.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.message || item.title}</h4><p className="text-sm text-muted-foreground">{item.author}</p><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.type}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("short", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
             </Tabs>
           </TabsContent>
         </Tabs>

@@ -3,7 +3,7 @@ import { journalEntryService } from "./userContentService";
 import { visionBoardService } from "./visionBoardService";
 
 export interface BackupData {
-  version: string;
+  version: "1.0";
   timestamp: string;
   userId: string;
   data: {
@@ -29,6 +29,95 @@ const BACKUP_FOLDER_NAME = "Thrive Wealthy Life Backups";
 
 class BackupService {
   private accessToken: string | null = null;
+
+  async exportBackupFile(): Promise<{ blob: Blob | null; fileName: string; size: number; itemCount: number; error: string | null }> {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        return { blob: null, fileName: "", size: 0, itemCount: 0, error: "User not authenticated" };
+      }
+      const { data: backupData, error } = await this.collectUserData(user.id);
+      if (error || !backupData) {
+        return { blob: null, fileName: "", size: 0, itemCount: 0, error: error || "Failed to collect backup data" };
+      }
+      const content = JSON.stringify(backupData, null, 2);
+      const blob = new Blob([content], { type: "application/json" });
+      const fileName = `TWL_Backup_${new Date().toISOString().split("T")[0]}_${Date.now()}.json`;
+      const itemCount =
+        backupData.data.journals.length +
+        backupData.data.visionBoards.length +
+        backupData.data.habits.length +
+        backupData.data.progress.length +
+        backupData.data.goals.length;
+      return { blob, fileName, size: content.length, itemCount, error: null };
+    } catch (e: any) {
+      return { blob: null, fileName: "", size: 0, itemCount: 0, error: e?.message || "Failed to export backup" };
+    }
+  }
+
+  async restoreFromFile(file: File): Promise<{ success: boolean; error: string | null }> {
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text) as BackupData;
+      return this.restoreFromData(data);
+    } catch (e: any) {
+      return { success: false, error: e?.message || "Invalid backup file" };
+    }
+  }
+
+  async restoreFromData(backupData: BackupData): Promise<{ success: boolean; error: string | null }> {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        return { success: false, error: "User not authenticated" };
+      }
+      if (!backupData?.data || !backupData?.userId) {
+        return { success: false, error: "Invalid backup file format" };
+      }
+
+      if (Array.isArray(backupData.data.journals)) {
+        for (const journal of backupData.data.journals) {
+          try {
+            await journalEntryService.create({
+              content: journal.content,
+              date: journal.date,
+              mood: journal.mood
+            });
+          } catch {
+            // continue on individual failures
+          }
+        }
+      }
+
+      if (Array.isArray(backupData.data.habits)) {
+        try {
+          localStorage.setItem("habits", JSON.stringify(backupData.data.habits));
+        } catch {
+          // ignore localStorage errors
+        }
+      }
+
+      if (Array.isArray(backupData.data.goals)) {
+        for (const goal of backupData.data.goals) {
+          try {
+            await supabase.from("user_goals").upsert({
+              user_id: user.id,
+              primary_focus_pillar_id: goal.primary_focus_pillar_id,
+              goals: goal.goals,
+              engagement_frequency: goal.engagement_frequency,
+              coaching_tone: goal.coaching_tone
+            });
+          } catch {
+            // continue
+          }
+        }
+      }
+
+      return { success: true, error: null };
+    } catch (e: any) {
+      return { success: false, error: e?.message || "Failed to restore data" };
+    }
+  }
 
   /**
    * Initialize Google Drive authentication
