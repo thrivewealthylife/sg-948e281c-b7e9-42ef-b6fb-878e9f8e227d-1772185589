@@ -272,7 +272,7 @@ export default function PillarsPage() {
                             </p>
                           </div>
                           <div className="hidden md:block absolute bottom-6 lg:bottom-8 left-6 right-6 lg:left-8 lg:right-8 z-10">
-                            <Link href={`/explore?pillar=${pillar.id}`} className="block">
+                            <Link href={`/pillars/${pillar.id}`} className="block">
                               <Button className="w-full rounded-xl py-4 text-base font-medium bg-gray-900 hover:bg-gray-800 text-white shadow-md">
                                 Explore Pillar {pillar.number}
                               </Button>
@@ -317,7 +317,7 @@ export default function PillarsPage() {
         {/* Mobile fixed Explore CTA */}
         {isMobile && currentPillar && (
           <div className="md:hidden fixed left-0 right-0 bottom-[8rem] z-40 px-6">
-            <Link href={`/explore?pillar=${currentPillar.id}`} className="block">
+            <Link href={`/pillars/${currentPillar.id}`} className="block">
               <Button className="w-full rounded-xl py-4 text-base font-semibold bg-gray-900 hover:bg-gray-800 text-white shadow-xl">
                 Explore Pillar {currentPillar.number}
               </Button>

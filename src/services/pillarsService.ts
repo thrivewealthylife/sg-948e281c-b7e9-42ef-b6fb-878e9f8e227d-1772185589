@@ -31,6 +31,20 @@ export const pillarsService = {
   },
 
   /**
+   * Get single pillar by slug
+   */
+  async getPillarBySlug(slug: string): Promise<Pillar> {
+    const { data, error } = await supabase
+      .from("pillars")
+      .select("*")
+      .eq("slug", slug)
+      .single();
+
+    if (error) throw error;
+    return data as Pillar;
+  },
+
+  /**
    * Get user's progress across all 6 pillars
    */
   async getPillarProgress(): Promise<PillarProgress[]> {
