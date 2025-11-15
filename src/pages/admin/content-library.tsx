@@ -578,7 +578,9 @@ export default function ContentLibraryAdminPage() {
                                       </div>
                                       <div>
                                         <CardTitle className="text-lg">{cat.name}</CardTitle>
-                                        <p className="text-sm text-muted-foreground">{categoryMeditations.length} meditation{categoryMeditations.length !== 1 ? 's' : ''}</p>
+                                        <div className="text-sm text-muted-foreground mt-1">
+                                          {categoryMeditations.length} meditation{categoryMeditations.length !== 1 ? 's' : ''}
+                                        </div>
                                       </div>
                                     </div>
                                     <Badge variant="secondary" className="gap-1">
@@ -632,7 +634,9 @@ export default function ContentLibraryAdminPage() {
                                     </div>
                                     <div>
                                       <CardTitle className="text-lg">Uncategorized</CardTitle>
-                                      <p className="text-sm text-muted-foreground">{uncategorized.length} meditation{uncategorized.length !== 1 ? 's' : ''} without subcategory</p>
+                                      <div className="text-sm text-muted-foreground mt-1">
+                                        {uncategorized.length} meditation{uncategorized.length !== 1 ? 's' : ''} without subcategory
+                                      </div>
                                     </div>
                                   </div>
                                   <Badge variant="secondary" className="gap-1 bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400">
@@ -713,7 +717,9 @@ export default function ContentLibraryAdminPage() {
                                       </div>
                                       <div>
                                         <CardTitle className="text-lg">{cat.name}</CardTitle>
-                                        <p className="text-sm text-muted-foreground">{categoryGratitudes.length} prompt{categoryGratitudes.length !== 1 ? 's' : ''}</p>
+                                        <div className="text-sm text-muted-foreground mt-1">
+                                          {categoryGratitudes.length} prompt{categoryGratitudes.length !== 1 ? 's' : ''}
+                                        </div>
                                       </div>
                                     </div>
                                     <Badge variant="secondary" className="gap-1">
@@ -848,7 +854,9 @@ export default function ContentLibraryAdminPage() {
                                       </div>
                                       <div>
                                         <CardTitle className="text-lg">{cat.name}</CardTitle>
-                                        <p className="text-sm text-muted-foreground">{categoryVisualizations.length} visualization{categoryVisualizations.length !== 1 ? 's' : ''}</p>
+                                        <div className="text-sm text-muted-foreground mt-1">
+                                          {categoryVisualizations.length} visualization{categoryVisualizations.length !== 1 ? 's' : ''}
+                                        </div>
                                       </div>
                                     </div>
                                     <Badge variant="secondary" className="gap-1">
