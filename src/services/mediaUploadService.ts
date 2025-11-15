@@ -7,7 +7,8 @@ export type ContentCategory =
   | "visualizations"
   | "quick-fixes"
   | "gratitude-prompts"
-  | "shorts";
+  | "shorts"
+  | "categories";
 
 interface UploadOptions {
   file: File;
@@ -274,5 +275,6 @@ const CATEGORY_TO_FOLDER: Record<ContentCategory, string> = {
   visualizations: "visualizations",
   "quick-fixes": "quick-fixes",
   "gratitude-prompts": "gratitude-prompts",
-  shorts: "shorts"
+  shorts: "shorts",
+  categories: "categories"
 };
