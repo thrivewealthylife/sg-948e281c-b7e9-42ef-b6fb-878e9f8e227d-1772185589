@@ -376,7 +376,7 @@ export default function LessonDetailPage() {
 
         {/* 3-Tab Navigation */}
         <div className="px-4 md:px-6">
-          <Tabs value={activeTab} onValueChange={v => setActiveTab(v as typeof activeTab)} className="space-y-6">
+          <Tabs value={activeTab} defaultValue="overview" onValueChange={v => setActiveTab(v as typeof activeTab)} className="space-y-6">
             <TabsList className="grid grid-cols-3 w-full md:w-[480px]">
               <TabsTrigger value="overview" className="gap-2">
                 <BookOpen className="w-4 h-4" />

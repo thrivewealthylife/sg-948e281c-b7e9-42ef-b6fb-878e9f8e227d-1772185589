@@ -302,7 +302,7 @@ export default function PillarDetailPage() {
 
         {/* Tabs */}
         <div className="mt-6 md:mt-8">
-          <Tabs value={activeTab} onValueChange={v => setActiveTab(v as typeof activeTab)} className="space-y-4">
+          <Tabs value={activeTab} defaultValue="overview" onValueChange={v => setActiveTab(v as typeof activeTab)} className="space-y-4">
             <TabsList className="grid grid-cols-3 md:w-[420px]">
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="course">Course</TabsTrigger>
