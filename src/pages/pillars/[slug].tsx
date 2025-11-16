@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { pillarsService, type Pillar as DBPillar } from "@/services/pillarsService";
 import { cn } from "@/lib/utils";
-import { Play, ChevronLeft, ChevronRight, Lock, Clock, CheckCircle2 } from "lucide-react";
+import { Play, ChevronLeft, ChevronRight, Lock, Clock, CheckCircle2, Sparkles, MessageSquare, Brain, Eye, FileText } from "lucide-react";
 import Link from "next/link";
 import { courseService, type CourseWithModules, type ModuleWithLessons } from "@/services/courseService";
 
@@ -363,27 +363,106 @@ export default function PillarDetailPage() {
             <TabsContent value="practice">
               <Card>
                 <CardHeader>
-                  <CardTitle>Practice</CardTitle>
+                  <CardTitle>Practice Exercises</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3">
-                  <p className="text-sm text-muted-foreground">
-                    Exercises and practice activities for {title}.
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <Badge variant="secondary">Meditation</Badge>
-                    <Badge variant="secondary">Affirmations</Badge>
-                    <Badge variant="secondary">Visualization</Badge>
-                    <Badge variant="secondary">Journaling</Badge>
-                  </div>
-                  <div className="pt-2">
-                    <Link href={`/explore?pillar=${encodeURIComponent(slug)}`}>
-                      <Button variant="outline">Explore practice content</Button>
-                    </Link>
+                <CardContent className="space-y-6">
+                  <div className="space-y-3">
+                    <p className="text-sm text-muted-foreground">
+                      Deepen your understanding of {title} through these transformative practices.
+                    </p>
+                    
+                    {/* Practice Tools Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4">
+                      <Link href="/meditation">
+                        <Button variant="outline" className="w-full justify-start gap-3 h-auto py-4">
+                          <div className="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-950 flex items-center justify-center">
+                            <Brain className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                          </div>
+                          <div className="text-left">
+                            <div className="font-semibold text-sm">Meditation</div>
+                            <div className="text-xs text-muted-foreground">Guided mindfulness practices</div>
+                          </div>
+                        </Button>
+                      </Link>
+                      
+                      <Link href="/affirmations">
+                        <Button variant="outline" className="w-full justify-start gap-3 h-auto py-4">
+                          <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-950 flex items-center justify-center">
+                            <MessageSquare className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                          </div>
+                          <div className="text-left">
+                            <div className="font-semibold text-sm">Affirmations</div>
+                            <div className="text-xs text-muted-foreground">Powerful daily declarations</div>
+                          </div>
+                        </Button>
+                      </Link>
+                      
+                      <Link href="/visualization">
+                        <Button variant="outline" className="w-full justify-start gap-3 h-auto py-4">
+                          <div className="w-10 h-10 rounded-lg bg-green-100 dark:bg-green-950 flex items-center justify-center">
+                            <Eye className="w-5 h-5 text-green-600 dark:text-green-400" />
+                          </div>
+                          <div className="text-left">
+                            <div className="font-semibold text-sm">Visualization</div>
+                            <div className="text-xs text-muted-foreground">Mental imagery exercises</div>
+                          </div>
+                        </Button>
+                      </Link>
+                      
+                      <Link href="/journaling">
+                        <Button variant="outline" className="w-full justify-start gap-3 h-auto py-4">
+                          <div className="w-10 h-10 rounded-lg bg-orange-100 dark:bg-orange-950 flex items-center justify-center">
+                            <FileText className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+                          </div>
+                          <div className="text-left">
+                            <div className="font-semibold text-sm">Journaling</div>
+                            <div className="text-xs text-muted-foreground">Reflective writing prompts</div>
+                          </div>
+                        </Button>
+                      </Link>
+                    </div>
+
+                    {/* Explore More Link */}
+                    <div className="pt-4 border-t">
+                      <Link href={`/explore?pillar=${encodeURIComponent(slug)}`}>
+                        <Button variant="outline" className="w-full gap-2">
+                          <Sparkles className="w-4 h-4" />
+                          Explore All Practice Content
+                        </Button>
+                      </Link>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
             </TabsContent>
           </Tabs>
+        </div>
+
+        {/* Ask TWL AI Button - Fixed at Bottom */}
+        <div className="mt-8">
+          <Card className="bg-gradient-to-r from-brand-primary/10 via-brand-secondary/10 to-brand-primary/10 border-brand-primary/20">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center shadow-lg">
+                    <Sparkles className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-sm">Need guidance on this pillar?</p>
+                    <p className="text-xs text-muted-foreground">
+                      Ask TWL AI for personalized insights and support
+                    </p>
+                  </div>
+                </div>
+                <Link href="/ai-coach">
+                  <Button className="gap-2 shadow-lg">
+                    <MessageSquare className="w-4 h-4" />
+                    Ask TWL AI
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </AppLayout>
