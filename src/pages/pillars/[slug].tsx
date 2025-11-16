@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { Play, ChevronLeft, ChevronRight, Lock, Clock, CheckCircle2, Sparkles, MessageSquare, Brain, Eye, FileText } from "lucide-react";
 import Link from "next/link";
 import { courseService, type CourseWithModules, type ModuleWithLessons } from "@/services/courseService";
-import { practiceContentService, type PillarPracticeContent } from "@/services/practiceContentService";
+import { practiceContentService, type PracticeContent } from "@/services/practiceContentService";
 
 type PillarMeta = {
   slug: string;
@@ -79,7 +79,7 @@ export default function PillarDetailPage() {
   const [activeTab, setActiveTab] = useState<"overview" | "course" | "practice">("overview");
   const [course, setCourse] = useState<CourseWithModules | null>(null);
   const [courseLoading, setCourseLoading] = useState(false);
-  const [practiceContent, setPracticeContent] = useState<PillarPracticeContent | null>(null);
+  const [practiceContent, setPracticeContent] = useState<PracticeContent | null>(null);
   const [practiceLoading, setPracticeLoading] = useState(false);
 
   useEffect(() => {

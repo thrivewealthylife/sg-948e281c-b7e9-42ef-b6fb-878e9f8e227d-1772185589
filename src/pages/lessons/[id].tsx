@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
 import { courseService, type CourseLessonWithProgress, type ModuleWithLessons } from "@/services/courseService";
-import { practiceContentService, type PillarPracticeContent } from "@/services/practiceContentService";
+import { practiceContentService, type PracticeContent } from "@/services/practiceContentService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { 
@@ -44,7 +44,7 @@ export default function LessonDetailPage() {
   const [lesson, setLesson] = useState<CourseLessonWithProgress | null>(null);
   const [allModules, setAllModules] = useState<ModuleWithLessons[]>([]);
   const [activeTab, setActiveTab] = useState<"overview" | "course" | "practice">("overview");
-  const [practiceContent, setPracticeContent] = useState<PillarPracticeContent | null>(null);
+  const [practiceContent, setPracticeContent] = useState<PracticeContent | null>(null);
   const [practiceLoading, setPracticeLoading] = useState(false);
   
   // Tasks state
