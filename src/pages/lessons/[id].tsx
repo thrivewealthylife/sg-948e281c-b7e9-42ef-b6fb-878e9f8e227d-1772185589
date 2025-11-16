@@ -27,9 +27,7 @@ import {
   Sparkles,
   GraduationCap,
   ChevronRight,
-  Heart,
   Brain,
-  Zap,
   Eye
 } from "lucide-react";
 import Link from "next/link";
@@ -78,9 +76,9 @@ export default function LessonDetailPage() {
           // Load all modules for the course
           if (data.module_id) {
             try {
-              const module = await courseService.getModuleById(data.module_id);
-              if (module && module.course_id) {
-                const modules = await courseService.getCourseModules(module.course_id);
+              const moduleData = await courseService.getModuleById(data.module_id);
+              if (moduleData && moduleData.course_id && mounted) {
+                const modules = await courseService.getCourseModules(moduleData.course_id);
                 if (mounted) {
                   setAllModules(modules);
                 }
@@ -179,10 +177,9 @@ export default function LessonDetailPage() {
             <div className="aspect-video bg-muted animate-pulse rounded-lg" />
           ) : lesson?.video_url ? (
             <ImmersiveMediaPlayer
-              src={lesson.video_url}
-              poster={lesson.cover_image || undefined}
+              videoUrl={lesson.video_url}
+              coverImage={lesson.cover_image || undefined}
               title={lesson.title}
-              type="video"
             />
           ) : (
             <Card className="overflow-hidden border-2">
@@ -416,11 +413,11 @@ export default function LessonDetailPage() {
                     </div>
                   ) : (
                     <div className="space-y-6">
-                      {allModules.map((module, moduleIdx) => {
-                        const isCurrentModule = module.id === currentModule?.id;
+                      {allModules.map((moduleData, moduleIdx) => {
+                        const isCurrentModule = moduleData.id === currentModule?.id;
                         
                         return (
-                          <div key={module.id} className={cn(
+                          <div key={moduleData.id} className={cn(
                             "space-y-3 pb-6",
                             moduleIdx < allModules.length - 1 && "border-b"
                           )}>
@@ -439,22 +436,22 @@ export default function LessonDetailPage() {
                                   "font-semibold text-base",
                                   isCurrentModule && "text-brand-primary"
                                 )}>
-                                  {module.title}
+                                  {moduleData.title}
                                 </h3>
-                                {module.description && (
+                                {moduleData.description && (
                                   <p className="text-sm text-muted-foreground mt-1">
-                                    {module.description}
+                                    {moduleData.description}
                                   </p>
                                 )}
                                 <Badge variant="outline" className="mt-2 text-xs">
-                                  {module.lessons?.length || 0} lessons
+                                  {moduleData.lessons?.length || 0} lessons
                                 </Badge>
                               </div>
                             </div>
 
                             {/* Lessons */}
                             <div className="space-y-2 pl-11">
-                              {(module.lessons || []).map((lessonItem, lessonIdx) => {
+                              {(moduleData.lessons || []).map((lessonItem, lessonIdx) => {
                                 const isCurrentLesson = lessonItem.id === lessonId;
                                 const isCompleted = lessonItem.progress?.completed || false;
                                 const isLocked = lessonItem.is_locked;
