@@ -73,6 +73,7 @@ type PillarData = {
 export default function PillarDetailPage() {
   const router = useRouter();
   const slug = typeof router.query.slug === "string" ? router.query.slug : "";
+  const includeDrafts = router.query.preview === "1" || router.query.preview === "true";
 
   const [loading, setLoading] = useState(true);
   const [pillar, setPillar] = useState<PillarData | null>(null);
@@ -125,7 +126,7 @@ export default function PillarDetailPage() {
         const dbPillar = await pillarsService.getPillarBySlug(slug).catch(() => null);
         if (!mounted || !dbPillar) return;
 
-        const courseData = await courseService.getCourseByPillarId(dbPillar.id);
+        const courseData = await courseService.getCourseByPillarId(dbPillar.id, { includeDrafts });
         if (mounted) {
           setCourse(courseData);
         }
@@ -139,7 +140,7 @@ export default function PillarDetailPage() {
     return () => {
       mounted = false;
     };
-  }, [activeTab, pillar, slug]);
+  }, [activeTab, pillar, slug, includeDrafts]);
 
   // Load practice content when Practice tab is active
   useEffect(() => {

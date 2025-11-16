@@ -189,17 +189,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           console.log('[AuthContext] Auth event:', event);
           
-          if (event === 'SIGNED_IN' && currentSession?.user) {
+          if (event === "SIGNED_IN" && currentSession?.user) {
             const currentUser = currentSession.user;
             setUser(currentUser);
             setSession(currentSession);
             scheduleTokenRefresh(currentSession.expires_at);
             const userProfile = await loadProfile(currentUser.id);
             setProfile(userProfile);
-            
-            const redirectPath = sessionStorage.getItem('redirectAfterLogin') || '/';
-            sessionStorage.removeItem('redirectAfterLogin');
-            router.push(redirectPath);
+
+            const redirectPath = sessionStorage.getItem("redirectAfterLogin");
+            sessionStorage.removeItem("redirectAfterLogin");
+
+            if (
+              redirectPath ||
+              router.pathname.includes("/login") ||
+              router.pathname.includes("/register") ||
+              router.pathname.includes("/welcome")
+            ) {
+              router.push(redirectPath || "/");
+            }
           } else if (event === 'SIGNED_OUT') {
             setUser(null);
             setProfile(null);

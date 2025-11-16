@@ -533,6 +533,52 @@ function CourseBuilderPage() {
     })
   );
 
+  // Autosave & restore for dialogs and forms
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("cb:autosave");
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved?.courseForm) setCourseForm((prev) => ({ ...prev, ...saved.courseForm }));
+        if (saved?.moduleForm) setModuleForm((prev) => ({ ...prev, ...saved.moduleForm }));
+        if (saved?.lessonForm) setLessonForm((prev) => ({ ...prev, ...saved.lessonForm }));
+        if (typeof saved?.selectedModuleId === "string") setSelectedModuleId(saved.selectedModuleId);
+        if (saved?.openDialog === "course") setShowCourseDialog(true);
+        if (saved?.openDialog === "module") setShowModuleDialog(true);
+        if (saved?.openDialog === "lesson") setShowLessonDialog(true);
+      }
+    } catch {
+      // ignore restore errors
+    }
+  }, []);
+
+  useEffect(() => {
+    const payload = {
+      courseForm,
+      moduleForm,
+      lessonForm,
+      selectedModuleId,
+      openDialog: showCourseDialog ? "course" : showModuleDialog ? "module" : showLessonDialog ? "lesson" : null
+    };
+    try {
+      localStorage.setItem("cb:autosave", JSON.stringify(payload));
+    } catch {
+      // ignore save errors
+    }
+  }, [courseForm, moduleForm, lessonForm, selectedModuleId, showCourseDialog, showModuleDialog, showLessonDialog]);
+
+  useEffect(() => {
+    const hasUnsaved = showCourseDialog || showModuleDialog || showLessonDialog;
+    const handler = (e: BeforeUnloadEvent) => {
+      if (hasUnsaved) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [showCourseDialog, showModuleDialog, showLessonDialog]);
+
   // Course Drag Handlers
   const handleCourseDragStart = (event: DragStartEvent) => {
     setActiveCourseId(event.active.id as string);
@@ -1139,7 +1185,7 @@ function CourseBuilderPage() {
                   </CardDescription>
                 </div>
                 <div className="flex gap-2">
-                  <Link href={`/pillars/${selectedCourse.pillar_id}`}>
+                  <Link href={`/pillars/${(pillars.find((p: any) => p.id === selectedCourse.pillar_id)?.slug) || selectedCourse.pillar_id}?preview=1`}>
                     <Button variant="outline" size="sm" className="gap-2">
                       <Eye className="w-4 h-4" />
                       Preview

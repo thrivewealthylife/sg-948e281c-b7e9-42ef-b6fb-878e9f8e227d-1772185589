@@ -263,15 +263,17 @@ export const courseService = {
 
   // --- USER-FACING METHODS ---
 
-  async getCourseByPillarId(pillarId: string): Promise<CourseWithModules | null> {
+  async getCourseByPillarId(pillarId: string, options?: { includeDrafts?: boolean }): Promise<CourseWithModules | null> {
     const { data: { user } } = await supabase.auth.getUser();
 
-    const { data: course, error: courseError } = await supabase
+    const base = supabase
       .from("courses")
       .select("*")
-      .eq("pillar_id", pillarId)
-      .eq("is_published", true)
-      .maybeSingle();
+      .eq("pillar_id", pillarId);
+
+    const { data: course, error: courseError } = options?.includeDrafts
+      ? await base.maybeSingle()
+      : await base.eq("is_published", true).maybeSingle();
 
     if (courseError) {
       console.error("[courseService] Error fetching course:", courseError);
