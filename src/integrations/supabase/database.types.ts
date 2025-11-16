@@ -1,4 +1,4 @@
- 
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 export type Json =
   | string
   | number
@@ -136,7 +136,9 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean | null
+          lesson_id: string | null
           module_number: number | null
+          pillar_id: string | null
           prerequisites: Json | null
           program_day: number | null
           program_id: string | null
@@ -155,7 +157,9 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          lesson_id?: string | null
           module_number?: number | null
+          pillar_id?: string | null
           prerequisites?: Json | null
           program_day?: number | null
           program_id?: string | null
@@ -174,7 +178,9 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          lesson_id?: string | null
           module_number?: number | null
+          pillar_id?: string | null
           prerequisites?: Json | null
           program_day?: number | null
           program_id?: string | null
@@ -183,7 +189,22 @@ export type Database = {
           title?: string
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "affirmation_library_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "affirmation_library_pillar_id_fkey"
+            columns: ["pillar_id"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       affirmation_reviews: {
         Row: {
@@ -1185,7 +1206,9 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean | null
+          lesson_id: string | null
           module_number: number | null
+          pillar_id: string | null
           prerequisites: Json | null
           program_day: number | null
           program_id: string | null
@@ -1203,7 +1226,9 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          lesson_id?: string | null
           module_number?: number | null
+          pillar_id?: string | null
           prerequisites?: Json | null
           program_day?: number | null
           program_id?: string | null
@@ -1221,7 +1246,9 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          lesson_id?: string | null
           module_number?: number | null
+          pillar_id?: string | null
           prerequisites?: Json | null
           program_day?: number | null
           program_id?: string | null
@@ -1230,7 +1257,22 @@ export type Database = {
           sequence_order?: number | null
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "gratitude_library_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gratitude_library_pillar_id_fkey"
+            columns: ["pillar_id"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       habit_completions: {
         Row: {
@@ -1703,7 +1745,9 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean | null
+          lesson_id: string | null
           module_number: number | null
+          pillar_id: string | null
           prerequisites: Json | null
           program_day: number | null
           program_id: string | null
@@ -1723,7 +1767,9 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          lesson_id?: string | null
           module_number?: number | null
+          pillar_id?: string | null
           prerequisites?: Json | null
           program_day?: number | null
           program_id?: string | null
@@ -1743,7 +1789,9 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          lesson_id?: string | null
           module_number?: number | null
+          pillar_id?: string | null
           prerequisites?: Json | null
           program_day?: number | null
           program_id?: string | null
@@ -1752,7 +1800,22 @@ export type Database = {
           title?: string
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "meditation_library_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meditation_library_pillar_id_fkey"
+            columns: ["pillar_id"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       module_completions: {
         Row: {
@@ -3104,6 +3167,8 @@ export type Database = {
           id: string
           image_url: string | null
           is_active: boolean | null
+          lesson_id: string | null
+          pillar_id: string | null
           title: string
           updated_at: string | null
           video_url: string | null
@@ -3119,6 +3184,8 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          lesson_id?: string | null
+          pillar_id?: string | null
           title: string
           updated_at?: string | null
           video_url?: string | null
@@ -3134,11 +3201,21 @@ export type Database = {
           id?: string
           image_url?: string | null
           is_active?: boolean | null
+          lesson_id?: string | null
+          pillar_id?: string | null
           title?: string
           updated_at?: string | null
           video_url?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "visualization_library_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       webhooks: {
         Row: {
