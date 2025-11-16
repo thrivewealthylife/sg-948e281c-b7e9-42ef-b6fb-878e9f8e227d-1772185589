@@ -1,208 +1,114 @@
 import { supabase } from "@/integrations/supabase/client";
 
 // Types for practice content
-export interface PracticeContent {
+export interface PracticeItem {
   id: string;
   title: string;
   description?: string;
-  type: "meditation" | "affirmation" | "visualization" | "gratitude";
   duration_minutes?: number;
-  audio_url?: string;
-  text_content?: string;
-  cover_image?: string;
+  text_content?: string; // For affirmations
+  prompt?: string; // For gratitude
 }
 
 export interface PillarPracticeContent {
-  meditations: PracticeContent[];
-  affirmations: PracticeContent[];
-  visualizations: PracticeContent[];
-  gratitude: PracticeContent[];
+  meditations: PracticeItem[];
+  affirmations: PracticeItem[];
+  visualizations: PracticeItem[];
+  gratitude: PracticeItem[];
 }
 
 export const practiceContentService = {
-  // Get practice content for a specific pillar
+  /**
+   * Fetches all practice content related to a specific Pillar.
+   * This is resilient and will return empty arrays for content types that fail to load.
+   */
   async getPillarPracticeContent(pillarId: string): Promise<PillarPracticeContent> {
+    if (!pillarId) {
+      return { meditations: [], affirmations: [], visualizations: [], gratitude: [] };
+    }
+
     const [meditations, affirmations, visualizations, gratitude] = await Promise.all([
-      this.getMeditationsForPillar(pillarId),
-      this.getAffirmationsForPillar(pillarId),
-      this.getVisualizationsForPillar(pillarId),
-      this.getGratitudeForPillar(pillarId),
+      supabase.from("meditation_library").select("*").eq("pillar_id", pillarId)
+        .then(({ data }) => data || [])
+        .catch(err => {
+          console.error("Error fetching pillar meditations:", err);
+          return [];
+        }),
+      
+      supabase.from("affirmation_library").select("id, title, text_content").eq("pillar_id", pillarId)
+        .then(({ data }) => data || [])
+        .catch(err => {
+          console.error("Error fetching pillar affirmations:", err);
+          return [];
+        }),
+
+      supabase.from("visualization_library").select("*").eq("pillar_id", pillarId)
+        .then(({ data }) => data || [])
+        .catch(err => {
+          console.error("Error fetching pillar visualizations:", err);
+          return [];
+        }),
+
+      supabase.from("gratitude_library").select("id, title:prompt, description").eq("pillar_id", pillarId)
+        .then(({ data }) => data?.map(item => ({ ...item, prompt: item.title })) || []) // Keep component compatibility
+        .catch(err => {
+          console.error("Error fetching pillar gratitude prompts:", err);
+          return [];
+        }),
     ]);
 
     return {
       meditations,
       affirmations,
       visualizations,
-      gratitude,
+      gratitude: gratitude.map(g => ({...g, title: g.prompt || ''})) // ensure title exists
     };
   },
 
-  // Get practice content for a specific lesson
+  /**
+   * Fetches all practice content related to a specific Lesson.
+   * This is resilient and will return empty arrays for content types that fail to load.
+   */
   async getLessonPracticeContent(lessonId: string): Promise<PillarPracticeContent> {
+    if (!lessonId) {
+      return { meditations: [], affirmations: [], visualizations: [], gratitude: [] };
+    }
+
     const [meditations, affirmations, visualizations, gratitude] = await Promise.all([
-      this.getMeditationsForLesson(lessonId),
-      this.getAffirmationsForLesson(lessonId),
-      this.getVisualizationsForLesson(lessonId),
-      this.getGratitudeForLesson(lessonId),
+      supabase.from("meditation_library").select("*").eq("lesson_id", lessonId)
+        .then(({ data }) => data || [])
+        .catch(err => {
+          console.error("Error fetching lesson meditations:", err);
+          return [];
+        }),
+
+      supabase.from("affirmation_library").select("id, title, text_content").eq("lesson_id", lessonId)
+        .then(({ data }) => data || [])
+        .catch(err => {
+          console.error("Error fetching lesson affirmations:", err);
+          return [];
+        }),
+        
+      supabase.from("visualization_library").select("*").eq("lesson_id", lessonId)
+        .then(({ data }) => data || [])
+        .catch(err => {
+          console.error("Error fetching lesson visualizations:", err);
+          return [];
+        }),
+
+      supabase.from("gratitude_library").select("id, title:prompt, description").eq("lesson_id", lessonId)
+        .then(({ data }) => data?.map(item => ({ ...item, prompt: item.title })) || []) // Keep component compatibility
+        .catch(err => {
+          console.error("Error fetching lesson gratitude prompts:", err);
+          return [];
+        }),
     ]);
 
     return {
       meditations,
       affirmations,
       visualizations,
-      gratitude,
+      gratitude: gratitude.map(g => ({...g, title: g.prompt || ''})) // ensure title exists
     };
-  },
-
-  // Meditation queries
-  async getMeditationsForPillar(pillarId: string): Promise<PracticeContent[]> {
-    const { data, error } = await supabase
-      .from("meditation_library")
-      .select("id, title, description, duration_minutes, audio_url")
-      .eq("pillar_id", pillarId)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      console.error("Error fetching meditations for pillar:", error);
-      return [];
-    }
-
-    return (data || []).map(item => ({
-      ...item,
-      type: "meditation" as const,
-    }));
-  },
-
-  async getMeditationsForLesson(lessonId: string): Promise<PracticeContent[]> {
-    const { data, error } = await supabase
-      .from("meditation_library")
-      .select("id, title, description, duration_minutes, audio_url")
-      .eq("lesson_id", lessonId)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      console.error("Error fetching meditations for lesson:", error);
-      return [];
-    }
-
-    return (data || []).map(item => ({
-      ...item,
-      type: "meditation" as const,
-    }));
-  },
-
-  // Affirmation queries
-  async getAffirmationsForPillar(pillarId: string): Promise<PracticeContent[]> {
-    const { data, error } = await supabase
-      .from("affirmation_library")
-      .select("id, title, text, audio_url, cover_image")
-      .eq("pillar_id", pillarId)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      console.error("Error fetching affirmations for pillar:", error);
-      return [];
-    }
-
-    return (data || []).map(item => ({
-      ...item,
-      type: "affirmation" as const,
-      text_content: item.text || undefined,
-    }));
-  },
-
-  async getAffirmationsForLesson(lessonId: string): Promise<PracticeContent[]> {
-    const { data, error } = await supabase
-      .from("affirmation_library")
-      .select("id, title, text, audio_url, cover_image")
-      .eq("lesson_id", lessonId)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      console.error("Error fetching affirmations for lesson:", error);
-      return [];
-    }
-
-    return (data || []).map(item => ({
-      ...item,
-      type: "affirmation" as const,
-      text_content: item.text || undefined,
-    }));
-  },
-
-  // Visualization queries
-  async getVisualizationsForPillar(pillarId: string): Promise<PracticeContent[]> {
-    const { data, error } = await supabase
-      .from("visualization_library")
-      .select("id, title, description, duration_minutes, audio_url")
-      .eq("pillar_id", pillarId)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      console.error("Error fetching visualizations for pillar:", error);
-      return [];
-    }
-
-    return (data || []).map(item => ({
-      ...item,
-      type: "visualization" as const,
-    }));
-  },
-
-  async getVisualizationsForLesson(lessonId: string): Promise<PracticeContent[]> {
-    const { data, error } = await supabase
-      .from("visualization_library")
-      .select("id, title, description, duration_minutes, audio_url")
-      .eq("lesson_id", lessonId)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      console.error("Error fetching visualizations for lesson:", error);
-      return [];
-    }
-
-    return (data || []).map(item => ({
-      ...item,
-      type: "visualization" as const,
-    }));
-  },
-
-  // Gratitude queries
-  async getGratitudeForPillar(pillarId: string): Promise<PracticeContent[]> {
-    const { data, error } = await supabase
-      .from("gratitude_library")
-      .select("id, title, prompt, cover_image")
-      .eq("pillar_id", pillarId)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      console.error("Error fetching gratitude for pillar:", error);
-      return [];
-    }
-
-    return (data || []).map(item => ({
-      ...item,
-      type: "gratitude" as const,
-      description: item.prompt || undefined,
-    }));
-  },
-
-  async getGratitudeForLesson(lessonId: string): Promise<PracticeContent[]> {
-    const { data, error } = await supabase
-      .from("gratitude_library")
-      .select("id, title, prompt, cover_image")
-      .eq("lesson_id", lessonId)
-      .order("created_at", { ascending: false });
-
-    if (error) {
-      console.error("Error fetching gratitude for lesson:", error);
-      return [];
-    }
-
-    return (data || []).map(item => ({
-      ...item,
-      type: "gratitude" as const,
-      description: item.prompt || undefined,
-    }));
   },
 };
