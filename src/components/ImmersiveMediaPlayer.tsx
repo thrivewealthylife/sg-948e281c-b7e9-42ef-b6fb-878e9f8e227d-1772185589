@@ -295,13 +295,13 @@ export function ImmersiveMediaPlayer({
       return;
     }
 
-    if (!onFavoriteToggle || !canFavorite) {
+    if (!onFavoriteToggle) {
       if (navigator.vibrate) {
         navigator.vibrate(30);
       }
       toast({
         title: "Favorites not available",
-        description: "You can favorite meditations, affirmations, and gratitude prompts."
+        description: "This content type doesn't support favorites yet."
       });
       return;
     }
@@ -310,28 +310,25 @@ export function ImmersiveMediaPlayer({
       navigator.vibrate(50);
     }
 
-    setLocalFavorited((prev) => !prev);
+    // Optimistically update UI
+    const previousState = localFavorited;
+    setLocalFavorited(!localFavorited);
 
     try {
-      const result = onFavoriteToggle();
-      if (result && typeof (result as any).then === "function") {
-        await (result as Promise<void>);
-      }
+      await onFavoriteToggle();
+      
+      toast({
+        title: localFavorited ? "Removed from favorites" : "Added to favorites",
+        description: localFavorited ? "Content removed from your favorites" : "Content saved to your favorites"
+      });
     } catch (err) {
-      setLocalFavorited((prev) => !prev);
+      // Revert on error
+      setLocalFavorited(previousState);
 
       const message = (err as Error)?.message || "";
-      if (message === "Favorites unsupported for this content type") {
-        toast({
-          title: "Favorites not available",
-          description: "You can favorite meditations, affirmations, and gratitude prompts."
-        });
-        return;
-      }
-
       toast({
         title: "Error",
-        description: "Failed to update favorite status",
+        description: message || "Failed to update favorite status",
         variant: "destructive"
       });
     }
@@ -394,10 +391,49 @@ export function ImmersiveMediaPlayer({
       navigator.vibrate(50);
     }
     
-    toast({
-      title: "Download feature",
-      description: "Download functionality coming soon!",
-    });
+    const downloadUrl = videoUrl || audioUrl;
+    
+    if (!downloadUrl) {
+      toast({
+        title: "Download unavailable",
+        description: "No media file available for download",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      toast({
+        title: "Downloading...",
+        description: "Your download will start shortly"
+      });
+
+      // Create a temporary anchor element to trigger download
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = `${title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${Date.now()}.${videoUrl ? 'mp4' : 'mp3'}`;
+      link.target = '_blank';
+      
+      // Append to body, click, and remove
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      // Show success message after a short delay
+      setTimeout(() => {
+        toast({
+          title: "Download started",
+          description: "Check your downloads folder"
+        });
+      }, 1000);
+    } catch (error) {
+      console.error('Download error:', error);
+      toast({
+        title: "Download failed",
+        description: "Unable to download the file. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
 
   const toggleShuffle = () => {
@@ -590,16 +626,12 @@ export function ImmersiveMediaPlayer({
           <div className="flex items-center justify-between max-w-md mx-auto px-2">
             <button
               onClick={handleFavorite}
-              disabled={!canFavorite}
-              className={cn(
-                "flex items-center justify-center w-11 h-11 transition-all",
-                canFavorite ? "hover:scale-110 active:scale-90" : "opacity-40 cursor-not-allowed"
-              )}
+              className="flex items-center justify-center w-11 h-11 hover:scale-110 active:scale-90 transition-all"
             >
               <Heart
                 className={cn(
-                  "w-6 h-6",
-                  localFavorited ? "text-white fill-white" : "text-white/60"
+                  "w-6 h-6 transition-all",
+                  localFavorited ? "text-white fill-white scale-110" : "text-white/60"
                 )}
                 strokeWidth={2}
               />
