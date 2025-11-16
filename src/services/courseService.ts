@@ -1,16 +1,18 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
+type Tables<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][T]["Row"];
+
 // Base types from Supabase
-export type Course = Database["public"]["Tables"]["courses"]["Row"];
-export type CourseModule = Database["public"]["Tables"]["course_modules"]["Row"];
-export type CourseLesson = Database["public"]["Tables"]["course_lessons"]["Row"];
-export type LessonTask = Database["public"]["Tables"]["lesson_tasks"]["Row"];
-export type UserLessonProgress = Database["public"]["Tables"]["user_lesson_progress"]["Row"];
-export type LessonQuiz = Database["public"]["Tables"]["lesson_quizzes"]["Row"];
-export type QuizQuestion = Database["public"]["Tables"]["quiz_questions"]["Row"];
-export type QuizAttempt = Database["public"]["Tables"]["quiz_attempts"]["Row"];
-export type Certificate = Database["public"]["Tables"]["course_certificates"]["Row"];
+export type Course = Tables<"courses">;
+export type Module = Tables<"course_modules">;
+export type CourseLesson = Tables<"course_lessons">;
+export type LessonTask = Tables<"lesson_tasks">;
+export type UserLessonProgress = Tables<"user_lesson_progress">;
+export type LessonQuiz = Tables<"lesson_quizzes">;
+export type QuizQuestion = Tables<"quiz_questions">;
+export type QuizAttempt = Tables<"quiz_attempts">;
+export type Certificate = Tables<"course_certificates">;
 
 // Insert/Update types
 export type CourseInsert = Database["public"]["Tables"]["courses"]["Insert"];
@@ -32,8 +34,8 @@ export interface CourseLessonWithProgress extends CourseLesson {
   quiz?: LessonQuiz;
 }
 
-export interface ModuleWithLessons extends CourseModule {
-  lessons: CourseLessonWithProgress[];
+export interface ModuleWithLessons extends Module {
+  lessons: CourseLesson[];
 }
 
 export interface CourseWithModules extends Course {
@@ -53,33 +55,52 @@ export interface QuizResult {
 
 
 export const courseService = {
-  // --- ADMIN/BUILDER METHODS ---
+  // === Course Management ===
+
+  async createCourse(courseData: { 
+    title: string; 
+    description?: string; 
+    pillar_id?: string; 
+    cover_image?: string; 
+    is_published?: boolean;
+    order_index?: number;
+  }) {
+    const { data, error } = await supabase
+      .from("courses")
+      .insert({ ...courseData, order_index: courseData.order_index || 0 })
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
   async getAllCourses(): Promise<Course[]> {
     const { data, error } = await supabase
       .from("courses")
       .select("*")
-      .order("created_at", { ascending: false });
+      .order("order_index", { ascending: true });
     if (error) throw error;
     return data || [];
   },
 
-  async createCourse(courseData: Partial<CourseInsert>): Promise<Course> {
+  async getCourseById(courseId: string): Promise<Course | null> {
     const { data, error } = await supabase
       .from("courses")
-      .insert([courseData as unknown as CourseInsert])
-      .select()
+      .select("*")
+      .eq("id", courseId)
       .single();
-    if (error) throw error;
-    return data as Course;
+    if (error) {
+        console.error(`Error fetching course ${courseId}:`, error);
+        return null;
+    }
+    return data;
   },
 
-  async updateCourse(courseId: string, updates: Partial<CourseUpdate>): Promise<Course> {
+  async updateCourse(courseId: string, updates: Partial<CourseUpdate>) {
     const { data, error } = await supabase
       .from("courses")
       .update(updates)
-      .eq("id", courseId)
-      .select()
-      .single();
+      .eq("id", courseId);
     if (error) throw error;
     return data;
   },
@@ -89,43 +110,45 @@ export const courseService = {
     if (error) throw error;
   },
 
+  // === Module Management ===
+
+  async createModule(moduleData: { 
+    course_id: string; 
+    title: string; 
+    description?: string; 
+    order_index: number;
+  }) {
+    const { data, error } = await supabase
+      .from("course_modules")
+      .insert(moduleData)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
+  },
+
   async getCourseModules(courseId: string): Promise<ModuleWithLessons[]> {
-    const { data: modules, error } = await supabase
+    const { data, error } = await supabase
       .from("course_modules")
       .select(`
         *,
-        lessons:course_lessons(*)
+        lessons:course_lessons (
+          *
+        )
       `)
       .eq("course_id", courseId)
-      .order("order_index", { ascending: true });
-    
+      .order("order_index", { ascending: true })
+      .order("order_index", { referencedTable: "course_lessons", ascending: true });
+
     if (error) throw error;
-
-    const sortedModules = (modules || []).map((module: any) => ({
-        ...module,
-        lessons: (module.lessons || []).sort((a: any, b: any) => (a.order_index ?? 0) - (b.order_index ?? 0))
-    }));
-
-    return sortedModules as ModuleWithLessons[];
+    return (data as ModuleWithLessons[]) || [];
   },
 
-  async createModule(moduleData: Partial<ModuleInsert>): Promise<CourseModule> {
-    const { data, error } = await supabase
-      .from("course_modules")
-      .insert([moduleData as unknown as ModuleInsert])
-      .select()
-      .single();
-    if (error) throw error;
-    return data as CourseModule;
-  },
-
-  async updateModule(moduleId: string, updates: Partial<ModuleUpdate>): Promise<CourseModule> {
+  async updateModule(moduleId: string, updates: Partial<ModuleUpdate>) {
     const { data, error } = await supabase
       .from("course_modules")
       .update(updates)
-      .eq("id", moduleId)
-      .select()
-      .single();
+      .eq("id", moduleId);
     if (error) throw error;
     return data;
   },
@@ -135,7 +158,7 @@ export const courseService = {
     if (error) throw error;
   },
 
-  async getModuleById(moduleId: string): Promise<CourseModule | null> {
+  async getModuleById(moduleId: string): Promise<Module | null> {
     const { data, error } = await supabase
       .from("course_modules")
       .select("*")
@@ -148,23 +171,62 @@ export const courseService = {
     return data;
   },
 
-  async createLesson(lessonData: Partial<LessonInsert>): Promise<CourseLesson> {
+  // === Lesson Management ===
+
+  async createLesson(lessonData: {
+    module_id: string;
+    title: string;
+    description?: string;
+    video_url?: string;
+    cover_image?: string;
+    duration_minutes?: number;
+    content?: string;
+    journal_prompt?: string;
+    order_index: number;
+    is_locked?: boolean;
+  }) {
     const { data, error } = await supabase
       .from("course_lessons")
-      .insert([lessonData as unknown as LessonInsert])
+      .insert(lessonData)
       .select()
       .single();
     if (error) throw error;
-    return data as CourseLesson;
+    return data;
   },
 
-  async updateLesson(lessonId: string, updates: Partial<LessonUpdate>): Promise<CourseLesson> {
+  async getAdminLessonById(lessonId: string): Promise<{ lesson: CourseLesson, module: Module, course: Course } | null> {
+    const { data, error } = await supabase
+      .from("course_lessons")
+      .select(`
+        *,
+        module:course_modules!inner (
+          *,
+          course:courses!inner (
+            *
+          )
+        )
+      `)
+      .eq("id", lessonId)
+      .single();
+
+    if (error) {
+      console.error("Error fetching lesson details:", error);
+      return null;
+    }
+    
+    if (!data || !data.module || !data.module.course) return null;
+
+    const { module, ...lesson } = data;
+    const { course, ...moduleData } = module;
+
+    return { lesson: lesson as CourseLesson, module: moduleData as Module, course: course as Course };
+  },
+
+  async updateLesson(lessonId: string, updates: Partial<LessonUpdate>) {
     const { data, error } = await supabase
       .from("course_lessons")
       .update(updates)
-      .eq("id", lessonId)
-      .select()
-      .single();
+      .eq("id", lessonId);
     if (error) throw error;
     return data;
   },
@@ -220,7 +282,7 @@ export const courseService = {
     return { ...course, modules: modulesWithProgress };
   },
 
-  async getLessonById(lessonId: string): Promise<CourseLessonWithProgress | null> {
+  async getUserFacingLessonById(lessonId: string): Promise<CourseLessonWithProgress | null> {
     const { data: { user } } = await supabase.auth.getUser();
 
     const { data: lesson, error: lessonError } = await supabase
@@ -400,20 +462,20 @@ export const courseService = {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error("User not authenticated");
 
-    const quiz = await this.getQuizByLessonId(quizId);
-    if (!quiz) throw new Error("Quiz not found");
+    const quizWithQuestions = await this.getQuizByLessonId(quizId);
+    if (!quizWithQuestions) throw new Error("Quiz not found");
 
     let score = 0;
-    const totalPoints = quiz.questions.reduce((sum, q) => sum + (q.points || 1), 0);
+    const totalPoints = quizWithQuestions.questions.reduce((sum, q) => sum + (q.points || 1), 0);
 
-    quiz.questions.forEach(q => {
+    quizWithQuestions.questions.forEach(q => {
       const userAnswer = answers[q.id];
-      if (userAnswer && userAnswer.toLowerCase().trim() === q.correct_answer.toLowerCase().trim()) {
+      if (q.correct_answer && userAnswer && userAnswer.toLowerCase().trim() === q.correct_answer.toLowerCase().trim()) {
         score += q.points || 1;
       }
     });
 
-    const passed = (score / totalPoints) * 100 >= (quiz.passing_score || 70);
+    const passed = (score / totalPoints) * 100 >= (quizWithQuestions.passing_score || 70);
 
     const { error } = await supabase
       .from("quiz_attempts")
@@ -465,8 +527,8 @@ export const courseService = {
         course_id: courseId,
         completion_percentage: progress.percentage,
         issued_at: new Date().toISOString(),
-        total_lessons: progress.totalLessons, // Add total_lessons
-        certificate_number: certificate_number, // Add certificate_number
+        total_lessons: progress.totalLessons, 
+        certificate_number: certificate_number,
       }, { onConflict: "user_id,course_id" })
       .select()
       .single();

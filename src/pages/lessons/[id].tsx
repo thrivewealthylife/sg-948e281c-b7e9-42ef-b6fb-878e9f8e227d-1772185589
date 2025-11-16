@@ -60,23 +60,24 @@ export default function LessonDetailPage() {
       if (!lessonId) return;
       try {
         setLoading(true);
-        const data = await courseService.getLessonById(lessonId);
+        const lessonData = await courseService.getUserFacingLessonById(lessonId);
         if (!mounted) return;
         
-        if (data) {
-          setLesson(data);
+        if (lessonData) {
+          setLesson(lessonData);
           
           // Initialize task states
           const states: Record<string, boolean> = {};
-          (data.tasks || []).forEach(task => {
-            states[task.id] = false;
+          (lessonData.tasks || []).forEach(task => {
+            // This should ideally come from user progress, but for now we default to false
+            states[task.id] = false; 
           });
           setTaskStates(states);
 
           // Load all modules for the course
-          if (data.module_id) {
+          if (lessonData.module_id) {
             try {
-              const moduleData = await courseService.getModuleById(data.module_id);
+              const moduleData = await courseService.getModuleById(lessonData.module_id);
               if (moduleData && moduleData.course_id && mounted) {
                 const modules = await courseService.getCourseModules(moduleData.course_id);
                 if (mounted) {
@@ -87,6 +88,12 @@ export default function LessonDetailPage() {
               console.error("Failed to load course modules:", err);
             }
           }
+        } else {
+          toast({
+            title: "Lesson Not Found",
+            description: "The requested lesson could not be found.",
+            variant: "destructive",
+          });
         }
       } catch (err) {
         console.error("Failed to load lesson:", err);
