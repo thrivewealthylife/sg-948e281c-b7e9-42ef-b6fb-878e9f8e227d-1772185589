@@ -161,6 +161,51 @@ export default function LessonDetailPage() {
     };
   }, [activeTab, lesson, lessonId, practiceLoading, practiceContent]);
 
+  // Prefetch Practice in background (so it's ready when user clicks)
+  useEffect(() => {
+    let mounted = true;
+    const prefetchPractice = async () => {
+      if (!lesson || practiceLoading || practiceContent) return;
+      try {
+        setPracticeLoading(true);
+        setUsedPillarFallback(false);
+        const content = await practiceContentService.getLessonPracticeContent(lessonId);
+        let finalContent = content;
+        const isEmpty =
+          content.meditations.length === 0 &&
+          content.affirmations.length === 0 &&
+          content.visualizations.length === 0 &&
+          content.gratitude.length === 0;
+
+        if (isEmpty && lesson.module_id) {
+          try {
+            const moduleData = await courseService.getModuleById(lesson.module_id);
+            if (moduleData?.course_id) {
+              const course = await courseService.getCourseById(moduleData.course_id);
+              if (course?.pillar_id) {
+                const pillarContent = await practiceContentService.getPillarPracticeContent(course.pillar_id as string);
+                finalContent = pillarContent;
+                if (mounted) setUsedPillarFallback(true);
+              }
+            }
+          } catch (e) {
+            console.error("[Lesson] Prefetch pillar fallback failed:", e);
+          }
+        }
+
+        if (mounted) setPracticeContent(finalContent);
+      } catch (err) {
+        console.error("[Lesson] Prefetch practice failed:", err);
+      } finally {
+        if (mounted) setPracticeLoading(false);
+      }
+    };
+    prefetchPractice();
+    return () => {
+      mounted = false;
+    };
+  }, [lesson, lessonId, practiceContent, practiceLoading]);
+
   // Task handlers
   const handleTaskToggle = async (taskId: string) => {
     const newState = !taskStates[taskId];

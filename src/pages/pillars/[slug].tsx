@@ -142,6 +142,31 @@ export default function PillarDetailPage() {
     };
   }, [activeTab, pillar, slug, includeDrafts]);
 
+  // Prefetch Course in background (so it's ready when user clicks)
+  useEffect(() => {
+    let mounted = true;
+    const prefetchCourse = async () => {
+      if (!pillar || courseLoading || course) return;
+      try {
+        setCourseLoading(true);
+        const dbPillar = await pillarsService.getPillarBySlug(slug).catch(() => null);
+        if (!mounted || !dbPillar) return;
+        const courseData = await courseService.getCourseByPillarId(dbPillar.id, { includeDrafts });
+        if (mounted) {
+          setCourse(courseData);
+        }
+      } catch (err) {
+        console.error("[Pillar] Prefetch course failed:", err);
+      } finally {
+        if (mounted) setCourseLoading(false);
+      }
+    };
+    prefetchCourse();
+    return () => {
+      mounted = false;
+    };
+  }, [pillar, slug, includeDrafts, course, courseLoading]);
+
   // Load practice content when Practice tab is active
   useEffect(() => {
     let mounted = true;
@@ -169,6 +194,31 @@ export default function PillarDetailPage() {
       mounted = false;
     };
   }, [activeTab, pillar, slug, practiceLoading, practiceContent]);
+
+  // Prefetch Practice in background (so it's ready when user clicks)
+  useEffect(() => {
+    let mounted = true;
+    const prefetchPractice = async () => {
+      if (!pillar || practiceLoading || practiceContent) return;
+      try {
+        setPracticeLoading(true);
+        const dbPillar = await pillarsService.getPillarBySlug(slug).catch(() => null);
+        if (!mounted || !dbPillar) return;
+        const content = await practiceContentService.getPillarPracticeContent(dbPillar.id);
+        if (mounted) {
+          setPracticeContent(content);
+        }
+      } catch (err) {
+        console.error("[Pillar] Prefetch practice failed:", err);
+      } finally {
+        if (mounted) setPracticeLoading(false);
+      }
+    };
+    prefetchPractice();
+    return () => {
+      mounted = false;
+    };
+  }, [pillar, slug, practiceContent, practiceLoading]);
 
   const title = pillar?.name || "Pillar";
   const description = pillar?.description || pillar?.tagline || "This pillar guides your transformation journey.";
