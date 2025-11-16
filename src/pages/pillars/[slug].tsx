@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { Play, ChevronLeft, ChevronRight, Lock, Clock, CheckCircle2, Sparkles, MessageSquare, Brain, Eye, FileText } from "lucide-react";
 import Link from "next/link";
 import { courseService, type CourseWithModules, type ModuleWithLessons } from "@/services/courseService";
+import { practiceContentService, type PillarPracticeContent } from "@/services/practiceContentService";
 
 type PillarMeta = {
   slug: string;
@@ -78,6 +79,8 @@ export default function PillarDetailPage() {
   const [activeTab, setActiveTab] = useState<"overview" | "course" | "practice">("overview");
   const [course, setCourse] = useState<CourseWithModules | null>(null);
   const [courseLoading, setCourseLoading] = useState(false);
+  const [practiceContent, setPracticeContent] = useState<PillarPracticeContent | null>(null);
+  const [practiceLoading, setPracticeLoading] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -137,6 +140,34 @@ export default function PillarDetailPage() {
       mounted = false;
     };
   }, [activeTab, pillar, slug]);
+
+  // Load practice content when Practice tab is active
+  useEffect(() => {
+    let mounted = true;
+    const loadPractice = async () => {
+      if (activeTab !== "practice" || !pillar || practiceLoading || practiceContent) return;
+      
+      try {
+        setPracticeLoading(true);
+        // Try to get pillar ID from database
+        const dbPillar = await pillarsService.getPillarBySlug(slug).catch(() => null);
+        if (!mounted || !dbPillar) return;
+
+        const content = await practiceContentService.getPillarPracticeContent(dbPillar.id);
+        if (mounted) {
+          setPracticeContent(content);
+        }
+      } catch (err) {
+        console.error("Failed to load practice content:", err);
+      } finally {
+        if (mounted) setPracticeLoading(false);
+      }
+    };
+    loadPractice();
+    return () => {
+      mounted = false;
+    };
+  }, [activeTab, pillar, slug, practiceLoading, practiceContent]);
 
   const title = pillar?.name || "Pillar";
   const description = pillar?.description || pillar?.tagline || "This pillar guides your transformation journey.";
@@ -363,75 +394,179 @@ export default function PillarDetailPage() {
             <TabsContent value="practice">
               <Card>
                 <CardHeader>
-                  <CardTitle>Practice Exercises</CardTitle>
+                  <CardTitle className="flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-brand-primary" />
+                    Practice Exercises for {title}
+                  </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                  <div className="space-y-3">
-                    <p className="text-sm text-muted-foreground">
-                      Deepen your understanding of {title} through these transformative practices.
-                    </p>
-                    
-                    {/* Practice Tools Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4">
-                      <Link href="/meditation">
-                        <Button variant="outline" className="w-full justify-start gap-3 h-auto py-4">
-                          <div className="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-950 flex items-center justify-center">
-                            <Brain className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-                          </div>
-                          <div className="text-left">
-                            <div className="font-semibold text-sm">Meditation</div>
-                            <div className="text-xs text-muted-foreground">Guided mindfulness practices</div>
-                          </div>
-                        </Button>
-                      </Link>
-                      
-                      <Link href="/affirmations">
-                        <Button variant="outline" className="w-full justify-start gap-3 h-auto py-4">
-                          <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-950 flex items-center justify-center">
-                            <MessageSquare className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                          </div>
-                          <div className="text-left">
-                            <div className="font-semibold text-sm">Affirmations</div>
-                            <div className="text-xs text-muted-foreground">Powerful daily declarations</div>
-                          </div>
-                        </Button>
-                      </Link>
-                      
-                      <Link href="/visualization">
-                        <Button variant="outline" className="w-full justify-start gap-3 h-auto py-4">
-                          <div className="w-10 h-10 rounded-lg bg-green-100 dark:bg-green-950 flex items-center justify-center">
-                            <Eye className="w-5 h-5 text-green-600 dark:text-green-400" />
-                          </div>
-                          <div className="text-left">
-                            <div className="font-semibold text-sm">Visualization</div>
-                            <div className="text-xs text-muted-foreground">Mental imagery exercises</div>
-                          </div>
-                        </Button>
-                      </Link>
-                      
-                      <Link href="/journaling">
-                        <Button variant="outline" className="w-full justify-start gap-3 h-auto py-4">
-                          <div className="w-10 h-10 rounded-lg bg-orange-100 dark:bg-orange-950 flex items-center justify-center">
-                            <FileText className="w-5 h-5 text-orange-600 dark:text-orange-400" />
-                          </div>
-                          <div className="text-left">
-                            <div className="font-semibold text-sm">Journaling</div>
-                            <div className="text-xs text-muted-foreground">Reflective writing prompts</div>
-                          </div>
-                        </Button>
-                      </Link>
+                  {practiceLoading ? (
+                    <div className="space-y-4">
+                      {[1, 2, 3].map(i => (
+                        <div key={i} className="h-20 bg-muted animate-pulse rounded-lg" />
+                      ))}
                     </div>
+                  ) : !practiceContent ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <Sparkles className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                      <p className="font-medium mb-1">No custom practice content yet</p>
+                      <p className="text-sm">Practice exercises specific to this pillar will be added soon!</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-6">
+                      {/* Meditations Section */}
+                      {practiceContent.meditations.length > 0 && (
+                        <div className="space-y-3">
+                          <h3 className="font-semibold text-sm flex items-center gap-2">
+                            <Brain className="w-4 h-4 text-purple-600" />
+                            Meditations ({practiceContent.meditations.length})
+                          </h3>
+                          <div className="grid gap-3">
+                            {practiceContent.meditations.map((item) => (
+                              <Link key={item.id} href={`/meditation?id=${item.id}`}>
+                                <Card className="hover:border-brand-primary/50 transition-all cursor-pointer">
+                                  <CardContent className="p-4 flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-950 flex items-center justify-center flex-shrink-0">
+                                      <Brain className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
+                                      {item.description && (
+                                        <p className="text-xs text-muted-foreground line-clamp-1">{item.description}</p>
+                                      )}
+                                      {item.duration_minutes && (
+                                        <Badge variant="outline" className="mt-1 text-xs">
+                                          <Clock className="w-3 h-3 mr-1" />
+                                          {item.duration_minutes} min
+                                        </Badge>
+                                      )}
+                                    </div>
+                                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                                  </CardContent>
+                                </Card>
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
-                    {/* Explore More Link */}
-                    <div className="pt-4 border-t">
-                      <Link href={`/explore?pillar=${encodeURIComponent(slug)}`}>
-                        <Button variant="outline" className="w-full gap-2">
-                          <Sparkles className="w-4 h-4" />
-                          Explore All Practice Content
-                        </Button>
-                      </Link>
+                      {/* Affirmations Section */}
+                      {practiceContent.affirmations.length > 0 && (
+                        <div className="space-y-3">
+                          <h3 className="font-semibold text-sm flex items-center gap-2">
+                            <MessageSquare className="w-4 h-4 text-blue-600" />
+                            Affirmations ({practiceContent.affirmations.length})
+                          </h3>
+                          <div className="grid gap-3">
+                            {practiceContent.affirmations.map((item) => (
+                              <Link key={item.id} href={`/affirmations?id=${item.id}`}>
+                                <Card className="hover:border-brand-primary/50 transition-all cursor-pointer">
+                                  <CardContent className="p-4 flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-950 flex items-center justify-center flex-shrink-0">
+                                      <MessageSquare className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
+                                      {item.text_content && (
+                                        <p className="text-xs text-muted-foreground line-clamp-2 italic">&quot;{item.text_content}&quot;</p>
+                                      )}
+                                    </div>
+                                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                                  </CardContent>
+                                </Card>
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Visualizations Section */}
+                      {practiceContent.visualizations.length > 0 && (
+                        <div className="space-y-3">
+                          <h3 className="font-semibold text-sm flex items-center gap-2">
+                            <Eye className="w-4 h-4 text-green-600" />
+                            Visualizations ({practiceContent.visualizations.length})
+                          </h3>
+                          <div className="grid gap-3">
+                            {practiceContent.visualizations.map((item) => (
+                              <Link key={item.id} href={`/visualization?id=${item.id}`}>
+                                <Card className="hover:border-brand-primary/50 transition-all cursor-pointer">
+                                  <CardContent className="p-4 flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-lg bg-green-100 dark:bg-green-950 flex items-center justify-center flex-shrink-0">
+                                      <Eye className="w-5 h-5 text-green-600 dark:text-green-400" />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
+                                      {item.description && (
+                                        <p className="text-xs text-muted-foreground line-clamp-1">{item.description}</p>
+                                      )}
+                                      {item.duration_minutes && (
+                                        <Badge variant="outline" className="mt-1 text-xs">
+                                          <Clock className="w-3 h-3 mr-1" />
+                                          {item.duration_minutes} min
+                                        </Badge>
+                                      )}
+                                    </div>
+                                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                                  </CardContent>
+                                </Card>
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Gratitude Section */}
+                      {practiceContent.gratitude.length > 0 && (
+                        <div className="space-y-3">
+                          <h3 className="font-semibold text-sm flex items-center gap-2">
+                            <FileText className="w-4 h-4 text-orange-600" />
+                            Gratitude Prompts ({practiceContent.gratitude.length})
+                          </h3>
+                          <div className="grid gap-3">
+                            {practiceContent.gratitude.map((item) => (
+                              <Link key={item.id} href={`/gratitude?id=${item.id}`}>
+                                <Card className="hover:border-brand-primary/50 transition-all cursor-pointer">
+                                  <CardContent className="p-4 flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-lg bg-orange-100 dark:bg-orange-950 flex items-center justify-center flex-shrink-0">
+                                      <FileText className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                      <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
+                                      {item.description && (
+                                        <p className="text-xs text-muted-foreground line-clamp-1">{item.description}</p>
+                                      )}
+                                    </div>
+                                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                                  </CardContent>
+                                </Card>
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Show message if no content at all */}
+                      {practiceContent.meditations.length === 0 && 
+                       practiceContent.affirmations.length === 0 && 
+                       practiceContent.visualizations.length === 0 && 
+                       practiceContent.gratitude.length === 0 && (
+                        <div className="text-center py-12 text-muted-foreground">
+                          <Sparkles className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                          <p className="font-medium mb-1">No custom practice content yet</p>
+                          <p className="text-sm mb-4">Practice exercises specific to this pillar will be added soon!</p>
+                          <div className="pt-4">
+                            <Link href="/explore">
+                              <Button variant="outline" className="gap-2">
+                                <Sparkles className="w-4 h-4" />
+                                Explore General Practice Content
+                              </Button>
+                            </Link>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  </div>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>
