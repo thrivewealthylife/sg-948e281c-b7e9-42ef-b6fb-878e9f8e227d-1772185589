@@ -46,6 +46,7 @@ export default function LessonDetailPage() {
   const [activeTab, setActiveTab] = useState<"overview" | "course" | "practice">("overview");
   const [practiceContent, setPracticeContent] = useState<PracticeContent | null>(null);
   const [practiceLoading, setPracticeLoading] = useState(false);
+  const [usedPillarFallback, setUsedPillarFallback] = useState(false);
   
   // Tasks state
   const [taskStates, setTaskStates] = useState<Record<string, boolean>>({});
@@ -123,10 +124,31 @@ export default function LessonDetailPage() {
       
       try {
         setPracticeLoading(true);
+        setUsedPillarFallback(false);
         const content = await practiceContentService.getLessonPracticeContent(lessonId);
-        if (mounted) {
-          setPracticeContent(content);
+        let finalContent = content;
+        const isEmpty =
+          content.meditations.length === 0 &&
+          content.affirmations.length === 0 &&
+          content.visualizations.length === 0 &&
+          content.gratitude.length === 0;
+        
+        if (isEmpty && lesson.module_id) {
+          try {
+            const moduleData = await courseService.getModuleById(lesson.module_id);
+            if (moduleData?.course_id) {
+              const course = await courseService.getCourseById(moduleData.course_id);
+              if (course?.pillar_id) {
+                const pillarContent = await practiceContentService.getPillarPracticeContent(course.pillar_id as string);
+                finalContent = pillarContent;
+                if (mounted) setUsedPillarFallback(true);
+              }
+            }
+          } catch (e) {
+            console.error("Pillar fallback lookup failed:", e);
+          }
         }
+        if (mounted) setPracticeContent(finalContent);
       } catch (err) {
         console.error("Failed to load practice content:", err);
       } finally {
@@ -343,11 +365,18 @@ export default function LessonDetailPage() {
                     </div>
                   ) : (
                     <>
-                      <div className="prose prose-sm dark:prose-invert max-w-none">
-                        <p className="text-base leading-relaxed">
-                          {lesson?.content || "This lesson will guide you through essential concepts and practices that will transform your understanding and application of the material. Take your time to absorb the information and complete the practice exercises for maximum benefit."}
-                        </p>
-                      </div>
+                      {lesson?.content ? (
+                        <div
+                          className="prose prose-sm dark:prose-invert max-w-none"
+                          dangerouslySetInnerHTML={{ __html: lesson.content }}
+                        />
+                      ) : (
+                        <div className="prose prose-sm dark:prose-invert max-w-none">
+                          <p className="text-base leading-relaxed">
+                            This lesson will guide you through essential concepts and practices that will transform your understanding and application of the material. Take your time to absorb the information and complete the practice exercises for maximum benefit.
+                          </p>
+                        </div>
+                      )}
                       
                       {lesson?.content && (
                         <div className="pt-4 border-t space-y-4">
@@ -383,9 +412,10 @@ export default function LessonDetailPage() {
                               <FileText className="w-4 h-4 text-brand-primary" />
                               Reflection Prompt
                             </h4>
-                            <p className="text-sm leading-relaxed text-muted-foreground">
-                              {lesson.journal_prompt}
-                            </p>
+                            <div
+                              className="text-sm leading-relaxed text-muted-foreground prose prose-sm dark:prose-invert"
+                              dangerouslySetInnerHTML={{ __html: lesson.journal_prompt }}
+                            />
                           </div>
                           
                           <div className="space-y-3">
@@ -660,6 +690,11 @@ export default function LessonDetailPage() {
                     <Sparkles className="w-5 h-5 text-brand-primary" />
                     Practice Exercises for This Lesson
                   </CardTitle>
+                  {usedPillarFallback && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      No lesson-specific exercises yet — showing exercises from this pillar.
+                    </p>
+                  )}
                 </CardHeader>
                 <CardContent className="space-y-6">
                   {practiceLoading ? (
