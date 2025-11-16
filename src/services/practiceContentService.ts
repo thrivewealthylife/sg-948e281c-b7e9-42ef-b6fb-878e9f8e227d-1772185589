@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { PostgrestError } from "@supabase/supabase-js";
 
 // Types for practice content
 export interface PracticeItem {
@@ -22,7 +23,9 @@ export interface PracticeContent {
 }
 
 // Helper to safely fetch data and return an empty array on error
-async function safeQuery&lt;T&gt;(query: PromiseLike&lt;{ data: T[] | null; error: any }&gt;): Promise&lt;T[]&gt; {
+async function safeQuery<T>(
+  query: PromiseLike<{ data: T[] | null; error: PostgrestError | null }>
+): Promise<T[]> {
   try {
     const { data, error } = await query;
     if (error) {
@@ -44,7 +47,7 @@ export const practiceContentService = {
   /**
    * Fetches all practice content related to a specific Pillar.
    */
-  async getPillarPracticeContent(pillarId: string): Promise&lt;PracticeContent&gt; {
+  async getPillarPracticeContent(pillarId: string): Promise<PracticeContent> {
     if (!pillarId) {
       return { meditations: [], affirmations: [], visualizations: [], gratitude: [] };
     }
@@ -67,7 +70,7 @@ export const practiceContentService = {
   /**
    * Fetches all practice content related to a specific Lesson.
    */
-  async getLessonPracticeContent(lessonId: string): Promise&lt;PracticeContent&gt; {
+  async getLessonPracticeContent(lessonId: string): Promise<PracticeContent> {
     if (!lessonId) {
       return { meditations: [], affirmations: [], visualizations: [], gratitude: [] };
     }
