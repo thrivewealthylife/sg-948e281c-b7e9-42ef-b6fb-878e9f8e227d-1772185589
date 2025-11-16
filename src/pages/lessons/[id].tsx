@@ -43,7 +43,6 @@ export default function LessonDetailPage() {
   const [loading, setLoading] = useState(true);
   const [lesson, setLesson] = useState<CourseLessonWithProgress | null>(null);
   const [allModules, setAllModules] = useState<ModuleWithLessons[]>([]);
-  const [activeTab, setActiveTab] = useState<"overview" | "course" | "practice">("overview");
   const [practiceContent, setPracticeContent] = useState<PracticeContent | null>(null);
   const [practiceLoading, setPracticeLoading] = useState(false);
   const [usedPillarFallback, setUsedPillarFallback] = useState(false);
@@ -376,7 +375,7 @@ export default function LessonDetailPage() {
 
         {/* 3-Tab Navigation */}
         <div className="px-4 md:px-6">
-          <Tabs defaultValue="overview" onValueChange={v => setActiveTab(v as typeof activeTab)} className="space-y-6">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
             <TabsList className="grid grid-cols-3 w-full md:w-[480px]">
               <TabsTrigger value="overview" className="gap-2">
                 <BookOpen className="w-4 h-4" />

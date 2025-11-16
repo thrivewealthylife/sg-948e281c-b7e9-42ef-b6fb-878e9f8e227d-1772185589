@@ -77,7 +77,7 @@ export default function PillarDetailPage() {
 
   const [loading, setLoading] = useState(true);
   const [pillar, setPillar] = useState<PillarData | null>(null);
-  const [activeTab, setActiveTab] = useState<"overview" | "course" | "practice">("overview");
+  const [activeTab, setActiveTab] = useState<string>("overview");
   const [course, setCourse] = useState<CourseWithModules | null>(null);
   const [courseLoading, setCourseLoading] = useState(false);
   const [practiceContent, setPracticeContent] = useState<PracticeContent | null>(null);
@@ -302,7 +302,7 @@ export default function PillarDetailPage() {
 
         {/* Tabs */}
         <div className="mt-6 md:mt-8">
-          <Tabs defaultValue="overview" onValueChange={v => setActiveTab(v as typeof activeTab)} className="space-y-4">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
             <TabsList className="grid grid-cols-3 md:w-[420px]">
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="course">Course</TabsTrigger>
