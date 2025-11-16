@@ -62,21 +62,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       console.log('[AuthContext] Performing scheduled token refresh');
       try {
-        const { data, error } = await authService.getCurrentSession();
+        const refreshedSession = await authService.getCurrentSession();
         
-        if (error) {
-          console.error('[AuthContext] Token refresh failed:', error);
+        if (!refreshedSession) {
+          console.error('[AuthContext] Token refresh failed: No session returned.');
           // Don't log out on refresh failure - might be temporary network issue
           // Try again in 5 minutes
           scheduleTokenRefresh(Date.now() / 1000 + 300);
           return;
         }
 
-        if (data) {
+        if (refreshedSession) {
           lastRefreshRef.current = Date.now();
-          setSession(data);
+          setSession(refreshedSession);
           console.log('[AuthContext] Token refreshed successfully');
-          scheduleTokenRefresh(data.expires_at);
+          scheduleTokenRefresh(refreshedSession.expires_at);
         }
       } catch (error) {
         console.error('[AuthContext] Unexpected error during token refresh:', error);
