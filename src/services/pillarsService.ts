@@ -39,8 +39,9 @@ export const pillarsService = {
   /**
    * Get single pillar by slug or UUID
    * Automatically detects if input is a UUID and queries the appropriate column
+   * Returns null if pillar not found instead of throwing error
    */
-  async getPillarBySlug(slugOrId: string): Promise<Pillar> {
+  async getPillarBySlug(slugOrId: string): Promise<Pillar | null> {
     // Detect if input is a UUID
     const isId = isUuid(slugOrId);
     
@@ -48,10 +49,10 @@ export const pillarsService = {
       .from("pillars")
       .select("*")
       .eq(isId ? "id" : "slug", slugOrId)
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
-    return data as Pillar;
+    return data;
   },
 
   /**

@@ -86,7 +86,7 @@ export default function PillarDetailPage() {
       try {
         setLoading(true);
         // Try Supabase
-        const dbPillar = await pillarsService.getPillarBySlug(slug).catch(() => null as unknown as DBPillar | null);
+        const dbPillar = await pillarsService.getPillarBySlug(slug).catch(() => null);
         const localMeta = LOCAL_PILLAR_META[slug];
 
         if (!mounted) return;
