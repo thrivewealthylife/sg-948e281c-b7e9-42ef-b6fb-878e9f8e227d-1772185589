@@ -959,7 +959,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           {/* Main admin tabs: mobile scrollable, desktop grid */}
-          <TabsList className="flex w-full overflow-x-auto gap-2 p-1 rounded-xl bg-muted/60 supports-[backdrop-filter]:backdrop-blur md:grid md:grid-cols-6 h-auto">
+          <TabsList className="flex w-full overflow-x-auto gap-2 p-1 rounded-xl bg-muted/60 supports-[backdrop-filter]:backdrop-blur md:grid md:grid-cols-5 h-auto">
             <TabsTrigger value="overview" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
               <LayoutDashboard className="w-4 h-4" />
               <span>Overview</span>
@@ -980,10 +980,6 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
               <Plug className="w-4 h-4" />
               <span>Integrations</span>
             </TabsTrigger>
-            <TabsTrigger value="content" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
-              <Library className="w-4 h-4" />
-              <span>Content</span>
-            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6">
@@ -993,7 +989,27 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
               <Card><CardHeader className="flex flex-row items-center justify-between pb-2"><CardTitle className="text-sm font-medium">Premium Users</CardTitle><UserCheck className="w-4 h-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{stats.premiumUsers}</div></CardContent></Card>
               <Card><CardHeader className="flex flex-row items-center justify-between pb-2"><CardTitle className="text-sm font-medium">Content Items</CardTitle><Library className="w-4 h-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{stats.contentItems}</div></CardContent></Card>
             </div>
-            <Card><CardHeader><CardTitle>Quick Actions</CardTitle></CardHeader><CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3"><Button variant="outline" onClick={() => setActiveTab("content")}><Plus className="w-4 h-4 mr-2" />Add Content</Button><Button variant="outline" onClick={() => setActiveTab("users")}><Users className="w-4 h-4 mr-2" />Manage Users</Button><Button variant="outline" onClick={() => setActiveTab("customization")}><Palette className="w-4 h-4 mr-2" />Update Theme</Button></CardContent></Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Quick Actions</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <Link href="/admin/content-library?tab=content">
+                  <Button variant="outline">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Content
+                  </Button>
+                </Link>
+                <Button variant="outline" onClick={() => setActiveTab("users")}>
+                  <Users className="w-4 h-4 mr-2" />
+                  Manage Users
+                </Button>
+                <Button variant="outline" onClick={() => setActiveTab("customization")}>
+                  <Palette className="w-4 h-4 mr-2" />
+                  Update Theme
+                </Button>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="billing" className="space-y-6">
@@ -1101,42 +1117,6 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
           
           <TabsContent value="integrations" className="space-y-6">
             <div className="space-y-4"><h3 className="text-lg font-semibold">Integrations</h3><div className="grid md:grid-cols-2 gap-4">{integrations.map((integration) => { const Icon = integration.icon; return <Card key={integration.id} className={`${integration.bgColor} ${integration.borderColor}`}><CardContent className="p-6 space-y-4"><div className="flex items-center gap-3"><div className="p-2 rounded-lg"><Icon className={`w-6 h-6 ${integration.color}`} /></div><div><h4 className="font-semibold">{integration.name}</h4><Badge variant={integration.status === "connected" ? "default" : "outline"}>{integration.status}</Badge></div></div><p className="text-sm text-muted-foreground">{integration.description}</p><div className="flex gap-2">{integration.status === "connected" ? <><Button variant="outline" size="sm" onClick={() => handleConnectIntegration(integration.id)}><Settings className="w-4 h-4 mr-2" />Configure</Button><Button variant="outline" size="sm" className="text-red-600">Disconnect</Button></> : <Button size="sm" onClick={() => handleConnectIntegration(integration.id)}><Plug className="w-4 h-4 mr-2" />Connect</Button>}</div></CardContent></Card>})}</div></div>
-          </TabsContent>
-
-          <TabsContent value="content" className="space-y-6">
-            <Card>
-              <CardHeader className="flex items-center justify-between">
-                <div>
-                  <CardTitle>Content Manager</CardTitle>
-                  <CardDescription>
-                    Uploads this week: {uploadsThisWeek}/{UPLOAD_LIMIT}. To manage subcategories and assign items to them, open the Content Library workspace.
-                  </CardDescription>
-                </div>
-                <Link href="/admin/content-library?tab=assign">
-                  <Button variant="outline" className="gap-2">
-                    <Library className="w-4 h-4" />
-                    Manage subcategories &amp; assign
-                  </Button>
-                </Link>
-              </CardHeader>
-            </Card>
-            <Tabs value={contentTab} onValueChange={(v) => setContentTab(v as ContentType)}>
-              {/* Content inner tabs: mobile scrollable, desktop grid */}
-              <TabsList className="flex w-full overflow-x-auto gap-2 p-1 rounded-xl bg-muted/60 supports-[backdrop-filter]:backdrop-blur md:grid md:grid-cols-6">
-                <TabsTrigger value="meditation">Meditation</TabsTrigger>
-                <TabsTrigger value="affirmation">Affirmation</TabsTrigger>
-                <TabsTrigger value="quickfix">Quick Fix</TabsTrigger>
-                <TabsTrigger value="visualization">Visualization</TabsTrigger>
-                <TabsTrigger value="gratitude">Gratitude</TabsTrigger>
-                <TabsTrigger value="short">Shorts</TabsTrigger>
-              </TabsList>
-              <TabsContent value="meditation" className="space-y-4"><Button onClick={() => handleAddContent("meditation")} className="w-full" disabled={uploadsThisWeek >= UPLOAD_LIMIT}><Plus className="w-4 h-4 mr-2" />Add Meditation</Button><div className="grid gap-3">{meditations.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.title}</h4><p className="text-sm text-muted-foreground">{item.description}</p><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.category}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("meditation", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
-              <TabsContent value="affirmation" className="space-y-4"><Button onClick={() => handleAddContent("affirmation")} className="w-full" disabled={uploadsThisWeek >= UPLOAD_LIMIT}><Plus className="w-4 h-4 mr-2" />Add Affirmation</Button><div className="grid gap-3">{affirmations.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.title}</h4><p className="text-sm text-muted-foreground">{item.content}</p><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.category}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("affirmation", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
-              <TabsContent value="quickfix" className="space-y-4"><Button onClick={() => handleAddContent("quickfix")} className="w-full" disabled={uploadsThisWeek >= UPLOAD_LIMIT}><Plus className="w-4 h-4 mr-2" />Add Quick Fix</Button><div className="grid gap-3">{quickFixes.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.title}</h4><p className="text-sm text-muted-foreground">{item.description}</p><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.category}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("quickfix", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
-              <TabsContent value="visualization" className="space-y-4"><Button onClick={() => handleAddContent("visualization")} className="w-full" disabled={uploadsThisWeek >= UPLOAD_LIMIT}><Plus className="w-4 h-4 mr-2" />Add Visualization</Button><div className="grid gap-3">{visualizations.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.title}</h4><p className="text-sm text-muted-foreground">{item.description}</p><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.category}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("visualization", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
-              <TabsContent value="gratitude" className="space-y-4"><Button onClick={() => handleAddContent("gratitude")} className="w-full" disabled={uploadsThisWeek >= UPLOAD_LIMIT}><Plus className="w-4 h-4 mr-2" />Add Gratitude</Button><div className="grid gap-3">{gratitudes.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.prompt}</h4><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.category}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("gratitude", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
-              <TabsContent value="short" className="space-y-4"><Button onClick={() => handleAddContent("short")} className="w-full" disabled={uploadsThisWeek >= UPLOAD_LIMIT}><Plus className="w-4 h-4 mr-2" />Add Short</Button><div className="grid gap-3">{shorts.map((item) => <Card key={item.id}><CardContent className="p-4 flex justify-between"><div><h4 className="font-semibold">{item.message || item.title}</h4><p className="text-sm text-muted-foreground">{item.author}</p><Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge><Badge variant="outline">{item.type}</Badge></div><div className="flex gap-2"><Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}><Edit className="w-4 h-4" /></Button><Button size="icon" variant="ghost" onClick={() => handleDeleteContent("short", item.id)}><Trash2 className="w-4 h-4 text-red-600"/></Button></div></CardContent></Card>)}</div></TabsContent>
-            </Tabs>
           </TabsContent>
         </Tabs>
 

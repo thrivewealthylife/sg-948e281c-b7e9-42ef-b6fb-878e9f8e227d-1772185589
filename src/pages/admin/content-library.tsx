@@ -54,6 +54,7 @@ import {
   Upload,
   ShieldCheck
 } from "lucide-react";
+import { ContentManager } from "@/components/admin/ContentManager";
 
 export default function ContentLibraryAdminPage() {
   const router = useRouter();
@@ -85,22 +86,22 @@ export default function ContentLibraryAdminPage() {
   const isAdmin = isAdminRole(profile?.role);
 
   // Controlled main tabs (default to 'assign', sync with ?tab=)
-  const [activeMainTab, setActiveMainTab] = useState<"subcategories" | "assign">(
-    (typeof router.query.tab === "string" && (router.query.tab === "assign" || router.query.tab === "subcategories"))
-      ? (router.query.tab as "subcategories" | "assign")
-      : "assign"
+  const [activeMainTab, setActiveMainTab] = useState<"content" | "assign" | "subcategories">(
+    (typeof router.query.tab === "string" && (router.query.tab === "content" || router.query.tab === "assign" || router.query.tab === "subcategories"))
+      ? (router.query.tab as "content" | "assign" | "subcategories")
+      : "content"
   );
 
   useEffect(() => {
     const q = router.query.tab;
-    if (typeof q === "string" && (q === "assign" || q === "subcategories")) {
-      setActiveMainTab(q);
+    if (typeof q === "string" && (q === "content" || q === "assign" || q === "subcategories")) {
+      setActiveMainTab(q as "content" | "assign" | "subcategories");
     }
   }, [router.query.tab]);
 
   const handleMainTabChange = (val: string) => {
-    const v = (val === "assign" || val === "subcategories") ? val : "assign";
-    setActiveMainTab(v);
+    const v = (val === "content" || val === "assign" || val === "subcategories") ? val : "content";
+    setActiveMainTab(v as "content" | "assign" | "subcategories");
     router.replace(
       { pathname: router.pathname, query: { ...router.query, tab: v } },
       undefined,
@@ -408,8 +409,8 @@ export default function ContentLibraryAdminPage() {
       <div className="p-6 space-y-6">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Content Library Admin</h1>
-            <p className="text-muted-foreground">Manage subcategories and assign them to your content</p>
+            <h1 className="text-3xl font-bold text-foreground">Content Workspace</h1>
+            <p className="text-muted-foreground">Create content, assign categories, and manage subcategories in one place</p>
           </div>
           <Badge variant="secondary" className="gap-1">
             <ShieldCheck className="w-4 h-4" />
@@ -420,16 +421,24 @@ export default function ContentLibraryAdminPage() {
         <Tabs value={activeMainTab} onValueChange={handleMainTabChange} className="space-y-6">
           <div className="-mx-2 sm:mx-0">
             <TabsList className="flex w-full overflow-x-auto gap-2 p-1 rounded-xl bg-muted/60 supports-[backdrop-filter]:backdrop-blur sm:justify-start">
-              <TabsTrigger value="subcategories" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
-                <Sparkles className="w-4 h-4" />
-                Subcategories
+              <TabsTrigger value="content" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
+                <Upload className="w-4 h-4" />
+                Content
               </TabsTrigger>
               <TabsTrigger value="assign" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
                 <Upload className="w-4 h-4" />
                 Assign Content
               </TabsTrigger>
+              <TabsTrigger value="subcategories" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
+                <Sparkles className="w-4 h-4" />
+                Subcategories
+              </TabsTrigger>
             </TabsList>
           </div>
+
+          <TabsContent value="content" className="space-y-6">
+            <ContentManager />
+          </TabsContent>
 
           <TabsContent value="subcategories" className="space-y-6">
             <Card className="border-2 border-brand-primary/20">

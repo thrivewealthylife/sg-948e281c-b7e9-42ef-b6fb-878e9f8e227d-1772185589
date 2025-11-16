@@ -540,7 +540,7 @@ export default function TodayPage() {
           {isLoading ? (
             <div className="grid grid-cols-2 gap-4">
               {[1, 2].map((i) => (
-                <Skeleton key={i} className="aspect-square rounded-lg" />
+                <Skeleton key={i} className="h-56 md:h-64 rounded-lg" />
               ))}
             </div>
           ) : (
@@ -559,7 +559,7 @@ export default function TodayPage() {
                       className="pl-2 md:pl-4 basis-1/2"
                     >
                       <Card
-                        className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
+                        className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 h-56 md:h-64"
                         onClick={() => handleOpenPlayer(meditation, "meditation")}
                       >
                         <CardContent className="p-0 h-full relative">
@@ -642,7 +642,7 @@ export default function TodayPage() {
                       className="pl-2 md:pl-4 basis-1/2"
                     >
                       <Card 
-                        className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
+                        className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 h-56 md:h-64"
                         onClick={() => handleOpenPlayer(tool, "quickfix")}
                       >
                         <CardContent className="p-0 h-full relative">
@@ -712,7 +712,7 @@ export default function TodayPage() {
           {isLoading ? (
             <div className="grid grid-cols-2 gap-4">
               {[1, 2].map((i) => (
-                <Skeleton key={i} className="aspect-square rounded-lg" />
+                <Skeleton key={i} className="h-56 md:h-64 rounded-lg" />
               ))}
             </div>
           ) : (
@@ -735,7 +735,7 @@ export default function TodayPage() {
                         className="pl-2 md:pl-4 basis-1/2"
                       >
                         <Card 
-                          className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
+                          className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 h-56 md:h-64"
                           onClick={() => handleOpenPlayer(rec, rec.type?.toLowerCase() || "practice")}
                         >
                           <CardContent className="p-0 h-full relative">
@@ -837,7 +837,7 @@ export default function TodayPage() {
                       className="pl-2 md:pl-4 basis-1/2"
                     >
                       <Card
-                        className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 aspect-square"
+                        className="group cursor-pointer hover:shadow-2xl transition-all duration-300 hover:scale-[1.02] overflow-hidden border-2 hover:border-brand-primary/50 h-56 md:h-64"
                         role="button"
                         tabIndex={0}
                         onClick={() => handleOpenPlayer(mappedShort, "short")}
