@@ -391,7 +391,8 @@ export function ImmersiveMediaPlayer({
   return (
     <div 
       className={cn(
-        "fixed inset-0 z-50 bg-black flex items-center justify-center p-4 sm:p-6 lg:p-8",
+        "fixed top-0 left-0 right-0 bottom-0 z-50 bg-black flex items-center justify-center",
+        "px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16",
         className
       )}
       onTouchStart={handleTouchStart}
@@ -399,8 +400,8 @@ export function ImmersiveMediaPlayer({
       onTouchEnd={handleTouchEnd}
       onClick={() => mediaType === "video" && setShowControls(true)}
     >
-      {/* Background Layer - Now constrained to max width */}
-      <div className="relative w-full max-w-5xl h-full max-h-[90vh] rounded-2xl overflow-hidden shadow-2xl">
+      {/* Background Layer - Now constrained with horizontal margins */}
+      <div className="relative w-full max-w-6xl h-full max-h-[90vh] rounded-2xl overflow-hidden shadow-2xl">
         <div className="absolute inset-0 mx-4 sm:mx-6 lg:mx-12">
           {mediaType === "video" && videoUrl ? (
             <video
