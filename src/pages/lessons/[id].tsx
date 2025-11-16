@@ -1,33 +1,36 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/router";
+import Image from "next/image";
 import { AppLayout } from "@/components/AppLayout";
-import { AspectRatio } from "@/components/ui/aspect-ratio";
+import { ImmersiveMediaPlayer } from "@/components/ImmersiveMediaPlayer";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
-import { courseService, type CourseLessonWithProgress, type LessonTask } from "@/services/courseService";
-import { noemAiService, type UserContext, type NoemAiResponse, type ChatMessage } from "@/services/noemAiService";
+import { courseService, type CourseLessonWithProgress, type ModuleWithLessons } from "@/services/courseService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { 
   ChevronLeft, 
   CheckCircle2, 
-  Circle, 
-  Send, 
-  Loader2,
+  Lock,
+  Clock,
   BookOpen,
   MessageSquare,
   Play,
-  Pause,
-  Eye,
   Target,
-  FileText
+  FileText,
+  Sparkles,
+  GraduationCap,
+  ChevronRight,
+  Heart,
+  Brain,
+  Zap,
+  Eye
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -35,18 +38,13 @@ import { cn } from "@/lib/utils";
 export default function LessonDetailPage() {
   const router = useRouter();
   const lessonId = typeof router.query.id === "string" ? router.query.id : "";
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { toast } = useToast();
-  
-  const videoRef = useRef<HTMLVideoElement>(null);
   
   const [loading, setLoading] = useState(true);
   const [lesson, setLesson] = useState<CourseLessonWithProgress | null>(null);
-  const [activeTab, setActiveTab] = useState<"preview" | "course" | "practice" | "journaling">("preview");
-  
-  // Video state
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
+  const [allModules, setAllModules] = useState<ModuleWithLessons[]>([]);
+  const [activeTab, setActiveTab] = useState<"overview" | "course" | "practice">("overview");
   
   // Tasks state
   const [taskStates, setTaskStates] = useState<Record<string, boolean>>({});
@@ -55,7 +53,9 @@ export default function LessonDetailPage() {
   const [journalEntry, setJournalEntry] = useState("");
   const [savingJournal, setSavingJournal] = useState(false);
 
-  // Load lesson data
+  const isFreeUser = !profile?.role || profile.role === "free" || profile.role === "user";
+
+  // Load lesson data and course modules
   useEffect(() => {
     let mounted = true;
     const load = async () => {
@@ -74,11 +74,20 @@ export default function LessonDetailPage() {
             states[task.id] = false;
           });
           setTaskStates(states);
-          
-          // Resume video position if available
-          if (data.progress?.last_watched_position && videoRef.current) {
-            videoRef.current.currentTime = data.progress.last_watched_position;
-            setCurrentTime(data.progress.last_watched_position);
+
+          // Load all modules for the course
+          if (data.module_id) {
+            try {
+              const module = await courseService.getModuleById(data.module_id);
+              if (module && module.course_id) {
+                const modules = await courseService.getCourseModules(module.course_id);
+                if (mounted) {
+                  setAllModules(modules);
+                }
+              }
+            } catch (err) {
+              console.error("Failed to load course modules:", err);
+            }
           }
         }
       } catch (err) {
@@ -97,30 +106,6 @@ export default function LessonDetailPage() {
       mounted = false;
     };
   }, [lessonId, toast]);
-
-  // Save video progress periodically
-  useEffect(() => {
-    if (!lesson || !user || !videoRef.current) return;
-    
-    const interval = setInterval(() => {
-      if (videoRef.current && videoRef.current.currentTime > 0) {
-        courseService.updateLessonProgress(lesson.id, {
-          lastWatchedPosition: videoRef.current.currentTime
-        }).catch(err => console.error("Failed to save progress:", err));
-      }
-    }, 10000); // Save every 10 seconds
-    
-    return () => clearInterval(interval);
-  }, [lesson, user]);
-
-  // Video event handlers
-  const handlePlay = () => setIsPlaying(true);
-  const handlePause = () => setIsPlaying(false);
-  const handleTimeUpdate = () => {
-    if (videoRef.current) {
-      setCurrentTime(videoRef.current.currentTime);
-    }
-  };
 
   // Task handlers
   const handleTaskToggle = async (taskId: string) => {
@@ -155,7 +140,6 @@ export default function LessonDetailPage() {
     }
 
     setSavingJournal(true);
-    // TODO: Implement journal saving logic with backend
     setTimeout(() => {
       setSavingJournal(false);
       toast({
@@ -169,181 +153,415 @@ export default function LessonDetailPage() {
   const totalTasks = lesson?.tasks?.length || 0;
   const taskProgress = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
 
+  // Get current module index
+  const currentModuleIndex = allModules.findIndex(m => 
+    m.lessons?.some(l => l.id === lessonId)
+  );
+  const currentModule = currentModuleIndex >= 0 ? allModules[currentModuleIndex] : null;
+
   return (
     <AppLayout>
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-6xl mx-auto pb-8">
         {/* Back Navigation */}
         <div className="px-4 md:px-6 py-4">
           <button
             onClick={() => router.back()}
-            className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"
+            className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             <ChevronLeft className="w-4 h-4 mr-1" />
             Back to Course
           </button>
         </div>
 
-        {/* Lesson Title and Meta */}
+        {/* Media Player Zone - Using ImmersiveMediaPlayer */}
         <div className="px-4 md:px-6 mb-6">
           {loading ? (
-            <div className="space-y-2">
-              <div className="h-8 w-48 bg-muted animate-pulse rounded" />
-              <div className="h-4 w-32 bg-muted animate-pulse rounded" />
+            <div className="aspect-video bg-muted animate-pulse rounded-lg" />
+          ) : lesson?.video_url ? (
+            <ImmersiveMediaPlayer
+              src={lesson.video_url}
+              poster={lesson.cover_image || undefined}
+              title={lesson.title}
+              type="video"
+            />
+          ) : (
+            <Card className="overflow-hidden border-2">
+              <div className="aspect-video relative bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-600">
+                {lesson?.cover_image ? (
+                  <Image
+                    src={lesson.cover_image}
+                    alt={lesson.title}
+                    fill
+                    className="object-cover"
+                  />
+                ) : null}
+                <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                  <div className="text-center text-white">
+                    <Play className="w-16 h-16 mx-auto mb-3 opacity-80" />
+                    <p className="text-sm">Video coming soon</p>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          )}
+        </div>
+
+        {/* Title Section */}
+        <div className="px-4 md:px-6 mb-6">
+          {loading ? (
+            <div className="space-y-3">
+              <div className="h-8 w-3/4 bg-muted animate-pulse rounded" />
+              <div className="h-4 w-1/2 bg-muted animate-pulse rounded" />
             </div>
           ) : (
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <Badge variant="outline">Lesson</Badge>
-                {lesson?.progress?.completed && (
-                  <Badge variant="secondary" className="bg-green-500/10 text-green-700 dark:text-green-400">
-                    <CheckCircle2 className="w-3 h-3 mr-1" />
-                    Completed
-                  </Badge>
-                )}
+            <div className="space-y-3">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Badge variant="outline" className="gap-1">
+                      <GraduationCap className="w-3 h-3" />
+                      Lesson
+                    </Badge>
+                    {lesson?.progress?.completed && (
+                      <Badge variant="secondary" className="bg-green-500/10 text-green-700 dark:text-green-400 gap-1">
+                        <CheckCircle2 className="w-3 h-3" />
+                        Completed
+                      </Badge>
+                    )}
+                    {lesson?.duration_minutes && (
+                      <Badge variant="outline" className="gap-1">
+                        <Clock className="w-3 h-3" />
+                        {lesson.duration_minutes} min
+                      </Badge>
+                    )}
+                  </div>
+                  <h1 className="text-2xl md:text-4xl font-bold leading-tight">
+                    {lesson?.title || "Lesson"}
+                  </h1>
+                  {lesson?.description && (
+                    <p className="text-muted-foreground mt-2 text-base md:text-lg">
+                      {lesson.description}
+                    </p>
+                  )}
+                </div>
               </div>
-              <h1 className="text-2xl md:text-3xl font-bold">{lesson?.title || "Lesson"}</h1>
-              {lesson?.description && (
-                <p className="text-muted-foreground mt-2">{lesson.description}</p>
+
+              {/* Get Access Button for Free Users */}
+              {isFreeUser && (
+                <div className="mt-4">
+                  <Card className="bg-gradient-to-r from-brand-primary/10 via-brand-secondary/10 to-brand-primary/10 border-brand-primary/20">
+                    <CardContent className="p-4 flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-brand-primary/20 flex items-center justify-center">
+                          <Lock className="w-5 h-5 text-brand-primary" />
+                        </div>
+                        <div>
+                          <p className="font-semibold text-sm">Unlock Full Access</p>
+                          <p className="text-xs text-muted-foreground">
+                            Get unlimited access to all courses and premium features
+                          </p>
+                        </div>
+                      </div>
+                      <Link href="/pricing">
+                        <Button className="gap-2 whitespace-nowrap">
+                          <Sparkles className="w-4 h-4" />
+                          Upgrade Now
+                        </Button>
+                      </Link>
+                    </CardContent>
+                  </Card>
+                </div>
               )}
             </div>
           )}
         </div>
 
-        {/* Tabs */}
-        <div className="px-4 md:px-6 pb-8">
+        {/* 3-Tab Navigation */}
+        <div className="px-4 md:px-6">
           <Tabs value={activeTab} onValueChange={v => setActiveTab(v as typeof activeTab)} className="space-y-6">
-            <TabsList className="grid grid-cols-4 md:w-full">
-              <TabsTrigger value="preview" className="flex items-center gap-2">
-                <Eye className="w-4 h-4" />
-                <span className="hidden sm:inline">Preview</span>
+            <TabsList className="grid grid-cols-3 w-full md:w-[480px]">
+              <TabsTrigger value="overview" className="gap-2">
+                <BookOpen className="w-4 h-4" />
+                Overview
               </TabsTrigger>
-              <TabsTrigger value="course" className="flex items-center gap-2">
-                <Play className="w-4 h-4" />
-                <span className="hidden sm:inline">Course</span>
+              <TabsTrigger value="course" className="gap-2">
+                <GraduationCap className="w-4 h-4" />
+                Course
               </TabsTrigger>
-              <TabsTrigger value="practice" className="flex items-center gap-2">
+              <TabsTrigger value="practice" className="gap-2">
                 <Target className="w-4 h-4" />
-                <span className="hidden sm:inline">Practice</span>
-              </TabsTrigger>
-              <TabsTrigger value="journaling" className="flex items-center gap-2">
-                <FileText className="w-4 h-4" />
-                <span className="hidden sm:inline">Journal</span>
+                Practice
               </TabsTrigger>
             </TabsList>
 
-            {/* Course Preview Tab */}
-            <TabsContent value="preview">
+            {/* Overview Tab */}
+            <TabsContent value="overview" className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Course Preview</CardTitle>
+                  <CardTitle className="flex items-center gap-2">
+                    <Eye className="w-5 h-5 text-brand-primary" />
+                    Lesson Overview
+                  </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-6">
                   {loading ? (
-                    <div className="space-y-2">
+                    <div className="space-y-3">
+                      <div className="h-4 bg-muted rounded w-full animate-pulse" />
                       <div className="h-4 bg-muted rounded w-5/6 animate-pulse" />
                       <div className="h-4 bg-muted rounded w-4/6 animate-pulse" />
-                      <div className="h-4 bg-muted rounded w-3/6 animate-pulse" />
                     </div>
                   ) : (
                     <>
                       <div className="prose prose-sm dark:prose-invert max-w-none">
-                        <p className="leading-relaxed">
-                          {lesson?.content || "Welcome to this lesson. Get ready to learn and practice the concepts that will transform your mindset and life."}
+                        <p className="text-base leading-relaxed">
+                          {lesson?.content || "This lesson will guide you through essential concepts and practices that will transform your understanding and application of the material. Take your time to absorb the information and complete the practice exercises for maximum benefit."}
                         </p>
                       </div>
                       
-                      <div className="pt-4 border-t">
-                        <h4 className="font-semibold mb-3 flex items-center gap-2">
-                          <BookOpen className="w-4 h-4" />
-                          What you'll learn
-                        </h4>
-                        <ul className="space-y-2 text-sm text-muted-foreground">
-                          <li className="flex items-start gap-2">
-                            <CheckCircle2 className="w-4 h-4 text-brand-primary mt-0.5 flex-shrink-0" />
-                            <span>Core concepts and foundational understanding</span>
-                          </li>
-                          <li className="flex items-start gap-2">
-                            <CheckCircle2 className="w-4 h-4 text-brand-primary mt-0.5 flex-shrink-0" />
-                            <span>Practical exercises to apply what you learn</span>
-                          </li>
-                          <li className="flex items-start gap-2">
-                            <CheckCircle2 className="w-4 h-4 text-brand-primary mt-0.5 flex-shrink-0" />
-                            <span>Reflection prompts for deeper integration</span>
-                          </li>
-                        </ul>
-                      </div>
+                      {lesson?.content && (
+                        <div className="pt-4 border-t space-y-4">
+                          <h4 className="font-semibold flex items-center gap-2">
+                            <Sparkles className="w-4 h-4 text-brand-primary" />
+                            What You'll Learn
+                          </h4>
+                          <ul className="space-y-3 text-sm">
+                            <li className="flex items-start gap-3">
+                              <CheckCircle2 className="w-5 h-5 text-brand-primary mt-0.5 flex-shrink-0" />
+                              <span>Core concepts and foundational understanding of the topic</span>
+                            </li>
+                            <li className="flex items-start gap-3">
+                              <CheckCircle2 className="w-5 h-5 text-brand-primary mt-0.5 flex-shrink-0" />
+                              <span>Practical techniques you can apply immediately in your daily life</span>
+                            </li>
+                            <li className="flex items-start gap-3">
+                              <CheckCircle2 className="w-5 h-5 text-brand-primary mt-0.5 flex-shrink-0" />
+                              <span>Guided exercises to deepen your understanding and integration</span>
+                            </li>
+                            <li className="flex items-start gap-3">
+                              <CheckCircle2 className="w-5 h-5 text-brand-primary mt-0.5 flex-shrink-0" />
+                              <span>Reflection prompts to personalize the learning experience</span>
+                            </li>
+                          </ul>
+                        </div>
+                      )}
 
-                      <div className="flex items-center gap-3 pt-4">
-                        <Button onClick={() => setActiveTab("course")} className="gap-2">
-                          <Play className="w-4 h-4" />
-                          Start Lesson
-                        </Button>
-                        {totalTasks > 0 && (
-                          <Badge variant="outline" className="gap-1">
-                            <Target className="w-3 h-3" />
-                            {totalTasks} {totalTasks === 1 ? 'Task' : 'Tasks'}
-                          </Badge>
-                        )}
-                      </div>
+                      {lesson?.journal_prompt && (
+                        <div className="pt-4 border-t space-y-4">
+                          <div className="bg-brand-primary/5 border border-brand-primary/20 rounded-lg p-4">
+                            <h4 className="font-semibold text-sm mb-2 flex items-center gap-2">
+                              <FileText className="w-4 h-4 text-brand-primary" />
+                              Reflection Prompt
+                            </h4>
+                            <p className="text-sm leading-relaxed text-muted-foreground">
+                              {lesson.journal_prompt}
+                            </p>
+                          </div>
+                          
+                          <div className="space-y-3">
+                            <Label htmlFor="journal-entry" className="text-sm font-medium">
+                              Your Reflection
+                            </Label>
+                            <Textarea
+                              id="journal-entry"
+                              placeholder="Take a moment to reflect on this lesson. What insights did you gain? How will you apply what you've learned?"
+                              className="min-h-[160px] resize-none"
+                              value={journalEntry}
+                              onChange={(e) => setJournalEntry(e.target.value)}
+                            />
+                            <div className="flex items-center justify-between">
+                              <Button 
+                                onClick={handleSaveJournal}
+                                disabled={savingJournal || !journalEntry.trim()}
+                                size="sm"
+                                className="gap-2"
+                              >
+                                <FileText className="w-4 h-4" />
+                                Save Reflection
+                              </Button>
+                              {journalEntry.trim() && (
+                                <span className="text-xs text-muted-foreground">
+                                  {journalEntry.trim().split(/\s+/).length} words
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </>
                   )}
                 </CardContent>
               </Card>
             </TabsContent>
 
-            {/* Course Content Tab */}
+            {/* Course Tab - Shows Modules and Lessons */}
             <TabsContent value="course" className="space-y-6">
-              {/* Video Player */}
-              <Card className="overflow-hidden border-2">
-                <AspectRatio ratio={16 / 9}>
-                  {lesson?.video_url ? (
-                    <video
-                      ref={videoRef}
-                      src={lesson.video_url}
-                      controls
-                      playsInline
-                      className="w-full h-full object-cover bg-black"
-                      poster={lesson.cover_image || undefined}
-                      onPlay={handlePlay}
-                      onPause={handlePause}
-                      onTimeUpdate={handleTimeUpdate}
-                    />
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <GraduationCap className="w-5 h-5 text-brand-primary" />
+                    Course Structure
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {loading ? (
+                    <div className="space-y-4">
+                      {[1, 2, 3].map(i => (
+                        <div key={i} className="h-24 bg-muted animate-pulse rounded-lg" />
+                      ))}
+                    </div>
+                  ) : allModules.length === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <GraduationCap className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                      <p>No course modules available yet.</p>
+                    </div>
                   ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
-                      {loading ? (
-                        <Loader2 className="w-12 h-12 text-white animate-spin" />
-                      ) : (
-                        <div className="text-center text-white">
-                          <Play className="w-16 h-16 mx-auto mb-3" />
-                          <p>Video will be available soon</p>
-                        </div>
-                      )}
+                    <div className="space-y-6">
+                      {allModules.map((module, moduleIdx) => {
+                        const isCurrentModule = module.id === currentModule?.id;
+                        
+                        return (
+                          <div key={module.id} className={cn(
+                            "space-y-3 pb-6",
+                            moduleIdx < allModules.length - 1 && "border-b"
+                          )}>
+                            {/* Module Header */}
+                            <div className="flex items-start gap-3">
+                              <div className={cn(
+                                "flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold",
+                                isCurrentModule 
+                                  ? "bg-brand-primary text-white" 
+                                  : "bg-brand-primary/10 text-brand-primary"
+                              )}>
+                                {moduleIdx + 1}
+                              </div>
+                              <div className="flex-1">
+                                <h3 className={cn(
+                                  "font-semibold text-base",
+                                  isCurrentModule && "text-brand-primary"
+                                )}>
+                                  {module.title}
+                                </h3>
+                                {module.description && (
+                                  <p className="text-sm text-muted-foreground mt-1">
+                                    {module.description}
+                                  </p>
+                                )}
+                                <Badge variant="outline" className="mt-2 text-xs">
+                                  {module.lessons?.length || 0} lessons
+                                </Badge>
+                              </div>
+                            </div>
+
+                            {/* Lessons */}
+                            <div className="space-y-2 pl-11">
+                              {(module.lessons || []).map((lessonItem, lessonIdx) => {
+                                const isCurrentLesson = lessonItem.id === lessonId;
+                                const isCompleted = lessonItem.progress?.completed || false;
+                                const isLocked = lessonItem.is_locked;
+                                
+                                return (
+                                  <Link 
+                                    key={lessonItem.id} 
+                                    href={`/lessons/${lessonItem.id}`}
+                                    className={cn(
+                                      "block group",
+                                      isLocked && "pointer-events-none opacity-60"
+                                    )}
+                                  >
+                                    <div className={cn(
+                                      "flex items-center gap-3 p-3 rounded-lg border-2 transition-all",
+                                      isCurrentLesson 
+                                        ? "border-brand-primary bg-brand-primary/5" 
+                                        : "hover:border-brand-primary/30 hover:bg-brand-primary/5"
+                                    )}>
+                                      {/* Thumbnail */}
+                                      <div className="relative w-20 h-14 flex-shrink-0 rounded overflow-hidden bg-muted">
+                                        {lessonItem.cover_image ? (
+                                          <Image
+                                            src={lessonItem.cover_image}
+                                            alt={lessonItem.title}
+                                            fill
+                                            className="object-cover"
+                                          />
+                                        ) : (
+                                          <div className="w-full h-full bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
+                                            <Play className="w-5 h-5 text-white" />
+                                          </div>
+                                        )}
+                                        {isCompleted && (
+                                          <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                                            <CheckCircle2 className="w-5 h-5 text-green-500" />
+                                          </div>
+                                        )}
+                                      </div>
+
+                                      {/* Info */}
+                                      <div className="flex-1 min-w-0">
+                                        <div className="flex items-center gap-2 mb-0.5">
+                                          <span className="text-xs text-muted-foreground font-medium">
+                                            {lessonIdx + 1}
+                                          </span>
+                                          {isCurrentLesson && (
+                                            <Badge variant="secondary" className="h-4 text-[10px] px-1.5">
+                                              Current
+                                            </Badge>
+                                          )}
+                                        </div>
+                                        <h4 className={cn(
+                                          "font-medium text-sm line-clamp-1 transition-colors",
+                                          isCurrentLesson && "text-brand-primary"
+                                        )}>
+                                          {lessonItem.title}
+                                        </h4>
+                                        <div className="flex items-center gap-2 mt-1">
+                                          {lessonItem.duration_minutes && (
+                                            <span className="text-xs text-muted-foreground flex items-center gap-1">
+                                              <Clock className="w-3 h-3" />
+                                              {lessonItem.duration_minutes}m
+                                            </span>
+                                          )}
+                                          {isCompleted && (
+                                            <span className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
+                                              <CheckCircle2 className="w-3 h-3" />
+                                              Done
+                                            </span>
+                                          )}
+                                        </div>
+                                      </div>
+
+                                      {/* Arrow/Lock */}
+                                      {isLocked ? (
+                                        <Lock className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                                      ) : (
+                                        <ChevronRight className={cn(
+                                          "w-4 h-4 flex-shrink-0 transition-colors",
+                                          isCurrentLesson ? "text-brand-primary" : "text-muted-foreground"
+                                        )} />
+                                      )}
+                                    </div>
+                                  </Link>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
-                </AspectRatio>
+                </CardContent>
               </Card>
-
-              {/* Lesson Content */}
-              {lesson?.content && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Lesson Overview</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="prose prose-sm dark:prose-invert max-w-none">
-                      <p className="leading-relaxed">{lesson.content}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
             </TabsContent>
 
-            {/* Practice Tab */}
-            <TabsContent value="practice">
+            {/* Practice Tab - Exercises */}
+            <TabsContent value="practice" className="space-y-6">
+              {/* Practice Tasks */}
               <Card>
                 <CardHeader>
                   <div className="flex items-center justify-between">
-                    <CardTitle className="text-lg">Practice Tasks</CardTitle>
+                    <CardTitle className="flex items-center gap-2">
+                      <Target className="w-5 h-5 text-brand-primary" />
+                      Practice Exercises
+                    </CardTitle>
                     {totalTasks > 0 && (
                       <span className="text-sm text-muted-foreground">
                         {completedTasks}/{totalTasks} Completed
@@ -351,15 +569,15 @@ export default function LessonDetailPage() {
                     )}
                   </div>
                   {totalTasks > 0 && (
-                    <Progress value={taskProgress} className="mt-2" />
+                    <Progress value={taskProgress} className="mt-3" />
                   )}
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-3">
                   {totalTasks === 0 ? (
                     <div className="text-center py-12 text-muted-foreground">
                       <Target className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                      <p>No practice tasks for this lesson yet.</p>
-                      <p className="text-sm mt-1">Check back later for exercises!</p>
+                      <p className="font-medium mb-1">No exercises yet</p>
+                      <p className="text-sm">Practice exercises will be added soon!</p>
                     </div>
                   ) : (
                     lesson?.tasks?.map((task) => (
@@ -369,7 +587,7 @@ export default function LessonDetailPage() {
                           "flex items-start gap-3 p-4 rounded-lg border-2 transition-all",
                           taskStates[task.id] 
                             ? "bg-green-50 dark:bg-green-950/20 border-green-500/30" 
-                            : "hover:bg-muted/50"
+                            : "hover:bg-muted/50 border-border"
                         )}
                       >
                         <Checkbox
@@ -382,19 +600,19 @@ export default function LessonDetailPage() {
                           <label
                             htmlFor={task.id}
                             className={cn(
-                              "font-medium text-sm cursor-pointer",
+                              "font-medium text-sm cursor-pointer block",
                               taskStates[task.id] && "line-through text-muted-foreground"
                             )}
                           >
                             {task.title}
                           </label>
                           {task.description && (
-                            <p className="text-xs text-muted-foreground mt-1">
+                            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                               {task.description}
                             </p>
                           )}
                           {task.task_type && (
-                            <Badge variant="outline" className="mt-2 text-xs">
+                            <Badge variant="outline" className="mt-2 text-xs capitalize">
                               {task.task_type}
                             </Badge>
                           )}
@@ -404,69 +622,96 @@ export default function LessonDetailPage() {
                   )}
                 </CardContent>
               </Card>
-            </TabsContent>
 
-            {/* Journaling Tab */}
-            <TabsContent value="journaling">
+              {/* Quick Practice Links */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Reflection Journal</CardTitle>
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-brand-primary" />
+                    More Practice Tools
+                  </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  {lesson?.journal_prompt ? (
-                    <>
-                      <div className="p-4 bg-brand-primary/5 border border-brand-primary/20 rounded-lg">
-                        <p className="text-sm font-medium text-brand-primary mb-1">Journal Prompt</p>
-                        <p className="text-sm leading-relaxed">{lesson.journal_prompt}</p>
-                      </div>
-                      
-                      <div className="space-y-2">
-                        <Label htmlFor="journal-entry">Your Reflection</Label>
-                        <Textarea
-                          id="journal-entry"
-                          placeholder="Take a moment to reflect... Write your thoughts, insights, and realizations here."
-                          className="min-h-[200px] resize-none"
-                          value={journalEntry}
-                          onChange={(e) => setJournalEntry(e.target.value)}
-                        />
-                      </div>
-
-                      <div className="flex items-center gap-3">
-                        <Button 
-                          onClick={handleSaveJournal}
-                          disabled={savingJournal || !journalEntry.trim()}
-                          className="gap-2"
-                        >
-                          {savingJournal ? (
-                            <>
-                              <Loader2 className="w-4 h-4 animate-spin" />
-                              Saving...
-                            </>
-                          ) : (
-                            <>
-                              <FileText className="w-4 h-4" />
-                              Save Entry
-                            </>
-                          )}
-                        </Button>
-                        {journalEntry.trim() && (
-                          <span className="text-xs text-muted-foreground">
-                            {journalEntry.trim().split(/\s+/).length} words
-                          </span>
-                        )}
-                      </div>
-                    </>
-                  ) : (
-                    <div className="text-center py-12 text-muted-foreground">
-                      <FileText className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                      <p>No journal prompt for this lesson.</p>
-                      <p className="text-sm mt-1">Feel free to write your own reflections!</p>
-                    </div>
-                  )}
+                <CardContent>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Link href="/meditation">
+                      <Button variant="outline" className="w-full justify-start gap-3 h-auto py-4">
+                        <div className="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-950 flex items-center justify-center">
+                          <Brain className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                        </div>
+                        <div className="text-left">
+                          <div className="font-semibold text-sm">Meditation</div>
+                          <div className="text-xs text-muted-foreground">Guided practices</div>
+                        </div>
+                      </Button>
+                    </Link>
+                    
+                    <Link href="/affirmations">
+                      <Button variant="outline" className="w-full justify-start gap-3 h-auto py-4">
+                        <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-950 flex items-center justify-center">
+                          <MessageSquare className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                        </div>
+                        <div className="text-left">
+                          <div className="font-semibold text-sm">Affirmations</div>
+                          <div className="text-xs text-muted-foreground">Daily declarations</div>
+                        </div>
+                      </Button>
+                    </Link>
+                    
+                    <Link href="/visualization">
+                      <Button variant="outline" className="w-full justify-start gap-3 h-auto py-4">
+                        <div className="w-10 h-10 rounded-lg bg-green-100 dark:bg-green-950 flex items-center justify-center">
+                          <Eye className="w-5 h-5 text-green-600 dark:text-green-400" />
+                        </div>
+                        <div className="text-left">
+                          <div className="font-semibold text-sm">Visualization</div>
+                          <div className="text-xs text-muted-foreground">Mental imagery</div>
+                        </div>
+                      </Button>
+                    </Link>
+                    
+                    <Link href="/journaling">
+                      <Button variant="outline" className="w-full justify-start gap-3 h-auto py-4">
+                        <div className="w-10 h-10 rounded-lg bg-orange-100 dark:bg-orange-950 flex items-center justify-center">
+                          <FileText className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+                        </div>
+                        <div className="text-left">
+                          <div className="font-semibold text-sm">Journaling</div>
+                          <div className="text-xs text-muted-foreground">Reflection prompts</div>
+                        </div>
+                      </Button>
+                    </Link>
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>
           </Tabs>
+        </div>
+
+        {/* Ask TWL AI Button - Fixed at Bottom */}
+        <div className="px-4 md:px-6 mt-8">
+          <Card className="bg-gradient-to-r from-brand-primary/10 via-brand-secondary/10 to-brand-primary/10 border-brand-primary/20">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center shadow-lg">
+                    <Sparkles className="w-6 h-6 text-white" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-sm">Need help understanding this lesson?</p>
+                    <p className="text-xs text-muted-foreground">
+                      Ask TWL AI for personalized guidance and insights
+                    </p>
+                  </div>
+                </div>
+                <Link href="/ai-coach">
+                  <Button className="gap-2 shadow-lg">
+                    <MessageSquare className="w-4 h-4" />
+                    Ask TWL AI
+                  </Button>
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </AppLayout>
