@@ -36,6 +36,7 @@ import { useRouter } from "next/router";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { RichTextEditor } from "@/components/RichTextEditor";
 
 function CourseBuilderPage() {
   const { user, profile, isLoading, isAuthenticated } = useAuth();
@@ -867,12 +868,11 @@ function CourseBuilderPage() {
               </div>
               <div>
                 <Label htmlFor="course-description">Description</Label>
-                <Textarea
-                  id="course-description"
-                  value={courseForm.description}
-                  onChange={e => setCourseForm({...courseForm, description: e.target.value})}
+                <RichTextEditor
+                  content={courseForm.description}
+                  onChange={(content) => setCourseForm({...courseForm, description: content})}
                   placeholder="Describe what students will learn..."
-                  rows={3}
+                  minHeight="150px"
                 />
               </div>
               <div>
@@ -956,12 +956,11 @@ function CourseBuilderPage() {
               </div>
               <div>
                 <Label htmlFor="module-description">Description</Label>
-                <Textarea
-                  id="module-description"
-                  value={moduleForm.description}
-                  onChange={e => setModuleForm({...moduleForm, description: e.target.value})}
+                <RichTextEditor
+                  content={moduleForm.description}
+                  onChange={(content) => setModuleForm({...moduleForm, description: content})}
                   placeholder="What will students learn in this module?"
-                  rows={2}
+                  minHeight="120px"
                 />
               </div>
             </div>
@@ -1036,12 +1035,11 @@ function CourseBuilderPage() {
                 </div>
                 <div>
                   <Label htmlFor="lesson-description">Short Description</Label>
-                  <Textarea
-                    id="lesson-description"
-                    value={lessonForm.description}
-                    onChange={e => setLessonForm({...lessonForm, description: e.target.value})}
+                  <RichTextEditor
+                    content={lessonForm.description}
+                    onChange={(content) => setLessonForm({...lessonForm, description: content})}
                     placeholder="Brief overview that appears in the lesson list..."
-                    rows={2}
+                    minHeight="100px"
                   />
                 </div>
               </div>
@@ -1094,23 +1092,21 @@ function CourseBuilderPage() {
                 </h4>
                 <div>
                   <Label htmlFor="lesson-content">Detailed Content</Label>
-                  <Textarea
-                    id="lesson-content"
-                    value={lessonForm.content}
-                    onChange={e => setLessonForm({...lessonForm, content: e.target.value})}
+                  <RichTextEditor
+                    content={lessonForm.content}
+                    onChange={(content) => setLessonForm({...lessonForm, content: content})}
                     placeholder="Full lesson content that appears on the lesson page. Explain concepts, provide guidance, and set context for the video..."
-                    rows={6}
+                    minHeight="250px"
                   />
                   <p className="text-xs text-muted-foreground mt-1">This appears in the "Lesson Overview" tab</p>
                 </div>
                 <div>
                   <Label htmlFor="lesson-journal">Journal Prompt (Optional)</Label>
-                  <Textarea
-                    id="lesson-journal"
-                    value={lessonForm.journal_prompt}
-                    onChange={e => setLessonForm({...lessonForm, journal_prompt: e.target.value})}
+                  <RichTextEditor
+                    content={lessonForm.journal_prompt}
+                    onChange={(content) => setLessonForm({...lessonForm, journal_prompt: content})}
                     placeholder="Ask a reflective question for students to journal about..."
-                    rows={3}
+                    minHeight="120px"
                   />
                   <p className="text-xs text-muted-foreground mt-1">Encourages reflection after the lesson</p>
                 </div>
