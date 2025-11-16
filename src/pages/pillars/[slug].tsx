@@ -75,7 +75,7 @@ export default function PillarDetailPage() {
 
   const [loading, setLoading] = useState(true);
   const [pillar, setPillar] = useState<PillarData | null>(null);
-  const [activeTab, setActiveTab] = useState<"overview" | "course" | "reference">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "course" | "practice">("overview");
   const [course, setCourse] = useState<CourseWithModules | null>(null);
   const [courseLoading, setCourseLoading] = useState(false);
 
@@ -224,7 +224,7 @@ export default function PillarDetailPage() {
             <TabsList className="grid grid-cols-3 md:w-[420px]">
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="course">Course</TabsTrigger>
-              <TabsTrigger value="reference">Reference</TabsTrigger>
+              <TabsTrigger value="practice">Practice</TabsTrigger>
             </TabsList>
 
             <TabsContent value="overview">
@@ -360,24 +360,24 @@ export default function PillarDetailPage() {
               </Card>
             </TabsContent>
 
-            <TabsContent value="reference">
+            <TabsContent value="practice">
               <Card>
                 <CardHeader>
-                  <CardTitle>Reference</CardTitle>
+                  <CardTitle>Practice</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <p className="text-sm text-muted-foreground">
-                    Helpful links and key concepts related to {title}.
+                    Exercises and practice activities for {title}.
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    <Badge variant="secondary">Mindset</Badge>
-                    <Badge variant="secondary">Daily practice</Badge>
+                    <Badge variant="secondary">Meditation</Badge>
+                    <Badge variant="secondary">Affirmations</Badge>
+                    <Badge variant="secondary">Visualization</Badge>
                     <Badge variant="secondary">Journaling</Badge>
-                    <Badge variant="secondary">Breathwork</Badge>
                   </div>
                   <div className="pt-2">
                     <Link href={`/explore?pillar=${encodeURIComponent(slug)}`}>
-                      <Button variant="outline">Explore content for this pillar</Button>
+                      <Button variant="outline">Explore practice content</Button>
                     </Link>
                   </div>
                 </CardContent>
