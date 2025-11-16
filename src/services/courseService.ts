@@ -135,6 +135,19 @@ export const courseService = {
     if (error) throw error;
   },
 
+  async getModuleById(moduleId: string): Promise<CourseModule | null> {
+    const { data, error } = await supabase
+      .from("course_modules")
+      .select("*")
+      .eq("id", moduleId)
+      .single();
+    if (error) {
+        console.error(`Error fetching module ${moduleId}:`, error);
+        return null;
+    }
+    return data;
+  },
+
   async createLesson(lessonData: Partial<LessonInsert>): Promise<CourseLesson> {
     const { data, error } = await supabase
       .from("course_lessons")
