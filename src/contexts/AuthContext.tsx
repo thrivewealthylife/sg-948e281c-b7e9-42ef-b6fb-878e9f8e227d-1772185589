@@ -33,6 +33,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   
   const isProcessingAuthRef = useRef(false);
   const profileCacheRef = useRef<{ userId: string; profile: Profile } | null>(null);
+  const refreshTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const lastRefreshRef = useRef<number>(0);
+
+  // Aggressive token refresh - refresh token every 45 minutes (before 1 hour expiry)
+  const scheduleTokenRefresh = (expiresAt?: number) => {
+    // Clear existing timer
+    if (refreshTimerRef.current) {
+      clearTimeout(refreshTimerRef.current);
+    }
+
+    // Calculate time until refresh (45 minutes or 75% of token lifetime)
+    const now = Date.now() / 1000;
+    const timeUntilExpiry = expiresAt ? expiresAt - now : 3600;
+    const refreshInterval = Math.max(timeUntilExpiry * 0.75, 2700); // 45 min minimum
+    
+    console.log('[AuthContext] Scheduling token refresh in', Math.floor(refreshInterval / 60), 'minutes');
+
+    refreshTimerRef.current = setTimeout(async () => {
+      const timeSinceLastRefresh = Date.now() - lastRefreshRef.current;
+      
+      // Prevent refresh spam (min 5 minutes between refreshes)
+      if (timeSinceLastRefresh < 300000) {
+        console.log('[AuthContext] Skipping refresh - too soon since last refresh');
+        scheduleTokenRefresh(expiresAt);
+        return;
+      }
+
+      console.log('[AuthContext] Performing scheduled token refresh');
+      try {
+        const { data, error } = await authService.getCurrentSession();
+        
+        if (error) {
+          console.error('[AuthContext] Token refresh failed:', error);
+          // Don't log out on refresh failure - might be temporary network issue
+          // Try again in 5 minutes
+          scheduleTokenRefresh(Date.now() / 1000 + 300);
+          return;
+        }
+
+        if (data) {
+          lastRefreshRef.current = Date.now();
+          setSession(data);
+          console.log('[AuthContext] Token refreshed successfully');
+          scheduleTokenRefresh(data.expires_at);
+        }
+      } catch (error) {
+        console.error('[AuthContext] Unexpected error during token refresh:', error);
+        scheduleTokenRefresh(Date.now() / 1000 + 300);
+      }
+    }, refreshInterval * 1000);
+  };
 
   const loadProfile = async (userId: string) => {
     try {
@@ -80,12 +131,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(currentUser);
           setSession(currentSession);
           
+          // Schedule token refresh
+          scheduleTokenRefresh(currentSession.expires_at);
+          
           // CRITICAL: Wait for profile to be fully loaded before marking as ready
-          // This prevents race conditions where pages try to load data before profile exists
           const userProfile = await loadProfile(currentUser.id);
           if (mounted) {
             setProfile(userProfile);
-            // Only mark as loaded AFTER profile is ready
             setIsLoading(false);
           }
         } else {
@@ -97,14 +149,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (error: any) {
         console.error('[AuthContext] Error initializing auth:', error);
         
-        // Handle invalid session
+        // Only clear session on explicit auth errors, not network errors
         if (error?.message?.includes('refresh_token') || 
+            error?.message?.includes('Invalid Refresh Token') ||
             error?.message?.includes('Session Expired')) {
           setUser(null);
           setProfile(null);
           setSession(null);
           profileCacheRef.current = null;
           sessionStorage.setItem('sessionExpired', 'true');
+        } else {
+          // Network error or other issue - keep trying
+          console.warn('[AuthContext] Non-fatal init error, will retry');
         }
         
         if (mounted) {
@@ -117,6 +173,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       mounted = false;
+      if (refreshTimerRef.current) {
+        clearTimeout(refreshTimerRef.current);
+      }
     };
   }, []);
 
@@ -134,6 +193,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const currentUser = currentSession.user;
             setUser(currentUser);
             setSession(currentSession);
+            scheduleTokenRefresh(currentSession.expires_at);
             const userProfile = await loadProfile(currentUser.id);
             setProfile(userProfile);
             
@@ -145,10 +205,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setProfile(null);
             setSession(null);
             profileCacheRef.current = null;
+            if (refreshTimerRef.current) {
+              clearTimeout(refreshTimerRef.current);
+            }
             router.push('/welcome');
           } else if (event === 'TOKEN_REFRESHED' && currentSession) {
+            console.log('[AuthContext] Token refreshed via auth state change');
+            lastRefreshRef.current = Date.now();
             setSession(currentSession);
-            if(currentSession.user){
+            scheduleTokenRefresh(currentSession.expires_at);
+            if (currentSession.user) {
               setUser(currentSession.user);
             }
           } else if (event === 'USER_UPDATED' && currentSession?.user) {
@@ -157,8 +223,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch (error: any) {
           console.error('[AuthContext] Error handling auth state change:', error);
           
-          // Handle session errors
+          // Only handle critical auth errors, not network issues
           if (error?.message?.includes('refresh_token') || 
+              error?.message?.includes('Invalid Refresh Token') ||
               error?.message?.includes('Session Expired')) {
             setUser(null);
             setProfile(null);
@@ -171,6 +238,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 !router.pathname.includes('/register')) {
               router.push('/welcome');
             }
+          } else {
+            console.warn('[AuthContext] Non-fatal auth event error, maintaining session');
           }
         } finally {
           setIsLoading(false);
