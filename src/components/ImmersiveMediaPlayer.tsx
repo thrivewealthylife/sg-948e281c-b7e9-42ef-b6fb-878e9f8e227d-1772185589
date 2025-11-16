@@ -433,7 +433,7 @@ export function ImmersiveMediaPlayer({
   return (
     <div 
       className={cn(
-        "fixed inset-0 z-50 bg-black flex items-center justify-center",
+        "fixed inset-0 z-50 bg-black flex flex-col",
         className
       )}
       onTouchStart={handleTouchStart}
@@ -441,8 +441,37 @@ export function ImmersiveMediaPlayer({
       onTouchEnd={handleTouchEnd}
       onClick={() => mediaType === "video" && setShowControls(true)}
     >
-      <div className="relative w-full h-full">
-        <div className="absolute inset-0">
+      {/* Top Black Section with Header */}
+      <div 
+        className={cn(
+          "transition-all duration-500 ease-out px-4 pt-safe pb-4 flex-shrink-0",
+          mediaType === "video" && !showControls && "translate-y-[-100%] opacity-0"
+        )}
+      >
+        <div className="flex items-start gap-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onClose}
+            className="text-white hover:bg-white/10 rounded-full transition-transform hover:scale-110 active:scale-95 mt-1 flex-shrink-0"
+          >
+            <ArrowLeft className="w-6 h-6" />
+          </Button>
+          
+          <div className="flex-1 space-y-2">
+            <p className="text-white/70 text-xs sm:text-sm uppercase tracking-[0.3em] font-medium">
+              PLAYING FROM LIBRARY
+            </p>
+            <h1 className="text-white text-2xl sm:text-3xl font-bold leading-tight">
+              {title}
+            </h1>
+          </div>
+        </div>
+      </div>
+
+      {/* Centered Media Player */}
+      <div className="flex-1 flex items-center justify-center px-4 py-8">
+        <div className="relative w-full max-w-2xl aspect-[4/3] rounded-2xl overflow-hidden shadow-2xl">
           {mediaType === "video" && videoUrl ? (
             <video
               ref={videoRef}
@@ -462,204 +491,170 @@ export function ImmersiveMediaPlayer({
                   el.src = "https://images.unsplash.com/photo-1499209974431-9dddcece7f88?w=1200&q=80&fit=crop";
                 }}
               />
-              <div className="absolute inset-0 bg-black/40" />
+              <div className="absolute inset-0 bg-black/20" />
             </>
           ) : (
             <div className="w-full h-full bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900">
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.1)_1px,transparent_1px)] bg-[length:24px_24px] opacity-20" />
             </div>
           )}
+
+          {mediaType === "audio" && audioUrl && (
+            <audio ref={audioRef} src={audioUrl} preload="metadata" />
+          )}
         </div>
+      </div>
 
-        {mediaType === "audio" && audioUrl && (
-          <audio ref={audioRef} src={audioUrl} preload="metadata" />
+      {/* Bottom Controls Section */}
+      <div 
+        className={cn(
+          "transition-all duration-500 ease-out px-6 pb-safe pt-4 flex-shrink-0",
+          mediaType === "video" && !showControls && "translate-y-[100%] opacity-0"
         )}
+      >
+        <div className="max-w-2xl mx-auto space-y-6">
+          {/* Main Playback Controls */}
+          <div className="flex items-center justify-center gap-6 sm:gap-10">
+            <button
+              onClick={() => hasMedia ? skip(-15) : handleNavigatePrev()}
+              disabled={!hasMedia && (!hasCarousel || !canNavigatePrev)}
+              className={cn(
+                "flex items-center justify-center w-12 h-12 transition-all",
+                (!hasMedia && (!hasCarousel || !canNavigatePrev))
+                  ? "opacity-40 cursor-not-allowed"
+                  : "hover:scale-110 active:scale-95"
+              )}
+            >
+              <SkipBack className="w-7 h-7 text-white" fill="currentColor" />
+            </button>
 
-        <div className="relative z-10 h-full flex flex-col">
-          <div 
-            className={cn(
-              "transition-all duration-500 ease-out px-4 pt-safe pb-6",
-              mediaType === "video" && !showControls && "translate-y-[-100%] opacity-0"
-            )}
-          >
-            <div className="flex items-start gap-4">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={onClose}
-                className="text-white hover:bg-white/10 rounded-full transition-transform hover:scale-110 active:scale-95 mt-1 flex-shrink-0"
+            {hasMedia && (
+              <button
+                onClick={() => skip(-15)}
+                className="relative flex items-center justify-center w-12 h-12 hover:scale-110 active:scale-95 transition-all"
               >
-                <ArrowLeft className="w-6 h-6" />
-              </Button>
-              
-              <div className="flex-1 space-y-4">
-                <p className="text-white/70 text-xs sm:text-sm uppercase tracking-[0.3em] font-medium">
-                  PLAYING FROM THE
-                </p>
-                <h1 className="text-white text-3xl sm:text-4xl md:text-5xl font-bold leading-tight">
-                  {title}
-                </h1>
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-full border-2 border-white" />
+                </div>
+                <span className="relative text-white text-xs font-bold">15</span>
+              </button>
+            )}
+
+            {hasMedia ? (
+              <button
+                onClick={togglePlayPause}
+                disabled={isLoading}
+                className="flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full hover:scale-105 active:scale-95 transition-all disabled:opacity-70"
+              >
+                {isLoading ? (
+                  <div className="w-10 h-10 border-4 border-white/20 border-t-white rounded-full animate-spin" />
+                ) : isPlaying ? (
+                  <Pause className="w-12 h-12 sm:w-14 sm:h-14 text-white" fill="currentColor" />
+                ) : (
+                  <Play className="w-12 h-12 sm:w-14 sm:h-14 text-white ml-1" fill="currentColor" />
+                )}
+              </button>
+            ) : (
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/10 flex items-center justify-center">
+                <span className="text-3xl">📖</span>
+              </div>
+            )}
+
+            {hasMedia && (
+              <button
+                onClick={() => skip(15)}
+                className="relative flex items-center justify-center w-12 h-12 hover:scale-110 active:scale-95 transition-all"
+              >
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-full border-2 border-white" />
+                </div>
+                <span className="relative text-white text-xs font-bold">15</span>
+              </button>
+            )}
+
+            <button
+              onClick={() => hasMedia ? skip(15) : handleNavigateNext()}
+              disabled={!hasMedia && (!hasCarousel || !canNavigateNext)}
+              className={cn(
+                "flex items-center justify-center w-12 h-12 transition-all",
+                (!hasMedia && (!hasCarousel || !canNavigateNext))
+                  ? "opacity-40 cursor-not-allowed"
+                  : "hover:scale-110 active:scale-95"
+              )}
+            >
+              <SkipForward className="w-7 h-7 text-white" fill="currentColor" />
+            </button>
+          </div>
+
+          {/* Secondary Controls */}
+          <div className="flex items-center justify-between max-w-md mx-auto px-2">
+            <button
+              onClick={handleFavorite}
+              disabled={!canFavorite}
+              className={cn(
+                "flex items-center justify-center w-11 h-11 transition-all",
+                canFavorite ? "hover:scale-110 active:scale-90" : "opacity-40 cursor-not-allowed"
+              )}
+            >
+              <Heart
+                className={cn(
+                  "w-6 h-6",
+                  localFavorited ? "text-white fill-white" : "text-white/60"
+                )}
+                strokeWidth={2}
+              />
+            </button>
+
+            <button
+              onClick={toggleShuffle}
+              className="flex items-center justify-center w-11 h-11 hover:scale-110 active:scale-90 transition-all"
+            >
+              <Shuffle
+                className={cn(
+                  "w-6 h-6",
+                  isShuffleOn ? "text-white" : "text-white/60"
+                )}
+                strokeWidth={2}
+              />
+            </button>
+
+            <button
+              onClick={toggleLoop}
+              className="flex items-center justify-center w-11 h-11 hover:scale-110 active:scale-90 transition-all"
+            >
+              <Infinity
+                className={cn(
+                  "w-6 h-6",
+                  isLoopOn ? "text-white" : "text-white/60"
+                )}
+                strokeWidth={2}
+              />
+            </button>
+
+            <button
+              onClick={handleDownload}
+              className="flex items-center justify-center w-11 h-11 hover:scale-110 active:scale-90 transition-all"
+            >
+              <Download className="w-6 h-6 text-white/60" strokeWidth={2} />
+            </button>
+          </div>
+
+          {/* Progress Bar */}
+          {hasMedia && (
+            <div className="space-y-2 px-2">
+              <Slider
+                value={[currentTime]}
+                max={totalDuration}
+                step={0.1}
+                onValueChange={handleSeek}
+                className="cursor-pointer [&_[role=slider]]:w-4 [&_[role=slider]]:h-4 [&_[role=slider]]:bg-white [&_[role=slider]]:border-0 [&_[role=slider]]:shadow-lg"
+              />
+              <div className="flex items-center justify-between text-xs font-medium text-white/70 px-1">
+                <span>{formatTime(currentTime)}</span>
+                <span>{formatTime(totalDuration)}</span>
               </div>
             </div>
-          </div>
-
-          <div className="flex-1" />
-
-          <div 
-            className={cn(
-              "transition-all duration-500 ease-out px-8 py-8",
-              mediaType === "video" && !showControls && "translate-y-[100%] opacity-0"
-            )}
-          >
-            <div className="flex items-center justify-center gap-6 sm:gap-12">
-              <button
-                onClick={() => hasMedia ? skip(-15) : handleNavigatePrev()}
-                disabled={!hasMedia && (!hasCarousel || !canNavigatePrev)}
-                className={cn(
-                  "flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 transition-all",
-                  (!hasMedia && (!hasCarousel || !canNavigatePrev))
-                    ? "opacity-40 cursor-not-allowed"
-                    : "hover:scale-110 active:scale-95"
-                )}
-              >
-                <SkipBack className="w-8 h-8 sm:w-10 sm:h-10 text-white" fill="currentColor" />
-              </button>
-
-              {hasMedia && (
-                <button
-                  onClick={() => skip(-15)}
-                  className="relative flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 hover:scale-110 active:scale-95 transition-all"
-                >
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-3 border-white" />
-                  </div>
-                  <span className="relative text-white text-xs sm:text-sm font-bold">15</span>
-                </button>
-              )}
-
-              {hasMedia ? (
-                <button
-                  onClick={togglePlayPause}
-                  disabled={isLoading}
-                  className="flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24 rounded-full hover:scale-105 active:scale-95 transition-all disabled:opacity-70"
-                >
-                  {isLoading ? (
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 border-4 border-white/20 border-t-white rounded-full animate-spin" />
-                  ) : isPlaying ? (
-                    <Pause className="w-16 h-16 sm:w-20 sm:h-20 text-white" fill="currentColor" />
-                  ) : (
-                    <Play className="w-16 h-16 sm:w-20 sm:h-20 text-white ml-2" fill="currentColor" />
-                  )}
-                </button>
-              ) : (
-                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white/10 flex items-center justify-center">
-                  <span className="text-4xl">📖</span>
-                </div>
-              )}
-
-              {hasMedia && (
-                <button
-                  onClick={() => skip(15)}
-                  className="relative flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 hover:scale-110 active:scale-95 transition-all"
-                >
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-3 border-white" />
-                  </div>
-                  <span className="relative text-white text-xs sm:text-sm font-bold">15</span>
-                </button>
-              )}
-
-              <button
-                onClick={() => hasMedia ? skip(15) : handleNavigateNext()}
-                disabled={!hasMedia && (!hasCarousel || !canNavigateNext)}
-                className={cn(
-                  "flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 transition-all",
-                  (!hasMedia && (!hasCarousel || !canNavigateNext))
-                    ? "opacity-40 cursor-not-allowed"
-                    : "hover:scale-110 active:scale-95"
-                )}
-              >
-                <SkipForward className="w-8 h-8 sm:w-10 sm:h-10 text-white" fill="currentColor" />
-              </button>
-            </div>
-          </div>
-
-          <div 
-            className={cn(
-              "transition-all duration-500 ease-out px-6 pb-safe",
-              mediaType === "video" && !showControls && "translate-y-[100%] opacity-0"
-            )}
-          >
-            <div className="space-y-6">
-              <div className="flex items-center justify-between max-w-md mx-auto px-4">
-                <button
-                  onClick={handleFavorite}
-                  disabled={!canFavorite}
-                  className={cn(
-                    "flex items-center justify-center w-12 h-12 transition-all",
-                    canFavorite ? "hover:scale-110 active:scale-90" : "opacity-40 cursor-not-allowed"
-                  )}
-                >
-                  <Heart
-                    className={cn(
-                      "w-7 h-7 sm:w-8 sm:h-8",
-                      localFavorited ? "text-white fill-white" : "text-white/60"
-                    )}
-                    strokeWidth={2}
-                  />
-                </button>
-
-                <button
-                  onClick={toggleShuffle}
-                  className="flex items-center justify-center w-12 h-12 hover:scale-110 active:scale-90 transition-all"
-                >
-                  <Shuffle
-                    className={cn(
-                      "w-7 h-7 sm:w-8 sm:h-8",
-                      isShuffleOn ? "text-white" : "text-white/60"
-                    )}
-                    strokeWidth={2}
-                  />
-                </button>
-
-                <button
-                  onClick={toggleLoop}
-                  className="flex items-center justify-center w-12 h-12 hover:scale-110 active:scale-90 transition-all"
-                >
-                  <Infinity
-                    className={cn(
-                      "w-7 h-7 sm:w-8 sm:h-8",
-                      isLoopOn ? "text-white" : "text-white/60"
-                    )}
-                    strokeWidth={2}
-                  />
-                </button>
-
-                <button
-                  onClick={handleDownload}
-                  className="flex items-center justify-center w-12 h-12 hover:scale-110 active:scale-90 transition-all"
-                >
-                  <Download className="w-7 h-7 sm:w-8 sm:h-8 text-white/60" strokeWidth={2} />
-                </button>
-              </div>
-
-              {hasMedia && (
-                <div className="space-y-3 px-2">
-                  <Slider
-                    value={[currentTime]}
-                    max={totalDuration}
-                    step={0.1}
-                    onValueChange={handleSeek}
-                    className="cursor-pointer [&_[role=slider]]:w-4 [&_[role=slider]]:h-4 [&_[role=slider]]:bg-white [&_[role=slider]]:border-0 [&_[role=slider]]:shadow-lg"
-                  />
-                  <div className="flex items-center justify-between text-sm font-medium text-white/80 px-1">
-                    <span>{formatTime(currentTime)}</span>
-                    <span>{formatTime(totalDuration)}</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
+          )}
         </div>
       </div>
     </div>
