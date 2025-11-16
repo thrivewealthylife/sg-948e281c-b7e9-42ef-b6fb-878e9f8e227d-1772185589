@@ -37,6 +37,437 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { RichTextEditor } from "@/components/RichTextEditor";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+  DragOverlay,
+  DragStartEvent
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+
+// Sortable Course Card Component
+function SortableCourseCard({ 
+  course, 
+  isSelected, 
+  onSelect, 
+  onEdit, 
+  onDelete 
+}: { 
+  course: Course;
+  isSelected: boolean;
+  onSelect: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging
+  } = useSortable({ id: course.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1
+  };
+
+  return (
+    <Card
+      ref={setNodeRef}
+      style={style}
+      className={cn(
+        "cursor-pointer transition-all hover:shadow-lg",
+        isSelected && "ring-2 ring-brand-primary"
+      )}
+      onClick={onSelect}
+    >
+      <CardContent className="p-4">
+        <div className="flex items-start justify-between gap-2">
+          <div 
+            className="cursor-grab active:cursor-grabbing p-1 hover:bg-muted rounded"
+            {...attributes}
+            {...listeners}
+          >
+            <GripVertical className="w-4 h-4 text-muted-foreground" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h3 className="font-semibold truncate">{course.title}</h3>
+            <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
+              {course.description}
+            </p>
+            <div className="flex items-center gap-2 mt-2">
+              <Badge variant={course.is_published ? "default" : "outline"}>
+                {course.is_published ? "Published" : "Draft"}
+              </Badge>
+            </div>
+          </div>
+          <div className="flex gap-1">
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit();
+              }}
+            >
+              <Edit className="w-4 h-4" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete();
+              }}
+            >
+              <Trash2 className="w-4 h-4 text-destructive" />
+            </Button>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// Sortable Module Component
+function SortableModule({
+  mod,
+  moduleIndex,
+  isExpanded,
+  onToggleExpand,
+  onEdit,
+  onDelete,
+  onAddLesson,
+  onEditLesson,
+  onDeleteLesson,
+  onToggleLessonLock
+}: {
+  mod: ModuleWithLessons;
+  moduleIndex: number;
+  isExpanded: boolean;
+  onToggleExpand: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  onAddLesson: () => void;
+  onEditLesson: (lesson: CourseLesson) => void;
+  onDeleteLesson: (lessonId: string) => void;
+  onToggleLessonLock: (lesson: CourseLesson) => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging
+  } = useSortable({ id: mod.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1
+  };
+
+  const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  const handleLessonDragStart = (event: DragStartEvent) => {
+    setActiveLessonId(event.active.id as string);
+  };
+
+  const handleLessonDragEnd = async (event: DragEndEvent) => {
+    setActiveLessonId(null);
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      const lessons = mod.lessons || [];
+      const oldIndex = lessons.findIndex((l) => l.id === active.id);
+      const newIndex = lessons.findIndex((l) => l.id === over.id);
+
+      if (oldIndex !== -1 && newIndex !== -1) {
+        const reorderedLessons = arrayMove(lessons, oldIndex, newIndex);
+        
+        try {
+          await Promise.all(
+            reorderedLessons.map((lesson, index) =>
+              courseService.updateLesson(lesson.id, { order_index: index })
+            )
+          );
+          
+          window.location.reload();
+        } catch (error) {
+          console.error("Failed to reorder lessons:", error);
+        }
+      }
+    }
+  };
+
+  const activeLesson = mod.lessons?.find(l => l.id === activeLessonId);
+
+  return (
+    <Card ref={setNodeRef} style={style} className="border-2">
+      <CardContent className="p-0">
+        {/* Module Header */}
+        <div className="p-4 bg-muted/50 flex items-center justify-between border-b">
+          <div className="flex items-center gap-3 flex-1">
+            <div 
+              className="cursor-grab active:cursor-grabbing p-1 hover:bg-muted rounded"
+              {...attributes}
+              {...listeners}
+            >
+              <GripVertical className="w-5 h-5 text-muted-foreground" />
+            </div>
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={onToggleExpand}
+            >
+              {isExpanded ? (
+                <ChevronDown className="w-4 h-4" />
+              ) : (
+                <ChevronRight className="w-4 h-4" />
+              )}
+            </Button>
+            <div className="flex-1">
+              <h4 className="font-semibold">
+                Module {moduleIndex + 1}: {mod.title}
+              </h4>
+              {mod.description && (
+                <p className="text-sm text-muted-foreground mt-1">
+                  {mod.description}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant="outline">
+              {mod.lessons?.length || 0} lessons
+            </Badge>
+            <Button
+              size="sm"
+              className="gap-2"
+              onClick={onAddLesson}
+            >
+              <Plus className="w-4 h-4" />
+              Add Lesson
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={onEdit}
+            >
+              <Edit className="w-4 h-4" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={onDelete}
+            >
+              <Trash2 className="w-4 h-4 text-destructive" />
+            </Button>
+          </div>
+        </div>
+
+        {/* Lessons with Drag and Drop */}
+        {isExpanded && (
+          <div className="p-4">
+            {(mod.lessons || []).length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <PlayCircle className="w-8 h-8 mx-auto mb-2 opacity-50" />
+                <p className="text-sm mb-3">No lessons yet in this module</p>
+                <Button
+                  size="sm"
+                  className="gap-2"
+                  onClick={onAddLesson}
+                >
+                  <Plus className="w-3 h-3" />
+                  Add First Lesson
+                </Button>
+              </div>
+            ) : (
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragStart={handleLessonDragStart}
+                onDragEnd={handleLessonDragEnd}
+              >
+                <SortableContext
+                  items={(mod.lessons || []).map(l => l.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <div className="space-y-2">
+                    {(mod.lessons || []).map((lesson, lessonIndex) => (
+                      <SortableLesson
+                        key={lesson.id}
+                        lesson={lesson}
+                        lessonIndex={lessonIndex}
+                        onEdit={() => onEditLesson(lesson)}
+                        onDelete={() => onDeleteLesson(lesson.id)}
+                        onToggleLock={() => onToggleLessonLock(lesson)}
+                      />
+                    ))}
+                  </div>
+                </SortableContext>
+                <DragOverlay>
+                  {activeLesson ? (
+                    <div className="bg-background border-2 border-brand-primary rounded-lg p-4 shadow-lg">
+                      <div className="flex items-center gap-2">
+                        <PlayCircle className="w-4 h-4 text-brand-primary" />
+                        <span className="font-medium">{activeLesson.title}</span>
+                      </div>
+                    </div>
+                  ) : null}
+                </DragOverlay>
+              </DndContext>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// Sortable Lesson Component
+function SortableLesson({
+  lesson,
+  lessonIndex,
+  onEdit,
+  onDelete,
+  onToggleLock
+}: {
+  lesson: CourseLesson;
+  lessonIndex: number;
+  onEdit: () => void;
+  onDelete: () => void;
+  onToggleLock: () => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging
+  } = useSortable({ id: lesson.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className="border rounded-lg p-4 hover:bg-muted/30 transition-colors bg-background"
+    >
+      <div className="flex items-center gap-3">
+        <div 
+          className="cursor-grab active:cursor-grabbing p-1 hover:bg-muted rounded"
+          {...attributes}
+          {...listeners}
+        >
+          <GripVertical className="w-4 h-4 text-muted-foreground" />
+        </div>
+        <div className="flex-1">
+          <div className="flex items-center gap-2">
+            <PlayCircle className="w-4 h-4 text-brand-primary" />
+            <span className="font-medium">
+              Lesson {lessonIndex + 1}: {lesson.title}
+            </span>
+            {lesson.is_locked && (
+              <Lock className="w-3 h-3 text-muted-foreground" />
+            )}
+          </div>
+          {lesson.description && (
+            <p className="text-sm text-muted-foreground mt-1 ml-6">
+              {lesson.description}
+            </p>
+          )}
+          <div className="flex items-center gap-3 mt-2 ml-6">
+            {lesson.duration_minutes > 0 && (
+              <Badge variant="outline" className="text-xs">
+                {lesson.duration_minutes} min
+              </Badge>
+            )}
+            {lesson.video_url && (
+              <Badge variant="outline" className="text-xs">
+                <Video className="w-3 h-3 mr-1" />
+                Video
+              </Badge>
+            )}
+            {lesson.journal_prompt && (
+              <Badge variant="outline" className="text-xs">
+                <FileText className="w-3 h-3 mr-1" />
+                Journal
+              </Badge>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link href={`/lessons/${lesson.id}`}>
+            <Button size="sm" variant="outline" className="gap-2">
+              <Eye className="w-3 h-3" />
+              Preview
+            </Button>
+          </Link>
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={onToggleLock}
+            title={lesson.is_locked ? "Unlock lesson" : "Lock lesson"}
+          >
+            {lesson.is_locked ? (
+              <Lock className="w-4 h-4" />
+            ) : (
+              <Unlock className="w-4 h-4" />
+            )}
+          </Button>
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={onEdit}
+          >
+            <Edit className="w-4 h-4" />
+          </Button>
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={onDelete}
+          >
+            <Trash2 className="w-4 h-4 text-destructive" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function CourseBuilderPage() {
   const { user, profile, isLoading, isAuthenticated } = useAuth();
@@ -85,6 +516,86 @@ function CourseBuilderPage() {
     order_index: 0,
     is_locked: false
   });
+
+  // Drag and Drop State
+  const [activeCourseId, setActiveCourseId] = useState<string | null>(null);
+  const [activeModuleId, setActiveModuleId] = useState<string | null>(null);
+
+  // Drag and Drop Sensors
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        distance: 8,
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  // Course Drag Handlers
+  const handleCourseDragStart = (event: DragStartEvent) => {
+    setActiveCourseId(event.active.id as string);
+  };
+
+  const handleCourseDragEnd = async (event: DragEndEvent) => {
+    setActiveCourseId(null);
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      const oldIndex = courses.findIndex((c) => c.id === active.id);
+      const newIndex = courses.findIndex((c) => c.id === over.id);
+
+      if (oldIndex !== -1 && newIndex !== -1) {
+        const reorderedCourses = arrayMove(courses, oldIndex, newIndex);
+        setCourses(reorderedCourses);
+
+        try {
+          await Promise.all(
+            reorderedCourses.map((course, index) =>
+              courseService.updateCourse(course.id, { order_index: index })
+            )
+          );
+        } catch (error) {
+          console.error("Failed to reorder courses:", error);
+          await loadData();
+        }
+      }
+    }
+  };
+
+  // Module Drag Handlers
+  const handleModuleDragStart = (event: DragStartEvent) => {
+    setActiveModuleId(event.active.id as string);
+  };
+
+  const handleModuleDragEnd = async (event: DragEndEvent) => {
+    setActiveModuleId(null);
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      const oldIndex = modules.findIndex((m) => m.id === active.id);
+      const newIndex = modules.findIndex((m) => m.id === over.id);
+
+      if (oldIndex !== -1 && newIndex !== -1) {
+        const reorderedModules = arrayMove(modules, oldIndex, newIndex);
+        setModules(reorderedModules);
+
+        try {
+          await Promise.all(
+            reorderedModules.map((mod, index) =>
+              courseService.updateModule(mod.id, { order_index: index })
+            )
+          );
+        } catch (error) {
+          console.error("Failed to reorder modules:", error);
+          if (selectedCourse) {
+            await handleSelectCourse(selectedCourse);
+          }
+        }
+      }
+    }
+  };
 
   // Accept admin-like roles
   const isAdminRole = (role?: string | null) => {
@@ -573,59 +1084,45 @@ function CourseBuilderPage() {
         {courses.length > 0 && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Select Course</CardTitle>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <GripVertical className="w-4 h-4 text-muted-foreground" />
+                Select Course (Drag to Reorder)
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {courses.map(course => (
-                  <Card
-                    key={course.id}
-                    className={cn(
-                      "cursor-pointer transition-all hover:shadow-lg",
-                      selectedCourse?.id === course.id && "ring-2 ring-brand-primary"
-                    )}
-                    onClick={() => handleSelectCourse(course)}
-                  >
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1 min-w-0">
-                          <h3 className="font-semibold truncate">{course.title}</h3>
-                          <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
-                            {course.description}
-                          </p>
-                          <div className="flex items-center gap-2 mt-2">
-                            <Badge variant={course.is_published ? "default" : "outline"}>
-                              {course.is_published ? "Published" : "Draft"}
-                            </Badge>
-                          </div>
-                        </div>
-                        <div className="flex gap-1">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleEditCourse(course);
-                            }}
-                          >
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeleteCourse(course.id);
-                            }}
-                          >
-                            <Trash2 className="w-4 h-4 text-destructive" />
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragStart={handleCourseDragStart}
+                onDragEnd={handleCourseDragEnd}
+              >
+                <SortableContext
+                  items={courses.map(c => c.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {courses.map(course => (
+                      <SortableCourseCard
+                        key={course.id}
+                        course={course}
+                        isSelected={selectedCourse?.id === course.id}
+                        onSelect={() => handleSelectCourse(course)}
+                        onEdit={() => handleEditCourse(course)}
+                        onDelete={() => handleDeleteCourse(course.id)}
+                      />
+                    ))}
+                  </div>
+                </SortableContext>
+                <DragOverlay>
+                  {activeCourseId ? (
+                    <div className="bg-background border-2 border-brand-primary rounded-lg p-4 shadow-lg">
+                      <h3 className="font-semibold">
+                        {courses.find(c => c.id === activeCourseId)?.title}
+                      </h3>
+                    </div>
+                  ) : null}
+                </DragOverlay>
+              </DndContext>
             </CardContent>
           </Card>
         )}
@@ -665,164 +1162,44 @@ function CourseBuilderPage() {
                   <p>No modules yet. Add your first module to get started!</p>
                 </div>
               ) : (
-                modules.map((mod, moduleIndex) => (
-                  <Card key={mod.id} className="border-2">
-                    <CardContent className="p-0">
-                      {/* Module Header */}
-                      <div className="p-4 bg-muted/50 flex items-center justify-between border-b">
-                        <div className="flex items-center gap-3 flex-1">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => toggleModuleExpand(mod.id)}
-                          >
-                            {expandedModules.has(mod.id) ? (
-                              <ChevronDown className="w-4 h-4" />
-                            ) : (
-                              <ChevronRight className="w-4 h-4" />
-                            )}
-                          </Button>
-                          <div className="flex-1">
-                            <h4 className="font-semibold">
-                              Module {moduleIndex + 1}: {mod.title}
-                            </h4>
-                            {mod.description && (
-                              <p className="text-sm text-muted-foreground mt-1">
-                                {mod.description}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Badge variant="outline">
-                            {mod.lessons?.length || 0} lessons
-                          </Badge>
-                          <Button
-                            size="sm"
-                            className="gap-2"
-                            onClick={() => handleAddLesson(mod.id)}
-                          >
-                            <Plus className="w-4 h-4" />
-                            Add Lesson
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => handleEditModule(mod)}
-                          >
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => handleDeleteModule(mod.id)}
-                          >
-                            <Trash2 className="w-4 h-4 text-destructive" />
-                          </Button>
-                        </div>
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragStart={handleModuleDragStart}
+                  onDragEnd={handleModuleDragEnd}
+                >
+                  <SortableContext
+                    items={modules.map(m => m.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <div className="space-y-4">
+                      {modules.map((mod, moduleIndex) => (
+                        <SortableModule
+                          key={mod.id}
+                          mod={mod}
+                          moduleIndex={moduleIndex}
+                          isExpanded={expandedModules.has(mod.id)}
+                          onToggleExpand={() => toggleModuleExpand(mod.id)}
+                          onEdit={() => handleEditModule(mod)}
+                          onDelete={() => handleDeleteModule(mod.id)}
+                          onAddLesson={() => handleAddLesson(mod.id)}
+                          onEditLesson={handleEditLesson}
+                          onDeleteLesson={handleDeleteLesson}
+                          onToggleLessonLock={handleToggleLessonLock}
+                        />
+                      ))}
+                    </div>
+                  </SortableContext>
+                  <DragOverlay>
+                    {activeModuleId ? (
+                      <div className="bg-background border-2 border-brand-primary rounded-lg p-4 shadow-lg">
+                        <h4 className="font-semibold">
+                          {modules.find(m => m.id === activeModuleId)?.title}
+                        </h4>
                       </div>
-
-                      {/* Lessons */}
-                      {expandedModules.has(mod.id) && (
-                        <div className="divide-y">
-                          {(mod.lessons || []).map((lesson, lessonIndex) => (
-                            <div
-                              key={lesson.id}
-                              className="p-4 hover:bg-muted/30 transition-colors"
-                            >
-                              <div className="flex items-center gap-3">
-                                <GripVertical className="w-4 h-4 text-muted-foreground" />
-                                <div className="flex-1">
-                                  <div className="flex items-center gap-2">
-                                    <PlayCircle className="w-4 h-4 text-brand-primary" />
-                                    <span className="font-medium">
-                                      Lesson {lessonIndex + 1}: {lesson.title}
-                                    </span>
-                                    {lesson.is_locked && (
-                                      <Lock className="w-3 h-3 text-muted-foreground" />
-                                    )}
-                                  </div>
-                                  {lesson.description && (
-                                    <p className="text-sm text-muted-foreground mt-1 ml-6">
-                                      {lesson.description}
-                                    </p>
-                                  )}
-                                  <div className="flex items-center gap-3 mt-2 ml-6">
-                                    {lesson.duration_minutes > 0 && (
-                                      <Badge variant="outline" className="text-xs">
-                                        {lesson.duration_minutes} min
-                                      </Badge>
-                                    )}
-                                    {lesson.video_url && (
-                                      <Badge variant="outline" className="text-xs">
-                                        <Video className="w-3 h-3 mr-1" />
-                                        Video
-                                      </Badge>
-                                    )}
-                                    {lesson.journal_prompt && (
-                                      <Badge variant="outline" className="text-xs">
-                                        <FileText className="w-3 h-3 mr-1" />
-                                        Journal
-                                      </Badge>
-                                    )}
-                                  </div>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <Link href={`/lessons/${lesson.id}`}>
-                                    <Button size="sm" variant="outline" className="gap-2">
-                                      <Eye className="w-3 h-3" />
-                                      Preview
-                                    </Button>
-                                  </Link>
-                                  <Button
-                                    size="icon"
-                                    variant="ghost"
-                                    onClick={() => handleToggleLessonLock(lesson)}
-                                    title={lesson.is_locked ? "Unlock lesson" : "Lock lesson"}
-                                  >
-                                    {lesson.is_locked ? (
-                                      <Lock className="w-4 h-4" />
-                                    ) : (
-                                      <Unlock className="w-4 h-4" />
-                                    )}
-                                  </Button>
-                                  <Button
-                                    size="icon"
-                                    variant="ghost"
-                                    onClick={() => handleEditLesson(lesson)}
-                                  >
-                                    <Edit className="w-4 h-4" />
-                                  </Button>
-                                  <Button
-                                    size="icon"
-                                    variant="ghost"
-                                    onClick={() => handleDeleteLesson(lesson.id)}
-                                  >
-                                    <Trash2 className="w-4 h-4 text-destructive" />
-                                  </Button>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                          {(mod.lessons || []).length === 0 && (
-                            <div className="p-8 text-center text-muted-foreground">
-                              <PlayCircle className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                              <p className="text-sm mb-3">No lessons yet in this module</p>
-                              <Button
-                                size="sm"
-                                className="gap-2"
-                                onClick={() => handleAddLesson(mod.id)}
-                              >
-                                <Plus className="w-3 h-3" />
-                                Add First Lesson
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))
+                    ) : null}
+                  </DragOverlay>
+                </DndContext>
               )}
             </CardContent>
           </Card>
