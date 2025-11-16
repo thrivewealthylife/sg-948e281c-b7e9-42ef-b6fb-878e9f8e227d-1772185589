@@ -43,6 +43,7 @@ export default function LessonDetailPage() {
   const [loading, setLoading] = useState(true);
   const [lesson, setLesson] = useState<CourseLessonWithProgress | null>(null);
   const [allModules, setAllModules] = useState<ModuleWithLessons[]>([]);
+  const [activeTab, setActiveTab] = useState<string>("overview");
   const [practiceContent, setPracticeContent] = useState<PracticeContent | null>(null);
   const [practiceLoading, setPracticeLoading] = useState(false);
   const [usedPillarFallback, setUsedPillarFallback] = useState(false);
