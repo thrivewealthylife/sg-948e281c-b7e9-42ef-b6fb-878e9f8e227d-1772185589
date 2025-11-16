@@ -111,6 +111,17 @@ export function ImmersiveMediaPlayer({
     };
   }, []);
 
+  // Add Escape to close
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose?.();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   // Auto-hide controls for video
   useEffect(() => {
     if (mediaType !== "video" || !isPlaying) return;
@@ -391,8 +402,8 @@ export function ImmersiveMediaPlayer({
   return (
     <div 
       className={cn(
-        "fixed top-0 left-0 right-0 bottom-0 z-50 bg-black flex items-center justify-center",
-        "px-4 sm:px-6 md:px-8 lg:px-12 xl:px-16",
+        "fixed inset-0 z-50 bg-black/85 flex items-center justify-center",
+        "p-4 sm:p-6 lg:p-8",
         className
       )}
       onTouchStart={handleTouchStart}
@@ -401,8 +412,8 @@ export function ImmersiveMediaPlayer({
       onClick={() => mediaType === "video" && setShowControls(true)}
     >
       {/* Background Layer - Now constrained with horizontal margins */}
-      <div className="relative w-full max-w-6xl h-full max-h-[90vh] rounded-2xl overflow-hidden shadow-2xl">
-        <div className="absolute inset-0 mx-4 sm:mx-6 lg:mx-12">
+      <div className="relative w-full max-w-5xl h-full max-h-[88vh] rounded-3xl overflow-hidden shadow-2xl ring-1 ring-white/10">
+        <div className="absolute inset-0">
           {mediaType === "video" && videoUrl ? (
             <video
               ref={videoRef}
