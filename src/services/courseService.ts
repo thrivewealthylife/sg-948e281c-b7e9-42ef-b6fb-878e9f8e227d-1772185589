@@ -35,7 +35,7 @@ export interface CourseLessonWithProgress extends CourseLesson {
 }
 
 export interface ModuleWithLessons extends Module {
-  lessons: CourseLesson[];
+  lessons: CourseLessonWithProgress[];
 }
 
 export interface CourseWithModules extends Course {
@@ -63,11 +63,27 @@ export const courseService = {
     pillar_id?: string; 
     cover_image?: string; 
     is_published?: boolean;
-    order_index?: number;
   }) {
+    // pillar_id can be an empty string from the form, convert to null if so.
+    const pillarId = courseData.pillar_id ? courseData.pillar_id : null;
+    
+    // Get the highest order_index
+    const { data: maxOrderCourse, error: maxOrderError } = await supabase
+      .from("courses")
+      .select("order_index")
+      .order("order_index", { ascending: false })
+      .limit(1)
+      .single();
+
+    if (maxOrderError && maxOrderError.code !== "PGRST116") { // Ignore 'exact one row' error for empty tables
+      throw maxOrderError;
+    }
+
+    const nextOrderIndex = (maxOrderCourse?.order_index ?? -1) + 1;
+
     const { data, error } = await supabase
       .from("courses")
-      .insert({ ...courseData, order_index: courseData.order_index || 0 })
+      .insert({ ...courseData, pillar_id: pillarId, order_index: nextOrderIndex })
       .select()
       .single();
     if (error) throw error;
@@ -141,7 +157,16 @@ export const courseService = {
       .order("order_index", { referencedTable: "course_lessons", ascending: true });
 
     if (error) throw error;
-    return (data as ModuleWithLessons[]) || [];
+    
+    const modulesWithTypedLessons = (data || []).map(mod => ({
+      ...mod,
+      lessons: (mod.lessons || []).map(lesson => ({
+        ...lesson,
+        progress: undefined,
+      }))
+    }));
+
+    return (modulesWithTypedLessons as unknown as ModuleWithLessons[]) || [];
   },
 
   async updateModule(moduleId: string, updates: Partial<ModuleUpdate>) {
@@ -255,11 +280,18 @@ export const courseService = {
     
     if (!course) return null;
 
-    const modulesData = await this.getCourseModules(course.id);
+    const { data: modulesData, error: modulesError } = await supabase
+      .from("course_modules")
+      .select("*, lessons:course_lessons(*)")
+      .eq("course_id", course.id)
+      .order("order_index", { ascending: true })
+      .order("order_index", { referencedTable: "course_lessons", ascending: true });
+
+    if (modulesError) throw modulesError;
     
     let progressMap: Record<string, UserLessonProgress> = {};
     if (user) {
-      const lessonIds = modulesData.flatMap(m => m.lessons.map(l => l.id));
+      const lessonIds = (modulesData || []).flatMap(m => m.lessons.map(l => l.id));
       if (lessonIds.length > 0) {
         const { data: progress } = await supabase
           .from("user_lesson_progress")
@@ -274,7 +306,7 @@ export const courseService = {
       }
     }
 
-    const modulesWithProgress: ModuleWithLessons[] = modulesData.map(m => ({
+    const modulesWithProgress: ModuleWithLessons[] = (modulesData || []).map(m => ({
       ...m,
       lessons: m.lessons.map(l => ({ ...l, progress: progressMap[l.id] }))
     }));
@@ -451,7 +483,7 @@ export const courseService = {
 
   async deleteQuestion(questionId: string): Promise<void> {
     const { error } = await supabase.from("quiz_questions").delete().eq("id", questionId);
-    if (error) throw error;
+if (error) throw error;
   },
 
   async submitQuizAttempt(

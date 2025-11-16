@@ -677,7 +677,7 @@ function CourseBuilderPage() {
         if (mounted) {
           toast({
             title: "Error",
-            description: "Failed to load course data. Please try refreshing.",
+            description: "Failed to load course data",
             variant: "destructive"
           });
           setLoading(false);
