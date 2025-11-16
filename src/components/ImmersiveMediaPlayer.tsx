@@ -391,7 +391,7 @@ export function ImmersiveMediaPlayer({
   return (
     <div 
       className={cn(
-        "fixed inset-0 z-50 bg-black flex flex-col overflow-hidden",
+        "fixed inset-0 z-50 bg-black flex flex-col overflow-hidden px-4 sm:px-6 lg:px-12",
         className
       )}
       onTouchStart={handleTouchStart}
@@ -400,7 +400,7 @@ export function ImmersiveMediaPlayer({
       onClick={() => mediaType === "video" && setShowControls(true)}
     >
       {/* Background Layer */}
-      <div className="absolute inset-0">
+      <div className="absolute inset-0 mx-4 sm:mx-6 lg:mx-12">
         {mediaType === "video" && videoUrl ? (
           <video
             ref={videoRef}
