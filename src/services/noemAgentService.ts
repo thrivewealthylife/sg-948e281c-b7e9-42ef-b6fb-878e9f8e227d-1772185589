@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { Json } from "@/integrations/supabase/types";
 
 export interface NoemAgent {
   id: string;
@@ -175,7 +176,7 @@ export const noemAgentService = {
           user_id: userId,
           pillar_id: pillarId,
           agent_id: agentId,
-          messages: []
+          messages: [] as unknown as Json,
         })
         .select()
         .single();
@@ -222,7 +223,7 @@ export const noemAgentService = {
       const { error } = await supabase
         .from("noem_chat_sessions")
         .update({
-          messages,
+          messages: messages as unknown as Json,
           updated_at: new Date().toISOString()
         })
         .eq("id", sessionId);
@@ -255,7 +256,10 @@ export const noemAgentService = {
 
       if (error) throw error;
 
-      return (data as NoemChatSession[]) || [];
+      return ((data as unknown as NoemChatSession[]) || []).map(s => ({
+        ...s,
+        messages: Array.isArray(s.messages) ? s.messages : [],
+      }));
     } catch (error) {
       console.error("[NoemAgent] Error fetching user sessions:", error);
       return [];

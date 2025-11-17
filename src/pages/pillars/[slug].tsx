@@ -73,6 +73,7 @@ const LOCAL_PILLAR_META: Record<string, PillarMeta> = {
 };
 
 type PillarData = {
+  id?: string;
   slug: string;
   name: string;
   description?: string;
@@ -139,6 +140,7 @@ export default function PillarDetailPage() {
         if (!mounted) return;
 
         const data: PillarData = {
+          id: dbPillar?.id,
           slug,
           name: dbPillar?.name || localMeta?.name || "Pillar",
           description: dbPillar?.description || undefined,
