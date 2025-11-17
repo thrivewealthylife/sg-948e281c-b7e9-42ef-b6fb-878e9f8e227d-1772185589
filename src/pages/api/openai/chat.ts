@@ -1,4 +1,3 @@
-
 import type { NextApiRequest, NextApiResponse } from "next";
 import OpenAI from "openai";
 
@@ -12,140 +11,114 @@ interface OpenAIChatRequest {
 
 interface OpenAIChatResponse {
   message: string;
-  id: string;
-  model: string;
+  id?: string;
+  model?: string;
   usage?: {
     promptTokens: number;
     completionTokens: number;
     totalTokens: number;
   };
-  error?: string;
 }
 
 /**
- * API endpoint to communicate with OpenAI
- * - Handles chat completions
- * - Server-side API key management
- * - Error handling and retry logic
+ * API endpoint for non-streaming OpenAI chat responses
+ * - Simple request/response pattern
+ * - Returns complete message at once
+ * - Better for short responses
  */
 export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse<OpenAIChatResponse>
+  res: NextApiResponse<OpenAIChatResponse | { error: string }>
 ) {
   if (req.method !== "POST") {
-    return res.status(405).json({
-      message: "",
-      id: "",
-      model: "",
-      error: "Method not allowed"
-    });
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
-    const { messages, model = "gpt-4-turbo-preview", temperature = 0.7, max_tokens = 1000, user }: OpenAIChatRequest = req.body;
+    const { 
+      messages, 
+      model = "gpt-4-turbo-preview", 
+      temperature = 0.7,
+      max_tokens = 1000,
+      user 
+    }: OpenAIChatRequest = req.body;
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
-      return res.status(400).json({
-        message: "",
-        id: "",
-        model: "",
-        error: "Missing or invalid messages array"
-      });
+      return res.status(400).json({ error: "Missing or invalid messages array" });
     }
 
     const openaiApiKey = process.env.OPENAI_API_KEY;
-    if (!openaiApiKey) {
+    if (!openaiApiKey || openaiApiKey.includes("your-actual")) {
       console.error("[OpenAI Chat] OPENAI_API_KEY not configured");
-      return res.status(500).json({
-        message: "",
-        id: "",
-        model: "",
-        error: "OpenAI API not configured"
-      });
+      return res.status(500).json({ error: "OpenAI API not configured. Please add your API key in settings." });
     }
+
+    console.log("[OpenAI Chat] Sending request to OpenAI...", {
+      model,
+      messageCount: messages.length,
+      user: user || "anonymous"
+    });
 
     // Initialize OpenAI client
     const openai = new OpenAI({
       apiKey: openaiApiKey,
     });
 
-    console.log("[OpenAI Chat] Sending request to OpenAI...");
+    // Create completion
+    const completion = await openai.chat.completions.create({
+      model,
+      messages: messages as Array<{ role: "system" | "user" | "assistant"; content: string }>,
+      temperature,
+      max_tokens,
+      user,
+    });
 
-    // Call OpenAI API with retry logic
-    const maxRetries = 2;
-    let lastError: Error | null = null;
+    const responseMessage = completion.choices[0]?.message?.content || "I apologize, but I couldn't generate a response. Please try again.";
 
-    for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      try {
-        const completion = await openai.chat.completions.create({
-          model,
-          messages: messages as Array<{ role: "system" | "user" | "assistant"; content: string }>,
-          temperature,
-          max_tokens,
-          user,
-        });
+    console.log("[OpenAI Chat] Received response from OpenAI", {
+      model: completion.model,
+      usage: completion.usage,
+      responseLength: responseMessage.length
+    });
 
-        const responseMessage = completion.choices[0]?.message?.content || "";
-
-        console.log("[OpenAI Chat] Success");
-        
-        return res.status(200).json({
-          message: responseMessage,
-          id: completion.id,
-          model: completion.model,
-          usage: {
-            promptTokens: completion.usage?.prompt_tokens || 0,
-            completionTokens: completion.usage?.completion_tokens || 0,
-            totalTokens: completion.usage?.total_tokens || 0,
-          }
-        });
-
-      } catch (error: unknown) {
-        lastError = error instanceof Error ? error : new Error(String(error));
-
-        // Check if it's a rate limit error (429) or server error (500, 502, 503)
-        if (error instanceof OpenAI.APIError) {
-          if ([429, 500, 502, 503].includes(error.status || 0) && attempt < maxRetries) {
-            const waitTime = Math.pow(2, attempt) * 1000; // Exponential backoff
-            console.log(`[OpenAI Chat] Error ${error.status}, retrying in ${waitTime}ms...`);
-            await new Promise(resolve => setTimeout(resolve, waitTime));
-            continue;
-          }
-
-          // Return specific error for client
-          return res.status(error.status || 500).json({
-            message: "",
-            id: "",
-            model: "",
-            error: error.message || "OpenAI API error"
-          });
-        }
-
-        // For other errors, retry if we have attempts left
-        if (attempt < maxRetries) {
-          const waitTime = Math.pow(2, attempt) * 1000;
-          console.log(`[OpenAI Chat] Error, retrying in ${waitTime}ms...`, lastError);
-          await new Promise(resolve => setTimeout(resolve, waitTime));
-          continue;
-        }
-      }
-    }
-
-    // If we exhausted all retries
-    console.error("[OpenAI Chat] All retry attempts exhausted", lastError);
-    return res.status(500).json({
-      message: "",
-      id: "",
-      model: "",
-      error: "Unable to reach OpenAI service after multiple attempts. Please try again."
+    return res.status(200).json({
+      message: responseMessage,
+      id: completion.id,
+      model: completion.model,
+      usage: completion.usage ? {
+        promptTokens: completion.usage.prompt_tokens,
+        completionTokens: completion.usage.completion_tokens,
+        totalTokens: completion.usage.total_tokens
+      } : undefined
     });
 
   } catch (error: unknown) {
-    console.error("[OpenAI Chat] Unexpected error:", error);
+    console.error("[OpenAI Chat] Error:", error);
+    
+    // Handle specific OpenAI errors
+    if (error && typeof error === "object" && "status" in error) {
+      const status = (error as { status: number }).status;
+      
+      if (status === 401) {
+        return res.status(401).json({ 
+          error: "Invalid OpenAI API key. Please check your configuration." 
+        });
+      }
+      
+      if (status === 429) {
+        return res.status(429).json({ 
+          error: "Rate limit exceeded. Please try again in a moment." 
+        });
+      }
+      
+      if (status === 500 || status === 502 || status === 503) {
+        return res.status(503).json({ 
+          error: "OpenAI service is temporarily unavailable. Please try again." 
+        });
+      }
+    }
+
     return res.status(500).json({
-      message: "",
-      id: "",
-      model: "",
       error: error instanceof Error ? error.message : "Internal server error"
     });
   }
