@@ -1,0 +1,876 @@
+
+import { useState, useEffect } from "react";
+import { AppLayout } from "@/components/AppLayout";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { useRouter } from "next/router";
+import {
+  Settings,
+  Sparkles,
+  Webhook,
+  TestTube,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+  Loader2,
+  Copy,
+  ExternalLink,
+  Bot,
+  Brain,
+  Code,
+  MessageSquare,
+  History,
+  Save,
+  RefreshCw
+} from "lucide-react";
+
+interface AIConfig {
+  provider: "noem" | "openai" | "hybrid";
+  noemApiKey: string;
+  noemAgentId: string;
+  openaiApiKey: string;
+  openaiModel: string;
+  customSystemPrompt: string;
+  temperature: number;
+  maxTokens: number;
+}
+
+export default function AIWorkspacePage() {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState("overview");
+  const [config, setConfig] = useState<AIConfig>({
+    provider: "hybrid",
+    noemApiKey: "",
+    noemAgentId: "",
+    openaiApiKey: "",
+    openaiModel: "gpt-4-turbo-preview",
+    customSystemPrompt: "",
+    temperature: 0.7,
+    maxTokens: 1000
+  });
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<any>(null);
+  const [saving, setSaving] = useState(false);
+  const [copiedItem, setCopiedItem] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadConfiguration();
+  }, []);
+
+  const loadConfiguration = () => {
+    setConfig({
+      provider: (process.env.NEXT_PUBLIC_AI_PROVIDER as any) || "hybrid",
+      noemApiKey: process.env.NEXT_PUBLIC_NOEM_AI_API_KEY || "",
+      noemAgentId: process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID || "",
+      openaiApiKey: process.env.NEXT_PUBLIC_OPENAI_API_KEY || "",
+      openaiModel: process.env.NEXT_PUBLIC_OPENAI_MODEL || "gpt-4-turbo-preview",
+      customSystemPrompt: localStorage.getItem("twl-custom-system-prompt") || "",
+      temperature: parseFloat(localStorage.getItem("twl-ai-temperature") || "0.7"),
+      maxTokens: parseInt(localStorage.getItem("twl-ai-max-tokens") || "1000")
+    });
+  };
+
+  const handleSaveConfiguration = async () => {
+    setSaving(true);
+    try {
+      localStorage.setItem("twl-custom-system-prompt", config.customSystemPrompt);
+      localStorage.setItem("twl-ai-temperature", config.temperature.toString());
+      localStorage.setItem("twl-ai-max-tokens", config.maxTokens.toString());
+
+      setTimeout(() => {
+        setSaving(false);
+        alert("Configuration saved! Note: API keys must be updated in .env.local file and require server restart.");
+      }, 1000);
+    } catch (error) {
+      setSaving(false);
+      alert("Failed to save configuration");
+    }
+  };
+
+  const testAIProvider = async (provider: "noem" | "openai") => {
+    setTesting(true);
+    setTestResult(null);
+
+    try {
+      const startTime = Date.now();
+      const endpoint = provider === "noem" ? "/api/noem/chat" : "/api/openai/chat";
+
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: "Test connection",
+          ...(provider === "noem" && {
+            agent_id: config.noemAgentId,
+            session_id: "test-" + Date.now()
+          }),
+          ...(provider === "openai" && {
+            messages: [
+              { role: "system", content: "You are a helpful assistant." },
+              { role: "user", content: "Test connection" }
+            ],
+            model: config.openaiModel
+          })
+        })
+      });
+
+      const responseTime = Date.now() - startTime;
+      const data = await response.json();
+
+      setTestResult({
+        provider,
+        success: response.ok,
+        status: response.status,
+        responseTime: responseTime + "ms",
+        response: data
+      });
+    } catch (error) {
+      setTestResult({
+        provider,
+        success: false,
+        error: error instanceof Error ? error.message : "Unknown error"
+      });
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const copyToClipboard = (text: string, item: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedItem(item);
+    setTimeout(() => setCopiedItem(null), 2000);
+  };
+
+  const validateAgentId = (agentId: string): { valid: boolean; message: string } => {
+    if (!agentId) return { valid: false, message: "Agent ID is empty" };
+    if (agentId.includes(" ")) return { valid: false, message: "Contains spaces (should be alphanumeric)" };
+    if (agentId.length > 50) return { valid: false, message: "Too long (might be API key)" };
+    if (agentId.length < 10) return { valid: false, message: "Too short" };
+    if (/^[a-zA-Z0-9_-]+$/.test(agentId)) return { valid: true, message: "Valid format" };
+    return { valid: false, message: "Contains invalid characters" };
+  };
+
+  const agentValidation = validateAgentId(config.noemAgentId);
+
+  return (
+    <ProtectedRoute>
+      <AppLayout>
+        <div className="container mx-auto p-6 max-w-7xl">
+          {/* Header */}
+          <div className="mb-8">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold text-foreground mb-2 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 flex items-center justify-center">
+                    <Brain className="w-6 h-6 text-brand-primary" />
+                  </div>
+                  AI Workspace
+                </h1>
+                <p className="text-muted-foreground">
+                  Manage and configure all AI services, coaching agents, and integrations
+                </p>
+              </div>
+              <Button onClick={handleSaveConfiguration} disabled={saving}>
+                {saving ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-4 h-4 mr-2" />
+                    Save Configuration
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+            <TabsList className="grid w-full grid-cols-5">
+              <TabsTrigger value="overview" className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4" />
+                Overview
+              </TabsTrigger>
+              <TabsTrigger value="noem" className="flex items-center gap-2">
+                <Bot className="w-4 h-4" />
+                Noem AI
+              </TabsTrigger>
+              <TabsTrigger value="openai" className="flex items-center gap-2">
+                <Brain className="w-4 h-4" />
+                OpenAI
+              </TabsTrigger>
+              <TabsTrigger value="webhooks" className="flex items-center gap-2">
+                <Webhook className="w-4 h-4" />
+                Webhooks
+              </TabsTrigger>
+              <TabsTrigger value="testing" className="flex items-center gap-2">
+                <TestTube className="w-4 h-4" />
+                Testing
+              </TabsTrigger>
+            </TabsList>
+
+            {/* Overview Tab */}
+            <TabsContent value="overview" className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Bot className="w-5 h-5 text-brand-primary" />
+                      Noem AI
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-muted-foreground">Status</span>
+                        {config.noemApiKey && agentValidation.valid ? (
+                          <Badge className="bg-green-500/10 text-green-600 border-green-500/20">
+                            <CheckCircle className="w-3 h-3 mr-1" />
+                            Configured
+                          </Badge>
+                        ) : (
+                          <Badge variant="destructive">
+                            <XCircle className="w-3 h-3 mr-1" />
+                            Not Configured
+                          </Badge>
+                        )}
+                      </div>
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => setActiveTab("noem")}
+                      >
+                        Configure Noem
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Brain className="w-5 h-5 text-blue-500" />
+                      OpenAI
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-muted-foreground">Status</span>
+                        {config.openaiApiKey && config.openaiApiKey !== "sk-your-actual-openai-api-key-here" ? (
+                          <Badge className="bg-green-500/10 text-green-600 border-green-500/20">
+                            <CheckCircle className="w-3 h-3 mr-1" />
+                            Configured
+                          </Badge>
+                        ) : (
+                          <Badge variant="destructive">
+                            <XCircle className="w-3 h-3 mr-1" />
+                            Not Configured
+                          </Badge>
+                        )}
+                      </div>
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => setActiveTab("openai")}
+                      >
+                        Configure OpenAI
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Webhook className="w-5 h-5 text-purple-500" />
+                      Webhooks
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-muted-foreground">Endpoints</span>
+                        <Badge variant="outline">2 Active</Badge>
+                      </div>
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => router.push("/admin/webhooks")}
+                      >
+                        Manage Webhooks
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Quick Actions */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Quick Actions</CardTitle>
+                  <CardDescription>Common AI management tasks</CardDescription>
+                </CardHeader>
+                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Button
+                    variant="outline"
+                    className="justify-start h-auto p-4"
+                    onClick={() => router.push("/ai-coach")}
+                  >
+                    <MessageSquare className="w-5 h-5 mr-3" />
+                    <div className="text-left">
+                      <div className="font-semibold">Test AI Coach</div>
+                      <div className="text-xs text-muted-foreground">Chat with your configured AI</div>
+                    </div>
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    className="justify-start h-auto p-4"
+                    onClick={() => setActiveTab("testing")}
+                  >
+                    <TestTube className="w-5 h-5 mr-3" />
+                    <div className="text-left">
+                      <div className="font-semibold">Run Diagnostics</div>
+                      <div className="text-xs text-muted-foreground">Test all AI connections</div>
+                    </div>
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    className="justify-start h-auto p-4"
+                    onClick={() => router.push("/admin/webhook-logs")}
+                  >
+                    <History className="w-5 h-5 mr-3" />
+                    <div className="text-left">
+                      <div className="font-semibold">View Logs</div>
+                      <div className="text-xs text-muted-foreground">Check webhook execution history</div>
+                    </div>
+                  </Button>
+
+                  <Button
+                    variant="outline"
+                    className="justify-start h-auto p-4"
+                    onClick={() => router.push("/admin/noem-diagnostics")}
+                  >
+                    <Code className="w-5 h-5 mr-3" />
+                    <div className="text-left">
+                      <div className="font-semibold">Advanced Diagnostics</div>
+                      <div className="text-xs text-muted-foreground">Detailed troubleshooting tools</div>
+                    </div>
+                  </Button>
+                </CardContent>
+              </Card>
+
+              {/* Current Provider */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Active AI Provider</CardTitle>
+                  <CardDescription>Which AI service is currently being used</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                    <div className="flex items-center gap-3">
+                      {config.provider === "noem" && <Bot className="w-8 h-8 text-brand-primary" />}
+                      {config.provider === "openai" && <Brain className="w-8 h-8 text-blue-500" />}
+                      {config.provider === "hybrid" && <Sparkles className="w-8 h-8 text-purple-500" />}
+                      <div>
+                        <div className="font-semibold text-lg">
+                          {config.provider === "noem" && "Noem AI (Coaching Specialist)"}
+                          {config.provider === "openai" && "OpenAI GPT-4"}
+                          {config.provider === "hybrid" && "Hybrid Mode (Smart Fallback)"}
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {config.provider === "hybrid" && "Tries Noem first, falls back to OpenAI"}
+                          {config.provider === "noem" && "Using Noem AI exclusively"}
+                          {config.provider === "openai" && "Using OpenAI exclusively"}
+                        </p>
+                      </div>
+                    </div>
+                    <Select
+                      value={config.provider}
+                      onValueChange={(value) => setConfig({ ...config, provider: value as any })}
+                    >
+                      <SelectTrigger className="w-[180px]">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="hybrid">Hybrid (Recommended)</SelectItem>
+                        <SelectItem value="noem">Noem Only</SelectItem>
+                        <SelectItem value="openai">OpenAI Only</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Noem AI Tab */}
+            <TabsContent value="noem" className="space-y-6">
+              <Alert>
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>
+                  <strong>Important:</strong> Changes to API keys require updating the .env.local file and restarting the server.
+                </AlertDescription>
+              </Alert>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Noem AI Configuration</CardTitle>
+                  <CardDescription>Configure your Noem AI coaching agent</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="space-y-2">
+                    <Label>API Key</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        type="password"
+                        value={config.noemApiKey}
+                        onChange={(e) => setConfig({ ...config, noemApiKey: e.target.value })}
+                        placeholder="Enter Noem API key"
+                      />
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => copyToClipboard(config.noemApiKey, "noem-key")}
+                      >
+                        {copiedItem === "noem-key" ? (
+                          <CheckCircle className="w-4 h-4 text-green-500" />
+                        ) : (
+                          <Copy className="w-4 h-4" />
+                        )}
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Current: {config.noemApiKey ? `...${config.noemApiKey.slice(-6)}` : "Not set"}
+                    </p>
+                  </div>
+
+                  <Separator />
+
+                  <div className="space-y-2">
+                    <Label>Agent ID (Bot ID)</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        value={config.noemAgentId}
+                        onChange={(e) => setConfig({ ...config, noemAgentId: e.target.value })}
+                        placeholder="e.g., agent_abc123xyz"
+                      />
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => copyToClipboard(config.noemAgentId, "agent-id")}
+                      >
+                        {copiedItem === "agent-id" ? (
+                          <CheckCircle className="w-4 h-4 text-green-500" />
+                        ) : (
+                          <Copy className="w-4 h-4" />
+                        )}
+                      </Button>
+                    </div>
+                    <div className="flex items-center gap-2 mt-2">
+                      {agentValidation.valid ? (
+                        <CheckCircle className="w-4 h-4 text-green-500" />
+                      ) : (
+                        <XCircle className="w-4 h-4 text-red-500" />
+                      )}
+                      <span className="text-sm">{agentValidation.message}</span>
+                    </div>
+                  </div>
+
+                  {!agentValidation.valid && config.noemAgentId && (
+                    <Alert variant="destructive">
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertDescription>
+                        <strong>⚠️ Invalid Agent ID Format</strong>
+                        <p className="mt-2">Your Agent ID should be an alphanumeric string like <code className="bg-destructive/10 px-1 rounded">agent_abc123xyz</code>, not a human-readable name.</p>
+                        <div className="mt-3">
+                          <p className="font-semibold">To find your correct Agent ID:</p>
+                          <ol className="list-decimal ml-4 mt-2 space-y-1 text-sm">
+                            <li>Go to <a href="https://app.noem.ai" target="_blank" rel="noopener" className="underline">app.noem.ai</a></li>
+                            <li>Navigate to your agent</li>
+                            <li>Look for "Agent ID" or "Bot ID" field</li>
+                            <li>Copy the alphanumeric string (NOT the agent name)</li>
+                          </ol>
+                        </div>
+                      </AlertDescription>
+                    </Alert>
+                  )}
+
+                  <Separator />
+
+                  <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
+                    <div>
+                      <h4 className="font-semibold">Native Widget Integration</h4>
+                      <p className="text-sm text-muted-foreground">JavaScript widget is automatically initialized in AppLayout</p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      onClick={() => router.push("/admin/noem-diagnostics")}
+                    >
+                      View Details
+                    </Button>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => window.open("https://app.noem.ai", "_blank")}
+                    >
+                      <ExternalLink className="w-4 h-4 mr-2" />
+                      Open Noem Dashboard
+                    </Button>
+                    <Button
+                      className="flex-1"
+                      onClick={() => testAIProvider("noem")}
+                      disabled={testing || !agentValidation.valid}
+                    >
+                      {testing ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Testing...
+                        </>
+                      ) : (
+                        <>
+                          <TestTube className="w-4 h-4 mr-2" />
+                          Test Connection
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* OpenAI Tab */}
+            <TabsContent value="openai" className="space-y-6">
+              <Alert>
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>
+                  <strong>Important:</strong> Changes to API keys require updating the .env.local file and restarting the server.
+                </AlertDescription>
+              </Alert>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>OpenAI Configuration</CardTitle>
+                  <CardDescription>Configure OpenAI GPT models and custom prompts</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="space-y-2">
+                    <Label>API Key</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        type="password"
+                        value={config.openaiApiKey}
+                        onChange={(e) => setConfig({ ...config, openaiApiKey: e.target.value })}
+                        placeholder="sk-..."
+                      />
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => copyToClipboard(config.openaiApiKey, "openai-key")}
+                      >
+                        {copiedItem === "openai-key" ? (
+                          <CheckCircle className="w-4 h-4 text-green-500" />
+                        ) : (
+                          <Copy className="w-4 h-4" />
+                        )}
+                      </Button>
+                    </div>
+                    {config.openaiApiKey === "sk-your-actual-openai-api-key-here" && (
+                      <p className="text-xs text-yellow-600">⚠️ Please replace with your actual OpenAI API key</p>
+                    )}
+                  </div>
+
+                  <Separator />
+
+                  <div className="space-y-2">
+                    <Label>Model</Label>
+                    <Select
+                      value={config.openaiModel}
+                      onValueChange={(value) => setConfig({ ...config, openaiModel: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="gpt-4-turbo-preview">GPT-4 Turbo (Recommended)</SelectItem>
+                        <SelectItem value="gpt-4">GPT-4</SelectItem>
+                        <SelectItem value="gpt-3.5-turbo">GPT-3.5 Turbo (Faster)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      GPT-4 Turbo provides the best balance of quality and speed
+                    </p>
+                  </div>
+
+                  <Separator />
+
+                  <div className="space-y-2">
+                    <Label>Temperature: {config.temperature}</Label>
+                    <Input
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.1"
+                      value={config.temperature}
+                      onChange={(e) => setConfig({ ...config, temperature: parseFloat(e.target.value) })}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Lower = more focused and deterministic, Higher = more creative and varied
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Max Tokens: {config.maxTokens}</Label>
+                    <Input
+                      type="range"
+                      min="100"
+                      max="4000"
+                      step="100"
+                      value={config.maxTokens}
+                      onChange={(e) => setConfig({ ...config, maxTokens: parseInt(e.target.value) })}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Maximum length of AI responses (higher = longer but more expensive)
+                    </p>
+                  </div>
+
+                  <Separator />
+
+                  <div className="space-y-2">
+                    <Label>Custom System Prompt (Optional)</Label>
+                    <Textarea
+                      value={config.customSystemPrompt}
+                      onChange={(e) => setConfig({ ...config, customSystemPrompt: e.target.value })}
+                      placeholder="Add custom instructions for the AI coach..."
+                      rows={8}
+                      className="font-mono text-sm"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Override the default system prompt with custom instructions. Leave empty to use the default coaching prompt.
+                    </p>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => window.open("https://platform.openai.com", "_blank")}
+                    >
+                      <ExternalLink className="w-4 h-4 mr-2" />
+                      Open OpenAI Dashboard
+                    </Button>
+                    <Button
+                      className="flex-1"
+                      onClick={() => testAIProvider("openai")}
+                      disabled={testing || config.openaiApiKey === "sk-your-actual-openai-api-key-here"}
+                    >
+                      {testing ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          Testing...
+                        </>
+                      ) : (
+                        <>
+                          <TestTube className="w-4 h-4 mr-2" />
+                          Test Connection
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Webhooks Tab */}
+            <TabsContent value="webhooks" className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Webhook Management</CardTitle>
+                  <CardDescription>Configure webhooks for AI agent integrations</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="p-4 border rounded-lg space-y-2">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-semibold">Noem Callback</h4>
+                        <Badge className="bg-green-500/10 text-green-600 border-green-500/20">Active</Badge>
+                      </div>
+                      <code className="text-xs bg-muted px-2 py-1 rounded block">
+                        /api/webhooks/noem-callback
+                      </code>
+                      <p className="text-xs text-muted-foreground">
+                        Receives general Noem agent events
+                      </p>
+                    </div>
+
+                    <div className="p-4 border rounded-lg space-y-2">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-semibold">Module Completion</h4>
+                        <Badge className="bg-green-500/10 text-green-600 border-green-500/20">Active</Badge>
+                      </div>
+                      <code className="text-xs bg-muted px-2 py-1 rounded block">
+                        /api/webhooks/noem-module-complete
+                      </code>
+                      <p className="text-xs text-muted-foreground">
+                        Tracks user completion of modules
+                      </p>
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="space-y-3">
+                    <h4 className="font-semibold">Webhook Configuration Guide</h4>
+                    <ol className="list-decimal ml-4 space-y-2 text-sm">
+                      <li>Go to your Noem dashboard webhook settings</li>
+                      <li>Add your production URL: <code className="bg-muted px-1 rounded">https://your-domain.com</code></li>
+                      <li>Configure webhook secret in environment variables</li>
+                      <li>Test webhooks using the diagnostics page</li>
+                    </ol>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => router.push("/admin/webhooks")}
+                    >
+                      Manage Custom Webhooks
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => router.push("/admin/webhook-logs")}
+                    >
+                      <History className="w-4 h-4 mr-2" />
+                      View Logs
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Testing Tab */}
+            <TabsContent value="testing" className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>AI Connection Testing</CardTitle>
+                  <CardDescription>Test your AI provider connections</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Button
+                      variant="outline"
+                      className="h-auto p-6"
+                      onClick={() => testAIProvider("noem")}
+                      disabled={testing || !agentValidation.valid}
+                    >
+                      <div className="flex flex-col items-center gap-2">
+                        <Bot className="w-8 h-8 text-brand-primary" />
+                        <div className="font-semibold">Test Noem AI</div>
+                        <div className="text-xs text-muted-foreground">Send test message to Noem</div>
+                      </div>
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      className="h-auto p-6"
+                      onClick={() => testAIProvider("openai")}
+                      disabled={testing || config.openaiApiKey === "sk-your-actual-openai-api-key-here"}
+                    >
+                      <div className="flex flex-col items-center gap-2">
+                        <Brain className="w-8 h-8 text-blue-500" />
+                        <div className="font-semibold">Test OpenAI</div>
+                        <div className="text-xs text-muted-foreground">Send test message to OpenAI</div>
+                      </div>
+                    </Button>
+                  </div>
+
+                  {testResult && (
+                    <>
+                      <Separator />
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-2">
+                          {testResult.success ? (
+                            <>
+                              <CheckCircle className="w-5 h-5 text-green-500" />
+                              <span className="font-semibold text-green-600">Test Passed ✓</span>
+                            </>
+                          ) : (
+                            <>
+                              <XCircle className="w-5 h-5 text-red-500" />
+                              <span className="font-semibold text-red-600">Test Failed ✗</span>
+                            </>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-3 text-sm">
+                          <div className="p-3 bg-muted rounded">
+                            <div className="text-muted-foreground mb-1">Provider</div>
+                            <div className="font-semibold capitalize">{testResult.provider}</div>
+                          </div>
+                          <div className="p-3 bg-muted rounded">
+                            <div className="text-muted-foreground mb-1">Status Code</div>
+                            <Badge variant={testResult.status === 200 ? "default" : "destructive"}>
+                              {testResult.status}
+                            </Badge>
+                          </div>
+                          <div className="p-3 bg-muted rounded">
+                            <div className="text-muted-foreground mb-1">Response Time</div>
+                            <div className="font-mono font-semibold">{testResult.responseTime}</div>
+                          </div>
+                        </div>
+
+                        {testResult.response && (
+                          <div className="space-y-2">
+                            <Label>Response</Label>
+                            <pre className="p-3 bg-muted rounded text-xs overflow-auto max-h-64">
+                              {JSON.stringify(testResult.response, null, 2)}
+                            </pre>
+                          </div>
+                        )}
+
+                        {testResult.error && (
+                          <Alert variant="destructive">
+                            <AlertCircle className="h-4 w-4" />
+                            <AlertDescription>{testResult.error}</AlertDescription>
+                          </Alert>
+                        )}
+                      </div>
+                    </>
+                  )}
+
+                  <Separator />
+
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => router.push("/admin/noem-diagnostics")}
+                  >
+                    <Code className="w-4 h-4 mr-2" />
+                    Advanced Diagnostics & Troubleshooting
+                  </Button>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </AppLayout>
+    </ProtectedRoute>
+  );
+}
