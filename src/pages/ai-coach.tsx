@@ -45,6 +45,9 @@ export default function AICoachPage() {
   const [sessionTags, setSessionTags] = useState<Record<string, string>>({});
   const [handoffDone, setHandoffDone] = useState(false);
 
+  // Add state to control whether to show native widget or custom chat
+  const [useNativeWidget, setUseNativeWidget] = useState(false);
+
   useEffect(() => {
     try {
       const saved = localStorage.getItem("twl-tts-enabled");
@@ -219,6 +222,15 @@ export default function AICoachPage() {
   if (showChat) {
     return (
       <AppLayout hideTopMenu>
+        {/* Add the native Noem widget - it will render as a floating button */}
+        {useNativeWidget && (
+          <NoemNativeWidget
+            onEventTriggered={(event, data) => {
+              console.log("Noem event:", event, data);
+            }}
+          />
+        )}
+        
         <div className="h-[calc(100vh-8rem)] lg:h-[calc(100vh-4rem)] flex flex-col bg-background">
           {/* Header with close button */}
           <div className="flex items-center justify-between p-4 border-b">
@@ -352,6 +364,15 @@ export default function AICoachPage() {
 
   return (
     <AppLayout hideTopMenu>
+      {/* Add the native Noem widget - it will render as a floating button */}
+      {useNativeWidget && (
+        <NoemNativeWidget
+          onEventTriggered={(event, data) => {
+            console.log("Noem event:", event, data);
+          }}
+        />
+      )}
+      
       <div className="min-h-[calc(100vh-8rem)] lg:min-h-[calc(100vh-4rem)] flex flex-col items-center justify-between p-6 bg-background">
         {/* Close button */}
         <div className="w-full flex justify-end">
@@ -434,6 +455,16 @@ export default function AICoachPage() {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Add a toggle to switch between native widget and custom chat */}
+        <div className="w-full max-w-2xl">
+          <button
+            onClick={() => setUseNativeWidget(!useNativeWidget)}
+            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+          >
+            {useNativeWidget ? "Using Noem Native Widget" : "Using Custom Chat"} • Click to toggle
+          </button>
         </div>
 
         {/* Disclaimer */}

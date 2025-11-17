@@ -3,7 +3,6 @@ import { useAuth } from "@/contexts/AuthContext";
 
 interface NoemNativeWidgetProps {
   botId?: string;
-  elementId?: string;
   options?: {
     inputMessagePlaceHolderText?: string;
     disableCSS?: boolean;
@@ -15,6 +14,12 @@ interface NoemNativeWidgetProps {
   onEventTriggered?: (event: string, data: any) => void;
 }
 
+declare global {
+  interface Window {
+    ChatBot: any;
+  }
+}
+
 /**
  * Native Noem ChatBot Widget
  * 
@@ -23,7 +28,6 @@ interface NoemNativeWidgetProps {
  */
 export function NoemNativeWidget({
   botId = "Njg4ZTZmYmYxOWJmNGViYjlhYTQ1OWM4",
-  elementId = "twl-ai",
   options = {
     inputMessagePlaceHolderText: "Type your message here...",
     disableCSS: false,
@@ -35,106 +39,141 @@ export function NoemNativeWidget({
 }: NoemNativeWidgetProps) {
   const { user, profile } = useAuth();
   const botInstanceRef = useRef<any>(null);
-  const scriptLoadedRef = useRef(false);
+  const initAttemptedRef = useRef(false);
 
   useEffect(() => {
-    // Load Noem ChatBot script if not already loaded
-    if (!scriptLoadedRef.current && typeof window !== "undefined" && !(window as any).ChatBot) {
+    // Only run on client side
+    if (typeof window === "undefined") return;
+
+    // Function to initialize the bot
+    const initializeBot = () => {
+      // Check if ChatBot is available
+      if (!window.ChatBot) {
+        console.warn("[NoemNative] ChatBot constructor not available yet");
+        return;
+      }
+
+      // Prevent multiple initializations
+      if (initAttemptedRef.current) {
+        console.log("[NoemNative] Bot already initialized, skipping");
+        return;
+      }
+
+      initAttemptedRef.current = true;
+
+      // Clean up existing instance if any
+      if (botInstanceRef.current?.destroy) {
+        try {
+          botInstanceRef.current.destroy();
+        } catch (e) {
+          console.warn("[NoemNative] Error destroying previous instance:", e);
+        }
+      }
+
+      // Prepare current user object
+      const currentUser = user && profile ? {
+        userId: user.id,
+        displayName: profile.full_name || "User",
+        profilePic: profile.avatar_url || null,
+        email: user.email || null,
+        // Additional context for the AI
+        preferences: (profile.metadata as any)?.preferences || {},
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+      } : {
+        userId: null,
+        displayName: "Guest",
+        profilePic: null,
+        email: null
+      };
+
+      try {
+        console.log("[NoemNative] Initializing ChatBot with ID:", botId);
+        
+        // Initialize the Noem ChatBot
+        const bot = new window.ChatBot(botId, currentUser, null, options);
+
+        // Set up event handlers
+        if (onMessageSent) {
+          bot.onMessageSent = onMessageSent;
+        }
+
+        if (onMessageReceived) {
+          bot.onMessageReceived = onMessageReceived;
+        }
+
+        if (onEventTriggered) {
+          bot.onEventTriggered = (event: string, data: any) => {
+            console.log("[NoemNative] Event triggered:", event, data);
+            onEventTriggered(event, data);
+          };
+        } else {
+          // Default event handler for debugging
+          bot.onEventTriggered = (event: string, data: any) => {
+            console.log("[NoemNative] Event triggered:", event, data);
+          };
+        }
+
+        // Initialize the bot
+        bot.init();
+
+        botInstanceRef.current = bot;
+        console.log("[NoemNative] ChatBot initialized successfully");
+      } catch (error) {
+        console.error("[NoemNative] Error initializing ChatBot:", error);
+        initAttemptedRef.current = false; // Allow retry on error
+      }
+    };
+
+    // Load the Noem ChatBot script
+    const loadScript = () => {
+      // Check if script already exists
+      const existingScript = document.querySelector('script[src*="noem.ai"]');
+      if (existingScript) {
+        console.log("[NoemNative] Script already loaded");
+        // If ChatBot is available, initialize immediately
+        if (window.ChatBot) {
+          initializeBot();
+        }
+        return;
+      }
+
+      console.log("[NoemNative] Loading ChatBot script...");
+      
       const script = document.createElement("script");
       script.src = "https://app.noem.ai/chatbot-client.min.js";
       script.async = true;
+      
       script.onload = () => {
-        scriptLoadedRef.current = true;
-        initializeBot();
+        console.log("[NoemNative] Script loaded successfully");
+        // Wait a bit for the script to fully initialize
+        setTimeout(() => {
+          initializeBot();
+        }, 100);
       };
+      
       script.onerror = (error) => {
         console.error("[NoemNative] Failed to load chatbot script:", error);
       };
-      document.body.appendChild(script);
-
-      return () => {
-        if (script.parentNode) {
-          script.parentNode.removeChild(script);
-        }
-      };
-    } else if (scriptLoadedRef.current) {
-      initializeBot();
-    }
-  }, [user, profile, botId, elementId, options]);
-
-  const initializeBot = () => {
-    if (typeof window === "undefined" || !(window as any).ChatBot) {
-      console.warn("[NoemNative] ChatBot not available yet");
-      return;
-    }
-
-    // Clean up existing instance if any
-    if (botInstanceRef.current && typeof botInstanceRef.current.destroy === "function") {
-      try {
-        botInstanceRef.current.destroy();
-      } catch (e) {
-        console.warn("[NoemNative] Error destroying previous bot instance:", e);
-      }
-    }
-
-    // Prepare current user object
-    const currentUser = user && profile ? {
-      userId: user.id,
-      displayName: profile.full_name || "User",
-      profilePic: profile.avatar_url || null,
-      email: user.email || null,
-      // Additional context for the AI
-      preferences: (profile.metadata as any)?.preferences || {},
-      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
-    } : {
-      userId: null,
-      displayName: "Guest",
-      profilePic: null,
-      email: null
+      
+      document.head.appendChild(script);
     };
 
-    try {
-      // Initialize the Noem ChatBot
-      const ChatBotConstructor = (window as any).ChatBot;
-      const bot = new ChatBotConstructor(botId, currentUser, null, options);
+    // Start the loading process
+    loadScript();
 
-      // Set up event handlers
-      if (onMessageSent) {
-        bot.onMessageSent = onMessageSent;
+    // Cleanup function
+    return () => {
+      if (botInstanceRef.current?.destroy) {
+        try {
+          botInstanceRef.current.destroy();
+        } catch (e) {
+          console.warn("[NoemNative] Error during cleanup:", e);
+        }
       }
+    };
+  }, [botId, user?.id, profile?.full_name]); // Only re-initialize if these change
 
-      if (onMessageReceived) {
-        bot.onMessageReceived = onMessageReceived;
-      }
-
-      if (onEventTriggered) {
-        bot.onEventTriggered = (event: string, data: any) => {
-          console.log("[NoemNative] Event triggered:", event, data);
-          onEventTriggered(event, data);
-        };
-      } else {
-        // Default event handler for debugging
-        bot.onEventTriggered = (event: string, data: any) => {
-          console.log("[NoemNative] Event triggered:", event, data);
-        };
-      }
-
-      // Initialize the bot
-      bot.init();
-
-      botInstanceRef.current = bot;
-      console.log("[NoemNative] ChatBot initialized successfully");
-    } catch (error) {
-      console.error("[NoemNative] Error initializing ChatBot:", error);
-    }
-  };
-
-  // Render the target element where the bot will attach
-  return (
-    <div
-      id={elementId}
-      className="noem-chat-widget-container"
-      style={{ position: "relative", zIndex: 9999 }}
-    />
-  );
+  // This component doesn't render anything visible
+  // The Noem widget attaches itself to the page automatically
+  return null;
 }
