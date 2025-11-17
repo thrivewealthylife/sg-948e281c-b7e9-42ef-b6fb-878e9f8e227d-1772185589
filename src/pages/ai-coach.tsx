@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
-import { X, Send, Sparkles, Loader2, Mic, MicOff, Volume2, VolumeX } from "lucide-react";
+import { X, Send, Sparkles, Loader2, Mic, MicOff, Volume2, VolumeX, AlertCircle } from "lucide-react";
 import { useRouter } from "next/router";
 import { noemAiService, UserContext, ChatMessage, AgentKey } from "@/services/noemAiService";
 import { userGoalsService } from "@/services/userGoalsService";
@@ -11,7 +11,7 @@ import { progressService } from "@/services/progressService";
 import { deviceAccessService } from "@/services/deviceAccessService";
 import { ttsService } from "@/services/ttsService";
 import { ParsedUrlQuery } from "querystring";
-import { NoemNativeWidget } from "@/components/NoemNativeWidget";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const quickActions = [
   "Help me master my mindset and overcome limiting thoughts.",
@@ -27,11 +27,13 @@ export default function AICoachPage() {
   const [showChat, setShowChat] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [userContext, setUserContext] = useState<UserContext | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const [ttsEnabled, setTtsEnabled] = useState<boolean>(false);
   const [listening, setListening] = useState<boolean>(false);
-  const intentHandledRef = useState<boolean>(false)[0] as unknown as { current: boolean };
+  const intentHandledRef = useRef(false);
 
   const [activeAgent, setActiveAgent] = useState<AgentKey>("TWL_AI");
   const agentLabelMap: Record<AgentKey, string> = {
@@ -45,8 +47,10 @@ export default function AICoachPage() {
   const [sessionTags, setSessionTags] = useState<Record<string, string>>({});
   const [handoffDone, setHandoffDone] = useState(false);
 
-  // Add state to control whether to show native widget or custom chat
-  const [useNativeWidget, setUseNativeWidget] = useState(false);
+  // Scroll to bottom when messages change
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
   useEffect(() => {
     try {
@@ -138,11 +142,8 @@ export default function AICoachPage() {
       ...(timeOfDay ? { timeOfDay } : {})
     });
 
-    // Back-compat guard: ensure we trigger only once per mount
-    const already = (intentHandledRef as any).current === true;
-    if (!intent || already) return;
-
-    (intentHandledRef as any).current = true;
+    if (!intent || intentHandledRef.current) return;
+    intentHandledRef.current = true;
 
     const firstNameLocal = profile?.full_name?.split(" ")[0] || "Friend";
     let kickoff = "";
@@ -155,11 +156,10 @@ export default function AICoachPage() {
       kickoff = `Begin a focused session aligned with the user's daily plan. intent=${intent}. If content is needed, select it from your Noem content library.`;
     }
 
-    // Use the chat pipeline so the UI is consistent
     setShowChat(true);
     setTimeout(() => {
       handleSendMessage(kickoff);
-    }, 0);
+    }, 100);
   }, [router.isReady, router.query, userContext]);
 
   const handleSendMessage = async (message?: string, opts?: { agentKey?: AgentKey }) => {
@@ -169,12 +169,16 @@ export default function AICoachPage() {
     const targetAgent: AgentKey = opts?.agentKey || activeAgent;
 
     setShowChat(true);
+    setError(null);
+    
     const userMessage: ChatMessage = { role: "user", content: messageToSend };
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
     setIsLoading(true);
 
     try {
+      console.log("[AI Coach] Sending message...");
+      
       const response = await noemAiService.sendMessage(
         messageToSend,
         userContext,
@@ -186,18 +190,26 @@ export default function AICoachPage() {
         }
       );
 
+      console.log("[AI Coach] Received response");
+
       const aiMessage: ChatMessage = {
         role: "assistant",
         content: response.message
       };
       setMessages((prev) => [...prev, aiMessage]);
+      
+      // Clear any previous errors on successful response
+      setError(null);
     } catch (error) {
-      console.error("Error sending message:", error);
+      console.error("[AI Coach] Error sending message:", error);
+      
       const errorMessage: ChatMessage = {
         role: "assistant",
         content: "I apologize, but I'm having trouble connecting right now. Please try again in a moment."
       };
       setMessages((prev) => [...prev, errorMessage]);
+      
+      setError("Connection issue. Your message couldn't be delivered. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -219,28 +231,33 @@ export default function AICoachPage() {
     await handleSendMessage(kickoff, { agentKey: target });
   };
 
+  const handleRetry = () => {
+    if (messages.length > 0) {
+      const lastUserMessage = [...messages].reverse().find(m => m.role === "user");
+      if (lastUserMessage) {
+        // Remove the last failed response
+        setMessages(prev => prev.slice(0, -1));
+        // Retry the last user message
+        handleSendMessage(lastUserMessage.content);
+      }
+    }
+  };
+
   if (showChat) {
     return (
       <AppLayout hideTopMenu>
-        {/* Add the native Noem widget - it will render as a floating button */}
-        {useNativeWidget && (
-          <NoemNativeWidget
-            onEventTriggered={(event, data) => {
-              console.log("Noem event:", event, data);
-            }}
-          />
-        )}
-        
         <div className="h-[calc(100vh-8rem)] lg:h-[calc(100vh-4rem)] flex flex-col bg-background">
-          {/* Header with close button */}
-          <div className="flex items-center justify-between p-4 border-b">
+          {/* Header */}
+          <div className="flex items-center justify-between p-4 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 flex items-center justify-center">
                 <Sparkles className="w-6 h-6 text-brand-primary" />
               </div>
               <div>
                 <h2 className="text-lg font-semibold text-foreground">{agentLabelMap[activeAgent]}</h2>
-                <p className="text-xs text-muted-foreground">Always here to help</p>
+                <p className="text-xs text-muted-foreground">
+                  {isLoading ? "Thinking..." : "Always here to help"}
+                </p>
               </div>
             </div>
             <Button
@@ -251,6 +268,8 @@ export default function AICoachPage() {
                 setHandoffDone(false);
                 setActiveAgent("TWL_AI");
                 setMessages([]);
+                setError(null);
+                intentHandledRef.current = false;
                 router.push("/today");
               }}
               className="rounded-full"
@@ -259,24 +278,44 @@ export default function AICoachPage() {
             </Button>
           </div>
 
+          {/* Error banner */}
+          {error && (
+            <div className="px-4 pt-4">
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className="flex items-center justify-between">
+                  <span>{error}</span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleRetry}
+                    className="ml-4"
+                  >
+                    Retry
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            </div>
+          )}
+
           {/* Messages area */}
           <div className="flex-1 overflow-y-auto p-6 space-y-4">
             {messages.map((message, index) => (
               <div
                 key={index}
-                className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}
+                className={`flex ${message.role === "user" ? "justify-end" : "justify-start"} animate-in fade-in slide-in-from-bottom-2 duration-300`}
               >
                 <div
-                  className={`max-w-[80%] rounded-2xl p-4 ${
+                  className={`max-w-[85%] rounded-2xl p-4 ${
                     message.role === "user"
                       ? "bg-gradient-to-r from-brand-primary to-brand-secondary text-white"
-                      : "bg-muted text-foreground"
+                      : "bg-muted text-foreground border border-border/50"
                   }`}
                 >
                   {message.role === "assistant" && (
                     <div className="flex items-center gap-2 mb-2">
                       <Sparkles className="w-4 h-4 text-brand-primary" />
-                      <span className="text-xs font-semibold">{agentLabelMap[activeAgent]}</span>
+                      <span className="text-xs font-semibold text-brand-primary">{agentLabelMap[activeAgent]}</span>
                     </div>
                   )}
                   <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
@@ -284,76 +323,91 @@ export default function AICoachPage() {
               </div>
             ))}
             {isLoading && (
-              <div className="flex justify-start">
-                <div className="max-w-[80%] rounded-2xl p-4 bg-muted">
+              <div className="flex justify-start animate-in fade-in slide-in-from-bottom-2 duration-300">
+                <div className="max-w-[85%] rounded-2xl p-4 bg-muted border border-border/50">
                   <div className="flex items-center gap-3">
                     <Loader2 className="w-4 h-4 animate-spin text-brand-primary" />
                     <span className="text-sm text-muted-foreground">{agentLabelMap[activeAgent]} is thinking...</span>
                   </div>
+                  <p className="text-xs text-muted-foreground mt-2">This may take up to 30 seconds</p>
                 </div>
               </div>
             )}
+            <div ref={messagesEndRef} />
           </div>
 
-          {/* Handoff row for guided meditation */}
-          {currentIntent === "meditation_today" && !handoffDone && (
-            <div className="px-4 pb-2">
+          {/* Handoff row */}
+          {currentIntent === "meditation_today" && !handoffDone && messages.length > 0 && (
+            <div className="px-4 pb-2 border-t pt-2">
               <div className="flex flex-wrap gap-2">
                 <Button
                   onClick={() => handleAgentHandoff("INNERCISE")}
-                  className="bg-gradient-to-r from-brand-primary to-brand-secondary text-white"
+                  disabled={isLoading}
+                  className="bg-gradient-to-r from-brand-primary to-brand-secondary text-white hover:opacity-90"
                 >
-                  Done · Handoff to Innercise
+                  Done · Continue with Innercise
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => handleAgentHandoff("QUICK_FIX")}
+                  disabled={isLoading}
                 >
-                  Handoff to Quick Fix
+                  Continue with Quick Fix
                 </Button>
               </div>
             </div>
           )}
 
           {/* Input area */}
-          <div className="border-t p-4 bg-background">
-            <div className="flex gap-3 items-center">
+          <div className="border-t p-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+            <div className="flex gap-2 items-center max-w-4xl mx-auto">
               <Button
                 type="button"
                 variant={listening ? "secondary" : "outline"}
                 onClick={toggleListening}
-                className={listening ? "bg-red-500/10 border-red-500/40 text-red-600" : ""}
-                aria-pressed={listening}
+                disabled={isLoading}
+                size="icon"
+                className={`flex-shrink-0 ${listening ? "bg-red-500/10 border-red-500/40 text-red-600 animate-pulse" : ""}`}
                 title={listening ? "Stop listening" : "Push to talk"}
               >
-                {listening ? <MicOff className="w-4 h-4 mr-2" /> : <Mic className="w-4 h-4 mr-2" />}
-                {listening ? "Listening..." : "Speak"}
+                {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
               </Button>
+              
               <div className="flex-1 relative">
                 <Input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  onKeyPress={(e) => e.key === "Enter" && !isLoading && handleSendMessage()}
-                  placeholder={`Ask ${agentLabelMap[activeAgent]}...`}
-                  className="h-12 bg-muted/50 border-muted pr-12"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey && !isLoading) {
+                      e.preventDefault();
+                      handleSendMessage();
+                    }
+                  }}
+                  placeholder={isLoading ? "Waiting for response..." : `Ask ${agentLabelMap[activeAgent]}...`}
+                  className="h-12 bg-muted/50 border-muted pr-14 text-base"
                   disabled={isLoading}
                 />
                 <button
                   type="button"
                   onClick={() => setTtsEnabled((v) => !v)}
-                  className="absolute right-2 top-2 h-8 w-8 rounded-full flex items-center justify-center border text-muted-foreground hover:text-foreground"
-                  aria-pressed={ttsEnabled}
-                  title={ttsEnabled ? "TTS on (tap to disable)" : "TTS off (tap to enable)"}
+                  className="absolute right-2 top-2 h-8 w-8 rounded-full flex items-center justify-center border border-border text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                  title={ttsEnabled ? "Disable voice responses" : "Enable voice responses"}
                 >
                   {ttsEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
                 </button>
               </div>
+              
               <Button
                 onClick={() => handleSendMessage()}
                 disabled={!input.trim() || isLoading}
-                className="h-12 px-6 bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white"
+                size="icon"
+                className="flex-shrink-0 h-12 w-12 bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white disabled:opacity-50"
               >
-                <Send className="w-5 h-5" />
+                {isLoading ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : (
+                  <Send className="w-5 h-5" />
+                )}
               </Button>
             </div>
           </div>
@@ -364,15 +418,6 @@ export default function AICoachPage() {
 
   return (
     <AppLayout hideTopMenu>
-      {/* Add the native Noem widget - it will render as a floating button */}
-      {useNativeWidget && (
-        <NoemNativeWidget
-          onEventTriggered={(event, data) => {
-            console.log("Noem event:", event, data);
-          }}
-        />
-      )}
-      
       <div className="min-h-[calc(100vh-8rem)] lg:min-h-[calc(100vh-4rem)] flex flex-col items-center justify-between p-6 bg-background">
         {/* Close button */}
         <div className="w-full flex justify-end">
@@ -389,12 +434,12 @@ export default function AICoachPage() {
         {/* Main content */}
         <div className="flex-1 flex flex-col items-center justify-center max-w-2xl w-full space-y-8">
           {/* AI Avatar */}
-          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-brand-primary/30 to-brand-secondary/30 flex items-center justify-center backdrop-blur-sm">
+          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-brand-primary/30 to-brand-secondary/30 flex items-center justify-center backdrop-blur-sm animate-in zoom-in duration-500">
             <Sparkles className="w-12 h-12 text-brand-primary" />
           </div>
 
           {/* Greeting */}
-          <div className="text-center space-y-3">
+          <div className="text-center space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
             <h1 className="text-3xl font-bold text-foreground">Hi, {firstName}</h1>
             <p className="text-lg text-muted-foreground">
               How can I help you today?
@@ -402,35 +447,41 @@ export default function AICoachPage() {
           </div>
 
           {/* Quick action buttons */}
-          <div className="w-full space-y-3">
+          <div className="w-full space-y-3 animate-in fade-in slide-in-from-bottom-6 duration-1000">
             {quickActions.map((action, index) => (
               <button
                 key={index}
                 onClick={() => handleQuickAction(action)}
-                className="w-full text-left p-4 rounded-2xl border-2 border-brand-primary/30 bg-background hover:bg-muted/50 hover:border-brand-primary/60 transition-all duration-200 text-foreground"
+                className="w-full text-left p-4 rounded-2xl border-2 border-brand-primary/30 bg-background hover:bg-muted/50 hover:border-brand-primary/60 transition-all duration-200 text-foreground group"
               >
-                <span className="text-base">{action}</span>
+                <span className="text-base group-hover:text-brand-primary transition-colors">{action}</span>
               </button>
             ))}
           </div>
 
           {/* Input field */}
-          <div className="w-full">
+          <div className="w-full animate-in fade-in slide-in-from-bottom-8 duration-1000">
             <div className="relative">
               <Input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                onKeyPress={(e) => e.key === "Enter" && handleSendMessage()}
-                placeholder="Ask TWL AI"
-                className="h-14 text-base bg-muted/50 border-muted pr-24"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSendMessage();
+                  }
+                }}
+                placeholder="Ask TWL AI anything..."
+                className="h-14 text-base bg-muted/50 border-muted pr-32"
               />
               <div className="absolute right-2 top-2 flex gap-2">
                 <Button
                   type="button"
                   variant={listening ? "secondary" : "outline"}
                   onClick={toggleListening}
-                  className={"h-10 w-10 rounded-full " + (listening ? "bg-red-500/10 border-red-500/40 text-red-600" : "")}
-                  title={listening ? "Stop listening" : "Speak"}
+                  size="icon"
+                  className={"h-10 w-10 rounded-full " + (listening ? "bg-red-500/10 border-red-500/40 text-red-600 animate-pulse" : "")}
+                  title={listening ? "Stop listening" : "Start voice input"}
                 >
                   {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
                 </Button>
@@ -438,8 +489,9 @@ export default function AICoachPage() {
                   type="button"
                   variant="outline"
                   onClick={() => setTtsEnabled((v) => !v)}
+                  size="icon"
                   className="h-10 w-10 rounded-full"
-                  title={ttsEnabled ? "Disable TTS" : "Enable TTS"}
+                  title={ttsEnabled ? "Disable voice responses" : "Enable voice responses"}
                 >
                   {ttsEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
                 </Button>
@@ -455,16 +507,6 @@ export default function AICoachPage() {
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Add a toggle to switch between native widget and custom chat */}
-        <div className="w-full max-w-2xl">
-          <button
-            onClick={() => setUseNativeWidget(!useNativeWidget)}
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-          >
-            {useNativeWidget ? "Using Noem Native Widget" : "Using Custom Chat"} • Click to toggle
-          </button>
         </div>
 
         {/* Disclaimer */}
