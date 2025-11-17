@@ -10,8 +10,8 @@ export interface MeditationItem {
   duration: string;
   audio_url: string;
   image_url: string | null;
-  author: string | null;
-  tags: string[] | null;
+  author?: string | null;
+  tags?: string[] | null;
   created_at: string;
   pillar_id?: string | null;
   has_audio?: boolean;
@@ -250,10 +250,11 @@ export interface VisualizationItem {
   description: string;
   category: string;
   duration: string;
-  audio_url: string;
+  audio_url?: string;
+  video_url?: string;
   image_url: string | null;
-  author: string | null;
-  tags: string[] | null;
+  author?: string | null;
+  tags?: string[] | null;
   created_at: string;
   pillar_id?: string | null;
   icon_name?: string | null;
