@@ -18,6 +18,7 @@ import { affirmationFavoritesService } from "@/services/affirmationFavoritesServ
 import { gratitudeFavoritesService } from "@/services/gratitudeFavoritesService";
 import { meditationFavoritesService } from "@/services/meditationFavoritesService";
 import { useAuth } from "@/contexts/AuthContext";
+import { NoemChatWidget } from "@/components/NoemChatWidget";
 
 const ImmersiveMediaPlayer = dynamic(
   () => import("@/components/ImmersiveMediaPlayer").then(m => m.ImmersiveMediaPlayer),
@@ -777,6 +778,18 @@ export default function PillarDetailPage() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Noem AI Chat Widget - Pillar-specific agent */}
+        {pillar && (
+          <div className="mt-8">
+            <NoemChatWidget
+              pillarId={pillar.id || ""}
+              pillarName={pillar.name}
+              inline={true}
+              defaultOpen={false}
+            />
+          </div>
+        )}
       </div>
       
       {showPlayer && playerContent && (

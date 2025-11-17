@@ -1892,6 +1892,50 @@ export type Database = {
           },
         ]
       }
+      noem_agents: {
+        Row: {
+          agent_id: string
+          agent_name: string
+          created_at: string | null
+          id: string
+          is_active: boolean
+          pillar_id: string
+          pillar_name: string
+          updated_at: string | null
+          webhook_url: string | null
+        }
+        Insert: {
+          agent_id: string
+          agent_name: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean
+          pillar_id: string
+          pillar_name: string
+          updated_at?: string | null
+          webhook_url?: string | null
+        }
+        Update: {
+          agent_id?: string
+          agent_name?: string
+          created_at?: string | null
+          id?: string
+          is_active?: boolean
+          pillar_id?: string
+          pillar_name?: string
+          updated_at?: string | null
+          webhook_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "noem_agents_pillar_id_fkey"
+            columns: ["pillar_id"]
+            isOneToOne: true
+            referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       noem_ai_webhook_logs: {
         Row: {
           created_at: string | null
@@ -1983,6 +2027,44 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      noem_chat_sessions: {
+        Row: {
+          agent_id: string
+          created_at: string | null
+          id: string
+          messages: Json
+          pillar_id: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          agent_id: string
+          created_at?: string | null
+          id?: string
+          messages?: Json
+          pillar_id: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          agent_id?: string
+          created_at?: string | null
+          id?: string
+          messages?: Json
+          pillar_id?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "noem_chat_sessions_pillar_id_fkey"
+            columns: ["pillar_id"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       noem_instructions_log: {
         Row: {
