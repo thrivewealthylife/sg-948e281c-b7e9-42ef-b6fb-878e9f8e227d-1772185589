@@ -3,13 +3,12 @@ import { useRouter } from "next/router";
 import Image from "next/image";
 import { AppLayout } from "@/components/AppLayout";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { pillarsService, type Pillar as DBPillar } from "@/services/pillarsService";
 import { cn } from "@/lib/utils";
-import { Play, ChevronLeft, ChevronRight, Lock, Clock, CheckCircle2, Sparkles, MessageSquare, Brain, Eye, FileText } from "lucide-react";
+import { Play, ChevronLeft, ChevronRight, Lock, Clock, CheckCircle2, Sparkles, MessageSquare, Brain, Eye, FileText, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { courseService, type CourseWithModules, type ModuleWithLessons } from "@/services/courseService";
 import { practiceContentService, type PracticeContent } from "@/services/practiceContentService";
@@ -77,11 +76,34 @@ export default function PillarDetailPage() {
 
   const [loading, setLoading] = useState(true);
   const [pillar, setPillar] = useState<PillarData | null>(null);
-  const [activeTab, setActiveTab] = useState<string>("overview");
   const [course, setCourse] = useState<CourseWithModules | null>(null);
   const [courseLoading, setCourseLoading] = useState(false);
   const [practiceContent, setPracticeContent] = useState<PracticeContent | null>(null);
   const [practiceLoading, setPracticeLoading] = useState(false);
+  // Attempt flags to prevent infinite re-fetch when no content exists
+  const [courseAttempted, setCourseAttempted] = useState(false);
+  const [practiceAttempted, setPracticeAttempted] = useState(false);
+
+  // Failsafe: if course/practice loading spins too long, stop after 8s and mark attempted
+  useEffect(() => {
+    if (!courseLoading) return;
+    const t = setTimeout(() => {
+      setCourseLoading(false);
+      setCourseAttempted(true);
+      console.warn("[Pillar] Course prefetch timeout reached. Stopping spinner.");
+    }, 8000);
+    return () => clearTimeout(t);
+  }, [courseLoading]);
+
+  useEffect(() => {
+    if (!practiceLoading) return;
+    const t = setTimeout(() => {
+      setPracticeLoading(false);
+      setPracticeAttempted(true);
+      console.warn("[Pillar] Practice prefetch timeout reached. Stopping spinner.");
+    }, 8000);
+    return () => clearTimeout(t);
+  }, [practiceLoading]);
 
   useEffect(() => {
     let mounted = true;
@@ -114,43 +136,29 @@ export default function PillarDetailPage() {
     };
   }, [slug]);
 
-  // Load course data when Course tab is active
+  // Reset attempts and cached content when slug changes
   useEffect(() => {
-    let mounted = true;
-    const loadCourse = async () => {
-      if (activeTab !== "course" || !pillar || courseLoading || course) return;
-      
-      try {
-        setCourseLoading(true);
-        // Try to get pillar ID from database
-        const dbPillar = await pillarsService.getPillarBySlug(slug).catch(() => null);
-        if (!mounted || !dbPillar) return;
-
-        const courseData = await courseService.getCourseByPillarId(dbPillar.id, { includeDrafts });
-        if (mounted) {
-          setCourse(courseData);
-        }
-      } catch (err) {
-        console.error("Failed to load course:", err);
-      } finally {
-        if (mounted) setCourseLoading(false);
-      }
-    };
-    loadCourse();
-    return () => {
-      mounted = false;
-    };
-  }, [activeTab, pillar, slug, includeDrafts]);
+    setCourse(null);
+    setPracticeContent(null);
+    setCourseAttempted(false);
+    setPracticeAttempted(false);
+  }, [slug]);
 
   // Prefetch Course in background (so it's ready when user clicks)
   useEffect(() => {
     let mounted = true;
     const prefetchCourse = async () => {
-      if (!pillar || courseLoading || course) return;
+      if (!pillar || courseLoading || course || courseAttempted) return;
       try {
         setCourseLoading(true);
         const dbPillar = await pillarsService.getPillarBySlug(slug).catch(() => null);
-        if (!mounted || !dbPillar) return;
+        if (!mounted || !dbPillar) {
+          if (mounted) {
+            setCourseLoading(false);
+            setCourseAttempted(true);
+          }
+          return;
+        }
         const courseData = await courseService.getCourseByPillarId(dbPillar.id, { includeDrafts });
         if (mounted) {
           setCourse(courseData);
@@ -158,52 +166,33 @@ export default function PillarDetailPage() {
       } catch (err) {
         console.error("[Pillar] Prefetch course failed:", err);
       } finally {
-        if (mounted) setCourseLoading(false);
+        if (mounted) {
+          setCourseLoading(false);
+          setCourseAttempted(true);
+        }
       }
     };
     prefetchCourse();
     return () => {
       mounted = false;
     };
-  }, [pillar, slug, includeDrafts, course, courseLoading]);
-
-  // Load practice content when Practice tab is active
-  useEffect(() => {
-    let mounted = true;
-    const loadPractice = async () => {
-      if (activeTab !== "practice" || !pillar || practiceLoading || practiceContent) return;
-      
-      try {
-        setPracticeLoading(true);
-        // Try to get pillar ID from database
-        const dbPillar = await pillarsService.getPillarBySlug(slug).catch(() => null);
-        if (!mounted || !dbPillar) return;
-
-        const content = await practiceContentService.getPillarPracticeContent(dbPillar.id);
-        if (mounted) {
-          setPracticeContent(content);
-        }
-      } catch (err) {
-        console.error("Failed to load practice content:", err);
-      } finally {
-        if (mounted) setPracticeLoading(false);
-      }
-    };
-    loadPractice();
-    return () => {
-      mounted = false;
-    };
-  }, [activeTab, pillar, slug, practiceLoading, practiceContent]);
+  }, [pillar, slug, includeDrafts, course, courseAttempted]);
 
   // Prefetch Practice in background (so it's ready when user clicks)
   useEffect(() => {
     let mounted = true;
     const prefetchPractice = async () => {
-      if (!pillar || practiceLoading || practiceContent) return;
+      if (!pillar || practiceLoading || practiceContent || practiceAttempted) return;
       try {
         setPracticeLoading(true);
         const dbPillar = await pillarsService.getPillarBySlug(slug).catch(() => null);
-        if (!mounted || !dbPillar) return;
+        if (!mounted || !dbPillar) {
+          if (mounted) {
+            setPracticeLoading(false);
+            setPracticeAttempted(true);
+          }
+          return;
+        }
         const content = await practiceContentService.getPillarPracticeContent(dbPillar.id);
         if (mounted) {
           setPracticeContent(content);
@@ -211,14 +200,17 @@ export default function PillarDetailPage() {
       } catch (err) {
         console.error("[Pillar] Prefetch practice failed:", err);
       } finally {
-        if (mounted) setPracticeLoading(false);
+        if (mounted) {
+          setPracticeLoading(false);
+          setPracticeAttempted(true);
+        }
       }
     };
     prefetchPractice();
     return () => {
       mounted = false;
     };
-  }, [pillar, slug, practiceContent, practiceLoading]);
+  }, [pillar, slug, practiceContent, practiceAttempted]);
 
   const title = pillar?.name || "Pillar";
   const description = pillar?.description || pillar?.tagline || "This pillar guides your transformation journey.";
@@ -300,328 +292,315 @@ export default function PillarDetailPage() {
           )}
         </div>
 
-        {/* Tabs */}
-        <div className="mt-6 md:mt-8">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-            <TabsList className="grid grid-cols-3 md:w-[420px]">
-              <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="course">Course</TabsTrigger>
-              <TabsTrigger value="practice">Practice</TabsTrigger>
-            </TabsList>
+        {/* Vertical Sections */}
+        <div className="mt-6 md:mt-8 space-y-6">
+          {/* Overview Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle>About this pillar</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <div className="space-y-2">
+                  <div className="h-4 bg-muted rounded w-5/6" />
+                  <div className="h-4 bg-muted rounded w-4/6" />
+                  <div className="h-4 bg-muted rounded w-3/6" />
+                </div>
+              ) : (
+                <p className="leading-relaxed text-sm md:text-base text-muted-foreground">{description}</p>
+              )}
+            </CardContent>
+          </Card>
 
-            <TabsContent value="overview">
-              <Card>
-                <CardHeader>
-                  <CardTitle>About this pillar</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {loading ? (
-                    <div className="space-y-2">
-                      <div className="h-4 bg-muted rounded w-5/6" />
-                      <div className="h-4 bg-muted rounded w-4/6" />
-                      <div className="h-4 bg-muted rounded w-3/6" />
-                    </div>
-                  ) : (
-                    <p className="leading-relaxed text-sm md:text-base text-muted-foreground">{description}</p>
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
+          {/* Course Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Course</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {courseLoading && !courseAttempted ? (
+                <div className="flex items-center justify-center py-10 text-muted-foreground gap-2" aria-busy="true">
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span>Loading course content...</span>
+                </div>
+              ) : !course ? (
+                <p className="text-sm text-muted-foreground">
+                  No course content available yet for this pillar. Check back soon!
+                </p>
+              ) : (
+                <div className="space-y-8">
+                  {course.modules.map((module, moduleIdx) => (
+                    <div key={module.id} className="space-y-4">
+                      {/* Module Header */}
+                      <div className="flex items-center gap-3">
+                        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-brand-primary/10 flex items-center justify-center text-sm font-semibold text-brand-primary">
+                          {moduleIdx + 1}
+                        </div>
+                        <div>
+                          <h3 className="font-semibold text-base">{module.title}</h3>
+                          {module.description && (
+                            <p className="text-xs text-muted-foreground mt-0.5">{module.description}</p>
+                          )}
+                        </div>
+                      </div>
 
-            <TabsContent value="course">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Course</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  {courseLoading ? (
-                    <div className="space-y-4">
-                      {[1, 2, 3].map(i => (
-                        <div key={i} className="h-20 bg-muted animate-pulse rounded-lg" />
-                      ))}
-                    </div>
-                  ) : !course ? (
-                    <p className="text-sm text-muted-foreground">
-                      No course content available yet for this pillar. Check back soon!
-                    </p>
-                  ) : (
-                    <div className="space-y-8">
-                      {course.modules.map((module, moduleIdx) => (
-                        <div key={module.id} className="space-y-4">
-                          {/* Module Header */}
-                          <div className="flex items-center gap-3">
-                            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-brand-primary/10 flex items-center justify-center text-sm font-semibold text-brand-primary">
-                              {moduleIdx + 1}
-                            </div>
-                            <div>
-                              <h3 className="font-semibold text-base">{module.title}</h3>
-                              {module.description && (
-                                <p className="text-xs text-muted-foreground mt-0.5">{module.description}</p>
+                      {/* Lessons List */}
+                      <div className="space-y-2 pl-11">
+                        {module.lessons.map((lesson, lessonIdx) => {
+                          const isCompleted = lesson.progress?.completed || false;
+                          const isLocked = false; // Add your lock logic here based on prerequisites
+                          
+                          return (
+                            <Link 
+                              key={lesson.id} 
+                              href={`/lessons/${lesson.id}`}
+                              className={cn(
+                                "block group",
+                                isLocked && "pointer-events-none opacity-60"
                               )}
-                            </div>
-                          </div>
-
-                          {/* Lessons List */}
-                          <div className="space-y-2 pl-11">
-                            {module.lessons.map((lesson, lessonIdx) => {
-                              const isCompleted = lesson.progress?.completed || false;
-                              const isLocked = false; // Add your lock logic here based on prerequisites
-                              
-                              return (
-                                <Link 
-                                  key={lesson.id} 
-                                  href={`/lessons/${lesson.id}`}
-                                  className={cn(
-                                    "block group",
-                                    isLocked && "pointer-events-none opacity-60"
+                            >
+                              <div className="flex items-center gap-3 p-3 rounded-lg border-2 hover:border-brand-primary/50 hover:bg-brand-primary/5 transition-all">
+                                {/* Thumbnail */}
+                                <div className="relative w-24 h-16 flex-shrink-0 rounded-md overflow-hidden bg-muted">
+                                  {lesson.cover_image ? (
+                                    <Image
+                                      src={lesson.cover_image}
+                                      alt={lesson.title}
+                                      fill
+                                      className="object-cover"
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
+                                      <Play className="w-6 h-6 text-white" />
+                                    </div>
                                   )}
-                                >
-                                  <div className="flex items-center gap-3 p-3 rounded-lg border-2 hover:border-brand-primary/50 hover:bg-brand-primary/5 transition-all">
-                                    {/* Thumbnail */}
-                                    <div className="relative w-24 h-16 flex-shrink-0 rounded-md overflow-hidden bg-muted">
-                                      {lesson.cover_image ? (
-                                        <Image
-                                          src={lesson.cover_image}
-                                          alt={lesson.title}
-                                          fill
-                                          className="object-cover"
-                                        />
-                                      ) : (
-                                        <div className="w-full h-full bg-gradient-to-br from-purple-600 to-blue-600 flex items-center justify-center">
-                                          <Play className="w-6 h-6 text-white" />
-                                        </div>
-                                      )}
-                                      {isCompleted && (
-                                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                                          <CheckCircle2 className="w-6 h-6 text-green-500" />
-                                        </div>
-                                      )}
+                                  {isCompleted && (
+                                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                                      <CheckCircle2 className="w-6 h-6 text-green-500" />
                                     </div>
+                                  )}
+                                </div>
 
-                                    {/* Lesson Info */}
-                                    <div className="flex-1 min-w-0">
-                                      <div className="flex items-start gap-2">
-                                        <span className="text-xs text-muted-foreground font-medium">
-                                          LESSON {module.order_index * 10 + lessonIdx + 1}
-                                        </span>
-                                      </div>
-                                      <h4 className="font-medium text-sm mt-0.5 line-clamp-1 group-hover:text-brand-primary transition-colors">
-                                        {lesson.title}
-                                      </h4>
-                                      <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
-                                        {lesson.duration_minutes && (
-                                          <span className="flex items-center gap-1">
-                                            <Clock className="w-3 h-3" />
-                                            {lesson.duration_minutes} mins
-                                          </span>
-                                        )}
-                                        {isCompleted && (
-                                          <Badge variant="secondary" className="h-5 text-xs">
-                                            Completed
-                                          </Badge>
-                                        )}
-                                      </div>
-                                    </div>
-
-                                    {/* Lock Icon */}
-                                    {isLocked ? (
-                                      <Lock className="w-5 h-5 text-muted-foreground flex-shrink-0" />
-                                    ) : (
-                                      <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-brand-primary transition-colors flex-shrink-0" />
+                                {/* Lesson Info */}
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-start gap-2">
+                                    <span className="text-xs text-muted-foreground font-medium">
+                                      LESSON {module.order_index * 10 + lessonIdx + 1}
+                                    </span>
+                                  </div>
+                                  <h4 className="font-medium text-sm mt-0.5 line-clamp-1 group-hover:text-brand-primary transition-colors">
+                                    {lesson.title}
+                                  </h4>
+                                  <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
+                                    {lesson.duration_minutes && (
+                                      <span className="flex items-center gap-1">
+                                        <Clock className="w-3 h-3" />
+                                        {lesson.duration_minutes} mins
+                                      </span>
+                                    )}
+                                    {isCompleted && (
+                                      <Badge variant="secondary" className="h-5 text-xs">
+                                        Completed
+                                      </Badge>
                                     )}
                                   </div>
-                                </Link>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ))}
+                                </div>
+
+                                {/* Lock Icon */}
+                                {isLocked ? (
+                                  <Lock className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                                ) : (
+                                  <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-brand-primary transition-colors flex-shrink-0" />
+                                )}
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Practice Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-brand-primary" />
+                Practice Exercises for {title}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {practiceLoading && !practiceAttempted ? (
+                <div className="flex items-center justify-center py-10 text-muted-foreground gap-2" aria-busy="true">
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span>Loading practice content...</span>
+                </div>
+              ) : !practiceContent ? (
+                <div className="text-center py-12 text-muted-foreground">
+                  <Sparkles className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                  <p className="font-medium mb-1">No custom practice content yet</p>
+                  <p className="text-sm">Practice exercises specific to this pillar will be added soon!</p>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {/* Meditations Section */}
+                  {practiceContent.meditations.length > 0 && (
+                    <div className="space-y-3">
+                      <h3 className="font-semibold text-sm flex items-center gap-2">
+                        <Brain className="w-4 h-4 text-purple-600" />
+                        Meditations ({practiceContent.meditations.length})
+                      </h3>
+                      <div className="grid gap-3">
+                        {practiceContent.meditations.map((item) => (
+                          <Link key={item.id} href={`/meditation?id=${item.id}`}>
+                            <Card className="hover:border-brand-primary/50 transition-all cursor-pointer">
+                              <CardContent className="p-4 flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-950 flex items-center justify-center flex-shrink-0">
+                                  <Brain className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
+                                  {item.description && (
+                                    <p className="text-xs text-muted-foreground line-clamp-1">{item.description}</p>
+                                  )}
+                                  {item.duration_minutes && (
+                                    <Badge variant="outline" className="mt-1 text-xs">
+                                      <Clock className="w-3 h-3 mr-1" />
+                                      {item.duration_minutes} min
+                                    </Badge>
+                                  )}
+                                </div>
+                                <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                              </CardContent>
+                            </Card>
+                          </Link>
+                        ))}
+                      </div>
                     </div>
                   )}
-                </CardContent>
-              </Card>
-            </TabsContent>
 
-            <TabsContent value="practice">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Sparkles className="w-5 h-5 text-brand-primary" />
-                    Practice Exercises for {title}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  {practiceLoading ? (
-                    <div className="space-y-4">
-                      {[1, 2, 3].map(i => (
-                        <div key={i} className="h-20 bg-muted animate-pulse rounded-lg" />
-                      ))}
+                  {/* Affirmations Section */}
+                  {practiceContent.affirmations.length > 0 && (
+                    <div className="space-y-3">
+                      <h3 className="font-semibold text-sm flex items-center gap-2">
+                        <MessageSquare className="w-4 h-4 text-blue-600" />
+                        Affirmations ({practiceContent.affirmations.length})
+                      </h3>
+                      <div className="grid gap-3">
+                        {practiceContent.affirmations.map((item) => (
+                          <Link key={item.id} href={`/affirmations?id=${item.id}`}>
+                            <Card className="hover:border-brand-primary/50 transition-all cursor-pointer">
+                              <CardContent className="p-4 flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-950 flex items-center justify-center flex-shrink-0">
+                                  <MessageSquare className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
+                                  {item.text_content && (
+                                    <p className="text-xs text-muted-foreground line-clamp-2 italic">&quot;{item.text_content}&quot;</p>
+                                  )}
+                                </div>
+                                <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                              </CardContent>
+                            </Card>
+                          </Link>
+                        ))}
+                      </div>
                     </div>
-                  ) : !practiceContent ? (
+                  )}
+
+                  {/* Visualizations Section */}
+                  {practiceContent.visualizations.length > 0 && (
+                    <div className="space-y-3">
+                      <h3 className="font-semibold text-sm flex items-center gap-2">
+                        <Eye className="w-4 h-4 text-green-600" />
+                        Visualizations ({practiceContent.visualizations.length})
+                      </h3>
+                      <div className="grid gap-3">
+                        {practiceContent.visualizations.map((item) => (
+                          <Link key={item.id} href={`/visualization?id=${item.id}`}>
+                            <Card className="hover:border-brand-primary/50 transition-all cursor-pointer">
+                              <CardContent className="p-4 flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-lg bg-green-100 dark:bg-green-950 flex items-center justify-center flex-shrink-0">
+                                  <Eye className="w-5 h-5 text-green-600 dark:text-green-400" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
+                                  {item.description && (
+                                    <p className="text-xs text-muted-foreground line-clamp-1">{item.description}</p>
+                                  )}
+                                  {item.duration_minutes && (
+                                    <Badge variant="outline" className="mt-1 text-xs">
+                                      <Clock className="w-3 h-3 mr-1" />
+                                      {item.duration_minutes} min
+                                    </Badge>
+                                  )}
+                                </div>
+                                <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                              </CardContent>
+                            </Card>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Gratitude Section */}
+                  {practiceContent.gratitude.length > 0 && (
+                    <div className="space-y-3">
+                      <h3 className="font-semibold text-sm flex items-center gap-2">
+                        <FileText className="w-4 h-4 text-orange-600" />
+                        Gratitude Prompts ({practiceContent.gratitude.length})
+                      </h3>
+                      <div className="grid gap-3">
+                        {practiceContent.gratitude.map((item) => (
+                          <Link key={item.id} href={`/gratitude?id=${item.id}`}>
+                            <Card className="hover:border-brand-primary/50 transition-all cursor-pointer">
+                              <CardContent className="p-4 flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-lg bg-orange-100 dark:bg-orange-950 flex items-center justify-center flex-shrink-0">
+                                  <FileText className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
+                                  {item.description && (
+                                    <p className="text-xs text-muted-foreground line-clamp-1">{item.description}</p>
+                                  )}
+                                </div>
+                                <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                              </CardContent>
+                            </Card>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Show message if no content at all */}
+                  {practiceContent.meditations.length === 0 && 
+                   practiceContent.affirmations.length === 0 && 
+                   practiceContent.visualizations.length === 0 && 
+                   practiceContent.gratitude.length === 0 && (
                     <div className="text-center py-12 text-muted-foreground">
                       <Sparkles className="w-12 h-12 mx-auto mb-3 opacity-50" />
                       <p className="font-medium mb-1">No custom practice content yet</p>
-                      <p className="text-sm">Practice exercises specific to this pillar will be added soon!</p>
-                    </div>
-                  ) : (
-                    <div className="space-y-6">
-                      {/* Meditations Section */}
-                      {practiceContent.meditations.length > 0 && (
-                        <div className="space-y-3">
-                          <h3 className="font-semibold text-sm flex items-center gap-2">
-                            <Brain className="w-4 h-4 text-purple-600" />
-                            Meditations ({practiceContent.meditations.length})
-                          </h3>
-                          <div className="grid gap-3">
-                            {practiceContent.meditations.map((item) => (
-                              <Link key={item.id} href={`/meditation?id=${item.id}`}>
-                                <Card className="hover:border-brand-primary/50 transition-all cursor-pointer">
-                                  <CardContent className="p-4 flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-950 flex items-center justify-center flex-shrink-0">
-                                      <Brain className="w-5 h-5 text-purple-600 dark:text-purple-400" />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
-                                      {item.description && (
-                                        <p className="text-xs text-muted-foreground line-clamp-1">{item.description}</p>
-                                      )}
-                                      {item.duration_minutes && (
-                                        <Badge variant="outline" className="mt-1 text-xs">
-                                          <Clock className="w-3 h-3 mr-1" />
-                                          {item.duration_minutes} min
-                                        </Badge>
-                                      )}
-                                    </div>
-                                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                                  </CardContent>
-                                </Card>
-                              </Link>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Affirmations Section */}
-                      {practiceContent.affirmations.length > 0 && (
-                        <div className="space-y-3">
-                          <h3 className="font-semibold text-sm flex items-center gap-2">
-                            <MessageSquare className="w-4 h-4 text-blue-600" />
-                            Affirmations ({practiceContent.affirmations.length})
-                          </h3>
-                          <div className="grid gap-3">
-                            {practiceContent.affirmations.map((item) => (
-                              <Link key={item.id} href={`/affirmations?id=${item.id}`}>
-                                <Card className="hover:border-brand-primary/50 transition-all cursor-pointer">
-                                  <CardContent className="p-4 flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-950 flex items-center justify-center flex-shrink-0">
-                                      <MessageSquare className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
-                                      {item.text_content && (
-                                        <p className="text-xs text-muted-foreground line-clamp-2 italic">&quot;{item.text_content}&quot;</p>
-                                      )}
-                                    </div>
-                                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                                  </CardContent>
-                                </Card>
-                              </Link>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Visualizations Section */}
-                      {practiceContent.visualizations.length > 0 && (
-                        <div className="space-y-3">
-                          <h3 className="font-semibold text-sm flex items-center gap-2">
-                            <Eye className="w-4 h-4 text-green-600" />
-                            Visualizations ({practiceContent.visualizations.length})
-                          </h3>
-                          <div className="grid gap-3">
-                            {practiceContent.visualizations.map((item) => (
-                              <Link key={item.id} href={`/visualization?id=${item.id}`}>
-                                <Card className="hover:border-brand-primary/50 transition-all cursor-pointer">
-                                  <CardContent className="p-4 flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-lg bg-green-100 dark:bg-green-950 flex items-center justify-center flex-shrink-0">
-                                      <Eye className="w-5 h-5 text-green-600 dark:text-green-400" />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
-                                      {item.description && (
-                                        <p className="text-xs text-muted-foreground line-clamp-1">{item.description}</p>
-                                      )}
-                                      {item.duration_minutes && (
-                                        <Badge variant="outline" className="mt-1 text-xs">
-                                          <Clock className="w-3 h-3 mr-1" />
-                                          {item.duration_minutes} min
-                                        </Badge>
-                                      )}
-                                    </div>
-                                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                                  </CardContent>
-                                </Card>
-                              </Link>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Gratitude Section */}
-                      {practiceContent.gratitude.length > 0 && (
-                        <div className="space-y-3">
-                          <h3 className="font-semibold text-sm flex items-center gap-2">
-                            <FileText className="w-4 h-4 text-orange-600" />
-                            Gratitude Prompts ({practiceContent.gratitude.length})
-                          </h3>
-                          <div className="grid gap-3">
-                            {practiceContent.gratitude.map((item) => (
-                              <Link key={item.id} href={`/gratitude?id=${item.id}`}>
-                                <Card className="hover:border-brand-primary/50 transition-all cursor-pointer">
-                                  <CardContent className="p-4 flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-lg bg-orange-100 dark:bg-orange-950 flex items-center justify-center flex-shrink-0">
-                                      <FileText className="w-5 h-5 text-orange-600 dark:text-orange-400" />
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
-                                      {item.description && (
-                                        <p className="text-xs text-muted-foreground line-clamp-1">{item.description}</p>
-                                      )}
-                                    </div>
-                                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                                  </CardContent>
-                                </Card>
-                              </Link>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Show message if no content at all */}
-                      {practiceContent.meditations.length === 0 && 
-                       practiceContent.affirmations.length === 0 && 
-                       practiceContent.visualizations.length === 0 && 
-                       practiceContent.gratitude.length === 0 && (
-                        <div className="text-center py-12 text-muted-foreground">
-                          <Sparkles className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                          <p className="font-medium mb-1">No custom practice content yet</p>
-                          <p className="text-sm mb-4">Practice exercises specific to this pillar will be added soon!</p>
-                          <div className="pt-4">
-                            <Link href="/explore">
-                              <Button variant="outline" className="gap-2">
-                                <Sparkles className="w-4 h-4" />
-                                Explore General Practice Content
-                              </Button>
-                            </Link>
-                          </div>
-                        </div>
-                      )}
+                      <p className="text-sm mb-4">Practice exercises specific to this pillar will be added soon!</p>
+                      <div className="pt-4">
+                        <Link href="/explore">
+                          <Button variant="outline" className="gap-2">
+                            <Sparkles className="w-4 h-4" />
+                            Explore General Practice Content
+                          </Button>
+                        </Link>
+                      </div>
                     </div>
                   )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
 
         {/* Ask TWL AI Button - Fixed at Bottom */}
