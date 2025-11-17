@@ -5,14 +5,28 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { X, Send, Sparkles, Loader2, Mic, MicOff, Volume2, VolumeX, AlertCircle } from "lucide-react";
 import { useRouter } from "next/router";
-import { noemAiService, UserContext, ChatMessage, AgentKey } from "@/services/noemAiService";
 import { userGoalsService } from "@/services/userGoalsService";
 import { progressService } from "@/services/progressService";
 import { deviceAccessService } from "@/services/deviceAccessService";
 import { ttsService } from "@/services/ttsService";
 import { ParsedUrlQuery } from "querystring";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { hybridAiService } from "@/services/hybridAiService";
+
+interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+interface UserContext {
+  userId: string;
+  userName: string;
+  primaryFocus?: string;
+  goals?: string[];
+  engagementFrequency?: string;
+  coachingTone?: string;
+  currentStreak?: number;
+  progressData?: any;
+}
 
 const quickActions = [
   "Help me master my mindset and overcome limiting thoughts.",
@@ -35,18 +49,6 @@ export default function AICoachPage() {
   const [ttsEnabled, setTtsEnabled] = useState<boolean>(false);
   const [listening, setListening] = useState<boolean>(false);
   const intentHandledRef = useRef(false);
-
-  const [activeAgent, setActiveAgent] = useState<AgentKey>("TWL_AI");
-  const agentLabelMap: Record<AgentKey, string> = {
-    TWL_AI: "TWL AI Coach",
-    ONBOARDING: "Onboarding Coach",
-    QUICK_FIX: "Quick Fix Agent",
-    INNERCISE: "Innercise Coach"
-  };
-
-  const [currentIntent, setCurrentIntent] = useState<string | undefined>(undefined);
-  const [sessionTags, setSessionTags] = useState<Record<string, string>>({});
-  const [handoffDone, setHandoffDone] = useState(false);
 
   // Scroll to bottom when messages change
   useEffect(() => {
@@ -135,14 +137,6 @@ export default function AICoachPage() {
     const pillarName = typeof q.pillarName === "string" ? q.pillarName : undefined;
     const timeOfDay = typeof q.timeOfDay === "string" ? q.timeOfDay : undefined;
 
-    setCurrentIntent(intent);
-    setSessionTags({
-      ...(category ? { category } : {}),
-      ...(duration ? { duration } : {}),
-      ...(pillarName ? { pillar: pillarName } : {}),
-      ...(timeOfDay ? { timeOfDay } : {})
-    });
-
     if (!intent || intentHandledRef.current) return;
     intentHandledRef.current = true;
 
@@ -150,11 +144,11 @@ export default function AICoachPage() {
     let kickoff = "";
 
     if (intent === "meditation_today") {
-      kickoff = `Start today's guided meditation for ${firstNameLocal} using your own Noem content library. Base your selection on these tags if helpful: category=${category || "any"}, duration=${duration || "any"}, pillar=${pillarName || "none"}, timeOfDay=${timeOfDay || "unspecified"}. Keep guidance concise and calming, and align with the user's daily plan and needs.`;
+      kickoff = `Start today's guided meditation for ${firstNameLocal}. Base your selection on these tags if helpful: category=${category || "any"}, duration=${duration || "any"}, pillar=${pillarName || "none"}, timeOfDay=${timeOfDay || "unspecified"}. Keep guidance concise and calming, and align with the user's daily plan and needs.`;
     } else if (intent === "affirmation_today") {
-      kickoff = `Help ${firstNameLocal} with today's affirmation using your own Noem content library. Keep it short, specific, and empowering.`;
+      kickoff = `Help ${firstNameLocal} with today's affirmation. Keep it short, specific, and empowering.`;
     } else {
-      kickoff = `Begin a focused session aligned with the user's daily plan. intent=${intent}. If content is needed, select it from your Noem content library.`;
+      kickoff = `Begin a focused session aligned with the user's daily plan. intent=${intent}.`;
     }
 
     setShowChat(true);
@@ -163,11 +157,9 @@ export default function AICoachPage() {
     }, 100);
   }, [router.isReady, router.query, userContext]);
 
-  const handleSendMessage = async (message?: string, opts?: { agentKey?: AgentKey }) => {
+  const handleSendMessage = async (message?: string) => {
     const messageToSend = message || input;
     if (!messageToSend.trim() || !userContext) return;
-
-    const targetAgent: AgentKey = opts?.agentKey || activeAgent;
 
     setShowChat(true);
     setError(null);
@@ -178,29 +170,38 @@ export default function AICoachPage() {
     setIsLoading(true);
 
     try {
-      console.log("[AI Coach] Sending message with hybrid AI...");
+      console.log("[AI Coach] Sending message to OpenAI...");
       
-      // Use hybrid service with smart fallback
-      const response = await hybridAiService.sendMessage(
-        messageToSend,
-        userContext,
-        messages
-      );
+      // Call OpenAI streaming endpoint
+      const response = await fetch("/api/openai/chat-stream", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messages: [...messages, userMessage],
+          userContext,
+          stream: false // For simplicity, we'll use non-streaming for now
+        }),
+      });
 
-      console.log(`[AI Coach] Received response from ${response.provider}${response.isFallback ? ' (fallback)' : ''}`);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      
+      console.log("[AI Coach] Received response from OpenAI");
 
       const aiMessage: ChatMessage = {
         role: "assistant",
-        content: response.message
+        content: data.message || data.response || "I apologize, but I couldn't generate a response. Please try again."
       };
+      
       setMessages((prev) => [...prev, aiMessage]);
-      
-      // Show a subtle indicator if using fallback
-      if (response.isFallback) {
-        console.log("[AI Coach] Using OpenAI as fallback provider");
-      }
-      
       setError(null);
+      
     } catch (error) {
       console.error("[AI Coach] Error sending message:", error);
       
@@ -210,7 +211,7 @@ export default function AICoachPage() {
       };
       setMessages((prev) => [...prev, errorMessage]);
       
-      setError("Connection issue. Your message couldn't be delivered. Please try again.");
+      setError(error instanceof Error ? error.message : "Connection issue. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -218,18 +219,6 @@ export default function AICoachPage() {
 
   const handleQuickAction = (action: string) => {
     handleSendMessage(action);
-  };
-
-  const handleAgentHandoff = async (target: AgentKey) => {
-    setActiveAgent(target);
-    setHandoffDone(true);
-
-    const kickoff =
-      target === "INNERCISE"
-        ? "Handoff: I just completed a guided meditation. Please begin an Innercise micro-coaching session to help me integrate and apply insights."
-        : "Handoff: I just completed a guided meditation. Please diagnose my current state and guide a fast intervention (Quick Reset).";
-
-    await handleSendMessage(kickoff, { agentKey: target });
   };
 
   const handleRetry = () => {
@@ -251,13 +240,13 @@ export default function AICoachPage() {
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 flex items-center justify-center">
-                <Sparkles className="w-6 h-6 text-brand-primary" />
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500/20 to-blue-500/20 flex items-center justify-center">
+                <Sparkles className="w-6 h-6 text-emerald-600" />
               </div>
               <div>
-                <h2 className="text-lg font-semibold text-foreground">{agentLabelMap[activeAgent]}</h2>
+                <h2 className="text-lg font-semibold text-foreground">OpenAI Coach</h2>
                 <p className="text-xs text-muted-foreground">
-                  {isLoading ? "Thinking..." : "Always here to help"}
+                  {isLoading ? "Thinking..." : "Powered by GPT-4"}
                 </p>
               </div>
             </div>
@@ -266,8 +255,6 @@ export default function AICoachPage() {
               size="icon"
               onClick={() => {
                 setShowChat(false);
-                setHandoffDone(false);
-                setActiveAgent("TWL_AI");
                 setMessages([]);
                 setError(null);
                 intentHandledRef.current = false;
@@ -309,14 +296,14 @@ export default function AICoachPage() {
                 <div
                   className={`max-w-[85%] rounded-2xl p-4 ${
                     message.role === "user"
-                      ? "bg-gradient-to-r from-brand-primary to-brand-secondary text-white"
+                      ? "bg-gradient-to-r from-emerald-600 to-blue-600 text-white"
                       : "bg-muted text-foreground border border-border/50"
                   }`}
                 >
                   {message.role === "assistant" && (
                     <div className="flex items-center gap-2 mb-2">
-                      <Sparkles className="w-4 h-4 text-brand-primary" />
-                      <span className="text-xs font-semibold text-brand-primary">{agentLabelMap[activeAgent]}</span>
+                      <Sparkles className="w-4 h-4 text-emerald-600" />
+                      <span className="text-xs font-semibold text-emerald-600">OpenAI Coach</span>
                     </div>
                   )}
                   <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
@@ -327,37 +314,14 @@ export default function AICoachPage() {
               <div className="flex justify-start animate-in fade-in slide-in-from-bottom-2 duration-300">
                 <div className="max-w-[85%] rounded-2xl p-4 bg-muted border border-border/50">
                   <div className="flex items-center gap-3">
-                    <Loader2 className="w-4 h-4 animate-spin text-brand-primary" />
-                    <span className="text-sm text-muted-foreground">{agentLabelMap[activeAgent]} is thinking...</span>
+                    <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
+                    <span className="text-sm text-muted-foreground">OpenAI Coach is thinking...</span>
                   </div>
-                  <p className="text-xs text-muted-foreground mt-2">This may take up to 30 seconds</p>
                 </div>
               </div>
             )}
             <div ref={messagesEndRef} />
           </div>
-
-          {/* Handoff row */}
-          {currentIntent === "meditation_today" && !handoffDone && messages.length > 0 && (
-            <div className="px-4 pb-2 border-t pt-2">
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  onClick={() => handleAgentHandoff("INNERCISE")}
-                  disabled={isLoading}
-                  className="bg-gradient-to-r from-brand-primary to-brand-secondary text-white hover:opacity-90"
-                >
-                  Done · Continue with Innercise
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => handleAgentHandoff("QUICK_FIX")}
-                  disabled={isLoading}
-                >
-                  Continue with Quick Fix
-                </Button>
-              </div>
-            </div>
-          )}
 
           {/* Input area */}
           <div className="border-t p-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -384,7 +348,7 @@ export default function AICoachPage() {
                       handleSendMessage();
                     }
                   }}
-                  placeholder={isLoading ? "Waiting for response..." : `Ask ${agentLabelMap[activeAgent]}...`}
+                  placeholder={isLoading ? "Waiting for response..." : "Ask OpenAI Coach..."}
                   className="h-12 bg-muted/50 border-muted pr-14 text-base"
                   disabled={isLoading}
                 />
@@ -402,7 +366,7 @@ export default function AICoachPage() {
                 onClick={() => handleSendMessage()}
                 disabled={!input.trim() || isLoading}
                 size="icon"
-                className="flex-shrink-0 h-12 w-12 bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white disabled:opacity-50"
+                className="flex-shrink-0 h-12 w-12 bg-gradient-to-r from-emerald-600 to-blue-600 hover:opacity-90 text-white disabled:opacity-50"
               >
                 {isLoading ? (
                   <Loader2 className="w-5 h-5 animate-spin" />
@@ -435,8 +399,8 @@ export default function AICoachPage() {
         {/* Main content */}
         <div className="flex-1 flex flex-col items-center justify-center max-w-2xl w-full space-y-8">
           {/* AI Avatar */}
-          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-brand-primary/30 to-brand-secondary/30 flex items-center justify-center backdrop-blur-sm animate-in zoom-in duration-500">
-            <Sparkles className="w-12 h-12 text-brand-primary" />
+          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-emerald-500/30 to-blue-500/30 flex items-center justify-center backdrop-blur-sm animate-in zoom-in duration-500">
+            <Sparkles className="w-12 h-12 text-emerald-600" />
           </div>
 
           {/* Greeting */}
@@ -445,6 +409,7 @@ export default function AICoachPage() {
             <p className="text-lg text-muted-foreground">
               How can I help you today?
             </p>
+            <p className="text-sm text-emerald-600 font-medium">Powered by OpenAI GPT-4</p>
           </div>
 
           {/* Quick action buttons */}
@@ -453,9 +418,9 @@ export default function AICoachPage() {
               <button
                 key={index}
                 onClick={() => handleQuickAction(action)}
-                className="w-full text-left p-4 rounded-2xl border-2 border-brand-primary/30 bg-background hover:bg-muted/50 hover:border-brand-primary/60 transition-all duration-200 text-foreground group"
+                className="w-full text-left p-4 rounded-2xl border-2 border-emerald-600/30 bg-background hover:bg-muted/50 hover:border-emerald-600/60 transition-all duration-200 text-foreground group"
               >
-                <span className="text-base group-hover:text-brand-primary transition-colors">{action}</span>
+                <span className="text-base group-hover:text-emerald-600 transition-colors">{action}</span>
               </button>
             ))}
           </div>
@@ -472,7 +437,7 @@ export default function AICoachPage() {
                     handleSendMessage();
                   }
                 }}
-                placeholder="Ask TWL AI anything..."
+                placeholder="Ask OpenAI Coach anything..."
                 className="h-14 text-base bg-muted/50 border-muted pr-32"
               />
               <div className="absolute right-2 top-2 flex gap-2">
@@ -500,7 +465,7 @@ export default function AICoachPage() {
                   <Button
                     onClick={() => handleSendMessage()}
                     size="icon"
-                    className="h-10 w-10 rounded-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90"
+                    className="h-10 w-10 rounded-full bg-gradient-to-r from-emerald-600 to-blue-600 hover:opacity-90"
                   >
                     <Send className="w-5 h-5 text-white" />
                   </Button>
@@ -513,7 +478,7 @@ export default function AICoachPage() {
         {/* Disclaimer */}
         <div className="w-full max-w-2xl pt-8">
           <p className="text-xs text-center text-muted-foreground leading-relaxed">
-            TWL AI provides general information only. It is not medical, financial, therapeutic, or professional advice, and may not reflect Thrive Wealthy Life's views or always be accurate.
+            OpenAI Coach provides general information only. It is not medical, financial, therapeutic, or professional advice, and may not reflect Thrive Wealthy Life's views or always be accurate.
           </p>
         </div>
       </div>
