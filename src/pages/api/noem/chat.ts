@@ -15,7 +15,7 @@ interface NoemChatResponse {
 
 /**
  * API endpoint to communicate with Noem AI agents
- * Simplified to match common Noem API format
+ * Updated to match official Noem API format
  */
 export default async function handler(
   req: NextApiRequest,
@@ -30,7 +30,7 @@ export default async function handler(
   }
 
   try {
-    const { agent_id, message, session_id, context }: NoemChatRequest = req.body;
+    const { message, session_id }: NoemChatRequest = req.body;
 
     // Validate required fields
     if (!message) {
@@ -53,17 +53,12 @@ export default async function handler(
       });
     }
 
-    // Use provided agent_id or fall back to default
-    const agentToUse = agent_id || process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID || "TWL AI Coach";
-
     console.log("[Noem Chat] Sending request:", {
-      agent_id: agentToUse,
       message_preview: message.substring(0, 100),
       has_session: !!session_id
     });
 
-    // Try the simplest possible Noem API format first
-    // Most Noem APIs expect: bot_id (not agent_id), message, and optionally thread_id
+    // Use EXACT format from official Noem curl example
     const noemResponse = await fetch("https://app.noem.ai/api/bot/chat", {
       method: "POST",
       headers: {
@@ -71,9 +66,9 @@ export default async function handler(
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        bot_id: agentToUse, // Noem typically uses "bot_id" not "agent_id"
         message: message,
-        thread_id: session_id || undefined, // Use thread_id for conversation continuity
+        wait: true, // Wait for full response before returning
+        threadId: session_id || undefined, // Use camelCase threadId for conversation continuity
       })
     });
 
@@ -99,7 +94,7 @@ export default async function handler(
 
     // Extract response - try multiple possible field names
     const responseText = noemData.response || noemData.message || noemData.reply || noemData.text || "";
-    const threadId = noemData.thread_id || noemData.threadId || noemData.session_id || session_id || "";
+    const threadId = noemData.threadId || noemData.thread_id || noemData.session_id || session_id || "";
 
     // Return the response
     return res.status(200).json({
