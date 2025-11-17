@@ -63,7 +63,7 @@ export default async function handler(
 
     // Fetch recent gratitude entries
     const { data: gratitude } = await supabase
-      .from("gratitude_journal")
+      .from("gratitude_entries")
       .select("*")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
