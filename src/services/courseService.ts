@@ -335,12 +335,17 @@ export const courseService = {
 
     let progress: UserLessonProgress | undefined;
     if (user) {
-      const { data: progressData } = await supabase
+      const { data: progressData, error: progressError } = await supabase
         .from("user_lesson_progress")
         .select("*")
         .eq("user_id", user.id)
         .eq("lesson_id", lessonId)
-        .single();
+        .maybeSingle();
+      
+      if (progressError) {
+        console.error("Error fetching lesson progress:", progressError);
+      }
+      
       progress = progressData || undefined;
     }
 
