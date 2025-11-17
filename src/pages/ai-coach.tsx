@@ -12,6 +12,7 @@ import { deviceAccessService } from "@/services/deviceAccessService";
 import { ttsService } from "@/services/ttsService";
 import { ParsedUrlQuery } from "querystring";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { hybridAiService } from "@/services/hybridAiService";
 
 const quickActions = [
   "Help me master my mindset and overcome limiting thoughts.",
@@ -177,20 +178,16 @@ export default function AICoachPage() {
     setIsLoading(true);
 
     try {
-      console.log("[AI Coach] Sending message...");
+      console.log("[AI Coach] Sending message with hybrid AI...");
       
-      const response = await noemAiService.sendMessage(
+      // Use hybrid service with smart fallback
+      const response = await hybridAiService.sendMessage(
         messageToSend,
         userContext,
-        messages,
-        {
-          agentKey: targetAgent,
-          intent: currentIntent,
-          tags: sessionTags
-        }
+        messages
       );
 
-      console.log("[AI Coach] Received response");
+      console.log(`[AI Coach] Received response from ${response.provider}${response.isFallback ? ' (fallback)' : ''}`);
 
       const aiMessage: ChatMessage = {
         role: "assistant",
@@ -198,7 +195,11 @@ export default function AICoachPage() {
       };
       setMessages((prev) => [...prev, aiMessage]);
       
-      // Clear any previous errors on successful response
+      // Show a subtle indicator if using fallback
+      if (response.isFallback) {
+        console.log("[AI Coach] Using OpenAI as fallback provider");
+      }
+      
       setError(null);
     } catch (error) {
       console.error("[AI Coach] Error sending message:", error);
