@@ -143,21 +143,26 @@ export const noemAgentService = {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          agent_id: agentId,
           message,
           session_id: sessionId,
-          context
+          context: {
+            ...context,
+            agent_id: agentId, // Include agent_id in context for potential routing
+            timestamp: new Date().toISOString(),
+            platform: "thrive-wealthy-life"
+          }
         })
       });
 
       if (!response.ok) {
-        throw new Error(`Failed to send message: ${response.statusText}`);
+        const errorData = await response.json();
+        throw new Error(errorData.error || `Failed to send message: ${response.statusText}`);
       }
 
       const data = await response.json();
       return {
         response: data.response,
-        sessionId: data.session_id
+        sessionId: data.session_id || sessionId || ""
       };
     } catch (error) {
       console.error("[NoemAgent] Error sending message:", error);

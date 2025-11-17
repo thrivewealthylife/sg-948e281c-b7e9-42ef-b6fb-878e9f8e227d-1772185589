@@ -1,8 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { supabase } from "@/integrations/supabase/client";
 
 interface NoemChatRequest {
-  agent_id: string;
+  agent_id?: string;
   message: string;
   session_id?: string;
   context?: Record<string, any>;
@@ -16,7 +15,7 @@ interface NoemChatResponse {
 
 /**
  * API endpoint to communicate with Noem AI agents
- * This endpoint acts as a proxy between your frontend and Noem's API
+ * Uses the Noem API endpoint: https://app.noem.ai/api/bot/chat
  */
 export default async function handler(
   req: NextApiRequest,
@@ -31,14 +30,14 @@ export default async function handler(
   }
 
   try {
-    const { agent_id, message, session_id, context }: NoemChatRequest = req.body;
+    const { message, session_id, context }: NoemChatRequest = req.body;
 
     // Validate required fields
-    if (!agent_id || !message) {
+    if (!message) {
       return res.status(400).json({
         response: "",
         session_id: session_id || "",
-        error: "Missing required fields: agent_id and message"
+        error: "Missing required field: message"
       });
     }
 
@@ -53,22 +52,19 @@ export default async function handler(
       });
     }
 
-    // Call Noem API
-    const noemResponse = await fetch("https://api.noem.ai/v1/chat", {
+    // Call Noem API with the correct endpoint and format
+    const noemResponse = await fetch("https://app.noem.ai/api/bot/chat", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${noemApiKey}`,
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        agent_id,
-        message,
-        session_id,
-        context: {
-          ...context,
-          timestamp: new Date().toISOString(),
-          platform: "thrive-wealthy-life"
-        }
+        message: message,
+        wait: true, // Wait for the response
+        threadId: session_id || undefined, // Use session_id as threadId for conversation continuity
+        // Include context if provided
+        ...(context && { context })
       })
     });
 
@@ -84,10 +80,10 @@ export default async function handler(
 
     const noemData = await noemResponse.json();
 
-    // Return the response
+    // Return the response with threadId as session_id
     return res.status(200).json({
-      response: noemData.response || noemData.message || "",
-      session_id: noemData.session_id || session_id || ""
+      response: noemData.response || noemData.message || noemData.reply || "",
+      session_id: noemData.threadId || session_id || ""
     });
   } catch (error) {
     console.error("[Noem Chat] Unexpected error:", error);
