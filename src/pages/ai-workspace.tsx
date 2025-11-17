@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -14,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { useRouter } from "next/router";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Settings,
   Sparkles,
@@ -31,7 +31,8 @@ import {
   MessageSquare,
   History,
   Save,
-  RefreshCw
+  RefreshCw,
+  AlertTriangle
 } from "lucide-react";
 
 interface AIConfig {
@@ -58,17 +59,31 @@ export default function AIWorkspacePage() {
     temperature: 0.7,
     maxTokens: 1000
   });
+  const [originalConfig, setOriginalConfig] = useState<AIConfig>(config);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<any>(null);
   const [saving, setSaving] = useState(false);
   const [copiedItem, setCopiedItem] = useState<string | null>(null);
+  const [showRestartNotice, setShowRestartNotice] = useState(false);
 
   useEffect(() => {
     loadConfiguration();
   }, []);
 
+  useEffect(() => {
+    // Check if there are unsaved API key changes
+    const hasApiKeyChanges =
+      config.noemApiKey !== originalConfig.noemApiKey ||
+      config.noemAgentId !== originalConfig.noemAgentId ||
+      config.openaiApiKey !== originalConfig.openaiApiKey ||
+      config.provider !== originalConfig.provider;
+    
+    setHasUnsavedChanges(hasApiKeyChanges);
+  }, [config, originalConfig]);
+
   const loadConfiguration = () => {
-    setConfig({
+    const loadedConfig = {
       provider: (process.env.NEXT_PUBLIC_AI_PROVIDER as any) || "hybrid",
       noemApiKey: process.env.NEXT_PUBLIC_NOEM_AI_API_KEY || "",
       noemAgentId: process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID || "",
@@ -77,24 +92,68 @@ export default function AIWorkspacePage() {
       customSystemPrompt: localStorage.getItem("twl-custom-system-prompt") || "",
       temperature: parseFloat(localStorage.getItem("twl-ai-temperature") || "0.7"),
       maxTokens: parseInt(localStorage.getItem("twl-ai-max-tokens") || "1000")
-    });
+    };
+    setConfig(loadedConfig);
+    setOriginalConfig(loadedConfig);
   };
 
   const handleSaveConfiguration = async () => {
     setSaving(true);
     try {
+      // Save localStorage settings
       localStorage.setItem("twl-custom-system-prompt", config.customSystemPrompt);
       localStorage.setItem("twl-ai-temperature", config.temperature.toString());
       localStorage.setItem("twl-ai-max-tokens", config.maxTokens.toString());
 
-      setTimeout(() => {
-        setSaving(false);
-        alert("Configuration saved! Note: API keys must be updated in .env.local file and require server restart.");
-      }, 1000);
+      // Save API keys to .env.local if they changed
+      if (config.openaiApiKey !== originalConfig.openaiApiKey && config.openaiApiKey) {
+        await saveEnvVariable("NEXT_PUBLIC_OPENAI_API_KEY", config.openaiApiKey);
+        await saveEnvVariable("OPENAI_API_KEY", config.openaiApiKey);
+      }
+
+      if (config.noemApiKey !== originalConfig.noemApiKey && config.noemApiKey) {
+        await saveEnvVariable("NEXT_PUBLIC_NOEM_AI_API_KEY", config.noemApiKey);
+        await saveEnvVariable("NOEM_API_KEY", config.noemApiKey);
+      }
+
+      if (config.noemAgentId !== originalConfig.noemAgentId && config.noemAgentId) {
+        await saveEnvVariable("NEXT_PUBLIC_NOEM_AI_AGENT_ID", config.noemAgentId);
+      }
+
+      if (config.provider !== originalConfig.provider) {
+        await saveEnvVariable("NEXT_PUBLIC_AI_PROVIDER", config.provider);
+      }
+
+      // Update original config to match current
+      setOriginalConfig(config);
+      setHasUnsavedChanges(false);
+      setShowRestartNotice(true);
+      setSaving(false);
     } catch (error) {
       setSaving(false);
-      alert("Failed to save configuration");
+      alert("Failed to save configuration: " + (error instanceof Error ? error.message : "Unknown error"));
     }
+  };
+
+  const saveEnvVariable = async (key: string, value: string) => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) throw new Error("Not authenticated");
+
+    const response = await fetch("/api/admin/update-env", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${session.access_token}`
+      },
+      body: JSON.stringify({ key, value })
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || "Failed to save");
+    }
+
+    return response.json();
   };
 
   const testAIProvider = async (provider: "noem" | "openai") => {
@@ -168,6 +227,23 @@ export default function AIWorkspacePage() {
         <div className="container mx-auto p-6 max-w-7xl">
           {/* Header */}
           <div className="mb-8">
+            {showRestartNotice && (
+              <Alert className="mb-4">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription>
+                  <strong>Server restart required!</strong> Your API keys have been saved, but you need to restart the Next.js server for changes to take effect.
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="ml-2"
+                    onClick={() => setShowRestartNotice(false)}
+                  >
+                    Dismiss
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
+
             <div className="flex items-center justify-between">
               <div>
                 <h1 className="text-3xl font-bold text-foreground mb-2 flex items-center gap-3">
@@ -180,19 +256,27 @@ export default function AIWorkspacePage() {
                   Manage and configure all AI services, coaching agents, and integrations
                 </p>
               </div>
-              <Button onClick={handleSaveConfiguration} disabled={saving}>
-                {saving ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save className="w-4 h-4 mr-2" />
-                    Save Configuration
-                  </>
+              <div className="flex items-center gap-2">
+                {hasUnsavedChanges && (
+                  <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 border-yellow-500/20">
+                    <AlertCircle className="w-3 h-3 mr-1" />
+                    Unsaved Changes
+                  </Badge>
                 )}
-              </Button>
+                <Button onClick={handleSaveConfiguration} disabled={saving || !hasUnsavedChanges}>
+                  {saving ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="w-4 h-4 mr-2" />
+                      Save Configuration
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
           </div>
 
