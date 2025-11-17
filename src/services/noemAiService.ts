@@ -46,8 +46,7 @@ function resolveAgentId(agentKey?: AgentKey, agentIdOverride?: string, fallbackI
 
 export const noemAiService = {
   config: {
-    baseUrl: process.env.NEXT_PUBLIC_NOEM_AI_BASE_URL || "https://app.noem.ai/api/bot",
-    apiKey: process.env.NEXT_PUBLIC_NOEM_AI_API_KEY || "",
+    baseUrl: "/api/noem", // Use our own API route
     agentId: process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID || "",
   },
 
@@ -65,7 +64,7 @@ export const noemAiService = {
     try {
       const selectedAgentId = resolveAgentId(options?.agentKey, options?.agentIdOverride, this.config.agentId);
 
-      if (!this.config.apiKey || !selectedAgentId) {
+      if (!selectedAgentId) {
         return {
           message: "AI integration is not configured. Please add your Noem AI credentials in the settings.",
           metadata: { error: "missing_credentials" }
@@ -77,16 +76,16 @@ export const noemAiService = {
       // Build the message with context
       const messageWithContext = `${systemPrompt}\n\nUser: ${message}`;
 
+      // Call our Next.js API route instead of calling Noem directly
       const response = await fetch(`${this.config.baseUrl}/chat`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${this.config.apiKey}`,
         },
         body: JSON.stringify({
+          agent_id: selectedAgentId,
           message: messageWithContext,
-          wait: true,
-          // Include conversation history as context
+          session_id: conversationHistory[0]?.timestamp, // Use first message timestamp as session ID
           context: {
             user_id: userContext.userId,
             user_name: userContext.userName,
@@ -104,20 +103,20 @@ export const noemAiService = {
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error("Noem AI API error:", errorText);
-        throw new Error(`Noem AI API error: ${response.status} - ${errorText}`);
+        const errorData = await response.json();
+        console.error("Noem AI API error:", errorData);
+        throw new Error(errorData.error || `API error: ${response.status}`);
       }
 
       const data = await response.json();
 
-      await this.logInteraction(userContext.userId, message, data.response || data.message || data.reply);
+      await this.logInteraction(userContext.userId, message, data.response);
 
       const webhookResults = await this.processWebhooks(data, userContext.userId);
 
       return {
-        message: data.response || data.message || data.reply || "I'm here to support you on your journey.",
-        sessionId: data.threadId || data.session_id,
+        message: data.response || "I'm here to support you on your journey.",
+        sessionId: data.session_id,
         metadata: data.metadata,
         webhookResults,
       };
