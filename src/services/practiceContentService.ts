@@ -53,9 +53,9 @@ export const practiceContentService = {
     }
 
     const meditationsQuery = supabase.from("meditation_library").select("*").eq("pillar_id", pillarId);
-    const affirmationsQuery = supabase.from("affirmation_library").select("id, title, text_content:content").eq("pillar_id", pillarId);
+    const affirmationsQuery = supabase.from("affirmation_library").select("id, title, text_content:content, image_url").eq("pillar_id", pillarId);
     const visualizationsQuery = supabase.from("visualization_library").select("*").eq("pillar_id", pillarId);
-    const gratitudeQuery = supabase.from("gratitude_library").select("id, title:prompt, prompt").eq("pillar_id", pillarId);
+    const gratitudeQuery = supabase.from("gratitude_library").select("id, title:prompt, prompt, image_url").eq("pillar_id", pillarId);
 
     const [meditations, affirmations, visualizations, gratitude] = await Promise.all([
       safeQuery(meditationsQuery),
@@ -76,9 +76,9 @@ export const practiceContentService = {
     }
 
     const meditationsQuery = supabase.from("meditation_library").select("*").eq("lesson_id", lessonId);
-    const affirmationsQuery = supabase.from("affirmation_library").select("id, title, text_content:content").eq("lesson_id", lessonId);
+    const affirmationsQuery = supabase.from("affirmation_library").select("id, title, text_content:content, image_url").eq("lesson_id", lessonId);
     const visualizationsQuery = supabase.from("visualization_library").select("*").eq("lesson_id", lessonId);
-    const gratitudeQuery = supabase.from("gratitude_library").select("id, title:prompt, prompt").eq("lesson_id", lessonId);
+    const gratitudeQuery = supabase.from("gratitude_library").select("id, title:prompt, prompt, image_url").eq("lesson_id", lessonId);
     
     const [meditations, affirmations, visualizations, gratitude] = await Promise.all([
       safeQuery(meditationsQuery),
