@@ -14,13 +14,14 @@ export interface MeditationItem {
   tags: string[] | null;
   created_at: string;
   pillar_id?: string | null;
+  has_audio?: boolean;
 }
 
 export const meditationLibraryService = {
   async getAll() {
     const { data, error } = await supabase
       .from("meditation_library")
-      .select("id, title, description, duration, category, audio_url, image_url, has_audio, is_active, display_order, created_at")
+      .select("*")
       .eq("is_active", true)
       .order("display_order", { ascending: true });
     
@@ -36,7 +37,7 @@ export const meditationLibraryService = {
   async getById(id: string) {
     const { data, error } = await supabase
       .from("meditation_library")
-      .select("id, title, description, duration, category, audio_url, image_url, has_audio, is_active, display_order, created_at")
+      .select("*")
       .eq("id", id)
       .single();
     
@@ -67,7 +68,7 @@ export const meditationLibraryService = {
       .from("meditation_library")
       .update({ ...cleanedUpdates, updated_at: new Date().toISOString() })
       .eq("id", id)
-      .select("id, title, description, duration, category, audio_url, image_url, has_audio, is_active, display_order, created_at")
+      .select("*")
       .single();
     
     if (error) throw error;
@@ -255,6 +256,8 @@ export interface VisualizationItem {
   tags: string[] | null;
   created_at: string;
   pillar_id?: string | null;
+  icon_name?: string | null;
+  color_gradient?: string | null;
 }
 
 export const visualizationLibraryService = {
