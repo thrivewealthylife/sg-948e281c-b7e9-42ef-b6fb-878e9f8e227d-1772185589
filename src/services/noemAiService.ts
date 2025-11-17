@@ -46,7 +46,7 @@ function resolveAgentId(agentKey?: AgentKey, agentIdOverride?: string, fallbackI
 
 export const noemAiService = {
   config: {
-    baseUrl: process.env.NEXT_PUBLIC_NOEM_AI_BASE_URL || "https://api.noem.ai/v1",
+    baseUrl: process.env.NEXT_PUBLIC_NOEM_AI_BASE_URL || "https://app.noem.ai/api/bot",
     apiKey: process.env.NEXT_PUBLIC_NOEM_AI_API_KEY || "",
     agentId: process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID || "",
   },
@@ -73,6 +73,9 @@ export const noemAiService = {
       }
 
       const systemPrompt = this.buildSystemPrompt(userContext);
+      
+      // Build the message with context
+      const messageWithContext = `${systemPrompt}\n\nUser: ${message}`;
 
       const response = await fetch(`${this.config.baseUrl}/chat`, {
         method: "POST",
@@ -81,42 +84,40 @@ export const noemAiService = {
           "Authorization": `Bearer ${this.config.apiKey}`,
         },
         body: JSON.stringify({
-          agent_id: selectedAgentId,
-          messages: [
-            { role: "system", content: systemPrompt },
-            ...conversationHistory.slice(-10),
-            { role: "user", content: message }
-          ],
-          user_context: {
+          message: messageWithContext,
+          wait: true,
+          // Include conversation history as context
+          context: {
             user_id: userContext.userId,
             user_name: userContext.userName,
-            metadata: {
-              primary_focus: userContext.primaryFocus,
-              goals: userContext.goals,
-              engagement_frequency: userContext.engagementFrequency,
-              coaching_tone: userContext.coachingTone,
-              current_streak: userContext.currentStreak,
-              progress: userContext.progressData,
-              intent: options?.intent,
-              tags: options?.tags
-            }
+            primary_focus: userContext.primaryFocus,
+            goals: userContext.goals,
+            engagement_frequency: userContext.engagementFrequency,
+            coaching_tone: userContext.coachingTone,
+            current_streak: userContext.currentStreak,
+            progress: userContext.progressData,
+            intent: options?.intent,
+            tags: options?.tags,
+            conversation_history: conversationHistory.slice(-5)
           }
         }),
       });
 
       if (!response.ok) {
-        throw new Error(`Noem AI API error: ${response.status}`);
+        const errorText = await response.text();
+        console.error("Noem AI API error:", errorText);
+        throw new Error(`Noem AI API error: ${response.status} - ${errorText}`);
       }
 
       const data = await response.json();
 
-      await this.logInteraction(userContext.userId, message, data.message);
+      await this.logInteraction(userContext.userId, message, data.response || data.message || data.reply);
 
       const webhookResults = await this.processWebhooks(data, userContext.userId);
 
       return {
-        message: data.message || data.response || "I'm here to support you on your journey.",
-        sessionId: data.session_id,
+        message: data.response || data.message || data.reply || "I'm here to support you on your journey.",
+        sessionId: data.threadId || data.session_id,
         metadata: data.metadata,
         webhookResults,
       };
@@ -124,7 +125,7 @@ export const noemAiService = {
       console.error("Error communicating with Noem AI:", error);
       return {
         message: "I'm experiencing technical difficulties. Please try again in a moment, and I'll be here to support your journey.",
-        metadata: { error: "api_error" }
+        metadata: { error: "api_error", details: error instanceof Error ? error.message : "Unknown error" }
       };
     }
   },
