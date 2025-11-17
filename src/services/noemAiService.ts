@@ -71,10 +71,12 @@ export const noemAiService = {
         };
       }
 
-      const systemPrompt = this.buildSystemPrompt(userContext);
-      
-      // Build the message with context
-      const messageWithContext = `${systemPrompt}\n\nUser: ${message}`;
+      // Only add system context for the first message in a conversation
+      // For subsequent messages, let Noem maintain context naturally
+      const isFirstMessage = conversationHistory.length === 0;
+      const messageToSend = isFirstMessage 
+        ? `Context: ${userContext.userName} is working on ${userContext.primaryFocus || "personal growth"}.\n\nUser: ${message}`
+        : message; // Just send the raw message for subsequent interactions
 
       // Call our Next.js API route instead of calling Noem directly
       const response = await fetch(`${this.config.baseUrl}/chat`, {
@@ -84,7 +86,7 @@ export const noemAiService = {
         },
         body: JSON.stringify({
           agent_id: selectedAgentId,
-          message: messageWithContext,
+          message: messageToSend,
           session_id: conversationHistory[0]?.timestamp, // Use first message timestamp as session ID
           context: {
             user_id: userContext.userId,
