@@ -11,6 +11,7 @@ import { progressService } from "@/services/progressService";
 import { deviceAccessService } from "@/services/deviceAccessService";
 import { ttsService } from "@/services/ttsService";
 import { ParsedUrlQuery } from "querystring";
+import { NoemNativeWidget } from "@/components/NoemNativeWidget";
 
 const quickActions = [
   "Help me master my mindset and overcome limiting thoughts.",

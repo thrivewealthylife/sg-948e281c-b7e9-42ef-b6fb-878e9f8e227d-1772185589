@@ -1,6 +1,23 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { supabase } from "@/integrations/supabase/client";
 
+function verifyBearer(req: NextApiRequest): { ok: boolean; message?: string } {
+  const required = process.env.TWL_API_TOKEN;
+  if (!required) {
+    console.warn("[Noem API] TWL_API_TOKEN not set – allowing request without auth");
+    return { ok: true };
+  }
+  const auth = req.headers.authorization;
+  if (!auth || !auth.startsWith("Bearer ")) {
+    return { ok: false, message: "Missing or invalid Authorization header" };
+  }
+  const token = auth.slice("Bearer ".length).trim();
+  if (token !== required) {
+    return { ok: false, message: "Invalid bearer token" };
+  }
+  return { ok: true };
+}
+
 /**
  * API Endpoint: POST Instruction from Noem Agent
  * 
@@ -29,15 +46,18 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
-  // Only allow POST requests
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  const auth = verifyBearer(req);
+  if (!auth.ok) {
+    return res.status(401).json({ error: "Unauthorized", message: auth.message });
   }
 
   try {
     const instruction = req.body as NoemInstruction;
 
-    // Validate required fields
     if (!instruction.instruction_type || !instruction.user_id) {
       return res.status(400).json({
         error: "Invalid instruction format",
@@ -45,7 +65,6 @@ export default async function handler(
       });
     }
 
-    // Verify user exists
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("id, full_name")
@@ -56,7 +75,6 @@ export default async function handler(
       return res.status(404).json({ error: "User not found" });
     }
 
-    // Process instruction based on type
     let result: any = null;
     let accepted = false;
 
@@ -65,32 +83,26 @@ export default async function handler(
         result = await handleSuggestMeditation(instruction);
         accepted = true;
         break;
-
       case "suggest_affirmation":
         result = await handleSuggestAffirmation(instruction);
         accepted = true;
         break;
-
       case "suggest_practice":
         result = await handleSuggestPractice(instruction);
         accepted = true;
         break;
-
       case "update_preference":
         result = await handleUpdatePreference(instruction);
         accepted = true;
         break;
-
       case "celebrate_milestone":
         result = await handleCelebrateMilestone(instruction);
         accepted = true;
         break;
-
       case "encourage_user":
         result = await handleEncourageUser(instruction);
         accepted = true;
         break;
-
       default:
         return res.status(400).json({
           error: "Unknown instruction type",
@@ -98,7 +110,6 @@ export default async function handler(
         });
     }
 
-    // Log the instruction for tracking
     await supabase.from("noem_instructions_log").insert({
       user_id: instruction.user_id,
       instruction_type: instruction.instruction_type,
@@ -116,7 +127,6 @@ export default async function handler(
       result,
       timestamp: new Date().toISOString()
     });
-
   } catch (error) {
     console.error("[Noem API] Error processing instruction:", error);
     return res.status(500).json({

@@ -1,413 +1,308 @@
+# Thrive Wealthy Life (TWL) - AI-Powered Wellness Platform
 
-# 🌟 Thrive Wealthy Life - Holistic Mindset Coaching Platform
+A comprehensive personal development and wellness platform built with Next.js, TypeScript, and Supabase. Features AI coaching, habit tracking, meditation, gratitude journaling, and more.
 
-A comprehensive digital sanctuary for personal growth, mindset mastery, and manifestation guidance. Built with Next.js, TypeScript, and modern web technologies.
+## 🚀 Tech Stack
 
-## 🎯 Overview
-
-**Thrive Wealthy Life** is a mobile and web application that integrates holistic self-development practices into a single, elegant platform. It helps users align their mind, energy, and wealth through proven mindset coaching techniques.
-
-### Target Users
-- Individuals seeking personal growth and transformation
-- People interested in mindset mastery and manifestation
-- Anyone looking to develop positive habits and mental training
-
-## ✨ Core Features
-
-### Free Content (Always Available After Registration)
-1. **Daily Affirmations** - 500+ positive affirmations categorized by themes (Wealth, Health, Relationships, Purpose)
-2. **Guided Meditations** - Customizable sessions (5, 10, 20 minutes) with progress tracking
-3. **Gratitude Journaling** - Daily gratitude practice with AI prompts and beautiful gallery views
-
-### Premium Content (Paid Subscription Required)
-4. **Visualization Sessions** - Interactive visualization journeys with audio narration and slideshow mode
-5. **Advanced Journaling** - Free-flow journaling with mood tracking and AI-powered reflection features
-6. **Vision Board Creator** - Drag-and-drop digital vision boards with manifestation tools
-7. **Habit Tracker** - Monitor daily habits with streak visualization and motivational rewards
-
-## 🏗️ Technical Architecture
-
-### Tech Stack
-- **Framework**: Next.js 15.2 (Page Router)
+- **Framework**: Next.js 15.2 (Pages Router)
 - **Language**: TypeScript
 - **Styling**: Tailwind CSS v3
 - **UI Components**: Shadcn/UI
 - **Icons**: Lucide React
-- **Authentication**: LocalStorage-based (ready for backend integration)
-- **State Management**: React Context API
+- **Backend**: Supabase (PostgreSQL, Auth, Storage)
+- **AI Integration**: Noem.AI for conversational AI coaching
+- **Payment**: Stripe
+- **CRM**: NinjaPipe integration
 
-### Project Structure
-```
-src/
-├── components/
-│   ├── ui/              # Shadcn/UI components
-│   ├── Navigation.tsx   # Global navigation with auth state
-│   ├── ProtectedRoute.tsx # Route protection wrapper
-│   └── ThemeSwitch.tsx  # Dark/light mode toggle
-├── contexts/
-│   ├── AuthContext.tsx  # Authentication state management
-│   └── ThemeProvider.tsx # Theme management
-├── pages/
-│   ├── index.tsx        # Homepage with pricing and features
-│   ├── login.tsx        # User login
-│   ├── register.tsx     # User registration
-│   ├── affirmations.tsx # Daily affirmations (Free)
-│   ├── meditation.tsx   # Guided meditations (Free)
-│   ├── gratitude.tsx    # Gratitude journaling (Free)
-│   ├── visualization.tsx # Visualization sessions (Premium)
-│   ├── journaling.tsx   # Advanced journaling (Premium)
-│   ├── vision-board.tsx # Vision board creator (Premium)
-│   ├── habits.tsx       # Habit tracker (Premium)
-│   ├── profile.tsx      # User dashboard
-│   └── settings.tsx     # Account settings & subscription
-└── styles/
-    └── globals.css      # Global styles and theme variables
-```
+## 📋 Features
 
-## 🎨 Design Philosophy
+### Core Features
+- 🧘 Meditation Library with guided sessions
+- 📝 Gratitude Journaling
+- 🎯 Goal Setting & Progress Tracking
+- 🔄 Habit Tracking with streaks
+- 🎨 Vision Board creation
+- 📊 Personal Development Pillars
+- 🤖 AI Coach powered by Noem.AI
+- 📱 Responsive design for all devices
 
-### Color Palette
-- **Primary**: Warm orange/amber tones (#D97706, #F59E0B, #FBBF24)
-- **Accent**: Complementary teal/cyan tones
-- **Neutral**: Slate grays for backgrounds
-- **Semantic**: Green for free content, brand colors for premium
+### Admin Features
+- Content Library Management
+- Course Builder for structured programs
+- Webhook Configuration
+- User Management
+- Health Monitoring
 
-### Design Principles
-- Calm, elegant, and inspiring aesthetic
-- Soft gradients (gold, white, deep blue)
-- Smooth transitions and rounded cards
-- Minimalistic icons and clean typography
-- Mobile-first responsive design
+## 🔧 Environment Setup
 
-## 🔐 Authentication System
+Create a `.env.local` file with the following variables:
 
-### Current Implementation (LocalStorage-based Mock)
-- User registration with email, password, and plan selection
-- Login/logout functionality
-- Protected routes for authenticated users
-- Plan-based access control (Free, Premium, Lifetime)
-
-### User Plans
-1. **Free Plan** ($0/forever)
-   - Daily Affirmations Library
-   - Guided Meditations (5-20min)
-   - Gratitude Journaling
-   - Progress Tracking Dashboard
-   - Community Support
-
-2. **Premium Plan** ($9.99/month)
-   - Everything in Free Plan
-   - Advanced Visualization Sessions
-   - AI Journaling Insights
-   - Vision Board Creator
-   - Habit Tracker with Streaks
-   - Priority Support
-   - Ad-Free Experience
-   - Cloud Sync Across Devices
-
-3. **Lifetime Plan** ($199 one-time)
-   - Everything in Premium
-   - Lifetime Access Forever
-   - All Future Updates Included
-   - Exclusive Content Library
-   - Early Access to New Features
-   - 1-on-1 Coaching Session
-   - Unlimited Everything
-
-## 🚀 Getting Started
-
-### Prerequisites
-- Node.js 18+ 
-- npm or yarn
-
-### Installation
-```bash
-# Install dependencies
-npm install
-
-# Run development server
-npm run dev
-
-# Build for production
-npm run build
-
-# Start production server
-npm start
-```
-
-### Environment Variables
-Create a `.env.local` file in the root directory:
 ```env
-# Future: Supabase Configuration (when connected)
+# Supabase
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 
-# Future: OpenAI API (for AI features)
-OPENAI_API_KEY=your_openai_api_key
+# Noem AI
+NOEM_API_KEY=your_noem_api_key
 
-# Future: Stripe (for payments)
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=your_stripe_key
-STRIPE_SECRET_KEY=your_stripe_secret
+# TWL API Security
+TWL_API_TOKEN=your_secure_random_token
+
+# Stripe (optional)
+STRIPE_SECRET_KEY=your_stripe_secret_key
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=your_stripe_publishable_key
+STRIPE_WEBHOOK_SECRET=your_stripe_webhook_secret
+
+# Admin Access
+MASTER_ADMIN_EMAIL=admin@thrivewealthylife.com
+MASTER_ADMIN_PASSWORD=your_secure_password
+NEXT_PUBLIC_MASTER_ADMIN_EMAIL=admin@thrivewealthylife.com
+
+# CRM Integration (optional)
+NINJAPIPE_API_KEY=your_ninjapipe_key
 ```
 
-## 🔄 Next Steps for Production
+## 🤖 Noem.AI Integration
 
-### 1. Backend Integration (Supabase Recommended)
-- [ ] Connect Supabase project in Softgen interface
-- [ ] Set up authentication tables and policies
-- [ ] Create user profiles table with plan information
-- [ ] Implement Row Level Security (RLS) policies
-- [ ] Migrate localStorage auth to Supabase Auth
+### Native Widget Integration
 
-### 2. Database Schema
-```sql
--- Users table (handled by Supabase Auth)
--- Additional user_profiles table
-create table user_profiles (
-  id uuid references auth.users primary key,
-  name text,
-  plan text default 'free',
-  created_at timestamptz default now(),
-  updated_at timestamptz default now()
-);
+The platform includes a native Noem.AI chatbot widget that can be embedded on any page:
 
--- Affirmations, meditations, gratitude, journaling, habits, vision boards tables
--- Each with user_id foreign key and appropriate fields
+```tsx
+import { NoemNativeWidget } from "@/components/NoemNativeWidget";
+
+// In your component
+<NoemNativeWidget
+  botId="your_bot_id"
+  options={{
+    inputMessagePlaceHolderText: "Type your message here...",
+    disableCSS: false,
+    disableFabButton: false
+  }}
+  onEventTriggered={(event, data) => {
+    console.log("Bot event:", event, data);
+  }}
+/>
 ```
 
-### 3. Payment Integration
-- [ ] Set up Stripe account
-- [ ] Implement Stripe Checkout for subscriptions
-- [ ] Add webhook handlers for payment events
-- [ ] Create customer portal for subscription management
+### REST API Actions for Noem
 
-### 4. AI Integration (OpenAI)
-- [ ] Set up OpenAI API key
-- [ ] Implement AI affirmation generation
-- [ ] Add AI meditation script creation
-- [ ] Create AI journaling insights feature
-- [ ] Add personalized reflection prompts
+Configure these actions in your Noem dashboard (Actions → Add → REST API):
 
-### 5. Additional Features
-- [ ] Push notifications for daily reminders
-- [ ] Email notifications for milestones
-- [ ] Progress analytics and insights
-- [ ] Social sharing features
-- [ ] Multi-language support (EN, FR, AR)
-- [ ] Audio recording for personal affirmations
-- [ ] Media upload for vision boards
-- [ ] Export functionality (PDF, images)
+#### 1. Post Instruction API
 
-## 📱 Features by Page
+**Name**: `twl_post_instruction_api`
 
-### Homepage (/)
-- Hero section with compelling value proposition
-- "Why Register?" section explaining benefits
-- Feature showcase with free/premium indicators
-- Pricing comparison table
-- Testimonials section
-- Call-to-action sections throughout
+**Description**: 
+```
+Call when the assistant wants TWL to perform an action (suggest_meditation, suggest_affirmation, suggest_practice, update_preference, celebrate_milestone, encourage_user). Collect instruction_type, user_id (use {{user.id}} if available), payload (object), optional reason/metadata. Confirm before sending.
+```
 
-### Affirmations (/affirmations) - FREE
-- Categorized affirmations (Wealth, Health, Relationships, Purpose)
-- Search and filter functionality
-- Favorite affirmations
-- Daily affirmation suggestion
-- Voice playback capability (future)
+**Endpoint**:
+- Method: POST
+- URL: `https://your-domain.com/api/noem/post-instruction`
 
-### Meditation (/meditation) - FREE
-- Guided meditation sessions
-- Duration selection (5, 10, 20 minutes)
-- Progress tracking with streak counter
-- Session history
-- Meditation timer
-
-### Gratitude (/gratitude) - FREE
-- Daily gratitude journaling
-- AI-powered prompts
-- Gratitude gallery view
-- Mood tracking
-- Export weekly/monthly summaries
-
-### Visualization (/visualization) - PREMIUM
-- Interactive visualization sessions
-- Audio narration
-- Inspirational image slideshows
-- Background music selection
-- Save favorite journeys
-
-### Journaling (/journaling) - PREMIUM
-- Free-flow journaling with autosave
-- Mood and focus area tags
-- AI reflection and insights
-- Keyword and emotion search
-- Entry history
-
-### Vision Board (/vision-board) - PREMIUM
-- Digital vision board creator
-- Drag-and-drop interface
-- Image upload from device
-- Add affirmations and quotes
-- Manifestation mode animation
-
-### Habits (/habits) - PREMIUM
-- Add and track daily habits
-- Streak visualization (calendar view)
-- Progress rings and charts
-- Link habits to goals
-- Motivational rewards system
-
-### Profile (/profile)
-- User dashboard with statistics
-- Activity overview
-- Streak tracking
-- Recent entries
-- Achievement badges
-
-### Settings (/settings)
-- Account information
-- Plan management and upgrade options
-- Theme preferences (light/dark)
-- Notification settings
-- Language selection (future)
-
-## 🎯 User Flow
-
-### New User Journey
-1. Visit homepage → See value proposition and free content
-2. Click "Start Free Today" → Register with email/password
-3. Select plan (Free, Premium, or Lifetime)
-4. Access dashboard with unlocked features based on plan
-5. Start using free tools (Affirmations, Meditation, Gratitude)
-6. Upgrade to Premium when ready for advanced features
-
-### Registered User Journey
-1. Login with credentials
-2. See personalized dashboard with progress
-3. Access available features based on plan
-4. Track progress and build streaks
-5. Upgrade plan in Settings when desired
-
-## 🔒 Security Considerations
-
-### Current Implementation
-- Client-side authentication (development only)
-- LocalStorage for user data (not secure for production)
-- No sensitive data storage
-
-### Production Requirements
-- Implement proper backend authentication (Supabase Auth)
-- Use secure HTTP-only cookies for session management
-- Implement CSRF protection
-- Add rate limiting
-- Enable HTTPS in production
-- Implement Row Level Security in database
-- Encrypt sensitive user data
-
-## 🌐 Deployment
-
-### Vercel (Recommended)
-1. Push code to GitHub
-2. Connect GitHub repo to Vercel
-3. Configure environment variables
-4. Deploy with one click
-
-### Environment Configuration
-- Add all required API keys in Vercel dashboard
-- Set up Supabase connection
-- Configure Stripe webhooks
-- Enable OpenAI API access
-
-## 📊 Analytics & Monitoring
-
-### Recommended Tools
-- **Analytics**: Vercel Analytics or Google Analytics
-- **Error Tracking**: Sentry
-- **User Behavior**: PostHog or Mixpanel
-- **Performance**: Lighthouse CI
-
-## 🤝 Contributing
-
-This is a custom project built for mindset coaching and mental training. For feature requests or issues, please contact the development team.
-
-## 📄 License
-
-© 2025 Thrive Wealthy Life. All rights reserved.
-
-## 🆘 Support
-
-For technical support or questions about the platform:
-- Contact Softgen Support for development issues
-- Email support@thrivewealthylife.com for user assistance (when configured)
-
-## 🎉 Acknowledgments
-
-Built with:
-- Next.js and React ecosystem
-- Shadcn/UI component library
-- Tailwind CSS
-- Lucide Icons
-- TypeScript
-
----
-
-**Ready to Transform Your Mindset?** Start your journey with Thrive Wealthy Life today! 🌟
-
-## 🤖 AI Integration
-
-### Noem.AI REST API Integration
-
-Thrive Wealthy Life integrates with Noem.AI's conversational AI platform, allowing the AI Coach to make REST API calls during conversations.
-
-#### Features
-
-- **Webhook Management**: Create and configure REST API endpoints through the admin dashboard
-- **Dynamic Function Calling**: AI Coach can trigger external APIs based on conversation context
-- **Execution Logging**: Track all webhook calls with detailed request/response logs
-- **Flexible Configuration**: Support for POST, GET, PUT, DELETE methods with custom headers
-
-#### Setup
-
-1. **Configure Noem.AI Credentials**:
-   ```env
-   NEXT_PUBLIC_NOEM_AI_API_KEY=your_api_key
-   NEXT_PUBLIC_NOEM_AI_AGENT_ID=your_agent_id
-   NEXT_PUBLIC_NOEM_AI_BASE_URL=https://api.noem.ai/v1
-   ```
-
-2. **Access Webhook Management**:
-   - Navigate to `/admin/webhooks`
-   - Click "New Webhook" to create a REST API action
-   - Configure endpoint, method, headers, and data properties
-
-3. **Configure in Noem.AI Dashboard**:
-   - Add the webhook as a REST API action in your Noem.AI bot
-   - Use the webhook name as the function name
-   - Define data properties that match your configuration
-
-#### Webhook Configuration Example
-
-```typescript
+**Headers**:
+```json
 {
-  name: "create_support_ticket",
-  description: "Create a support ticket when user reports an issue",
-  endpoint_url: "https://api.example.com/v1/tickets",
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-    "Authorization": "Bearer {{secrets.apiToken}}"
-  },
-  data_properties: [
-    { name: "title", type: "String", description: "Issue title", required: true },
-    { name: "description", type: "String", description: "Detailed description", required: true },
-    { name: "priority", type: "String", description: "Priority level", required: false }
-  ]
+  "Content-Type": "application/json",
+  "Authorization": "Bearer {{secrets.twlApiToken}}"
 }
 ```
 
-#### API Endpoints
+**Data Properties**:
+- `instruction_type` (String, Required): One of suggest_meditation, suggest_affirmation, suggest_practice, update_preference, celebrate_milestone, encourage_user
+- `user_id` (String, Required): User's UUID
+- `payload` (Object, Required): Instruction-specific data
+- `reason` (String, Optional): Explanation for the instruction
+- `metadata` (Object, Optional): Additional context
 
-- **Webhook Callback**: `POST /api/webhooks/noem-callback`
-  - Receives function calls from Noem.AI
-  - Processes webhook executions
-  - Logs all interactions
+**Sample Request Body**:
+```json
+{
+  "instruction_type": "{{instruction_type}}",
+  "user_id": "{{user_id}}",
+  "payload": {{payload}},
+  "reason": "{{reason}}",
+  "metadata": {{metadata}}
+}
+```
+
+#### 2. Send Event API
+
+**Name**: `twl_send_event_api`
+
+**Description**:
+```
+Log important user events (meditation_completed, session_started, goal_achieved, streak_milestone, pillar_progress). Collect event_type, user_id, data (object), optional metadata. Confirm before sending.
+```
+
+**Endpoint**:
+- Method: POST
+- URL: `https://your-domain.com/api/noem/send-event`
+
+**Headers**:
+```json
+{
+  "Content-Type": "application/json",
+  "Authorization": "Bearer {{secrets.twlApiToken}}"
+}
+```
+
+**Data Properties**:
+- `event_type` (String, Required): Type of event
+- `user_id` (String, Required): User's UUID
+- `data` (Object, Required): Event-specific data
+- `metadata` (Object, Optional): Additional context
+
+**Sample Request Body**:
+```json
+{
+  "event_type": "{{event_type}}",
+  "user_id": "{{user_id}}",
+  "data": {{data}},
+  "metadata": {{metadata}}
+}
+```
+
+#### 3. Get User Context API
+
+**Name**: `twl_get_user_context_api`
+
+**Description**:
+```
+Fetch comprehensive user context including profile, goals, habits, recent progress, and gratitude entries. Use this to personalize coaching responses.
+```
+
+**Endpoint**:
+- Method: GET or POST
+- URL: `https://your-domain.com/api/noem/user-context`
+
+**Headers**:
+```json
+{
+  "Content-Type": "application/json"
+}
+```
+
+**Query/Body Parameters**:
+- `user_id` (String, Required): User's UUID
+
+### Bot Decision Rules
+
+Add these to your Noem bot's Instructions:
+
+```
+- When the user asks the app to perform an internal action, collect fields and call twl_post_instruction_api; confirm with the user first.
+- When the user completes/reports an app event, collect fields and call twl_send_event_api; confirm first.
+- To get user context for personalization, call twl_get_user_context_api with the user_id.
+- If a required field is still missing after one follow-up, proceed with "TBD" so the flow isn't blocked.
+- After API calls, read the JSON response and summarize (e.g., accepted/result, webhooks_notified).
+```
+
+## 🚀 Getting Started
+
+1. **Clone the repository**
+```bash
+git clone <repository-url>
+cd thrive-wealthy-life
+```
+
+2. **Install dependencies**
+```bash
+npm install
+```
+
+3. **Set up environment variables**
+- Copy `.env.example` to `.env.local`
+- Fill in all required values
+
+4. **Run the development server**
+```bash
+npm run dev
+```
+
+5. **Build for production**
+```bash
+npm run build
+npm start
+```
+
+## 📦 Project Structure
+
+```
+src/
+├── components/        # React components
+│   ├── ui/           # Shadcn UI components
+│   ├── admin/        # Admin-specific components
+│   └── ...
+├── pages/            # Next.js pages
+│   ├── api/         # API routes
+│   ├── admin/       # Admin pages
+│   └── ...
+├── services/        # API service layers
+├── contexts/        # React contexts
+├── hooks/           # Custom React hooks
+├── lib/            # Utility functions
+├── styles/         # Global styles
+└── integrations/   # Third-party integrations
+    └── supabase/
+```
+
+## 🔒 Security
+
+- All API endpoints require authentication
+- Row Level Security (RLS) enabled on all Supabase tables
+- CSRF protection on sensitive endpoints
+- Bearer token authentication for Noem API endpoints
+- Environment variables for sensitive data
+
+## 📝 API Endpoints
+
+### Authentication
+- `POST /api/auth/login` - User login
+- `POST /api/auth/register` - User registration
+- `GET /api/auth/callback` - OAuth callback
+
+### Noem AI
+- `POST /api/noem/chat` - Send message to AI agent
+- `POST /api/noem/post-instruction` - Receive instructions from AI
+- `POST /api/noem/send-event` - Send events to AI
+- `GET /api/noem/user-context` - Get user context for AI
+- `GET /api/noem/get-agent` - Get agent configuration
+
+### Admin
+- `POST /api/admin/delete-user` - Delete user account
+- `POST /api/admin/update-role` - Update user role
+- `GET /api/admin/health` - System health check
+
+### Billing
+- `POST /api/billing/create-checkout-session` - Create Stripe session
+- `POST /api/billing/create-portal-session` - Customer portal
+- `POST /api/billing/webhook` - Stripe webhooks
+
+## 🧪 Testing
+
+```bash
+# Run linting
+npm run lint
+
+# Type check
+npx tsc --noEmit
+
+# Build check
+npm run build
+```
+
+## 📄 License
+
+Proprietary - All Rights Reserved
+
+## 👥 Support
+
+For support, email support@thrivewealthylife.com or visit our help center.
+
+---
+
+**Built with ❤️ by the Thrive Wealthy Life team**
