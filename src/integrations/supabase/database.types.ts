@@ -282,6 +282,7 @@ export type Database = {
           ai_response: string | null
           created_at: string
           id: string
+          metadata: Json | null
           session_date: string
           user_id: string
           user_message: string
@@ -290,6 +291,7 @@ export type Database = {
           ai_response?: string | null
           created_at?: string
           id?: string
+          metadata?: Json | null
           session_date?: string
           user_id: string
           user_message: string
@@ -298,6 +300,7 @@ export type Database = {
           ai_response?: string | null
           created_at?: string
           id?: string
+          metadata?: Json | null
           session_date?: string
           user_id?: string
           user_message?: string
