@@ -294,7 +294,7 @@ export default function PillarDetailPage() {
     
     try {
       const type = String(playerContent.type || "").toLowerCase();
-      let newFavStatus = !currentIsFavorited;
+      const newFavStatus = !currentIsFavorited;
 
       if (type === "meditation") {
         await meditationFavoritesService.toggleFavorite(user.id, playerContent.id);
