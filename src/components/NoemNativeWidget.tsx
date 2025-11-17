@@ -25,9 +25,12 @@ declare global {
  * 
  * Loads and initializes the Noem.AI native JavaScript chatbot widget
  * Automatically passes authenticated user info when available
+ * 
+ * IMPORTANT: Pass the correct Bot ID from your Noem dashboard
+ * This should be an alphanumeric ID like "agent_abc123xyz", NOT an API key
  */
 export function NoemNativeWidget({
-  botId = "Njg4ZTZmYmYxOWJmNGViYjlhYTQ1OWM4",
+  botId, // Should come from environment variable or props
   options = {
     inputMessagePlaceHolderText: "Type your message here...",
     disableCSS: false,
@@ -44,6 +47,17 @@ export function NoemNativeWidget({
   useEffect(() => {
     // Only run on client side
     if (typeof window === "undefined") return;
+
+    // Validate bot ID
+    if (!botId) {
+      console.error("[NoemNative] Bot ID is required. Please provide a valid bot ID from your Noem dashboard.");
+      return;
+    }
+
+    // Warn if bot ID looks like it might be an API key
+    if (botId.length > 50) {
+      console.warn("[NoemNative] Bot ID looks suspiciously long. Make sure you're using the Bot ID, not the API Key.");
+    }
 
     // Function to initialize the bot
     const initializeBot = () => {
