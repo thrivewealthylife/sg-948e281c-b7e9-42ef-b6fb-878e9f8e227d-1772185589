@@ -137,22 +137,30 @@ export const noemAgentService = {
     context?: Record<string, any>
   ): Promise<{ response: string; sessionId: string }> {
     try {
-      const response = await fetch("/api/noem/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          message,
-          session_id: sessionId,
-          context: {
-            ...context,
-            agent_id: agentId,
-            timestamp: new Date().toISOString(),
-            platform: "thrive-wealthy-life"
-          }
-        })
-      });
+      const payload = {
+        agent_id: agentId,
+        message,
+        session_id: sessionId,
+        context: {
+          ...context,
+          agent_id: agentId,
+          timestamp: new Date().toISOString(),
+          platform: "thrive-wealthy-life"
+        }
+      };
+
+      const doFetch = async () =>
+        fetch("/api/noem/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+      let response = await doFetch();
+      if (response.status === 504) {
+        await new Promise((r) => setTimeout(r, 1500));
+        response = await doFetch();
+      }
 
       if (!response.ok) {
         const text = await response.text().catch(() => "");
@@ -160,7 +168,7 @@ export const noemAgentService = {
         try {
           const json = text ? JSON.parse(text) : await response.json().catch(() => null);
           if (json && typeof json === "object") {
-            errorMsg = json.error || JSON.stringify(json);
+            errorMsg = (json as Record<string, any>).error || JSON.stringify(json);
           }
         } catch {
           // keep fallback text

@@ -57,7 +57,7 @@ export default async function handler(
       (context && typeof context === "object" ? (context as Record<string, any>).agent_id : undefined);
 
     const controller = new AbortController();
-    const timeoutMs = 13000;
+    const timeoutMs = 14500;
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
     const requestBody: Record<string, unknown> = {
