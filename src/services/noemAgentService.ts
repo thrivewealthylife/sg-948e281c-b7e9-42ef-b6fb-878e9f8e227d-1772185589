@@ -185,7 +185,7 @@ export const noemAgentService = {
 
       return {
         ...data,
-        messages: Array.isArray(data.messages) ? data.messages as NoemChatMessage[] : [],
+        messages: (Array.isArray(data.messages) ? data.messages : []) as unknown as NoemChatMessage[],
       };
     } catch (error) {
       console.error("[NoemAgent] Error creating session:", error);
@@ -213,7 +213,7 @@ export const noemAgentService = {
 
       return {
         ...data,
-        messages: Array.isArray(data.messages) ? data.messages as NoemChatMessage[] : [],
+        messages: (Array.isArray(data.messages) ? data.messages : []) as unknown as NoemChatMessage[],
       };
     } catch (error) {
       console.error("[NoemAgent] Error fetching session:", error);
@@ -262,9 +262,9 @@ export const noemAgentService = {
 
       if (error) throw error;
 
-      return ((data as NoemChatSession[]) || []).map(s => ({
+      return (data || []).map(s => ({
         ...s,
-        messages: Array.isArray(s.messages) ? s.messages as NoemChatMessage[] : [],
+        messages: (Array.isArray(s.messages) ? s.messages : []) as unknown as NoemChatMessage[],
       }));
     } catch (error) {
       console.error("[NoemAgent] Error fetching user sessions:", error);
