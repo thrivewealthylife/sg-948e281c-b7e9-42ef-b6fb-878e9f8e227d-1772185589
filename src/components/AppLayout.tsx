@@ -62,6 +62,7 @@ import {
   SheetTrigger
 } from "@/components/ui/sheet";
 import { profileService } from "@/services/profileService";
+import { NoemNativeWidget } from "@/components/NoemNativeWidget";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -397,6 +398,15 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
         } as React.CSSProperties
       }
     >
+      {/* Add Noem Native Widget - it will attach to any element with the configured trigger ID */}
+      <NoemNativeWidget 
+        botId={process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID}
+        options={{
+          disableFabButton: true, // We have our own TWL AI button
+          inputMessagePlaceHolderText: "Ask me anything..."
+        }}
+      />
+
       {!hideTopMenu && (
         <header className={cn("sticky top-0 z-50 w-full bg-background", !headerBorderless && "border-b")}>
           <div className="container flex h-16 items-center justify-between px-4">
