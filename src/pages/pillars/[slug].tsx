@@ -11,7 +11,18 @@ import { cn } from "@/lib/utils";
 import { Play, ChevronLeft, ChevronRight, Lock, Clock, CheckCircle2, Sparkles, MessageSquare, Brain, Eye, FileText, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { courseService, type CourseWithModules, type ModuleWithLessons } from "@/services/courseService";
-import { practiceContentService, type PracticeContent } from "@/services/practiceContentService";
+import { practiceContentService, type PracticeContent, type PracticeItem } from "@/services/practiceContentService";
+import dynamic from "next/dynamic";
+import { useToast } from "@/hooks/use-toast";
+import { affirmationFavoritesService } from "@/services/affirmationFavoritesService";
+import { gratitudeFavoritesService } from "@/services/gratitudeFavoritesService";
+import { meditationFavoritesService } from "@/services/meditationFavoritesService";
+import { useAuth } from "@/contexts/AuthContext";
+
+const ImmersiveMediaPlayer = dynamic(
+  () => import("@/components/ImmersiveMediaPlayer").then(m => m.ImmersiveMediaPlayer),
+  { ssr: false }
+);
 
 type PillarMeta = {
   slug: string;
@@ -73,6 +84,8 @@ export default function PillarDetailPage() {
   const router = useRouter();
   const slug = typeof router.query.slug === "string" ? router.query.slug : "";
   const includeDrafts = router.query.preview === "1" || router.query.preview === "true";
+  const { user } = useAuth();
+  const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
   const [pillar, setPillar] = useState<PillarData | null>(null);
@@ -83,6 +96,13 @@ export default function PillarDetailPage() {
   // Attempt flags to prevent infinite re-fetch when no content exists
   const [courseAttempted, setCourseAttempted] = useState(false);
   const [practiceAttempted, setPracticeAttempted] = useState(false);
+
+  // Player State
+  const [showPlayer, setShowPlayer] = useState(false);
+  const [playerContent, setPlayerContent] = useState<any>(null);
+  const [playerContentArray, setPlayerContentArray] = useState<any[]>([]);
+  const [playerIndex, setPlayerIndex] = useState(0);
+  const [currentIsFavorited, setCurrentIsFavorited] = useState(false);
 
   // Failsafe: if course/practice loading spins too long, stop after 8s and mark attempted
   useEffect(() => {
@@ -211,6 +231,90 @@ export default function PillarDetailPage() {
       mounted = false;
     };
   }, [pillar, slug, practiceContent, practiceAttempted]);
+
+  // Player and Favorite Logic
+  useEffect(() => {
+    if (!user || !showPlayer || !playerContent?.id) return;
+    
+    const loadFavoriteStatus = async () => {
+      if (!user || !playerContent?.id) return;
+      try {
+        const type = String(playerContent.type || "").toLowerCase();
+        let isFav = false;
+        if (type === "affirmation") {
+          isFav = await affirmationFavoritesService.isFavorited(user.id, playerContent.id);
+        } else if (type === "gratitude") {
+          isFav = await gratitudeFavoritesService.isFavorited(user.id, playerContent.id);
+        } else if (type === "meditation") {
+          isFav = await meditationFavoritesService.isFavorited(user.id, playerContent.id);
+        }
+        setCurrentIsFavorited(isFav);
+      } catch (error) {
+        console.error("Error loading favorite status:", error);
+      }
+    };
+
+    loadFavoriteStatus();
+  }, [user, showPlayer, playerContent]);
+
+  const handleOpenPlayer = (item: PracticeItem, type: "meditation" | "affirmation" | "visualization" | "gratitude") => {
+    let contentArray: PracticeItem[] = [];
+    if (practiceContent) {
+        switch (type) {
+            case "meditation": contentArray = practiceContent.meditations; break;
+            case "affirmation": contentArray = practiceContent.affirmations; break;
+            case "visualization": contentArray = practiceContent.visualizations; break;
+            case "gratitude": contentArray = practiceContent.gratitude; break;
+        }
+    }
+    
+    const currentIndex = contentArray.findIndex(p => p.id === item.id);
+    
+    setPlayerContentArray(contentArray.map(i => ({...i, type})));
+    setPlayerIndex(currentIndex >= 0 ? currentIndex : 0);
+    setPlayerContent({ ...item, type });
+    setShowPlayer(true);
+  };
+
+  const handleClosePlayer = () => {
+    setShowPlayer(false);
+    setPlayerContent(null);
+    setCurrentIsFavorited(false);
+  };
+
+  const handlePlayerNavigate = (newIndex: number) => {
+    if (newIndex >= 0 && newIndex < playerContentArray.length) {
+      setPlayerIndex(newIndex);
+      setPlayerContent(playerContentArray[newIndex]);
+    }
+  };
+
+  const handlePlayerFavoriteToggle = async () => {
+    if (!user || !playerContent?.id) return;
+    
+    try {
+      const type = String(playerContent.type || "").toLowerCase();
+      let newFavStatus = !currentIsFavorited;
+
+      if (type === "meditation") {
+        await meditationFavoritesService.toggleFavorite(user.id, playerContent.id);
+      } else if (type === "affirmation") {
+        await affirmationFavoritesService.toggleFavorite(user.id, playerContent.id);
+      } else if (type === "gratitude") {
+        await gratitudeFavoritesService.toggleFavorite(user.id, playerContent.id);
+      } else {
+        toast({ title: "Favorites not supported for this content." });
+        return;
+      }
+      
+      setCurrentIsFavorited(newFavStatus);
+      toast({ title: newFavStatus ? "Added to favorites" : "Removed from favorites" });
+
+    } catch (error) {
+      console.error("Failed to toggle favorite", error);
+      toast({ title: "Error", description: "Could not update favorite status.", variant: "destructive" });
+    }
+  };
 
   const title = pillar?.name || "Pillar";
   const description = pillar?.description || pillar?.tagline || "This pillar guides your transformation journey.";
@@ -455,28 +559,39 @@ export default function PillarDetailPage() {
                       </h3>
                       <div className="grid gap-3">
                         {practiceContent.meditations.map((item) => (
-                          <Link key={item.id} href={`/meditation?id=${item.id}`}>
-                            <Card className="hover:border-brand-primary/50 transition-all cursor-pointer">
-                              <CardContent className="p-4 flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-lg bg-purple-100 dark:bg-purple-950 flex items-center justify-center flex-shrink-0">
-                                  <Brain className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                          <Card 
+                            key={item.id} 
+                            className="hover:border-brand-primary/50 transition-all cursor-pointer group flex items-center p-3 gap-4"
+                            onClick={() => handleOpenPlayer(item, "meditation")}
+                          >
+                            <div className="relative w-20 h-20 rounded-lg overflow-hidden flex-shrink-0 bg-muted">
+                              {item.image_url ? (
+                                <Image
+                                  src={item.image_url}
+                                  alt={item.title}
+                                  fill
+                                  className="object-cover transition-transform group-hover:scale-105"
+                                />
+                              ) : (
+                                <div className="w-full h-full bg-gradient-to-br from-purple-500 via-indigo-500 to-blue-500 flex items-center justify-center">
+                                  <Brain className="w-8 h-8 text-white/50" />
                                 </div>
-                                <div className="flex-1 min-w-0">
-                                  <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
-                                  {item.description && (
-                                    <p className="text-xs text-muted-foreground line-clamp-1">{item.description}</p>
-                                  )}
-                                  {item.duration_minutes && (
-                                    <Badge variant="outline" className="mt-1 text-xs">
-                                      <Clock className="w-3 h-3 mr-1" />
-                                      {item.duration_minutes} min
-                                    </Badge>
-                                  )}
-                                </div>
-                                <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                              </CardContent>
-                            </Card>
-                          </Link>
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
+                              {item.description && (
+                                <p className="text-xs text-muted-foreground line-clamp-2 mt-1">{item.description}</p>
+                              )}
+                              {item.duration_minutes && (
+                                <Badge variant="outline" className="mt-2 text-xs">
+                                  <Clock className="w-3 h-3 mr-1" />
+                                  {item.duration_minutes} min
+                                </Badge>
+                              )}
+                            </div>
+                            <ChevronRight className="w-5 h-5 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                          </Card>
                         ))}
                       </div>
                     </div>
@@ -491,22 +606,33 @@ export default function PillarDetailPage() {
                       </h3>
                       <div className="grid gap-3">
                         {practiceContent.affirmations.map((item) => (
-                          <Link key={item.id} href={`/affirmations?id=${item.id}`}>
-                            <Card className="hover:border-brand-primary/50 transition-all cursor-pointer">
-                              <CardContent className="p-4 flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-950 flex items-center justify-center flex-shrink-0">
-                                  <MessageSquare className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                          <Card 
+                            key={item.id} 
+                            className="hover:border-brand-primary/50 transition-all cursor-pointer group flex items-center p-3 gap-4"
+                            onClick={() => handleOpenPlayer(item, "affirmation")}
+                          >
+                             <div className="relative w-20 h-20 rounded-lg overflow-hidden flex-shrink-0 bg-muted">
+                              {item.image_url ? (
+                                <Image
+                                  src={item.image_url}
+                                  alt={item.title}
+                                  fill
+                                  className="object-cover transition-transform group-hover:scale-105"
+                                />
+                              ) : (
+                                <div className="w-full h-full bg-gradient-to-br from-blue-500 via-sky-500 to-cyan-500 flex items-center justify-center">
+                                  <MessageSquare className="w-8 h-8 text-white/50" />
                                 </div>
-                                <div className="flex-1 min-w-0">
-                                  <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
-                                  {item.text_content && (
-                                    <p className="text-xs text-muted-foreground line-clamp-2 italic">&quot;{item.text_content}&quot;</p>
-                                  )}
-                                </div>
-                                <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                              </CardContent>
-                            </Card>
-                          </Link>
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
+                              {item.text_content && (
+                                <p className="text-xs text-muted-foreground line-clamp-2 italic mt-1">&quot;{item.text_content}&quot;</p>
+                              )}
+                            </div>
+                            <ChevronRight className="w-5 h-5 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                          </Card>
                         ))}
                       </div>
                     </div>
@@ -521,28 +647,39 @@ export default function PillarDetailPage() {
                       </h3>
                       <div className="grid gap-3">
                         {practiceContent.visualizations.map((item) => (
-                          <Link key={item.id} href={`/visualization?id=${item.id}`}>
-                            <Card className="hover:border-brand-primary/50 transition-all cursor-pointer">
-                              <CardContent className="p-4 flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-lg bg-green-100 dark:bg-green-950 flex items-center justify-center flex-shrink-0">
-                                  <Eye className="w-5 h-5 text-green-600 dark:text-green-400" />
+                          <Card 
+                            key={item.id} 
+                            className="hover:border-brand-primary/50 transition-all cursor-pointer group flex items-center p-3 gap-4"
+                            onClick={() => handleOpenPlayer(item, "visualization")}
+                          >
+                            <div className="relative w-20 h-20 rounded-lg overflow-hidden flex-shrink-0 bg-muted">
+                              {item.image_url ? (
+                                <Image
+                                  src={item.image_url}
+                                  alt={item.title}
+                                  fill
+                                  className="object-cover transition-transform group-hover:scale-105"
+                                />
+                              ) : (
+                                <div className="w-full h-full bg-gradient-to-br from-green-500 via-emerald-500 to-teal-500 flex items-center justify-center">
+                                  <Eye className="w-8 h-8 text-white/50" />
                                 </div>
-                                <div className="flex-1 min-w-0">
-                                  <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
-                                  {item.description && (
-                                    <p className="text-xs text-muted-foreground line-clamp-1">{item.description}</p>
-                                  )}
-                                  {item.duration_minutes && (
-                                    <Badge variant="outline" className="mt-1 text-xs">
-                                      <Clock className="w-3 h-3 mr-1" />
-                                      {item.duration_minutes} min
-                                    </Badge>
-                                  )}
-                                </div>
-                                <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                              </CardContent>
-                            </Card>
-                          </Link>
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
+                              {item.description && (
+                                <p className="text-xs text-muted-foreground line-clamp-2 mt-1">{item.description}</p>
+                              )}
+                              {item.duration_minutes && (
+                                <Badge variant="outline" className="mt-2 text-xs">
+                                  <Clock className="w-3 h-3 mr-1" />
+                                  {item.duration_minutes} min
+                                </Badge>
+                              )}
+                            </div>
+                            <ChevronRight className="w-5 h-5 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                          </Card>
                         ))}
                       </div>
                     </div>
@@ -557,22 +694,33 @@ export default function PillarDetailPage() {
                       </h3>
                       <div className="grid gap-3">
                         {practiceContent.gratitude.map((item) => (
-                          <Link key={item.id} href={`/gratitude?id=${item.id}`}>
-                            <Card className="hover:border-brand-primary/50 transition-all cursor-pointer">
-                              <CardContent className="p-4 flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-lg bg-orange-100 dark:bg-orange-950 flex items-center justify-center flex-shrink-0">
-                                  <FileText className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+                           <Card 
+                            key={item.id} 
+                            className="hover:border-brand-primary/50 transition-all cursor-pointer group flex items-center p-3 gap-4"
+                            onClick={() => handleOpenPlayer(item, "gratitude")}
+                          >
+                            <div className="relative w-20 h-20 rounded-lg overflow-hidden flex-shrink-0 bg-muted">
+                              {item.image_url ? (
+                                <Image
+                                  src={item.image_url}
+                                  alt={item.title}
+                                  fill
+                                  className="object-cover transition-transform group-hover:scale-105"
+                                />
+                              ) : (
+                                <div className="w-full h-full bg-gradient-to-br from-amber-500 via-orange-500 to-red-500 flex items-center justify-center">
+                                  <FileText className="w-8 h-8 text-white/50" />
                                 </div>
-                                <div className="flex-1 min-w-0">
-                                  <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
-                                  {item.description && (
-                                    <p className="text-xs text-muted-foreground line-clamp-1">{item.description}</p>
-                                  )}
-                                </div>
-                                <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                              </CardContent>
-                            </Card>
-                          </Link>
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <h4 className="font-medium text-sm line-clamp-1">{item.title}</h4>
+                              {item.description && (
+                                <p className="text-xs text-muted-foreground line-clamp-2 mt-1">{item.description}</p>
+                              )}
+                            </div>
+                            <ChevronRight className="w-5 h-5 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                          </Card>
                         ))}
                       </div>
                     </div>
@@ -630,6 +778,24 @@ export default function PillarDetailPage() {
           </Card>
         </div>
       </div>
+      
+      {showPlayer && playerContent && (
+        <ImmersiveMediaPlayer
+          title={playerContent.title || playerContent.text_content || playerContent.prompt}
+          subtitle={`PRACTICE: ${playerContent.type?.toUpperCase()}`}
+          category={playerContent.category}
+          coverImage={playerContent.image_url}
+          audioUrl={playerContent.audio_url}
+          videoUrl={playerContent.video_url}
+          isFavorited={currentIsFavorited}
+          onFavoriteToggle={handlePlayerFavoriteToggle}
+          onClose={handleClosePlayer}
+          contentArray={playerContentArray}
+          currentIndex={playerIndex}
+          onNavigate={handlePlayerNavigate}
+          canFavorite={["meditation", "affirmation", "gratitude"].includes(playerContent.type || "")}
+        />
+      )}
     </AppLayout>
   );
 }

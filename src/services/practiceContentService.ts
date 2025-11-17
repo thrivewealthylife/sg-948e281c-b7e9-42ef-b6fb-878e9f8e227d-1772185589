@@ -13,6 +13,7 @@ export interface PracticeItem {
   audio_url?: string;
   image_url?: string;
   video_url?: string;
+  pillar_id?: string;
 }
 
 export interface PracticeContent {
