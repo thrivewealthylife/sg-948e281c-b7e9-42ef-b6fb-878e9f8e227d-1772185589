@@ -4,7 +4,7 @@ interface NoemChatRequest {
   agent_id?: string;
   message: string;
   session_id?: string;
-  context?: Record&lt;string, any&gt;;
+  context?: Record<string, any>;
 }
 
 interface NoemChatResponse {
@@ -21,7 +21,7 @@ interface NoemChatResponse {
  */
 export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse&lt;NoemChatResponse&gt;
+  res: NextApiResponse<NoemChatResponse>
 ) {
   if (req.method !== "POST") {
     return res.status(405).json({
@@ -54,13 +54,13 @@ export default async function handler(
 
     const inferredAgentId =
       agent_id ||
-      (context && typeof context === "object" ? context.agent_id : undefined);
+      (context && typeof context === "object" ? (context as Record<string, any>).agent_id : undefined);
 
     const controller = new AbortController();
     const timeoutMs = 13000;
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
-    const requestBody: Record&lt;string, unknown&gt; = {
+    const requestBody: Record<string, unknown> = {
       message,
       wait: true,
       threadId: session_id || undefined
@@ -150,7 +150,7 @@ export default async function handler(
       console.error("[Noem Chat] Upstream request aborted due to timeout");
       return res.status(504).json({
         response: "",
-        session_id: (req.body && req.body.session_id) || "",
+        session_id: (req.body && (req.body as NoemChatRequest).session_id) || "",
         error: "Noem request timed out. Please try again."
       });
     }
@@ -158,7 +158,7 @@ export default async function handler(
     console.error("[Noem Chat] Unexpected error:", error);
     return res.status(500).json({
       response: "",
-      session_id: (req.body && req.body.session_id) || "",
+      session_id: (req.body && (req.body as NoemChatRequest).session_id) || "",
       error: error instanceof Error ? error.message : "Internal server error"
     });
   }
