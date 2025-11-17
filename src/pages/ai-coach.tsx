@@ -172,16 +172,36 @@ export default function AICoachPage() {
     try {
       console.log("[AI Coach] Sending message to OpenAI...");
       
-      // Call OpenAI streaming endpoint
-      const response = await fetch("/api/openai/chat-stream", {
+      // Build the conversation history with system prompt
+      const conversationMessages = [
+        {
+          role: "system",
+          content: `You are a supportive AI coach for Thrive Wealthy Life, helping ${userContext.userName} with personal growth and manifestation. 
+
+User Context:
+- Primary Focus: ${userContext.primaryFocus || "Not set"}
+- Goals: ${userContext.goals?.join(", ") || "None specified"}
+- Current Streak: ${userContext.currentStreak || 0} days
+- Coaching Tone: ${userContext.coachingTone || "Balanced"}
+
+Be warm, empowering, and actionable. Keep responses concise (2-4 paragraphs max).`
+        },
+        ...messages,
+        userMessage
+      ];
+
+      // Call the non-streaming OpenAI endpoint
+      const response = await fetch("/api/openai/chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          messages: [...messages, userMessage],
-          userContext,
-          stream: false // For simplicity, we'll use non-streaming for now
+          messages: conversationMessages,
+          model: "gpt-4-turbo-preview",
+          temperature: 0.7,
+          max_tokens: 1000,
+          user: userContext.userId
         }),
       });
 
@@ -196,7 +216,7 @@ export default function AICoachPage() {
 
       const aiMessage: ChatMessage = {
         role: "assistant",
-        content: data.message || data.response || "I apologize, but I couldn't generate a response. Please try again."
+        content: data.message || "I apologize, but I couldn't generate a response. Please try again."
       };
       
       setMessages((prev) => [...prev, aiMessage]);
@@ -218,7 +238,12 @@ export default function AICoachPage() {
   };
 
   const handleQuickAction = (action: string) => {
-    handleSendMessage(action);
+    // First show the chat interface, then send the message
+    setShowChat(true);
+    // Use setTimeout to ensure the chat UI renders before sending
+    setTimeout(() => {
+      handleSendMessage(action);
+    }, 50);
   };
 
   const handleRetry = () => {
@@ -438,7 +463,7 @@ export default function AICoachPage() {
                   }
                 }}
                 placeholder="Ask OpenAI Coach anything..."
-                className="h-14 text-base bg-muted/50 border-muted pr-32"
+                className="h-14 text-base bg-muted/50 border-muted pr-36"
               />
               <div className="absolute right-2 top-2 flex gap-2">
                 <Button
@@ -461,15 +486,18 @@ export default function AICoachPage() {
                 >
                   {ttsEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
                 </Button>
-                {input.trim() && (
-                  <Button
-                    onClick={() => handleSendMessage()}
-                    size="icon"
-                    className="h-10 w-10 rounded-full bg-gradient-to-r from-emerald-600 to-blue-600 hover:opacity-90"
-                  >
+                <Button
+                  onClick={() => handleSendMessage()}
+                  disabled={!input.trim() || isLoading}
+                  size="icon"
+                  className="h-10 w-10 rounded-full bg-gradient-to-r from-emerald-600 to-blue-600 hover:opacity-90 disabled:opacity-50"
+                >
+                  {isLoading ? (
+                    <Loader2 className="w-5 h-5 animate-spin text-white" />
+                  ) : (
                     <Send className="w-5 h-5 text-white" />
-                  </Button>
-                )}
+                  )}
+                </Button>
               </div>
             </div>
           </div>
