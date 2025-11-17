@@ -147,7 +147,7 @@ export const noemAgentService = {
           session_id: sessionId,
           context: {
             ...context,
-            agent_id: agentId, // Include agent_id in context for potential routing
+            agent_id: agentId,
             timestamp: new Date().toISOString(),
             platform: "thrive-wealthy-life"
           }
@@ -155,8 +155,17 @@ export const noemAgentService = {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || `Failed to send message: ${response.statusText}`);
+        const text = await response.text().catch(() => "");
+        let errorMsg = text;
+        try {
+          const json = text ? JSON.parse(text) : await response.json().catch(() => null);
+          if (json && typeof json === "object") {
+            errorMsg = json.error || JSON.stringify(json);
+          }
+        } catch {
+          // keep fallback text
+        }
+        throw new Error(errorMsg || `Failed to send message: ${response.status} ${response.statusText}`);
       }
 
       const data = await response.json();
