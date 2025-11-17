@@ -71,14 +71,13 @@ export const noemAiService = {
         };
       }
 
-      // Only add system context for the first message in a conversation
-      // For subsequent messages, let Noem maintain context naturally
       const isFirstMessage = conversationHistory.length === 0;
       const messageToSend = isFirstMessage 
         ? `Context: ${userContext.userName} is working on ${userContext.primaryFocus || "personal growth"}.\n\nUser: ${message}`
-        : message; // Just send the raw message for subsequent interactions
+        : message;
 
-      // Call our Next.js API route instead of calling Noem directly
+      console.log("[noemAiService] Sending message to Noem...");
+
       const response = await fetch(`${this.config.baseUrl}/chat`, {
         method: "POST",
         headers: {
@@ -87,7 +86,7 @@ export const noemAiService = {
         body: JSON.stringify({
           agent_id: selectedAgentId,
           message: messageToSend,
-          session_id: conversationHistory[0]?.timestamp, // Use first message timestamp as session ID
+          session_id: conversationHistory[0]?.timestamp,
           context: {
             user_id: userContext.userId,
             user_name: userContext.userName,
@@ -105,12 +104,32 @@ export const noemAiService = {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        console.error("Noem AI API error:", errorData);
-        throw new Error(errorData.error || `API error: ${response.status}`);
+        const errorData = await response.json().catch(() => ({ error: "Unknown error" }));
+        console.error("[noemAiService] API error:", response.status, errorData);
+
+        // Provide user-friendly error messages based on status code
+        let userMessage = "I'm experiencing technical difficulties. Please try again in a moment.";
+        
+        if (response.status === 504) {
+          userMessage = "I'm taking a bit longer to process your request. Please try again, and I'll be right with you.";
+        } else if (response.status === 502 || response.status === 503) {
+          userMessage = "The AI service is temporarily unavailable. Please try again in a few moments.";
+        } else if (response.status === 429) {
+          userMessage = "I'm receiving a lot of requests right now. Please wait a moment and try again.";
+        }
+
+        return {
+          message: userMessage,
+          metadata: { 
+            error: "api_error", 
+            status: response.status,
+            details: errorData.error 
+          }
+        };
       }
 
       const data = await response.json();
+      console.log("[noemAiService] Received response from Noem");
 
       await this.logInteraction(userContext.userId, message, data.response);
 
@@ -123,10 +142,20 @@ export const noemAiService = {
         webhookResults,
       };
     } catch (error) {
-      console.error("Error communicating with Noem AI:", error);
+      console.error("[noemAiService] Error communicating with Noem AI:", error);
+      
+      // Network or fetch errors
+      const isNetworkError = error instanceof TypeError && error.message.includes("fetch");
+      const userMessage = isNetworkError
+        ? "Unable to connect to the AI service. Please check your internet connection and try again."
+        : "I'm experiencing technical difficulties. Please try again in a moment, and I'll be here to support your journey.";
+
       return {
-        message: "I'm experiencing technical difficulties. Please try again in a moment, and I'll be here to support your journey.",
-        metadata: { error: "api_error", details: error instanceof Error ? error.message : "Unknown error" }
+        message: userMessage,
+        metadata: { 
+          error: "api_error", 
+          details: error instanceof Error ? error.message : "Unknown error" 
+        }
       };
     }
   },
