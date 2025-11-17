@@ -6,14 +6,14 @@ export interface MeditationItem {
   id: string;
   title: string;
   description: string;
-  duration: string;
   category: string;
-  audio_url?: string;
-  image_url?: string;
-  has_audio?: boolean;
-  is_active: boolean;
-  display_order: number;
+  duration: string;
+  audio_url: string;
+  image_url: string | null;
+  author: string | null;
+  tags: string[] | null;
   created_at: string;
+  pillar_id?: string | null;
 }
 
 export const meditationLibraryService = {
@@ -247,15 +247,14 @@ export interface VisualizationItem {
   id: string;
   title: string;
   description: string;
-  duration: string;
   category: string;
-  video_url?: string;
-  image_url?: string;
-  icon_name?: string;
-  color_gradient?: string;
-  is_active: boolean;
-  display_order: number;
+  duration: string;
+  audio_url: string;
+  image_url: string | null;
+  author: string | null;
+  tags: string[] | null;
   created_at: string;
+  pillar_id?: string | null;
 }
 
 export const visualizationLibraryService = {
@@ -320,12 +319,11 @@ export interface GratitudeItem {
   id: string;
   prompt: string;
   category: string;
-  image_url?: string;
-  audio_url?: string;
-  has_audio?: boolean;
-  is_active: boolean;
-  display_order: number;
+  has_audio: boolean;
+  audio_url: string | null;
+  image_url: string | null;
   created_at: string;
+  pillar_id?: string | null;
 }
 
 export const gratitudeLibraryService = {

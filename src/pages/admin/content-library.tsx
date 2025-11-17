@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { categoryService, type ContentCategory } from "@/services/categoryService";
+import { pillarsService, type Pillar } from "@/services/pillarsService";
 import {
   meditationLibraryService,
   gratitudeLibraryService,
