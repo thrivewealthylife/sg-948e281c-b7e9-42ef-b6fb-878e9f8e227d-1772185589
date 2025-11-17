@@ -562,7 +562,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
           <Link href="/ai-coach" className="flex-1 flex justify-center relative z-10">
             <div className="relative -top-6 z-20 flex flex-col items-center">
               <Button
-                id="noem"
+                id="twl-ai"
                 className={cn(
                   "w-16 h-16 rounded-full shadow-2xl relative overflow-hidden",
                   "bg-gradient-to-br from-brand-primary via-brand-accent to-brand-secondary",
@@ -894,7 +894,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                 
                 const buttonContent = (
                   <Button
-                    id={item.isPrimary ? "noem" : undefined}
+                    id={item.isPrimary ? "twl-ai" : undefined}
                     variant={active ? "secondary" : "ghost"}
                     className={cn(
                       "w-full transition-all duration-200",
