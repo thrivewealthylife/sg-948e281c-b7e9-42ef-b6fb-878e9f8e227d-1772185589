@@ -399,12 +399,21 @@ Voice and Style:
       };
 
       const Header = (
-        <div className="flex items-center justify-between px-3 py-2 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="flex items-center justify-between px-3 py-2 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/60">
           <div className="flex items-center gap-3">
             <h2 className="text-sm font-semibold">Hi, {firstName}</h2>
-            <span className="text-[11px] text-muted-foreground">
-              {isLoading ? "Thinking…" : (prefs.streamingEnabled ? "Streaming" : "Ready")}
-            </span>
+            <div className="flex items-center gap-2">
+              {listening ? (
+                <span className="inline-flex items-center gap-1 text-[11px] text-red-600">
+                  <span className="inline-block h-2 w-2 rounded-full bg-red-500 animate-pulse" aria-hidden />
+                  Listening…
+                </span>
+              ) : (
+                <span className="text-[11px] text-muted-foreground">
+                  {isLoading ? "Thinking…" : (prefs.streamingEnabled ? "Streaming" : "Ready")}
+                </span>
+              )}
+            </div>
           </div>
           <div className="flex items-center gap-1.5">
             <Button
@@ -413,6 +422,7 @@ Voice and Style:
               onClick={() => setSettingsOpen(true)}
               className="rounded-full h-8 w-8"
               title="Chat settings"
+              aria-label="Open chat settings"
             >
               <Settings className="w-4 h-4" />
             </Button>
@@ -428,6 +438,7 @@ Voice and Style:
               }}
               className="rounded-full h-8 w-8"
               title="Close"
+              aria-label="Close chat"
             >
               <X className="w-4 h-4" />
             </Button>
