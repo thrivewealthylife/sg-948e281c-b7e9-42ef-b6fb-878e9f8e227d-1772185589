@@ -1,5 +1,13 @@
 import { supabase } from "@/integrations/supabase/client";
-import { Json } from "@/integrations/supabase/types";
+
+// Define Json type locally to fix compilation error
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
 
 export type TTSProvider = "browser" | "openai" | "openai-hd" | "elevenlabs";
 export type VoiceGender = "male" | "female" | "neutral";
