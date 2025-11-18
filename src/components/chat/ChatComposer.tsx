@@ -14,6 +14,7 @@
       ttsEnabled: boolean;
       setTtsEnabled: (v: boolean) => void;
       compact?: boolean;
+      micLevel?: number;
     }
 
     export function ChatComposer({
@@ -26,13 +27,8 @@
       ttsEnabled,
       setTtsEnabled,
       compact = false,
+      micLevel = 0,
     }: ChatComposerProps) {
-      const handlePressStart = () => {
-        if (!listening) toggleListening();
-      };
-      const handlePressEnd = () => {
-        if (listening) toggleListening();
-      };
       return (
         <div
           className={`${compact ? "p-2" : "border-t p-4"} bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/60`}
@@ -44,19 +40,21 @@
                 type="button"
                 variant={listening ? "secondary" : "outline"}
                 onClick={toggleListening}
-                onMouseDown={handlePressStart}
-                onMouseUp={handlePressEnd}
-                onMouseLeave={handlePressEnd}
-                onTouchStart={handlePressStart}
-                onTouchEnd={handlePressEnd}
                 disabled={isLoading}
                 size="icon"
-                className={`flex-shrink-0 ${compact ? "h-10 w-10" : "h-11 w-11"} ${listening ? "bg-red-500/10 border-red-500/40 text-red-600 ring-2 ring-red-500/20" : ""}`}
-                title={listening ? "Stop listening" : "Push to talk"}
-                aria-label={listening ? "Stop listening" : "Push to talk"}
+                className={`relative flex-shrink-0 ${compact ? "h-10 w-10" : "h-11 w-11"} ${listening ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-700 ring-2 ring-emerald-500/20" : ""}`}
+                title={listening ? "Stop listening" : "Start listening"}
+                aria-label={listening ? "Stop listening" : "Start listening"}
                 aria-pressed={listening}
               >
                 {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                {listening && (
+                  <span
+                    className="pointer-events-none absolute inset-0 rounded-full animate-ping"
+                    style={{ boxShadow: "0 0 0 2px rgba(16,185,129,0.35)" }}
+                    aria-hidden
+                  />
+                )}
               </Button>
 
               <div className="flex-1 relative">
@@ -69,7 +67,13 @@
                       onSend();
                     }
                   }}
-                  placeholder={isLoading ? "Waiting for response..." : "Ask TWL AI Chat..."}
+                  placeholder={
+                    listening
+                      ? "Listening… speak now"
+                      : isLoading
+                        ? "Waiting for response..."
+                        : "Ask TWL AI Chat..."
+                  }
                   className={`${compact ? "h-11 text-sm" : "h-12 text-base"} bg-muted/50 border-muted pr-12`}
                   disabled={isLoading}
                 />
@@ -99,7 +103,7 @@
               </Button>
             </div>
             {listening && (
-              <VoiceVisualizer active className={`${compact ? "mt-0.5" : "mt-0"} w-full`} />
+              <VoiceVisualizer active className={`${compact ? "mt-0.5" : "mt-0"} w-full`} inputLevel={micLevel} />
             )}
           </div>
         </div>

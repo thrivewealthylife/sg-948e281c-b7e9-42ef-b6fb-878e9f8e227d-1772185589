@@ -23,6 +23,13 @@ class DeviceAccessService {
   private mediaRecorder: MediaRecorder | null = null;
   private recordedChunks: Blob[] = [];
   private recognition: any = null; // SpeechRecognition API
+  private recognitionLang: string = "en-US";
+  // Add audio metering state
+  private audioCtx: AudioContext | null = null;
+  private analyser: AnalyserNode | null = null;
+  private levelRaf: number | null = null;
+  private levelStream: MediaStream | null = null;
+  private meterSource: MediaStreamAudioSourceNode | null = null;
 
   /**
    * Check if the browser supports required features
@@ -221,7 +228,8 @@ class DeviceAccessService {
   startSpeechRecognition(
     onResult: (transcript: string, isFinal: boolean) => void,
     onEnd?: () => void,
-    onError?: (error: string) => void
+    onError?: (error: string) => void,
+    onLevel?: (level01: number) => void
   ): { error: string | null } {
     try {
       const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -233,7 +241,7 @@ class DeviceAccessService {
       this.recognition = new SpeechRecognition();
       this.recognition.continuous = true;
       this.recognition.interimResults = true;
-      this.recognition.lang = "en-US";
+      this.recognition.lang = this.recognitionLang;
 
       this.recognition.onresult = (event: any) => {
         for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -257,17 +265,99 @@ class DeviceAccessService {
       };
       this.recognition.onend = () => {
         console.log("[DeviceAccess] Speech recognition ended");
+        // Stop metering when recognition session ends
+        this.stopLevelMonitor();
         if (onEnd) onEnd();
       };
 
       this.recognition.start();
       console.log("[DeviceAccess] Speech recognition started");
+      // Start metering if requested
+      if (onLevel) {
+        this.startLevelMonitor(onLevel).catch((e) => {
+          console.warn("[DeviceAccess] Could not start level monitor:", e);
+        });
+      }
       
       return { error: null };
     } catch (error: any) {
       console.error("[DeviceAccess] Speech recognition start error:", error);
       return { error: error.message || "Failed to start speech recognition" };
     }
+  }
+
+  // Start a lightweight input level monitor using WebAudio
+  private async startLevelMonitor(onLevel: (level01: number) => void) {
+    try {
+      // Reuse existing stream if available; otherwise request a small audio-only stream
+      if (!this.levelStream) {
+        this.levelStream = this.mediaStream || (await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: { ideal: true },
+            noiseSuppression: { ideal: true },
+            autoGainControl: { ideal: true }
+          },
+          video: false
+        }));
+      }
+      if (!this.levelStream) return;
+
+      // Create AudioContext and analyser
+      this.audioCtx = this.audioCtx || new (window.AudioContext || (window as any).webkitAudioContext)();
+      this.meterSource = this.audioCtx.createMediaStreamSource(this.levelStream);
+      this.analyser = this.audioCtx.createAnalyser();
+      this.analyser.fftSize = 2048;
+      this.meterSource.connect(this.analyser);
+
+      const bufferLength = this.analyser.fftSize;
+      const dataArray = new Uint8Array(bufferLength);
+
+      const loop = () => {
+        if (!this.analyser) return;
+        this.analyser.getByteTimeDomainData(dataArray);
+        // Compute RMS level normalized ~0..1
+        let sum = 0;
+        for (let i = 0; i < bufferLength; i++) {
+          const v = (dataArray[i] - 128) / 128; // -1..1
+          sum += v * v;
+        }
+        const rms = Math.sqrt(sum / bufferLength);
+        const level = Math.min(1, Math.max(0, rms * 2.5)); // boost
+        onLevel(level);
+        this.levelRaf = requestAnimationFrame(loop);
+      };
+      this.levelRaf = requestAnimationFrame(loop);
+    } catch (e) {
+      // swallow – metering is optional
+      console.warn("[DeviceAccess] Level monitor failed:", e);
+    }
+  }
+
+  private stopLevelMonitor() {
+    if (this.levelRaf) {
+      cancelAnimationFrame(this.levelRaf);
+      this.levelRaf = null;
+    }
+    try {
+      if (this.meterSource) {
+        try { this.meterSource.disconnect(); } catch {}
+        this.meterSource = null;
+      }
+      if (this.analyser) {
+        try { this.analyser.disconnect(); } catch {}
+        this.analyser = null;
+      }
+      if (this.audioCtx) {
+        // Don't call close() on shared contexts heavily; but since we created it, close to release
+        try { this.audioCtx.close(); } catch {}
+        this.audioCtx = null;
+      }
+      if (this.levelStream) {
+        // If levelStream is separate from camera/mic recording, stop tracks safely
+        try { this.levelStream.getTracks().forEach(t => t.stop()); } catch {}
+        this.levelStream = null;
+      }
+    } catch {}
   }
 
   /**
@@ -278,6 +368,27 @@ class DeviceAccessService {
       this.recognition.stop();
       console.log("[DeviceAccess] Speech recognition stopped");
     }
+    // Ensure level meter is stopped too
+    this.stopLevelMonitor();
+  }
+
+  /**
+   * Set speech recognition language (BCP-47, e.g. 'en-US', 'fr-FR')
+   */
+  setRecognitionLanguage(lang: string) {
+    // Basic normalization/mapping for our supported languages
+    const map: Record<string, string> = {
+      en: "en-US",
+      "en-US": "en-US",
+      fr: "fr-FR",
+      "fr-FR": "fr-FR",
+      es: "es-ES",
+      "es-ES": "es-ES",
+      ar: "ar-SA",
+      "ar-SA": "ar-SA"
+    };
+    this.recognitionLang = map[lang] || lang || "en-US";
+    console.log("[DeviceAccess] Recognition language set to:", this.recognitionLang);
   }
 
   /**

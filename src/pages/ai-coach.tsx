@@ -17,6 +17,7 @@ import { X, Settings, AlertCircle, Sparkles } from "lucide-react";
 import { pillarAgentService, PillarAgentWithSections } from "@/services/pillarAgentService";
 import { supabase } from "@/integrations/supabase/client";
 import { masterAgentService } from "@/services/masterAgentService";
+import { useI18n } from "@/contexts/I18nContext";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -44,6 +45,7 @@ const quickActions = [
 export default function AICoachPage() {
   const { user, profile } = useAuth();
   const router = useRouter();
+  const { lang } = useI18n();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -55,6 +57,8 @@ export default function AICoachPage() {
   const [ttsEnabled, setTtsEnabled] = useState(false);
   const intentHandledRef = useRef(false);
   const SESSION_KEY = "twl-ai-chat-session-v1";
+  const listeningRef = useRef<boolean>(false);
+  const [micLevel, setMicLevel] = useState(0);
 
   const [userContext, setUserContext] = useState<UserContext | null>(null);
   const [pillarAgent, setPillarAgent] = useState<PillarAgentWithSections | null>(null);
@@ -133,6 +137,19 @@ export default function AICoachPage() {
       }
     } catch {}
   }, [messages]);
+
+  useEffect(() => {
+    listeningRef.current = listening;
+  }, [listening]);
+
+  // Keep recognition language aligned with app language
+  useEffect(() => {
+    try {
+      const toBCP47 = (l: string) =>
+        l === "fr" ? "fr-FR" : l === "es" ? "es-ES" : l === "ar" ? "ar-SA" : "en-US";
+      deviceAccessService.setRecognitionLanguage(toBCP47(lang));
+    } catch {}
+  }, [lang]);
 
   const loadUserContext = async () => {
     if (!user || !profile) return;
@@ -303,95 +320,99 @@ export default function AICoachPage() {
     if (listening) {
       deviceAccessService.stopSpeechRecognition();
       setListening(false);
+      setMicLevel(0);
       return;
     }
     const { error: sttError } = deviceAccessService.startSpeechRecognition(
-      (transcript) => {
+      (transcript: string, _isFinal: boolean) => {
         setInput((prev) => {
           const next = prev && !prev.endsWith(" ") ? prev + " " + transcript : prev + transcript;
           return next.trimStart();
         });
       },
       () => {
-        if (prefs.handsFreeListening) {
+        // Auto-rearm if user intended to keep listening (toggle ON) or hands-free is enabled
+        if (prefs.handsFreeListening || listeningRef.current) {
           setTimeout(() => {
-            if (!listening) {
+            if (prefs.handsFreeListening || listeningRef.current) {
               const { error: reErr } = deviceAccessService.startSpeechRecognition(
-                (t) => {
+                (t: string, _f: boolean) => {
                   setInput((prev) => {
                     const next = prev && !prev.endsWith(" ") ? prev + " " + t : prev + t;
                     return next.trimStart();
                   });
                 },
-                () => {
-                  if (!prefs.handsFreeListening) {
-                    setListening(false);
-                  }
-                },
+                () => {},
                 (err) => {
                   console.warn("[AI Coach] STT error on re-arm:", err);
                   setListening(false);
-                }
+                  setMicLevel(0);
+                },
+                (level) => setMicLevel(level)
               );
               if (!reErr) setListening(true);
             }
           }, 200);
         } else {
           setListening(false);
+          setMicLevel(0);
         }
       },
       (err) => {
         console.warn("[AI Coach] STT error:", err);
         setListening(false);
-      }
+        setMicLevel(0);
+      },
+      (level) => setMicLevel(level)
     );
     if (!sttError) setListening(true);
-  }, [listening, prefs.handsFreeListening]);
+  }, [listening, prefs.handsFreeListening, setInput]);
 
   useEffect(() => {
     if (!showChat) return;
     if (prefs.handsFreeListening && !listening) {
       // Auto-start listening when hands-free is enabled
       const { error: sttError } = deviceAccessService.startSpeechRecognition(
-        (transcript) => {
+        (transcript: string, _isFinal: boolean) => {
           setInput((prev) => {
             const next = prev && !prev.endsWith(" ") ? prev + " " + transcript : prev + transcript;
             return next.trimStart();
           });
         },
         () => {
-          // On end: if hands-free still enabled, re-arm
-          if (prefs.handsFreeListening) {
+          // On end: re-arm if hands-free still enabled or still in listening mode
+          if (prefs.handsFreeListening || listeningRef.current) {
             setTimeout(() => {
-              if (!listening) {
+              if (prefs.handsFreeListening || listeningRef.current) {
                 const { error: reErr } = deviceAccessService.startSpeechRecognition(
-                  (transcript) => {
+                  (t: string, _f: boolean) => {
                     setInput((prev) => {
-                      const next = prev && !prev.endsWith(" ") ? prev + " " + transcript : prev + transcript;
+                      const next = prev && !prev.endsWith(" ") ? prev + " " + t : prev + t;
                       return next.trimStart();
                     });
                   },
-                  () => {
-                    if (!prefs.handsFreeListening) {
-                      setListening(false);
-                    }
-                  },
+                  () => {},
                   (err) => {
                     console.warn("[AI Coach] STT error on re-arm:", err);
                     setListening(false);
-                  }
+                    setMicLevel(0);
+                  },
+                  (level) => setMicLevel(level)
                 );
                 if (!reErr) setListening(true);
               }
             }, 200);
           } else {
             setListening(false);
+            setMicLevel(0);
           }
         },
         (err) => {
           console.warn("[AI Coach] STT error:", err);
           setListening(false);
-        }
+          setMicLevel(0);
+        },
+        (level) => setMicLevel(level)
       );
       if (!sttError) setListening(true);
     }
@@ -575,8 +596,8 @@ export default function AICoachPage() {
         <h2 className="text-sm font-semibold">TWL AI</h2>
         <div className="flex items-center gap-2">
           {listening ? (
-            <span className="inline-flex items-center gap-1 text-[11px] text-red-600">
-              <span className="inline-block h-2 w-2 rounded-full bg-red-500 animate-pulse" aria-hidden />
+            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600">
+              <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden />
               Listening…
             </span>
           ) : (
@@ -652,6 +673,7 @@ export default function AICoachPage() {
             toggleListening={toggleListening}
             ttsEnabled={ttsEnabled}
             setTtsEnabled={setTtsEnabled}
+            micLevel={micLevel}
           />
 
           <ChatSettingsDrawer
@@ -739,6 +761,7 @@ export default function AICoachPage() {
             ttsEnabled={ttsEnabled}
             setTtsEnabled={setTtsEnabled}
             compact
+            micLevel={micLevel}
           />
         </div>
       </div>
