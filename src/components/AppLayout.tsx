@@ -82,11 +82,8 @@ interface NavItem {
 }
 
 const navigationItems: NavItem[] = [
-  { href: "/today", icon: Sunrise, label: "Today" },
   { href: "/explore", icon: Compass, label: "Explore" },
   { href: "/ai-coach", icon: Sparkles, label: "TWL AI", isPrimary: true },
-  { href: "/quick-reset", icon: Zap, label: "Quick Reset" },
-  { href: "/documents", icon: FileText, label: "Documents" },
   { href: "/pillars", icon: Target, label: "6 Pillars" },
 ];
 
@@ -191,6 +188,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   type ToolItem = { href: string; label: string; icon: React.ElementType };
   const wellnessTools: ToolItem[] = [
     { href: "/quick-reset", label: "Quick Reset", icon: Zap },
+    { href: "/documents", label: "Documents", icon: FileText },
     { href: "/habits", label: "Habits", icon: Calendar },
     { href: "/gratitude", label: "Gratitude", icon: Heart },
     { href: "/visualization", label: "Visualization", icon: Eye },
@@ -553,15 +551,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
 
               {/* Right: User Controls */}
               <div className="flex items-center gap-2">
-                <ThemeSwitch />
-                
-                <Link href="/settings" className="hidden sm:block">
-                  <Button variant="ghost" size="icon">
-                    <Settings className="w-5 h-5" />
-                  </Button>
-                </Link>
-
-                {/* Profile Dropdown */}
+                {/* Profile Dropdown with Settings */}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon" className="rounded-full">
@@ -584,11 +574,21 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                       <Link href="/profile" className="flex items-center gap-3 cursor-pointer">
                         <User className="w-4 h-4" />
                         <div className="flex-1">
-                          <p className="text-sm font-medium">Profile</p>
-                          <p className="text-xs text-muted-foreground">Progress & achievements</p>
+                          <p className="text-sm font-medium">My Profile</p>
+                          <p className="text-xs text-muted-foreground">View progress & stats</p>
                         </div>
                       </Link>
                     </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/settings" className="flex items-center gap-3 cursor-pointer">
+                        <Settings className="w-4 h-4" />
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">Settings</p>
+                          <p className="text-xs text-muted-foreground">Theme, billing, preferences</p>
+                        </div>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
                       <Link href="/profile?tab=achievements" className="flex items-center gap-3 cursor-pointer">
                         <Award className="w-4 h-4" />
@@ -599,25 +599,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                       <Link href="/profile?tab=favorites" className="flex items-center gap-3 cursor-pointer">
                         <Heart className="w-4 h-4" />
                         <span>Favorites</span>
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild className="sm:hidden">
-                      <Link href="/settings" className="flex items-center gap-3 cursor-pointer">
-                        <Settings className="w-4 h-4" />
-                        <span>Settings</span>
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href="/settings?tab=notifications" className="flex items-center gap-3 cursor-pointer">
-                        <Bell className="w-4 h-4" />
-                        <span>Notifications</span>
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href="/settings?tab=billing" className="flex items-center gap-3 cursor-pointer">
-                        <Crown className="w-4 h-4" />
-                        <span>Billing</span>
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
