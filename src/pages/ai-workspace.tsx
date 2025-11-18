@@ -39,6 +39,7 @@ import {
   Users
 } from "lucide-react";
 import { pillarsService } from "@/services/pillarsService";
+import { masterAgentService } from "@/services/masterAgentService";
 import { pillarAgentService, type PillarAgentWithSections } from "@/services/pillarAgentService";
 
 interface AIConfig {
@@ -86,11 +87,18 @@ export default function AIWorkspacePage() {
   const [savingAgent, setSavingAgent] = useState(false);
   const [loadingAgents, setLoadingAgents] = useState(false);
 
+  // Master agent state
+  const [masterAgentSections, setMasterAgentSections] = useState<Record<string, string>>({});
+  const [masterAgentLoaded, setMasterAgentLoaded] = useState(false);
+  const [savingMasterAgent, setSavingMasterAgent] = useState(false);
+  const [showMasterAgentConfig, setShowMasterAgentConfig] = useState(false);
+
   useEffect(() => {
     loadConfiguration();
     loadPillars();
     if (isAdmin) {
       loadAgents();
+      loadMasterAgent();
     }
   }, [isAdmin]);
 
@@ -953,6 +961,67 @@ export default function AIWorkspacePage() {
                           Test Master Coach
                         </Button>
                       </div>
+
+                      {showMasterAgentConfig && (
+                        <div className="mt-4 space-y-4 p-4 border rounded-lg bg-background">
+                          <div className="flex items-center justify-between">
+                            <h3 className="text-lg font-semibold">Master Coach Instructions</h3>
+                            <Badge variant={Object.values(masterAgentSections).filter(v => v.trim()).length > 0 ? "default" : "outline"}>
+                              {Object.values(masterAgentSections).filter(v => v.trim()).length}/10 sections configured
+                            </Badge>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {sectionFramework.map(({ key, label, placeholder }) => (
+                              <div key={key} className="space-y-2">
+                                <Label>{label}</Label>
+                                <Textarea
+                                  rows={6}
+                                  value={masterAgentSections[key] || ""}
+                                  onChange={(e) => setMasterAgentSections({ ...masterAgentSections, [key]: e.target.value })}
+                                  placeholder={placeholder}
+                                  className="text-sm"
+                                />
+                              </div>
+                            ))}
+                          </div>
+
+                          <Separator />
+
+                          <div className="flex items-center justify-between">
+                            <div className="text-sm text-muted-foreground">
+                              These instructions apply to ALL users for general coaching conversations.
+                            </div>
+                            <div className="flex gap-2">
+                              <Button
+                                variant="outline"
+                                onClick={() => {
+                                  setShowMasterAgentConfig(false);
+                                  loadMasterAgent(); // Reset to saved values
+                                }}
+                              >
+                                Cancel
+                              </Button>
+                              <Button 
+                                onClick={handleSaveMasterAgent}
+                                disabled={savingMasterAgent}
+                              >
+                                {savingMasterAgent ? (
+                                  <>
+                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                    Saving...
+                                  </>
+                                ) : (
+                                  <>
+                                    <Save className="w-4 h-4 mr-2" />
+                                    Save Master Coach
+                                  </>
+                                )}
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
 

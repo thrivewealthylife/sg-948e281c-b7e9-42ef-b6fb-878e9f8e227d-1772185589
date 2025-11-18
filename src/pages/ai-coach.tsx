@@ -16,6 +16,7 @@ import { useChatPreferences } from "@/hooks/useChatPreferences";
 import { X, Settings, AlertCircle, Sparkles } from "lucide-react";
 import { pillarAgentService, PillarAgentWithSections } from "@/services/pillarAgentService";
 import { supabase } from "@/integrations/supabase/client";
+import { masterAgentService } from "@/services/masterAgentService";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -177,32 +178,37 @@ export default function AICoachPage() {
       let finalPrompt = "";
 
       if (pillarAgent && userContext) {
-        // This is the key change: calling the async grounding function
+        // Pillar-specific agent with course grounding
         finalPrompt = await pillarAgentService.buildGroundedSystemPrompt(
           pillarAgent,
           userContext.userName,
           pillarAgent.pillar_id
         );
-      } else {
-        // Fallback to the default prompt if no pillar agent
-        finalPrompt = `You are a supportive AI coach for Thrive Wealthy Life (TWL AI Chat), helping ${userContext?.userName || "the user"} with personal growth and manifestation.
-
-User Context:
-- Primary Focus: ${userContext?.primaryFocus || "Not set"}
-- Goals: ${userContext?.goals?.join(", ") || "None specified"}
-- Current Streak: ${userContext?.currentStreak || 0} days
-- Coaching Tone: ${userContext?.coachingTone || "Balanced"}
-
-Voice and Style:
-- Be warm, friendly, and empowering. Use plain language and a conversational tone.
-- Keep responses concise: 2–4 short paragraphs max. Use simple bullet points only when they truly help.
-- Focus on clarity, practical steps, and encouragement.
-- Always end with a brief friendly follow-up question or actionable suggestion to keep momentum (for example: "Would you like a 3-step plan for this?" or "Shall we set a tiny next action for today?").`;
-      }
-      
-      // Append any user-defined custom prompt from settings
-      if (prefs.systemPrompt && prefs.systemPrompt.trim().length > 0) {
-        finalPrompt += "\n\nAdditional Instructions:\n" + prefs.systemPrompt.trim();
+      } else if (userContext) {
+        // Use master agent configuration if available
+        try {
+          const masterSections = await masterAgentService.getMasterAgentSections();
+          if (masterSections && masterSections.length > 0) {
+            finalPrompt = masterAgentService.buildSystemPrompt(
+              masterSections,
+              userContext.userName,
+              prefs.systemPrompt
+            );
+          } else {
+            // Fallback to default prompt
+            finalPrompt = masterAgentService.getDefaultPrompt(
+              userContext.userName,
+              prefs.systemPrompt
+            );
+          }
+        } catch (error) {
+          console.error("Error loading master agent:", error);
+          // Fallback to default prompt
+          finalPrompt = masterAgentService.getDefaultPrompt(
+            userContext.userName,
+            prefs.systemPrompt
+          );
+        }
       }
 
       setSystemPrompt(finalPrompt);

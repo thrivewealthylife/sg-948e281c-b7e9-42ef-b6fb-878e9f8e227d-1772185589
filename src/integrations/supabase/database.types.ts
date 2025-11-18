@@ -1644,6 +1644,36 @@ export type Database = {
           },
         ]
       }
+      master_agent_sections: {
+        Row: {
+          created_at: string | null
+          display_order: number
+          id: string
+          section_content: string
+          section_key: string
+          section_title: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          display_order?: number
+          id?: string
+          section_content: string
+          section_key: string
+          section_title: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          display_order?: number
+          id?: string
+          section_content?: string
+          section_key?: string
+          section_title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       media_items: {
         Row: {
           created_at: string | null
