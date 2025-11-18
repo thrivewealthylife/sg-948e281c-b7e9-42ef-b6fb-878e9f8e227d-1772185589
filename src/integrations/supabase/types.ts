@@ -4,6 +4,7 @@
 
 import type { Database as DB } from './database.types';
 
+export type { Json } from "./database.types";
 export type Database = DB;
 
 // Re-export commonly used types for convenience

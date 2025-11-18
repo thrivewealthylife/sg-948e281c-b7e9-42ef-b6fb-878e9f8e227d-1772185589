@@ -5,10 +5,7 @@ import { profileService } from "@/services/profileService";
 import { useRouter } from "next/router";
 import type { Database } from "@/integrations/supabase/types";
 
-type Profile = Database["public"]["Tables"]["profiles"]["Row"] & {
-  plan?: "free" | "premium" | "lifetime"; // Explicitly add plan
-  subscription_tier?: string; // For legacy or other uses
-};
+type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
 interface AuthContextType {
   user: User | null;
@@ -88,32 +85,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, refreshInterval * 1000);
   };
 
-  const loadProfile = async (userId: string) => {
+  const loadProfile = async (userId: string): Promise<Profile | null> => {
     try {
       // Use cached profile if available
       if (profileCacheRef.current?.userId === userId) {
         return profileCacheRef.current.profile;
       }
       
-      // Fetch or create profile, ensuring plan is selected
-      const { data: fetchedProfile, error } = await authService.getProfile(userId);
+      const fullProfile = await profileService.getOrCreateProfile(userId);
+      if (fullProfile) {
+        profileCacheRef.current = { userId, profile: fullProfile };
+        return fullProfile;
+      }
       
-      if (error) {
-        console.error('[AuthContext] Error loading profile:', error);
-        return null;
-      }
-
-      if (fetchedProfile) {
-        // Also fetch from userContentService if needed, or getOrCreateProfile
-        const fullProfile = await profileService.getOrCreateProfile(userId);
-        if(fullProfile) {
-            profileCacheRef.current = { userId, profile: fullProfile };
-            return fullProfile;
-        }
-      }
       return null;
     } catch (error) {
-      console.error('[AuthContext] Error loading profile:', error);
+      console.error("[AuthContext] Error loading profile:", error);
       return null;
     }
   };
