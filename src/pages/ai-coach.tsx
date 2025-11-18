@@ -623,7 +623,7 @@ export default function AICoachPage() {
             OpenAI Coach provides general information only. It is not medical, financial, therapeutic, or professional advice, and may not reflect Thrive Wealthy Life&apos;s views or always be accurate.
           </p>
           <p className="text-[10px] text-center text-emerald-600 font-medium mt-1">
-            Powered by OpenAI ({(prefs.customModelId && prefs.customModelId.trim()) ? prefs.customModelId : prefs.model})
+            Powered by OpenAI ({(prefs.customModelId && prefs.customModelId.trim()) ? prefs.customModelId : "gpt-4o"})
           </p>
         </div>
 

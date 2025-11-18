@@ -52,9 +52,16 @@ function readBoolean(key: string, fallback: boolean): boolean {
 }
 
 export function useChatPreferences() {
-  const defaultModel = process.env.NEXT_PUBLIC_OPENAI_MODEL || "gpt-4-turbo-preview";
+  const [prefs, setPrefsState] = useState({
+    model: (localStorage.getItem("twl-ai-model") || "gpt-4o") as string,
+    customModelId: (localStorage.getItem("twl-ai-custom-model-id") || "") as string,
+    systemPrompt: (localStorage.getItem("twl-custom-system-prompt") || "") as string,
+    temperature: parseFloat(localStorage.getItem("twl-ai-temperature") || "0.7"),
+    maxTokens: parseInt(localStorage.getItem("twl-ai-max-tokens") || "2000"),
+    streamingEnabled: localStorage.getItem("twl-ai-streaming-enabled") !== "false"
+  });
 
-  const [model, setModelState] = useState<string>(() => readString(STORAGE_KEYS.model, defaultModel));
+  const [model, setModelState] = useState<string>(() => readString(STORAGE_KEYS.model, "gpt-4o"));
   const [customModelId, setCustomModelIdState] = useState<string>(() => readString(STORAGE_KEYS.customModelId, ""));
   const [systemPrompt, setSystemPromptState] = useState<string>(() => readString(STORAGE_KEYS.systemPrompt, ""));
   const [temperature, setTemperatureState] = useState<number>(() => readNumber(STORAGE_KEYS.temperature, 0.7));
@@ -75,10 +82,8 @@ export function useChatPreferences() {
   const setMaxTokens = (v: number) => setMaxTokensState(v);
   const setStreamingEnabled = (v: boolean) => setStreamingEnabledState(v);
 
-  const prefs: ChatPreferences = { model, customModelId, systemPrompt, temperature, maxTokens, streamingEnabled };
-
   const reset = () => {
-    setModelState(defaultModel);
+    setModelState("gpt-4o");
     setCustomModelIdState("");
     setSystemPromptState("");
     setTemperatureState(0.7);
