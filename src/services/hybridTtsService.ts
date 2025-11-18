@@ -303,9 +303,20 @@ class HybridTTSService {
     try {
       const selectedVoiceId = preferences.voiceName || this.getDefaultElevenLabsVoiceForGender(preferences.voiceGender);
 
+      // Get current session token for authorization
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+
+      if (!token) {
+        throw new Error("No authentication token available");
+      }
+
       const response = await fetch("/api/elevenlabs/tts", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
         body: JSON.stringify({
           text,
           voice_id: selectedVoiceId,
