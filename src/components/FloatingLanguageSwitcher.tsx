@@ -38,6 +38,9 @@ export function FloatingLanguageSwitcher() {
           <DropdownMenuItem onClick={() => setLang("ar")}>العربية</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <div className="mt-1 text-[10px] text-muted-foreground text-right select-none">
+        EN • FR • ES • AR
+      </div>
     </div>
   );
 }

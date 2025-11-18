@@ -736,6 +736,12 @@ export default function SettingsPage() {
                   <p className="text-xs text-muted-foreground">
                     Select your preferred language for the app interface. Arabic will switch the layout to right-to-left automatically.
                   </p>
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Badge variant="outline">English</Badge>
+                    <Badge variant="outline">Français</Badge>
+                    <Badge variant="outline">Español</Badge>
+                    <Badge variant="outline">العربية</Badge>
+                  </div>
                 </div>
               </CardContent>
             </Card>
