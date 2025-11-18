@@ -121,17 +121,6 @@ export function NoemChatWidget({
 
   const statusText = isLoading ? "Thinking…" : "Ready";
 
-  // Exactly 7 compact quick-tap requests shown under the last assistant message
-  const quickSeven = [
-    { id: "q1", label: "Give me an example", prompt: "Give me an example." },
-    { id: "q2", label: "Make this simpler", prompt: "Make this simpler." },
-    { id: "q3", label: "5‑min practice", prompt: "Turn this into a 5-minute practice." },
-    { id: "q4", label: "I feel stressed", prompt: "I feel stressed." },
-    { id: "q5", label: "I feel stuck", prompt: "I feel stuck." },
-    { id: "q6", label: "I feel motivated", prompt: "I feel motivated." },
-    { id: "q7", label: "Continue tomorrow", prompt: "Continue tomorrow." }
-  ];
-
   const practiceOptions = [
     { id: "med", label: "Meditation", prompt: "Guide me through a short calming meditation now." },
     { id: "aff", label: "Affirmation", prompt: "Share a powerful affirmation and how to use it right now." },
@@ -418,24 +407,6 @@ export function NoemChatWidget({
                                   timeZone: "UTC"
                                 })}
                               </p>
-
-                              {isLastAssistant && (
-                                <div className="mt-2 flex flex-wrap gap-1.5">
-                                  {quickSeven.map((q) => (
-                                    <Button
-                                      key={q.id}
-                                      type="button"
-                                      variant="outline"
-                                      size="sm"
-                                      className="h-7 px-2 text-xs"
-                                      onClick={() => handleSendQuick(q.prompt)}
-                                      disabled={isLoading}
-                                    >
-                                      {q.label}
-                                    </Button>
-                                  ))}
-                                </div>
-                              )}
                             </div>
                           </div>
                         );
