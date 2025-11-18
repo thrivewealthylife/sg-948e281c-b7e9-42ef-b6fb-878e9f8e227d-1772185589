@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { Json } from "@/integrations/supabase/types";
 
-export type TTSProvider = "browser" | "openai" | "openai-hd";
+export type TTSProvider = "browser" | "openai" | "openai-hd" | "elevenlabs";
 export type VoiceGender = "male" | "female" | "neutral";
 
 export interface TTSPreferences {
@@ -30,6 +30,42 @@ const OPENAI_VOICES: OpenAIVoice[] = [
   { id: "shimmer", name: "Shimmer", gender: "female", description: "Soft, calming female voice" }
 ];
 
+export interface ElevenLabsVoice {
+  id: string;
+  name: string;
+  gender: VoiceGender;
+  description: string;
+  accent: string;
+  age: string;
+  useCase: string;
+}
+
+const ELEVENLABS_VOICES: ElevenLabsVoice[] = [
+  { id: "21m00Tcm4TlvDq8ikWAM", name: "Rachel", gender: "female", description: "Calm, articulate American voice", accent: "American", age: "Young", useCase: "Narration" },
+  { id: "AZnzlk1XvdvUeBnXmlld", name: "Domi", gender: "female", description: "Confident, strong female voice", accent: "American", age: "Young", useCase: "Narration" },
+  { id: "EXAVITQu4vr4xnSDxMaL", name: "Bella", gender: "female", description: "Soft, soothing female voice", accent: "American", age: "Young", useCase: "Meditation" },
+  { id: "ErXwobaYiN019PkySvjV", name: "Antoni", gender: "male", description: "Well-rounded, confident male voice", accent: "American", age: "Young", useCase: "Narration" },
+  { id: "VR6AewLTigWG4xSOukaG", name: "Arnold", gender: "male", description: "Crisp, authoritative male voice", accent: "American", age: "Middle-aged", useCase: "Narration" },
+  { id: "pNInz6obpgDQGcFmaJgB", name: "Adam", gender: "male", description: "Deep, resonant male voice", accent: "American", age: "Middle-aged", useCase: "Narration" },
+  { id: "yoZ06aMxZJJ28mfd3POQ", name: "Sam", gender: "male", description: "Dynamic, versatile male voice", accent: "American", age: "Young", useCase: "General" },
+  { id: "CYw3kZ02Hs0563khs1Fj", name: "Dave", gender: "male", description: "Conversational British voice", accent: "British", age: "Young", useCase: "General" },
+  { id: "N2lVS1w4EtoT3dr4eOWO", name: "Callum", gender: "male", description: "Smooth, deep British voice", accent: "British", age: "Middle-aged", useCase: "Video Games" },
+  { id: "TX3LPaxmHKxFdv7VOQHJ", name: "Liam", gender: "male", description: "Neutral, articulate voice", accent: "American", age: "Young", useCase: "Narration" },
+  { id: "pqHfZKP75CvOlQylNhV4", name: "Bill", gender: "male", description: "Trustworthy, warm voice", accent: "American", age: "Middle-aged", useCase: "Documentary" },
+  { id: "nPczCjzI2devNBz1zQrb", name: "Brian", gender: "male", description: "Conversational American voice", accent: "American", age: "Middle-aged", useCase: "General" },
+  { id: "5Q0t7uMcjvnagumLfvZi", name: "Callum (V2)", gender: "male", description: "Transatlantic voice", accent: "Transatlantic", age: "Middle-aged", useCase: "Characters" },
+  { id: "IKne3meq5aSn9XLyUdCD", name: "Charlie", gender: "male", description: "Casual, natural Australian", accent: "Australian", age: "Middle-aged", useCase: "Conversational" },
+  { id: "XB0fDUnXU5powFXDhCwa", name: "Charlotte", gender: "female", description: "Seductive, confident voice", accent: "Swedish", age: "Middle-aged", useCase: "Characters" },
+  { id: "iP95p4xoKVk53GoZ742B", name: "Chris", gender: "male", description: "Casual, American voice", accent: "American", age: "Middle-aged", useCase: "Conversational" },
+  { id: "onwK4e9ZLuTAKqWW03F9", name: "Daniel", gender: "male", description: "Deep, authoritative British", accent: "British", age: "Middle-aged", useCase: "News" },
+  { id: "cjVigY5qzO86Huf0OWal", name: "Eric", gender: "male", description: "Friendly, conversational", accent: "American", age: "Middle-aged", useCase: "General" },
+  { id: "JBFqnCBsd6RMkjVDRZzb", name: "George", gender: "male", description: "Warm, mature British", accent: "British", age: "Senior", useCase: "Narration" },
+  { id: "cgSgspJ2msm6clMCkdW9", name: "Jessica", gender: "female", description: "Expressive American voice", accent: "American", age: "Young", useCase: "Expressive" },
+  { id: "FGY2WhTYpPnrIDTdsKH5", name: "Laura", gender: "female", description: "Upbeat, friendly voice", accent: "American", age: "Young", useCase: "Social Media" },
+  { id: "jsCqWAovK2LkecY7zXl4", name: "Freya", gender: "female", description: "Expressive, young voice", accent: "American", age: "Young", useCase: "Characters" },
+  { id: "XrExE9yKIg1WjnnlVkGX", name: "Matilda", gender: "female", description: "Warm, British voice", accent: "British", age: "Middle-aged", useCase: "Audiobook" }
+];
+
 class HybridTTSService {
   private browserTtsService: typeof import("./ttsService").ttsService | null = null;
   private currentAudio: HTMLAudioElement | null = null;
@@ -53,6 +89,15 @@ class HybridTTSService {
   getVoicesByGender(gender: VoiceGender): OpenAIVoice[] {
     if (gender === "neutral") return OPENAI_VOICES;
     return OPENAI_VOICES.filter(v => v.gender === gender);
+  }
+
+  getElevenLabsVoices(): ElevenLabsVoice[] {
+    return ELEVENLABS_VOICES;
+  }
+
+  getElevenLabsVoicesByGender(gender: VoiceGender): ElevenLabsVoice[] {
+    if (gender === "neutral") return ELEVENLABS_VOICES;
+    return ELEVENLABS_VOICES.filter(v => v.gender === gender);
   }
 
   async getUserTTSPreferences(userId: string): Promise<TTSPreferences | null> {
@@ -98,7 +143,7 @@ class HybridTTSService {
     if (userTier === "free") return provider === "browser";
     
     // Premium tier: browser + openai standard
-    if (userTier === "premium") return provider === "browser" || provider === "openai";
+    if (userTier === "premium") return provider === "browser" || provider === "openai" || provider === "elevenlabs";
     
     // VIP tier: all providers
     if (userTier === "vip") return true;
@@ -140,6 +185,8 @@ class HybridTTSService {
 
     if (finalPreferences.provider === "browser") {
       return this.speakWithBrowser(text, finalPreferences);
+    } else if (finalPreferences.provider === "elevenlabs") {
+      return this.speakWithElevenLabs(text, finalPreferences);
     } else {
       return this.speakWithOpenAI(text, finalPreferences);
     }
@@ -180,6 +227,13 @@ class HybridTTSService {
     this.audioQueue.push({ text, preferences });
     if (!this.isPlaying) {
       this.playNextOpenAI();
+    }
+  }
+
+  private async speakWithElevenLabs(text: string, preferences: TTSPreferences) {
+    this.audioQueue.push({ text, preferences });
+    if (!this.isPlaying) {
+      this.playNextElevenLabs();
     }
   }
 
@@ -237,11 +291,76 @@ class HybridTTSService {
     }
   }
 
+  private async playNextElevenLabs() {
+    if (this.audioQueue.length === 0) {
+      this.isPlaying = false;
+      return;
+    }
+
+    this.isPlaying = true;
+    const { text, preferences } = this.audioQueue.shift()!;
+
+    try {
+      const selectedVoiceId = preferences.voiceName || this.getDefaultElevenLabsVoiceForGender(preferences.voiceGender);
+
+      const response = await fetch("/api/elevenlabs/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text,
+          voice_id: selectedVoiceId,
+          model_id: "eleven_monolingual_v1",
+          stability: 0.5,
+          similarity_boost: 0.75
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || "Failed to generate ElevenLabs TTS audio");
+      }
+
+      const audioBlob = await response.blob();
+      const audioUrl = URL.createObjectURL(audioBlob);
+      
+      this.currentAudio = new Audio(audioUrl);
+      this.currentAudio.volume = preferences.volume || 1.0;
+      this.currentAudio.playbackRate = preferences.speed || 1.0;
+
+      this.currentAudio.onended = () => {
+        URL.revokeObjectURL(audioUrl);
+        this.currentAudio = null;
+        this.playNextElevenLabs();
+      };
+
+      this.currentAudio.onerror = () => {
+        URL.revokeObjectURL(audioUrl);
+        this.currentAudio = null;
+        console.error("Error playing ElevenLabs TTS audio");
+        this.playNextElevenLabs();
+      };
+
+      await this.currentAudio.play();
+    } catch (error) {
+      console.error("Error with ElevenLabs TTS:", error);
+      this.playNextElevenLabs();
+    }
+  }
+
   private getDefaultVoiceForGender(gender: VoiceGender): string {
     const defaults = {
       male: "echo",
       female: "nova",
       neutral: "alloy"
+    };
+    return defaults[gender];
+  }
+
+  private getDefaultElevenLabsVoiceForGender(gender: VoiceGender): string {
+    const defaults = {
+      male: "ErXwobaYiN019PkySvjV",
+      female: "21m00Tcm4TlvDq8ikWAM",
+      neutral: "yoZ06aMxZJJ28mfd3POQ"
     };
     return defaults[gender];
   }
