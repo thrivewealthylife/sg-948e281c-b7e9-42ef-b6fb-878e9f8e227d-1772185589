@@ -128,24 +128,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   // Remove currency usage
   // const { currency, setCurrency, supported } = useCurrency();
   
-  // Sidebar state management
-  const [isCollapsed, setIsCollapsed] = useState(false);
-  const [isPinned, setIsPinned] = useState(true);
-  const [isHovered, setIsHovered] = useState(false);
-  // Resizable width state (desktop pinned)
-  const COLLAPSED_WIDTH = 80; // px (w-20)
-  const DEFAULT_EXPANDED_WIDTH = 256; // px (w-64)
-  const MIN_WIDTH = 192; // 12rem
-  const MAX_WIDTH = 420; // ~26.25rem
-  const [sidebarWidth, setSidebarWidth] = useState<number>(DEFAULT_EXPANDED_WIDTH);
-  const widthRef = useRef<number>(DEFAULT_EXPANDED_WIDTH);
-  useEffect(() => {
-    widthRef.current = sidebarWidth;
-  }, [sidebarWidth]);
-  
-  // Mobile navigation state - ADD THIS
-  const [isNavigating, setIsNavigating] = useState(false);
-  const [activeRoute, setActiveRoute] = useState(router.pathname);
+  // Remove all sidebar-related state since we're moving to top nav
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [isDesktopMoreOpen, setIsDesktopMoreOpen] = useState(false);
   const [toolQuery, setToolQuery] = useState("");
@@ -338,56 +321,10 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     router.push("/welcome");
   };
 
-  // Determine if sidebar should be expanded (for display purposes)
-  const shouldShowExpanded = !isCollapsed || (isCollapsed && !isPinned && isHovered);
-
-  // Drag-to-resize (desktop, when pinned and expanded)
-  const startResize = (startX: number) => {
-    const onMove = (e: MouseEvent) => {
-      const x = e.clientX;
-      const next = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, x));
-      setSidebarWidth(next);
-      widthRef.current = next;
-    };
-    const onTouchMove = (e: TouchEvent) => {
-      const x = e.touches[0]?.clientX ?? 0;
-      const next = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, x));
-      setSidebarWidth(next);
-      widthRef.current = next;
-    };
-    const stop = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", stop);
-      window.removeEventListener("touchmove", onTouchMove);
-      window.removeEventListener("touchend", stop);
-      localStorage.setItem("sidebar-width", String(widthRef.current));
-    };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", stop);
-    window.addEventListener("touchmove", onTouchMove, { passive: false });
-    window.addEventListener("touchend", stop);
-  };
-
-  const onHandleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    if (!isPinned || !shouldShowExpanded) return;
-    startResize(e.clientX);
-  };
-  const onHandleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (!isPinned || !shouldShowExpanded) return;
-    const x = e.touches[0]?.clientX ?? 0;
-    startResize(x);
-  };
-
-  // Compute current offset used for main margin (lg breakpoint applied via CSS)
-  const currentSidebarOffset = shouldShowExpanded ? sidebarWidth : COLLAPSED_WIDTH;
-
-  // Memoized style object for CSS variables (prevents TSX inline cast issues)
+  // Remove sidebar offset since we no longer have a left sidebar
   const appStyle = useMemo(() => {
-    return {
-      ["--app-sidebar-offset" as any]: `${currentSidebarOffset}px`,
-    } as React.CSSProperties;
-  }, [currentSidebarOffset]);
+    return {} as React.CSSProperties;
+  }, []);
 
   // Show loading state ONLY while auth is initializing AND we don't have a user yet
   if (isLoading) {
@@ -422,119 +359,339 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
       className="min-h-screen bg-background app-shell"
       style={appStyle}
     >
-      {/* Add Noem Native Widget - it will attach to any element with the configured trigger ID */}
+      {/* Add Noem Native Widget */}
       <NoemNativeWidget 
         botId={process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID}
         options={{
-          disableFabButton: true, // We have our own TWL AI button
+          disableFabButton: true,
           inputMessagePlaceHolderText: "Ask me anything..."
         }}
       />
 
       {!hideTopMenu && (
-        <header className={cn("sticky top-0 z-50 w-full bg-background", !headerBorderless && "border-b")}>
-          <div className="container flex h-16 items-center justify-between px-4">
-            <div className="flex items-center gap-4">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="rounded-full">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white font-bold ring-2 ring-background">
-                      {profile?.full_name?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || "U"}
-                    </div>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-64">
-                  <div className="px-3 py-2 space-y-1">
-                    <p className="text-sm font-semibold text-foreground">{profile?.full_name || "User"}</p>
-                    <p className="text-xs text-muted-foreground">{user?.email || "Loading..."}</p>
-                    <Badge variant="outline" className="mt-2 gap-1">
-                      {profile?.plan !== "free" && <Crown className="w-3 h-3" />}
-                      <span className="capitalize">{profile?.plan || 'free'} Plan</span>
-                    </Badge>
-                  </div>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href="/profile" className="flex items-center gap-3 cursor-pointer">
-                      <User className="w-4 h-4" />
-                      <div className="flex-1">
-                        <p className="text-sm font-medium">Profile</p>
-                        <p className="text-xs text-muted-foreground">Progress & achievements</p>
+        <>
+          {/* Main Header */}
+          <header className={cn("sticky top-0 z-50 w-full bg-background", !headerBorderless && "border-b")}>
+            <div className="container flex h-16 items-center justify-between px-4">
+              <div className="flex items-center gap-4">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="rounded-full">
+                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white font-bold ring-2 ring-background">
+                        {profile?.full_name?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || "U"}
                       </div>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/profile?tab=achievements" className="flex items-center gap-3 cursor-pointer">
-                      <Award className="w-4 h-4" />
-                      <span>Achievements</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/profile?tab=favorites" className="flex items-center gap-3 cursor-pointer">
-                      <Heart className="w-4 h-4" />
-                      <span>Favorites</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href="/settings" className="flex items-center gap-3 cursor-pointer">
-                      <Settings className="w-4 h-4" />
-                      <span>Settings</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/settings?tab=notifications" className="flex items-center gap-3 cursor-pointer">
-                      <Bell className="w-4 h-4" />
-                      <span>Notifications</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/settings?tab=billing" className="flex items-center gap-3 cursor-pointer">
-                      <Crown className="w-4 h-4" />
-                      <span>Billing</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href="/help" className="flex items-center gap-3 cursor-pointer">
-                      <HelpCircle className="w-4 h-4" />
-                      <span>Get Help</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/legal" className="flex items-center gap-3 cursor-pointer">
-                      <FileText className="w-4 h-4" />
-                      <span>Legal Terms</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout} className="flex items-center gap-3 cursor-pointer text-red-600 dark:text-red-400">
-                    <LogOut className="w-4 h-4" />
-                    <span>Log Out</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-64">
+                    <div className="px-3 py-2 space-y-1">
+                      <p className="text-sm font-semibold text-foreground">{profile?.full_name || "User"}</p>
+                      <p className="text-xs text-muted-foreground">{user?.email || "Loading..."}</p>
+                      <Badge variant="outline" className="mt-2 gap-1">
+                        {profile?.plan !== "free" && <Crown className="w-3 h-3" />}
+                        <span className="capitalize">{profile?.plan || 'free'} Plan</span>
+                      </Badge>
+                    </div>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link href="/profile" className="flex items-center gap-3 cursor-pointer">
+                        <User className="w-4 h-4" />
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">Profile</p>
+                          <p className="text-xs text-muted-foreground">Progress & achievements</p>
+                        </div>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/profile?tab=achievements" className="flex items-center gap-3 cursor-pointer">
+                        <Award className="w-4 h-4" />
+                        <span>Achievements</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/profile?tab=favorites" className="flex items-center gap-3 cursor-pointer">
+                        <Heart className="w-4 h-4" />
+                        <span>Favorites</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link href="/settings" className="flex items-center gap-3 cursor-pointer">
+                        <Settings className="w-4 h-4" />
+                        <span>Settings</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/settings?tab=notifications" className="flex items-center gap-3 cursor-pointer">
+                        <Bell className="w-4 h-4" />
+                        <span>Notifications</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/settings?tab=billing" className="flex items-center gap-3 cursor-pointer">
+                        <Crown className="w-4 h-4" />
+                        <span>Billing</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link href="/help" className="flex items-center gap-3 cursor-pointer">
+                        <HelpCircle className="w-4 h-4" />
+                        <span>Get Help</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/legal" className="flex items-center gap-3 cursor-pointer">
+                        <FileText className="w-4 h-4" />
+                        <span>Legal Terms</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={handleLogout} className="flex items-center gap-3 cursor-pointer text-red-600 dark:text-red-400">
+                      <LogOut className="w-4 h-4" />
+                      <span>Log Out</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
 
-              <div className="hidden md:block">
-                <h2 className="text-lg font-bold text-foreground">Thrive Wealthy Life</h2>
+                <div className="hidden md:block">
+                  <h2 className="text-lg font-bold text-foreground">Thrive Wealthy Life</h2>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <ThemeSwitch />
+                <Link href="/settings">
+                  <Button variant="ghost" size="icon">
+                    <Settings className="w-5 h-5" />
+                  </Button>
+                </Link>
               </div>
             </div>
+          </header>
 
-            <div className="flex items-center gap-2">
-              <ThemeSwitch />
-              <Link href="/settings">
-                <Button variant="ghost" size="icon">
-                  <Settings className="w-5 h-5" />
-                </Button>
-              </Link>
+          {/* NEW: Desktop Horizontal Navigation Bar */}
+          <nav className="hidden lg:block sticky top-16 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+            <div className="container mx-auto px-4">
+              <div className="flex items-center justify-between h-14">
+                {/* Left side - Main navigation items */}
+                <div className="flex items-center gap-1">
+                  {navigationItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = isActive(item.href);
+                    
+                    return (
+                      <Link key={item.href} href={item.href}>
+                        <Button
+                          id={item.isPrimary ? "twl-ai" : undefined}
+                          variant={active ? "secondary" : "ghost"}
+                          size="sm"
+                          className={cn(
+                            "gap-2 transition-all duration-200",
+                            active && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20",
+                            item.isPrimary && "bg-gradient-to-r from-brand-primary to-brand-secondary text-white hover:opacity-90"
+                          )}
+                        >
+                          <Icon className="w-4 h-4" />
+                          <span>{item.label}</span>
+                          {item.isPrimary && <Sparkles className="w-3 h-3" />}
+                        </Button>
+                      </Link>
+                    );
+                  })}
+
+                  {/* More Button */}
+                  <Sheet open={isDesktopMoreOpen} onOpenChange={setIsDesktopMoreOpen}>
+                    <SheetTrigger asChild>
+                      <Button variant="ghost" size="sm" className="gap-2">
+                        <Menu className="w-4 h-4" />
+                        <span>More</span>
+                      </Button>
+                    </SheetTrigger>
+                    <SheetContent side="right" className="w-[500px] sm:w-[600px]">
+                      <SheetHeader>
+                        <SheetTitle className="text-2xl bg-clip-text text-transparent bg-gradient-to-r from-brand-primary to-brand-secondary">
+                          Wellness & Coaching Tools
+                        </SheetTitle>
+                        <SheetDescription>
+                          Explore our comprehensive suite of mindset and wellness tools
+                        </SheetDescription>
+                      </SheetHeader>
+
+                      <div className="mt-6">
+                        <div className="relative">
+                          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                          <Input
+                            value={toolQuery}
+                            onChange={(e) => setToolQuery(e.target.value)}
+                            placeholder="Search tools..."
+                            aria-label="Search tools"
+                            className="pl-10 h-11"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="mt-6 space-y-4">
+                        <AnimatePresence initial={false}>
+                          {pinnedFiltered.length > 0 && normalizedQuery.length === 0 && (
+                            <motion.div
+                              key="pinned"
+                              initial={{ opacity: 0, y: 8 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: 8 }}
+                              transition={{ duration: 0.2 }}
+                              className="space-y-3"
+                            >
+                              <h4 className="text-sm font-semibold text-foreground px-1">Pinned Tools</h4>
+                              <div className="grid grid-cols-3 gap-3">
+                                {pinnedFiltered.map((tool) => {
+                                  const Icon = tool.icon;
+                                  const active = isActive(tool.href);
+                                  return (
+                                    <Link
+                                      key={`pinned-${tool.href}`}
+                                      href={tool.href}
+                                      onClick={() => setIsDesktopMoreOpen(false)}
+                                      aria-label={tool.label}
+                                    >
+                                      <motion.div
+                                        whileHover={{ y: -2, scale: 1.02 }}
+                                        whileTap={{ scale: 0.98 }}
+                                        className="group relative rounded-2xl p-[1px] bg-gradient-to-br from-brand-primary/40 to-brand-secondary/40"
+                                      >
+                                        <div className={cn(
+                                          "rounded-2xl bg-background/95 backdrop-blur p-4 flex flex-col items-center gap-3 border transition-all",
+                                          active ? "border-brand-primary/40 shadow-lg shadow-brand-primary/20" : "border-border/60"
+                                        )}>
+                                          <button
+                                            type="button"
+                                            aria-label={isToolPinned(tool.href) ? "Unpin tool" : "Pin tool"}
+                                            className={cn(
+                                              "absolute top-2 right-2 z-10 rounded-md p-1.5 transition-colors",
+                                              "bg-background/80 border border-border/60 hover:bg-muted"
+                                            )}
+                                            onClick={(e) => {
+                                              e.preventDefault();
+                                              e.stopPropagation();
+                                              togglePinTool(tool.href);
+                                            }}
+                                          >
+                                            {isToolPinned(tool.href) ? (
+                                              <Pin className="w-3.5 h-3.5 text-brand-primary" />
+                                            ) : (
+                                              <PinOff className="w-3.5 h-3.5 text-muted-foreground" />
+                                            )}
+                                          </button>
+
+                                          <div className={cn(
+                                            "w-14 h-14 rounded-xl flex items-center justify-center shadow-inner transition-colors",
+                                            active ? "bg-brand-primary/20" : "bg-muted/70"
+                                          )}>
+                                            <Icon className={cn("w-7 h-7", active ? "text-brand-primary" : "text-foreground")} />
+                                          </div>
+                                          <span className="text-sm font-medium text-center leading-tight">{tool.label}</span>
+                                        </div>
+                                      </motion.div>
+                                    </Link>
+                                  );
+                                })}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+
+                        <div className="space-y-3">
+                          <h4 className="text-sm font-semibold text-foreground px-1">All Tools</h4>
+                          <div className="grid grid-cols-3 gap-3">
+                            {othersFiltered.map((tool) => {
+                              const Icon = tool.icon;
+                              const active = isActive(tool.href);
+                              return (
+                                <Link
+                                  key={tool.href}
+                                  href={tool.href}
+                                  onClick={() => setIsDesktopMoreOpen(false)}
+                                  aria-label={tool.label}
+                                >
+                                  <motion.div
+                                    whileHover={{ y: -2, scale: 1.02 }}
+                                    whileTap={{ scale: 0.98 }}
+                                    className="group relative rounded-2xl p-[1px] bg-gradient-to-br from-brand-primary/30 to-brand-secondary/30"
+                                  >
+                                    <div className={cn(
+                                      "rounded-2xl bg-background/95 backdrop-blur p-4 flex flex-col items-center gap-3 border transition-all",
+                                      active ? "border-brand-primary/40 shadow-lg shadow-brand-primary/20" : "border-border/60",
+                                      "group-hover:shadow-xl"
+                                    )}>
+                                      <button
+                                        type="button"
+                                        aria-label={isToolPinned(tool.href) ? "Unpin tool" : "Pin tool"}
+                                        className={cn(
+                                          "absolute top-2 right-2 z-10 rounded-md p-1.5 transition-colors",
+                                          "bg-background/80 border border-border/60 hover:bg-muted"
+                                        )}
+                                        onClick={(e) => {
+                                          e.preventDefault();
+                                          e.stopPropagation();
+                                          togglePinTool(tool.href);
+                                        }}
+                                      >
+                                        {isToolPinned(tool.href) ? (
+                                          <Pin className="w-3.5 h-3.5 text-brand-primary" />
+                                        ) : (
+                                          <PinOff className="w-3.5 h-3.5 text-muted-foreground" />
+                                        )}
+                                      </button>
+
+                                      <div className={cn(
+                                        "w-14 h-14 rounded-xl flex items-center justify-center shadow-inner transition-colors",
+                                        active ? "bg-brand-primary/20" : "bg-muted/70"
+                                      )}>
+                                        <Icon className={cn("w-7 h-7", active ? "text-brand-primary" : "text-foreground")} />
+                                      </div>
+                                      <span className="text-sm font-medium text-center leading-tight">{tool.label}</span>
+                                    </div>
+                                  </motion.div>
+                                </Link>
+                              );
+                            })}
+                            {othersFiltered.length === 0 && pinnedFiltered.length === 0 && (
+                              <div className="col-span-3 text-center text-sm text-muted-foreground py-8">
+                                No tools match your search.
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </SheetContent>
+                  </Sheet>
+
+                  {/* Admin Button */}
+                  {isAdminRole(profile?.role) && (
+                    <Link href="/admin">
+                      <Button
+                        variant={isActive("/admin") ? "secondary" : "ghost"}
+                        size="sm"
+                        className={cn(
+                          "gap-2 transition-all duration-200",
+                          isActive("/admin") && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20"
+                        )}
+                      >
+                        <ShieldAlert className="w-4 h-4" />
+                        <span>Admin</span>
+                      </Button>
+                    </Link>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
-        </header>
+          </nav>
+        </>
       )}
 
       <main 
         className={cn(
           "transition-all duration-300",
-          fullBleed ? "p-0 m-0" : "container mx-auto max-w-7xl main-offset p-0"
+          fullBleed ? "p-0 m-0" : "container mx-auto max-w-7xl p-0"
         )}
       >
         {children}
@@ -546,10 +703,10 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
         )}
       </main>
 
-      {/* Footer - only show on website version (when hideTopMenu is false) */}
+      {/* Footer - only show on website version */}
       {!hideTopMenu && <Footer />}
 
-      {/* Mobile Bottom Navigation - ENHANCED VERSION WITH BIGGER ICONS */}
+      {/* Mobile Bottom Navigation - UNCHANGED */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background lg:hidden shadow-2xl rounded-t-3xl overflow-visible">
         <div className="flex items-center justify-around h-20 px-2 relative pb-[max(env(safe-area-inset-bottom),0px)] pl-[max(env(safe-area-inset-left),0px)] pr-[max(env(safe-area-inset-right),0px)]">
           {/* Gradient overlay for premium feel */}
@@ -855,348 +1012,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
           </div>
         </div>
       </nav>
-
-      {/* Desktop Sidebar */}
-      <TooltipProvider>
-        <aside 
-          className={cn(
-            "hidden lg:block fixed left-0 top-16 bottom-0 border-r bg-background overflow-hidden transition-all duration-300 z-40"
-          )}
-          style={{
-            width: shouldShowExpanded ? `${sidebarWidth}px` : `${COLLAPSED_WIDTH}px`,
-          }}
-          onMouseEnter={() => !isPinned && setIsHovered(true)}
-          onMouseLeave={() => !isPinned && setIsHovered(false)}
-        >
-          {/* Sidebar Header with Controls */}
-          <div className={cn(
-            "flex items-center justify-between p-4 border-b",
-            !shouldShowExpanded && "justify-center"
-          )}>
-            {shouldShowExpanded && (
-              <span className="text-sm font-semibold text-muted-foreground">Navigation</span>
-            )}
-            <div className="flex items-center gap-1">
-              {shouldShowExpanded && !isCollapsed && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={togglePinned}
-                    >
-                      {isPinned ? (
-                        <Pin className="w-4 h-4" />
-                      ) : (
-                        <PinOff className="w-4 h-4" />
-                      )}
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right">
-                    {isPinned ? "Unpin sidebar" : "Pin sidebar"}
-                  </TooltipContent>
-                </Tooltip>
-              )}
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={toggleCollapsed}
-                  >
-                    {isCollapsed ? (
-                      <ChevronRight className="w-4 h-4" />
-                    ) : (
-                      <ChevronLeft className="w-4 h-4" />
-                    )}
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="right">
-                  {isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-                </TooltipContent>
-              </Tooltip>
-            </div>
-          </div>
-
-          {/* Navigation Items */}
-          <nav className="p-4 space-y-4 flex-1 overflow-y-auto">
-            {/* Primary navigation */}
-            <div className="space-y-2">
-              {/* Render first 4 navigation items: Today, Explore, TWL AI, Quick Fix */}
-              {navigationItems.map((item) => {
-                const Icon = item.icon;
-                const active = isActive(item.href);
-                
-                const buttonContent = (
-                  <Button
-                    id={item.isPrimary ? "twl-ai" : undefined}
-                    variant={active ? "secondary" : "ghost"}
-                    className={cn(
-                      "w-full transition-all duration-200",
-                      shouldShowExpanded ? "justify-start gap-3" : "justify-center",
-                      active && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20",
-                      item.isPrimary && "bg-gradient-to-r from-brand-primary to-brand-secondary text-white hover:opacity-90"
-                    )}
-                  >
-                    <Icon className="w-5 h-5 flex-shrink-0" />
-                    {shouldShowExpanded && (
-                      <>
-                        <span className="font-medium">{item.label}</span>
-                        {item.isPrimary && <Sparkles className="w-4 h-4 ml-auto" />}
-                      </>
-                    )}
-                  </Button>
-                );
-
-                if (!shouldShowExpanded) {
-                  return (
-                    <Tooltip key={item.href}>
-                      <TooltipTrigger asChild>
-                        <Link href={item.href}>
-                          {buttonContent}
-                        </Link>
-                      </TooltipTrigger>
-                      <TooltipContent side="right">
-                        {item.label}
-                      </TooltipContent>
-                    </Tooltip>
-                  );
-                }
-
-                return (
-                  <Link key={item.href} href={item.href}>
-                    {buttonContent}
-                  </Link>
-                );
-              })}
-
-              {/* More Button - 5TH POSITION (after Quick Fix, before Admin) */}
-              <Sheet open={isDesktopMoreOpen} onOpenChange={setIsDesktopMoreOpen}>
-                <SheetTrigger asChild>
-                  {shouldShowExpanded ? (
-                    <Button
-                      variant="ghost"
-                      className="w-full justify-start gap-3 transition-all duration-200"
-                    >
-                      <Menu className="w-5 h-5 flex-shrink-0" />
-                      <span className="font-medium">More</span>
-                    </Button>
-                  ) : (
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          className="w-full justify-center transition-all duration-200"
-                        >
-                          <Menu className="w-5 h-5 flex-shrink-0" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent side="right">More</TooltipContent>
-                    </Tooltip>
-                  )}
-                </SheetTrigger>
-                <SheetContent side="right" className="w-[500px] sm:w-[600px]">
-                  <SheetHeader>
-                    <SheetTitle className="text-2xl bg-clip-text text-transparent bg-gradient-to-r from-brand-primary to-brand-secondary">
-                      Wellness & Coaching Tools
-                    </SheetTitle>
-                    <SheetDescription>
-                      Explore our comprehensive suite of mindset and wellness tools
-                    </SheetDescription>
-                  </SheetHeader>
-
-                  <div className="mt-6">
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input
-                        value={toolQuery}
-                        onChange={(e) => setToolQuery(e.target.value)}
-                        placeholder="Search tools..."
-                        aria-label="Search tools"
-                        className="pl-10 h-11"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="mt-6 space-y-4">
-                    <AnimatePresence initial={false}>
-                      {pinnedFiltered.length > 0 && normalizedQuery.length === 0 && (
-                        <motion.div
-                          key="pinned"
-                          initial={{ opacity: 0, y: 8 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: 8 }}
-                          transition={{ duration: 0.2 }}
-                          className="space-y-3"
-                        >
-                          <h4 className="text-sm font-semibold text-foreground px-1">Pinned Tools</h4>
-                          <div className="grid grid-cols-3 gap-3">
-                            {pinnedFiltered.map((tool) => {
-                              const Icon = tool.icon;
-                              const active = isActive(tool.href);
-                              return (
-                                <Link
-                                  key={`pinned-${tool.href}`}
-                                  href={tool.href}
-                                  onClick={() => setIsDesktopMoreOpen(false)}
-                                  aria-label={tool.label}
-                                >
-                                  <motion.div
-                                    whileHover={{ y: -2, scale: 1.02 }}
-                                    whileTap={{ scale: 0.98 }}
-                                    className="group relative rounded-2xl p-[1px] bg-gradient-to-br from-brand-primary/40 to-brand-secondary/40"
-                                  >
-                                    <div className={cn(
-                                      "rounded-2xl bg-background/95 backdrop-blur p-4 flex flex-col items-center gap-3 border transition-all",
-                                      active ? "border-brand-primary/40 shadow-lg shadow-brand-primary/20" : "border-border/60"
-                                    )}>
-                                      <button
-                                        type="button"
-                                        aria-label={isToolPinned(tool.href) ? "Unpin tool" : "Pin tool"}
-                                        className={cn(
-                                          "absolute top-2 right-2 z-10 rounded-md p-1.5 transition-colors",
-                                          "bg-background/80 border border-border/60 hover:bg-muted"
-                                        )}
-                                        onClick={(e) => {
-                                          e.preventDefault();
-                                          e.stopPropagation();
-                                          togglePinTool(tool.href);
-                                        }}
-                                      >
-                                        {isToolPinned(tool.href) ? (
-                                          <Pin className="w-3.5 h-3.5 text-brand-primary" />
-                                        ) : (
-                                          <PinOff className="w-3.5 h-3.5 text-muted-foreground" />
-                                        )}
-                                      </button>
-
-                                      <div className={cn(
-                                        "w-14 h-14 rounded-xl flex items-center justify-center shadow-inner transition-colors",
-                                        active ? "bg-brand-primary/20" : "bg-muted/70"
-                                      )}>
-                                        <Icon className={cn("w-7 h-7", active ? "text-brand-primary" : "text-foreground")} />
-                                      </div>
-                                      <span className="text-sm font-medium text-center leading-tight">{tool.label}</span>
-                                    </div>
-                                  </motion.div>
-                                </Link>
-                              );
-                            })}
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-
-                    <div className="space-y-3">
-                      <h4 className="text-sm font-semibold text-foreground px-1">All Tools</h4>
-                      <div className="grid grid-cols-3 gap-3">
-                        {othersFiltered.map((tool) => {
-                          const Icon = tool.icon;
-                          const active = isActive(tool.href);
-                          return (
-                            <Link
-                              key={tool.href}
-                              href={tool.href}
-                              onClick={() => setIsDesktopMoreOpen(false)}
-                              aria-label={tool.label}
-                            >
-                              <motion.div
-                                whileHover={{ y: -2, scale: 1.02 }}
-                                whileTap={{ scale: 0.98 }}
-                                className="group relative rounded-2xl p-[1px] bg-gradient-to-br from-brand-primary/30 to-brand-secondary/30"
-                              >
-                                <div className={cn(
-                                  "rounded-2xl bg-background/95 backdrop-blur p-4 flex flex-col items-center gap-3 border transition-all",
-                                  active ? "border-brand-primary/40 shadow-lg shadow-brand-primary/20" : "border-border/60",
-                                  "group-hover:shadow-xl"
-                                )}>
-                                  <button
-                                    type="button"
-                                    aria-label={isToolPinned(tool.href) ? "Unpin tool" : "Pin tool"}
-                                    className={cn(
-                                      "absolute top-2 right-2 z-10 rounded-md p-1.5 transition-colors",
-                                      "bg-background/80 border border-border/60 hover:bg-muted"
-                                    )}
-                                    onClick={(e) => {
-                                      e.preventDefault();
-                                      e.stopPropagation();
-                                      togglePinTool(tool.href);
-                                    }}
-                                  >
-                                    {isToolPinned(tool.href) ? (
-                                      <Pin className="w-3.5 h-3.5 text-brand-primary" />
-                                    ) : (
-                                      <PinOff className="w-3.5 h-3.5 text-muted-foreground" />
-                                    )}
-                                  </button>
-
-                                  <div className={cn(
-                                    "w-14 h-14 rounded-xl flex items-center justify-center shadow-inner transition-colors",
-                                    active ? "bg-brand-primary/20" : "bg-muted/70"
-                                  )}>
-                                    <Icon className={cn("w-7 h-7", active ? "text-brand-primary" : "text-foreground")} />
-                                  </div>
-                                  <span className="text-sm font-medium text-center leading-tight">{tool.label}</span>
-                                </div>
-                              </motion.div>
-                            </Link>
-                          );
-                        })}
-                        {othersFiltered.length === 0 && pinnedFiltered.length === 0 && (
-                          <div className="col-span-3 text-center text-sm text-muted-foreground py-8">
-                            No tools match your search.
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </SheetContent>
-              </Sheet>
-
-              {/* Admin Button - 6TH POSITION (after More) */}
-              {isAdminRole(profile?.role) && (() => {
-                const Icon = ShieldAlert;
-                const active = isActive("/admin");
-                
-                const buttonContent = (
-                  <Button
-                    variant={active ? "secondary" : "ghost"}
-                    className={cn(
-                      "w-full transition-all duration-200",
-                      shouldShowExpanded ? "justify-start gap-3" : "justify-center",
-                      active && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20"
-                    )}
-                  >
-                    <Icon className="w-5 h-5 flex-shrink-0" />
-                    {shouldShowExpanded && <span className="font-medium">Admin</span>}
-                  </Button>
-                );
-
-                if (!shouldShowExpanded) {
-                  return (
-                    <Tooltip key="/admin">
-                      <TooltipTrigger asChild>
-                        <Link href="/admin">
-                          {buttonContent}
-                        </Link>
-                      </TooltipTrigger>
-                      <TooltipContent side="right">Admin</TooltipContent>
-                    </Tooltip>
-                  );
-                }
-
-                return (
-                  <Link key="/admin" href="/admin">
-                    {buttonContent}
-                  </Link>
-                );
-              })()}
-            </div>
-          </nav>
-        </aside>
-      </TooltipProvider>
     </div>
   );
 }
