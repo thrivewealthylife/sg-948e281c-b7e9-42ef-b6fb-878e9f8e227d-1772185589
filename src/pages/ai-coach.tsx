@@ -18,6 +18,8 @@ import { pillarAgentService, PillarAgentWithSections } from "@/services/pillarAg
 import { supabase } from "@/integrations/supabase/client";
 import { masterAgentService } from "@/services/masterAgentService";
 import { useI18n } from "@/contexts/I18nContext";
+import { QuickReplyTabs } from "@/components/chat/QuickReplyTabs";
+import { practiceContentService } from "@/services/practiceContentService";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -66,7 +68,7 @@ export default function AICoachPage() {
   const [systemPromptLoading, setSystemPromptLoading] = useState(false);
   const [ttsPrefs, setTtsPrefs] = useState<TTSPreferences | null>(null);
 
-  const { prefs, setModel, setCustomModelId, setSystemPrompt: setPrefsSystemPrompt, setTemperature, setMaxTokens, setStreamingEnabled, setHandsFreeListening, reset } = useChatPreferences();
+  const { prefs, setModel, setCustomModelId, setSystemPrompt: setPrefsSystemPrompt, setTemperature, setMaxTokens, setStreamingEnabled, setHandsFreeListening, setTapSuggestions, reset } = useChatPreferences();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const firstName = profile?.full_name?.split(" ")[0] || "Friend";
@@ -178,6 +180,7 @@ export default function AICoachPage() {
       const pillarName = typeof router.query.pillarName === "string" ? router.query.pillarName : undefined;
       if (!pillarName) {
         setPillarAgent(null);
+        setPracticeOptions([]);
         return;
       };
       
@@ -202,6 +205,53 @@ export default function AICoachPage() {
 
     loadPillarAgent();
   }, [router.query.pillarName]);
+
+  // Fetch practice content for this pillar to build Activities tab
+  useEffect(() => {
+    const loadPractice = async () => {
+      try {
+        if (!pillarAgent?.pillar_id) {
+          setPracticeOptions([]);
+          return;
+        }
+        const data = await practiceContentService.getPillarPracticeContent(pillarAgent.pillar_id);
+        const opts: { id: string; label: string; prompt: string }[] = [];
+        const top = <T extends { id: string; title?: string; description?: string; duration?: string }>(arr: T[] | undefined, n: number) =>
+          Array.isArray(arr) ? arr.slice(0, n) : [];
+        // Meditations
+        top(data.meditations, 3).forEach((m, idx) => {
+          const title = m.title || "Meditation";
+          opts.push({
+            id: `med-${m.id || idx}`,
+            label: `Meditation: ${title}`,
+            prompt: `Guide me through the "${title}" meditation now.`
+          });
+        });
+        // Affirmations
+        top(data.affirmations, 3).forEach((a, idx) => {
+          const title = a.title || "Affirmation";
+          opts.push({
+            id: `aff-${a.id || idx}`,
+            label: `Affirmation: ${title}`,
+            prompt: `Share the affirmation "${title}" and how to use it right now.`
+          });
+        });
+        // Visualizations
+        top(data.visualizations, 3).forEach((v, idx) => {
+          const title = v.title || "Visualization";
+          opts.push({
+            id: `viz-${v.id || idx}`,
+            label: `Visualization: ${title}`,
+            prompt: `Lead me through the visualization "${title}".`
+          });
+        });
+        setPracticeOptions(opts);
+      } catch {
+        setPracticeOptions([]);
+      }
+    };
+    loadPractice();
+  }, [pillarAgent?.pillar_id]);
 
   // NEW: Asynchronously build the grounded system prompt
   useEffect(() => {
@@ -580,6 +630,11 @@ export default function AICoachPage() {
     setTimeout(() => handleSendMessage(action), 50);
   };
 
+  const handleQuickSelect = (prompt: string) => {
+    setShowChat(true);
+    setTimeout(() => handleSendMessage(prompt), 30);
+  };
+
   const handleRetry = () => {
     if (messages.length > 0) {
       const lastUserMessage = [...messages].reverse().find((m) => m.role === "user");
@@ -589,6 +644,77 @@ export default function AICoachPage() {
       }
     }
   };
+
+  const [practiceOptions, setPracticeOptions] = useState<{ id: string; label: string; prompt: string }[]>([]);
+
+  const makeTabGroups = useCallback(() => {
+    const groups: { id: string; label: string; options: { id: string; label: string; prompt: string }[] }[] = [];
+
+    groups.push({
+      id: "explore",
+      label: "Explore",
+      options: [
+        { id: "ex1", label: "Master my mindset", prompt: quickActions[0] },
+        { id: "ex2", label: "More energy now", prompt: quickActions[1] },
+        { id: "ex3", label: "Clear limiting beliefs", prompt: quickActions[2] },
+        { id: "ex4", label: "Manifest my goals", prompt: quickActions[3] }
+      ]
+    });
+
+    groups.push({
+      id: "meditation",
+      label: "Meditation",
+      options: [
+        { id: "m1", label: "5‑min calm meditation", prompt: "Guide me through a 5-minute calm meditation." },
+        { id: "m2", label: "Sleep meditation", prompt: "I want a sleep meditation to unwind." },
+        { id: "m3", label: "Breathing for 2 min", prompt: "Lead a 2-minute breathing exercise." },
+        { id: "m4", label: "Morning focus", prompt: "Give me a short morning focusing ritual." }
+      ]
+    });
+
+    groups.push({
+      id: "affirmations",
+      label: "Affirmations",
+      options: [
+        { id: "a1", label: "Confidence boost", prompt: "Share a confidence affirmation and how to use it now." },
+        { id: "a2", label: "Gratitude now", prompt: "Give me a gratitude affirmation I can repeat today." },
+        { id: "a3", label: "Abundance today", prompt: "Offer an abundance affirmation with a brief practice." },
+        { id: "a4", label: "Self‑love mantra", prompt: "I want a self‑love mantra and how to embody it." }
+      ]
+    });
+
+    groups.push({
+      id: "coach",
+      label: "Coach",
+      options: [
+        { id: "c1", label: "Summarize", prompt: "Summarize what we discussed." },
+        { id: "c2", label: "Next step", prompt: "What’s my next step?" },
+        { id: "c3", label: "3 options", prompt: "Give me 3 options to proceed." },
+        { id: "c4", label: "7‑day plan", prompt: "Create a simple 7‑day plan for me." }
+      ]
+    });
+
+    if (pillarAgent) {
+      groups.push({
+        id: "pillar",
+        label: "Pillar",
+        options: [
+          { id: "p1", label: "Recommended course", prompt: "Which course do you recommend for this pillar and why?" },
+          { id: "p2", label: "First activity", prompt: "What’s the first activity linked to this pillar I should do today?" },
+          { id: "p3", label: "Measure progress", prompt: "How do we measure progress in this pillar this week?" }
+        ]
+      });
+      if (practiceOptions.length > 0) {
+        groups.push({
+          id: "activities",
+          label: "Activities",
+          options: practiceOptions
+        });
+      }
+    }
+
+    return groups;
+  }, [pillarAgent, practiceOptions]);
 
   const Header = (
     <div className="flex items-center justify-between px-3 py-2 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/60">
@@ -664,6 +790,17 @@ export default function AICoachPage() {
             greetingName={firstName}
           />
 
+          {prefs.tapSuggestions !== false && (
+            <div className="px-2 sm:px-4 pb-2">
+              <QuickReplyTabs
+                groups={makeTabGroups()}
+                onSelect={handleQuickSelect}
+                disabled={isLoading || isStreaming}
+                compact
+              />
+            </div>
+          )}
+
           <ChatComposer
             input={input}
             setInput={setInput}
@@ -688,6 +825,7 @@ export default function AICoachPage() {
             setStreamingEnabled={setStreamingEnabled}
             setHandsFreeListening={setHandsFreeListening}
             onReset={reset}
+            setTapSuggestions={setTapSuggestions}
           />
         </div>
       </AppLayout>
@@ -710,41 +848,22 @@ export default function AICoachPage() {
           </Button>
         </div>
 
-        <div className="flex-1 flex flex-col items-center justify-center max-w-xl w-full space-y-3">
+        <div className="flex-1 flex flex-col items-center justify-center max-w-xl w-full space-y-4">
           <div className="w-full flex justify-start">
             <div className="max-w-[85%] rounded-2xl px-3 py-2 bg-gradient-to-br from-muted/60 to-background/40 text-foreground border border-emerald-500/15 shadow-sm">
               <p className="text-sm leading-relaxed">Hi, {firstName} 👋</p>
             </div>
           </div>
-          <div className="w-full space-y-1.5 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <p className="text-sm text-muted-foreground text-left">How can I help you today?</p>
-          </div>
 
-          <div className="w-full animate-in fade-in slide-in-from-bottom-6 duration-1000">
-            <div className="grid grid-cols-1 gap-2">
-              {quickActions.map((action, index) => (
-                <button
-                  key={index}
-                  type="button"
-                  onClick={() => handleQuickAction(action)}
-                  className="text-left h-10 px-3 rounded-xl border border-emerald-600/30 bg-background hover:bg-muted/50 hover:border-emerald-600/60 transition-all duration-200 text-foreground group"
-                >
-                  <span className="text-[13px] leading-snug group-hover:text-emerald-600 transition-colors truncate">
-                    {action}
-                  </span>
-                </button>
-              ))}
+          {prefs.tapSuggestions !== false && (
+            <div className="w-full">
+              <QuickReplyTabs
+                groups={makeTabGroups()}
+                onSelect={handleQuickSelect}
+                disabled={isLoading || isStreaming}
+              />
             </div>
-          </div>
-        </div>
-
-        <div className="w-full max-w-2xl pt-4 hidden sm:block">
-          <p className="text-[11px] text-center text-muted-foreground leading-relaxed">
-            OpenAI Coach provides general information only. It is not medical, financial, therapeutic, or professional advice, and may not reflect Thrive Wealthy Life&apos;s views or always be accurate.
-          </p>
-          <p className="text-[10px] text-center text-emerald-600 font-medium mt-1">
-            Powered by OpenAI ({(prefs.customModelId && prefs.customModelId.trim()) ? prefs.customModelId : "gpt-4o"})
-          </p>
+          )}
         </div>
 
         <div className="w-full">

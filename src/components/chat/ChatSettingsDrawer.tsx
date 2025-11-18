@@ -21,6 +21,7 @@
         maxTokens: number;
         streamingEnabled: boolean;
         handsFreeListening?: boolean;
+        tapSuggestions?: boolean;
       };
       setModel: (v: string) => void;
       setCustomModelId: (v: string) => void;
@@ -30,6 +31,7 @@
       setStreamingEnabled: (v: boolean) => void;
       setHandsFreeListening: (v: boolean) => void;
       onReset: () => void;
+      setTapSuggestions: (v: boolean) => void;
     }
 
     const presetModels = [
@@ -52,6 +54,7 @@
       setStreamingEnabled,
       setHandsFreeListening,
       onReset,
+      setTapSuggestions,
     }: ChatSettingsDrawerProps) {
       return (
         <Sheet open={open} onOpenChange={onOpenChange}>
@@ -153,6 +156,19 @@
                   <Switch
                     checked={!!prefs.handsFreeListening}
                     onCheckedChange={(v) => setHandsFreeListening(!!v)}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-2">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label className="text-sm">Tap suggestions</Label>
+                    <p className="text-xs text-muted-foreground">Show tabbed quick replies so you can tap instead of typing.</p>
+                  </div>
+                  <Switch
+                    checked={prefs.tapSuggestions !== false}
+                    onCheckedChange={(v) => setTapSuggestions(!!v)}
                   />
                 </div>
               </div>

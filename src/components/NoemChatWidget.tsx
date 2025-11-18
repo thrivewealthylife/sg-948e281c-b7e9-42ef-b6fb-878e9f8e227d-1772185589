@@ -9,6 +9,8 @@ import { useToast } from "@/hooks/use-toast";
 import { noemAgentService, type NoemChatMessage } from "@/services/noemAgentService";
 import { Send, Loader2, Sparkles, X, Minimize2, Maximize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { QuickReplyTabs } from "@/components/chat/QuickReplyTabs";
+import { practiceContentService } from "@/services/practiceContentService";
 
 interface NoemChatWidgetProps {
   pillarId: string;
@@ -39,6 +41,15 @@ export function NoemChatWidget({
   const [messages, setMessages] = useState<NoemChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState("");
   const [agentName, setAgentName] = useState("TWL AI");
+  const [tapSuggestions, setTapSuggestions] = useState<boolean>(true);
+  const [activityOptions, setActivityOptions] = useState<{ id: string; label: string; prompt: string }[]>([]);
+
+  useEffect(() => {
+    try {
+      const v = window.localStorage.getItem("twl-ai-tap-suggestions");
+      if (v !== null) setTapSuggestions(v !== "false");
+    } catch {}
+  }, []);
 
   // Load agent configuration for this pillar
   useEffect(() => {
@@ -57,6 +68,39 @@ export function NoemChatWidget({
     };
     loadAgent();
   }, [pillarId, pillarName]);
+
+  // Load practice content for pillar to show Activities tab
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        if (!pillarId) {
+          if (mounted) setActivityOptions([]);
+          return;
+        }
+        const data = await practiceContentService.getPillarPracticeContent(pillarId);
+        const opts: { id: string; label: string; prompt: string }[] = [];
+        const top = <T extends { id: string; title?: string }>(arr: T[] | undefined, n: number) =>
+          Array.isArray(arr) ? arr.slice(0, n) : [];
+        top(data.meditations, 3).forEach((m, idx) => {
+          const title = m.title || "Meditation";
+          opts.push({ id: `med-${m.id || idx}`, label: `Meditation: ${title}`, prompt: `Guide me through the "${title}" meditation now.` });
+        });
+        top(data.affirmations, 3).forEach((a, idx) => {
+          const title = a.title || "Affirmation";
+          opts.push({ id: `aff-${a.id || idx}`, label: `Affirmation: ${title}`, prompt: `Share the affirmation "${title}" and how to use it right now.` });
+        });
+        top(data.visualizations, 3).forEach((v, idx) => {
+          const title = v.title || "Visualization";
+          opts.push({ id: `viz-${v.id || idx}`, label: `Visualization: ${title}`, prompt: `Lead me through the visualization "${title}".` });
+        });
+        if (mounted) setActivityOptions(opts);
+      } catch {
+        if (mounted) setActivityOptions([]);
+      }
+    })();
+    return () => { mounted = false; };
+  }, [pillarId]);
 
   // Create session when chat opens
   useEffect(() => {
@@ -155,6 +199,95 @@ export function NoemChatWidget({
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // One-tap send for quick replies
+  const handleSendQuick = async (prompt: string) => {
+    if (!prompt.trim() || !agentId || !user) return;
+
+    const userMessage: NoemChatMessage = {
+      role: "user",
+      content: prompt.trim(),
+      timestamp: new Date().toISOString()
+    };
+
+    setMessages(prev => [...prev, userMessage]);
+    setIsLoading(true);
+
+    try {
+      const response = await noemAgentService.sendMessage(
+        agentId,
+        userMessage.content,
+        sessionId || undefined,
+        {
+          pillar_id: pillarId,
+          pillar_name: pillarName,
+          user_id: user.id
+        }
+      );
+
+      if (response.sessionId && response.sessionId !== sessionId) {
+        setSessionId(response.sessionId);
+      }
+
+      const assistantMessage: NoemChatMessage = {
+        role: "assistant",
+        content: response.response,
+        timestamp: new Date().toISOString()
+      };
+      const updatedMessages = [...messages, userMessage, assistantMessage];
+      setMessages(updatedMessages);
+      if (sessionId) {
+        await noemAgentService.updateSession(sessionId, updatedMessages);
+      }
+    } catch (error) {
+      console.error("[NoemChat] Error sending quick message:", error);
+      toast({
+        title: "Message Failed",
+        description: "Could not send your message. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const makeTabGroups = () => {
+    const base = [
+      {
+        id: "explore",
+        label: "Explore",
+        options: [
+          { id: "ex1", label: "Master my mindset", prompt: "Help me master my mindset and overcome limiting thoughts." },
+          { id: "ex2", label: "More energy now", prompt: "How can I increase my energy and vitality right now?" },
+          { id: "ex3", label: "Clear limiting beliefs", prompt: "What beliefs are holding me back from abundance?" },
+          { id: "ex4", label: "Manifest my goals", prompt: "Guide me to manifest my goals and desires." }
+        ]
+      },
+      {
+        id: "coach",
+        label: "Coach",
+        options: [
+          { id: "c1", label: "Summarize", prompt: "Summarize what we discussed." },
+          { id: "c2", label: "Next step", prompt: "What’s my next step?" },
+          { id: "c3", label: "3 options", prompt: "Give me 3 options to proceed." },
+          { id: "c4", label: "7‑day plan", prompt: "Create a simple 7‑day plan for me." }
+        ]
+      },
+      {
+        id: "pillar",
+        label: "Pillar",
+        options: [
+          { id: "p1", label: "Recommended course", prompt: "Which course do you recommend for this pillar and why?" },
+          { id: "p2", label: "First activity", prompt: "What’s the first activity linked to this pillar I should do today?" },
+          { id: "p3", label: "Measure progress", prompt: "How do we measure progress in this pillar this week?" }
+        ]
+      }
+    ];
+    if (activityOptions.length > 0) {
+      base.push({ id: "activities", label: "Activities", options: activityOptions });
+    }
+    return base;
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -280,6 +413,17 @@ export function NoemChatWidget({
                     </div>
                   </ScrollArea>
 
+                  {tapSuggestions && (
+                    <div className="px-4 pb-2">
+                      <QuickReplyTabs
+                        groups={makeTabGroups()}
+                        onSelect={handleSendQuick}
+                        disabled={isLoading}
+                        compact
+                      />
+                    </div>
+                  )}
+
                   {/* Input */}
                   <div className="border-t p-4">
                     <div className="flex gap-2">
@@ -373,6 +517,16 @@ export function NoemChatWidget({
               )}
             </div>
           </ScrollArea>
+
+          {tapSuggestions && (
+            <div className="px-4 pb-2">
+              <QuickReplyTabs
+                groups={makeTabGroups()}
+                onSelect={handleSendQuick}
+                disabled={isLoading}
+              />
+            </div>
+          )}
 
           {/* Input */}
           <div className="border-t p-4">
