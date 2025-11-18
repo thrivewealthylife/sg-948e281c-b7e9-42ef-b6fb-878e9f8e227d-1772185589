@@ -203,9 +203,6 @@ export default function OnboardingPage() {
           <div className="p-8">
             {step.content === "welcome" && (
               <div className="text-center space-y-6">
-                <div className="w-24 h-24 mx-auto rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center">
-                  <Sparkles className="w-12 h-12 text-white" />
-                </div>
                 <div className="space-y-4">
                   <h2 className="text-2xl font-bold text-foreground">
                     Ready to Master Your Mind and Build Lasting Wealth?
