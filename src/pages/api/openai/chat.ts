@@ -66,9 +66,9 @@ export default async function handler(
     let tokenCheckResult: { allowed: boolean; reason?: string; usage?: any };
     try {
       tokenCheckResult = await tokenLimitService.canUseTokens(
-        user.id,
+        user_id,
         estimatedTokens,
-        profile?.plan || "free"
+        user_plan || "free"
       );
     } catch (tokenError) {
       console.error("[OpenAI Chat] Token usage check failed:", tokenError);
