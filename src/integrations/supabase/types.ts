@@ -4,7 +4,6 @@
 
 import type { Database as DB } from './database.types';
 
-export type { Json } from "./database.types";
 export type Database = DB;
 
 // Re-export commonly used types for convenience
@@ -13,4 +12,4 @@ export type Enums<T extends keyof Database['public']['Enums']> = Database['publi
 export type Functions<T extends keyof Database['public']['Functions']> = Database['public']['Functions'][T];
 
 // Project reference: rhvxzapoiowfspqvnkcm
-// Last updated: 2025-11-18T04:30:19.542271
+// Last updated: 2025-11-18T15:21:39.675801

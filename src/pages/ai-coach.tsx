@@ -10,8 +10,8 @@ import { Sparkles } from "lucide-react";
 export default function AICoachPage() {
   const { user, profile } = useAuth();
   const router = useRouter();
-  const [pillarId, setPillarId] = useState<string>("general");
-  const [pillarName, setPillarName] = useState<string>("General Coaching");
+  const [pillarId, setPillarId] = useState<string>("30b118e0-0376-4125-a85e-c748486a77c8"); // Master Your Mind pillar
+  const [pillarName, setPillarName] = useState<string>("AI Life Coach");
 
   useEffect(() => {
     if (!router.isReady) return;
