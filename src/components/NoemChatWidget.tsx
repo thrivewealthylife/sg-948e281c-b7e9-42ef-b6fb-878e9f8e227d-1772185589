@@ -63,9 +63,15 @@ export function NoemChatWidget({
         timestamp: new Date().toISOString()
       };
       
+      // Smart welcome message that avoids duplicate "coach" wording
+      const isMainCoach = pillarName === "AI Life Coach" || pillarName.toLowerCase().includes("thrive wealthy life");
+      const welcomeContent = isMainCoach
+        ? "Hi! I'm your Thrive Wealthy Life AI coach. How can I support you today?"
+        : `Hi! I'm here to guide you with ${pillarName}. How can I support you today?`;
+      
       const welcomeMessage: ChatMessage = {
         role: "assistant",
-        content: `Hi! I'm your ${pillarName}. How can I support you today?`,
+        content: welcomeContent,
         timestamp: new Date().toISOString()
       };
       
