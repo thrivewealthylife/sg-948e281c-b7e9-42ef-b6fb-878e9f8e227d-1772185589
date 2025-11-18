@@ -69,7 +69,7 @@ class HybridTTSService {
       if (prefs && typeof prefs === 'object' && !Array.isArray(prefs)) {
         // Basic type guard
         if ('provider' in prefs && 'voiceGender' in prefs && 'speed' in prefs) {
-          return prefs as TTSPreferences;
+          return prefs as unknown as TTSPreferences;
         }
       }
       return null;
