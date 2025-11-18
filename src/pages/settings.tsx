@@ -56,6 +56,7 @@ import { Slider } from "@/components/ui/slider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { pricingService } from "@/services/pricingService";
 import { Price } from "@/components/Price";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 
 export default function SettingsPage() {
   const { user, profile, checkUser, logout } = useAuth();
@@ -743,6 +744,27 @@ export default function SettingsPage() {
           </TabsContent>
 
           <TabsContent value="general" className="space-y-6 mt-6">
+            <Card className="shadow-lg">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <SettingsIcon className="w-5 h-5" />
+                  Appearance
+                </CardTitle>
+                <CardDescription>Customize the look and feel of your app</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between py-3 border-b border-border">
+                  <div className="space-y-0.5">
+                    <Label className="text-base font-medium">Theme</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Choose your preferred color scheme
+                    </p>
+                  </div>
+                  <ThemeSwitch />
+                </div>
+              </CardContent>
+            </Card>
+
             <Card className="shadow-lg">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
