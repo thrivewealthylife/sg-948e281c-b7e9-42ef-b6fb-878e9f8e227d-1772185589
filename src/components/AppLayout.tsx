@@ -325,9 +325,8 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
           {/* Single Unified Top Navigation Bar */}
           <header className={cn("sticky top-0 z-50 w-full bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60", !headerBorderless && "border-b")}>
             <div className="container flex h-16 items-center justify-between px-4">
-              {/* Left: Logo + Main Navigation */}
+              {/* Left: Logo */}
               <div className="flex items-center gap-6">
-                {/* Logo/Branding */}
                 <Link href="/today" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
                   <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white font-bold ring-2 ring-background shadow-lg">
                     <span className="text-sm">TWL</span>
@@ -337,42 +336,43 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                     <p className="text-xs text-muted-foreground">Transform Your Mindset</p>
                   </div>
                 </Link>
+              </div>
 
-                {/* Main Navigation - Desktop */}
-                <nav className="hidden lg:flex items-center gap-1">
-                  {navigationItems.map((item) => {
-                    const Icon = item.icon;
-                    const active = isActive(item.href);
-                    
-                    return (
-                      <Link key={item.href} href={item.href}>
-                        <Button
-                          id={item.isPrimary ? "twl-ai" : undefined}
-                          variant={active ? "secondary" : "ghost"}
-                          size="sm"
-                          className={cn(
-                            "gap-2 transition-all duration-200",
-                            active && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20",
-                            item.isPrimary && "bg-gradient-to-r from-brand-primary to-brand-secondary text-white hover:opacity-90"
-                          )}
-                        >
-                          <Icon className="w-4 h-4" />
-                          <span>{item.label}</span>
-                          {item.isPrimary && <Sparkles className="w-3 h-3" />}
-                        </Button>
-                      </Link>
-                    );
-                  })}
-
-                  {/* More Menu - Desktop */}
-                  <Sheet open={isDesktopMoreOpen} onOpenChange={setIsDesktopMoreOpen}>
-                    <SheetTrigger asChild>
-                      <Button variant="ghost" size="sm" className="gap-2">
-                        <Menu className="w-4 h-4" />
-                        <span>More</span>
+              {/* Center: Main Navigation - Desktop */}
+              <nav className="hidden lg:flex items-center gap-1 absolute left-1/2 -translate-x-1/2">
+                {navigationItems.map((item) => {
+                  const Icon = item.icon;
+                  const active = isActive(item.href);
+                  
+                  return (
+                    <Link key={item.href} href={item.href}>
+                      <Button
+                        id={item.isPrimary ? "twl-ai" : undefined}
+                        variant={active ? "secondary" : "ghost"}
+                        size="sm"
+                        className={cn(
+                          "gap-2 transition-all duration-200",
+                          active && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20",
+                          item.isPrimary && "bg-gradient-to-r from-brand-primary to-brand-secondary text-white hover:opacity-90"
+                        )}
+                      >
+                        <Icon className="w-4 h-4" />
+                        <span>{item.label}</span>
+                        {item.isPrimary && <Sparkles className="w-3 h-3" />}
                       </Button>
-                    </SheetTrigger>
-                    <SheetContent side="right" className="w-[500px] sm:w-[600px]">
+                    </Link>
+                  );
+                })}
+
+                {/* More Menu - Desktop */}
+                <Sheet open={isDesktopMoreOpen} onOpenChange={setIsDesktopMoreOpen}>
+                  <SheetTrigger asChild>
+                    <Button variant="ghost" size="sm" className="gap-2">
+                      <Menu className="w-4 h-4" />
+                      <span>More</span>
+                    </Button>
+                  </SheetTrigger>
+                  <SheetContent side="right" className="w-[500px] sm:w-[600px]">
                       <SheetHeader>
                         <SheetTitle className="text-2xl bg-clip-text text-transparent bg-gradient-to-r from-brand-primary to-brand-secondary">
                           Wellness & Coaching Tools
@@ -528,28 +528,27 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                         </div>
                       </div>
                     </SheetContent>
-                  </Sheet>
+                </Sheet>
 
-                  {/* Admin Link - Desktop */}
-                  {isAdminRole(profile?.role) && (
-                    <Link href="/admin">
-                      <Button
-                        variant={isActive("/admin") ? "secondary" : "ghost"}
-                        size="sm"
-                        className={cn(
-                          "gap-2 transition-all duration-200",
-                          isActive("/admin") && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20"
-                        )}
-                      >
-                        <ShieldAlert className="w-4 h-4" />
-                        <span>Admin</span>
-                      </Button>
-                    </Link>
-                  )}
-                </nav>
-              </div>
+                {/* Admin Link - Desktop */}
+                {isAdminRole(profile?.role) && (
+                  <Link href="/admin">
+                    <Button
+                      variant={isActive("/admin") ? "secondary" : "ghost"}
+                      size="sm"
+                      className={cn(
+                        "gap-2 transition-all duration-200",
+                        isActive("/admin") && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20"
+                      )}
+                    >
+                      <ShieldAlert className="w-4 h-4" />
+                      <span>Admin</span>
+                    </Button>
+                  </Link>
+                )}
+              </nav>
 
-              {/* Right: User Controls */}
+              {/* Right: Profile Dropdown */}
               <div className="flex items-center gap-2">
                 {/* Profile Dropdown with Settings */}
                 <DropdownMenu>
