@@ -15,6 +15,7 @@
     import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
     import { useChatPreferences } from "@/hooks/useChatPreferences";
     import { X, Settings, AlertCircle, Sparkles } from "lucide-react";
+    import { pillarAgentService } from "@/services/pillarAgentService";
 
     interface ChatMessage {
       role: "user" | "assistant";
@@ -55,6 +56,7 @@
       const SESSION_KEY = "twl-ai-chat-session-v1";
 
       const [userContext, setUserContext] = useState<UserContext | null>(null);
+      const [pillarAgent, setPillarAgent] = useState<any>(null);
 
       const { prefs, setModel, setCustomModelId, setSystemPrompt, setTemperature, setMaxTokens, setStreamingEnabled, reset } = useChatPreferences();
       const [settingsOpen, setSettingsOpen] = useState(false);
@@ -197,6 +199,31 @@
         }, 60);
       }, [router.isReady, router.query, profile?.full_name]);
 
+      useEffect(() => {
+        // Load pillar agent configuration if pillarName is provided
+        const loadPillarAgent = async () => {
+          if (!pillarName) return;
+          
+          try {
+            // Find pillar by name
+            const { data: pillars } = await supabase
+              .from("pillars")
+              .select("id, name, slug")
+              .or(`name.ilike.%${pillarName}%,slug.eq.${pillarName}`)
+              .limit(1);
+            
+            if (pillars && pillars.length > 0) {
+              const agent = await pillarAgentService.getAgentForPillar(pillars[0].id);
+              setPillarAgent(agent);
+            }
+          } catch (error) {
+            console.error("Error loading pillar agent:", error);
+          }
+        };
+
+        loadPillarAgent();
+      }, [pillarName]);
+
       const toggleListening = () => {
         if (listening) {
           deviceAccessService.stopSpeechRecognition();
@@ -215,6 +242,22 @@
       };
 
       const buildSystemPrompt = (): string => {
+        // If pillar agent is configured, use its instructions
+        if (pillarAgent && userContext) {
+          const agentPrompt = pillarAgentService.buildSystemPrompt(
+            pillarAgent,
+            userContext.userName
+          );
+          
+          // Add custom prompt if provided
+          if (prefs.systemPrompt && prefs.systemPrompt.trim().length > 0) {
+            return agentPrompt + "\n\nAdditional Instructions:\n" + prefs.systemPrompt.trim();
+          }
+          
+          return agentPrompt;
+        }
+
+        // Fallback to default system prompt
         const base = `You are a supportive AI coach for Thrive Wealthy Life (TWL AI Chat), helping ${userContext?.userName || "the user"} with personal growth and manifestation.
 
 User Context:
@@ -228,6 +271,7 @@ Voice and Style:
 - Keep responses concise: 2–4 short paragraphs max. Use simple bullet points only when they truly help.
 - Focus on clarity, practical steps, and encouragement.
 - Always end with a brief friendly follow-up question or actionable suggestion to keep momentum (for example: "Would you like a 3-step plan for this?" or "Shall we set a tiny next action for today?").`;
+        
         if (prefs.systemPrompt && prefs.systemPrompt.trim().length > 0) {
           return base + "\n\nAdditional Instructions:\n" + prefs.systemPrompt.trim();
         }
