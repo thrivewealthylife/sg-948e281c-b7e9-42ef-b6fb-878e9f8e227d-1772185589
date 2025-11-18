@@ -124,15 +124,12 @@ export default function SettingsPage() {
       setTtsPreferences(prefs);
     }
     
-    // Load OpenAI curated voices
     const voices = hybridTtsService.getAvailableVoices();
     setAvailableVoices(voices);
 
-    // Prefetch dynamic ElevenLabs voices for full list (beyond the curated fallback)
     try {
-      await hybridTtsService.fetchElevenLabsVoices();
+      await hybridTtsService.fetchElevenLabsVoices(false, false, (prefs?.voiceGender as VoiceGender) || "female");
     } catch {
-      // Non-blocking; UI will fallback to curated list if fetch fails
     }
   };
 
@@ -177,7 +174,14 @@ export default function SettingsPage() {
   const refreshElevenVoices = async () => {
     setRefreshingVoices(true);
     try {
-      await hybridTtsService.fetchElevenLabsVoices(true, showAllEleven);
+      let gender: VoiceGender = "female";
+      if (user) {
+        const prefs = await hybridTtsService.getUserTTSPreferences(user.id);
+        if (prefs?.voiceGender) {
+          gender = prefs.voiceGender as VoiceGender;
+        }
+      }
+      await hybridTtsService.fetchElevenLabsVoices(true, showAllEleven, gender);
       setVoicesVersion((v) => v + 1);
       toast({ title: "Voices updated", description: "Loaded latest ElevenLabs voices" });
     } catch {
@@ -189,11 +193,18 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (!user) return;
-    // Refetch voices when toggling 'Show all' to load curated vs full list
-    hybridTtsService.fetchElevenLabsVoices(true, showAllEleven)
-      .then(() => setVoicesVersion((v) => v + 1))
-      .catch(() => {});
-     
+    (async () => {
+      let gender: VoiceGender = "female";
+      try {
+        const prefs = await hybridTtsService.getUserTTSPreferences(user.id);
+        if (prefs?.voiceGender) {
+          gender = prefs.voiceGender as VoiceGender;
+        }
+      } catch {}
+      hybridTtsService.fetchElevenLabsVoices(true, showAllEleven, gender)
+        .then(() => setVoicesVersion((v) => v + 1))
+        .catch(() => {});
+    })();
   }, [showAllEleven, user]);
 
   const getProviderLabel = (provider: TTSProvider) => {

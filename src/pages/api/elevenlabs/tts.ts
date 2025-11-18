@@ -18,16 +18,44 @@ function getLangParam(req: NextApiRequest, bodyLang?: string): string {
   return raw === "ar" ? "ar" : raw === "fr" ? "fr" : "en";
 }
 
+function getGender(bodyGender?: string): "male" | "female" | "neutral" {
+  const g = (bodyGender || "neutral").toString().toLowerCase();
+  return g === "male" ? "male" : g === "female" ? "female" : "neutral";
+}
+
+function getAllowedIdsBase(): string[] {
+  return parseAllowlist(process.env.ELEVENLABS_ALLOWED_VOICE_IDS);
+}
+
 function getAllowedIdsForLang(lang: string): string[] {
-  const base = process.env.ELEVENLABS_ALLOWED_VOICE_IDS;
   const map: Record<string, string | undefined> = {
     en: process.env.ELEVENLABS_ALLOWED_VOICE_IDS_EN,
     fr: process.env.ELEVENLABS_ALLOWED_VOICE_IDS_FR,
     ar: process.env.ELEVENLABS_ALLOWED_VOICE_IDS_AR
   };
-  const specific = map[lang];
-  const chosen = (lang === "en" ? (specific || base) : (specific || base || ""));
+  const base = process.env.ELEVENLABS_ALLOWED_VOICE_IDS;
+  const chosen = (lang === "en" ? (map.en || base) : (map[lang] || base || ""));
   return parseAllowlist(chosen);
+}
+
+function getAllowedIdsForLangAndGender(lang: string, gender: "male" | "female" | "neutral"): string[] {
+  const keyMap: Record<string, string | undefined> = {
+    "en:male": process.env.ELEVENLABS_ALLOWED_VOICE_IDS_EN_MALE,
+    "en:female": process.env.ELEVENLABS_ALLOWED_VOICE_IDS_EN_FEMALE,
+    "en:neutral": process.env.ELEVENLABS_ALLOWED_VOICE_IDS_EN_NEUTRAL,
+    "fr:male": process.env.ELEVENLABS_ALLOWED_VOICE_IDS_FR_MALE,
+    "fr:female": process.env.ELEVENLABS_ALLOWED_VOICE_IDS_FR_FEMALE,
+    "fr:neutral": process.env.ELEVENLABS_ALLOWED_VOICE_IDS_FR_NEUTRAL,
+    "ar:male": process.env.ELEVENLABS_ALLOWED_VOICE_IDS_AR_MALE,
+    "ar:female": process.env.ELEVENLABS_ALLOWED_VOICE_IDS_AR_FEMALE,
+    "ar:neutral": process.env.ELEVENLABS_ALLOWED_VOICE_IDS_AR_NEUTRAL
+  };
+  const specific = keyMap[`${lang}:${gender}`];
+  const chosenSpecific = parseAllowlist(specific);
+  if (chosenSpecific.length > 0) return chosenSpecific;
+  const langOnly = getAllowedIdsForLang(lang);
+  if (langOnly.length > 0) return langOnly;
+  return getAllowedIdsBase();
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
@@ -69,7 +97,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       model_id,
       stability = 0.5,
       similarity_boost = 0.75,
-      lang: bodyLang
+      lang: bodyLang,
+      gender: bodyGender
     } = req.body || {};
 
     if (!text) {
@@ -85,12 +114,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const lang = getLangParam(req, bodyLang);
-    const allowedIds = getAllowedIdsForLang(lang);
-    const allowedSet = new Set(allowedIds);
+    const gender = getGender(bodyGender);
+
+    const prioritizedLists: string[][] = [
+      getAllowedIdsForLangAndGender(lang, gender),
+      getAllowedIdsForLangAndGender(lang, "neutral"),
+      getAllowedIdsForLang(lang),
+      getAllowedIdsBase()
+    ];
 
     let usedVoiceId: string = voice_id || "21m00Tcm4TlvDq8ikWAM";
-    if (allowedSet.size > 0 && !allowedSet.has(usedVoiceId)) {
-      usedVoiceId = allowedIds[0] || "21m00Tcm4TlvDq8ikWAM";
+    const hasAnyAllowlist = prioritizedLists.some((arr) => arr.length > 0);
+
+    if (hasAnyAllowlist) {
+      const inAny = prioritizedLists.some((arr) => arr.includes(usedVoiceId));
+      if (!inAny) {
+        const firstNonEmpty = prioritizedLists.find((arr) => arr.length > 0);
+        if (firstNonEmpty && firstNonEmpty.length > 0) {
+          usedVoiceId = firstNonEmpty[0];
+        }
+      }
     }
 
     // Default model selection by language if not provided

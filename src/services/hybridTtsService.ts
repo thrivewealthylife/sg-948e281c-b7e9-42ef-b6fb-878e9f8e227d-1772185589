@@ -101,7 +101,7 @@ class HybridTTSService {
   }
 
   // Fetch and cache ElevenLabs voices from API
-  async fetchElevenLabsVoices(force = false, showAll = false): Promise<ElevenLabsVoice[]> {
+  async fetchElevenLabsVoices(force = false, showAll = false, gender?: VoiceGender): Promise<ElevenLabsVoice[]> {
     const now = Date.now();
     if (!force && this.elevenVoicesCache && now - this.elevenVoicesFetchedAt < 5 * 60 * 1000) {
       return this.elevenVoicesCache;
@@ -116,6 +116,7 @@ class HybridTTSService {
       const params = new URLSearchParams();
       if (showAll) params.set("all", "1");
       if (lang) params.set("lang", lang);
+      if (gender) params.set("gender", gender);
 
       const url = `/api/elevenlabs/voices${params.toString() ? `?${params.toString()}` : ""}`;
       const resp = await fetch(url, {
@@ -408,7 +409,8 @@ class HybridTTSService {
           model_id,
           stability: 0.5,
           similarity_boost: 0.75,
-          lang
+          lang,
+          gender: preferences.voiceGender
         })
       });
 
