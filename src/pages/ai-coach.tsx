@@ -401,10 +401,7 @@ Voice and Style:
       const Header = (
         <div className="flex items-center justify-between px-3 py-2 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 rounded-full px-2.5 py-1 bg-gradient-to-r from-brand-primary to-brand-secondary text-white shadow">
-              <Sparkles className="w-4 h-4" />
-              <span className="text-xs font-semibold leading-none">TWL AI</span>
-            </div>
+            <h2 className="text-sm font-semibold">Hi, {firstName}</h2>
             <span className="text-[11px] text-muted-foreground">
               {isLoading ? "Thinking…" : (prefs.streamingEnabled ? "Streaming" : "Ready")}
             </span>
@@ -491,33 +488,29 @@ Voice and Style:
       return (
         <AppLayout hideTopMenu>
           <div className="min-h-[calc(100vh-8rem)] lg:min-h-[calc(100vh-4rem)] flex flex-col items-center justify-start p-3 bg-background">
-            <div className="w-full flex justify-end">
+            <div className="w-full flex items-center justify-between">
+              <h1 className="text-base font-semibold text-foreground">Hi, {firstName}</h1>
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => router.back()}
                 className="rounded-full w-9 h-9 bg-muted/50 hover:bg-muted"
+                title="Close"
               >
                 <X className="w-4 h-4" />
               </Button>
             </div>
 
-            <div className="flex-1 flex flex-col items-center justify-center max-w-xl w-full space-y-4">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-500/30 to-blue-500/30 flex items-center justify-center backdrop-blur-sm animate-in zoom-in duration-500">
-                <Sparkles className="w-6 h-6 text-emerald-600" />
-              </div>
-
+            <div className="flex-1 flex flex-col items-center justify-center max-w-xl w-full space-y-3">
               <div className="text-center space-y-1.5 animate-in fade-in slide-in-from-bottom-4 duration-700">
-                <h1 className="text-xl font-bold text-foreground">Hi, {firstName}</h1>
                 <p className="text-sm text-muted-foreground">How can I help you today?</p>
-                <p className="text-[10px] text-emerald-600 font-medium flex items-center gap-2 justify-center">
-                  <BadgeInfo className="w-4 h-4" />
+                <p className="text-[10px] text-emerald-600 font-medium text-center">
                   Powered by OpenAI ({(prefs.customModelId && prefs.customModelId.trim()) ? prefs.customModelId : prefs.model})
                 </p>
               </div>
 
               <div className="w-full animate-in fade-in slide-in-from-bottom-6 duration-1000">
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 gap-2">
                   {quickActions.map((action, index) => (
                     <button
                       key={index}
@@ -525,38 +518,36 @@ Voice and Style:
                       onClick={() => handleQuickAction(action)}
                       className="text-left h-10 px-3 rounded-xl border border-emerald-600/30 bg-background hover:bg-muted/50 hover:border-emerald-600/60 transition-all duration-200 text-foreground group"
                     >
-                      <span className="text-[13px] leading-snug group-hover:text-emerald-600 transition-colors line-clamp-2">
+                      <span className="text-[13px] leading-snug group-hover:text-emerald-600 transition-colors truncate">
                         {action}
                       </span>
                     </button>
                   ))}
                 </div>
               </div>
-
-              <div className="w-full animate-in fade-in slide-in-from-bottom-8 duration-1000">
-                <div className="relative">
-                  <ChatComposer
-                    input={input}
-                    setInput={setInput}
-                    onSend={() => handleSendMessage()}
-                    isLoading={isLoading}
-                    listening={listening}
-                    toggleListening={() => {
-                      if (!showChat) setShowChat(true);
-                      toggleListening();
-                    }}
-                    ttsEnabled={ttsEnabled}
-                    setTtsEnabled={setTtsEnabled}
-                    compact
-                  />
-                </div>
-              </div>
             </div>
 
-            <div className="w-full max-w-2xl pt-6 hidden sm:block">
+            <div className="w-full max-w-2xl pt-4 hidden sm:block">
               <p className="text-[11px] text-center text-muted-foreground leading-relaxed">
                 OpenAI Coach provides general information only. It is not medical, financial, therapeutic, or professional advice, and may not reflect Thrive Wealthy Life&apos;s views or always be accurate.
               </p>
+            </div>
+
+            <div className="w-full">
+              <ChatComposer
+                input={input}
+                setInput={setInput}
+                onSend={() => handleSendMessage()}
+                isLoading={isLoading}
+                listening={listening}
+                toggleListening={() => {
+                  if (!showChat) setShowChat(true);
+                  toggleListening();
+                }}
+                ttsEnabled={ttsEnabled}
+                setTtsEnabled={setTtsEnabled}
+                compact
+              />
             </div>
           </div>
         </AppLayout>

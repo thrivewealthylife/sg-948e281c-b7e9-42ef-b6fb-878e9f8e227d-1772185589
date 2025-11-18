@@ -20,7 +20,7 @@
       }, [messages, isLoading]);
 
       return (
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3 sm:space-y-4">
+        <div className="flex-1 overflow-y-auto p-2 sm:p-4 space-y-3 sm:space-y-4">
           {messages.map((message, index) => (
             <div
               key={index}
@@ -33,12 +33,6 @@
                     : "bg-muted text-foreground border border-border/50"
                 }`}
               >
-                {message.role === "assistant" && (
-                  <div className="flex items-center gap-2 mb-2">
-                    <Sparkles className="w-4 h-4 text-emerald-600" />
-                    <span className="text-xs font-semibold text-emerald-600">TWL AI Chat</span>
-                  </div>
-                )}
                 <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
               </div>
             </div>
@@ -57,4 +51,3 @@
         </div>
       );
     }
- 
