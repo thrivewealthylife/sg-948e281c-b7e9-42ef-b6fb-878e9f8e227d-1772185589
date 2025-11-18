@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import OpenAI from "openai";
+import { getCourseContextForPillar, buildGroundingSystemPrompt } from "@/services/aiGroundingService";
 
 interface OpenAIChatRequest {
   messages: Array<{ role: string; content: string }>;
@@ -7,6 +8,8 @@ interface OpenAIChatRequest {
   temperature?: number;
   max_tokens?: number;
   user?: string;
+  pillarName?: string;
+  enforceGrounding?: boolean;
 }
 
 interface OpenAIChatResponse {
@@ -40,7 +43,9 @@ export default async function handler(
       model = "gpt-4-turbo-preview", 
       temperature = 0.7,
       max_tokens = 1000,
-      user 
+      user,
+      pillarName,
+      enforceGrounding
     }: OpenAIChatRequest = req.body;
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
@@ -53,33 +58,30 @@ export default async function handler(
       return res.status(500).json({ error: "OpenAI API not configured. Please add your API key in settings." });
     }
 
-    console.log("[OpenAI Chat] Sending request to OpenAI...", {
-      model,
-      messageCount: messages.length,
-      user: user || "anonymous"
-    });
+    const openai = new OpenAI({ apiKey: openaiApiKey });
 
-    // Initialize OpenAI client
-    const openai = new OpenAI({
-      apiKey: openaiApiKey,
-    });
+    let grounderMessage: { role: "system"; content: string } | null = null;
 
-    // Create completion
+    if (pillarName || enforceGrounding) {
+      const lastUserMsg = [...messages].reverse().find((m) => m.role === "user")?.content || "";
+      const { contextText, sources } = await getCourseContextForPillar(pillarName || "unknown", lastUserMsg);
+      const prompt = buildGroundingSystemPrompt(pillarName || "unknown", contextText, sources);
+      grounderMessage = { role: "system", content: prompt };
+    }
+
+    const finalMessages = grounderMessage
+      ? [grounderMessage, ...messages]
+      : messages;
+
     const completion = await openai.chat.completions.create({
       model,
-      messages: messages as Array<{ role: "system" | "user" | "assistant"; content: string }>,
+      messages: finalMessages as Array<{ role: "system" | "user" | "assistant"; content: string }>,
       temperature,
       max_tokens,
       user,
     });
 
     const responseMessage = completion.choices[0]?.message?.content || "I apologize, but I couldn't generate a response. Please try again.";
-
-    console.log("[OpenAI Chat] Received response from OpenAI", {
-      model: completion.model,
-      usage: completion.usage,
-      responseLength: responseMessage.length
-    });
 
     return res.status(200).json({
       message: responseMessage,
@@ -94,32 +96,12 @@ export default async function handler(
 
   } catch (error: unknown) {
     console.error("[OpenAI Chat] Error:", error);
-    
-    // Handle specific OpenAI errors
     if (error && typeof error === "object" && "status" in error) {
       const status = (error as { status: number }).status;
-      
-      if (status === 401) {
-        return res.status(401).json({ 
-          error: "Invalid OpenAI API key. Please check your configuration." 
-        });
-      }
-      
-      if (status === 429) {
-        return res.status(429).json({ 
-          error: "Rate limit exceeded. Please try again in a moment." 
-        });
-      }
-      
-      if (status === 500 || status === 502 || status === 503) {
-        return res.status(503).json({ 
-          error: "OpenAI service is temporarily unavailable. Please try again." 
-        });
-      }
+      if (status === 401) return res.status(401).json({ error: "Invalid OpenAI API key. Please check your configuration." });
+      if (status === 429) return res.status(429).json({ error: "Rate limit exceeded. Please try again in a moment." });
+      if (status === 500 || status === 502 || status === 503) return res.status(503).json({ error: "OpenAI service is temporarily unavailable. Please try again." });
     }
-
-    return res.status(500).json({
-      error: error instanceof Error ? error.message : "Internal server error"
-    });
+    return res.status(500).json({ error: error instanceof Error ? error.message : "Internal server error" });
   }
 }

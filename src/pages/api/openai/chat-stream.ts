@@ -1,6 +1,6 @@
-
 import type { NextApiRequest, NextApiResponse } from "next";
 import OpenAI from "openai";
+import { getCourseContextForPillar, buildGroundingSystemPrompt } from "@/services/aiGroundingService";
 
 interface OpenAIStreamRequest {
   messages: Array<{ role: string; content: string }>;
@@ -9,6 +9,8 @@ interface OpenAIStreamRequest {
   stream?: boolean;
   user?: string;
   max_tokens?: number;
+  pillarName?: string;
+  enforceGrounding?: boolean;
 }
 
 /**
@@ -26,7 +28,7 @@ export default async function handler(
   }
 
   try {
-    const { messages, model = "gpt-4-turbo-preview", temperature = 0.7, user, max_tokens = 1000 }: OpenAIStreamRequest = req.body;
+    const { messages, model = "gpt-4-turbo-preview", temperature = 0.7, user, max_tokens = 1000, pillarName, enforceGrounding }: OpenAIStreamRequest = req.body;
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({ error: "Missing or invalid messages array" });
@@ -38,10 +40,20 @@ export default async function handler(
       return res.status(500).json({ error: "OpenAI API not configured" });
     }
 
-    // Initialize OpenAI client
-    const openai = new OpenAI({
-      apiKey: openaiApiKey,
-    });
+    const openai = new OpenAI({ apiKey: openaiApiKey });
+
+    let grounderMessage: { role: "system"; content: string } | null = null;
+
+    if (pillarName || enforceGrounding) {
+      const lastUserMsg = [...messages].reverse().find((m) => m.role === "user")?.content || "";
+      const { contextText, sources } = await getCourseContextForPillar(pillarName || "unknown", lastUserMsg);
+      const prompt = buildGroundingSystemPrompt(pillarName || "unknown", contextText, sources);
+      grounderMessage = { role: "system", content: prompt };
+    }
+
+    const finalMessages = grounderMessage
+      ? [grounderMessage, ...messages]
+      : messages;
 
     console.log("[OpenAI Stream] Starting stream...");
 
@@ -53,7 +65,7 @@ export default async function handler(
     // Create streaming completion
     const stream = await openai.chat.completions.create({
       model,
-      messages: messages as Array<{ role: "system" | "user" | "assistant"; content: string }>,
+      messages: finalMessages as Array<{ role: "system" | "user" | "assistant"; content: string }>,
       temperature,
       stream: true,
       user,

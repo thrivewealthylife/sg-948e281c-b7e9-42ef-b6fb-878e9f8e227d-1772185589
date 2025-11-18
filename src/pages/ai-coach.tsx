@@ -271,7 +271,9 @@ Voice and Style:
               model: effectiveModel,
               temperature: prefs.temperature,
               max_tokens: prefs.maxTokens,
-              user: userContext?.userId
+              user: userContext?.userId,
+              pillarName, 
+              enforceGrounding: !!pillarName
             }),
           });
 
@@ -314,7 +316,9 @@ Voice and Style:
               model: effectiveModel,
               temperature: prefs.temperature,
               max_tokens: prefs.maxTokens,
-              user: userContext?.userId
+              user: userContext?.userId,
+              pillarName, 
+              enforceGrounding: !!pillarName
             })
           });
 
