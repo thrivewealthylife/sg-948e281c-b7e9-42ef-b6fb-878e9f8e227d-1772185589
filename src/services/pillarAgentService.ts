@@ -300,59 +300,69 @@ export const pillarAgentService = {
       if (!pillar) return [];
 
       const pillarName = pillar.name || pillar.slug;
-      const items: ContentLibraryItem[] = [];
+      const allItems: Record<string, ContentLibraryItem> = {};
 
-      // Fetch meditations tagged to this pillar
-      const { data: meditations } = await supabase
+      const processItems = (items: any[] | null, type: 'meditation' | 'affirmation' | 'visualization') => {
+        if (!items) return;
+        for (const item of items) {
+          if (!allItems[item.id]) {
+            allItems[item.id] = {
+              id: item.id,
+              title: item.title,
+              type: type,
+              description: item.description || undefined,
+              duration: (item as any).duration || undefined,
+            };
+          }
+        }
+      };
+
+      // --- Meditations ---
+      const { data: meditationsByTag } = await supabase
         .from("content_library")
         .select("id, title, description, duration")
         .eq("content_type", "meditation")
-        .or(`tags.cs.{${pillarName}},pillar_tags.cs.{${pillarName}}`);
+        .cs("tags", `{${pillarName}}`);
+      processItems(meditationsByTag, 'meditation');
 
-      if (meditations) {
-        items.push(...meditations.map(m => ({
-          id: m.id,
-          title: m.title,
-          type: 'meditation' as const,
-          description: m.description || undefined,
-          duration: m.duration || undefined
-        })));
-      }
+      const { data: meditationsByPillarTag } = await supabase
+        .from("content_library")
+        .select("id, title, description, duration")
+        .eq("content_type", "meditation")
+        .cs("pillar_tags", `{${pillarName}}`);
+      processItems(meditationsByPillarTag, 'meditation');
 
-      // Fetch affirmations tagged to this pillar
-      const { data: affirmations } = await supabase
+      // --- Affirmations ---
+      const { data: affirmationsByTag } = await supabase
         .from("content_library")
         .select("id, title, description")
         .eq("content_type", "affirmation")
-        .or(`tags.cs.{${pillarName}},pillar_tags.cs.{${pillarName}}`);
+        .cs("tags", `{${pillarName}}`);
+      processItems(affirmationsByTag, 'affirmation');
 
-      if (affirmations) {
-        items.push(...affirmations.map(a => ({
-          id: a.id,
-          title: a.title,
-          type: 'affirmation' as const,
-          description: a.description || undefined
-        })));
-      }
+      const { data: affirmationsByPillarTag } = await supabase
+        .from("content_library")
+        .select("id, title, description")
+        .eq("content_type", "affirmation")
+        .cs("pillar_tags", `{${pillarName}}`);
+      processItems(affirmationsByPillarTag, 'affirmation');
 
-      // Fetch visualizations tagged to this pillar
-      const { data: visualizations } = await supabase
+      // --- Visualizations ---
+      const { data: visualizationsByTag } = await supabase
         .from("content_library")
         .select("id, title, description, duration")
         .eq("content_type", "visualization")
-        .or(`tags.cs.{${pillarName}},pillar_tags.cs.{${pillarName}}`);
+        .cs("tags", `{${pillarName}}`);
+      processItems(visualizationsByTag, 'visualization');
 
-      if (visualizations) {
-        items.push(...visualizations.map(v => ({
-          id: v.id,
-          title: v.title,
-          type: 'visualization' as const,
-          description: v.description || undefined,
-          duration: v.duration || undefined
-        })));
-      }
+      const { data: visualizationsByPillarTag } = await supabase
+        .from("content_library")
+        .select("id, title, description, duration")
+        .eq("content_type", "visualization")
+        .cs("pillar_tags", `{${pillarName}}`);
+      processItems(visualizationsByPillarTag, 'visualization');
 
-      return items;
+      return Object.values(allItems);
     } catch (error) {
       console.error("[pillarAgentService] Error loading content library:", error);
       return [];
