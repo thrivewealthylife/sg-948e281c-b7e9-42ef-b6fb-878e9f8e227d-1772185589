@@ -54,6 +54,8 @@ import { BackupRecoveryPanel } from "@/components/BackupRecoveryPanel";
 import { hybridTtsService, type TTSPreferences, type TTSProvider, type VoiceGender } from "@/services/hybridTtsService";
 import { Slider } from "@/components/ui/slider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { pricingService } from "@/services/pricingService";
+import { Price } from "@/components/Price";
 
 export default function SettingsPage() {
   const { user, profile, checkUser, logout } = useAuth();
@@ -393,6 +395,26 @@ export default function SettingsPage() {
     }
   };
 
+  // Dynamic plan pricing (from Admin membership settings)
+  const [premiumAmount, setPremiumAmount] = useState<number | null>(null);
+  const [lifetimeAmount, setLifetimeAmount] = useState<number | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const [premium, lifetime] = await Promise.all([
+          pricingService.getPlan("premium"),
+          pricingService.getPlan("lifetime")
+        ]);
+        setPremiumAmount(premium?.price ?? null);
+        setLifetimeAmount(lifetime?.price ?? null);
+      } catch {
+        setPremiumAmount(null);
+        setLifetimeAmount(null);
+      }
+    })();
+  }, []);
+
   const plans = [
     {
       id: "free",
@@ -414,7 +436,7 @@ export default function SettingsPage() {
     {
       id: "premium",
       name: "Premium Plan",
-      price: "$9.99",
+      price: "", // dynamic
       period: "per month",
       description: "Unlock advanced features and AI-powered insights",
       badge: "Most Popular",
@@ -436,7 +458,7 @@ export default function SettingsPage() {
     {
       id: "lifetime",
       name: "Lifetime Access",
-      price: "$199",
+      price: "", // dynamic
       period: "one-time payment",
       description: "Invest once, access forever",
       badge: "Best Value",
@@ -1215,7 +1237,19 @@ export default function SettingsPage() {
                         <h4 className="text-xl font-bold text-foreground">{plan.name}</h4>
                         <div>
                           <div className="flex items-baseline gap-1">
-                            <span className="text-3xl font-bold text-foreground">{plan.price}</span>
+                            <span className="text-3xl font-bold text-foreground">
+                              {plan.id === "free" && "$0"}
+                              {plan.id === "premium" && (
+                                premiumAmount !== null
+                                  ? <Price amountUSD={premiumAmount} />
+                                  : <span className="text-sm text-muted-foreground">Configure in Admin</span>
+                              )}
+                              {plan.id === "lifetime" && (
+                                lifetimeAmount !== null
+                                  ? <Price amountUSD={lifetimeAmount} />
+                                  : <span className="text-sm text-muted-foreground">Configure in Admin</span>
+                              )}
+                            </span>
                             <span className="text-sm text-muted-foreground">/ {plan.period}</span>
                           </div>
                         </div>
