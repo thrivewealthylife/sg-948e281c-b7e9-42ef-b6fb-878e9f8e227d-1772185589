@@ -351,12 +351,12 @@ ${lesson.content || ""}
    * Build system prompt from agent sections WITH course content and content library grounding
    */
   async buildGroundedSystemPrompt(
-    agent: PillarAgentWithSections,
+    agent: any, // Use `any` to break the type instantiation loop.
     userName: string,
     pillarId: string
   ): Promise<string> {
     const sectionMap: Record<string, string> = {};
-    agent.sections.forEach(section => {
+    agent.sections.forEach((section: PillarAgentSection) => {
       sectionMap[section.section_key] = section.section_content ?? "";
     });
 
@@ -464,9 +464,9 @@ ${lesson.content || ""}
   /**
    * Legacy method for backward compatibility (without grounding)
    */
-  buildSystemPrompt(agent: PillarAgentWithSections, userName: string): string {
+  buildSystemPrompt(agent: any, userName: string): string { // Use `any` to break the type instantiation loop.
     const sectionMap: Record<string, string> = {};
-    agent.sections.forEach(section => {
+    agent.sections.forEach((section: PillarAgentSection) => {
       sectionMap[section.section_key] = section.section_content ?? "";
     });
 
