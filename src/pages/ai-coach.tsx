@@ -33,9 +33,6 @@ interface UserContext {
   progressData?: unknown;
 }
 
-// Add state for the fully-built system prompt
-const [systemPrompt, setSystemPrompt] = useState<string | null>(null);
-
 const quickActions = [
   "Help me master my mindset and overcome limiting thoughts.",
   "How can I increase my energy and vitality?",

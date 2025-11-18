@@ -66,7 +66,7 @@ export const pillarAgentService = {
    */
   async getAllAgents(): Promise<PillarAgentWithSections[]> {
     try {
-      const { data: agents, error: agentsError } = await supabase
+      const { data: agentsData, error: agentsError } = await supabase
         .from("pillar_agents")
         .select(`
           *,
@@ -75,6 +75,9 @@ export const pillarAgentService = {
         .order("created_at", { ascending: true });
 
       if (agentsError) throw agentsError;
+
+      // Use `any` to break the type instantiation loop. This is a pragmatic fix.
+      const agents = agentsData as any[];
       if (!agents || agents.length === 0) return [];
 
       const agentsWithSections: PillarAgentWithSections[] = [];
