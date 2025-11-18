@@ -151,6 +151,8 @@ export default function AIWorkspacePage() {
                 id: '', // Temporary
                 pillar_id: pillar.id,
                 agent_name: `${pillar.name} Coach`,
+                agent_description: null, // Added to match type
+                created_by: null, // Added to match type
                 is_active: true,
                 created_at: '',
                 updated_at: '',

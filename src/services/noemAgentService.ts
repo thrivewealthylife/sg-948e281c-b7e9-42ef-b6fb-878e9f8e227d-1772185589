@@ -1,5 +1,4 @@
 import { supabase } from "@/integrations/supabase/client";
-import { Json } from "@/integrations/supabase/types";
 
 export interface NoemAgent {
   id: string;
