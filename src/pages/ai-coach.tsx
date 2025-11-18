@@ -14,7 +14,7 @@
     import { MessageList } from "@/components/chat/MessageList";
     import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
     import { useChatPreferences } from "@/hooks/useChatPreferences";
-    import { X, Settings, AlertCircle } from "lucide-react";
+    import { X, Settings, AlertCircle, Sparkles } from "lucide-react";
 
     interface ChatMessage {
       role: "user" | "assistant";
