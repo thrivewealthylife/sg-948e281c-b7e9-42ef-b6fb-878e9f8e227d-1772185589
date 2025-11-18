@@ -1,4 +1,3 @@
-
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createClient } from "@supabase/supabase-js";
 
@@ -53,8 +52,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
     }
 
+    const allowedEnv = process.env.ELEVENLABS_ALLOWED_VOICE_IDS || "";
+    const allowedIds = allowedEnv.split(",").map(s => s.trim()).filter(Boolean);
+    const allowedSet = new Set(allowedIds);
+
+    let usedVoiceId: string = voice_id || "21m00Tcm4TlvDq8ikWAM";
+    if (allowedSet.size > 0 && !allowedSet.has(usedVoiceId)) {
+      usedVoiceId = allowedIds[0] || "21m00Tcm4TlvDq8ikWAM";
+    }
+
     const elevenLabsResponse = await fetch(
-      `https://api.elevenlabs.io/v1/text-to-speech/${voice_id}`,
+      `https://api.elevenlabs.io/v1/text-to-speech/${usedVoiceId}`,
       {
         method: "POST",
         headers: {

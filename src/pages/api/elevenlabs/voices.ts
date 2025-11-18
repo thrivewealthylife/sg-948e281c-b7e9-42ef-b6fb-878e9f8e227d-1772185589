@@ -68,10 +68,18 @@
           };
         }).filter((v: any) => v?.id && v?.name);
 
-        return res.status(200).json({ voices: safeVoices });
+        const allowedEnv = process.env.ELEVENLABS_ALLOWED_VOICE_IDS || "";
+        const allowedIds = allowedEnv.split(",").map(s => s.trim()).filter(Boolean);
+        const allowedSet = new Set(allowedIds);
+        const showAll = req.query.all === "1" || req.query.all === "true";
+
+        const filteredVoices = (!showAll && allowedSet.size > 0)
+          ? safeVoices.filter((v: any) => allowedSet.has(v.id))
+          : safeVoices;
+
+        return res.status(200).json({ voices: filteredVoices });
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : "Unknown error";
         return res.status(500).json({ error: "Unexpected server error", details: message });
       }
     }
-  

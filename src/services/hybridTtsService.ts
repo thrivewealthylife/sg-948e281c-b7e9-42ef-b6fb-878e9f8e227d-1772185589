@@ -83,7 +83,7 @@ class HybridTTSService {
   }
 
   // Fetch and cache ElevenLabs voices from API
-  async fetchElevenLabsVoices(force = false): Promise<ElevenLabsVoice[]> {
+  async fetchElevenLabsVoices(force = false, showAll = false): Promise<ElevenLabsVoice[]> {
     const now = Date.now();
     if (!force && this.elevenVoicesCache && now - this.elevenVoicesFetchedAt < 5 * 60 * 1000) {
       return this.elevenVoicesCache;
@@ -94,7 +94,8 @@ class HybridTTSService {
       const token = session?.access_token;
       if (!token) throw new Error("Missing auth token");
 
-      const resp = await fetch("/api/elevenlabs/voices", {
+      const url = `/api/elevenlabs/voices${showAll ? "?all=1" : ""}`;
+      const resp = await fetch(url, {
         method: "GET",
         headers: {
           "Authorization": `Bearer ${token}`

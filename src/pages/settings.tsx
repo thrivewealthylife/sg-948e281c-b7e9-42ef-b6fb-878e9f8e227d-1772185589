@@ -172,7 +172,7 @@ export default function SettingsPage() {
   const refreshElevenVoices = async () => {
     setRefreshingVoices(true);
     try {
-      await hybridTtsService.fetchElevenLabsVoices(true);
+      await hybridTtsService.fetchElevenLabsVoices(true, showAllEleven);
       setVoicesVersion((v) => v + 1);
       toast({ title: "Voices updated", description: "Loaded latest ElevenLabs voices" });
     } catch {
@@ -181,6 +181,15 @@ export default function SettingsPage() {
       setRefreshingVoices(false);
     }
   };
+
+  useEffect(() => {
+    if (!user) return;
+    // Refetch voices when toggling 'Show all' to load curated vs full list
+    hybridTtsService.fetchElevenLabsVoices(true, showAllEleven)
+      .then(() => setVoicesVersion((v) => v + 1))
+      .catch(() => {});
+     
+  }, [showAllEleven, user]);
 
   const getProviderLabel = (provider: TTSProvider) => {
     const tier = profile?.plan || "free";
@@ -209,6 +218,11 @@ export default function SettingsPage() {
     return true; // Default to allow for admin or other roles
   };
 
+  // Ensure ElevenLabs toggle and refresh state are declared before usage
+  const [showAllEleven, setShowAllEleven] = useState(false);
+  const [voicesVersion, setVoicesVersion] = useState(0);
+  const [refreshingVoices, setRefreshingVoices] = useState(false);
+
   const [ttsPreferences, setTtsPreferences] = useState<TTSPreferences>({
     provider: "browser",
     voiceGender: "female",
@@ -217,9 +231,6 @@ export default function SettingsPage() {
   });
   const [availableVoices, setAvailableVoices] = useState<any[]>([]);
   const [isTesting, setIsTesting] = useState(false);
-  const [showAllEleven, setShowAllEleven] = useState(false);
-  const [voicesVersion, setVoicesVersion] = useState(0);
-  const [refreshingVoices, setRefreshingVoices] = useState(false);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
