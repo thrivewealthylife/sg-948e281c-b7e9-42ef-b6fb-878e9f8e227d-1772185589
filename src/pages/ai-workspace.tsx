@@ -36,11 +36,13 @@ import {
   RefreshCw,
   AlertTriangle,
   Shield,
-  Users
+  Users,
+  Trash2
 } from "lucide-react";
 import { pillarsService } from "@/services/pillarsService";
 import { masterAgentService } from "@/services/masterAgentService";
 import { pillarAgentService, type PillarAgentWithSections } from "@/services/pillarAgentService";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 interface AIConfig {
   provider: "noem" | "openai" | "hybrid";
@@ -92,6 +94,17 @@ export default function AIWorkspacePage() {
   const [masterAgentLoaded, setMasterAgentLoaded] = useState(false);
   const [savingMasterAgent, setSavingMasterAgent] = useState(false);
   const [showMasterAgentConfig, setShowMasterAgentConfig] = useState(false);
+
+  // NEW: Duplication dialog state
+  const [showDuplicateDialog, setShowDuplicateDialog] = useState(false);
+  const [duplicateSourceAgent, setDuplicateSourceAgent] = useState<any | null>(null);
+  const [duplicateTargetPillarId, setDuplicateTargetPillarId] = useState<string>("");
+  const [duplicating, setDuplicating] = useState(false);
+
+  // NEW: Delete confirmation state
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [agentToDelete, setAgentToDelete] = useState<any | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     loadConfiguration();
@@ -219,6 +232,108 @@ export default function AIWorkspacePage() {
       alert("Failed to save agent: " + (error instanceof Error ? error.message : "Unknown error"));
     } finally {
       setSavingAgent(false);
+    }
+  };
+
+  // NEW: Handle duplicate agent workflow
+  const handleDuplicateAgent = (agent: any) => {
+    setDuplicateSourceAgent(agent);
+    setDuplicateTargetPillarId("");
+    setShowDuplicateDialog(true);
+  };
+
+  const handleConfirmDuplication = async () => {
+    if (!duplicateSourceAgent || !duplicateTargetPillarId) return;
+
+    const targetPillar = pillars.find(p => p.id === duplicateTargetPillarId);
+    if (!targetPillar) return;
+
+    setDuplicating(true);
+    try {
+      // Check if target pillar already has an agent
+      const existingAgent = agents.find(a => a.pillar_id === duplicateTargetPillarId);
+      if (existingAgent) {
+        const confirm = window.confirm(
+          `"${targetPillar.name}" already has an agent configured. Do you want to overwrite it with the duplicated configuration?`
+        );
+        if (!confirm) {
+          setDuplicating(false);
+          return;
+        }
+      }
+
+      // Copy sections from source agent
+      const sections: Record<string, string> = {};
+      duplicateSourceAgent.sections.forEach((section: any) => {
+        sections[section.section_key] = section.section_content ?? "";
+      });
+
+      // Set as selected agent for editing
+      setSelectedAgent({
+        id: existingAgent?.id || '',
+        pillar_id: targetPillar.id,
+        agent_name: `${targetPillar.name} Coach`,
+        agent_description: null,
+        created_by: null,
+        is_active: true,
+        created_at: existingAgent?.created_at || '',
+        updated_at: existingAgent?.updated_at || '',
+        sections: existingAgent?.sections || [],
+      });
+      setAgentSections(sections);
+
+      // Close dialog and show editor
+      setShowDuplicateDialog(false);
+      setDuplicating(false);
+
+      // Scroll to agent editor
+      setTimeout(() => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 100);
+
+      alert(`Agent configuration duplicated to "${targetPillar.name}"! Review and save when ready.`);
+    } catch (error) {
+      console.error("Error duplicating agent:", error);
+      alert("Failed to duplicate agent: " + (error instanceof Error ? error.message : "Unknown error"));
+      setDuplicating(false);
+    }
+  };
+
+  // NEW: Handle delete agent
+  const handleDeleteAgent = (agent: any) => {
+    setAgentToDelete(agent);
+    setShowDeleteDialog(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!agentToDelete?.pillar_id) return;
+
+    const pillarName = pillars.find(p => p.id === agentToDelete.pillar_id)?.name || 'this agent';
+
+    setDeleting(true);
+    try {
+      const success = await pillarAgentService.deleteAgent(agentToDelete.pillar_id);
+      
+      if (success) {
+        await loadAgents();
+        setShowDeleteDialog(false);
+        setAgentToDelete(null);
+        
+        // Clear editor if we're deleting the currently selected agent
+        if (selectedAgent?.pillar_id === agentToDelete.pillar_id) {
+          setSelectedAgent(null);
+          setAgentSections({});
+        }
+
+        alert(`Successfully deleted "${pillarName} Coach" configuration.`);
+      } else {
+        throw new Error("Delete operation returned false");
+      }
+    } catch (error) {
+      console.error("Error deleting agent:", error);
+      alert("Failed to delete agent: " + (error instanceof Error ? error.message : "Unknown error"));
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -1197,7 +1312,7 @@ export default function AIWorkspacePage() {
                     <Card>
                       <CardHeader>
                         <CardTitle>Agent Status Overview</CardTitle>
-                        <CardDescription>View all configured agents and duplicate existing configurations</CardDescription>
+                        <CardDescription>View all configured agents, duplicate configurations, and delete old versions</CardDescription>
                       </CardHeader>
                       <CardContent>
                         <div className="space-y-2">
@@ -1226,54 +1341,21 @@ export default function AIWorkspacePage() {
                                       <Button
                                         variant="outline"
                                         size="sm"
-                                        onClick={() => {
-                                          // Duplicate agent - prompt user to select target pillar
-                                          const targetPillarId = prompt(
-                                            `Duplicate "${pillar.name} Coach" to which pillar?\n\nAvailable pillars:\n${pillars.map((p, i) => `${i + 1}. ${p.name} (${p.id === pillar.id ? 'source' : p.id === agents.find(a => a.pillar_id === p.id)?.pillar_id ? 'already configured' : 'available'})`).join('\n')}\n\nEnter pillar number:`
-                                          );
-                                          
-                                          if (targetPillarId) {
-                                            const targetIndex = parseInt(targetPillarId) - 1;
-                                            if (targetIndex >= 0 && targetIndex < pillars.length) {
-                                              const targetPillar = pillars[targetIndex];
-                                              if (targetPillar.id === pillar.id) {
-                                                alert("Cannot duplicate to the same pillar!");
-                                                return;
-                                              }
-                                              
-                                              // Copy agent sections to target pillar
-                                              const sections: Record<string, string> = {};
-                                              (agent as any).sections.forEach((section: any) => {
-                                                sections[section.section_key] = section.section_content ?? "";
-                                              });
-                                              
-                                              // Set as selected agent with copied sections
-                                              setSelectedAgent({
-                                                id: '',
-                                                pillar_id: targetPillar.id,
-                                                agent_name: `${targetPillar.name} Coach`,
-                                                agent_description: null,
-                                                created_by: null,
-                                                is_active: true,
-                                                created_at: '',
-                                                updated_at: '',
-                                                sections: [],
-                                              });
-                                              setAgentSections(sections);
-                                              
-                                              // Scroll to top to show the agent editor
-                                              window.scrollTo({ top: 0, behavior: 'smooth' });
-                                              
-                                              alert(`Agent duplicated to "${targetPillar.name}"! Make any adjustments and click Save.`);
-                                            } else {
-                                              alert("Invalid pillar number!");
-                                            }
-                                          }
-                                        }}
+                                        onClick={() => handleDuplicateAgent(agent)}
                                         title="Duplicate this agent to another pillar"
                                       >
                                         <Copy className="w-3 h-3 mr-1" />
                                         Duplicate
+                                      </Button>
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => handleDeleteAgent(agent)}
+                                        title="Delete this agent configuration"
+                                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                      >
+                                        <Trash2 className="w-3 h-3 mr-1" />
+                                        Delete
                                       </Button>
                                     </>
                                   ) : (
@@ -1528,6 +1610,175 @@ export default function AIWorkspacePage() {
               </Card>
             </TabsContent>
           </Tabs>
+
+          {/* NEW: Duplicate Agent Dialog */}
+          <Dialog open={showDuplicateDialog} onOpenChange={setShowDuplicateDialog}>
+            <DialogContent className="sm:max-w-[500px]">
+              <DialogHeader>
+                <DialogTitle>Duplicate Agent Configuration</DialogTitle>
+                <DialogDescription>
+                  Copy the configuration from "{pillars.find(p => p.id === duplicateSourceAgent?.pillar_id)?.name}" to another pillar
+                </DialogDescription>
+              </DialogHeader>
+              
+              <div className="space-y-4 py-4">
+                <Alert>
+                  <Bot className="h-4 w-4" />
+                  <AlertDescription>
+                    <strong>Source Agent:</strong> {pillars.find(p => p.id === duplicateSourceAgent?.pillar_id)?.name} Coach
+                    <div className="mt-2 text-xs text-muted-foreground">
+                      All 10 instruction sections will be copied to the target pillar for customization.
+                    </div>
+                  </AlertDescription>
+                </Alert>
+
+                <div className="space-y-2">
+                  <Label>Duplicate to Pillar:</Label>
+                  <Select
+                    value={duplicateTargetPillarId}
+                    onValueChange={setDuplicateTargetPillarId}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select target pillar..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {pillars
+                        .filter(p => p.id !== duplicateSourceAgent?.pillar_id)
+                        .map(pillar => {
+                          const hasAgent = agents.find(a => a.pillar_id === pillar.id);
+                          return (
+                            <SelectItem key={pillar.id} value={pillar.id}>
+                              <div className="flex items-center justify-between w-full">
+                                <span>{pillar.name}</span>
+                                {hasAgent && (
+                                  <Badge variant="outline" className="ml-2 text-xs">
+                                    Will Overwrite
+                                  </Badge>
+                                )}
+                              </div>
+                            </SelectItem>
+                          );
+                        })}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    The agent will be copied and you can customize it before saving
+                  </p>
+                </div>
+
+                {duplicateTargetPillarId && agents.find(a => a.pillar_id === duplicateTargetPillarId) && (
+                  <Alert className="bg-yellow-500/10 border-yellow-500/20">
+                    <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                    <AlertDescription className="text-yellow-700">
+                      <strong>Warning:</strong> The selected pillar already has an agent configured. Continuing will replace it with this duplicated configuration.
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </div>
+
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setShowDuplicateDialog(false);
+                    setDuplicateTargetPillarId("");
+                  }}
+                  disabled={duplicating}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={handleConfirmDuplication}
+                  disabled={!duplicateTargetPillarId || duplicating}
+                >
+                  {duplicating ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Duplicating...
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-4 h-4 mr-2" />
+                      Duplicate & Edit
+                    </>
+                  )}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          {/* NEW: Delete Agent Confirmation Dialog */}
+          <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+            <DialogContent className="sm:max-w-[500px]">
+              <DialogHeader>
+                <DialogTitle>Delete Agent Configuration</DialogTitle>
+                <DialogDescription>
+                  Are you sure you want to delete this agent configuration?
+                </DialogDescription>
+              </DialogHeader>
+              
+              <div className="space-y-4 py-4">
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    <strong>Warning: This action cannot be undone!</strong>
+                    <div className="mt-2">
+                      You are about to delete the agent configuration for:
+                      <div className="font-semibold mt-1">
+                        {pillars.find(p => p.id === agentToDelete?.pillar_id)?.name} Coach
+                      </div>
+                    </div>
+                  </AlertDescription>
+                </Alert>
+
+                <div className="p-4 bg-muted/50 rounded-lg space-y-2">
+                  <h4 className="font-semibold text-sm">What will be deleted:</h4>
+                  <ul className="list-disc ml-4 space-y-1 text-sm text-muted-foreground">
+                    <li>All 10 instruction sections for this agent</li>
+                    <li>Agent configuration and settings</li>
+                    <li>The pillar will return to "Not Configured" status</li>
+                  </ul>
+                </div>
+
+                <Alert>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    <strong>After deletion:</strong> Users will receive general TWL coaching for this pillar until you configure a new agent.
+                  </AlertDescription>
+                </Alert>
+              </div>
+
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setShowDeleteDialog(false);
+                    setAgentToDelete(null);
+                  }}
+                  disabled={deleting}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={handleConfirmDelete}
+                  disabled={deleting}
+                >
+                  {deleting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Deleting...
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      Delete Agent
+                    </>
+                  )}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       </AppLayout>
     </ProtectedRoute>
