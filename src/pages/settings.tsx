@@ -162,12 +162,22 @@ export default function SettingsPage() {
   };
 
   const getProviderLabel = (provider: TTSProvider) => {
+    const tier = profile?.plan || "free";
     const labels = {
       browser: "Browser TTS (Free)",
       openai: "OpenAI TTS (Premium)",
       "openai-hd": "OpenAI HD (VIP)"
     };
-    return labels[provider];
+    
+    const baseLabel = labels[provider];
+    const canUse = canUseProvider(provider);
+    
+    if (!canUse) {
+      if (provider === "openai") return `${baseLabel} - Upgrade Required`;
+      if (provider === "openai-hd") return `${baseLabel} - Upgrade Required`;
+    }
+    
+    return baseLabel;
   };
 
   const canUseProvider = (provider: TTSProvider) => {
@@ -877,24 +887,14 @@ export default function SettingsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="browser" className="flex items-center justify-between">
-                    {getProviderLabel("browser")}
+                  <SelectItem value="browser">
+                    Browser TTS (Free)
                   </SelectItem>
-                  <SelectItem 
-                    value="openai" 
-                    disabled={!canUseProvider("openai")}
-                    className="flex items-center justify-between"
-                  >
-                    {getProviderLabel("openai")}
-                    {!canUseProvider("openai") && <Badge variant="outline" className="ml-2">Premium</Badge>}
+                  <SelectItem value="openai" disabled={!canUseProvider("openai")}>
+                    OpenAI TTS {!canUseProvider("openai") ? "(Premium Required)" : "(Premium)"}
                   </SelectItem>
-                  <SelectItem 
-                    value="openai-hd" 
-                    disabled={!canUseProvider("openai-hd")}
-                    className="flex items-center justify-between"
-                  >
-                    {getProviderLabel("openai-hd")}
-                    {!canUseProvider("openai-hd") && <Badge variant="outline" className="ml-2">VIP</Badge>}
+                  <SelectItem value="openai-hd" disabled={!canUseProvider("openai-hd")}>
+                    OpenAI HD {!canUseProvider("openai-hd") ? "(VIP Required)" : "(VIP)"}
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -902,7 +902,7 @@ export default function SettingsPage() {
               {!canUseProvider(ttsPreferences.provider) && (
                 <Alert>
                   <AlertDescription>
-                    <strong>Upgrade Required:</strong> {getProviderLabel(ttsPreferences.provider)} requires a higher subscription tier.
+                    <strong>Upgrade Required:</strong> {ttsPreferences.provider === "openai" ? "OpenAI TTS" : "OpenAI HD"} requires a higher subscription tier.
                   </AlertDescription>
                 </Alert>
               )}
