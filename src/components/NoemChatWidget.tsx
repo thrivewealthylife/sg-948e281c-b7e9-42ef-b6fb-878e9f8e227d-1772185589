@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Send, Mic, MicOff, Loader2, Sparkles, Moon, BookOpen, Stars, Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PracticeRefinementCards, type PracticeType } from "@/components/chat/PracticeRefinementCards";
 
 interface NoemChatWidgetProps {
   pillarId: string;
@@ -40,6 +41,8 @@ export function NoemChatWidget({
   const [isListening, setIsListening] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState("");
+  const [showRefinement, setShowRefinement] = useState(false);
+  const [selectedPractice, setSelectedPractice] = useState<PracticeType | null>(null);
 
   // Initialize with welcome message
   useEffect(() => {
@@ -135,8 +138,20 @@ export function NoemChatWidget({
     }
   };
 
-  const handleQuickAction = (prompt: string) => {
+  const handleQuickAction = (practiceType: PracticeType) => {
+    setSelectedPractice(practiceType);
+    setShowRefinement(true);
+  };
+
+  const handleRefinementSelect = (prompt: string) => {
     sendMessage(prompt);
+    setShowRefinement(false);
+    setSelectedPractice(null);
+  };
+
+  const handleRefinementClose = () => {
+    setShowRefinement(false);
+    setSelectedPractice(null);
   };
 
   const toggleVoice = () => {
@@ -149,28 +164,24 @@ export function NoemChatWidget({
 
   const quickActions = [
     {
-      id: "meditation",
+      id: "meditation" as PracticeType,
       icon: <Moon className="w-5 h-5" />,
-      label: "Meditation",
-      prompt: "Guide me through a calming meditation"
+      label: "Meditation"
     },
     {
-      id: "affirmation",
+      id: "affirmation" as PracticeType,
       icon: <BookOpen className="w-5 h-5" />,
-      label: "Affirmation",
-      prompt: "Share a powerful affirmation with me"
+      label: "Affirmation"
     },
     {
-      id: "visualization",
+      id: "visualization" as PracticeType,
       icon: <Stars className="w-5 h-5" />,
-      label: "Visualization",
-      prompt: "Lead me through a visualization exercise"
+      label: "Visualization"
     },
     {
-      id: "gratitude",
+      id: "gratitude" as PracticeType,
       icon: <Heart className="w-5 h-5" />,
-      label: "Gratitude",
-      prompt: "Give me a gratitude practice"
+      label: "Gratitude"
     }
   ];
 
@@ -194,7 +205,7 @@ export function NoemChatWidget({
       <ScrollArea ref={scrollRef} className="flex-1 p-4">
         <div className="space-y-4">
           {messages
-            .filter(msg => msg.role !== "system") // Don't show system messages
+            .filter(msg => msg.role !== "system")
             .map((msg, idx) => (
               <div
                 key={idx}
@@ -236,7 +247,7 @@ export function NoemChatWidget({
               variant="ghost"
               size="sm"
               className="flex flex-col items-center gap-1 h-auto py-2 hover:bg-muted"
-              onClick={() => handleQuickAction(action.prompt)}
+              onClick={() => handleQuickAction(action.id)}
               disabled={isLoading}
             >
               {action.icon}
@@ -280,6 +291,15 @@ export function NoemChatWidget({
           </Button>
         </div>
       </div>
+
+      {/* Practice Refinement Overlay */}
+      {showRefinement && selectedPractice && (
+        <PracticeRefinementCards
+          practiceType={selectedPractice}
+          onSelect={handleRefinementSelect}
+          onClose={handleRefinementClose}
+        />
+      )}
     </div>
   );
 
