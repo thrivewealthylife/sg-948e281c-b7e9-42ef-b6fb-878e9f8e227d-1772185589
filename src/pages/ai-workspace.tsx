@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { pillarsService } from "@/services/pillarsService";
 import { pillarAgentService, type PillarAgentWithSections } from "@/services/pillarAgentService";
+import { supabase } from "@/integrations/supabase/client";
 
 interface AIConfig {
   provider: "noem" | "openai" | "hybrid";
@@ -76,6 +77,14 @@ export default function AIWorkspacePage() {
   const [showRestartNotice, setShowRestartNotice] = useState(false);
   const [verifyLoading, setVerifyLoading] = useState(false);
   const [verifyResult, setVerifyResult] = useState<null | { ok: boolean; checks: Array<{ name: string; status: string; detail?: string }>; timestamp: string }>(null);
+  
+  // Agent management state
+  const [pillars, setPillars] = useState<Array<{ id: string; name: string; slug: string }>>([]);
+  const [agents, setAgents] = useState<PillarAgentWithSections[]>([]);
+  const [selectedAgent, setSelectedAgent] = useState<PillarAgentWithSections | null>(null);
+  const [agentSections, setAgentSections] = useState<Record<string, string>>({});
+  const [savingAgent, setSavingAgent] = useState(false);
+  const [loadingAgents, setLoadingAgents] = useState(false);
 
   useEffect(() => {
     loadConfiguration();
@@ -289,13 +298,6 @@ export default function AIWorkspacePage() {
   };
 
   const agentValidation = validateAgentId(config.noemAgentId);
-
-  const [pillars, setPillars] = useState<Array<{ id: string; name: string; slug: string }>>([]);
-  const [agents, setAgents] = useState<PillarAgentWithSections[]>([]);
-  const [selectedAgent, setSelectedAgent] = useState<PillarAgentWithSections | null>(null);
-  const [agentSections, setAgentSections] = useState<Record<string, string>>({});
-  const [savingAgent, setSavingAgent] = useState(false);
-  const [loadingAgents, setLoadingAgents] = useState(false);
 
   useEffect(() => {
     loadConfiguration();
