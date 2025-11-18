@@ -206,52 +206,59 @@ export const pillarAgentService = {
   async getCourseContentForPillar(pillarId: string): Promise<string> {
     try {
       // Step 1: Get published courses
-      const coursesQuery = await supabase
+      const { data: rawCourses, error: coursesError } = await supabase
         .from("courses")
         .select("id, title")
         .eq("pillar_id", pillarId)
         .eq("is_published", true);
 
-      if (coursesQuery.error) throw coursesQuery.error;
-      if (!coursesQuery.data || coursesQuery.data.length === 0) return "";
+      if (coursesError) throw coursesError;
+      const courses = rawCourses as any[];
+      if (!courses || courses.length === 0) return "";
 
-      const courseIds = coursesQuery.data.map(c => c.id);
+      const courseIds = courses.map(c => c.id);
       const courseTitles: Record<string, string> = {};
-      coursesQuery.data.forEach(c => {
+      courses.forEach(c => {
         courseTitles[c.id] = c.title;
       });
 
       // Step 2: Get modules
-      const modulesQuery = await supabase
+      const { data: rawModules, error: modulesError } = await supabase
         .from("course_modules")
         .select("id, title, course_id")
         .in("course_id", courseIds);
       
-      if (modulesQuery.error) throw modulesQuery.error;
-      if (!modulesQuery.data || modulesQuery.data.length === 0) return "";
+      if (modulesError) throw modulesError;
+      const modules = rawModules as any[];
+      if (!modules || modules.length === 0) return "";
 
-      const moduleIds = modulesQuery.data.map(m => m.id);
+      const moduleIds = modules.map(m => m.id);
       const moduleTitles: Record<string, string> = {};
       const moduleCourses: Record<string, string> = {};
       
-      modulesQuery.data.forEach(m => {
+      modules.forEach(m => {
         moduleTitles[m.id] = m.title;
-        moduleCourses[m.id] = m.course_id;
+        if(m.course_id) {
+          moduleCourses[m.id] = m.course_id;
+        }
       });
 
       // Step 3: Get lessons
-      const lessonsQuery = await supabase
+      const { data: rawLessons, error: lessonsError } = await supabase
         .from("course_lessons")
         .select("id, title, description, content, module_id")
         .in("module_id", moduleIds);
 
-      if (lessonsQuery.error) throw lessonsQuery.error;
-      if (!lessonsQuery.data || lessonsQuery.data.length === 0) return "";
+      if (lessonsError) throw lessonsError;
+      const lessons = rawLessons as any[];
+      if (!lessons || lessons.length === 0) return "";
       
       // Step 4: Build content text
       const contentParts: string[] = [];
       
-      for (const lesson of lessonsQuery.data) {
+      for (const lesson of lessons) {
+        if (!lesson.module_id) continue;
+        
         const moduleId = lesson.module_id;
         const courseId = moduleCourses[moduleId];
         
