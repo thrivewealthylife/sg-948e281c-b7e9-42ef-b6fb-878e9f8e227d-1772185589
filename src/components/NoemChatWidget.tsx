@@ -11,6 +11,7 @@ import { Send, Loader2, Sparkles, X, Minimize2, Maximize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { QuickReplyTabs } from "@/components/chat/QuickReplyTabs";
 import { practiceContentService } from "@/services/practiceContentService";
+import { extractOptions } from "@/lib/chatOptions";
 
 interface NoemChatWidgetProps {
   pillarId: string;
@@ -400,6 +401,23 @@ export function NoemChatWidget({
                                 minute: "2-digit"
                               })}
                             </p>
+                            {tapSuggestions && msg.role === "assistant" && (() => {
+                              const opts = extractOptions(msg.content);
+                              return opts.length >= 2 ? (
+                                <div className="mt-2">
+                                  <QuickReplyTabs
+                                    groups={[{
+                                      id: "options",
+                                      label: "Options",
+                                      options: opts.map((o, i) => ({ id: `opt-${idx}-${i}`, label: o, prompt: o }))
+                                    }]}
+                                    onSelect={handleSendQuick}
+                                    disabled={isLoading}
+                                    compact
+                                  />
+                                </div>
+                              ) : null;
+                            })()}
                           </div>
                         </div>
                       ))}
@@ -505,6 +523,22 @@ export function NoemChatWidget({
                         minute: "2-digit"
                       })}
                     </p>
+                    {tapSuggestions && msg.role === "assistant" && (() => {
+                      const opts = extractOptions(msg.content);
+                      return opts.length >= 2 ? (
+                        <div className="mt-2">
+                          <QuickReplyTabs
+                            groups={[{
+                              id: "options",
+                              label: "Options",
+                              options: opts.map((o, i) => ({ id: `opt-inline-${idx}-${i}`, label: o, prompt: o }))
+                            }]}
+                            onSelect={handleSendQuick}
+                            disabled={isLoading}
+                          />
+                        </div>
+                      ) : null;
+                    })()}
                   </div>
                 </div>
               ))}

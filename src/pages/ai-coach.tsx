@@ -788,6 +788,7 @@ export default function AICoachPage() {
             messages={messages}
             isLoading={isLoading && !isStreaming}
             greetingName={firstName}
+            onQuickSelect={handleQuickSelect}
           />
 
           {prefs.tapSuggestions !== false && (

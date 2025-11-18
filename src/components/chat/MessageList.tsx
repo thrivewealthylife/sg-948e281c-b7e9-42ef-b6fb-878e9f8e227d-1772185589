@@ -1,5 +1,7 @@
 import { Loader2 } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { QuickReplyTabs } from "@/components/chat/QuickReplyTabs";
+import { extractOptions } from "@/lib/chatOptions";
 
 export interface ChatMessage {
   role: "user" | "assistant";
@@ -10,9 +12,10 @@ interface MessageListProps {
   messages: ChatMessage[];
   isLoading: boolean;
   greetingName?: string;
+  onQuickSelect?: (prompt: string) => void;
 }
 
-export function MessageList({ messages, isLoading, greetingName }: MessageListProps) {
+export function MessageList({ messages, isLoading, greetingName, onQuickSelect }: MessageListProps) {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -35,22 +38,45 @@ export function MessageList({ messages, isLoading, greetingName }: MessageListPr
         </div>
       )}
 
-      {messages.map((message, index) => (
-        <div
-          key={index}
-          className={`flex ${message.role === "user" ? "justify-end" : "justify-start"} animate-in fade-in slide-in-from-bottom-2 duration-300`}
-        >
+      {messages.map((message, index) => {
+        const maybeOptions = message.role === "assistant" ? extractOptions(message.content) : [];
+        return (
           <div
-            className={`max-w-[85%] rounded-2xl p-3 sm:p-3.5 ${
-              message.role === "user"
-                ? "bg-gradient-to-r from-emerald-600 to-blue-600 text-white shadow-[0_8px_24px_rgba(16,185,129,0.22)]"
-                : "bg-gradient-to-br from-muted/60 to-background/40 text-foreground border border-emerald-500/15 shadow-sm"
-            }`}
+            key={index}
+            className={`flex ${message.role === "user" ? "justify-end" : "justify-start"} animate-in fade-in slide-in-from-bottom-2 duration-300`}
           >
-            <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{message.content}</p>
+            <div
+              className={`max-w-[85%] rounded-2xl p-3 sm:p-3.5 ${
+                message.role === "user"
+                  ? "bg-gradient-to-r from-emerald-600 to-blue-600 text-white shadow-[0_8px_24px_rgba(16,185,129,0.22)]"
+                  : "bg-gradient-to-br from-muted/60 to-background/40 text-foreground border border-emerald-500/15 shadow-sm"
+              }`}
+            >
+              <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{message.content}</p>
+              {maybeOptions.length >= 2 && onQuickSelect && (
+                <div className="mt-2">
+                  <QuickReplyTabs
+                    groups={[
+                      {
+                        id: "options",
+                        label: "Options",
+                        options: maybeOptions.map((opt, i) => ({
+                          id: `opt-${index}-${i}`,
+                          label: opt,
+                          prompt: opt
+                        }))
+                      }
+                    ]}
+                    onSelect={onQuickSelect}
+                    disabled={false}
+                    compact
+                  />
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
       {isLoading && (
         <div className="flex justify-start animate-in fade-in slide-in-from-bottom-2 duration-300">
           <div className="max-w-[85%] rounded-2xl p-3 sm:p-3.5 bg-gradient-to-br from-muted/60 to-background/40 border border-emerald-500/15">
