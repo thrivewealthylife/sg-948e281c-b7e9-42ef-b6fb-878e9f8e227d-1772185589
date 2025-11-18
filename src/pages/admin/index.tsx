@@ -41,6 +41,7 @@ import {
   Workflow,
   Upload,
   Webhook,
+  Mic,
 } from "lucide-react";
 import { useRouter } from "next/router";
 import { useAuth } from "@/contexts/AuthContext";
@@ -884,6 +885,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
 
   const integrations = [
     { id: "stripe", name: "Stripe", icon: CreditCard, description: "Payment processing and subscription management", status: "connected" as const, color: "text-purple-600 dark:text-purple-400", bgColor: "bg-purple-50 dark:bg-purple-950/20", borderColor: "border-purple-200 dark:border-purple-800" },
+    { id: "elevenlabs", name: "ElevenLabs", icon: Mic, description: "Ultra-realistic AI voice synthesis with 29+ premium voices", status: "disconnected" as const, color: "text-orange-600 dark:text-orange-400", bgColor: "bg-orange-50 dark:bg-orange-950/20", borderColor: "border-orange-200 dark:border-orange-800" },
     { id: "openai", name: "OpenAI", icon: Sparkles, description: "AI-powered content generation and insights", status: "disconnected" as const, color: "text-green-600 dark:text-green-400", bgColor: "bg-green-50 dark:bg-green-950/20", borderColor: "border-green-200 dark:border-green-800" },
     { id: "google-calendar", name: "Google Calendar", icon: Calendar, description: "Sync meditation sessions and habits with your calendar", status: "disconnected" as const, color: "text-blue-600 dark:text-blue-400", bgColor: "bg-blue-50 dark:bg-blue-950/20", borderColor: "border-blue-200 dark:border-blue-800" },
     { id: "notion", name: "Notion", icon: MessageSquare, description: "Export journal entries and gratitude logs to Notion", status: "disconnected" as const, color: "text-gray-600 dark:text-gray-400", bgColor: "bg-gray-50 dark:bg-gray-950/20", borderColor: "border-gray-200 dark:border-gray-800" },
@@ -1117,6 +1119,106 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
           
           <TabsContent value="integrations" className="space-y-6">
             <div className="space-y-4"><h3 className="text-lg font-semibold">Integrations</h3><div className="grid md:grid-cols-2 gap-4">{integrations.map((integration) => { const Icon = integration.icon; return <Card key={integration.id} className={`${integration.bgColor} ${integration.borderColor}`}><CardContent className="p-6 space-y-4"><div className="flex items-center gap-3"><div className="p-2 rounded-lg"><Icon className={`w-6 h-6 ${integration.color}`} /></div><div><h4 className="font-semibold">{integration.name}</h4><Badge variant={integration.status === "connected" ? "default" : "outline"}>{integration.status}</Badge></div></div><p className="text-sm text-muted-foreground">{integration.description}</p><div className="flex gap-2">{integration.status === "connected" ? <><Button variant="outline" size="sm" onClick={() => handleConnectIntegration(integration.id)}><Settings className="w-4 h-4 mr-2" />Configure</Button><Button variant="outline" size="sm" className="text-red-600">Disconnect</Button></> : <Button size="sm" onClick={() => handleConnectIntegration(integration.id)}><Plug className="w-4 h-4 mr-2" />Connect</Button>}</div></CardContent></Card>})}</div></div>
+
+            {/* ElevenLabs Configuration Section */}
+            <Card className="border-2 border-orange-200 dark:border-orange-800 bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-950/20 dark:to-amber-950/20">
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <Mic className="w-6 h-6 text-orange-600 dark:text-orange-400" />
+                  <div>
+                    <CardTitle>ElevenLabs TTS Configuration</CardTitle>
+                    <CardDescription>Configure ultra-realistic AI voice synthesis for your platform</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="p-4 rounded-lg bg-orange-100 dark:bg-orange-900/30 border border-orange-300 dark:border-orange-700">
+                  <p className="text-sm font-medium text-orange-900 dark:text-orange-200 mb-2">🎙️ Why ElevenLabs?</p>
+                  <ul className="text-xs text-orange-800 dark:text-orange-300 space-y-1">
+                    <li>• <strong>29+ Premium Voices</strong> - Natural-sounding male, female, and accent variations</li>
+                    <li>• <strong>Multiple Languages</strong> - Support for global audiences</li>
+                    <li>• <strong>Emotional Range</strong> - Adjust stability, clarity, and style</li>
+                    <li>• <strong>Production Quality</strong> - Professional-grade audio output</li>
+                  </ul>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
+                    <p className="text-sm text-amber-900 dark:text-amber-200 font-medium mb-2">⚠️ Important: Environment Variables Required</p>
+                    <p className="text-xs text-amber-800 dark:text-amber-300">ElevenLabs API key must be added in Softgen Environment settings (top right → Settings → Environment tab). After adding the key, click "Restart Server" for changes to take effect.</p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>ElevenLabs API Key</Label>
+                    <Input type="password" placeholder="YOUR_ELEVENLABS_API_KEY" disabled />
+                    <p className="text-xs text-muted-foreground">Add as: ELEVENLABS_API_KEY=your_api_key_here</p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Setup Instructions</Label>
+                    <div className="p-3 rounded-lg bg-muted/50 border space-y-2 text-xs">
+                      <p><strong>Step 1:</strong> Get your API key from <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener noreferrer" className="text-orange-600 hover:underline">ElevenLabs Dashboard</a></p>
+                      <p><strong>Step 2:</strong> Click Settings icon (top right in Softgen)</p>
+                      <p><strong>Step 3:</strong> Go to "Environment" tab</p>
+                      <p><strong>Step 4:</strong> Add: <code className="bg-muted px-1 py-0.5 rounded">ELEVENLABS_API_KEY=your_key</code></p>
+                      <p><strong>Step 5:</strong> Click "Restart Server" button</p>
+                      <p><strong>Step 6:</strong> Test in Settings → TTS Settings → Select "ElevenLabs"</p>
+                    </div>
+                  </div>
+
+                  <Button 
+                    onClick={() => {
+                      toast({
+                        title: "Setup Guide",
+                        description: "Add ELEVENLABS_API_KEY in Softgen Environment settings, then restart the server",
+                        duration: 8000,
+                      });
+                      
+                      if (window.confirm(
+                        "ElevenLabs API key must be added as an environment variable in Softgen Settings.\n\n" +
+                        "1. Click Settings icon (top right)\n" +
+                        "2. Go to 'Environment' tab\n" +
+                        "3. Add: ELEVENLABS_API_KEY=your_api_key_here\n" +
+                        "4. Click 'Restart Server' button\n\n" +
+                        "Click OK to copy example format to clipboard"
+                      )) {
+                        const exampleKey = "ELEVENLABS_API_KEY=your_elevenlabs_api_key_here";
+                        
+                        navigator.clipboard.writeText(exampleKey).then(() => {
+                          toast({ title: "Copied to clipboard!", description: "Paste this format into Environment settings" });
+                        }).catch(() => {
+                          toast({ title: "Manual copy needed", description: "Copy the format from the alert above", variant: "destructive" });
+                        });
+                      }
+                    }}
+                  >
+                    <Settings className="w-4 h-4 mr-2" />
+                    Setup Guide
+                  </Button>
+
+                  <div className="pt-4 border-t">
+                    <p className="text-sm font-medium mb-3">Available Voice Genders:</p>
+                    <div className="grid grid-cols-3 gap-2">
+                      <Badge variant="outline" className="justify-center py-2">
+                        Male (11 voices)
+                      </Badge>
+                      <Badge variant="outline" className="justify-center py-2">
+                        Female (12 voices)
+                      </Badge>
+                      <Badge variant="outline" className="justify-center py-2">
+                        Various Accents
+                      </Badge>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800">
+                    <p className="text-xs text-green-800 dark:text-green-300">
+                      <strong>Note:</strong> Once configured, users can select ElevenLabs in Settings → TTS Settings. The voice provider will be available to Premium and VIP tier users.
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
 
@@ -1124,8 +1226,9 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
           <DialogContent className="max-w-md">
             <DialogHeader><DialogTitle>Configure {selectedIntegration}</DialogTitle><DialogDescription>Enter your API credentials.</DialogDescription></DialogHeader>
             <div className="space-y-4 py-4">
-              <div className="space-y-2"><Label htmlFor="api-key">API Key</Label><Input id="api-key" type="password" placeholder="sk_live_..." value={integrationApiKey} onChange={(e) => setIntegrationApiKey(e.target.value)}/></div>
+              <div className="space-y-2"><Label htmlFor="api-key">API Key</Label><Input id="api-key" type="password" placeholder={selectedIntegration === "elevenlabs" ? "YOUR_ELEVENLABS_API_KEY" : "sk_live_..."} value={integrationApiKey} onChange={(e) => setIntegrationApiKey(e.target.value)}/></div>
               {selectedIntegration === "stripe" && <div className="p-3 rounded-lg bg-purple-50"><p className="text-xs text-muted-foreground">Get your key from the <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noopener noreferrer" className="text-purple-600">Stripe Dashboard</a></p></div>}
+              {selectedIntegration === "elevenlabs" && <div className="p-3 rounded-lg bg-orange-50 dark:bg-orange-950/30"><p className="text-xs text-muted-foreground">Get your key from the <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener noreferrer" className="text-orange-600">ElevenLabs Dashboard</a></p><p className="text-xs text-amber-700 dark:text-amber-300 mt-2"><strong>Note:</strong> API key must be added in Softgen Environment settings (ELEVENLABS_API_KEY=...) and server restarted</p></div>}
             </div>
             <DialogFooter><Button variant="outline" onClick={() => setShowIntegrationDialog(false)}>Cancel</Button><Button onClick={handleSaveIntegration} disabled={!integrationApiKey.trim()}>Save</Button></DialogFooter>
           </DialogContent>
