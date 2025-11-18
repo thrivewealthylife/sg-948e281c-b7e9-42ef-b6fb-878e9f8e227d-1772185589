@@ -9,6 +9,10 @@ import { Send, Mic, MicOff, Loader2, Sparkles, Moon, BookOpen, Stars, Heart } fr
 import { cn } from "@/lib/utils";
 import { PracticeRefinementCards, type PracticeType } from "@/components/chat/PracticeRefinementCards";
 import { hybridTtsService } from "@/services/hybridTtsService";
+import { tokenLimitService, estimateTokenCount, calculateMessageTokens } from "@/services/tokenLimitService";
+import { Progress } from "@/components/ui/progress";
+import { AlertCircle, Zap } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface NoemChatWidgetProps {
   pillarId: string;
@@ -33,7 +37,7 @@ export function NoemChatWidget({
   inline = false,
   defaultOpen = false
 }: NoemChatWidgetProps) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { toast } = useToast();
   const scrollRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -48,11 +52,36 @@ export function NoemChatWidget({
   const [showRefinement, setShowRefinement] = useState(false);
   const [selectedPractice, setSelectedPractice] = useState<PracticeType | null>(null);
   const [interimTranscript, setInterimTranscript] = useState("");
+  
+  // Token usage state
+  const [tokenUsage, setTokenUsage] = useState<{ dailyPercent: number; monthlyPercent: number } | null>(null);
+  const [isNearLimit, setIsNearLimit] = useState(false);
 
   // Initialize TTS service
   useEffect(() => {
     hybridTtsService.initialize();
   }, []);
+
+  // Load token usage when user is available
+  useEffect(() => {
+    if (!user?.id || !profile?.plan) return;
+    
+    const loadTokenUsage = async () => {
+      try {
+        const usage = await tokenLimitService.getTokenUsage(user.id);
+        if (usage) {
+          const limits = tokenLimitService.getLimitsForPlan(profile.plan || "free");
+          const percentages = tokenLimitService.getUsagePercentage(usage, limits);
+          setTokenUsage(percentages);
+          setIsNearLimit(percentages.dailyPercent >= 80 || percentages.monthlyPercent >= 80);
+        }
+      } catch (error) {
+        console.error("[TokenLimit] Error loading usage:", error);
+      }
+    };
+
+    loadTokenUsage();
+  }, [user?.id, profile?.plan]);
 
   // Initialize with welcome message
   useEffect(() => {
@@ -208,13 +237,36 @@ export function NoemChatWidget({
         content: m.content
       }));
 
+      // Calculate estimated tokens for this request
+      const estimatedTokens = calculateMessageTokens(chatHistory);
+
+      // Check token limits BEFORE making the request
+      const { allowed, reason, usage } = await tokenLimitService.canUseTokens(
+        user.id,
+        estimatedTokens,
+        profile?.plan || "free"
+      );
+
+      if (!allowed) {
+        toast({
+          title: "Token Limit Reached",
+          description: reason,
+          variant: "destructive"
+        });
+        setMessages(prev => prev.filter(m => m !== userMessage));
+        setIsLoading(false);
+        return;
+      }
+
       const response = await fetch("/api/openai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: chatHistory,
           temperature: 0.7,
-          max_tokens: 1000
+          max_tokens: 1000,
+          user_id: user.id,
+          user_plan: profile?.plan || "free"
         })
       });
 
@@ -231,6 +283,19 @@ export function NoemChatWidget({
       };
 
       setMessages(prev => [...prev, assistantMessage]);
+
+      // Update token usage UI after successful response
+      if (usage) {
+        const limits = tokenLimitService.getLimitsForPlan(profile?.plan || "free");
+        const newUsage = {
+          ...usage,
+          tokens_used_today: usage.tokens_used_today + estimatedTokens,
+          tokens_used_month: usage.tokens_used_month + estimatedTokens
+        };
+        const percentages = tokenLimitService.getUsagePercentage(newUsage, limits);
+        setTokenUsage(percentages);
+        setIsNearLimit(percentages.dailyPercent >= 80 || percentages.monthlyPercent >= 80);
+      }
 
       // Speak response if voice mode is on
       if (isListening) {
@@ -413,6 +478,26 @@ export function NoemChatWidget({
         )}
       </div>
 
+      {/* Token Usage Warning - Show when near limit */}
+      {isNearLimit && tokenUsage && (
+        <Alert className="mx-4 mt-2 border-amber-500/50 bg-amber-50 dark:bg-amber-950/20">
+          <AlertCircle className="h-4 w-4 text-amber-600" />
+          <AlertDescription className="text-sm text-amber-800 dark:text-amber-300">
+            <div className="space-y-1">
+              <p className="font-medium">Approaching Token Limit</p>
+              <div className="flex items-center gap-2 text-xs">
+                <span>Daily: {tokenUsage.dailyPercent}%</span>
+                <Progress value={tokenUsage.dailyPercent} className="h-1.5 flex-1" />
+              </div>
+              <div className="flex items-center gap-2 text-xs">
+                <span>Monthly: {tokenUsage.monthlyPercent}%</span>
+                <Progress value={tokenUsage.monthlyPercent} className="h-1.5 flex-1" />
+              </div>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* Messages Area */}
       <ScrollArea ref={scrollRef} className="flex-1 p-4">
         <div className="space-y-4">
@@ -505,8 +590,24 @@ export function NoemChatWidget({
         </div>
       </div>
 
-      {/* Input Area */}
-      <div className="p-4 border-t">
+      {/* Input Area with Token Usage Indicator */}
+      <div className="p-4 border-t space-y-2">
+        {/* Token usage progress bar - subtle, always visible */}
+        {tokenUsage && (
+          <div className="flex items-center gap-2 px-1">
+            <Zap className="w-3 h-3 text-muted-foreground" />
+            <div className="flex-1">
+              <Progress 
+                value={Math.max(tokenUsage.dailyPercent, tokenUsage.monthlyPercent)} 
+                className="h-1"
+              />
+            </div>
+            <span className="text-[10px] text-muted-foreground">
+              {Math.max(tokenUsage.dailyPercent, tokenUsage.monthlyPercent)}%
+            </span>
+          </div>
+        )}
+        
         <div className="flex gap-2">
           <Input
             value={inputMessage}

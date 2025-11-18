@@ -3,6 +3,7 @@ import OpenAI from "openai";
 import { getCourseContextForPillar, buildGroundingSystemPrompt } from "@/services/aiGroundingService";
 import { pillarAgentService } from "@/services/pillarAgentService";
 import { supabase } from "@/integrations/supabase/client";
+import { tokenLimitService, calculateMessageTokens } from "@/services/tokenLimitService";
 
 interface OpenAIChatRequest {
   messages: Array<{ role: string; content: string }>;
