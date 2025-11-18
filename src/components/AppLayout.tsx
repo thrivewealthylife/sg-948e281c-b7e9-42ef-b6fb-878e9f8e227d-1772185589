@@ -1170,27 +1170,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
           </nav>
         </aside>
       </TooltipProvider>
-
-      // Global bridge: open TWL AI with a message using a custom event (preview-safe)
-      useEffect(() => {
-        const handler = (e: Event) => {
-          const detail = (e as CustomEvent<{ message?: string }>).detail;
-          try {
-            if (detail?.message) {
-              window.sessionStorage.setItem("twl-ai-handoff", JSON.stringify({ message: detail.message }));
-            }
-          } catch {}
-          router.push("/ai-coach");
-        };
-        if (typeof window !== "undefined") {
-          window.addEventListener("twl-ai:open", handler as EventListener);
-        }
-        return () => {
-          if (typeof window !== "undefined") {
-            window.removeEventListener("twl-ai:open", handler as EventListener);
-          }
-        };
-      }, [router]);
-    }
+    </div>
   );
 }
