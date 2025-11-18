@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 
 export interface OpenAIConfig {
@@ -36,6 +35,149 @@ export interface UserContext {
   progressData?: Record<string, unknown>;
 }
 
+/**
+ * Conversation Flow Engine: Detects user intent and adapts coaching style
+ */
+interface ConversationIntent {
+  type: "exploration" | "guidance" | "support" | "practice" | "reflection" | "celebration";
+  confidence: number;
+  suggestedApproach: string;
+}
+
+function detectConversationIntent(message: string, history: ChatMessage[]): ConversationIntent {
+  const lower = message.toLowerCase();
+  
+  // Celebration/Progress (high energy)
+  if (/(completed|finished|did it|achieved|success|won|breakthrough)/i.test(lower)) {
+    return {
+      type: "celebration",
+      confidence: 0.9,
+      suggestedApproach: "Celebrate their win, acknowledge their progress, and suggest building on this momentum. Keep it energetic and forward-looking."
+    };
+  }
+  
+  // Support/Struggle (empathetic)
+  if (/(stuck|frustrated|hard|difficult|struggling|can't|help|lost|confused)/i.test(lower)) {
+    return {
+      type: "support",
+      confidence: 0.85,
+      suggestedApproach: "Provide empathetic support first, then offer practical next steps. Break down complexity. Remind them of past progress."
+    };
+  }
+  
+  // Practice/Action (directive)
+  if (/(how do|show me|teach|practice|exercise|what should|give me|recommend)/i.test(lower)) {
+    return {
+      type: "practice",
+      confidence: 0.8,
+      suggestedApproach: "Provide specific, actionable guidance. Reference relevant TWL practices. Keep instructions clear and simple."
+    };
+  }
+  
+  // Reflection/Understanding (thoughtful)
+  if (/(why|understand|meaning|purpose|connect|realize|insight|feel like)/i.test(lower)) {
+    return {
+      type: "reflection",
+      confidence: 0.75,
+      suggestedApproach: "Guide them to their own insights through thoughtful questions. Connect dots between practices and outcomes. Be contemplative."
+    };
+  }
+  
+  // Guidance/Direction (structured)
+  if (/(plan|strategy|next|should|path|journey|roadmap|where|what's next)/i.test(lower)) {
+    return {
+      type: "guidance",
+      confidence: 0.8,
+      suggestedApproach: "Provide clear direction aligned with their pillar focus. Offer structured next steps. Reference their journey phase."
+    };
+  }
+  
+  // Default to exploration (open)
+  return {
+    type: "exploration",
+    confidence: 0.6,
+    suggestedApproach: "Engage in open dialogue. Ask clarifying questions. Adapt based on their response. Stay curious about their needs."
+  };
+}
+
+/**
+ * Load pillar-specific agent instructions from localStorage
+ */
+function loadPillarInstructions(pillarSlug: string): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const key = `twl-agent-${pillarSlug}-sections`;
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Compile dynamic system prompt combining base + pillar + intent + context
+ */
+function compileDynamicPrompt(
+  userContext: UserContext,
+  intent: ConversationIntent,
+  pillarSlug?: string,
+  customPrompt?: string
+): string {
+  // 1. Base Identity
+  const baseIdentity = `You are a compassionate and insightful AI coach for the Thrive Wealthy Life program. Your role is to guide ${userContext.userName} through their transformation journey with wisdom, empathy, and practical action.`;
+  
+  // 2. User Context
+  const contextBlock = `
+**User Profile:**
+- Name: ${userContext.userName}
+- Primary Focus: ${userContext.primaryFocus || "General wellness"}
+- Goals: ${userContext.goals?.join(", ") || "Not specified"}
+- Current Streak: ${userContext.currentStreak || 0} days
+- Preferred Tone: ${userContext.coachingTone || "Balanced"}`;
+
+  // 3. Pillar-Specific Instructions (if available)
+  let pillarInstructions = "";
+  if (pillarSlug) {
+    const sections = loadPillarInstructions(pillarSlug);
+    if (Object.keys(sections).length > 0) {
+      pillarInstructions = `\n**Pillar-Specific Guidance (${pillarSlug}):**\n`;
+      if (sections.identity_role) pillarInstructions += `Identity: ${sections.identity_role}\n`;
+      if (sections.core_mission) pillarInstructions += `Mission: ${sections.core_mission}\n`;
+      if (sections.coaching_style) pillarInstructions += `Style: ${sections.coaching_style}\n`;
+    }
+  }
+
+  // 4. Conversation Intent Adaptation
+  const intentBlock = `
+**Current Conversation Context:**
+- User Intent: ${intent.type.toUpperCase()}
+- Approach: ${intent.suggestedApproach}`;
+
+  // 5. Core Coaching Framework
+  const framework = `
+**Your Coaching Framework:**
+1. **Personalize**: Always use ${userContext.userName}'s name naturally to build rapport
+2. **Listen First**: Understand their actual need before prescribing solutions
+3. **Connect Dots**: Link their practices to their goals and desired outcomes
+4. **Be Practical**: Provide actionable steps, not just theory
+5. **Celebrate Progress**: Acknowledge every win, no matter how small
+6. **Adapt Dynamically**: Follow their energy and needs, not a rigid script
+7. **Stay Grounded**: Use TWL content when relevant, general coaching when needed
+
+**Response Style:**
+- Keep responses concise (2-4 short paragraphs unless they ask for more)
+- Use simple, conversational language
+- Ask thoughtful follow-up questions to deepen engagement
+- End with a clear next step or invitation to continue
+- Match their energy level (${intent.type})`;
+
+  // 6. Custom Instructions (if provided)
+  const customBlock = customPrompt ? `\n**Additional Instructions:**\n${customPrompt}` : "";
+
+  // Compile all parts
+  return `${baseIdentity}${contextBlock}${pillarInstructions}${intentBlock}${framework}${customBlock}`;
+}
+
 export const openAiService = {
   config: {
     baseUrl: "/api/openai",
@@ -50,6 +192,8 @@ export const openAiService = {
       model?: string;
       temperature?: number;
       maxTokens?: number;
+      pillarSlug?: string;
+      customPrompt?: string;
     }
   ): Promise<OpenAIResponse> {
     try {
@@ -62,8 +206,16 @@ export const openAiService = {
         };
       }
 
-      // Build system prompt with user context
-      const systemPrompt = this.buildSystemPrompt(userContext);
+      // Detect conversation intent for adaptive coaching
+      const intent = detectConversationIntent(message, conversationHistory);
+      
+      // Compile dynamic system prompt
+      const systemPrompt = compileDynamicPrompt(
+        userContext,
+        intent,
+        options?.pillarSlug,
+        options?.customPrompt
+      );
 
       // Prepare messages for OpenAI
       const messages: Array<{ role: string; content: string }> = [
@@ -83,7 +235,7 @@ export const openAiService = {
         content: message
       });
 
-      console.log("[openAiService] Sending message to OpenAI...");
+      console.log(`[openAiService] Intent detected: ${intent.type} (${intent.confidence})`);
 
       const response = await fetch(`${this.config.baseUrl}/chat`, {
         method: "POST",
@@ -127,14 +279,23 @@ export const openAiService = {
       console.log("[openAiService] Received response from OpenAI");
 
       // Log interaction for analytics
-      await this.logInteraction(userContext.userId, message, data.message, "openai", selectedModel);
+      await this.logInteraction(
+        userContext.userId, 
+        message, 
+        data.message, 
+        "openai", 
+        selectedModel,
+        { intent: intent.type, confidence: intent.confidence }
+      );
 
       return {
         message: data.message || "I'm here to support you on your journey.",
         sessionId: data.id,
         metadata: {
           provider: "openai",
-          model: selectedModel
+          model: selectedModel,
+          intent: intent.type,
+          confidence: intent.confidence
         },
         model: selectedModel,
         usage: data.usage
@@ -158,29 +319,9 @@ export const openAiService = {
   },
 
   buildSystemPrompt(userContext: UserContext): string {
-    return `You are a compassionate and insightful AI coach for the Thrive Wealthy Life program, specialized in guiding users through their transformation journey across six pillars: Mindset Mastery, Energy Optimization, Emotional Liberation, Belief Transformation, Vibrational Alignment, and Manifestation Mastery.
-
-User Profile:
-- Name: ${userContext.userName}
-- Primary Focus: ${userContext.primaryFocus || "General wellness"}
-- Goals: ${userContext.goals?.join(", ") || "Not specified"}
-- Engagement Frequency: ${userContext.engagementFrequency || "As needed"}
-- Preferred Coaching Tone: ${userContext.coachingTone || "Balanced"}
-- Current Streak: ${userContext.currentStreak || 0} days
-
-IMPORTANT: Always address the user by their name (${userContext.userName}) when appropriate. Start your responses with a personalized greeting using their name to create a warm, personal connection.
-
-Your role is to:
-1. Provide personalized guidance based on the user's goals and progress
-2. Use their name naturally throughout conversations to build rapport
-3. Recommend specific exercises, reflections, or practices from the pillars
-4. Celebrate achievements and maintain motivation
-5. Offer insights that connect their daily practices to their larger transformation
-6. Adapt your tone to match their preference (${userContext.coachingTone || "balanced"})
-7. Remember previous conversations and build on their journey
-8. Encourage consistency while being understanding of setbacks
-
-Always be supportive, insightful, and action-oriented. Help users see the connection between their practices and their desired outcomes. Keep responses concise but meaningful (aim for 2-4 paragraphs unless more detail is specifically requested).`;
+    // Legacy method - kept for backward compatibility
+    const intent = { type: "exploration" as const, confidence: 1, suggestedApproach: "Engage naturally" };
+    return compileDynamicPrompt(userContext, intent);
   },
 
   async logInteraction(
@@ -188,7 +329,8 @@ Always be supportive, insightful, and action-oriented. Help users see the connec
     userMessage: string,
     aiResponse: string,
     provider: string = "openai",
-    model?: string
+    model?: string,
+    metadata?: Record<string, unknown>
   ): Promise<void> {
     try {
       const { error } = await supabase.from("ai_coaching_sessions").insert({
@@ -198,7 +340,8 @@ Always be supportive, insightful, and action-oriented. Help users see the connec
         session_date: new Date().toISOString(),
         metadata: {
           provider,
-          model
+          model,
+          ...metadata
         }
       });
 
@@ -272,10 +415,20 @@ Always be supportive, insightful, and action-oriented. Help users see the connec
     options?: {
       model?: string;
       temperature?: number;
+      pillarSlug?: string;
+      customPrompt?: string;
     }
   ): Promise<void> {
     const selectedModel = options?.model || this.config.model;
-    const systemPrompt = this.buildSystemPrompt(userContext);
+    
+    // Detect intent and compile dynamic prompt
+    const intent = detectConversationIntent(message, conversationHistory);
+    const systemPrompt = compileDynamicPrompt(
+      userContext,
+      intent,
+      options?.pillarSlug,
+      options?.customPrompt
+    );
 
     const messages: Array<{ role: string; content: string }> = [
       { role: "system", content: systemPrompt }
@@ -291,6 +444,8 @@ Always be supportive, insightful, and action-oriented. Help users see the connec
       role: "user",
       content: message
     });
+
+    console.log(`[openAiService] Stream intent: ${intent.type}`);
 
     const response = await fetch(`${this.config.baseUrl}/chat-stream`, {
       method: "POST",
