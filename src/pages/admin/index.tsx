@@ -1194,6 +1194,216 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
           <TabsContent value="billing" className="space-y-6">
             <Card><CardHeader><CardTitle>Revenue Overview</CardTitle></CardHeader><CardContent><div className="text-3xl font-bold"><Price amountUSD={stats.totalRevenue} /></div><p className="text-xs text-muted-foreground">{stats.premiumUsers} premium subscriptions</p></CardContent></Card>
             
+            {/* Price Management Section - RESTORED */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Membership Pricing</CardTitle>
+                <CardDescription>Set your subscription prices and Stripe Price IDs</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Premium Monthly */}
+                <div className="space-y-4 pb-6 border-b">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h4 className="font-semibold">Premium Monthly</h4>
+                      <p className="text-sm text-muted-foreground">Recurring monthly subscription</p>
+                    </div>
+                    <Badge variant="outline">Monthly</Badge>
+                  </div>
+                  
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Price (USD)</Label>
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            value={premiumPrice}
+                            onChange={(e) => setPremiumPrice(e.target.value)}
+                            className="pl-7"
+                            placeholder="9.99"
+                          />
+                        </div>
+                        <span className="flex items-center text-sm text-muted-foreground">/month</span>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label>Stripe Price ID</Label>
+                      <Input
+                        type="text"
+                        value={premiumStripeId}
+                        onChange={(e) => setPremiumStripeId(e.target.value)}
+                        placeholder="price_..."
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Button 
+                      onClick={handleSavePremiumPricing}
+                      disabled={isSavingPricing}
+                      className="gap-2"
+                    >
+                      {isSavingPricing ? (
+                        <><Loader2 className="w-4 h-4 animate-spin" />Saving...</>
+                      ) : (
+                        <><Save className="w-4 h-4" />Save Premium Monthly</>
+                      )}
+                    </Button>
+                    <Button 
+                      variant="outline"
+                      onClick={handleStartPremiumCheckout}
+                      disabled={isStartingPremium || !premiumStripeId}
+                      className="gap-2"
+                    >
+                      {isStartingPremium ? (
+                        <><Loader2 className="w-4 h-4 animate-spin" />Loading...</>
+                      ) : (
+                        <><CreditCard className="w-4 h-4" />Test Checkout</>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Premium Annual */}
+                <div className="space-y-4 pb-6 border-b">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h4 className="font-semibold">Premium Annual</h4>
+                      <p className="text-sm text-muted-foreground">Recurring yearly subscription (save money)</p>
+                    </div>
+                    <Badge variant="outline">Yearly</Badge>
+                  </div>
+                  
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Price (USD)</Label>
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            value={annualPrice}
+                            onChange={(e) => setAnnualPrice(e.target.value)}
+                            className="pl-7"
+                            placeholder="99.99"
+                          />
+                        </div>
+                        <span className="flex items-center text-sm text-muted-foreground">/year</span>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label>Stripe Price ID</Label>
+                      <Input
+                        type="text"
+                        value={annualStripeId}
+                        onChange={(e) => setAnnualStripeId(e.target.value)}
+                        placeholder="price_..."
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Button 
+                      onClick={handleSaveAnnualPricing}
+                      disabled={isSavingPricing}
+                      className="gap-2"
+                    >
+                      {isSavingPricing ? (
+                        <><Loader2 className="w-4 h-4 animate-spin" />Saving...</>
+                      ) : (
+                        <><Save className="w-4 h-4" />Save Premium Annual</>
+                      )}
+                    </Button>
+                    <Button 
+                      variant="outline"
+                      onClick={handleStartAnnualCheckout}
+                      disabled={isStartingAnnual || !annualStripeId}
+                      className="gap-2"
+                    >
+                      {isStartingAnnual ? (
+                        <><Loader2 className="w-4 h-4 animate-spin" />Loading...</>
+                      ) : (
+                        <><CreditCard className="w-4 h-4" />Test Checkout</>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Lifetime Plan */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h4 className="font-semibold">Lifetime Access</h4>
+                      <p className="text-sm text-muted-foreground">One-time payment for lifetime access</p>
+                    </div>
+                    <Badge className="bg-amber-600">One-time</Badge>
+                  </div>
+                  
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Price (USD)</Label>
+                      <div className="flex gap-2">
+                        <div className="relative flex-1">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            value={lifetimePrice}
+                            onChange={(e) => setLifetimePrice(e.target.value)}
+                            className="pl-7"
+                            placeholder="199.99"
+                          />
+                        </div>
+                        <span className="flex items-center text-sm text-muted-foreground">one-time</span>
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label>Stripe Price ID</Label>
+                      <Input
+                        type="text"
+                        value={lifetimeStripeId}
+                        onChange={(e) => setLifetimeStripeId(e.target.value)}
+                        placeholder="price_..."
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Button 
+                      onClick={handleSaveLifetimePricing}
+                      disabled={isSavingPricing}
+                      className="gap-2"
+                    >
+                      {isSavingPricing ? (
+                        <><Loader2 className="w-4 h-4 animate-spin" />Saving...</>
+                      ) : (
+                        <><Save className="w-4 h-4" />Save Lifetime Plan</>
+                      )}
+                    </Button>
+                    <Button 
+                      variant="outline"
+                      onClick={handleStartLifetimeCheckout}
+                      disabled={isStartingLifetime || !lifetimeStripeId}
+                      className="gap-2"
+                    >
+                      {isStartingLifetime ? (
+                        <><Loader2 className="w-4 h-4 animate-spin" />Loading...</>
+                      ) : (
+                        <><CreditCard className="w-4 h-4" />Test Checkout</>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
             {/* Token Limit Management Section */}
             <Card>
               <CardHeader>
