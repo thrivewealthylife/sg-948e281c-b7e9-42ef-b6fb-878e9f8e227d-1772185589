@@ -1,20 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { getCourseContextForPillar } from "./aiGroundingService";
 
 type PillarAgent = Database["public"]["Tables"]["pillar_agents"]["Row"];
 type PillarAgentInsert = Database["public"]["Tables"]["pillar_agents"]["Insert"];
 type PillarAgentSection = Database["public"]["Tables"]["pillar_agent_sections"]["Row"];
 type PillarAgentSectionInsert = Database["public"]["Tables"]["pillar_agent_sections"]["Insert"];
-
-// Explicit types to prevent TS errors
-type LessonType = Database["public"]["Tables"]["course_lessons"]["Row"];
-type ModuleType = Database["public"]["Tables"]["course_modules"]["Row"] & {
-  course_lessons: LessonType[];
-};
-type CourseType = Database["public"]["Tables"]["courses"]["Row"] & {
-  course_modules: ModuleType[];
-};
 
 export interface PillarAgentWithSections extends PillarAgent {
   sections: PillarAgentSection[];
@@ -75,14 +65,11 @@ export const pillarAgentService = {
         .order("created_at", { ascending: true });
 
       if (agentsError) throw agentsError;
+      if (!agentsData || agentsData.length === 0) return [];
 
-      // Use `any` to break the type instantiation loop. This is a pragmatic fix.
-      const agents = agentsData as any[];
-      if (!agents || agents.length === 0) return [];
+      const agentsWithSections: any[] = [];
 
-      const agentsWithSections: PillarAgentWithSections[] = [];
-
-      for (const agent of agents) {
+      for (const agent of agentsData) {
         const { data: sections, error: sectionsError } = await supabase
           .from("pillar_agent_sections")
           .select("*")
@@ -214,79 +201,76 @@ export const pillarAgentService = {
 
   /**
    * Load course content for a pillar (for grounding)
+   * Simplified to avoid TypeScript deep instantiation errors
    */
   async getCourseContentForPillar(pillarId: string): Promise<string> {
     try {
-      // Step 1: Fetch published courses for the pillar
-      const { data: courses, error: coursesError } = await supabase
+      // Step 1: Get published courses
+      const coursesQuery = await supabase
         .from("courses")
         .select("id, title")
         .eq("pillar_id", pillarId)
         .eq("is_published", true);
 
-      if (coursesError) throw coursesError;
-      if (!courses || courses.length === 0) return "";
+      if (coursesQuery.error) throw coursesQuery.error;
+      if (!coursesQuery.data || coursesQuery.data.length === 0) return "";
 
-      const courseIds = (courses as any[]).map((c: any) => c.id);
+      const courseIds = coursesQuery.data.map(c => c.id);
+      const courseTitles: Record<string, string> = {};
+      coursesQuery.data.forEach(c => {
+        courseTitles[c.id] = c.title;
+      });
 
-      // Step 2: Fetch modules for those courses
-      const { data: modules, error: modulesError } = await supabase
+      // Step 2: Get modules
+      const modulesQuery = await supabase
         .from("course_modules")
         .select("id, title, course_id")
         .in("course_id", courseIds);
       
-      if (modulesError) throw modulesError;
-      if (!modules || modules.length === 0) return "";
+      if (modulesQuery.error) throw modulesQuery.error;
+      if (!modulesQuery.data || modulesQuery.data.length === 0) return "";
 
-      const moduleIds = (modules as any[]).map((m: any) => m.id);
-      const modulesByCourseId = new Map<string, any[]>();
-      (modules as any[]).forEach((m: any) => {
-        if (!modulesByCourseId.has(m.course_id)) {
-          modulesByCourseId.set(m.course_id, []);
-        }
-        modulesByCourseId.get(m.course_id)!.push(m);
+      const moduleIds = modulesQuery.data.map(m => m.id);
+      const moduleTitles: Record<string, string> = {};
+      const moduleCourses: Record<string, string> = {};
+      
+      modulesQuery.data.forEach(m => {
+        moduleTitles[m.id] = m.title;
+        moduleCourses[m.id] = m.course_id;
       });
 
-      // Step 3: Fetch lessons for those modules
-      const { data: lessons, error: lessonsError } = await supabase
+      // Step 3: Get lessons
+      const lessonsQuery = await supabase
         .from("course_lessons")
         .select("id, title, description, content, module_id")
         .in("module_id", moduleIds);
 
-      if (lessonsError) throw lessonsError;
-      if (!lessons || lessons.length === 0) return "";
+      if (lessonsQuery.error) throw lessonsQuery.error;
+      if (!lessonsQuery.data || lessonsQuery.data.length === 0) return "";
       
-      const lessonsByModuleId = new Map<string, any[]>();
-      (lessons as any[]).forEach((l: any) => {
-        if (!lessonsByModuleId.has(l.module_id)) {
-          lessonsByModuleId.set(l.module_id, []);
+      // Step 4: Build content text
+      const contentParts: string[] = [];
+      
+      for (const lesson of lessonsQuery.data) {
+        const moduleId = lesson.module_id;
+        const courseId = moduleCourses[moduleId];
+        
+        const parts = [
+          `**Lesson: ${lesson.title}**`,
+          `Module: ${moduleTitles[moduleId] || 'Unknown'}`,
+          `Course: ${courseTitles[courseId] || 'Unknown'}`,
+          lesson.description || "",
+          lesson.content || ""
+        ];
+        
+        const lessonText = parts.filter(p => p && p.trim()).join("\n").trim();
+        
+        if (lessonText) {
+          contentParts.push(lessonText);
         }
-        lessonsByModuleId.get(l.module_id)!.push(l);
-      });
+      }
 
-      // Step 4: Assemble the text content
-      const courseTexts: string[] = [];
-      (courses as any[]).forEach((course: any) => {
-        const courseModules = modulesByCourseId.get(course.id) || [];
-        courseModules.forEach((mod: any) => {
-          const moduleLessons = lessonsByModuleId.get(mod.id) || [];
-          moduleLessons.forEach((lesson: any) => {
-            const lessonText = [
-              `**Lesson: ${lesson.title}**`,
-              `Module: ${mod.title}`,
-              `Course: ${course.title}`,
-              lesson.description || "",
-              lesson.content || ""
-            ].filter(Boolean).join("\n").trim();
-            
-            if (lessonText) {
-              courseTexts.push(lessonText);
-            }
-          });
-        });
-      });
-
-      return courseTexts.join("\n\n---\n\n");
+      return contentParts.join("\n\n---\n\n");
     } catch (error) {
       console.error("[pillarAgentService] Error loading course content:", error);
       return "";
@@ -371,14 +355,18 @@ export const pillarAgentService = {
    * Build system prompt from agent sections WITH course content and content library grounding
    */
   async buildGroundedSystemPrompt(
-    agent: any, // Use `any` to break the type instantiation loop.
+    agent: any,
     userName: string,
     pillarId: string
   ): Promise<string> {
     const sectionMap: Record<string, string> = {};
-    agent.sections.forEach((section: PillarAgentSection) => {
-      sectionMap[section.section_key] = section.section_content ?? "";
-    });
+    if (agent.sections && Array.isArray(agent.sections)) {
+      agent.sections.forEach((section: any) => {
+        if (section && section.section_key && section.section_content) {
+          sectionMap[section.section_key] = section.section_content;
+        }
+      });
+    }
 
     const parts: string[] = [];
 
@@ -432,13 +420,13 @@ export const pillarAgentService = {
       parts.push(`**Success Metrics:**\n${sectionMap.success_metrics}`);
     }
 
-    // NEW: Add course content grounding
+    // Add course content grounding
     const courseContent = await this.getCourseContentForPillar(pillarId);
     if (courseContent && courseContent.length > 0) {
       parts.push(`**Knowledge Base (Course Content):**\nYou have access to the following lessons from this pillar's curriculum. Use this content to answer specific questions about the program:\n\n${courseContent}`);
     }
 
-    // NEW: Add content library grounding
+    // Add content library grounding
     const contentLibrary = await this.getContentLibraryForPillar(pillarId);
     if (contentLibrary.length > 0) {
       const meditationList = contentLibrary
@@ -484,11 +472,15 @@ export const pillarAgentService = {
   /**
    * Legacy method for backward compatibility (without grounding)
    */
-  buildSystemPrompt(agent: any, userName: string): string { // Use `any` to break the type instantiation loop.
+  buildSystemPrompt(agent: any, userName: string): string {
     const sectionMap: Record<string, string> = {};
-    agent.sections.forEach((section: PillarAgentSection) => {
-      sectionMap[section.section_key] = section.section_content ?? "";
-    });
+    if (agent.sections && Array.isArray(agent.sections)) {
+      agent.sections.forEach((section: any) => {
+        if (section && section.section_key && section.section_content) {
+          sectionMap[section.section_key] = section.section_content;
+        }
+      });
+    }
 
     const parts: string[] = [];
 
