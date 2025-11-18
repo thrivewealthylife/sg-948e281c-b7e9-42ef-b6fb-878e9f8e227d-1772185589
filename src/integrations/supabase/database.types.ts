@@ -3225,6 +3225,39 @@ export type Database = {
         }
         Relationships: []
       }
+      user_token_usage: {
+        Row: {
+          created_at: string | null
+          id: string
+          last_reset_date: string
+          last_reset_month: string
+          tokens_used_month: number
+          tokens_used_today: number
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          last_reset_date?: string
+          last_reset_month?: string
+          tokens_used_month?: number
+          tokens_used_today?: number
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          last_reset_date?: string
+          last_reset_month?: string
+          tokens_used_month?: number
+          tokens_used_today?: number
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       vision_board_images: {
         Row: {
           caption: string | null
@@ -3478,6 +3511,8 @@ export type Database = {
     }
     Functions: {
       is_admin: { Args: never; Returns: boolean }
+      reset_daily_tokens: { Args: never; Returns: undefined }
+      reset_monthly_tokens: { Args: never; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
