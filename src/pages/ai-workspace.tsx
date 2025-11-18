@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { useRouter } from "next/router";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   Settings,
   Sparkles,
@@ -32,9 +33,12 @@ import {
   History,
   Save,
   RefreshCw,
-  AlertTriangle
+  AlertTriangle,
+  Shield,
+  Users
 } from "lucide-react";
 import { pillarsService } from "@/services/pillarsService";
+import { pillarAgentService, type PillarAgentWithSections } from "@/services/pillarAgentService";
 
 interface AIConfig {
   provider: "noem" | "openai" | "hybrid";
@@ -50,6 +54,8 @@ interface AIConfig {
 
 export default function AIWorkspacePage() {
   const router = useRouter();
+  const { user, profile } = useAuth();
+  const isAdmin = profile?.role === "admin";
   const [activeTab, setActiveTab] = useState("overview");
   const [config, setConfig] = useState<AIConfig>({
     provider: "hybrid",
@@ -73,18 +79,75 @@ export default function AIWorkspacePage() {
 
   useEffect(() => {
     loadConfiguration();
-  }, []);
+    loadPillars();
+    if (isAdmin) {
+      loadAgents();
+    }
+  }, [isAdmin]);
 
-  useEffect(() => {
-    // Check if there are unsaved API key changes
-    const hasApiKeyChanges =
-      config.noemApiKey !== originalConfig.noemApiKey ||
-      config.noemAgentId !== originalConfig.noemAgentId ||
-      config.openaiApiKey !== originalConfig.openaiApiKey ||
-      config.provider !== originalConfig.provider;
+  const loadPillars = async () => {
+    const rows = await pillarsService.getAllPillars();
+    const mapped = (rows || []).map(p => ({ 
+      id: p.id, 
+      name: (p as any).name || p.slug || p.id, 
+      slug: (p as any).slug || p.id 
+    }));
+    setPillars(mapped);
+  };
+
+  const loadAgents = async () => {
+    setLoadingAgents(true);
+    try {
+      const allAgents = await pillarAgentService.getAllAgents();
+      setAgents(allAgents);
+    } catch (error) {
+      console.error("Error loading agents:", error);
+    } finally {
+      setLoadingAgents(false);
+    }
+  };
+
+  const handleSelectAgent = (pillarId: string) => {
+    const agent = agents.find(a => a.pillar_id === pillarId);
+    setSelectedAgent(agent || null);
     
-    setHasUnsavedChanges(hasApiKeyChanges);
-  }, [config, originalConfig]);
+    if (agent) {
+      const sections: Record<string, string> = {};
+      agent.sections.forEach(section => {
+        sections[section.section_key] = section.content;
+      });
+      setAgentSections(sections);
+    } else {
+      setAgentSections({});
+    }
+  };
+
+  const handleSaveAgent = async () => {
+    if (!selectedAgent && !pillars.find(p => p.id === selectedAgent?.pillar_id)) {
+      alert("Please select a pillar first");
+      return;
+    }
+
+    const pillarId = selectedAgent?.pillar_id || pillars[0]?.id;
+    if (!pillarId) return;
+
+    setSavingAgent(true);
+    try {
+      await pillarAgentService.upsertAgent(pillarId, {
+        agent_name: `${pillars.find(p => p.id === pillarId)?.name} Coach`,
+        is_active: true,
+        sections: agentSections
+      });
+
+      await loadAgents();
+      alert("Agent instructions saved successfully! These will now apply to all users.");
+    } catch (error) {
+      console.error("Error saving agent:", error);
+      alert("Failed to save agent: " + (error instanceof Error ? error.message : "Unknown error"));
+    } finally {
+      setSavingAgent(false);
+    }
+  };
 
   const loadConfiguration = () => {
     const loadedConfig = {
@@ -228,12 +291,83 @@ export default function AIWorkspacePage() {
   const agentValidation = validateAgentId(config.noemAgentId);
 
   const [pillars, setPillars] = useState<Array<{ id: string; name: string; slug: string }>>([]);
+  const [agents, setAgents] = useState<PillarAgentWithSections[]>([]);
+  const [selectedAgent, setSelectedAgent] = useState<PillarAgentWithSections | null>(null);
+  const [agentSections, setAgentSections] = useState<Record<string, string>>({});
+  const [savingAgent, setSavingAgent] = useState(false);
+  const [loadingAgents, setLoadingAgents] = useState(false);
+
   useEffect(() => {
-    pillarsService.getAllPillars().then((rows) => {
-      const mapped = (rows || []).map(p => ({ id: p.id, name: (p as any).name || p.slug || p.id, slug: (p as any).slug || p.id }));
-      setPillars(mapped);
-    }).catch(() => {});
-  }, []);
+    loadConfiguration();
+    loadPillars();
+    if (isAdmin) {
+      loadAgents();
+    }
+  }, [isAdmin]);
+
+  const loadPillars = async () => {
+    const rows = await pillarsService.getAllPillars();
+    const mapped = (rows || []).map(p => ({ 
+      id: p.id, 
+      name: (p as any).name || p.slug || p.id, 
+      slug: (p as any).slug || p.id 
+    }));
+    setPillars(mapped);
+  };
+
+  const loadAgents = async () => {
+    setLoadingAgents(true);
+    try {
+      const allAgents = await pillarAgentService.getAllAgents();
+      setAgents(allAgents);
+    } catch (error) {
+      console.error("Error loading agents:", error);
+    } finally {
+      setLoadingAgents(false);
+    }
+  };
+
+  const handleSelectAgent = (pillarId: string) => {
+    const agent = agents.find(a => a.pillar_id === pillarId);
+    setSelectedAgent(agent || null);
+    
+    if (agent) {
+      const sections: Record<string, string> = {};
+      agent.sections.forEach(section => {
+        sections[section.section_key] = section.content;
+      });
+      setAgentSections(sections);
+    } else {
+      setAgentSections({});
+    }
+  };
+
+  const handleSaveAgent = async () => {
+    if (!selectedAgent && !pillars.find(p => p.id === selectedAgent?.pillar_id)) {
+      alert("Please select a pillar first");
+      return;
+    }
+
+    const pillarId = selectedAgent?.pillar_id || pillars[0]?.id;
+    if (!pillarId) return;
+
+    setSavingAgent(true);
+    try {
+      await pillarAgentService.upsertAgent(pillarId, {
+        agent_name: `${pillars.find(p => p.id === pillarId)?.name} Coach`,
+        is_active: true,
+        sections: agentSections
+      });
+
+      await loadAgents();
+      alert("Agent instructions saved successfully! These will now apply to all users.");
+    } catch (error) {
+      console.error("Error saving agent:", error);
+      alert("Failed to save agent: " + (error instanceof Error ? error.message : "Unknown error"));
+    } finally {
+      setSavingAgent(false);
+    }
+  };
 
   const getAgentKey = (slugOrId: string, key: string) => `twl-agent-${slugOrId}-${key}`;
   const loadAgentSections = (slugOrId: string) => {
@@ -817,109 +951,226 @@ export default function AIWorkspacePage() {
               </Card>
             </TabsContent>
 
-            {/* Agents Tab */}
+            {/* Agents Tab - UPDATED */}
             <TabsContent value="agents" className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Agent Customization</CardTitle>
-                  <CardDescription>Noem-style 10-section instruction template per pillar</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div className="space-y-2">
-                      <Label>Select Pillar</Label>
-                      <Select value={activeAgentPillar || ""} onValueChange={(v) => setActiveAgentPillar(v)}>
-                        <SelectTrigger><SelectValue placeholder="Choose a pillar" /></SelectTrigger>
-                        <SelectContent>
-                          {pillars.map(p => (
-                            <SelectItem key={p.id} value={p.slug}>{p.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <p className="text-xs text-muted-foreground">
-                        Your entries are saved locally and can be migrated to Supabase later.
-                      </p>
-                    </div>
-                    <div className="space-y-2 md:col-span-2">
-                      <Label>Journey Blueprint (JSON)</Label>
-                      <Textarea
-                        rows={6}
-                        value={agentSections["journey_blueprint"] || ""}
-                        onChange={(e) => {
-                          const next = { ...agentSections, journey_blueprint: e.target.value };
-                          setAgentSections(next);
-                          if (activeAgentPillar) saveAgentSections(activeAgentPillar, next);
-                        }}
-                        placeholder='{"phases":["Awareness","Release","Recode","Align","Manifest"]}'
-                        className="font-mono text-xs"
-                      />
-                    </div>
-                  </div>
+              {!isAdmin ? (
+                <Alert>
+                  <Shield className="h-4 w-4" />
+                  <AlertDescription>
+                    <strong>Admin Access Required</strong>
+                    <p className="mt-2">Agent configuration is restricted to administrators. These settings control the AI coaching experience for ALL users.</p>
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <>
+                  <Alert>
+                    <Users className="h-4 w-4" />
+                    <AlertDescription>
+                      <strong>Admin-Controlled Agent Instructions</strong>
+                      <p className="mt-2">The instructions you configure here will be used by the AI coach for <strong>ALL customers</strong>. Regular users cannot override these settings.</p>
+                    </AlertDescription>
+                  </Alert>
 
-                  <Separator />
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {[
-                      ["identity_role","1. Identity & Role"],
-                      ["core_mission","2. Core Mission"],
-                      ["knowledge_access","3. Knowledge Access"],
-                      ["behavior_tone","4. Behavior & Tone"],
-                      ["coaching_style","5. Coaching Style"],
-                      ["daily_flow","6. Daily Flow"],
-                      ["coaching_tools","7. Coaching Tools"],
-                      ["flow_refinements","8. Flow Refinements"],
-                      ["interaction_style","9. Interaction Style"],
-                      ["flow_enhancements","10. Flow Enhancements"],
-                    ].map(([key, label]) => (
-                      <div key={key} className="space-y-2">
-                        <Label>{label}</Label>
-                        <Textarea
-                          rows={5}
-                          value={agentSections[key] || ""}
-                          onChange={(e) => {
-                            const next = { ...agentSections, [key]: e.target.value };
-                            setAgentSections(next);
-                            if (activeAgentPillar) saveAgentSections(activeAgentPillar, next);
-                          }}
-                          placeholder={`Write ${label.toLowerCase()} here...`}
-                          className="text-sm"
-                        />
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Bot className="w-5 h-5" />
+                        Pillar Agent Configuration
+                      </CardTitle>
+                      <CardDescription>
+                        Configure AI coaching instructions for each pillar using the 10-section framework
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                      <div className="space-y-2">
+                        <Label>Select Pillar</Label>
+                        <Select 
+                          value={selectedAgent?.pillar_id || ""} 
+                          onValueChange={handleSelectAgent}
+                          disabled={loadingAgents}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Choose a pillar to configure" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {pillars.map(p => (
+                              <SelectItem key={p.id} value={p.id}>
+                                {p.name}
+                                {agents.find(a => a.pillar_id === p.id) && (
+                                  <Badge className="ml-2 bg-green-500/10 text-green-600 border-green-500/20">
+                                    Configured
+                                  </Badge>
+                                )}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">
+                          {selectedAgent 
+                            ? `Editing: ${pillars.find(p => p.id === selectedAgent.pillar_id)?.name} Coach`
+                            : "Select a pillar to view or create agent instructions"
+                          }
+                        </p>
                       </div>
-                    ))}
-                  </div>
 
-                  <div className="flex items-center justify-end gap-2">
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        if (!activeAgentPillar) return;
-                        setAgentSections({});
-                        saveAgentSections(activeAgentPillar, {});
-                      }}
-                    >
-                      Reset Pillar Instructions
-                    </Button>
-                    <Button onClick={() => setShowRestartNotice(true)}>
-                      Save (Local)
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+                      {selectedAgent !== null && (
+                        <>
+                          <Separator />
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>Knowledge</CardTitle>
-                  <CardDescription>Connected to TWL Content Library (courses → modules → lessons)</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  <p className="text-sm text-muted-foreground">
-                    OpenAI answers are grounded to the pillar’s published course content. For more control, we can enable vector search later.
-                  </p>
-                  <div className="text-xs bg-muted p-3 rounded">
-                    Server grounding: courses, modules, lessons • strict “answer only from context” • automatic citations
-                  </div>
-                </CardContent>
-              </Card>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {[
+                              { key: "identity_role", label: "1. Identity & Role", placeholder: "Who is this AI coach? What's their primary identity?" },
+                              { key: "core_mission", label: "2. Core Mission", placeholder: "What is the coach's main purpose and goal?" },
+                              { key: "coaching_style", label: "3. Coaching Style", placeholder: "How should the coach interact with users?" },
+                              { key: "key_principles", label: "4. Key Principles", placeholder: "What are the foundational principles?" },
+                              { key: "conversation_flow", label: "5. Conversation Flow", placeholder: "How should conversations be structured?" },
+                              { key: "response_patterns", label: "6. Response Patterns", placeholder: "What patterns should responses follow?" },
+                              { key: "tools_practices", label: "7. Tools & Practices", placeholder: "What tools and practices to recommend?" },
+                              { key: "language_tone", label: "8. Language & Tone", placeholder: "What language style and tone to use?" },
+                              { key: "boundaries_safety", label: "9. Boundaries & Safety", placeholder: "What are the limits and safety guidelines?" },
+                              { key: "success_metrics", label: "10. Success Metrics", placeholder: "How to measure coaching success?" }
+                            ].map(({ key, label, placeholder }) => (
+                              <div key={key} className="space-y-2">
+                                <Label>{label}</Label>
+                                <Textarea
+                                  rows={6}
+                                  value={agentSections[key] || ""}
+                                  onChange={(e) => setAgentSections({ ...agentSections, [key]: e.target.value })}
+                                  placeholder={placeholder}
+                                  className="text-sm"
+                                />
+                              </div>
+                            ))}
+                          </div>
+
+                          <Separator />
+
+                          <div className="flex items-center justify-between">
+                            <div className="text-sm text-muted-foreground">
+                              These instructions will be applied to ALL users when they interact with the {pillars.find(p => p.id === selectedAgent?.pillar_id)?.name} coach.
+                            </div>
+                            <div className="flex gap-2">
+                              <Button
+                                variant="outline"
+                                onClick={() => {
+                                  setAgentSections({});
+                                  setSelectedAgent(null);
+                                }}
+                              >
+                                Cancel
+                              </Button>
+                              <Button 
+                                onClick={handleSaveAgent}
+                                disabled={savingAgent}
+                              >
+                                {savingAgent ? (
+                                  <>
+                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                    Saving...
+                                  </>
+                                ) : (
+                                  <>
+                                    <Save className="w-4 h-4 mr-2" />
+                                    Save Agent Configuration
+                                  </>
+                                )}
+                              </Button>
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Knowledge Base Integration</CardTitle>
+                      <CardDescription>Automatic grounding to TWL course content</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      <Alert>
+                        <Brain className="h-4 w-4" />
+                        <AlertDescription>
+                          <strong>Smart Context Loading</strong>
+                          <p className="mt-2">
+                            When users ask pillar-specific questions, the AI automatically loads relevant lessons from your published courses to provide accurate, grounded answers.
+                          </p>
+                        </AlertDescription>
+                      </Alert>
+                      
+                      <div className="p-4 bg-muted/50 rounded-lg space-y-2">
+                        <h4 className="font-semibold text-sm">How It Works:</h4>
+                        <ol className="list-decimal ml-4 space-y-1 text-sm text-muted-foreground">
+                          <li>User asks a question in AI Coach</li>
+                          <li>System detects if it's pillar-specific or general coaching</li>
+                          <li>Loads relevant lessons from published courses</li>
+                          <li>AI answers using course content + agent instructions</li>
+                          <li>Automatically cites sources (Module → Lesson)</li>
+                        </ol>
+                      </div>
+
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => router.push("/admin/content-library")}
+                      >
+                        Manage Course Content
+                      </Button>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Agent Status Overview</CardTitle>
+                      <CardDescription>View all configured agents</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-2">
+                        {pillars.map(pillar => {
+                          const agent = agents.find(a => a.pillar_id === pillar.id);
+                          const sectionCount = agent?.sections.length || 0;
+                          
+                          return (
+                            <div key={pillar.id} className="flex items-center justify-between p-3 border rounded-lg">
+                              <div className="flex items-center gap-3">
+                                <Bot className="w-5 h-5 text-muted-foreground" />
+                                <div>
+                                  <div className="font-semibold">{pillar.name}</div>
+                                  <div className="text-xs text-muted-foreground">
+                                    {agent ? `${sectionCount}/10 sections configured` : "Not configured"}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                {agent ? (
+                                  <Badge className="bg-green-500/10 text-green-600 border-green-500/20">
+                                    <CheckCircle className="w-3 h-3 mr-1" />
+                                    Active
+                                  </Badge>
+                                ) : (
+                                  <Badge variant="outline">
+                                    Not Configured
+                                  </Badge>
+                                )}
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    handleSelectAgent(pillar.id);
+                                    setActiveTab("agents");
+                                  }}
+                                >
+                                  {agent ? "Edit" : "Configure"}
+                                </Button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </>
+              )}
             </TabsContent>
 
             {/* Webhooks Tab */}
