@@ -1,5 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { QuickReplyTabs } from "@/components/chat/QuickReplyTabs";
+import { extractOptions } from "@/lib/chatOptions";
+import { ChatToolbar } from "@/components/chat/ChatToolbar";
 
 interface NoemNativeWidgetProps {
   botId?: string;
@@ -43,6 +46,21 @@ export function NoemNativeWidget({
   const { user, profile } = useAuth();
   const botInstanceRef = useRef<any>(null);
   const initAttemptedRef = useRef(false);
+
+  const [tapSuggestions, setTapSuggestions] = useState<boolean>(true);
+  const [toolbarEnabled, setToolbarEnabled] = useState<boolean>(true);
+  useEffect(() => {
+    try {
+      const v = window.localStorage.getItem("twl-ai-tap-suggestions");
+      if (v !== null) setTapSuggestions(v !== "false");
+    } catch {}
+  }, []);
+  useEffect(() => {
+    try {
+      const v = window.localStorage.getItem("twl-ai-toolbar");
+      if (v !== null) setToolbarEnabled(v !== "false");
+    } catch {}
+  }, []);
 
   useEffect(() => {
     // Only run on client side

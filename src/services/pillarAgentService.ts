@@ -310,6 +310,21 @@ export const pillarAgentService = {
     // 4. Add user personalization
     parts.push(`**Current User:** ${userName}`);
 
+    const OPTIONS_FORMAT_GUIDELINE = `
+Interaction Guidelines for Choices:
+- When offering choices, always format them to be easily tappable:
+  1) Prefer a single line starting with "Options:" then short labels separated by commas. Example:
+     Options: Guided meditation, Visualization, Journal prompt
+  2) Or use bullet lines:
+     - Guided meditation
+     - Visualization
+     - Journal prompt
+- Keep labels concise (2–5 words) and action-oriented.
+- Avoid embedding long sentences or explanations in the option label.
+`;
+
+    parts.push(OPTIONS_FORMAT_GUIDELINE);
+
     return parts.join("\n\n");
   },
 

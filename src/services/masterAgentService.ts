@@ -11,6 +11,20 @@ interface MasterAgentSection {
   updated_at: string;
 }
 
+// Ensure options are formatted for tap-first UI
+const OPTIONS_FORMAT_GUIDELINE = `
+Interaction Guidelines for Choices:
+- When offering choices, always format them to be easily tappable:
+  1) Prefer a single line starting with "Options:" then short labels separated by commas. Example:
+     Options: Guided meditation, Visualization, Journal prompt
+  2) Or use bullet lines:
+     - Guided meditation
+     - Visualization
+     - Journal prompt
+- Keep labels concise (2–5 words) and action-oriented.
+- Avoid embedding long sentences or explanations in the option label.
+`;
+
 export const masterAgentService = {
   /**
    * Get master agent configuration (available to all users for reading)
@@ -96,7 +110,9 @@ export const masterAgentService = {
       parts.push(`**Additional Instructions:**\n${customPrompt.trim()}`);
     }
 
-    return parts.join("\n\n");
+    const base = parts.join("\n\n");
+    const final = [base, OPTIONS_FORMAT_GUIDELINE, `**Current User:** ${userName}`].filter(Boolean).join("\n\n");
+    return final;
   },
 
   /**
@@ -115,6 +131,8 @@ Voice and Style:
       prompt += "\n\nAdditional Instructions:\n" + customPrompt.trim();
     }
 
-    return prompt;
+    const baseDefault = prompt;
+    const final = [baseDefault, OPTIONS_FORMAT_GUIDELINE, `**Current User:** ${userName}`].filter(Boolean).join("\n\n");
+    return final;
   }
 };

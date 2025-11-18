@@ -21,6 +21,11 @@ import { useI18n } from "@/contexts/I18nContext";
 import { QuickReplyTabs } from "@/components/chat/QuickReplyTabs";
 import { practiceContentService } from "@/services/practiceContentService";
 import { ChatToolbar } from "@/components/chat/ChatToolbar";
+import { CoachHeader } from "@/components/chat/CoachHeader";
+import { PillarPracticeStrips } from "@/components/chat/PillarPracticeStrips";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Card, CardContent } from "@/components/ui/card";
+import { pillarsService, type Pillar } from "@/services/pillarsService";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -717,52 +722,95 @@ export default function AICoachPage() {
     return groups;
   }, [pillarAgent, practiceOptions]);
 
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [pillarsOpen, setPillarsOpen] = useState(false);
+  const [pillarsList, setPillarsList] = useState<Pillar[]>([]);
+  const stripsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!pillarsOpen) return;
+    let mounted = true;
+    (async () => {
+      try {
+        const data = await pillarsService.getAllPillars();
+        if (mounted) setPillarsList(data.slice(0, 6));
+      } catch {
+        if (mounted) setPillarsList([]);
+      }
+    })();
+    return () => { mounted = false; };
+  }, [pillarsOpen]);
+
+  const statusText =
+    listening ? "Listening…" :
+    isLoading ? "Thinking…" :
+    systemPromptLoading ? "Loading Agent..." :
+    prefs.streamingEnabled ? "Streaming" : "Ready";
+
+  const progressHint =
+    (userContext?.currentStreak && userContext.currentStreak > 0)
+      ? `Streak ${userContext.currentStreak}d`
+      : undefined;
+
+  const defaultChipGroups = [
+    {
+      id: "followup",
+      label: "Follow up",
+      options: [
+        { id: "fu1", label: "Give me an example", prompt: "Give me an example." },
+        { id: "fu2", label: "Make this simpler", prompt: "Make this simpler." },
+        { id: "fu3", label: "Turn this into a 5min practice", prompt: "Turn this into a 5-minute practice." }
+      ]
+    },
+    {
+      id: "emotion",
+      label: "Emotion",
+      options: [
+        { id: "e1", label: "I feel stressed", prompt: "I feel stressed." },
+        { id: "e2", label: "I feel stuck", prompt: "I feel stuck." },
+        { id: "e3", label: "I feel motivated", prompt: "I feel motivated." }
+      ]
+    },
+    {
+      id: "pillar",
+      label: "Pillar",
+      options: [
+        { id: "p1", label: "Work on Energy Mastery", prompt: "Work on Energy Mastery." },
+        { id: "p2", label: "Work on Emotional liberation", prompt: "Work on Emotional liberation." },
+        { id: "p3", label: "Work on Manifestation", prompt: "Work on Manifestation." }
+      ]
+    },
+    {
+      id: "flow",
+      label: "Flow",
+      options: [
+        { id: "f1", label: "Save this", prompt: "Save this." },
+        { id: "f2", label: "Start over", prompt: "Start over." },
+        { id: "f3", label: "Continue tomorrow", prompt: "Continue tomorrow." }
+      ]
+    }
+  ];
+
   const Header = (
-    <div className="flex items-center justify-between px-3 py-2 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="flex items-center gap-3">
-        <h2 className="text-sm font-semibold">TWL AI</h2>
-        <div className="flex items-center gap-2">
-          {listening ? (
-            <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600">
-              <span className="inline-block h-2 w-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden />
-              Listening…
-            </span>
-          ) : (
-            <span className="text-[11px] text-muted-foreground">
-              {isLoading ? "Thinking…" : (systemPromptLoading ? "Loading Agent..." : (prefs.streamingEnabled ? "Streaming" : "Ready"))}
-            </span>
-          )}
-        </div>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() => setSettingsOpen(true)}
-          className="rounded-full h-8 w-8"
-          title="Chat settings"
-          aria-label="Open chat settings"
-        >
-          <Settings className="w-4 h-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => {
-            setShowChat(false);
-            setMessages([]);
-            setError(null);
-            intentHandledRef.current = false;
-            router.push("/today");
-          }}
-          className="rounded-full h-8 w-8"
-          title="Close"
-          aria-label="Close chat"
-        >
-          <X className="w-4 h-4" />
-        </Button>
-      </div>
-    </div>
+    <CoachHeader
+      title="TWL AI"
+      statusText={statusText}
+      progressHint={progressHint}
+      ttsEnabled={ttsEnabled}
+      onToggleAudio={() => setTtsEnabled(!ttsEnabled)}
+      onHistory={() => setHistoryOpen(true)}
+      onClear={() => {
+        setShowChat(false);
+        setMessages([]);
+        setError(null);
+        intentHandledRef.current = false;
+        try { window.sessionStorage.removeItem(SESSION_KEY); } catch {}
+        hybridTtsService.stop();
+        router.push("/today");
+      }}
+      onOpenPillars={() => setPillarsOpen(true)}
+      onOpenPractices={() => stripsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+    />
   );
 
   if (showChat) {
@@ -770,6 +818,15 @@ export default function AICoachPage() {
       <AppLayout hideTopMenu>
         <div className="h-[calc(100vh-8rem)] lg:h-[calc(100vh-4rem)] flex flex-col bg-background">
           {Header}
+
+          <div ref={stripsRef} className="px-2 sm:px-4 py-2 border-b">
+            <PillarPracticeStrips
+              onSelectPrompt={handleQuickSelect}
+              showPillars
+              showPractices
+              compact
+            />
+          </div>
 
           {error && (
             <div className="px-4 pt-4">
@@ -790,7 +847,10 @@ export default function AICoachPage() {
             isLoading={isLoading && !isStreaming}
             greetingName={firstName}
             onQuickSelect={handleQuickSelect}
+            showInlineOptions={prefs.tapSuggestions !== false}
+            defaultChipGroups={defaultChipGroups}
           />
+
           {prefs.toolbarEnabled !== false && (
             <div className="px-2 sm:px-4 pb-2">
               <ChatToolbar
@@ -838,6 +898,55 @@ export default function AICoachPage() {
             setTapSuggestions={setTapSuggestions}
             setToolbarEnabled={setToolbarEnabled}
           />
+
+          {/* History Panel */}
+          <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
+            <SheetContent side="right" className="w-full sm:max-w-md">
+              <SheetHeader>
+                <SheetTitle>Session History</SheetTitle>
+              </SheetHeader>
+              <div className="mt-4 space-y-2">
+                {messages.length === 0 ? (
+                  <div className="text-sm text-muted-foreground">No messages yet</div>
+                ) : (
+                  messages.slice(-10).map((m, i) => (
+                    <Card key={i}>
+                      <CardContent className="p-3">
+                        <div className="text-[11px] uppercase text-muted-foreground mb-1">{m.role}</div>
+                        <div className="text-sm whitespace-pre-wrap">{m.content}</div>
+                      </CardContent>
+                    </Card>
+                  ))
+                )}
+              </div>
+            </SheetContent>
+          </Sheet>
+
+          {/* Pillars Panel */}
+          <Sheet open={pillarsOpen} onOpenChange={setPillarsOpen}>
+            <SheetContent side="bottom" className="h-[55vh]">
+              <SheetHeader>
+                <SheetTitle>Choose a Pillar</SheetTitle>
+              </SheetHeader>
+              <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {pillarsList.map((p) => (
+                  <Card
+                    key={p.id}
+                    className="cursor-pointer hover:shadow-md transition"
+                    onClick={() => {
+                      handleQuickSelect(`Work on ${p.name} pillar today. Suggest the best next step.`);
+                      setPillarsOpen(false);
+                    }}
+                  >
+                    <CardContent className="p-4">
+                      <div className="text-sm font-semibold">{p.name}</div>
+                      <div className="text-xs text-muted-foreground mt-1">Tap to focus</div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </AppLayout>
     );
@@ -846,39 +955,82 @@ export default function AICoachPage() {
   return (
     <AppLayout hideTopMenu>
       <div className="min-h-[calc(100vh-8rem)] lg:min-h-[calc(100vh-4rem)] flex flex-col items-center justify-start p-3 bg-background">
-        <div className="w-full flex items-center justify-end">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => router.back()}
-            className="rounded-full w-9 h-9 bg-muted/50 hover:bg-muted"
-            title="Close"
-            aria-label="Close"
-          >
-            <X className="w-4 h-4" />
-          </Button>
+        <div className="w-full">
+          <CoachHeader
+            title="TWL AI"
+            statusText={statusText}
+            progressHint={progressHint}
+            ttsEnabled={ttsEnabled}
+            onToggleAudio={() => setTtsEnabled(!ttsEnabled)}
+            onHistory={() => setHistoryOpen(true)}
+            onClear={() => {
+              setMessages([]);
+              setError(null);
+              intentHandledRef.current = false;
+              try { window.sessionStorage.removeItem(SESSION_KEY); } catch {}
+            }}
+            onOpenPillars={() => setPillarsOpen(true)}
+            onOpenPractices={() => stripsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          />
         </div>
 
-        <div className="flex-1 flex flex-col items-center justify-center max-w-xl w-full space-y-4">
+        <div ref={stripsRef} className="w-full max-w-xl mt-3 px-1">
+          <PillarPracticeStrips
+            onSelectPrompt={(p) => {
+              setShowChat(true);
+              setTimeout(() => handleSendMessage(p), 30);
+            }}
+            showPillars
+            showPractices
+          />
+        </div>
+
+        <div className="flex-1 flex flex-col items-center justify-center max-w-xl w-full space-y-3 mt-2">
           <div className="w-full flex justify-start">
             <div className="max-w-[85%] rounded-2xl px-3 py-2 bg-gradient-to-br from-muted/60 to-background/40 text-foreground border border-emerald-500/15 shadow-sm">
-              <p className="text-sm leading-relaxed">Hi, {firstName} 👋</p>
+              <p className="text-sm leading-relaxed">Welcome back. Which pillar do you want to nurture today?</p>
             </div>
+          </div>
+
+          <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {[
+              { id: "w1", label: "Calm my mind", prompt: "Help me calm my mind right now." },
+              { id: "w2", label: "Boost my energy", prompt: "Help me boost my energy now." },
+              { id: "w3", label: "Work on money beliefs", prompt: "Help me work on my money beliefs." }
+            ].map(item => (
+              <Button
+                key={item.id}
+                variant="outline"
+                className="justify-start"
+                onClick={() => {
+                  setShowChat(true);
+                  setTimeout(() => handleSendMessage(item.prompt), 30);
+                }}
+              >
+                {item.label}
+              </Button>
+            ))}
           </div>
 
           {prefs.tapSuggestions !== false && (
             <div className="w-full">
               <QuickReplyTabs
                 groups={makeTabGroups()}
-                onSelect={handleQuickSelect}
+                onSelect={(p) => {
+                  setShowChat(true);
+                  setTimeout(() => handleSendMessage(p), 30);
+                }}
                 disabled={isLoading || isStreaming}
               />
             </div>
           )}
           {prefs.toolbarEnabled !== false && (
-            <div className="w-full max-w-xl mt-2">
+            <div className="w-full max-w-xl mt-1">
               <ChatToolbar
-                onSelect={handleQuickSelect}
+                onSelect={(p) => {
+                  setShowChat(true);
+                  setTimeout(() => handleSendMessage(p), 30);
+                }}
                 disabled={isLoading || isStreaming}
               />
             </div>
@@ -888,7 +1040,10 @@ export default function AICoachPage() {
         <div className="w-full">
           <ChatComposer
             input={input}
-            setInput={setInput}
+            setInput={(v) => {
+              if (!showChat) setShowChat(true);
+              setInput(v);
+            }}
             onSend={() => handleSendMessage()}
             isLoading={isLoading || systemPromptLoading}
             listening={listening}
@@ -902,6 +1057,41 @@ export default function AICoachPage() {
             micLevel={micLevel}
           />
         </div>
+
+        {/* Panels available from entry view */}
+        <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
+          <SheetContent side="right" className="w-full sm:max-w-md">
+            <SheetHeader>
+              <SheetTitle>Session History</SheetTitle>
+            </SheetHeader>
+            <div className="mt-4 text-sm text-muted-foreground">No messages yet</div>
+          </SheetContent>
+        </Sheet>
+        <Sheet open={pillarsOpen} onOpenChange={setPillarsOpen}>
+          <SheetContent side="bottom" className="h-[55vh]">
+            <SheetHeader>
+              <SheetTitle>Choose a Pillar</SheetTitle>
+            </SheetHeader>
+            <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {pillarsList.map((p) => (
+                <Card
+                  key={p.id}
+                  className="cursor-pointer hover:shadow-md transition"
+                  onClick={() => {
+                    setShowChat(true);
+                    setTimeout(() => handleSendMessage(`Work on ${p.name} pillar today. Suggest the best next step.`), 30);
+                    setPillarsOpen(false);
+                  }}
+                >
+                  <CardContent className="p-4">
+                    <div className="text-sm font-semibold">{p.name}</div>
+                    <div className="text-xs text-muted-foreground mt-1">Tap to focus</div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </SheetContent>
+        </Sheet>
       </div>
     </AppLayout>
   );

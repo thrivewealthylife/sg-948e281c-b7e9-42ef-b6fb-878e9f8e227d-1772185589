@@ -13,16 +13,7 @@
     export interface ChatSettingsDrawerProps {
       open: boolean;
       onOpenChange: (open: boolean) => void;
-      prefs: {
-        model: string;
-        customModelId?: string;
-        systemPrompt: string;
-        temperature: number;
-        maxTokens: number;
-        streamingEnabled: boolean;
-        handsFreeListening?: boolean;
-        tapSuggestions?: boolean;
-      };
+      prefs: ChatPreferences;
       setModel: (v: string) => void;
       setCustomModelId: (v: string) => void;
       setSystemPrompt: (v: string) => void;

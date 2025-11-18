@@ -13,9 +13,15 @@ interface MessageListProps {
   isLoading: boolean;
   greetingName?: string;
   onQuickSelect?: (prompt: string) => void;
+  showInlineOptions?: boolean;
+  defaultChipGroups?: {
+    id: string;
+    label: string;
+    options: { id: string; label: string; prompt: string }[];
+  }[];
 }
 
-export function MessageList({ messages, isLoading, greetingName, onQuickSelect }: MessageListProps) {
+export function MessageList({ messages, isLoading, greetingName, onQuickSelect, showInlineOptions = true, defaultChipGroups }: MessageListProps) {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -40,6 +46,7 @@ export function MessageList({ messages, isLoading, greetingName, onQuickSelect }
 
       {messages.map((message, index) => {
         const maybeOptions = message.role === "assistant" ? extractOptions(message.content) : [];
+        const isLastAssistant = message.role === "assistant" && index === messages.length - 1;
         return (
           <div
             key={index}
@@ -53,7 +60,7 @@ export function MessageList({ messages, isLoading, greetingName, onQuickSelect }
               }`}
             >
               <p className="text-sm leading-relaxed whitespace-pre-wrap break-words">{message.content}</p>
-              {maybeOptions.length >= 2 && onQuickSelect && (
+              {showInlineOptions && maybeOptions.length >= 2 && onQuickSelect && (
                 <div className="mt-2">
                   <QuickReplyTabs
                     groups={[
@@ -67,6 +74,16 @@ export function MessageList({ messages, isLoading, greetingName, onQuickSelect }
                         }))
                       }
                     ]}
+                    onSelect={onQuickSelect}
+                    disabled={false}
+                    compact
+                  />
+                </div>
+              )}
+              {showInlineOptions && isLastAssistant && onQuickSelect && (!maybeOptions || maybeOptions.length < 2) && defaultChipGroups && defaultChipGroups.length > 0 && (
+                <div className="mt-2">
+                  <QuickReplyTabs
+                    groups={defaultChipGroups}
                     onSelect={onQuickSelect}
                     disabled={false}
                     compact

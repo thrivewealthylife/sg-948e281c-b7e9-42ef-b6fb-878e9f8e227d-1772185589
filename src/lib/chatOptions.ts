@@ -1,4 +1,3 @@
-
 import type { } from "react";
 
 function normalizeLabel(s: string): string {
@@ -6,12 +5,20 @@ function normalizeLabel(s: string): string {
 }
 
 function splitCommaOr(s: string): string[] {
-  // Split by commas and " or " / " and "
-  const parts = s
-    .split(/,|\bor\b|\band\b/gi)
+  // Normalize common conjunctions to commas, then split
+  const normalized = s
+    // English
+    .replace(/\b(or|and)\b/gi, ",")
+    // French
+    .replace(/\b(ou|et)\b/gi, ",")
+    // Spanish
+    .replace(/\b(o|y)\b/gi, ",")
+    // Arabic ('أو' and common variant without hamza)
+    .replace(/\s+(?:أو|او)\s+/g, ",");
+  return normalized
+    .split(",")
     .map((p) => p.trim())
     .filter(Boolean);
-  return parts;
 }
 
 export function extractOptions(text: string): string[] {
@@ -19,8 +26,8 @@ export function extractOptions(text: string): string[] {
 
   const t = text.trim();
 
-  // 1) Pattern: "Would you like X, Y or Z?"
-  const likeMatch = t.match(/would\s+you\s+(?:like|prefer|want)\s+([^?.!]+)[?.!]/i);
+  // 1) Pattern: "Would you like X, Y or Z?" (EN and rough equivalents captured via generic phrase + punctuation)
+  const likeMatch = t.match(/(?:would\s+you\s+(?:like|prefer|want)|voulez[-\s]?vous|te\s+gustar(?:ía|ia)|هل\s+ترغب|هل\s+تود)\s+([^?.!]+)[?.!]/i);
   if (likeMatch && likeMatch[1]) {
     const items = splitCommaOr(likeMatch[1]).map(normalizeLabel).filter((x) => x.length >= 2 && x.length <= 72);
     if (items.length >= 2) return dedupe(items);
@@ -45,8 +52,8 @@ export function extractOptions(text: string): string[] {
     if (cleaned.length >= 2) return dedupe(cleaned);
   }
 
-  // 3) Pattern: "Options: X, Y, Z"
-  const optionsMatch = t.match(/(?:options?|choices?|pick|choose)\s*:\s*([^?.!]+)/i);
+  // 3) Pattern: "Options: X, Y, Z" in multiple languages
+  const optionsMatch = t.match(/(?:options?|choices?|choix|opciones?|اختيارات|خيارات)\s*:\s*([^?.!]+)/i);
   if (optionsMatch && optionsMatch[1]) {
     const items = splitCommaOr(optionsMatch[1]).map(normalizeLabel).filter((x) => x.length >= 2 && x.length <= 72);
     if (items.length >= 2) return dedupe(items);
@@ -67,4 +74,3 @@ function dedupe(arr: string[]): string[] {
   }
   return out;
 }
-  

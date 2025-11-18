@@ -7,12 +7,16 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { noemAgentService, type NoemChatMessage } from "@/services/noemAgentService";
-import { Send, Loader2, Sparkles, X, Minimize2, Maximize2 } from "lucide-react";
+import { Send, Loader2, Sparkles, PanelsTopLeft, X, Minimize2, Maximize2, Volume2, VolumeX, Clock, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { QuickReplyTabs } from "@/components/chat/QuickReplyTabs";
 import { practiceContentService } from "@/services/practiceContentService";
 import { extractOptions } from "@/lib/chatOptions";
 import { ChatToolbar } from "@/components/chat/ChatToolbar";
+import { PillarPracticeStrips } from "@/components/chat/PillarPracticeStrips";
+import { hybridTtsService } from "@/services/hybridTtsService";
+import { Dialog, DialogContent, DialogHeader as UIDialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { pillarsService, type Pillar } from "@/services/pillarsService";
 
 interface NoemChatWidgetProps {
   pillarId: string;
@@ -46,6 +50,11 @@ export function NoemChatWidget({
   const [tapSuggestions, setTapSuggestions] = useState<boolean>(true);
   const [toolbarEnabled, setToolbarEnabled] = useState<boolean>(true);
   const [activityOptions, setActivityOptions] = useState<{ id: string; label: string; prompt: string }[]>([]);
+  const [widgetTts, setWidgetTts] = useState<boolean>(false);
+  const [historyOpen, setHistoryOpen] = useState<boolean>(false);
+  const [pillarsOpen, setPillarsOpen] = useState<boolean>(false);
+  const [practicesOpen, setPracticesOpen] = useState<boolean>(false);
+  const [pillarsList, setPillarsList] = useState<Pillar[]>([]);
 
   useEffect(() => {
     try {
@@ -60,6 +69,44 @@ export function NoemChatWidget({
       if (v !== null) setToolbarEnabled(v !== "false");
     } catch {}
   }, []);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("twl-widget-tts");
+      if (saved) setWidgetTts(saved !== "false");
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("twl-widget-tts", String(widgetTts));
+    } catch {}
+  }, [widgetTts]);
+
+  useEffect(() => {
+    if (!widgetTts || messages.length === 0) return;
+    const last = messages[messages.length - 1];
+    if (last.role === "assistant") {
+      try {
+        hybridTtsService.stop();
+        hybridTtsService.speak(last.content, undefined, "general");
+      } catch {}
+    }
+  }, [messages, widgetTts]);
+
+  useEffect(() => {
+    if (!pillarsOpen) return;
+    let mounted = true;
+    (async () => {
+      try {
+        const data = await pillarsService.getAllPillars();
+        if (mounted) setPillarsList(data.slice(0, 6));
+      } catch {
+        if (mounted) setPillarsList([]);
+      }
+    })();
+    return () => { mounted = false; };
+  }, [pillarsOpen]);
 
   // Load agent configuration for this pillar
   useEffect(() => {
@@ -126,6 +173,47 @@ export function NoemChatWidget({
     }
   }, [messages]);
 
+  const statusText = isLoading ? "Thinking…" : "Ready";
+
+  const defaultChipGroups = [
+    {
+      id: "followup",
+      label: "Follow up",
+      options: [
+        { id: "fu1", label: "Give me an example", prompt: "Give me an example." },
+        { id: "fu2", label: "Make this simpler", prompt: "Make this simpler." },
+        { id: "fu3", label: "Turn this into a 5min practice", prompt: "Turn this into a 5-minute practice." }
+      ]
+    },
+    {
+      id: "emotion",
+      label: "Emotion",
+      options: [
+        { id: "e1", label: "I feel stressed", prompt: "I feel stressed." },
+        { id: "e2", label: "I feel stuck", prompt: "I feel stuck." },
+        { id: "e3", label: "I feel motivated", prompt: "I feel motivated." }
+      ]
+    },
+    {
+      id: "pillar",
+      label: "Pillar",
+      options: [
+        { id: "p1", label: "Work on Energy Mastery", prompt: "Work on Energy Mastery." },
+        { id: "p2", label: "Work on Emotional liberation", prompt: "Work on Emotional liberation." },
+        { id: "p3", label: "Work on Manifestation", prompt: "Work on Manifestation." }
+      ]
+    },
+    {
+      id: "flow",
+      label: "Flow",
+      options: [
+        { id: "f1", label: "Save this", prompt: "Save this." },
+        { id: "f2", label: "Start over", prompt: "Start over." },
+        { id: "f3", label: "Continue tomorrow", prompt: "Continue tomorrow." }
+      ]
+    }
+  ];
+
   const createSession = async () => {
     if (!user || !agentId) return;
     
@@ -148,6 +236,12 @@ export function NoemChatWidget({
         variant: "destructive"
       });
     }
+  };
+
+  const clearThread = () => {
+    setMessages([]);
+    setSessionId(null);
+    try { hybridTtsService.stop(); } catch {}
   };
 
   const handleSendMessage = async () => {
@@ -342,17 +436,65 @@ export function NoemChatWidget({
               <CardHeader className="bg-gradient-to-r from-brand-primary/10 to-brand-secondary/10 border-b p-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center">
-                      <Sparkles className="w-5 h-5 text-white" />
+                    <div className="relative">
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-blue-600 shadow-lg ring-2 ring-emerald-400/30 flex items-center justify-center">
+                        <span className="text-[10px] font-semibold text-white">TWL</span>
+                      </div>
+                      <span className="pointer-events-none absolute inset-0 rounded-full ring-emerald-400/25 blur-sm" />
                     </div>
                     <div>
-                      <CardTitle className="text-base">{agentName}</CardTitle>
-                      <Badge variant="outline" className="text-xs mt-1">
-                        {pillarName}
-                      </Badge>
+                      <CardTitle className="text-base leading-tight">{agentName}</CardTitle>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="text-[10px] h-5">{pillarName}</Badge>
+                        <span className="text-[11px] text-muted-foreground">{statusText}</span>
+                      </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setPillarsOpen(true)}
+                      title="Pillars"
+                      className="h-8 w-8"
+                    >
+                      <PanelsTopLeft className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setPracticesOpen(true)}
+                      title="Practices"
+                      className="h-8 w-8"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setHistoryOpen(true)}
+                      title="History"
+                      className="h-8 w-8"
+                    >
+                      <Clock className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setWidgetTts((v) => !v)}
+                      title={widgetTts ? "Disable Audio Mode" : "Enable Audio Mode"}
+                    >
+                      {widgetTts ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={clearThread}
+                      title="Clear thread"
+                      className="h-8 w-8"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
                     <Button
                       variant="ghost"
                       size="icon"
@@ -412,20 +554,36 @@ export function NoemChatWidget({
                             </p>
                             {tapSuggestions && msg.role === "assistant" && (() => {
                               const opts = extractOptions(msg.content);
-                              return opts.length >= 2 ? (
-                                <div className="mt-2">
-                                  <QuickReplyTabs
-                                    groups={[{
-                                      id: "options",
-                                      label: "Options",
-                                      options: opts.map((o, i) => ({ id: `opt-${idx}-${i}`, label: o, prompt: o }))
-                                    }]}
-                                    onSelect={handleSendQuick}
-                                    disabled={isLoading}
-                                    compact
-                                  />
-                                </div>
-                              ) : null;
+                              const isLastAssistant = idx === messages.length - 1;
+                              if (opts.length >= 2) {
+                                return (
+                                  <div className="mt-2">
+                                    <QuickReplyTabs
+                                      groups={[{
+                                        id: "options",
+                                        label: "Options",
+                                        options: opts.map((o, i) => ({ id: `opt-${idx}-${i}`, label: o, prompt: o }))
+                                      }]}
+                                      onSelect={handleSendQuick}
+                                      disabled={isLoading}
+                                      compact
+                                    />
+                                  </div>
+                                );
+                              }
+                              if (isLastAssistant && defaultChipGroups.length > 0) {
+                                return (
+                                  <div className="mt-2">
+                                    <QuickReplyTabs
+                                      groups={defaultChipGroups}
+                                      onSelect={handleSendQuick}
+                                      disabled={isLoading}
+                                      compact
+                                    />
+                                  </div>
+                                );
+                              }
+                              return null;
                             })()}
                           </div>
                         </div>
@@ -459,6 +617,17 @@ export function NoemChatWidget({
                     </div>
                   )}
 
+                  {tapSuggestions && (
+                    <div className="px-4 pb-2">
+                      <PillarPracticeStrips
+                        onSelectPrompt={handleSendQuick}
+                        showPillars
+                        showPractices
+                        compact
+                      />
+                    </div>
+                  )}
+
                   {/* Input */}
                   <div className="border-t p-4">
                     <div className="flex gap-2">
@@ -484,6 +653,78 @@ export function NoemChatWidget({
             </Card>
           </div>
         )}
+        <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
+          <DialogContent className="max-w-md">
+            <UIDialogHeader>
+              <DialogTitle>Session History</DialogTitle>
+            </UIDialogHeader>
+            <div className="mt-2 space-y-2 max-h-[60vh] overflow-auto">
+              {messages.length === 0 ? (
+                <div className="text-sm text-muted-foreground">No messages yet</div>
+              ) : (
+                messages.slice(-12).map((m, i) => (
+                  <div key={i} className="rounded-lg border p-2">
+                    <div className="text-[11px] uppercase text-muted-foreground mb-1">{m.role}</div>
+                    <div className="text-sm whitespace-pre-wrap">{m.content}</div>
+                  </div>
+                ))
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={pillarsOpen} onOpenChange={setPillarsOpen}>
+          <DialogContent className="max-w-md">
+            <UIDialogHeader>
+              <DialogTitle>Choose a Pillar</DialogTitle>
+            </UIDialogHeader>
+            <div className="mt-2 grid grid-cols-2 gap-3">
+              {pillarsList.length === 0 ? (
+                <div className="col-span-2 text-sm text-muted-foreground">No pillars yet</div>
+              ) : (
+                pillarsList.map((p) => (
+                  <div
+                    key={p.id}
+                    onClick={() => {
+                      handleSendQuick(`Work on ${p.name} pillar today. Suggest the best next step.`);
+                      setPillarsOpen(false);
+                    }}
+                    className="cursor-pointer rounded-lg border p-3 hover:bg-muted transition-colors"
+                  >
+                    <div className="text-sm font-semibold">{p.name}</div>
+                    <div className="text-[11px] text-muted-foreground mt-0.5">Tap to focus</div>
+                  </div>
+                ))
+              )}
+            </div>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={practicesOpen} onOpenChange={setPracticesOpen}>
+          <DialogContent className="max-w-md">
+            <UIDialogHeader>
+              <DialogTitle>Quick Practices</DialogTitle>
+            </UIDialogHeader>
+            <div className="mt-3 space-y-2">
+              <div className="grid grid-cols-1 gap-2">
+                {[
+                  { id: "med", label: "Meditation", prompt: "Guide me through a short calming meditation now." },
+                  { id: "aff", label: "Affirmation", prompt: "Share a powerful affirmation and how to use it right now." },
+                  { id: "viz", label: "Visualization", prompt: "Lead me through a short visualization right now." },
+                  { id: "grat", label: "Gratitude", prompt: "Give me a 2-minute gratitude practice right now." },
+                  { id: "reset", label: "Quick reset", prompt: "Guide a 2-minute quick reset to re-center me." }
+                ].map(opt => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => { handleSendQuick(opt.prompt); setPracticesOpen(false); }}
+                    className="text-left rounded-md border px-3 py-2 hover:bg-muted transition-colors text-sm"
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </>
     );
   }
@@ -493,15 +734,68 @@ export function NoemChatWidget({
     <div id={divId} className={cn("w-full", className)}>
       <Card className="border-2 border-brand-primary/20">
         <CardHeader className="bg-gradient-to-r from-brand-primary/10 to-brand-secondary/10">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center">
-              <Sparkles className="w-6 h-6 text-white" />
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="relative">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-blue-600 shadow-lg ring-2 ring-emerald-400/30 flex items-center justify-center">
+                  <span className="text-[10px] font-semibold text-white">TWL</span>
+                </div>
+                <span className="pointer-events-none absolute inset-0 rounded-full ring-emerald-400/25 blur-sm" />
+              </div>
+              <div>
+                <CardTitle className="text-base leading-tight">{agentName}</CardTitle>
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="text-[10px] h-5">{pillarName}</Badge>
+                  <span className="text-[11px] text-muted-foreground">{statusText}</span>
+                </div>
+              </div>
             </div>
-            <div>
-              <CardTitle>{agentName}</CardTitle>
-              <Badge variant="outline" className="text-xs mt-1">
-                {pillarName}
-              </Badge>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                title="Pillars"
+                onClick={() => setPillarsOpen(true)}
+                className="h-8 w-8"
+              >
+                <PanelsTopLeft className="w-4 h-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                title="Practices"
+                onClick={() => setPracticesOpen(true)}
+                className="h-8 w-8"
+              >
+                <Sparkles className="w-4 h-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                title={widgetTts ? "Disable Audio Mode" : "Enable Audio Mode"}
+                onClick={() => setWidgetTts((v) => !v)}
+                className="h-8 w-8"
+              >
+                {widgetTts ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                title="History"
+                onClick={() => setHistoryOpen(true)}
+                className="h-8 w-8"
+              >
+                <Clock className="w-4 h-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                title="Clear thread"
+                onClick={clearThread}
+                className="h-8 w-8"
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
             </div>
           </div>
         </CardHeader>
@@ -542,19 +836,34 @@ export function NoemChatWidget({
                     </p>
                     {tapSuggestions && msg.role === "assistant" && (() => {
                       const opts = extractOptions(msg.content);
-                      return opts.length >= 2 ? (
-                        <div className="mt-2">
-                          <QuickReplyTabs
-                            groups={[{
-                              id: "options",
-                              label: "Options",
-                              options: opts.map((o, i) => ({ id: `opt-inline-${idx}-${i}`, label: o, prompt: o }))
-                            }]}
-                            onSelect={handleSendQuick}
-                            disabled={isLoading}
-                          />
-                        </div>
-                      ) : null;
+                      const isLastAssistant = idx === messages.length - 1;
+                      if (opts.length >= 2) {
+                        return (
+                          <div className="mt-2">
+                            <QuickReplyTabs
+                              groups={[{
+                                id: "options",
+                                label: "Options",
+                                options: opts.map((o, i) => ({ id: `opt-inline-${idx}-${i}`, label: o, prompt: o }))
+                              }]}
+                              onSelect={handleSendQuick}
+                              disabled={isLoading}
+                            />
+                          </div>
+                        );
+                      }
+                      if (isLastAssistant && defaultChipGroups.length > 0) {
+                        return (
+                          <div className="mt-2">
+                            <QuickReplyTabs
+                              groups={defaultChipGroups}
+                              onSelect={handleSendQuick}
+                              disabled={isLoading}
+                            />
+                          </div>
+                        );
+                      }
+                      return null;
                     })()}
                   </div>
                 </div>
@@ -587,6 +896,16 @@ export function NoemChatWidget({
             </div>
           )}
 
+          {tapSuggestions && (
+            <div className="px-4 pb-2">
+              <PillarPracticeStrips
+                onSelectPrompt={handleSendQuick}
+                showPillars
+                showPractices
+              />
+            </div>
+          )}
+
           {/* Input */}
           <div className="border-t p-4">
             <div className="flex gap-2">
@@ -609,6 +928,79 @@ export function NoemChatWidget({
           </div>
         </CardContent>
       </Card>
+
+      <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
+        <DialogContent className="max-w-md">
+          <UIDialogHeader>
+            <DialogTitle>Session History</DialogTitle>
+          </UIDialogHeader>
+          <div className="mt-2 space-y-2 max-h-[60vh] overflow-auto">
+            {messages.length === 0 ? (
+              <div className="text-sm text-muted-foreground">No messages yet</div>
+            ) : (
+              messages.slice(-12).map((m, i) => (
+                <div key={i} className="rounded-lg border p-2">
+                  <div className="text-[11px] uppercase text-muted-foreground mb-1">{m.role}</div>
+                  <div className="text-sm whitespace-pre-wrap">{m.content}</div>
+                </div>
+              ))
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={pillarsOpen} onOpenChange={setPillarsOpen}>
+        <DialogContent className="max-w-md">
+          <UIDialogHeader>
+            <DialogTitle>Choose a Pillar</DialogTitle>
+          </UIDialogHeader>
+          <div className="mt-2 grid grid-cols-2 gap-3">
+            {pillarsList.length === 0 ? (
+              <div className="col-span-2 text-sm text-muted-foreground">No pillars yet</div>
+            ) : (
+              pillarsList.map((p) => (
+                <div
+                  key={p.id}
+                  onClick={() => {
+                    handleSendQuick(`Work on ${p.name} pillar today. Suggest the best next step.`);
+                    setPillarsOpen(false);
+                  }}
+                  className="cursor-pointer rounded-lg border p-3 hover:bg-muted transition-colors"
+                >
+                  <div className="text-sm font-semibold">{p.name}</div>
+                  <div className="text-[11px] text-muted-foreground mt-0.5">Tap to focus</div>
+                </div>
+              ))
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={practicesOpen} onOpenChange={setPracticesOpen}>
+        <DialogContent className="max-w-md">
+          <UIDialogHeader>
+            <DialogTitle>Quick Practices</DialogTitle>
+          </UIDialogHeader>
+          <div className="mt-3 space-y-2">
+            <div className="grid grid-cols-1 gap-2">
+              {[
+                { id: "med", label: "Meditation", prompt: "Guide me through a short calming meditation now." },
+                { id: "aff", label: "Affirmation", prompt: "Share a powerful affirmation and how to use it right now." },
+                { id: "viz", label: "Visualization", prompt: "Lead me through a short visualization right now." },
+                { id: "grat", label: "Gratitude", prompt: "Give me a 2-minute gratitude practice right now." },
+                { id: "reset", label: "Quick reset", prompt: "Guide a 2-minute quick reset to re-center me." }
+              ].map(opt => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => { handleSendQuick(opt.prompt); setPracticesOpen(false); }}
+                  className="text-left rounded-md border px-3 py-2 hover:bg-muted transition-colors text-sm"
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
