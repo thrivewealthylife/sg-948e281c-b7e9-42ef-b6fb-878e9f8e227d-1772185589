@@ -767,6 +767,222 @@ export default function SettingsPage() {
                 </div>
               </CardContent>
             </Card>
+
+            {/* TTS Settings Card */}
+            <Card className="shadow-lg border-2 border-brand-primary/20">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Volume2 className="w-5 h-5 text-brand-primary" />
+                  Text-to-Speech Settings
+                </CardTitle>
+                <CardDescription>
+                  Configure voice preferences for guided meditations, affirmations, and AI coaching
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Voice Provider Selection */}
+                <div className="space-y-2">
+                  <Label>Voice Provider</Label>
+                  <Select
+                    value={ttsPreferences.provider}
+                    onValueChange={(value: TTSProvider) => {
+                      handleTTSPreferenceChange({ provider: value });
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select voice provider" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="browser">
+                        {getProviderLabel("browser")}
+                      </SelectItem>
+                      <SelectItem 
+                        value="openai" 
+                        disabled={!canUseProvider("openai")}
+                      >
+                        {getProviderLabel("openai")}
+                      </SelectItem>
+                      <SelectItem 
+                        value="openai-hd" 
+                        disabled={!canUseProvider("openai-hd")}
+                      >
+                        {getProviderLabel("openai-hd")}
+                      </SelectItem>
+                      <SelectItem 
+                        value="elevenlabs" 
+                        disabled={!canUseProvider("elevenlabs")}
+                      >
+                        ElevenLabs AI (Premium) - Ultra-realistic voices
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* TTS Provider Info */}
+                <Alert>
+                  <AlertDescription className="text-xs">
+                    {ttsPreferences.provider === "browser" && (
+                      <>
+                        <strong>Browser TTS:</strong> Uses your device's built-in voices. Free, works offline, but quality varies by device.
+                      </>
+                    )}
+                    {ttsPreferences.provider === "openai" && (
+                      <>
+                        <strong>OpenAI TTS:</strong> High-quality AI voices powered by OpenAI. Available for Premium and VIP users.
+                      </>
+                    )}
+                    {ttsPreferences.provider === "openai-hd" && (
+                      <>
+                        <strong>OpenAI HD:</strong> Premium quality voices with enhanced clarity. Available for VIP users only.
+                      </>
+                    )}
+                    {ttsPreferences.provider === "elevenlabs" && (
+                      <>
+                        <strong>ElevenLabs AI:</strong> Ultra-realistic AI voices with emotional range and natural intonation. 29+ premium voices available for Premium and VIP users.
+                      </>
+                    )}
+                  </AlertDescription>
+                </Alert>
+
+                {/* Voice Gender Selection */}
+                <div className="space-y-2">
+                  <Label>Voice Gender</Label>
+                  <Select
+                    value={ttsPreferences.voiceGender}
+                    onValueChange={(value: VoiceGender) => {
+                      handleTTSPreferenceChange({ 
+                        voiceGender: value,
+                        voiceName: undefined // Reset voice selection when gender changes
+                      });
+                      
+                      // Load voices for the selected provider and gender
+                      if (ttsPreferences.provider === "elevenlabs") {
+                        const elevenLabsVoices = hybridTtsService.getElevenLabsVoicesByGender(value);
+                        setAvailableVoices(elevenLabsVoices);
+                      } else if (ttsPreferences.provider === "openai" || ttsPreferences.provider === "openai-hd") {
+                        const openAiVoices = hybridTtsService.getVoicesByGender(value);
+                        setAvailableVoices(openAiVoices);
+                      }
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select voice gender" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="male">Male</SelectItem>
+                      <SelectItem value="female">Female</SelectItem>
+                      <SelectItem value="neutral">Neutral</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Specific Voice Selection (OpenAI and ElevenLabs) */}
+                {(ttsPreferences.provider === "openai" || ttsPreferences.provider === "openai-hd") && availableVoices.length > 0 && (
+                  <div className="space-y-2">
+                    <Label>OpenAI Voice</Label>
+                    <Select
+                      value={ttsPreferences.voiceName || ""}
+                      onValueChange={(value) => handleTTSPreferenceChange({ voiceName: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a voice" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableVoices.map((voice: any) => (
+                          <SelectItem key={voice.id} value={voice.id}>
+                            {voice.name} - {voice.description}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+
+                {/* ElevenLabs Voice Selection */}
+                {ttsPreferences.provider === "elevenlabs" && (
+                  <div className="space-y-2">
+                    <Label>ElevenLabs Voice</Label>
+                    <Select
+                      value={ttsPreferences.voiceName || ""}
+                      onValueChange={(value) => handleTTSPreferenceChange({ voiceName: value })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a voice" />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-[300px]">
+                        {hybridTtsService.getElevenLabsVoicesByGender(ttsPreferences.voiceGender).map((voice) => (
+                          <SelectItem key={voice.id} value={voice.id}>
+                            <div className="flex flex-col">
+                              <span className="font-medium">{voice.name}</span>
+                              <span className="text-xs text-muted-foreground">
+                                {voice.accent} • {voice.age} • {voice.useCase}
+                              </span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {ttsPreferences.voiceName && (
+                      <p className="text-xs text-muted-foreground">
+                        {hybridTtsService.getElevenLabsVoices().find(v => v.id === ttsPreferences.voiceName)?.description}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Speed Control */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label>Speed</Label>
+                    <span className="text-sm text-muted-foreground">{ttsPreferences.speed.toFixed(1)}x</span>
+                  </div>
+                  <Slider
+                    value={[ttsPreferences.speed]}
+                    onValueChange={([value]) => handleTTSPreferenceChange({ speed: value })}
+                    min={0.5}
+                    max={2.0}
+                    step={0.1}
+                    className="w-full"
+                  />
+                </div>
+
+                {/* Volume Control */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label>Volume</Label>
+                    <span className="text-sm text-muted-foreground">{Math.round((ttsPreferences.volume || 1.0) * 100)}%</span>
+                  </div>
+                  <Slider
+                    value={[ttsPreferences.volume || 1.0]}
+                    onValueChange={([value]) => handleTTSPreferenceChange({ volume: value })}
+                    min={0.0}
+                    max={1.0}
+                    step={0.1}
+                    className="w-full"
+                  />
+                </div>
+
+                {/* Test Voice Button */}
+                <Button
+                  onClick={testTTS}
+                  disabled={isTesting}
+                  variant="outline"
+                  className="w-full"
+                >
+                  {isTesting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Playing...
+                    </>
+                  ) : (
+                    <>
+                      <Radio className="w-4 h-4 mr-2" />
+                      Test Voice
+                    </>
+                  )}
+                </Button>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="plans" className="space-y-6 mt-6">
