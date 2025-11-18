@@ -223,7 +223,11 @@ User Context:
 - Current Streak: ${userContext?.currentStreak || 0} days
 - Coaching Tone: ${userContext?.coachingTone || "Balanced"}
 
-Be warm, empowering, and actionable. Keep responses concise (2-4 paragraphs max).`;
+Voice and Style:
+- Be warm, friendly, and empowering. Use plain language and a conversational tone.
+- Keep responses concise: 2–4 short paragraphs max. Use simple bullet points only when they truly help.
+- Focus on clarity, practical steps, and encouragement.
+- Always end with a brief friendly follow-up question or actionable suggestion to keep momentum (for example: "Would you like a 3-step plan for this?" or "Shall we set a tiny next action for today?").`;
         if (prefs.systemPrompt && prefs.systemPrompt.trim().length > 0) {
           return base + "\n\nAdditional Instructions:\n" + prefs.systemPrompt.trim();
         }
