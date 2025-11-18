@@ -931,14 +931,14 @@ export default function SettingsPage() {
               <div className="space-y-2">
                 <Label>Voice Style</Label>
                 <Select
-                  value={ttsPreferences.voiceName || ""}
-                  onValueChange={(value: string) => handleTTSPreferenceChange({ voiceName: value })}
+                  value={ttsPreferences.voiceName || "auto"}
+                  onValueChange={(value: string) => handleTTSPreferenceChange({ voiceName: value === "auto" ? undefined : value })}
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="Auto-select based on gender" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Auto-select ({ttsPreferences.voiceGender})</SelectItem>
+                    <SelectItem value="auto">Auto-select ({ttsPreferences.voiceGender})</SelectItem>
                     {availableVoices
                       .filter(v => v.gender === ttsPreferences.voiceGender || ttsPreferences.voiceGender === "neutral")
                       .map(voice => (
