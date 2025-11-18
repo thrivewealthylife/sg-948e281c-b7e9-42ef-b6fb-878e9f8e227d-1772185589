@@ -62,17 +62,27 @@ export default async function handler(
     // Calculate estimated tokens for this request
     const estimatedTokens = calculateMessageTokens(messages);
 
-    // Check token limits if user_id is provided
-    if (user_id) {
-      const { allowed, reason } = await tokenLimitService.canUseTokens(
-        user_id,
+    // Check token limits BEFORE making the request (with graceful fallback)
+    let tokenCheckResult: { allowed: boolean; reason?: string; usage?: any };
+    try {
+      tokenCheckResult = await tokenLimitService.canUseTokens(
+        user.id,
         estimatedTokens,
-        user_plan
+        profile?.plan || "free"
       );
+    } catch (tokenError) {
+      console.error("[OpenAI Chat] Token usage check failed:", tokenError);
+      // Gracefully allow the request to proceed if token tracking fails
+      // Log the error but don't block the user
+      tokenCheckResult = { 
+        allowed: true, 
+        reason: "Token tracking temporarily unavailable - proceeding with request"
+      };
+    }
 
-      if (!allowed) {
-        return res.status(429).json({ error: reason || "Token limit exceeded" });
-      }
+    if (!tokenCheckResult.allowed) {
+      console.warn("[OpenAI Chat] Token limit reached:", tokenCheckResult.reason);
+      return res.status(429).json({ error: tokenCheckResult.reason || "Token limit exceeded" });
     }
 
     const openaiApiKey = process.env.OPENAI_API_KEY;

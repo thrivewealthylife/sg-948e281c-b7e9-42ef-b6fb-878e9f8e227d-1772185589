@@ -85,6 +85,8 @@ export const tokenLimitService = {
    */
   async getTokenUsage(userId: string): Promise<TokenUsage | null> {
     try {
+      console.log("[TokenLimit] Fetching token usage for user:", userId);
+      
       const { data, error } = await supabase
         .from("user_token_usage")
         .select("*")
@@ -92,14 +94,35 @@ export const tokenLimitService = {
         .maybeSingle();
 
       if (error) {
-        console.error("[TokenLimit] Error fetching token usage:", error);
-        // If no record exists, create one
-        return await this.initializeTokenUsage(userId);
+        console.error("[TokenLimit] Database error fetching token usage:", {
+          code: error.code,
+          message: error.message,
+          details: error.details
+        });
+        
+        // If it's a connection error or auth error, return null to trigger graceful fallback
+        if (error.code === "PGRST301" || error.message.includes("JWT")) {
+          console.warn("[TokenLimit] Auth/connection error - returning null for graceful fallback");
+          return null;
+        }
+        
+        // For other errors, try to initialize
+        try {
+          return await this.initializeTokenUsage(userId);
+        } catch (initError) {
+          console.error("[TokenLimit] Failed to initialize token usage:", initError);
+          return null;
+        }
       }
 
       if (!data) {
-        // No record exists, create one
-        return await this.initializeTokenUsage(userId);
+        console.log("[TokenLimit] No token usage record found, initializing...");
+        try {
+          return await this.initializeTokenUsage(userId);
+        } catch (initError) {
+          console.error("[TokenLimit] Failed to initialize token usage:", initError);
+          return null;
+        }
       }
 
       // Check if reset is needed
@@ -107,16 +130,35 @@ export const tokenLimitService = {
       const currentMonth = new Date().toISOString().slice(0, 7);
 
       if (data.last_reset_date !== today) {
-        return await this.resetDailyUsage(userId);
+        console.log("[TokenLimit] Daily reset needed");
+        try {
+          return await this.resetDailyUsage(userId);
+        } catch (resetError) {
+          console.error("[TokenLimit] Failed to reset daily usage:", resetError);
+          // Return existing data if reset fails
+          return data as TokenUsage;
+        }
       }
 
       if (data.last_reset_month.slice(0, 7) !== currentMonth) {
-        return await this.resetMonthlyUsage(userId);
+        console.log("[TokenLimit] Monthly reset needed");
+        try {
+          return await this.resetMonthlyUsage(userId);
+        } catch (resetError) {
+          console.error("[TokenLimit] Failed to reset monthly usage:", resetError);
+          // Return existing data if reset fails
+          return data as TokenUsage;
+        }
       }
 
+      console.log("[TokenLimit] Token usage fetched successfully:", {
+        tokensToday: data.tokens_used_today,
+        tokensMonth: data.tokens_used_month
+      });
+      
       return data as TokenUsage;
     } catch (error) {
-      console.error("[TokenLimit] Error fetching token usage:", error);
+      console.error("[TokenLimit] Unexpected error in getTokenUsage:", error);
       return null;
     }
   },
@@ -201,16 +243,39 @@ export const tokenLimitService = {
     userPlan: string
   ): Promise<{ allowed: boolean; reason?: string; usage?: TokenUsage }> {
     try {
+      console.log("[TokenLimit] Checking token allowance:", {
+        userId,
+        requestedTokens,
+        userPlan
+      });
+      
       const usage = await this.getTokenUsage(userId);
+      
       if (!usage) {
-        return { allowed: false, reason: "Unable to fetch token usage" };
+        console.warn("[TokenLimit] Could not fetch token usage - allowing request with warning");
+        // If we can't fetch usage (likely due to DB issues), allow the request
+        // This prevents blocking the user when token tracking is temporarily unavailable
+        return { 
+          allowed: true, 
+          reason: "Token tracking temporarily unavailable",
+          usage: undefined 
+        };
       }
 
       const limits = this.getLimitsForPlan(userPlan);
+      
+      console.log("[TokenLimit] Current usage vs limits:", {
+        tokensUsedToday: usage.tokens_used_today,
+        dailyLimit: limits.daily,
+        tokensUsedMonth: usage.tokens_used_month,
+        monthlyLimit: limits.monthly,
+        requestedTokens
+      });
 
       // Check daily limit
       const wouldExceedDaily = usage.tokens_used_today + requestedTokens > limits.daily;
       if (wouldExceedDaily) {
+        console.warn("[TokenLimit] Daily limit would be exceeded");
         return {
           allowed: false,
           reason: `Daily token limit reached (${limits.daily} tokens). Resets tomorrow.`,
@@ -221,6 +286,7 @@ export const tokenLimitService = {
       // Check monthly limit
       const wouldExceedMonthly = usage.tokens_used_month + requestedTokens > limits.monthly;
       if (wouldExceedMonthly) {
+        console.warn("[TokenLimit] Monthly limit would be exceeded");
         return {
           allowed: false,
           reason: `Monthly token limit reached (${limits.monthly} tokens). Resets next month.`,
@@ -228,10 +294,17 @@ export const tokenLimitService = {
         };
       }
 
+      console.log("[TokenLimit] Token usage allowed");
       return { allowed: true, usage };
     } catch (error) {
-      console.error("[TokenLimit] Error checking token allowance:", error);
-      return { allowed: false, reason: "Error checking token limits" };
+      console.error("[TokenLimit] Error in canUseTokens:", error);
+      // On error, allow the request to proceed with a warning
+      // This prevents blocking users when token tracking fails
+      return { 
+        allowed: true, 
+        reason: "Token tracking error - proceeding with caution",
+        usage: undefined 
+      };
     }
   },
 
