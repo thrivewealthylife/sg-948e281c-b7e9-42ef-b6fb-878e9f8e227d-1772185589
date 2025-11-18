@@ -217,47 +217,64 @@ export const pillarAgentService = {
    */
   async getCourseContentForPillar(pillarId: string): Promise<string> {
     try {
-      const { data: coursesData, error } = await supabase
+      // Step 1: Fetch published courses for the pillar
+      const { data: courses, error: coursesError } = await supabase
         .from("courses")
-        .select(`
-          id,
-          title,
-          description,
-          course_modules (
-            id,
-            title,
-            description,
-            course_lessons (
-              id,
-              title,
-              description,
-              content
-            )
-          )
-        `)
+        .select("id, title")
         .eq("pillar_id", pillarId)
         .eq("is_published", true);
 
-      if (error) throw error;
-      if (!coursesData || coursesData.length === 0) return "";
+      if (coursesError) throw coursesError;
+      if (!courses || courses.length === 0) return "";
 
+      const courseIds = courses.map(c => c.id);
+
+      // Step 2: Fetch modules for those courses
+      const { data: modules, error: modulesError } = await supabase
+        .from("course_modules")
+        .select("id, title, course_id")
+        .in("course_id", courseIds);
+      
+      if (modulesError) throw modulesError;
+      if (!modules || modules.length === 0) return "";
+
+      const moduleIds = modules.map(m => m.id);
+      const modulesByCourseId = new Map<string, any[]>();
+      modules.forEach(m => {
+        if (!modulesByCourseId.has(m.course_id)) {
+          modulesByCourseId.set(m.course_id, []);
+        }
+        modulesByCourseId.get(m.course_id)!.push(m);
+      });
+
+      // Step 3: Fetch lessons for those modules
+      const { data: lessons, error: lessonsError } = await supabase
+        .from("course_lessons")
+        .select("id, title, description, content, module_id")
+        .in("module_id", moduleIds);
+
+      if (lessonsError) throw lessonsError;
+      if (!lessons || lessons.length === 0) return "";
+      
+      const lessonsByModuleId = new Map<string, any[]>();
+      lessons.forEach(l => {
+        if (!lessonsByModuleId.has(l.module_id)) {
+          lessonsByModuleId.set(l.module_id, []);
+        }
+        lessonsByModuleId.get(l.module_id)!.push(l);
+      });
+
+      // Step 4: Assemble the text content
       const courseTexts: string[] = [];
-      
-      // Use explicit type casting to any to avoid deep type inference
-      const courses = coursesData as any[];
-      
-      courses.forEach((course: any) => {
-        const modules = course.course_modules;
-        if (!Array.isArray(modules)) return;
-        
-        modules.forEach((mod: any) => {
-          const lessons = mod.course_lessons;
-          if (!Array.isArray(lessons)) return;
-          
-          lessons.forEach((lesson: any) => {
+      courses.forEach(course => {
+        const courseModules = modulesByCourseId.get(course.id) || [];
+        courseModules.forEach(mod => {
+          const moduleLessons = lessonsByModuleId.get(mod.id) || [];
+          moduleLessons.forEach(lesson => {
             const lessonText = [
               `**Lesson: ${lesson.title}**`,
               `Module: ${mod.title}`,
+              `Course: ${course.title}`,
               lesson.description || "",
               lesson.content || ""
             ].filter(Boolean).join("\n").trim();
