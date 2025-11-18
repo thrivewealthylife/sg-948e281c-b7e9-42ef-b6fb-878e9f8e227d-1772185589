@@ -1,5 +1,5 @@
-
 import { supabase } from "@/integrations/supabase/client";
+import { Json } from "@/integrations/supabase/types";
 
 export type TTSProvider = "browser" | "openai" | "openai-hd";
 export type VoiceGender = "male" | "female" | "neutral";
@@ -64,7 +64,15 @@ class HybridTTSService {
         .single();
 
       if (error) throw error;
-      return data?.tts_preferences as TTSPreferences | null;
+      
+      const prefs = data?.tts_preferences;
+      if (prefs && typeof prefs === 'object' && !Array.isArray(prefs)) {
+        // Basic type guard
+        if ('provider' in prefs && 'voiceGender' in prefs && 'speed' in prefs) {
+          return prefs as TTSPreferences;
+        }
+      }
+      return null;
     } catch (error) {
       console.error("Error fetching TTS preferences:", error);
       return null;
@@ -75,7 +83,7 @@ class HybridTTSService {
     try {
       const { error } = await supabase
         .from("profiles")
-        .update({ tts_preferences: preferences })
+        .update({ tts_preferences: preferences as unknown as Json })
         .eq("id", userId);
 
       if (error) throw error;

@@ -171,10 +171,11 @@ export default function SettingsPage() {
   };
 
   const canUseProvider = (provider: TTSProvider) => {
-    const tier = profile?.subscription_tier || "free";
+    const tier = profile?.plan || "free";
     if (tier === "free") return provider === "browser";
     if (tier === "premium") return provider === "browser" || provider === "openai";
-    return true;
+    if (tier === "lifetime") return true; // Lifetime has access to all
+    return true; // Default to allow for admin or other roles
   };
 
   const [ttsPreferences, setTtsPreferences] = useState<TTSPreferences>({

@@ -5,7 +5,10 @@ import { profileService } from "@/services/profileService";
 import { useRouter } from "next/router";
 import type { Database } from "@/integrations/supabase/types";
 
-type Profile = Database["public"]["Tables"]["profiles"]["Row"];
+type Profile = Database["public"]["Tables"]["profiles"]["Row"] & {
+  plan?: "free" | "premium" | "lifetime"; // Explicitly add plan
+  subscription_tier?: string; // For legacy or other uses
+};
 
 interface AuthContextType {
   user: User | null;
@@ -92,11 +95,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return profileCacheRef.current.profile;
       }
       
-      // Fetch or create profile
-      const fetchedProfile = await profileService.getOrCreateProfile(userId);
+      // Fetch or create profile, ensuring plan is selected
+      const { data: fetchedProfile, error } = await authService.getProfile(userId);
+      
+      if (error) {
+        console.error('[AuthContext] Error loading profile:', error);
+        return null;
+      }
+
       if (fetchedProfile) {
-        profileCacheRef.current = { userId, profile: fetchedProfile };
-        return fetchedProfile;
+        // Also fetch from userContentService if needed, or getOrCreateProfile
+        const fullProfile = await profileService.getOrCreateProfile(userId);
+        if(fullProfile) {
+            profileCacheRef.current = { userId, profile: fullProfile };
+            return fullProfile;
+        }
       }
       return null;
     } catch (error) {

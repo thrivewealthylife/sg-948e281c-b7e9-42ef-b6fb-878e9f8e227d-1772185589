@@ -31,11 +31,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("subscription_tier")
+      .select("plan")
       .eq("id", user.id)
       .single();
 
-    const userTier = profile?.subscription_tier || "free";
+    const userTier = profile?.plan || "free";
 
     if (userTier === "free") {
       return res.status(403).json({ 
@@ -50,10 +50,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ error: "Missing required field: text" });
     }
 
-    if (model === "tts-1-hd" && userTier !== "vip") {
+    if (model === "tts-1-hd" && userTier !== "lifetime") {
       return res.status(403).json({ 
-        error: "HD quality TTS requires VIP subscription",
-        upgrade_required: true
+        error: "HD quality TTS requires a Lifetime plan",
+        upgrade_required: true,
       });
     }
 
