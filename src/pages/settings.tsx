@@ -896,6 +896,9 @@ export default function SettingsPage() {
                   <SelectItem value="openai-hd" disabled={!canUseProvider("openai-hd")}>
                     OpenAI HD {!canUseProvider("openai-hd") ? "(VIP Required)" : "(VIP)"}
                   </SelectItem>
+                  <SelectItem value="elevenlabs" disabled={!canUseProvider("elevenlabs")}>
+                    ElevenLabs {!canUseProvider("elevenlabs") ? "(Premium Required)" : "(Premium)"}
+                  </SelectItem>
                 </SelectContent>
               </Select>
               
@@ -1012,6 +1015,9 @@ export default function SettingsPage() {
                 )}
                 {ttsPreferences.provider === "openai-hd" && (
                   "Using OpenAI's HD quality voices for the most natural and expressive speech."
+                )}
+                {ttsPreferences.provider === "elevenlabs" && (
+                  "Using ElevenLabs' ultra-realistic AI voices with 29+ premium voice options and emotional range control."
                 )}
               </AlertDescription>
             </Alert>
