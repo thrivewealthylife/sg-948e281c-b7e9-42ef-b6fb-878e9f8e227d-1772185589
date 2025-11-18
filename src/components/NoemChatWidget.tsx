@@ -9,6 +9,7 @@ import { Send, Mic, MicOff, Loader2, Sparkles, Moon, BookOpen, Stars, Heart } fr
 import { cn } from "@/lib/utils";
 import { PracticeRefinementCards, type PracticeType } from "@/components/chat/PracticeRefinementCards";
 import { hybridTtsService } from "@/services/hybridTtsService";
+import type { TTSPreferences } from "@/services/hybridTtsService";
 import { tokenLimitService, estimateTokenCount, calculateMessageTokens } from "@/services/tokenLimitService";
 import { Progress } from "@/components/ui/progress";
 import { AlertCircle, Zap } from "lucide-react";
@@ -57,10 +58,46 @@ export function NoemChatWidget({
   const [tokenUsage, setTokenUsage] = useState<{ dailyPercent: number; monthlyPercent: number } | null>(null);
   const [isNearLimit, setIsNearLimit] = useState(false);
 
+  // TTS Preferences State
+  const [ttsPreferences, setTtsPreferences] = useState<TTSPreferences | null>(null);
+
   // Initialize TTS service
   useEffect(() => {
     hybridTtsService.initialize();
   }, []);
+
+  // Load user's TTS preferences
+  useEffect(() => {
+    const loadTTSPreferences = async () => {
+      if (!user?.id) return;
+      
+      try {
+        const prefs = await hybridTtsService.getUserTTSPreferences(user.id);
+        if (prefs) {
+          setTtsPreferences(prefs);
+        } else {
+          // Set default preferences if none exist
+          setTtsPreferences({
+            provider: "browser",
+            voiceGender: "female",
+            speed: 1.0,
+            volume: 1.0
+          });
+        }
+      } catch (error) {
+        console.error("[VoiceChat] Failed to load TTS preferences:", error);
+        // Fallback to browser TTS
+        setTtsPreferences({
+          provider: "browser",
+          voiceGender: "female",
+          speed: 1.0,
+          volume: 1.0
+        });
+      }
+    };
+
+    loadTTSPreferences();
+  }, [user?.id]);
 
   // Load token usage when user is available
   useEffect(() => {
@@ -300,10 +337,12 @@ export function NoemChatWidget({
       // Speak response if voice mode is on
       if (isListening) {
         try {
-          await hybridTtsService.speak(assistantMessage.content, {
+          // Use user's saved TTS preferences instead of hardcoded browser
+          await hybridTtsService.speak(assistantMessage.content, ttsPreferences || {
             provider: "browser",
             voiceGender: "female",
-            speed: 1.0
+            speed: 1.0,
+            volume: 1.0
           });
         } catch (error) {
           console.error("Error speaking response:", error);
@@ -383,12 +422,13 @@ export function NoemChatWidget({
       };
       setMessages(prev => [...prev, voiceWelcomeMessage]);
 
-      // Speak the welcome message
+      // Speak the welcome message using user's TTS preferences
       try {
-        await hybridTtsService.speak(voiceWelcome, {
+        await hybridTtsService.speak(voiceWelcome, ttsPreferences || {
           provider: "browser",
           voiceGender: "female",
-          speed: 1.0
+          speed: 1.0,
+          volume: 1.0
         });
       } catch (error) {
         console.error("Error speaking welcome message:", error);

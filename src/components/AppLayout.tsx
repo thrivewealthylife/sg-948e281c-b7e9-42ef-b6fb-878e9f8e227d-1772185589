@@ -641,7 +641,11 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
         )}
       </main>
 
-      {!hideTopMenu && <Footer />}
+      {!hideTopMenu && (
+        <div className="hidden lg:block">
+          <Footer />
+        </div>
+      )}
 
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background lg:hidden shadow-2xl rounded-t-3xl overflow-visible">
         <div className="flex items-center justify-around h-20 px-2 relative pb-[max(env(safe-area-inset-bottom),0px)] pl-[max(env(safe-area-inset-left),0px)] pr-[max(env(safe-area-inset-right),0px)]">
