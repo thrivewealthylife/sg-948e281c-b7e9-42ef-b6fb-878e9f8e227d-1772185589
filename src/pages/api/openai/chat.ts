@@ -1,6 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import OpenAI from "openai";
 import { getCourseContextForPillar, buildGroundingSystemPrompt } from "@/services/aiGroundingService";
+import { pillarAgentService } from "@/services/pillarAgentService";
+import { supabase } from "@/integrations/supabase/client";
 
 interface OpenAIChatRequest {
   messages: Array<{ role: string; content: string }>;

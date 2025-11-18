@@ -243,14 +243,20 @@ export default function AICoachPage() {
   };
 
   const buildSystemPrompt = (): string => {
-    // If pillar agent is configured, use its instructions
+    // IMPORTANT: If pillar agent is configured, we should use buildGroundedSystemPrompt
+    // which loads course content AND content library items
+    // However, buildGroundedSystemPrompt is async, so we can't call it here directly
+    // We need to refactor this to be async or preload the grounded prompt
+    
+    // For now, use the legacy synchronous version
+    // TODO: Refactor to support async grounded prompts
+    
     if (pillarAgent && userContext) {
       const agentPrompt = pillarAgentService.buildSystemPrompt(
         pillarAgent,
         userContext.userName
       );
       
-      // Add custom prompt if provided
       if (prefs.systemPrompt && prefs.systemPrompt.trim().length > 0) {
         return agentPrompt + "\n\nAdditional Instructions:\n" + prefs.systemPrompt.trim();
       }
@@ -258,7 +264,6 @@ export default function AICoachPage() {
       return agentPrompt;
     }
 
-    // Fallback to default system prompt
     const base = `You are a supportive AI coach for Thrive Wealthy Life (TWL AI Chat), helping ${userContext?.userName || "the user"} with personal growth and manifestation.
 
 User Context:

@@ -1,6 +1,8 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import OpenAI from "openai";
 import { getCourseContextForPillar, buildGroundingSystemPrompt } from "@/services/aiGroundingService";
+import { pillarAgentService } from "@/services/pillarAgentService";
+import { supabase } from "@/integrations/supabase/client";
 
 interface OpenAIStreamRequest {
   messages: Array<{ role: string; content: string }>;
@@ -28,69 +30,118 @@ export default async function handler(
   }
 
   try {
-    const { messages, model = "gpt-4-turbo-preview", temperature = 0.7, user, max_tokens = 1000, pillarName, enforceGrounding }: OpenAIStreamRequest = req.body;
+    const { messages, model = "gpt-4-turbo-preview", temperature = 0.7, max_tokens = 1000, user, pillarName } = req.body;
 
-    if (!messages || !Array.isArray(messages) || messages.length === 0) {
-      return res.status(400).json({ error: "Missing or invalid messages array" });
+    if (!messages || !Array.isArray(messages)) {
+      return res.status(400).json({ error: "Messages array is required" });
     }
 
-    const openaiApiKey = process.env.OPENAI_API_KEY;
-    if (!openaiApiKey) {
-      console.error("[OpenAI Stream] OPENAI_API_KEY not configured");
-      return res.status(500).json({ error: "OpenAI API not configured" });
+    const apiKey = process.env.OPENAI_API_KEY || process.env.NEXT_PUBLIC_OPENAI_API_KEY;
+    if (!apiKey || apiKey === "sk-your-actual-openai-api-key-here") {
+      return res.status(503).json({ error: "OpenAI is not configured" });
     }
 
-    const openai = new OpenAI({ apiKey: openaiApiKey });
-
-    let grounderMessage: { role: "system"; content: string } | null = null;
-
-    if (pillarName || enforceGrounding) {
-      const lastUserMsg = [...messages].reverse().find((m) => m.role === "user")?.content || "";
-      const { contextText, sources } = await getCourseContextForPillar(pillarName || "unknown", lastUserMsg);
-      const prompt = buildGroundingSystemPrompt(pillarName || "unknown", contextText, sources);
-      grounderMessage = { role: "system", content: prompt };
-    }
-
-    const finalMessages = grounderMessage
-      ? [grounderMessage, ...messages]
-      : messages;
-
-    console.log("[OpenAI Stream] Starting stream...");
-
-    // Set headers for SSE
-    res.setHeader("Content-Type", "text/event-stream");
-    res.setHeader("Cache-Control", "no-cache, no-transform");
-    res.setHeader("Connection", "keep-alive");
-
-    // Create streaming completion
-    const stream = await openai.chat.completions.create({
-      model,
-      messages: finalMessages as Array<{ role: "system" | "user" | "assistant"; content: string }>,
-      temperature,
-      stream: true,
-      user,
-      max_tokens,
-    });
-
-    // Stream tokens to client
-    for await (const chunk of stream) {
-      const content = chunk.choices[0]?.delta?.content || "";
-      if (content) {
-        res.write(`data: ${JSON.stringify({ content })}\n\n`);
+    // If pillarName is provided, load grounded context
+    let groundedMessages = messages;
+    if (pillarName) {
+      try {
+        const { data: pillars } = await supabase
+          .from("pillars")
+          .select("id, name, slug")
+          .or(`name.ilike.%${pillarName}%,slug.eq.${pillarName}`)
+          .limit(1);
+        
+        if (pillars && pillars.length > 0) {
+          const pillar = pillars[0];
+          const agent = await pillarAgentService.getAgentForPillar(pillar.id);
+          
+          if (agent) {
+            const groundedPrompt = await pillarAgentService.buildGroundedSystemPrompt(
+              agent,
+              user || "User",
+              pillar.id
+            );
+            
+            groundedMessages = [
+              { role: "system", content: groundedPrompt },
+              ...messages.filter((m: any) => m.role !== "system")
+            ];
+            
+            console.log("[OpenAI Stream] Using grounded prompt for pillar:", pillar.name);
+          }
+        }
+      } catch (error) {
+        console.error("[OpenAI Stream] Error loading grounded context:", error);
       }
     }
 
-    // Send completion signal
-    res.write("data: [DONE]\n\n");
-    res.end();
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model,
+        messages: groundedMessages,
+        temperature,
+        max_tokens,
+        user,
+        stream: true
+      })
+    });
 
-  } catch (error: unknown) {
+    if (!response.ok) {
+      const error = await response.json();
+      return res.status(response.status).json({ error: error.error?.message || "OpenAI API error" });
+    }
+
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
+
+    const reader = response.body?.getReader();
+    if (!reader) {
+      return res.status(500).json({ error: "Failed to read response stream" });
+    }
+
+    const decoder = new TextDecoder();
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+        const lines = chunk.split("\n").filter(line => line.trim() !== "");
+
+        for (const line of lines) {
+          if (line.startsWith("data: ")) {
+            const data = line.slice(6);
+            if (data === "[DONE]") {
+              res.write("data: [DONE]\n\n");
+              continue;
+            }
+
+            try {
+              const parsed = JSON.parse(data);
+              const content = parsed.choices?.[0]?.delta?.content;
+              if (content) {
+                res.write(`data: ${JSON.stringify({ content })}\n\n`);
+              }
+            } catch {
+              // Ignore parsing errors
+            }
+          }
+        }
+      }
+    } finally {
+      res.end();
+    }
+  } catch (error) {
     console.error("[OpenAI Stream] Error:", error);
-    
     if (!res.headersSent) {
-      return res.status(500).json({
-        error: error instanceof Error ? error.message : "Internal server error"
-      });
+      res.status(500).json({ error: "Internal server error" });
     }
   }
 }
