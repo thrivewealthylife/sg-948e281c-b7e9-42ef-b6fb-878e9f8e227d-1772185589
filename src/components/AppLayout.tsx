@@ -63,6 +63,7 @@ import {
 } from "@/components/ui/sheet";
 import { profileService } from "@/services/profileService";
 import { NoemNativeWidget } from "@/components/NoemNativeWidget";
+import { Footer } from "@/components/Footer";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -544,6 +545,9 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
           />
         )}
       </main>
+
+      {/* Footer - only show on website version (when hideTopMenu is false) */}
+      {!hideTopMenu && <Footer />}
 
       {/* Mobile Bottom Navigation - ENHANCED VERSION WITH BIGGER ICONS */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background lg:hidden shadow-2xl rounded-t-3xl overflow-visible">
