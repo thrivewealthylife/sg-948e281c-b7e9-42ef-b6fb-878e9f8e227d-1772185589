@@ -152,11 +152,14 @@ export default function AdminDashboard() {
   // Pricing state
   const [premiumPrice, setPremiumPrice] = useState("9.99");
   const [premiumStripeId, setPremiumStripeId] = useState("");
+  const [annualPrice, setAnnualPrice] = useState("99.99");
+  const [annualStripeId, setAnnualStripeId] = useState("");
   const [lifetimePrice, setLifetimePrice] = useState("199.99");
   const [lifetimeStripeId, setLifetimeStripeId] = useState("");
   const [isSavingPricing, setIsSavingPricing] = useState(false);
 
   const [isStartingPremium, setIsStartingPremium] = useState(false);
+  const [isStartingAnnual, setIsStartingAnnual] = useState(false);
   const [isStartingLifetime, setIsStartingLifetime] = useState(false);
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
   const [hasStripeCustomer, setHasStripeCustomer] = useState(false);
@@ -337,13 +340,18 @@ export default function AdminDashboard() {
 
   const loadPricing = async () => {
     try {
-      const [premium, lifetime] = await Promise.all([
-        pricingService.getPlan("premium"),
+      const [premiumMonthly, premiumAnnual, lifetime] = await Promise.all([
+        pricingService.getPlanByInterval("premium", "month"),
+        pricingService.getPlanByInterval("premium", "year"),
         pricingService.getPlan("lifetime"),
       ]);
-      if (premium) {
-        setPremiumPrice(String(premium.price));
-        setPremiumStripeId(premium.stripe_price_id ?? "");
+      if (premiumMonthly) {
+        setPremiumPrice(String(premiumMonthly.price));
+        setPremiumStripeId(premiumMonthly.stripe_price_id ?? "");
+      }
+      if (premiumAnnual) {
+        setAnnualPrice(String(premiumAnnual.price));
+        setAnnualStripeId(premiumAnnual.stripe_price_id ?? "");
       }
       if (lifetime) {
         setLifetimePrice(String(lifetime.price));
@@ -666,13 +674,45 @@ export default function AdminDashboard() {
       setPremiumStripeId(saved?.stripe_price_id ?? "");
       await loadPricing();
       toast({
-        title: "Premium Plan Updated",
+        title: "Premium Monthly Updated",
         description: `Price set to $${(Number.isFinite(newPrice) ? newPrice : price).toFixed(2)}/month`,
       });
     } catch (error) {
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to update pricing",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSavingPricing(false);
+    }
+  };
+
+  const handleSaveAnnualPricing = async () => {
+    try {
+      setIsSavingPricing(true);
+      const price = parseFloat(annualPrice);
+      if (isNaN(price) || price <= 0) throw new Error("Invalid price amount");
+      const saved = await pricingService.upsertPlan({
+        plan_type: "premium",
+        price,
+        stripe_price_id: annualStripeId || null,
+        currency: "USD",
+        billing_interval: "year",
+        is_active: true,
+      });
+      const newPrice = Number(saved?.price);
+      setAnnualPrice(Number.isFinite(newPrice) ? newPrice.toFixed(2) : String(saved?.price ?? price));
+      setAnnualStripeId(saved?.stripe_price_id ?? "");
+      await loadPricing();
+      toast({
+        title: "Premium Annual Updated",
+        description: `Price set to $${(Number.isFinite(newPrice) ? newPrice : price).toFixed(2)}/year`,
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to update annual pricing",
         variant: "destructive",
       });
     } finally {
@@ -717,13 +757,13 @@ export default function AdminDashboard() {
       if (!premiumStripeId) {
         toast({
           title: "Missing Stripe Price ID",
-          description: "Set the Premium Stripe Price ID (price_...) and save before starting checkout.",
+          description: "Set the Premium Monthly Stripe Price ID (price_...) and save before starting checkout.",
           variant: "destructive",
         });
         return;
       }
       setIsStartingPremium(true);
-      const res = await billingService.startCheckout({ planType: "premium" });
+      const res = await billingService.startCheckout({ priceId: premiumStripeId });
       if (res.ok && res.url) {
         window.location.href = res.url;
       } else {
@@ -733,6 +773,30 @@ export default function AdminDashboard() {
       toast({ title: "Unexpected error", description: e?.message || "Failed to start checkout", variant: "destructive" });
     } finally {
       setIsStartingPremium(false);
+    }
+  };
+
+  const handleStartAnnualCheckout = async () => {
+    try {
+      if (!annualStripeId) {
+        toast({
+          title: "Missing Stripe Price ID",
+          description: "Set the Premium Annual Stripe Price ID (price_...) and save before starting checkout.",
+          variant: "destructive",
+        });
+        return;
+      }
+      setIsStartingAnnual(true);
+      const res = await billingService.startCheckout({ priceId: annualStripeId });
+      if (res.ok && res.url) {
+        window.location.href = res.url;
+      } else {
+        toast({ title: "Checkout failed", description: res.error || "Unable to start annual checkout", variant: "destructive" });
+      }
+    } catch (e: any) {
+      toast({ title: "Unexpected error", description: e?.message || "Failed to start checkout", variant: "destructive" });
+    } finally {
+      setIsStartingAnnual(false);
     }
   };
 
@@ -1062,9 +1126,216 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
             <Card>
               <CardHeader><CardTitle>Membership Pricing</CardTitle></CardHeader>
               <CardContent className="space-y-6">
-                <div className="grid md:grid-cols-2 gap-6">
-                  <Card><CardHeader><CardTitle>Premium Plan</CardTitle><Badge>Monthly</Badge></CardHeader><CardContent className="space-y-4"><div className="space-y-2"><Label>Price (USD)</Label><div className="flex items-center gap-2"><Input type="number" value={premiumPrice} onChange={(e) => setPremiumPrice(e.target.value)} step="0.01" min="0"/><span className="text-muted-foreground">/month</span></div></div><div className="space-y-2"><Label>Stripe Price ID</Label><Input placeholder="price_..." value={premiumStripeId} onChange={(e) => setPremiumStripeId(e.target.value)}/><p className="text-xs text-muted-foreground">Find this in your Stripe Dashboard → Products → Price ID</p></div><Button size="sm" className="w-full" onClick={handleSavePremiumPricing} disabled={isSavingPricing}>{isSavingPricing ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving...</> : <><Save className="w-4 h-4 mr-2" />Save Price</>}</Button><Button variant="outline" size="sm" className="w-full" onClick={handleStartPremiumCheckout} disabled={isStartingPremium || isSavingPricing || !premiumStripeId}>{isStartingPremium ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Redirecting...</> : <><CreditCard className="w-4 h-4 mr-2" />Test Checkout</>}</Button></CardContent></Card>
-                  <Card><CardHeader><CardTitle>Lifetime Plan</CardTitle><Badge>One-time</Badge></CardHeader><CardContent className="space-y-4"><div className="space-y-2"><Label>Price (USD)</Label><div className="flex items-center gap-2"><Input type="number" value={lifetimePrice} onChange={(e) => setLifetimePrice(e.target.value)} step="0.01" min="0"/><span className="text-muted-foreground">one-time</span></div></div><div className="space-y-2"><Label>Stripe Price ID</Label><Input placeholder="price_..." value={lifetimeStripeId} onChange={(e) => setLifetimeStripeId(e.target.value)}/><p className="text-xs text-muted-foreground">Find this in your Stripe Dashboard → Products → Price ID</p></div><Button size="sm" className="w-full" onClick={handleSaveLifetimePricing} disabled={isSavingPricing}>{isSavingPricing ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving...</> : <><Save className="w-4 h-4 mr-2" />Save Price</>}</Button><Button variant="outline" size="sm" className="w-full" onClick={handleStartLifetimeCheckout} disabled={isStartingLifetime || isSavingPricing || !lifetimeStripeId}>{isStartingLifetime ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Redirecting...</> : <><CreditCard className="w-4 h-4 mr-2" />Test Checkout</>}</Button></CardContent></Card>
+                <div className="grid md:grid-cols-3 gap-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Premium Plan</CardTitle>
+                      <Badge>Monthly</Badge>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <Label>Price (USD)</Label>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            type="number"
+                            value={premiumPrice}
+                            onChange={(e) => setPremiumPrice(e.target.value)}
+                            step="0.01"
+                            min="0"
+                          />
+                          <span className="text-muted-foreground">/month</span>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Stripe Price ID</Label>
+                        <Input
+                          placeholder="price_..."
+                          value={premiumStripeId}
+                          onChange={(e) => setPremiumStripeId(e.target.value)}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Find this in your Stripe Dashboard → Products → Price ID
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        className="w-full"
+                        onClick={handleSavePremiumPricing}
+                        disabled={isSavingPricing}
+                      >
+                        {isSavingPricing ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Saving...
+                          </>
+                        ) : (
+                          <>
+                            <Save className="w-4 h-4 mr-2" />
+                            Save Price
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        onClick={handleStartPremiumCheckout}
+                        disabled={isStartingPremium || isSavingPricing || !premiumStripeId}
+                      >
+                        {isStartingPremium ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Redirecting...
+                          </>
+                        ) : (
+                          <>
+                            <CreditCard className="w-4 h-4 mr-2" />
+                            Test Checkout
+                          </>
+                        )}
+                      </Button>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Premium Plan</CardTitle>
+                      <Badge>Annual</Badge>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <Label>Price (USD)</Label>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            type="number"
+                            value={annualPrice}
+                            onChange={(e) => setAnnualPrice(e.target.value)}
+                            step="0.01"
+                            min="0"
+                          />
+                          <span className="text-muted-foreground">/year</span>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Stripe Price ID</Label>
+                        <Input
+                          placeholder="price_..."
+                          value={annualStripeId}
+                          onChange={(e) => setAnnualStripeId(e.target.value)}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Use the Yearly price from Stripe (Price ID)
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        className="w-full"
+                        onClick={handleSaveAnnualPricing}
+                        disabled={isSavingPricing}
+                      >
+                        {isSavingPricing ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Saving...
+                          </>
+                        ) : (
+                          <>
+                            <Save className="w-4 h-4 mr-2" />
+                            Save Price
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        onClick={handleStartAnnualCheckout}
+                        disabled={isStartingAnnual || isSavingPricing || !annualStripeId}
+                      >
+                        {isStartingAnnual ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Redirecting...
+                          </>
+                        ) : (
+                          <>
+                            <CreditCard className="w-4 h-4 mr-2" />
+                            Test Checkout
+                          </>
+                        )}
+                      </Button>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Lifetime Plan</CardTitle>
+                      <Badge>One-time</Badge>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <Label>Price (USD)</Label>
+                        <div className="flex items-center gap-2">
+                          <Input
+                            type="number"
+                            value={lifetimePrice}
+                            onChange={(e) => setLifetimePrice(e.target.value)}
+                            step="0.01"
+                            min="0"
+                          />
+                          <span className="text-muted-foreground">one-time</span>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Stripe Price ID</Label>
+                        <Input
+                          placeholder="price_..."
+                          value={lifetimeStripeId}
+                          onChange={(e) => setLifetimeStripeId(e.target.value)}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Find this in your Stripe Dashboard → Products → Price ID
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        className="w-full"
+                        onClick={handleSaveLifetimePricing}
+                        disabled={isSavingPricing}
+                      >
+                        {isSavingPricing ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Saving...
+                          </>
+                        ) : (
+                          <>
+                            <Save className="w-4 h-4 mr-2" />
+                            Save Price
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full"
+                        onClick={handleStartLifetimeCheckout}
+                        disabled={isStartingLifetime || isSavingPricing || !lifetimeStripeId}
+                      >
+                        {isStartingLifetime ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Redirecting...
+                          </>
+                        ) : (
+                          <>
+                            <CreditCard className="w-4 h-4 mr-2" />
+                            Test Checkout
+                          </>
+                        )}
+                      </Button>
+                    </CardContent>
+                  </Card>
                 </div>
               </CardContent>
             </Card>
