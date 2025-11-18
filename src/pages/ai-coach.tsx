@@ -14,7 +14,7 @@ import { MessageList } from "@/components/chat/MessageList";
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { useChatPreferences } from "@/hooks/useChatPreferences";
 import { X, Settings, AlertCircle, Sparkles } from "lucide-react";
-import { pillarAgentService } from "@/services/pillarAgentService";
+import { pillarAgentService, PillarAgentWithSections } from "@/services/pillarAgentService";
 import { supabase } from "@/integrations/supabase/client";
 
 interface ChatMessage {
@@ -32,6 +32,9 @@ interface UserContext {
   currentStreak?: number;
   progressData?: unknown;
 }
+
+// Add state for the fully-built system prompt
+const [systemPrompt, setSystemPrompt] = useState<string | null>(null);
 
 const quickActions = [
   "Help me master my mindset and overcome limiting thoughts.",
@@ -56,9 +59,11 @@ export default function AICoachPage() {
   const SESSION_KEY = "twl-ai-chat-session-v1";
 
   const [userContext, setUserContext] = useState<UserContext | null>(null);
-  const [pillarAgent, setPillarAgent] = useState<any>(null);
+  const [pillarAgent, setPillarAgent] = useState<PillarAgentWithSections | null>(null);
+  const [systemPrompt, setSystemPrompt] = useState<string | null>(null);
+  const [systemPromptLoading, setSystemPromptLoading] = useState(false);
 
-  const { prefs, setModel, setCustomModelId, setSystemPrompt, setTemperature, setMaxTokens, setStreamingEnabled, reset } = useChatPreferences();
+  const { prefs, setModel, setCustomModelId, setSystemPrompt: setPrefsSystemPrompt, setTemperature, setMaxTokens, setStreamingEnabled, reset } = useChatPreferences();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const firstName = profile?.full_name?.split(" ")[0] || "Friend";
@@ -137,6 +142,82 @@ export default function AICoachPage() {
   };
 
   useEffect(() => {
+    // Load pillar agent configuration if pillarName is provided
+    const loadPillarAgent = async () => {
+      const pillarName = typeof router.query.pillarName === "string" ? router.query.pillarName : undefined;
+      if (!pillarName) {
+        setPillarAgent(null);
+        return;
+      };
+      
+      try {
+        // Find pillar by name
+        const { data: pillars } = await supabase
+          .from("pillars")
+          .select("id, name, slug")
+          .or(`name.ilike.%${pillarName}%,slug.eq.${pillarName}`)
+          .limit(1);
+        
+        if (pillars && pillars.length > 0) {
+          const agent = await pillarAgentService.getAgentForPillar(pillars[0].id);
+          setPillarAgent(agent);
+        } else {
+          setPillarAgent(null);
+        }
+      } catch (error) {
+        console.error("Error loading pillar agent:", error);
+      }
+    };
+
+    loadPillarAgent();
+  }, [router.query.pillarName]);
+
+  // NEW: Asynchronously build the grounded system prompt
+  useEffect(() => {
+    const buildAndSetSystemPrompt = async () => {
+      setSystemPromptLoading(true);
+
+      let finalPrompt = "";
+
+      if (pillarAgent && userContext) {
+        // This is the key change: calling the async grounding function
+        finalPrompt = await pillarAgentService.buildGroundedSystemPrompt(
+          pillarAgent,
+          userContext.userName,
+          pillarAgent.pillar_id
+        );
+      } else {
+        // Fallback to the default prompt if no pillar agent
+        finalPrompt = `You are a supportive AI coach for Thrive Wealthy Life (TWL AI Chat), helping ${userContext?.userName || "the user"} with personal growth and manifestation.
+
+User Context:
+- Primary Focus: ${userContext?.primaryFocus || "Not set"}
+- Goals: ${userContext?.goals?.join(", ") || "None specified"}
+- Current Streak: ${userContext?.currentStreak || 0} days
+- Coaching Tone: ${userContext?.coachingTone || "Balanced"}
+
+Voice and Style:
+- Be warm, friendly, and empowering. Use plain language and a conversational tone.
+- Keep responses concise: 2–4 short paragraphs max. Use simple bullet points only when they truly help.
+- Focus on clarity, practical steps, and encouragement.
+- Always end with a brief friendly follow-up question or actionable suggestion to keep momentum (for example: "Would you like a 3-step plan for this?" or "Shall we set a tiny next action for today?").`;
+      }
+      
+      // Append any user-defined custom prompt from settings
+      if (prefs.systemPrompt && prefs.systemPrompt.trim().length > 0) {
+        finalPrompt += "\n\nAdditional Instructions:\n" + prefs.systemPrompt.trim();
+      }
+
+      setSystemPrompt(finalPrompt);
+      setSystemPromptLoading(false);
+    };
+
+    if (userContext) {
+      buildAndSetSystemPrompt();
+    }
+  }, [pillarAgent, userContext, prefs.systemPrompt]);
+
+  useEffect(() => {
     if (!router.isReady) return;
     if (intentHandledRef.current) return;
 
@@ -199,32 +280,6 @@ export default function AICoachPage() {
     }, 60);
   }, [router.isReady, router.query, profile?.full_name]);
 
-  useEffect(() => {
-    // Load pillar agent configuration if pillarName is provided
-    const loadPillarAgent = async () => {
-      const pillarName = typeof router.query.pillarName === "string" ? router.query.pillarName : undefined;
-      if (!pillarName) return;
-      
-      try {
-        // Find pillar by name
-        const { data: pillars } = await supabase
-          .from("pillars")
-          .select("id, name, slug")
-          .or(`name.ilike.%${pillarName}%,slug.eq.${pillarName}`)
-          .limit(1);
-        
-        if (pillars && pillars.length > 0) {
-          const agent = await pillarAgentService.getAgentForPillar(pillars[0].id);
-          setPillarAgent(agent);
-        }
-      } catch (error) {
-        console.error("Error loading pillar agent:", error);
-      }
-    };
-
-    loadPillarAgent();
-  }, [router.query.pillarName]);
-
   const toggleListening = () => {
     if (listening) {
       deviceAccessService.stopSpeechRecognition();
@@ -242,53 +297,11 @@ export default function AICoachPage() {
     if (!sttError) setListening(true);
   };
 
-  const buildSystemPrompt = (): string => {
-    // IMPORTANT: If pillar agent is configured, we should use buildGroundedSystemPrompt
-    // which loads course content AND content library items
-    // However, buildGroundedSystemPrompt is async, so we can't call it here directly
-    // We need to refactor this to be async or preload the grounded prompt
-    
-    // For now, use the legacy synchronous version
-    // TODO: Refactor to support async grounded prompts
-    
-    if (pillarAgent && userContext) {
-      const agentPrompt = pillarAgentService.buildSystemPrompt(
-        pillarAgent,
-        userContext.userName
-      );
-      
-      if (prefs.systemPrompt && prefs.systemPrompt.trim().length > 0) {
-        return agentPrompt + "\n\nAdditional Instructions:\n" + prefs.systemPrompt.trim();
-      }
-      
-      return agentPrompt;
-    }
-
-    const base = `You are a supportive AI coach for Thrive Wealthy Life (TWL AI Chat), helping ${userContext?.userName || "the user"} with personal growth and manifestation.
-
-User Context:
-- Primary Focus: ${userContext?.primaryFocus || "Not set"}
-- Goals: ${userContext?.goals?.join(", ") || "None specified"}
-- Current Streak: ${userContext?.currentStreak || 0} days
-- Coaching Tone: ${userContext?.coachingTone || "Balanced"}
-
-Voice and Style:
-- Be warm, friendly, and empowering. Use plain language and a conversational tone.
-- Keep responses concise: 2–4 short paragraphs max. Use simple bullet points only when they truly help.
-- Focus on clarity, practical steps, and encouragement.
-- Always end with a brief friendly follow-up question or actionable suggestion to keep momentum (for example: "Would you like a 3-step plan for this?" or "Shall we set a tiny next action for today?").`;
-    
-    if (prefs.systemPrompt && prefs.systemPrompt.trim().length > 0) {
-      return base + "\n\nAdditional Instructions:\n" + prefs.systemPrompt.trim();
-    }
-    return base;
-  };
-
   const effectiveModel = (prefs.customModelId && prefs.customModelId.trim().length > 0) ? prefs.customModelId.trim() : prefs.model;
 
   const handleSendMessage = async (message?: string) => {
     const messageToSend = message || input;
-    if (!messageToSend.trim()) return;
+    if (!messageToSend.trim() || !systemPrompt) return;
 
     setShowChat(true);
     setError(null);
@@ -310,7 +323,7 @@ Voice and Style:
       const pillarName = typeof router.query.pillarName === "string" ? router.query.pillarName : undefined;
       
       const conversationMessages = [
-        { role: "system", content: buildSystemPrompt() },
+        { role: "system", content: systemPrompt! },
         ...messages,
         userMessage
       ];
@@ -357,7 +370,7 @@ Voice and Style:
       const pillarName = typeof router.query.pillarName === "string" ? router.query.pillarName : undefined;
       
       const conversationMessages = [
-        { role: "system", content: buildSystemPrompt() },
+        { role: "system", content: systemPrompt! },
         ...messages,
         userMessage
       ];
@@ -468,7 +481,7 @@ Voice and Style:
             </span>
           ) : (
             <span className="text-[11px] text-muted-foreground">
-              {isLoading ? "Thinking…" : (prefs.streamingEnabled ? "Streaming" : "Ready")}
+              {isLoading ? "Thinking…" : (systemPromptLoading ? "Loading Agent..." : (prefs.streamingEnabled ? "Streaming" : "Ready"))}
             </span>
           )}
         </div>
@@ -534,7 +547,7 @@ Voice and Style:
             input={input}
             setInput={setInput}
             onSend={() => handleSendMessage()}
-            isLoading={isLoading}
+            isLoading={isLoading || systemPromptLoading}
             listening={listening}
             toggleListening={toggleListening}
             ttsEnabled={ttsEnabled}
@@ -547,7 +560,7 @@ Voice and Style:
             prefs={prefs}
             setModel={setModel}
             setCustomModelId={setCustomModelId}
-            setSystemPrompt={setSystemPrompt}
+            setSystemPrompt={setPrefsSystemPrompt}
             setTemperature={setTemperature}
             setMaxTokens={setMaxTokens}
             setStreamingEnabled={setStreamingEnabled}
@@ -616,7 +629,7 @@ Voice and Style:
             input={input}
             setInput={setInput}
             onSend={() => handleSendMessage()}
-            isLoading={isLoading}
+            isLoading={isLoading || systemPromptLoading}
             listening={listening}
             toggleListening={() => {
               if (!showChat) setShowChat(true);

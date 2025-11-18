@@ -214,7 +214,7 @@ export const pillarAgentService = {
    */
   async getCourseContentForPillar(pillarId: string): Promise<string> {
     try {
-      const { data: coursesData } = await supabase
+      const { data: coursesData, error } = await supabase
         .from("courses")
         .select(`
           id,
@@ -235,7 +235,10 @@ export const pillarAgentService = {
         .eq("pillar_id", pillarId)
         .eq("is_published", true);
 
-      const courses = coursesData as CourseType[];
+      if (error) throw error;
+      
+      // Use `any` to break the type instantiation loop. This is a pragmatic fix.
+      const courses = coursesData as any[];
 
       if (!courses || courses.length === 0) return "";
 
