@@ -236,6 +236,8 @@ Voice and Style:
 
       const effectiveModel = (prefs.customModelId && prefs.customModelId.trim().length > 0) ? prefs.customModelId.trim() : prefs.model;
 
+      const pillarName = typeof router.query.pillarName === "string" ? router.query.pillarName : undefined;
+
       const handleSendMessage = async (message?: string) => {
         const messageToSend = message || input;
         if (!messageToSend.trim()) return;
