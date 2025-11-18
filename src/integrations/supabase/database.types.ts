@@ -1,4 +1,4 @@
- 
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 export type Json =
   | string
   | number
@@ -2101,6 +2101,88 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      pillar_agent_sections: {
+        Row: {
+          agent_id: string
+          created_at: string | null
+          display_order: number | null
+          id: string
+          section_content: string | null
+          section_key: string
+          section_title: string
+          updated_at: string | null
+        }
+        Insert: {
+          agent_id: string
+          created_at?: string | null
+          display_order?: number | null
+          id?: string
+          section_content?: string | null
+          section_key: string
+          section_title: string
+          updated_at?: string | null
+        }
+        Update: {
+          agent_id?: string
+          created_at?: string | null
+          display_order?: number | null
+          id?: string
+          section_content?: string | null
+          section_key?: string
+          section_title?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pillar_agent_sections_agent_id_fkey"
+            columns: ["agent_id"]
+            isOneToOne: false
+            referencedRelation: "pillar_agents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pillar_agents: {
+        Row: {
+          agent_description: string | null
+          agent_name: string | null
+          created_at: string | null
+          created_by: string | null
+          id: string
+          is_active: boolean | null
+          pillar_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          agent_description?: string | null
+          agent_name?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          pillar_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          agent_description?: string | null
+          agent_name?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          is_active?: boolean | null
+          pillar_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pillar_agents_pillar_id_fkey"
+            columns: ["pillar_id"]
+            isOneToOne: true
+            referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       pillar_progress: {
         Row: {

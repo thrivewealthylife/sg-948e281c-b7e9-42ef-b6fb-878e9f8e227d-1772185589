@@ -1,0 +1,259 @@
+
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+
+type PillarAgent = Database["public"]["Tables"]["pillar_agents"]["Row"];
+type PillarAgentInsert = Database["public"]["Tables"]["pillar_agents"]["Insert"];
+type PillarAgentSection = Database["public"]["Tables"]["pillar_agent_sections"]["Row"];
+type PillarAgentSectionInsert = Database["public"]["Tables"]["pillar_agent_sections"]["Insert"];
+
+export interface PillarAgentWithSections extends PillarAgent {
+  sections: PillarAgentSection[];
+}
+
+export const pillarAgentService = {
+  /**
+   * Get agent configuration for a pillar (public access for all users)
+   */
+  async getAgentForPillar(pillarId: string): Promise<PillarAgentWithSections | null> {
+    try {
+      const { data: agent, error: agentError } = await supabase
+        .from("pillar_agents")
+        .select("*")
+        .eq("pillar_id", pillarId)
+        .maybeSingle();
+
+      if (agentError) throw agentError;
+      if (!agent) return null;
+
+      const { data: sections, error: sectionsError } = await supabase
+        .from("pillar_agent_sections")
+        .select("*")
+        .eq("agent_id", agent.id)
+        .order("section_key", { ascending: true });
+
+      if (sectionsError) throw sectionsError;
+
+      return {
+        ...agent,
+        sections: sections || []
+      };
+    } catch (error) {
+      console.error("[pillarAgentService] Error fetching agent:", error);
+      return null;
+    }
+  },
+
+  /**
+   * Get all pillar agents (admin only)
+   */
+  async getAllAgents(): Promise<PillarAgentWithSections[]> {
+    try {
+      const { data: agents, error: agentsError } = await supabase
+        .from("pillar_agents")
+        .select(`
+          *,
+          pillars!inner(id, name, slug)
+        `)
+        .order("created_at", { ascending: true });
+
+      if (agentsError) throw agentsError;
+      if (!agents || agents.length === 0) return [];
+
+      const agentsWithSections: PillarAgentWithSections[] = [];
+
+      for (const agent of agents) {
+        const { data: sections, error: sectionsError } = await supabase
+          .from("pillar_agent_sections")
+          .select("*")
+          .eq("agent_id", agent.id)
+          .order("section_key", { ascending: true });
+
+        if (sectionsError) {
+          console.error("[pillarAgentService] Error fetching sections:", sectionsError);
+          continue;
+        }
+
+        agentsWithSections.push({
+          ...agent,
+          sections: sections || []
+        });
+      }
+
+      return agentsWithSections;
+    } catch (error) {
+      console.error("[pillarAgentService] Error fetching all agents:", error);
+      return [];
+    }
+  },
+
+  /**
+   * Create or update agent for a pillar (admin only)
+   */
+  async upsertAgent(
+    pillarId: string,
+    data: {
+      agent_name?: string;
+      is_active?: boolean;
+      sections: Record<string, string>;
+    }
+  ): Promise<PillarAgentWithSections | null> {
+    try {
+      // Check if agent exists
+      const { data: existingAgent } = await supabase
+        .from("pillar_agents")
+        .select("id")
+        .eq("pillar_id", pillarId)
+        .maybeSingle();
+
+      let agentId: string;
+
+      if (existingAgent) {
+        // Update existing agent
+        const { data: updatedAgent, error: updateError } = await supabase
+          .from("pillar_agents")
+          .update({
+            agent_name: data.agent_name,
+            is_active: data.is_active,
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", existingAgent.id)
+          .select()
+          .single();
+
+        if (updateError) throw updateError;
+        agentId = updatedAgent.id;
+      } else {
+        // Create new agent
+        const agentInsert: PillarAgentInsert = {
+          pillar_id: pillarId,
+          agent_name: data.agent_name,
+          is_active: data.is_active ?? true
+        };
+
+        const { data: newAgent, error: createError } = await supabase
+          .from("pillar_agents")
+          .insert(agentInsert)
+          .select()
+          .single();
+
+        if (createError) throw createError;
+        agentId = newAgent.id;
+      }
+
+      // Delete existing sections
+      await supabase
+        .from("pillar_agent_sections")
+        .delete()
+        .eq("agent_id", agentId);
+
+      // Insert new sections
+      const sectionInserts: PillarAgentSectionInsert[] = Object.entries(data.sections)
+        .filter(([_, content]) => content && content.trim().length > 0)
+        .map(([key, content]) => ({
+          agent_id: agentId,
+          section_key: key,
+          content: content.trim()
+        }));
+
+      if (sectionInserts.length > 0) {
+        const { error: sectionsError } = await supabase
+          .from("pillar_agent_sections")
+          .insert(sectionInserts);
+
+        if (sectionsError) throw sectionsError;
+      }
+
+      // Fetch and return complete agent with sections
+      return await this.getAgentForPillar(pillarId);
+    } catch (error) {
+      console.error("[pillarAgentService] Error upserting agent:", error);
+      throw error;
+    }
+  },
+
+  /**
+   * Delete agent configuration (admin only)
+   */
+  async deleteAgent(pillarId: string): Promise<boolean> {
+    try {
+      const { error } = await supabase
+        .from("pillar_agents")
+        .delete()
+        .eq("pillar_id", pillarId);
+
+      if (error) throw error;
+      return true;
+    } catch (error) {
+      console.error("[pillarAgentService] Error deleting agent:", error);
+      return false;
+    }
+  },
+
+  /**
+   * Build system prompt from agent sections
+   */
+  buildSystemPrompt(agent: PillarAgentWithSections, userName: string): string {
+    const sectionMap: Record<string, string> = {};
+    agent.sections.forEach(section => {
+      sectionMap[section.section_key] = section.content;
+    });
+
+    const parts: string[] = [];
+
+    // 1. Identity & Role
+    if (sectionMap.identity_role) {
+      parts.push(`**Identity & Role:**\n${sectionMap.identity_role}`);
+    }
+
+    // 2. Core Mission
+    if (sectionMap.core_mission) {
+      parts.push(`**Core Mission:**\n${sectionMap.core_mission}`);
+    }
+
+    // 3. Coaching Style
+    if (sectionMap.coaching_style) {
+      parts.push(`**Coaching Style:**\n${sectionMap.coaching_style}`);
+    }
+
+    // 4. Key Principles
+    if (sectionMap.key_principles) {
+      parts.push(`**Key Principles:**\n${sectionMap.key_principles}`);
+    }
+
+    // 5. Conversation Flow
+    if (sectionMap.conversation_flow) {
+      parts.push(`**Conversation Flow:**\n${sectionMap.conversation_flow}`);
+    }
+
+    // 6. Response Patterns
+    if (sectionMap.response_patterns) {
+      parts.push(`**Response Patterns:**\n${sectionMap.response_patterns}`);
+    }
+
+    // 7. Tools & Practices
+    if (sectionMap.tools_practices) {
+      parts.push(`**Tools & Practices:**\n${sectionMap.tools_practices}`);
+    }
+
+    // 8. Language & Tone
+    if (sectionMap.language_tone) {
+      parts.push(`**Language & Tone:**\n${sectionMap.language_tone}`);
+    }
+
+    // 9. Boundaries & Safety
+    if (sectionMap.boundaries_safety) {
+      parts.push(`**Boundaries & Safety:**\n${sectionMap.boundaries_safety}`);
+    }
+
+    // 10. Success Metrics
+    if (sectionMap.success_metrics) {
+      parts.push(`**Success Metrics:**\n${sectionMap.success_metrics}`);
+    }
+
+    // Add user personalization
+    parts.push(`**Current User:** ${userName}`);
+
+    return parts.join("\n\n");
+  }
+};
