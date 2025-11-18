@@ -46,22 +46,29 @@ export const noemAgentService = {
    */
   async getAgentForPillar(pillarId: string): Promise<NoemAgent | null> {
     try {
+      // Handle "general" pillar - query for agents with null pillar_id
+      if (pillarId === "general") {
+        const { data, error } = await supabase
+          .from("noem_agents")
+          .select("*")
+          .is("pillar_id", null)
+          .eq("is_active", true)
+          .maybeSingle();
+
+        if (error) throw error;
+        return data as NoemAgent | null;
+      }
+
+      // For specific pillars, query by pillar_id UUID
       const { data, error } = await supabase
         .from("noem_agents")
         .select("*")
         .eq("pillar_id", pillarId)
         .eq("is_active", true)
-        .single();
+        .maybeSingle();
 
-      if (error) {
-        if (error.code === "PGRST116") {
-          // No agent found for this pillar
-          return null;
-        }
-        throw error;
-      }
-
-      return data as NoemAgent;
+      if (error) throw error;
+      return data as NoemAgent | null;
     } catch (error) {
       console.error("[NoemAgent] Error fetching agent for pillar:", error);
       return null;
