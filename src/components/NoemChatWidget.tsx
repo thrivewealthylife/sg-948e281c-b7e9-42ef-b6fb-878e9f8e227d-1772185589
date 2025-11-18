@@ -36,14 +36,18 @@ export function NoemChatWidget({
   const { user } = useAuth();
   const { toast } = useToast();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<any>(null);
+  const isRecognitionActiveRef = useRef(false);
 
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [isLoading, setIsLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState("");
   const [showRefinement, setShowRefinement] = useState(false);
   const [selectedPractice, setSelectedPractice] = useState<PracticeType | null>(null);
+  const [interimTranscript, setInterimTranscript] = useState("");
 
   // Initialize TTS service
   useEffect(() => {
@@ -74,7 +78,109 @@ export function NoemChatWidget({
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages]);
+  }, [messages, interimTranscript]);
+
+  // Initialize Speech Recognition
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    
+    if (!SpeechRecognition) {
+      console.warn("Speech recognition not supported in this browser");
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = "en-US";
+
+    recognition.onstart = () => {
+      console.log("Speech recognition started");
+      setIsRecording(true);
+      isRecognitionActiveRef.current = true;
+    };
+
+    recognition.onresult = (event: any) => {
+      let interim = "";
+      let final = "";
+
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          final += transcript + " ";
+        } else {
+          interim += transcript;
+        }
+      }
+
+      if (interim) {
+        setInterimTranscript(interim);
+      }
+
+      if (final) {
+        const fullText = (inputMessage + " " + final).trim();
+        setInputMessage(fullText);
+        setInterimTranscript("");
+        
+        // Auto-send after 2 seconds of silence (simulated by final result)
+        setTimeout(() => {
+          if (fullText && isRecognitionActiveRef.current) {
+            sendMessage(fullText);
+            setInputMessage("");
+          }
+        }, 1500);
+      }
+    };
+
+    recognition.onerror = (event: any) => {
+      console.error("Speech recognition error:", event.error);
+      
+      if (event.error === "not-allowed") {
+        toast({
+          title: "Microphone Access Denied",
+          description: "Please allow microphone access to use voice chat.",
+          variant: "destructive"
+        });
+      } else if (event.error !== "no-speech") {
+        toast({
+          title: "Voice Recognition Error",
+          description: "There was an issue with voice recognition. Please try again.",
+          variant: "destructive"
+        });
+      }
+      
+      setIsRecording(false);
+      isRecognitionActiveRef.current = false;
+    };
+
+    recognition.onend = () => {
+      console.log("Speech recognition ended");
+      setIsRecording(false);
+      
+      // Restart if still in listening mode
+      if (isRecognitionActiveRef.current && isListening) {
+        try {
+          recognition.start();
+        } catch (e) {
+          console.error("Failed to restart recognition:", e);
+        }
+      }
+    };
+
+    recognitionRef.current = recognition;
+
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch (e) {
+          console.error("Error stopping recognition:", e);
+        }
+      }
+    };
+  }, [isListening, inputMessage, toast]);
 
   const sendMessage = async (content: string) => {
     if (!content.trim() || !user) return;
@@ -87,10 +193,10 @@ export function NoemChatWidget({
 
     setMessages(prev => [...prev, userMessage]);
     setInputMessage("");
+    setInterimTranscript("");
     setIsLoading(true);
 
     try {
-      // Prepare chat history for OpenAI (include system message)
       const chatHistory = [...messages, userMessage].map(m => ({
         role: m.role,
         content: m.content
@@ -119,6 +225,19 @@ export function NoemChatWidget({
       };
 
       setMessages(prev => [...prev, assistantMessage]);
+
+      // Speak response if voice mode is on
+      if (isListening) {
+        try {
+          await hybridTtsService.speak(assistantMessage.content, {
+            provider: "browser",
+            voiceGender: "female",
+            speed: 1.0
+          });
+        } catch (error) {
+          console.error("Error speaking response:", error);
+        }
+      }
     } catch (error) {
       console.error("[AICoach] Error sending message:", error);
       toast({
@@ -126,7 +245,6 @@ export function NoemChatWidget({
         description: error instanceof Error ? error.message : "Could not send your message. Please try again.",
         variant: "destructive"
       });
-      // Remove the user message if the request failed
       setMessages(prev => prev.filter(m => m !== userMessage));
     } finally {
       setIsLoading(false);
@@ -165,12 +283,25 @@ export function NoemChatWidget({
     setIsListening(newListeningState);
 
     if (newListeningState) {
-      // Voice chat turned ON - speak welcome message and prompt question
+      // Check if speech recognition is supported
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      
+      if (!SpeechRecognition) {
+        toast({
+          title: "Voice Chat Not Supported",
+          description: "Your browser doesn't support voice recognition. Please use Chrome, Edge, or Safari.",
+          variant: "destructive"
+        });
+        setIsListening(false);
+        return;
+      }
+
+      // Voice chat turned ON
       const voiceWelcome = `Welcome to voice chat! I'm your ${pillarName} coach. What would you like to work on today?`;
       
       toast({
-        title: "Voice Chat On",
-        description: "Listening... Tap the mic again to turn off voice chat."
+        title: "Voice Chat Active",
+        description: "Listening... Start speaking anytime. Tap mic to turn off."
       });
 
       // Add voice welcome message to chat
@@ -191,9 +322,39 @@ export function NoemChatWidget({
       } catch (error) {
         console.error("Error speaking welcome message:", error);
       }
+
+      // Start speech recognition
+      isRecognitionActiveRef.current = true;
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.start();
+        } catch (e) {
+          console.error("Failed to start recognition:", e);
+          toast({
+            title: "Microphone Error",
+            description: "Could not start voice recognition. Please check microphone permissions.",
+            variant: "destructive"
+          });
+          setIsListening(false);
+          isRecognitionActiveRef.current = false;
+        }
+      }
     } else {
       // Voice chat turned OFF
+      isRecognitionActiveRef.current = false;
       hybridTtsService.stop();
+      
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch (e) {
+          console.error("Error stopping recognition:", e);
+        }
+      }
+      
+      setIsRecording(false);
+      setInterimTranscript("");
+      
       toast({
         title: "Voice Chat Off",
         description: "Voice input disabled"
@@ -238,6 +399,12 @@ export function NoemChatWidget({
           <h3 className="font-semibold text-lg">TWL AI Coach</h3>
           <p className="text-sm text-muted-foreground">{pillarName}</p>
         </div>
+        {isRecording && (
+          <div className="ml-auto flex items-center gap-2 text-red-500 animate-pulse">
+            <div className="w-2 h-2 rounded-full bg-red-500" />
+            <span className="text-xs font-medium">Recording...</span>
+          </div>
+        )}
       </div>
 
       {/* Messages Area */}
@@ -267,6 +434,18 @@ export function NoemChatWidget({
                 </div>
               </div>
             ))}
+          
+          {/* Show interim transcript */}
+          {interimTranscript && (
+            <div className="flex justify-end">
+              <div className="max-w-[75%] rounded-2xl px-4 py-3 bg-emerald-100 dark:bg-emerald-900/30 border-2 border-emerald-300 dark:border-emerald-700 animate-pulse">
+                <p className="text-sm text-emerald-700 dark:text-emerald-300 leading-relaxed">
+                  {interimTranscript}
+                </p>
+              </div>
+            </div>
+          )}
+          
           {isLoading && (
             <div className="flex justify-start">
               <div className="bg-muted rounded-2xl px-4 py-3">
@@ -303,15 +482,22 @@ export function NoemChatWidget({
             value={inputMessage}
             onChange={(e) => setInputMessage(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Type your message..."
-            disabled={isLoading}
-            className="flex-1 rounded-full"
+            placeholder={isListening ? "Listening... Speak now" : "Type your message..."}
+            disabled={isLoading || isRecording}
+            className={cn(
+              "flex-1 rounded-full transition-all",
+              isRecording && "border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/20"
+            )}
           />
           <Button
             variant="ghost"
             size="icon"
             onClick={toggleVoice}
-            className="rounded-full"
+            className={cn(
+              "rounded-full transition-all",
+              isListening && "bg-red-100 dark:bg-red-900/30",
+              isRecording && "animate-pulse"
+            )}
             disabled={isLoading}
           >
             {isListening ? (
