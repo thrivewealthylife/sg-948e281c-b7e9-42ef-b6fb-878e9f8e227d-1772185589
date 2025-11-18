@@ -463,19 +463,43 @@ export function NoemChatWidget({
       </ScrollArea>
 
       {/* Quick Actions - 4 Icons */}
-      <div className="px-4 py-3 border-t bg-muted/30">
-        <div className="flex items-center justify-around gap-2">
+      <div className="px-4 py-3 border-t bg-gradient-to-br from-muted/40 to-muted/20 backdrop-blur-sm">
+        <div className="flex items-center justify-between gap-3">
           {quickActions.map((action) => (
             <Button
               key={action.id}
               variant="ghost"
               size="sm"
-              className="flex flex-col items-center gap-1 h-auto py-2 hover:bg-muted"
+              className={cn(
+                "group relative flex flex-col items-center justify-center gap-1.5 h-auto py-3 px-4 rounded-xl",
+                "hover:bg-gradient-to-br hover:from-emerald-50 hover:to-blue-50",
+                "dark:hover:from-emerald-950/30 dark:hover:to-blue-950/30",
+                "transition-all duration-200 hover:scale-105 hover:shadow-md",
+                "border border-transparent hover:border-emerald-200/50 dark:hover:border-emerald-800/50",
+                "active:scale-95"
+              )}
               onClick={() => handleQuickAction(action.id)}
               disabled={isLoading}
             >
-              {action.icon}
-              <span className="text-xs">{action.label}</span>
+              <div className={cn(
+                "p-2 rounded-lg transition-all duration-200",
+                "bg-gradient-to-br from-emerald-100/50 to-blue-100/50",
+                "dark:from-emerald-900/20 dark:to-blue-900/20",
+                "group-hover:from-emerald-200/70 group-hover:to-blue-200/70",
+                "dark:group-hover:from-emerald-800/40 dark:group-hover:to-blue-800/40",
+                "group-hover:shadow-sm"
+              )}>
+                <div className="text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform duration-200">
+                  {action.icon}
+                </div>
+              </div>
+              <span className={cn(
+                "text-[11px] font-medium",
+                "text-muted-foreground group-hover:text-foreground",
+                "transition-colors duration-200"
+              )}>
+                {action.label}
+              </span>
             </Button>
           ))}
         </div>
