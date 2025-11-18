@@ -256,13 +256,13 @@ export const pillarAgentService = {
             
             const courseContentParts: string[] = [];
             for (const lesson of lessonsData) {
-              const module = moduleMap.get(lesson.module_id);
-              if (!module) continue;
-              const courseTitle = courseMap.get(module.course_id);
+              const courseModule = moduleMap.get(lesson.module_id);
+              if (!courseModule) continue;
+              const courseTitle = courseMap.get(courseModule.course_id);
               
               const lessonText = [
                 `**Lesson: ${lesson.title}**`,
-                `Module: ${module.title || 'Unknown'}`,
+                `Module: ${courseModule.title || 'Unknown'}`,
                 `Course: ${courseTitle || 'Unknown'}`,
                 lesson.description || "",
                 lesson.content || ""
@@ -287,15 +287,15 @@ export const pillarAgentService = {
             const pillarName = pillar.name || pillar.slug;
             const { data: libraryItems, error: libraryError } = await supabase
               .from("content_library")
-              .select("id, title, description, duration, content_type")
+              .select("id, title, description, duration, type")
               .or(`tags.cs.{${pillarName}},pillar_tags.cs.{${pillarName}}`);
             
             if (libraryError) throw libraryError;
 
             if (libraryItems && libraryItems.length > 0) {
-                const meditationList = libraryItems.filter(i => i.content_type === 'meditation').map(i => `- ${i.title}${i.duration ? ` (${i.duration})` : ""}`).join("\n");
-                const affirmationList = libraryItems.filter(i => i.content_type === 'affirmation').map(i => `- ${i.title}`).join("\n");
-                const visualizationList = libraryItems.filter(i => i.content_type === 'visualization').map(i => `- ${i.title}${i.duration ? ` (${i.duration})` : ""}`).join("\n");
+                const meditationList = libraryItems.filter(i => (i as any).type === 'meditation').map(i => `- ${i.title}${(i as any).duration ? ` (${(i as any).duration})` : ""}`).join("\n");
+                const affirmationList = libraryItems.filter(i => (i as any).type === 'affirmation').map(i => `- ${i.title}`).join("\n");
+                const visualizationList = libraryItems.filter(i => (i as any).type === 'visualization').map(i => `- ${i.title}${(i as any).duration ? ` (${(i as any).duration})` : ""}`).join("\n");
 
                 let libraryText = "**Available Practices to Recommend:**\n\n";
                 if (meditationList) libraryText += `**Meditations:**\n${meditationList}\n\n`;
