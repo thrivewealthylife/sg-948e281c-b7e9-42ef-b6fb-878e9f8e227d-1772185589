@@ -9,9 +9,10 @@ export interface ChatMessage {
 interface MessageListProps {
   messages: ChatMessage[];
   isLoading: boolean;
+  greetingName?: string;
 }
 
-export function MessageList({ messages, isLoading }: MessageListProps) {
+export function MessageList({ messages, isLoading, greetingName }: MessageListProps) {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -26,6 +27,14 @@ export function MessageList({ messages, isLoading }: MessageListProps) {
       aria-relevant="additions text"
       id="twl-chat-log"
     >
+      {greetingName && messages.length === 0 && (
+        <div className="flex justify-start animate-in fade-in slide-in-from-bottom-2 duration-300">
+          <div className="max-w-[85%] rounded-2xl px-3 py-2 bg-gradient-to-br from-muted/60 to-background/40 text-foreground border border-emerald-500/15 shadow-sm">
+            <p className="text-sm leading-relaxed">Hi, {greetingName} 👋</p>
+          </div>
+        </div>
+      )}
+
       {messages.map((message, index) => (
         <div
           key={index}

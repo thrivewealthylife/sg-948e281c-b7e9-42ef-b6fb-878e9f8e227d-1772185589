@@ -14,7 +14,7 @@
     import { MessageList } from "@/components/chat/MessageList";
     import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
     import { useChatPreferences } from "@/hooks/useChatPreferences";
-    import { X, Sparkles, Settings, BadgeInfo, AlertCircle } from "lucide-react";
+    import { X, Settings, AlertCircle } from "lucide-react";
 
     interface ChatMessage {
       role: "user" | "assistant";
@@ -401,7 +401,7 @@ Voice and Style:
       const Header = (
         <div className="flex items-center justify-between px-3 py-2 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/60">
           <div className="flex items-center gap-3">
-            <h2 className="text-sm font-semibold">Hi, {firstName}</h2>
+            <h2 className="text-sm font-semibold">TWL AI</h2>
             <div className="flex items-center gap-2">
               {listening ? (
                 <span className="inline-flex items-center gap-1 text-[11px] text-red-600">
@@ -466,7 +466,11 @@ Voice and Style:
                 </div>
               )}
 
-              <MessageList messages={messages} isLoading={isLoading && !isStreaming} />
+              <MessageList
+                messages={messages}
+                isLoading={isLoading && !isStreaming}
+                greetingName={firstName}
+              />
 
               <ChatComposer
                 input={input}
@@ -499,20 +503,25 @@ Voice and Style:
       return (
         <AppLayout hideTopMenu>
           <div className="min-h-[calc(100vh-8rem)] lg:min-h-[calc(100vh-4rem)] flex flex-col items-center justify-start p-3 bg-background">
-            <div className="w-full flex items-center justify-between">
-              <h1 className="text-base font-semibold text-foreground">Hi, {firstName}</h1>
+            <div className="w-full flex items-center justify-end">
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => router.back()}
                 className="rounded-full w-9 h-9 bg-muted/50 hover:bg-muted"
                 title="Close"
+                aria-label="Close"
               >
                 <X className="w-4 h-4" />
               </Button>
             </div>
 
             <div className="flex-1 flex flex-col items-center justify-center max-w-xl w-full space-y-3">
+              <div className="w-full flex justify-start">
+                <div className="max-w-[85%] rounded-2xl px-3 py-2 bg-gradient-to-br from-muted/60 to-background/40 text-foreground border border-emerald-500/15 shadow-sm">
+                  <p className="text-sm leading-relaxed">Hi, {firstName} 👋</p>
+                </div>
+              </div>
               <div className="text-center space-y-1.5 animate-in fade-in slide-in-from-bottom-4 duration-700">
                 <p className="text-sm text-muted-foreground">How can I help you today?</p>
                 <p className="text-[10px] text-emerald-600 font-medium text-center">
