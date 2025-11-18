@@ -52,6 +52,7 @@
       const [listening, setListening] = useState(false);
       const [ttsEnabled, setTtsEnabled] = useState(false);
       const intentHandledRef = useRef(false);
+      const SESSION_KEY = "twl-ai-chat-session-v1";
 
       const [userContext, setUserContext] = useState<UserContext | null>(null);
 
@@ -87,6 +88,31 @@
         }
       }, [user, profile]);
 
+      // Load persisted messages (preview resilience)
+      useEffect(() => {
+        try {
+          const raw = typeof window !== "undefined" ? window.sessionStorage.getItem(SESSION_KEY) : null;
+          if (raw) {
+            const parsed = JSON.parse(raw) as ChatMessage[];
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setMessages(parsed);
+              setShowChat(true);
+              // Prevent kickoff auto-send if we already have a conversation
+              intentHandledRef.current = true;
+            }
+          }
+        } catch {}
+      }, []);
+
+      // Persist messages to sessionStorage so unexpected reloads in preview keep state
+      useEffect(() => {
+        try {
+          if (typeof window !== "undefined") {
+            window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(messages));
+          }
+        } catch {}
+      }, [messages]);
+
       const loadUserContext = async () => {
         if (!user || !profile) return;
         try {
@@ -109,33 +135,67 @@
       };
 
       useEffect(() => {
-        if (!router.isReady || !userContext) return;
-        const q = router.query as ParsedUrlQuery & { intent?: string; category?: string; duration?: string; pillarName?: string; timeOfDay?: string };
+        if (!router.isReady) return;
+        if (intentHandledRef.current) return;
+
+        const q = router.query as ParsedUrlQuery & {
+          intent?: string;
+          prompt?: string;
+          q?: string;
+          message?: string;
+          category?: string;
+          duration?: string;
+          pillarName?: string;
+          timeOfDay?: string;
+          auto?: string;
+        };
+
         const intent = typeof q.intent === "string" ? q.intent : undefined;
+        const promptParam =
+          (typeof q.prompt === "string" && q.prompt) ||
+          (typeof q.q === "string" && q.q) ||
+          (typeof q.message === "string" && q.message) ||
+          undefined;
+
         const category = typeof q.category === "string" ? q.category : undefined;
         const duration = typeof q.duration === "string" ? q.duration : undefined;
         const pillarName = typeof q.pillarName === "string" ? q.pillarName : undefined;
         const timeOfDay = typeof q.timeOfDay === "string" ? q.timeOfDay : undefined;
+        const auto = typeof q.auto === "string" ? q.auto : undefined;
 
-        if (!intent || intentHandledRef.current) return;
-        intentHandledRef.current = true;
-
+        let kickoff: string | null = null;
         const firstNameLocal = profile?.full_name?.split(" ")[0] || "Friend";
-        let kickoff = "";
 
-        if (intent === "meditation_today") {
-          kickoff = `Start today's guided meditation for ${firstNameLocal}. Base your selection on these tags if helpful: category=${category || "any"}, duration=${duration || "any"}, pillar=${pillarName || "none"}, timeOfDay=${timeOfDay || "unspecified"}. Keep guidance concise and calming, and align with the user's daily plan and needs.`;
-        } else if (intent === "affirmation_today") {
-          kickoff = `Help ${firstNameLocal} with today's affirmation. Keep it short, specific, and empowering.`;
+        if (intent) {
+          if (intent === "meditation_today") {
+            kickoff = `Start today's guided meditation for ${firstNameLocal}. Base your selection on these tags if helpful: category=${category || "any"}, duration=${duration || "any"}, pillar=${pillarName || "none"}, timeOfDay=${timeOfDay || "unspecified"}. Keep guidance concise and calming, and align with the user's daily plan and needs.`;
+          } else if (intent === "affirmation_today") {
+            kickoff = `Help ${firstNameLocal} with today's affirmation. Keep it short, specific, and empowering.`;
+          } else {
+            kickoff = `Begin a focused session aligned with the user's daily plan. intent=${intent}.`;
+          }
+        } else if (promptParam) {
+          kickoff = promptParam;
         } else {
-          kickoff = `Begin a focused session aligned with the user's daily plan. intent=${intent}.`;
+          try {
+            const raw = typeof window !== "undefined" ? window.sessionStorage.getItem("twl-ai-handoff") : null;
+            if (raw) {
+              const parsed = JSON.parse(raw) as { message?: string };
+              if (parsed?.message && parsed.message.trim()) {
+                kickoff = parsed.message.trim();
+              }
+              window.sessionStorage.removeItem("twl-ai-handoff");
+            }
+          } catch {}
         }
 
+        if (!kickoff) return;
+        intentHandledRef.current = true;
         setShowChat(true);
         setTimeout(() => {
-          handleSendMessage(kickoff);
-        }, 100);
-      }, [router.isReady, router.query, userContext]);
+          handleSendMessage(kickoff || "");
+        }, 60);
+      }, [router.isReady, router.query, profile?.full_name]);
 
       const toggleListening = () => {
         if (listening) {
@@ -174,7 +234,7 @@ Be warm, empowering, and actionable. Keep responses concise (2-4 paragraphs max)
 
       const handleSendMessage = async (message?: string) => {
         const messageToSend = message || input;
-        if (!messageToSend.trim() || !userContext) return;
+        if (!messageToSend.trim()) return;
 
         setShowChat(true);
         setError(null);
@@ -494,4 +554,3 @@ Be warm, empowering, and actionable. Keep responses concise (2-4 paragraphs max)
         </AppLayout>
       );
     }
-  
