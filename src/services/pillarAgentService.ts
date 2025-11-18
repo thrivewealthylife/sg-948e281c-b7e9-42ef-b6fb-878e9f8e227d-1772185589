@@ -1,6 +1,6 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { getCourseContextForPillar } from "./aiGroundingService";
 
 type PillarAgent = Database["public"]["Tables"]["pillar_agents"]["Row"];
 type PillarAgentInsert = Database["public"]["Tables"]["pillar_agents"]["Insert"];
@@ -9,6 +9,14 @@ type PillarAgentSectionInsert = Database["public"]["Tables"]["pillar_agent_secti
 
 export interface PillarAgentWithSections extends PillarAgent {
   sections: PillarAgentSection[];
+}
+
+interface ContentLibraryItem {
+  id: string;
+  title: string;
+  type: 'meditation' | 'affirmation' | 'visualization';
+  description?: string;
+  duration?: string;
 }
 
 export const pillarAgentService = {
@@ -193,9 +201,143 @@ export const pillarAgentService = {
   },
 
   /**
-   * Build system prompt from agent sections
+   * Load course content for a pillar (for grounding)
    */
-  buildSystemPrompt(agent: PillarAgentWithSections, userName: string): string {
+  async getCourseContentForPillar(pillarId: string): Promise<string> {
+    try {
+      const { data: courses } = await supabase
+        .from("courses")
+        .select(`
+          id,
+          title,
+          description,
+          course_modules (
+            id,
+            title,
+            description,
+            course_lessons (
+              id,
+              title,
+              description,
+              content
+            )
+          )
+        `)
+        .eq("pillar_id", pillarId)
+        .eq("is_published", true);
+
+      if (!courses || courses.length === 0) return "";
+
+      const courseTexts: string[] = [];
+      
+      for (const course of courses) {
+        const modules = Array.isArray(course.course_modules) ? course.course_modules : [];
+        
+        for (const module of modules) {
+          const lessons = Array.isArray(module.course_lessons) ? module.course_lessons : [];
+          
+          for (const lesson of lessons) {
+            const lessonText = `
+**Lesson: ${lesson.title}**
+Module: ${module.title}
+${lesson.description || ""}
+${lesson.content || ""}
+            `.trim();
+            
+            courseTexts.push(lessonText);
+          }
+        }
+      }
+
+      return courseTexts.join("\n\n---\n\n");
+    } catch (error) {
+      console.error("[pillarAgentService] Error loading course content:", error);
+      return "";
+    }
+  },
+
+  /**
+   * Load content library items tied to a pillar
+   */
+  async getContentLibraryForPillar(pillarId: string): Promise<ContentLibraryItem[]> {
+    try {
+      // Get pillar details first
+      const { data: pillar } = await supabase
+        .from("pillars")
+        .select("name, slug")
+        .eq("id", pillarId)
+        .single();
+
+      if (!pillar) return [];
+
+      const pillarName = pillar.name || pillar.slug;
+      const items: ContentLibraryItem[] = [];
+
+      // Fetch meditations tagged to this pillar
+      const { data: meditations } = await supabase
+        .from("content_library")
+        .select("id, title, description, duration")
+        .eq("content_type", "meditation")
+        .or(`tags.cs.{${pillarName}},pillar_tags.cs.{${pillarName}}`);
+
+      if (meditations) {
+        items.push(...meditations.map(m => ({
+          id: m.id,
+          title: m.title,
+          type: 'meditation' as const,
+          description: m.description || undefined,
+          duration: m.duration || undefined
+        })));
+      }
+
+      // Fetch affirmations tagged to this pillar
+      const { data: affirmations } = await supabase
+        .from("content_library")
+        .select("id, title, description")
+        .eq("content_type", "affirmation")
+        .or(`tags.cs.{${pillarName}},pillar_tags.cs.{${pillarName}}`);
+
+      if (affirmations) {
+        items.push(...affirmations.map(a => ({
+          id: a.id,
+          title: a.title,
+          type: 'affirmation' as const,
+          description: a.description || undefined
+        })));
+      }
+
+      // Fetch visualizations tagged to this pillar
+      const { data: visualizations } = await supabase
+        .from("content_library")
+        .select("id, title, description, duration")
+        .eq("content_type", "visualization")
+        .or(`tags.cs.{${pillarName}},pillar_tags.cs.{${pillarName}}`);
+
+      if (visualizations) {
+        items.push(...visualizations.map(v => ({
+          id: v.id,
+          title: v.title,
+          type: 'visualization' as const,
+          description: v.description || undefined,
+          duration: v.duration || undefined
+        })));
+      }
+
+      return items;
+    } catch (error) {
+      console.error("[pillarAgentService] Error loading content library:", error);
+      return [];
+    }
+  },
+
+  /**
+   * Build system prompt from agent sections WITH course content and content library grounding
+   */
+  async buildGroundedSystemPrompt(
+    agent: PillarAgentWithSections,
+    userName: string,
+    pillarId: string
+  ): Promise<string> {
     const sectionMap: Record<string, string> = {};
     agent.sections.forEach(section => {
       sectionMap[section.section_key] = section.section_content ?? "";
@@ -253,7 +395,106 @@ export const pillarAgentService = {
       parts.push(`**Success Metrics:**\n${sectionMap.success_metrics}`);
     }
 
+    // NEW: Add course content grounding
+    const courseContent = await this.getCourseContentForPillar(pillarId);
+    if (courseContent && courseContent.length > 0) {
+      parts.push(`**Knowledge Base (Course Content):**\nYou have access to the following lessons from this pillar's curriculum. Use this content to answer specific questions about the program:\n\n${courseContent}`);
+    }
+
+    // NEW: Add content library grounding
+    const contentLibrary = await this.getContentLibraryForPillar(pillarId);
+    if (contentLibrary.length > 0) {
+      const meditationList = contentLibrary
+        .filter(i => i.type === 'meditation')
+        .map(i => `- ${i.title}${i.duration ? ` (${i.duration})` : ""}${i.description ? `: ${i.description}` : ""}`)
+        .join("\n");
+      
+      const affirmationList = contentLibrary
+        .filter(i => i.type === 'affirmation')
+        .map(i => `- ${i.title}${i.description ? `: ${i.description}` : ""}`)
+        .join("\n");
+      
+      const visualizationList = contentLibrary
+        .filter(i => i.type === 'visualization')
+        .map(i => `- ${i.title}${i.duration ? ` (${i.duration})` : ""}${i.description ? `: ${i.description}` : ""}`)
+        .join("\n");
+
+      let libraryText = "**Available Practices to Recommend:**\n\n";
+      
+      if (meditationList) {
+        libraryText += `**Meditations:**\n${meditationList}\n\n`;
+      }
+      
+      if (affirmationList) {
+        libraryText += `**Affirmations:**\n${affirmationList}\n\n`;
+      }
+      
+      if (visualizationList) {
+        libraryText += `**Visualizations:**\n${visualizationList}\n\n`;
+      }
+
+      libraryText += "When suggesting practices, reference these specific items by title.";
+      
+      parts.push(libraryText);
+    }
+
     // Add user personalization
+    parts.push(`**Current User:** ${userName}`);
+
+    return parts.join("\n\n");
+  },
+
+  /**
+   * Legacy method for backward compatibility (without grounding)
+   */
+  buildSystemPrompt(agent: PillarAgentWithSections, userName: string): string {
+    const sectionMap: Record<string, string> = {};
+    agent.sections.forEach(section => {
+      sectionMap[section.section_key] = section.section_content ?? "";
+    });
+
+    const parts: string[] = [];
+
+    if (sectionMap.identity_role) {
+      parts.push(`**Identity & Role:**\n${sectionMap.identity_role}`);
+    }
+
+    if (sectionMap.core_mission) {
+      parts.push(`**Core Mission:**\n${sectionMap.core_mission}`);
+    }
+
+    if (sectionMap.coaching_style) {
+      parts.push(`**Coaching Style:**\n${sectionMap.coaching_style}`);
+    }
+
+    if (sectionMap.key_principles) {
+      parts.push(`**Key Principles:**\n${sectionMap.key_principles}`);
+    }
+
+    if (sectionMap.conversation_flow) {
+      parts.push(`**Conversation Flow:**\n${sectionMap.conversation_flow}`);
+    }
+
+    if (sectionMap.response_patterns) {
+      parts.push(`**Response Patterns:**\n${sectionMap.response_patterns}`);
+    }
+
+    if (sectionMap.tools_practices) {
+      parts.push(`**Tools & Practices:**\n${sectionMap.tools_practices}`);
+    }
+
+    if (sectionMap.language_tone) {
+      parts.push(`**Language & Tone:**\n${sectionMap.language_tone}`);
+    }
+
+    if (sectionMap.boundaries_safety) {
+      parts.push(`**Boundaries & Safety:**\n${sectionMap.boundaries_safety}`);
+    }
+
+    if (sectionMap.success_metrics) {
+      parts.push(`**Success Metrics:**\n${sectionMap.success_metrics}`);
+    }
+
     parts.push(`**Current User:** ${userName}`);
 
     return parts.join("\n\n");
