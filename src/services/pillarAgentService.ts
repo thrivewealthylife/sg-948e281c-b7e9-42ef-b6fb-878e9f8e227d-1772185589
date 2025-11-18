@@ -239,32 +239,35 @@ export const pillarAgentService = {
         .eq("is_published", true);
 
       if (error) throw error;
-      
-      // Use `any` to break the type instantiation loop. This is a pragmatic fix.
-      const courses = coursesData as any[];
-
-      if (!courses || courses.length === 0) return "";
+      if (!coursesData || coursesData.length === 0) return "";
 
       const courseTexts: string[] = [];
       
-      for (const course of courses) {
-        const courseModules = Array.isArray(course.course_modules) ? course.course_modules : [];
+      // Use explicit type casting to any to avoid deep type inference
+      const courses = coursesData as any[];
+      
+      courses.forEach((course: any) => {
+        const modules = course.course_modules;
+        if (!Array.isArray(modules)) return;
         
-        for (const courseModule of courseModules) {
-          const lessons = Array.isArray(courseModule.course_lessons) ? courseModule.course_lessons : [];
+        modules.forEach((mod: any) => {
+          const lessons = mod.course_lessons;
+          if (!Array.isArray(lessons)) return;
           
-          for (const lesson of lessons) {
-            const lessonText = `
-**Lesson: ${lesson.title}**
-Module: ${courseModule.title}
-${lesson.description || ""}
-${lesson.content || ""}
-            `.trim();
+          lessons.forEach((lesson: any) => {
+            const lessonText = [
+              `**Lesson: ${lesson.title}**`,
+              `Module: ${mod.title}`,
+              lesson.description || "",
+              lesson.content || ""
+            ].filter(Boolean).join("\n").trim();
             
-            courseTexts.push(lessonText);
-          }
-        }
-      }
+            if (lessonText) {
+              courseTexts.push(lessonText);
+            }
+          });
+        });
+      });
 
       return courseTexts.join("\n\n---\n\n");
     } catch (error) {
