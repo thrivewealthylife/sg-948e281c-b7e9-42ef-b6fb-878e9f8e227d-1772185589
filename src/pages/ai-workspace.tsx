@@ -906,244 +906,309 @@ export default function AIWorkspacePage() {
                     </AlertDescription>
                   </Alert>
 
-                  <Card>
+                  {/* NEW: TWL AI Master Coach Section */}
+                  <Card className="border-2 border-brand-primary/20 bg-gradient-to-br from-brand-primary/5 to-brand-secondary/5">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2">
-                        <Bot className="w-5 h-5" />
-                        Pillar Agent Configuration
+                        <Sparkles className="w-6 h-6 text-brand-primary" />
+                        TWL AI Master Coach
                       </CardTitle>
                       <CardDescription>
-                        Configure AI coaching instructions for each pillar using the 10-section framework
+                        Configure the primary AI coaching agent that serves all users by default (not tied to any specific pillar)
                       </CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-6">
-                      <div className="space-y-2">
-                        <Label>Select Pillar</Label>
-                        <Select 
-                          value={selectedAgent?.pillar_id || ""} 
-                          onValueChange={handleSelectAgent}
-                          disabled={loadingAgents}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Choose a pillar to configure" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {pillars.map(p => (
-                              <SelectItem key={p.id} value={p.id}>
-                                {p.name}
-                                {agents.find(a => a.pillar_id === p.id) && (
-                                  <Badge className="ml-2 bg-green-500/10 text-green-600 border-green-500/20">
-                                    Configured
-                                  </Badge>
-                                )}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <p className="text-xs text-muted-foreground">
-                          {selectedAgent 
-                            ? `Editing: ${pillars.find(p => p.id === selectedAgent.pillar_id)?.name} Coach`
-                            : "Select a pillar to view or create agent instructions"
-                          }
-                        </p>
-                      </div>
-
-                      {selectedAgent && (
-                        <>
-                          <Separator />
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {sectionFramework.map(({ key, label, placeholder }) => (
-                              <div key={key} className="space-y-2">
-                                <Label>{label}</Label>
-                                <Textarea
-                                  rows={6}
-                                  value={agentSections[key] || ""}
-                                  onChange={(e) => setAgentSections({ ...agentSections, [key]: e.target.value })}
-                                  placeholder={placeholder}
-                                  className="text-sm"
-                                />
-                              </div>
-                            ))}
-                          </div>
-                          <Separator />
-                          <div className="flex items-center justify-between">
-                            <div className="text-sm text-muted-foreground">
-                              These instructions apply to ALL users for this pillar.
-                            </div>
-                            <div className="flex gap-2">
-                              <Button
-                                variant="outline"
-                                onClick={() => {
-                                  setSelectedAgent(null);
-                                  setAgentSections({});
-                                }}
-                              >
-                                Cancel
-                              </Button>
-                              <Button 
-                                onClick={handleSaveAgent}
-                                disabled={savingAgent}
-                              >
-                                {savingAgent ? (
-                                  <>
-                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                    Saving...
-                                  </>
-                                ) : (
-                                  <>
-                                    <Save className="w-4 h-4 mr-2" />
-                                    Save Agent Configuration
-                                  </>
-                                )}
-                              </Button>
-                            </div>
-                          </div>
-                        </>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Knowledge Base Integration</CardTitle>
-                      <CardDescription>Automatic grounding to TWL course content</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      <Alert>
-                        <Brain className="h-4 w-4" />
+                    <CardContent className="space-y-4">
+                      <Alert className="bg-blue-500/10 border-blue-500/20">
+                        <Brain className="h-4 w-4 text-blue-600" />
                         <AlertDescription>
-                          <strong>Smart Context Loading</strong>
-                          <p className="mt-2">
-                            When users ask pillar-specific questions, the AI automatically loads relevant lessons from your published courses to provide accurate, grounded answers.
-                          </p>
+                          <strong>This is your main TWL AI Coach</strong>
+                          <p className="mt-2">This agent handles general coaching, welcome messages, and non-pillar-specific conversations. Configure the 10-section framework below to define how this master coach should interact with all users.</p>
                         </AlertDescription>
                       </Alert>
-                      
+
                       <div className="p-4 bg-muted/50 rounded-lg space-y-2">
-                        <h4 className="font-semibold text-sm">How It Works:</h4>
-                        <ol className="list-decimal ml-4 space-y-1 text-sm text-muted-foreground">
-                          <li>User asks a question in AI Coach</li>
-                          <li>System detects if it's pillar-specific or general coaching</li>
-                          <li>Loads relevant lessons from published courses</li>
-                          <li>AI answers using course content + agent instructions</li>
-                          <li>Automatically cites sources (Module → Lesson)</li>
-                        </ol>
+                        <h4 className="font-semibold text-sm">What This Controls:</h4>
+                        <ul className="list-disc ml-4 space-y-1 text-sm text-muted-foreground">
+                          <li>Default AI Coach behavior in <code className="bg-muted px-1 rounded">/ai-coach</code></li>
+                          <li>General coaching conversations (not pillar-specific)</li>
+                          <li>Welcome messages and onboarding interactions</li>
+                          <li>Fallback behavior when pillar agents aren't configured</li>
+                        </ul>
                       </div>
 
-                      <Button
-                        variant="outline"
-                        className="w-full"
-                        onClick={() => router.push("/admin/content-library")}
-                      >
-                        Manage Course Content
-                      </Button>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          className="flex-1"
+                          onClick={() => {
+                            // TODO: Implement TWL Master Coach configuration
+                            alert("TWL Master Coach configuration will be implemented here. For now, use the pillar agents below.");
+                          }}
+                        >
+                          <Settings className="w-4 h-4 mr-2" />
+                          Configure Master Coach
+                        </Button>
+                        <Button
+                          variant="default"
+                          className="flex-1"
+                          onClick={() => router.push("/ai-coach")}
+                        >
+                          <MessageSquare className="w-4 h-4 mr-2" />
+                          Test Master Coach
+                        </Button>
+                      </div>
                     </CardContent>
                   </Card>
 
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Agent Status Overview</CardTitle>
-                      <CardDescription>View all configured agents and duplicate existing configurations</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-2">
-                        {pillars.map(pillar => {
-                          const agent = agents.find(a => a.pillar_id === pillar.id);
-                          const sectionCount = agent?.sections.filter(s => s.section_content && s.section_content.trim() !== '').length || 0;
-                          
-                          return (
-                            <div key={pillar.id} className="flex items-center justify-between p-3 border rounded-lg">
-                              <div className="flex items-center gap-3">
-                                <Bot className="w-5 h-5 text-muted-foreground" />
-                                <div>
-                                  <div className="font-semibold">{pillar.name}</div>
-                                  <div className="text-xs text-muted-foreground">
-                                    {agent ? `${sectionCount}/10 sections configured` : "Not configured"}
-                                  </div>
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                {agent ? (
-                                  <>
-                                    <Badge className="bg-green-500/10 text-green-600 border-green-500/20">
-                                      <CheckCircle className="w-3 h-3 mr-1" />
-                                      Active
+                  <Separator className="my-8" />
+
+                  {/* Pillar-Specific Agents Section */}
+                  <div className="space-y-4">
+                    <div>
+                      <h3 className="text-lg font-semibold mb-1">Pillar-Specific AI Coaches</h3>
+                      <p className="text-sm text-muted-foreground">Configure specialized coaching agents for each transformation pillar</p>
+                    </div>
+
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <Bot className="w-5 h-5" />
+                          Pillar Agent Configuration
+                        </CardTitle>
+                        <CardDescription>
+                          Configure AI coaching instructions for each pillar using the 10-section framework
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-6">
+                        <div className="space-y-2">
+                          <Label>Select Pillar</Label>
+                          <Select 
+                            value={selectedAgent?.pillar_id || ""} 
+                            onValueChange={handleSelectAgent}
+                            disabled={loadingAgents}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Choose a pillar to configure" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {pillars.map(p => (
+                                <SelectItem key={p.id} value={p.id}>
+                                  {p.name}
+                                  {agents.find(a => a.pillar_id === p.id) && (
+                                    <Badge className="ml-2 bg-green-500/10 text-green-600 border-green-500/20">
+                                      Configured
                                     </Badge>
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => {
-                                        // Duplicate agent - prompt user to select target pillar
-                                        const targetPillarId = prompt(
-                                          `Duplicate "${pillar.name} Coach" to which pillar?\n\nAvailable pillars:\n${pillars.map((p, i) => `${i + 1}. ${p.name} (${p.id === pillar.id ? 'source' : p.id === agents.find(a => a.pillar_id === p.id)?.pillar_id ? 'already configured' : 'available'})`).join('\n')}\n\nEnter pillar number:`
-                                        );
-                                        
-                                        if (targetPillarId) {
-                                          const targetIndex = parseInt(targetPillarId) - 1;
-                                          if (targetIndex >= 0 && targetIndex < pillars.length) {
-                                            const targetPillar = pillars[targetIndex];
-                                            if (targetPillar.id === pillar.id) {
-                                              alert("Cannot duplicate to the same pillar!");
-                                              return;
-                                            }
-                                            
-                                            // Copy agent sections to target pillar
-                                            const sections: Record<string, string> = {};
-                                            agent.sections.forEach(section => {
-                                              sections[section.section_key] = section.section_content ?? "";
-                                            });
-                                            
-                                            // Set as selected agent with copied sections
-                                            setSelectedAgent({
-                                              id: '',
-                                              pillar_id: targetPillar.id,
-                                              agent_name: `${targetPillar.name} Coach`,
-                                              agent_description: null,
-                                              created_by: null,
-                                              is_active: true,
-                                              created_at: '',
-                                              updated_at: '',
-                                              sections: [],
-                                            });
-                                            setAgentSections(sections);
-                                            
-                                            // Scroll to top to show the agent editor
-                                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                                            
-                                            alert(`Agent duplicated to "${targetPillar.name}"! Make any adjustments and click Save.`);
-                                          } else {
-                                            alert("Invalid pillar number!");
-                                          }
-                                        }
-                                      }}
-                                      title="Duplicate this agent to another pillar"
-                                    >
-                                      <Copy className="w-3 h-3 mr-1" />
-                                      Duplicate
-                                    </Button>
-                                  </>
-                                ) : (
-                                  <Badge variant="outline">
-                                    Not Configured
-                                  </Badge>
-                                )}
+                                  )}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <p className="text-xs text-muted-foreground">
+                            {selectedAgent 
+                              ? `Editing: ${pillars.find(p => p.id === selectedAgent.pillar_id)?.name} Coach`
+                              : "Select a pillar to view or create agent instructions"
+                            }
+                          </p>
+                        </div>
+
+                        {selectedAgent && (
+                          <>
+                            <Separator />
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              {sectionFramework.map(({ key, label, placeholder }) => (
+                                <div key={key} className="space-y-2">
+                                  <Label>{label}</Label>
+                                  <Textarea
+                                    rows={6}
+                                    value={agentSections[key] || ""}
+                                    onChange={(e) => setAgentSections({ ...agentSections, [key]: e.target.value })}
+                                    placeholder={placeholder}
+                                    className="text-sm"
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                            <Separator />
+                            <div className="flex items-center justify-between">
+                              <div className="text-sm text-muted-foreground">
+                                These instructions apply to ALL users for this pillar.
+                              </div>
+                              <div className="flex gap-2">
                                 <Button
                                   variant="outline"
-                                  size="sm"
                                   onClick={() => {
-                                    handleSelectAgent(pillar.id);
-                                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                                    setSelectedAgent(null);
+                                    setAgentSections({});
                                   }}
                                 >
-                                  {agent ? "Edit" : "Configure"}
+                                  Cancel
+                                </Button>
+                                <Button 
+                                  onClick={handleSaveAgent}
+                                  disabled={savingAgent}
+                                >
+                                  {savingAgent ? (
+                                    <>
+                                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                      Saving...
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Save className="w-4 h-4 mr-2" />
+                                      Save Agent Configuration
+                                    </>
+                                  )}
                                 </Button>
                               </div>
                             </div>
-                          );
-                        })}
-                      </div>
-                    </CardContent>
-                  </Card>
+                          </>
+                        )}
+                      </CardContent>
+                    </Card>
+
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>Knowledge Base Integration</CardTitle>
+                        <CardDescription>Automatic grounding to TWL course content</CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        <Alert>
+                          <Brain className="h-4 w-4" />
+                          <AlertDescription>
+                            <strong>Smart Context Loading</strong>
+                            <p className="mt-2">
+                              When users ask pillar-specific questions, the AI automatically loads relevant lessons from your published courses to provide accurate, grounded answers.
+                            </p>
+                          </AlertDescription>
+                        </Alert>
+                        
+                        <div className="p-4 bg-muted/50 rounded-lg space-y-2">
+                          <h4 className="font-semibold text-sm">How It Works:</h4>
+                          <ol className="list-decimal ml-4 space-y-1 text-sm text-muted-foreground">
+                            <li>User asks a question in AI Coach</li>
+                            <li>System detects if it's pillar-specific or general coaching</li>
+                            <li>Loads relevant lessons from published courses</li>
+                            <li>AI answers using course content + agent instructions</li>
+                            <li>Automatically cites sources (Module → Lesson)</li>
+                          </ol>
+                        </div>
+
+                        <Button
+                          variant="outline"
+                          className="w-full"
+                          onClick={() => router.push("/admin/course-builder")}
+                        >
+                          <Code className="w-4 h-4 mr-2" />
+                          Manage Course Content
+                        </Button>
+                      </CardContent>
+                    </Card>
+
+                    <Card>
+                      <CardHeader>
+                        <CardTitle>Agent Status Overview</CardTitle>
+                        <CardDescription>View all configured agents and duplicate existing configurations</CardDescription>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-2">
+                          {pillars.map(pillar => {
+                            const agent = agents.find(a => a.pillar_id === pillar.id);
+                            const sectionCount = agent?.sections.filter(s => s.section_content && s.section_content.trim() !== '').length || 0;
+                            
+                            return (
+                              <div key={pillar.id} className="flex items-center justify-between p-3 border rounded-lg">
+                                <div className="flex items-center gap-3">
+                                  <Bot className="w-5 h-5 text-muted-foreground" />
+                                  <div>
+                                    <div className="font-semibold">{pillar.name}</div>
+                                    <div className="text-xs text-muted-foreground">
+                                      {agent ? `${sectionCount}/10 sections configured` : "Not configured"}
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  {agent ? (
+                                    <>
+                                      <Badge className="bg-green-500/10 text-green-600 border-green-500/20">
+                                        <CheckCircle className="w-3 h-3 mr-1" />
+                                        Active
+                                      </Badge>
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => {
+                                          // Duplicate agent - prompt user to select target pillar
+                                          const targetPillarId = prompt(
+                                            `Duplicate "${pillar.name} Coach" to which pillar?\n\nAvailable pillars:\n${pillars.map((p, i) => `${i + 1}. ${p.name} (${p.id === pillar.id ? 'source' : p.id === agents.find(a => a.pillar_id === p.id)?.pillar_id ? 'already configured' : 'available'})`).join('\n')}\n\nEnter pillar number:`
+                                          );
+                                          
+                                          if (targetPillarId) {
+                                            const targetIndex = parseInt(targetPillarId) - 1;
+                                            if (targetIndex >= 0 && targetIndex < pillars.length) {
+                                              const targetPillar = pillars[targetIndex];
+                                              if (targetPillar.id === pillar.id) {
+                                                alert("Cannot duplicate to the same pillar!");
+                                                return;
+                                              }
+                                              
+                                              // Copy agent sections to target pillar
+                                              const sections: Record<string, string> = {};
+                                              agent.sections.forEach(section => {
+                                                sections[section.section_key] = section.section_content ?? "";
+                                              });
+                                              
+                                              // Set as selected agent with copied sections
+                                              setSelectedAgent({
+                                                id: '',
+                                                pillar_id: targetPillar.id,
+                                                agent_name: `${targetPillar.name} Coach`,
+                                                agent_description: null,
+                                                created_by: null,
+                                                is_active: true,
+                                                created_at: '',
+                                                updated_at: '',
+                                                sections: [],
+                                              });
+                                              setAgentSections(sections);
+                                              
+                                              // Scroll to top to show the agent editor
+                                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                                              
+                                              alert(`Agent duplicated to "${targetPillar.name}"! Make any adjustments and click Save.`);
+                                            } else {
+                                              alert("Invalid pillar number!");
+                                            }
+                                          }
+                                        }}
+                                        title="Duplicate this agent to another pillar"
+                                      >
+                                        <Copy className="w-3 h-3 mr-1" />
+                                        Duplicate
+                                      </Button>
+                                    </>
+                                  ) : (
+                                    <Badge variant="outline">
+                                      Not Configured
+                                    </Badge>
+                                  )}
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                      handleSelectAgent(pillar.id);
+                                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                                    }}
+                                  >
+                                    {agent ? "Edit" : "Configure"}
+                                  </Button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
                 </>
               )}
             </TabsContent>
