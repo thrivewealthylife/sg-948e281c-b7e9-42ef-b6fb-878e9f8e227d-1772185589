@@ -80,8 +80,8 @@ export default function AIWorkspacePage() {
   
   // Agent management state
   const [pillars, setPillars] = useState<Array<{ id: string; name: string; slug: string }>>([]);
-  const [agents, setAgents] = useState<PillarAgentWithSections[]>([]);
-  const [selectedAgent, setSelectedAgent] = useState<PillarAgentWithSections | null>(null);
+  const [agents, setAgents] = useState<any[]>([]);
+  const [selectedAgent, setSelectedAgent] = useState<any | null>(null);
   const [agentSections, setAgentSections] = useState<Record<string, string>>({});
   const [savingAgent, setSavingAgent] = useState(false);
   const [loadingAgents, setLoadingAgents] = useState(false);
@@ -148,14 +148,10 @@ export default function AIWorkspacePage() {
         const pillar = pillars.find(p => p.id === pillarId);
         if (pillar) {
             setSelectedAgent({
-                id: '', // Temporary
+                // Create a draft object that matches the expected structure
                 pillar_id: pillar.id,
                 agent_name: `${pillar.name} Coach`,
-                agent_description: null, // Added to match type
-                created_by: null, // Added to match type
                 is_active: true,
-                created_at: '',
-                updated_at: '',
                 sections: [],
             });
             setAgentSections({});

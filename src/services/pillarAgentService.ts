@@ -64,7 +64,7 @@ export const pillarAgentService = {
   /**
    * Get all pillar agents (admin only)
    */
-  async getAllAgents(): Promise<PillarAgentWithSections[]> {
+  async getAllAgents(): Promise<any[]> {
     try {
       const { data: agentsData, error: agentsError } = await supabase
         .from("pillar_agents")
