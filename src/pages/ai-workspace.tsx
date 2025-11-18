@@ -1043,7 +1043,7 @@ export default function AIWorkspacePage() {
                   <Card>
                     <CardHeader>
                       <CardTitle>Agent Status Overview</CardTitle>
-                      <CardDescription>View all configured agents</CardDescription>
+                      <CardDescription>View all configured agents and duplicate existing configurations</CardDescription>
                     </CardHeader>
                     <CardContent>
                       <div className="space-y-2">
@@ -1064,10 +1064,64 @@ export default function AIWorkspacePage() {
                               </div>
                               <div className="flex items-center gap-2">
                                 {agent ? (
-                                  <Badge className="bg-green-500/10 text-green-600 border-green-500/20">
-                                    <CheckCircle className="w-3 h-3 mr-1" />
-                                    Active
-                                  </Badge>
+                                  <>
+                                    <Badge className="bg-green-500/10 text-green-600 border-green-500/20">
+                                      <CheckCircle className="w-3 h-3 mr-1" />
+                                      Active
+                                    </Badge>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      onClick={() => {
+                                        // Duplicate agent - prompt user to select target pillar
+                                        const targetPillarId = prompt(
+                                          `Duplicate "${pillar.name} Coach" to which pillar?\n\nAvailable pillars:\n${pillars.map((p, i) => `${i + 1}. ${p.name} (${p.id === pillar.id ? 'source' : p.id === agents.find(a => a.pillar_id === p.id)?.pillar_id ? 'already configured' : 'available'})`).join('\n')}\n\nEnter pillar number:`
+                                        );
+                                        
+                                        if (targetPillarId) {
+                                          const targetIndex = parseInt(targetPillarId) - 1;
+                                          if (targetIndex >= 0 && targetIndex < pillars.length) {
+                                            const targetPillar = pillars[targetIndex];
+                                            if (targetPillar.id === pillar.id) {
+                                              alert("Cannot duplicate to the same pillar!");
+                                              return;
+                                            }
+                                            
+                                            // Copy agent sections to target pillar
+                                            const sections: Record<string, string> = {};
+                                            agent.sections.forEach(section => {
+                                              sections[section.section_key] = section.section_content ?? "";
+                                            });
+                                            
+                                            // Set as selected agent with copied sections
+                                            setSelectedAgent({
+                                              id: '',
+                                              pillar_id: targetPillar.id,
+                                              agent_name: `${targetPillar.name} Coach`,
+                                              agent_description: null,
+                                              created_by: null,
+                                              is_active: true,
+                                              created_at: '',
+                                              updated_at: '',
+                                              sections: [],
+                                            });
+                                            setAgentSections(sections);
+                                            
+                                            // Scroll to top to show the agent editor
+                                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                                            
+                                            alert(`Agent duplicated to "${targetPillar.name}"! Make any adjustments and click Save.`);
+                                          } else {
+                                            alert("Invalid pillar number!");
+                                          }
+                                        }
+                                      }}
+                                      title="Duplicate this agent to another pillar"
+                                    >
+                                      <Copy className="w-3 h-3 mr-1" />
+                                      Duplicate
+                                    </Button>
+                                  </>
                                 ) : (
                                   <Badge variant="outline">
                                     Not Configured
@@ -1078,7 +1132,7 @@ export default function AIWorkspacePage() {
                                   size="sm"
                                   onClick={() => {
                                     handleSelectAgent(pillar.id);
-                                    setActiveTab("agents");
+                                    window.scrollTo({ top: 0, behavior: 'smooth' });
                                   }}
                                 >
                                   {agent ? "Edit" : "Configure"}
