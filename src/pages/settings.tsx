@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -51,6 +51,9 @@ import { useToast } from "@/hooks/use-toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useI18n } from "@/contexts/I18nContext";
 import { BackupRecoveryPanel } from "@/components/BackupRecoveryPanel";
+import { hybridTtsService, type TTSPreferences, type TTSProvider, type VoiceGender } from "@/services/hybridTtsService";
+import { Slider } from "@/components/ui/slider";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function SettingsPage() {
   const { user, profile, checkUser, logout } = useAuth();
@@ -101,6 +104,87 @@ export default function SettingsPage() {
       });
     }
   }, [user, profile]);
+
+  useEffect(() => {
+    if (user) {
+      loadTTSPreferences();
+    }
+  }, [user]);
+
+  const loadTTSPreferences = async () => {
+    if (!user) return;
+    
+    const prefs = await hybridTtsService.getUserTTSPreferences(user.id);
+    if (prefs) {
+      setTtsPreferences(prefs);
+    }
+    
+    const voices = hybridTtsService.getAvailableVoices();
+    setAvailableVoices(voices);
+  };
+
+  const handleTTSPreferenceChange = async (updates: Partial<TTSPreferences>) => {
+    if (!user) return;
+    
+    const newPreferences = { ...ttsPreferences, ...updates };
+    setTtsPreferences(newPreferences);
+    
+    try {
+      await hybridTtsService.updateUserTTSPreferences(user.id, newPreferences);
+      toast({
+        title: "TTS Preferences Updated",
+        description: "Your text-to-speech preferences have been saved."
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to save TTS preferences",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const testTTS = async () => {
+    setIsTesting(true);
+    const testText = "Hello! This is a test of your text-to-speech settings. I hope you find this voice pleasant and easy to understand.";
+    
+    try {
+      await hybridTtsService.speak(testText, ttsPreferences);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to test TTS voice",
+        variant: "destructive"
+      });
+    } finally {
+      setTimeout(() => setIsTesting(false), 2000);
+    }
+  };
+
+  const getProviderLabel = (provider: TTSProvider) => {
+    const labels = {
+      browser: "Browser TTS (Free)",
+      openai: "OpenAI TTS (Premium)",
+      "openai-hd": "OpenAI HD (VIP)"
+    };
+    return labels[provider];
+  };
+
+  const canUseProvider = (provider: TTSProvider) => {
+    const tier = profile?.subscription_tier || "free";
+    if (tier === "free") return provider === "browser";
+    if (tier === "premium") return provider === "browser" || provider === "openai";
+    return true;
+  };
+
+  const [ttsPreferences, setTtsPreferences] = useState<TTSPreferences>({
+    provider: "browser",
+    voiceGender: "female",
+    speed: 1.0,
+    volume: 1.0
+  });
+  const [availableVoices, setAvailableVoices] = useState<any[]>([]);
+  const [isTesting, setIsTesting] = useState(false);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -768,6 +852,170 @@ export default function SettingsPage() {
             <BackupRecoveryPanel />
           </TabsContent>
         </Tabs>
+
+        {/* TTS Settings Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Volume2 className="h-5 w-5" />
+              Text-to-Speech Settings
+            </CardTitle>
+            <CardDescription>
+              Customize your voice coaching experience with male or female voices
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Voice Provider Selection */}
+            <div className="space-y-2">
+              <Label>Voice Provider</Label>
+              <Select
+                value={ttsPreferences.provider}
+                onValueChange={(value: TTSProvider) => handleTTSPreferenceChange({ provider: value })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="browser" className="flex items-center justify-between">
+                    {getProviderLabel("browser")}
+                  </SelectItem>
+                  <SelectItem 
+                    value="openai" 
+                    disabled={!canUseProvider("openai")}
+                    className="flex items-center justify-between"
+                  >
+                    {getProviderLabel("openai")}
+                    {!canUseProvider("openai") && <Badge variant="outline" className="ml-2">Premium</Badge>}
+                  </SelectItem>
+                  <SelectItem 
+                    value="openai-hd" 
+                    disabled={!canUseProvider("openai-hd")}
+                    className="flex items-center justify-between"
+                  >
+                    {getProviderLabel("openai-hd")}
+                    {!canUseProvider("openai-hd") && <Badge variant="outline" className="ml-2">VIP</Badge>}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              
+              {!canUseProvider(ttsPreferences.provider) && (
+                <Alert>
+                  <AlertDescription>
+                    <strong>Upgrade Required:</strong> {getProviderLabel(ttsPreferences.provider)} requires a higher subscription tier.
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+
+            {/* Voice Gender Selection */}
+            <div className="space-y-2">
+              <Label>Voice Gender</Label>
+              <Select
+                value={ttsPreferences.voiceGender}
+                onValueChange={(value: VoiceGender) => handleTTSPreferenceChange({ voiceGender: value, voiceName: undefined })}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="male">Male Voice</SelectItem>
+                  <SelectItem value="female">Female Voice</SelectItem>
+                  <SelectItem value="neutral">Neutral Voice</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Specific Voice Selection (OpenAI only) */}
+            {(ttsPreferences.provider === "openai" || ttsPreferences.provider === "openai-hd") && (
+              <div className="space-y-2">
+                <Label>Voice Style</Label>
+                <Select
+                  value={ttsPreferences.voiceName || ""}
+                  onValueChange={(value: string) => handleTTSPreferenceChange({ voiceName: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Auto-select based on gender" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">Auto-select ({ttsPreferences.voiceGender})</SelectItem>
+                    {availableVoices
+                      .filter(v => v.gender === ttsPreferences.voiceGender || ttsPreferences.voiceGender === "neutral")
+                      .map(voice => (
+                        <SelectItem key={voice.id} value={voice.id}>
+                          {voice.name} - {voice.description}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {/* Speaking Speed */}
+            <div className="space-y-2">
+              <Label>Speaking Speed: {ttsPreferences.speed.toFixed(2)}x</Label>
+              <Slider
+                value={[ttsPreferences.speed]}
+                onValueChange={([value]) => handleTTSPreferenceChange({ speed: value })}
+                min={0.5}
+                max={2.0}
+                step={0.1}
+                className="w-full"
+              />
+              <div className="flex justify-between text-xs text-muted-foreground">
+                <span>Slower</span>
+                <span>Normal</span>
+                <span>Faster</span>
+              </div>
+            </div>
+
+            {/* Volume */}
+            <div className="space-y-2">
+              <Label>Volume: {Math.round((ttsPreferences.volume || 1.0) * 100)}%</Label>
+              <Slider
+                value={[ttsPreferences.volume || 1.0]}
+                onValueChange={([value]) => handleTTSPreferenceChange({ volume: value })}
+                min={0}
+                max={1}
+                step={0.1}
+                className="w-full"
+              />
+            </div>
+
+            {/* Test Voice Button */}
+            <Button 
+              onClick={testTTS} 
+              disabled={isTesting}
+              className="w-full"
+            >
+              {isTesting ? (
+                <>
+                  <Volume2 className="mr-2 h-4 w-4 animate-pulse" />
+                  Testing Voice...
+                </>
+              ) : (
+                <>
+                  <Volume2 className="mr-2 h-4 w-4" />
+                  Test Voice
+                </>
+              )}
+            </Button>
+
+            {/* TTS Provider Info */}
+            <Alert>
+              <AlertDescription className="text-sm">
+                {ttsPreferences.provider === "browser" && (
+                  "Using your device's built-in voices. Quality varies by device."
+                )}
+                {ttsPreferences.provider === "openai" && (
+                  "Using OpenAI's high-quality neural voices with consistent quality across all devices."
+                )}
+                {ttsPreferences.provider === "openai-hd" && (
+                  "Using OpenAI's HD quality voices for the most natural and expressive speech."
+                )}
+              </AlertDescription>
+            </Alert>
+          </CardContent>
+        </Card>
       </div>
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
