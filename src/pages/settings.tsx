@@ -95,6 +95,11 @@ export default function SettingsPage() {
   const [selectedIntegration, setSelectedIntegration] = useState<string | null>(null);
   const [integrationApiKey, setIntegrationApiKey] = useState("");
 
+  // ElevenLabs filtering UI state (must be declared before usage below)
+  const [showAllEleven, setShowAllEleven] = useState(false);
+  const [voicesVersion, setVoicesVersion] = useState(0);
+  const [refreshingVoices, setRefreshingVoices] = useState(false);
+
   // Update profile form when user/profile data loads
   useEffect(() => {
     if (user || profile) {
@@ -217,11 +222,6 @@ export default function SettingsPage() {
     if (tier === "lifetime") return true; // Lifetime has access to all
     return true; // Default to allow for admin or other roles
   };
-
-  // Ensure ElevenLabs toggle and refresh state are declared before usage
-  const [showAllEleven, setShowAllEleven] = useState(false);
-  const [voicesVersion, setVoicesVersion] = useState(0);
-  const [refreshingVoices, setRefreshingVoices] = useState(false);
 
   const [ttsPreferences, setTtsPreferences] = useState<TTSPreferences>({
     provider: "browser",
