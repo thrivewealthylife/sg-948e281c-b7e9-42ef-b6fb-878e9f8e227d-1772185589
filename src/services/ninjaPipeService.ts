@@ -127,4 +127,34 @@ export const ninjaPipeService = {
       body: JSON.stringify({ tag }),
     });
   },
+
+  async trackEvent(eventName: string, payload: Record<string, unknown>): Promise<void> {
+    if (!isConfigured()) {
+      console.warn("[NinjaPipe] Skipping event tracking, not configured.");
+      return;
+    }
+
+    try {
+      // This is a fire-and-forget call from the client-side.
+      // The API route will handle the secure call to the actual CRM.
+      fetch("/api/crm/ninjapipe/track-event", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          eventName,
+          payload,
+          userId: payload.userId, // Pass through from callsite
+          email: payload.email,   // Pass through from callsite
+        }),
+      }).catch(err => {
+        // Log errors but don't block the user's flow
+        console.error("[NinjaPipe] Failed to fire trackEvent:", err);
+      });
+    } catch (e) {
+      // Catch synchronous errors if any
+      console.error("[NinjaPipe] Synchronous error in trackEvent:", e);
+    }
+  },
 };

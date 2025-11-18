@@ -193,3 +193,11 @@ export async function sendReengagementEmail(
     idempotencyKey,
   });
 }
+
+export const emailService = {
+  sendEmail,
+  sendWelcomeEmail,
+  sendSubscriptionConfirmationEmail,
+  sendPaymentReceiptEmail,
+  sendReengagementEmail,
+};
