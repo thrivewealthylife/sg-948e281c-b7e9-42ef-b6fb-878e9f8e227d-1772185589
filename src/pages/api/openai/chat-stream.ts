@@ -8,6 +8,7 @@ interface OpenAIStreamRequest {
   temperature?: number;
   stream?: boolean;
   user?: string;
+  max_tokens?: number;
 }
 
 /**
@@ -25,7 +26,7 @@ export default async function handler(
   }
 
   try {
-    const { messages, model = "gpt-4-turbo-preview", temperature = 0.7, user }: OpenAIStreamRequest = req.body;
+    const { messages, model = "gpt-4-turbo-preview", temperature = 0.7, user, max_tokens = 1000 }: OpenAIStreamRequest = req.body;
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({ error: "Missing or invalid messages array" });
@@ -56,6 +57,7 @@ export default async function handler(
       temperature,
       stream: true,
       user,
+      max_tokens,
     });
 
     // Stream tokens to client

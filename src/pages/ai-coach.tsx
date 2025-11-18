@@ -1,280 +1,362 @@
-import { useState, useEffect, useRef } from "react";
-import { AppLayout } from "@/components/AppLayout";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { useAuth } from "@/contexts/AuthContext";
-import { X, Send, Sparkles, Loader2, Mic, MicOff, Volume2, VolumeX, AlertCircle } from "lucide-react";
-import { useRouter } from "next/router";
-import { userGoalsService } from "@/services/userGoalsService";
-import { progressService } from "@/services/progressService";
-import { deviceAccessService } from "@/services/deviceAccessService";
-import { ttsService } from "@/services/ttsService";
-import { ParsedUrlQuery } from "querystring";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 
-interface ChatMessage {
-  role: "user" | "assistant";
-  content: string;
-}
+    import { useState, useEffect, useRef } from "react";
+    import { AppLayout } from "@/components/AppLayout";
+    import { Button } from "@/components/ui/button";
+    import { Alert, AlertDescription } from "@/components/ui/alert";
+    import { useAuth } from "@/contexts/AuthContext";
+    import { useRouter } from "next/router";
+    import { ParsedUrlQuery } from "querystring";
+    import { userGoalsService } from "@/services/userGoalsService";
+    import { progressService } from "@/services/progressService";
+    import { deviceAccessService } from "@/services/deviceAccessService";
+    import { ttsService } from "@/services/ttsService";
+    import { ChatComposer } from "@/components/chat/ChatComposer";
+    import { MessageList } from "@/components/chat/MessageList";
+    import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
+    import { useChatPreferences } from "@/hooks/useChatPreferences";
+    import { X, Sparkles, Settings, BadgeInfo, AlertCircle } from "lucide-react";
 
-interface UserContext {
-  userId: string;
-  userName: string;
-  primaryFocus?: string;
-  goals?: string[];
-  engagementFrequency?: string;
-  coachingTone?: string;
-  currentStreak?: number;
-  progressData?: any;
-}
-
-const quickActions = [
-  "Help me master my mindset and overcome limiting thoughts.",
-  "How can I increase my energy and vitality?",
-  "What beliefs are holding me back from abundance?",
-  "Guide me to manifest my goals and desires."
-];
-
-export default function AICoachPage() {
-  const { user, profile } = useAuth();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [input, setInput] = useState("");
-  const [showChat, setShowChat] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [userContext, setUserContext] = useState<UserContext | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  const [ttsEnabled, setTtsEnabled] = useState<boolean>(false);
-  const [listening, setListening] = useState<boolean>(false);
-  const intentHandledRef = useRef(false);
-
-  // Scroll to bottom when messages change
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("twl-tts-enabled");
-      setTtsEnabled(saved === "true");
-    } catch {}
-  }, []);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("twl-tts-enabled", String(ttsEnabled));
-    } catch {}
-  }, [ttsEnabled]);
-
-  useEffect(() => {
-    if (!ttsEnabled || messages.length === 0) return;
-    const last = messages[messages.length - 1];
-    if (last.role === "assistant" && typeof window !== "undefined") {
-      ttsService.speak(last.content);
+    interface ChatMessage {
+      role: "user" | "assistant";
+      content: string;
     }
-  }, [messages, ttsEnabled]);
 
-  const toggleListening = () => {
-    if (listening) {
-      deviceAccessService.stopSpeechRecognition();
-      setListening(false);
-      return;
+    interface UserContext {
+      userId: string;
+      userName: string;
+      primaryFocus?: string;
+      goals?: string[];
+      engagementFrequency?: string;
+      coachingTone?: string;
+      currentStreak?: number;
+      progressData?: unknown;
     }
-    const { error } = deviceAccessService.startSpeechRecognition((transcript, isFinal) => {
-      setInput(prev => {
-        const next = prev && !prev.endsWith(" ") ? prev + " " + transcript : prev + transcript;
-        return next.trimStart();
-      });
-    }, (err) => {
-      setListening(false);
-      console.error("STT error:", err);
-    });
-    if (!error) {
-      setListening(true);
-    }
-  };
 
-  const firstName = profile?.full_name?.split(" ")[0] || "Friend";
+    const quickActions = [
+      "Help me master my mindset and overcome limiting thoughts.",
+      "How can I increase my energy and vitality?",
+      "What beliefs are holding me back from abundance?",
+      "Guide me to manifest my goals and desires."
+    ];
 
-  useEffect(() => {
-    if (user && profile) {
-      loadUserContext();
-    }
-  }, [user, profile]);
+    export default function AICoachPage() {
+      const { user, profile } = useAuth();
+      const router = useRouter();
 
-  const loadUserContext = async () => {
-    if (!user || !profile) return;
+      const [messages, setMessages] = useState<ChatMessage[]>([]);
+      const [input, setInput] = useState("");
+      const [showChat, setShowChat] = useState(false);
+      const [isLoading, setIsLoading] = useState(false);
+      const [isStreaming, setIsStreaming] = useState(false);
+      const [error, setError] = useState<string | null>(null);
+      const [listening, setListening] = useState(false);
+      const [ttsEnabled, setTtsEnabled] = useState(false);
+      const intentHandledRef = useRef(false);
 
-    try {
-      const goals = await userGoalsService.getUserGoals(user.id);
-      const progress = await progressService.getUserProgress(user.id);
+      const [userContext, setUserContext] = useState<UserContext | null>(null);
 
-      const context: UserContext = {
-        userId: user.id,
-        userName: profile.full_name || "Friend",
-        primaryFocus: goals?.primary_focus_pillar_id || undefined,
-        goals: goals?.goals || [],
-        engagementFrequency: goals?.engagement_frequency || "as-needed",
-        coachingTone: goals?.coaching_tone || "balanced",
-        currentStreak: progress && progress.length > 0 ? progress[0].streak_count : 0,
-        progressData: progress ? { totalProgress: progress } : undefined
+      const { prefs, setModel, setCustomModelId, setSystemPrompt, setTemperature, setMaxTokens, setStreamingEnabled, reset } = useChatPreferences();
+      const [settingsOpen, setSettingsOpen] = useState(false);
+
+      const firstName = profile?.full_name?.split(" ")[0] || "Friend";
+
+      useEffect(() => {
+        try {
+          const saved = localStorage.getItem("twl-tts-enabled");
+          setTtsEnabled(saved === "true");
+        } catch {}
+      }, []);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem("twl-tts-enabled", String(ttsEnabled));
+        } catch {}
+      }, [ttsEnabled]);
+
+      useEffect(() => {
+        if (!ttsEnabled || messages.length === 0 || isStreaming) return;
+        const last = messages[messages.length - 1];
+        if (last.role === "assistant" && typeof window !== "undefined") {
+          ttsService.speak(last.content);
+        }
+      }, [messages, ttsEnabled, isStreaming]);
+
+      useEffect(() => {
+        if (user && profile) {
+          loadUserContext();
+        }
+      }, [user, profile]);
+
+      const loadUserContext = async () => {
+        if (!user || !profile) return;
+        try {
+          const goals = await userGoalsService.getUserGoals(user.id);
+          const progress = await progressService.getUserProgress(user.id);
+          const context: UserContext = {
+            userId: user.id,
+            userName: profile.full_name || "Friend",
+            primaryFocus: goals?.primary_focus_pillar_id || undefined,
+            goals: goals?.goals || [],
+            engagementFrequency: goals?.engagement_frequency || "as-needed",
+            coachingTone: goals?.coaching_tone || "balanced",
+            currentStreak: progress && progress.length > 0 ? progress[0].streak_count : 0,
+            progressData: progress ? { totalProgress: progress } : undefined
+          };
+          setUserContext(context);
+        } catch (e) {
+          console.error("Error loading user context:", e);
+        }
       };
 
-      setUserContext(context);
-    } catch (error) {
-      console.error("Error loading user context:", error);
-    }
-  };
+      useEffect(() => {
+        if (!router.isReady || !userContext) return;
+        const q = router.query as ParsedUrlQuery & { intent?: string; category?: string; duration?: string; pillarName?: string; timeOfDay?: string };
+        const intent = typeof q.intent === "string" ? q.intent : undefined;
+        const category = typeof q.category === "string" ? q.category : undefined;
+        const duration = typeof q.duration === "string" ? q.duration : undefined;
+        const pillarName = typeof q.pillarName === "string" ? q.pillarName : undefined;
+        const timeOfDay = typeof q.timeOfDay === "string" ? q.timeOfDay : undefined;
 
-  useEffect(() => {
-    if (!router.isReady || !userContext) return;
-    const q = router.query as ParsedUrlQuery & { intent?: string; category?: string; duration?: string; pillarName?: string; timeOfDay?: string };
-    const intent = typeof q.intent === "string" ? q.intent : undefined;
-    const category = typeof q.category === "string" ? q.category : undefined;
-    const duration = typeof q.duration === "string" ? q.duration : undefined;
-    const pillarName = typeof q.pillarName === "string" ? q.pillarName : undefined;
-    const timeOfDay = typeof q.timeOfDay === "string" ? q.timeOfDay : undefined;
+        if (!intent || intentHandledRef.current) return;
+        intentHandledRef.current = true;
 
-    if (!intent || intentHandledRef.current) return;
-    intentHandledRef.current = true;
+        const firstNameLocal = profile?.full_name?.split(" ")[0] || "Friend";
+        let kickoff = "";
 
-    const firstNameLocal = profile?.full_name?.split(" ")[0] || "Friend";
-    let kickoff = "";
+        if (intent === "meditation_today") {
+          kickoff = `Start today's guided meditation for ${firstNameLocal}. Base your selection on these tags if helpful: category=${category || "any"}, duration=${duration || "any"}, pillar=${pillarName || "none"}, timeOfDay=${timeOfDay || "unspecified"}. Keep guidance concise and calming, and align with the user's daily plan and needs.`;
+        } else if (intent === "affirmation_today") {
+          kickoff = `Help ${firstNameLocal} with today's affirmation. Keep it short, specific, and empowering.`;
+        } else {
+          kickoff = `Begin a focused session aligned with the user's daily plan. intent=${intent}.`;
+        }
 
-    if (intent === "meditation_today") {
-      kickoff = `Start today's guided meditation for ${firstNameLocal}. Base your selection on these tags if helpful: category=${category || "any"}, duration=${duration || "any"}, pillar=${pillarName || "none"}, timeOfDay=${timeOfDay || "unspecified"}. Keep guidance concise and calming, and align with the user's daily plan and needs.`;
-    } else if (intent === "affirmation_today") {
-      kickoff = `Help ${firstNameLocal} with today's affirmation. Keep it short, specific, and empowering.`;
-    } else {
-      kickoff = `Begin a focused session aligned with the user's daily plan. intent=${intent}.`;
-    }
+        setShowChat(true);
+        setTimeout(() => {
+          handleSendMessage(kickoff);
+        }, 100);
+      }, [router.isReady, router.query, userContext]);
 
-    setShowChat(true);
-    setTimeout(() => {
-      handleSendMessage(kickoff);
-    }, 100);
-  }, [router.isReady, router.query, userContext]);
+      const toggleListening = () => {
+        if (listening) {
+          deviceAccessService.stopSpeechRecognition();
+          setListening(false);
+          return;
+        }
+        const { error: sttError } = deviceAccessService.startSpeechRecognition((transcript) => {
+          setInput((prev) => {
+            const next = prev && !prev.endsWith(" ") ? prev + " " + transcript : prev + transcript;
+            return next.trimStart();
+          });
+        }, () => {
+          setListening(false);
+        });
+        if (!sttError) setListening(true);
+      };
 
-  const handleSendMessage = async (message?: string) => {
-    const messageToSend = message || input;
-    if (!messageToSend.trim() || !userContext) return;
-
-    setShowChat(true);
-    setError(null);
-    
-    const userMessage: ChatMessage = { role: "user", content: messageToSend };
-    setMessages((prev) => [...prev, userMessage]);
-    setInput("");
-    setIsLoading(true);
-
-    try {
-      console.log("[AI Coach] Sending message to OpenAI...");
-      
-      // Build the conversation history with system prompt
-      const conversationMessages = [
-        {
-          role: "system",
-          content: `You are a supportive AI coach for Thrive Wealthy Life, helping ${userContext.userName} with personal growth and manifestation. 
+      const buildSystemPrompt = (): string => {
+        const base = `You are a supportive AI coach for Thrive Wealthy Life (TWL AI Chat), helping ${userContext?.userName || "the user"} with personal growth and manifestation.
 
 User Context:
-- Primary Focus: ${userContext.primaryFocus || "Not set"}
-- Goals: ${userContext.goals?.join(", ") || "None specified"}
-- Current Streak: ${userContext.currentStreak || 0} days
-- Coaching Tone: ${userContext.coachingTone || "Balanced"}
+- Primary Focus: ${userContext?.primaryFocus || "Not set"}
+- Goals: ${userContext?.goals?.join(", ") || "None specified"}
+- Current Streak: ${userContext?.currentStreak || 0} days
+- Coaching Tone: ${userContext?.coachingTone || "Balanced"}
 
-Be warm, empowering, and actionable. Keep responses concise (2-4 paragraphs max).`
-        },
-        ...messages,
-        userMessage
-      ];
-
-      // Call the non-streaming OpenAI endpoint
-      const response = await fetch("/api/openai/chat", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          messages: conversationMessages,
-          model: "gpt-4-turbo-preview",
-          temperature: 0.7,
-          max_tokens: 1000,
-          user: userContext.userId
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || `HTTP ${response.status}`);
-      }
-
-      const data = await response.json();
-      
-      console.log("[AI Coach] Received response from OpenAI");
-
-      const aiMessage: ChatMessage = {
-        role: "assistant",
-        content: data.message || "I apologize, but I couldn't generate a response. Please try again."
+Be warm, empowering, and actionable. Keep responses concise (2-4 paragraphs max).`;
+        if (prefs.systemPrompt && prefs.systemPrompt.trim().length > 0) {
+          return base + "\n\nAdditional Instructions:\n" + prefs.systemPrompt.trim();
+        }
+        return base;
       };
-      
-      setMessages((prev) => [...prev, aiMessage]);
-      setError(null);
-      
-    } catch (error) {
-      console.error("[AI Coach] Error sending message:", error);
-      
-      const errorMessage: ChatMessage = {
-        role: "assistant",
-        content: "I apologize, but I'm having trouble connecting right now. Please try again in a moment."
+
+      const effectiveModel = (prefs.customModelId && prefs.customModelId.trim().length > 0) ? prefs.customModelId.trim() : prefs.model;
+
+      const handleSendMessage = async (message?: string) => {
+        const messageToSend = message || input;
+        if (!messageToSend.trim() || !userContext) return;
+
+        setShowChat(true);
+        setError(null);
+
+        const userMessage: ChatMessage = { role: "user", content: messageToSend };
+        setMessages((prev) => [...prev, userMessage]);
+        setInput("");
+
+        if (prefs.streamingEnabled) {
+          await handleStream(userMessage);
+        } else {
+          await handleNonStream(userMessage);
+        }
       };
-      setMessages((prev) => [...prev, errorMessage]);
-      
-      setError(error instanceof Error ? error.message : "Connection issue. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
-  const handleQuickAction = (action: string) => {
-    // First show the chat interface, then send the message
-    setShowChat(true);
-    // Use setTimeout to ensure the chat UI renders before sending
-    setTimeout(() => {
-      handleSendMessage(action);
-    }, 50);
-  };
+      const handleNonStream = async (userMessage: ChatMessage) => {
+        setIsLoading(true);
+        try {
+          const conversationMessages = [
+            { role: "system", content: buildSystemPrompt() },
+            ...messages,
+            userMessage
+          ];
 
-  const handleRetry = () => {
-    if (messages.length > 0) {
-      const lastUserMessage = [...messages].reverse().find(m => m.role === "user");
-      if (lastUserMessage) {
-        // Remove the last failed response
-        setMessages(prev => prev.slice(0, -1));
-        // Retry the last user message
-        handleSendMessage(lastUserMessage.content);
-      }
-    }
-  };
+          const response = await fetch("/api/openai/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              messages: conversationMessages,
+              model: effectiveModel,
+              temperature: prefs.temperature,
+              max_tokens: prefs.maxTokens,
+              user: userContext?.userId
+            }),
+          });
 
-  if (showChat) {
-    return (
-      <AppLayout hideTopMenu>
-        <div className="h-[calc(100vh-8rem)] lg:h-[calc(100vh-4rem)] flex flex-col bg-background">
-          {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500/20 to-blue-500/20 flex items-center justify-center">
-                <Sparkles className="w-6 h-6 text-emerald-600" />
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold text-foreground">OpenAI Coach</h2>
-                <p className="text-xs text-muted-foreground">
-                  {isLoading ? "Thinking..." : "Powered by GPT-4"}
-                </p>
-              </div>
+          if (!response.ok) {
+            const errorData = await response.json().catch(() => ({} as unknown));
+            throw new Error((errorData as { error?: string }).error || `HTTP ${response.status}`);
+          }
+
+          const data = await response.json() as { message?: string };
+          const aiMessage: ChatMessage = {
+            role: "assistant",
+            content: data.message || "I apologize, but I couldn't generate a response. Please try again."
+          };
+          setMessages((prev) => [...prev, aiMessage]);
+        } catch (e) {
+          console.error("[TWL AI Chat] Non-stream error:", e);
+          const fallback: ChatMessage = { role: "assistant", content: "I’m having trouble connecting right now. Please try again in a moment." };
+          setMessages((prev) => [...prev, fallback]);
+          setError(e instanceof Error ? e.message : "Connection issue. Please try again.");
+        } finally {
+          setIsLoading(false);
+        }
+      };
+
+      const handleStream = async (userMessage: ChatMessage) => {
+        setIsStreaming(true);
+        setIsLoading(true);
+        try {
+          const conversationMessages = [
+            { role: "system", content: buildSystemPrompt() },
+            ...messages,
+            userMessage
+          ];
+
+          const res = await fetch("/api/openai/chat-stream", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              messages: conversationMessages,
+              model: effectiveModel,
+              temperature: prefs.temperature,
+              max_tokens: prefs.maxTokens,
+              user: userContext?.userId
+            })
+          });
+
+          if (!res.ok || !res.body) {
+            const errorData = await res.json().catch(() => ({} as unknown));
+            throw new Error((errorData as { error?: string }).error || `HTTP ${res.status}`);
+          }
+
+          // Add a placeholder assistant message
+          let accumulated = "";
+          setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder("utf-8");
+          let done = false;
+          let buffer = "";
+
+          while (!done) {
+            const { value, done: doneReading } = await reader.read();
+            done = doneReading;
+            if (value) {
+              buffer += decoder.decode(value, { stream: true });
+              const parts = buffer.split("\n\n");
+              buffer = parts.pop() || "";
+
+              for (const part of parts) {
+                const line = part.trim();
+                if (!line) continue;
+                if (line === "data: [DONE]") {
+                  done = true;
+                  break;
+                }
+                if (line.startsWith("data: ")) {
+                  try {
+                    const payload = JSON.parse(line.replace("data: ", ""));
+                    const token: string = payload.content || "";
+                    if (token) {
+                      accumulated += token;
+                      setMessages((prev) => {
+                        const next = [...prev];
+                        // Update the last assistant message
+                        for (let i = next.length - 1; i >= 0; i--) {
+                          if (next[i].role === "assistant") {
+                            next[i] = { ...next[i], content: accumulated };
+                            break;
+                          }
+                        }
+                        return next;
+                      });
+                    }
+                  } catch {
+                    // ignore malformed chunk
+                  }
+                }
+              }
+            }
+          }
+        } catch (e) {
+          console.error("[TWL AI Chat] Stream error:", e);
+          const fallback: ChatMessage = { role: "assistant", content: "I’m having trouble connecting right now. Please try again in a moment." };
+          setMessages((prev) => [...prev, fallback]);
+          setError(e instanceof Error ? e.message : "Connection issue. Please try again.");
+        } finally {
+          setIsStreaming(false);
+          setIsLoading(false);
+        }
+      };
+
+      const handleQuickAction = (action: string) => {
+        setShowChat(true);
+        setTimeout(() => handleSendMessage(action), 50);
+      };
+
+      const handleRetry = () => {
+        if (messages.length > 0) {
+          const lastUserMessage = [...messages].reverse().find((m) => m.role === "user");
+          if (lastUserMessage) {
+            setMessages((prev) => prev.slice(0, -1));
+            handleSendMessage(lastUserMessage.content);
+          }
+        }
+      };
+
+      const Header = (
+        <div className="flex items-center justify-between p-4 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500/20 to-blue-500/20 flex items-center justify-center">
+              <Sparkles className="w-6 h-6 text-emerald-600" />
             </div>
+            <div>
+              <h2 className="text-lg font-semibold text-foreground">TWL AI Chat</h2>
+              <p className="text-xs text-muted-foreground">
+                {isLoading ? "Thinking..." : (prefs.streamingEnabled ? "Streaming enabled" : "Ready")}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setSettingsOpen(true)}
+              className="rounded-full"
+              title="Chat settings"
+            >
+              <Settings className="w-5 h-5" />
+            </Button>
             <Button
               variant="ghost"
               size="icon"
@@ -286,230 +368,130 @@ Be warm, empowering, and actionable. Keep responses concise (2-4 paragraphs max)
                 router.push("/today");
               }}
               className="rounded-full"
+              title="Close"
             >
               <X className="w-5 h-5" />
             </Button>
           </div>
-
-          {/* Error banner */}
-          {error && (
-            <div className="px-4 pt-4">
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertDescription className="flex items-center justify-between">
-                  <span>{error}</span>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleRetry}
-                    className="ml-4"
-                  >
-                    Retry
-                  </Button>
-                </AlertDescription>
-              </Alert>
-            </div>
-          )}
-
-          {/* Messages area */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-4">
-            {messages.map((message, index) => (
-              <div
-                key={index}
-                className={`flex ${message.role === "user" ? "justify-end" : "justify-start"} animate-in fade-in slide-in-from-bottom-2 duration-300`}
-              >
-                <div
-                  className={`max-w-[85%] rounded-2xl p-4 ${
-                    message.role === "user"
-                      ? "bg-gradient-to-r from-emerald-600 to-blue-600 text-white"
-                      : "bg-muted text-foreground border border-border/50"
-                  }`}
-                >
-                  {message.role === "assistant" && (
-                    <div className="flex items-center gap-2 mb-2">
-                      <Sparkles className="w-4 h-4 text-emerald-600" />
-                      <span className="text-xs font-semibold text-emerald-600">OpenAI Coach</span>
-                    </div>
-                  )}
-                  <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
-                </div>
-              </div>
-            ))}
-            {isLoading && (
-              <div className="flex justify-start animate-in fade-in slide-in-from-bottom-2 duration-300">
-                <div className="max-w-[85%] rounded-2xl p-4 bg-muted border border-border/50">
-                  <div className="flex items-center gap-3">
-                    <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
-                    <span className="text-sm text-muted-foreground">OpenAI Coach is thinking...</span>
-                  </div>
-                </div>
-              </div>
-            )}
-            <div ref={messagesEndRef} />
-          </div>
-
-          {/* Input area */}
-          <div className="border-t p-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-            <div className="flex gap-2 items-center max-w-4xl mx-auto">
-              <Button
-                type="button"
-                variant={listening ? "secondary" : "outline"}
-                onClick={toggleListening}
-                disabled={isLoading}
-                size="icon"
-                className={`flex-shrink-0 ${listening ? "bg-red-500/10 border-red-500/40 text-red-600 animate-pulse" : ""}`}
-                title={listening ? "Stop listening" : "Push to talk"}
-              >
-                {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-              </Button>
-              
-              <div className="flex-1 relative">
-                <Input
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey && !isLoading) {
-                      e.preventDefault();
-                      handleSendMessage();
-                    }
-                  }}
-                  placeholder={isLoading ? "Waiting for response..." : "Ask OpenAI Coach..."}
-                  className="h-12 bg-muted/50 border-muted pr-14 text-base"
-                  disabled={isLoading}
-                />
-                <button
-                  type="button"
-                  onClick={() => setTtsEnabled((v) => !v)}
-                  className="absolute right-2 top-2 h-8 w-8 rounded-full flex items-center justify-center border border-border text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-                  title={ttsEnabled ? "Disable voice responses" : "Enable voice responses"}
-                >
-                  {ttsEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-                </button>
-              </div>
-              
-              <Button
-                onClick={() => handleSendMessage()}
-                disabled={!input.trim() || isLoading}
-                size="icon"
-                className="flex-shrink-0 h-12 w-12 bg-gradient-to-r from-emerald-600 to-blue-600 hover:opacity-90 text-white disabled:opacity-50"
-              >
-                {isLoading ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                ) : (
-                  <Send className="w-5 h-5" />
-                )}
-              </Button>
-            </div>
-          </div>
         </div>
-      </AppLayout>
-    );
-  }
+      );
 
-  return (
-    <AppLayout hideTopMenu>
-      <div className="min-h-[calc(100vh-8rem)] lg:min-h-[calc(100vh-4rem)] flex flex-col items-center justify-between p-6 bg-background">
-        {/* Close button */}
-        <div className="w-full flex justify-end">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => router.back()}
-            className="rounded-full w-12 h-12 bg-muted/50 hover:bg-muted"
-          >
-            <X className="w-6 h-6" />
-          </Button>
-        </div>
+      if (showChat) {
+        return (
+          <AppLayout hideTopMenu>
+            <div className="h-[calc(100vh-8rem)] lg:h-[calc(100vh-4rem)] flex flex-col bg-background">
+              {Header}
 
-        {/* Main content */}
-        <div className="flex-1 flex flex-col items-center justify-center max-w-2xl w-full space-y-8">
-          {/* AI Avatar */}
-          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-emerald-500/30 to-blue-500/30 flex items-center justify-center backdrop-blur-sm animate-in zoom-in duration-500">
-            <Sparkles className="w-12 h-12 text-emerald-600" />
-          </div>
+              {error && (
+                <div className="px-4 pt-4">
+                  <Alert variant="destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription className="flex items-center justify-between">
+                      <span>{error}</span>
+                      <Button size="sm" variant="outline" onClick={handleRetry} className="ml-4">
+                        Retry
+                      </Button>
+                    </AlertDescription>
+                  </Alert>
+                </div>
+              )}
 
-          {/* Greeting */}
-          <div className="text-center space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <h1 className="text-3xl font-bold text-foreground">Hi, {firstName}</h1>
-            <p className="text-lg text-muted-foreground">
-              How can I help you today?
-            </p>
-            <p className="text-sm text-emerald-600 font-medium">Powered by OpenAI GPT-4</p>
-          </div>
+              <MessageList messages={messages} isLoading={isLoading && !isStreaming} />
 
-          {/* Quick action buttons */}
-          <div className="w-full space-y-3 animate-in fade-in slide-in-from-bottom-6 duration-1000">
-            {quickActions.map((action, index) => (
-              <button
-                key={index}
-                onClick={() => handleQuickAction(action)}
-                className="w-full text-left p-4 rounded-2xl border-2 border-emerald-600/30 bg-background hover:bg-muted/50 hover:border-emerald-600/60 transition-all duration-200 text-foreground group"
-              >
-                <span className="text-base group-hover:text-emerald-600 transition-colors">{action}</span>
-              </button>
-            ))}
-          </div>
-
-          {/* Input field */}
-          <div className="w-full animate-in fade-in slide-in-from-bottom-8 duration-1000">
-            <div className="relative">
-              <Input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSendMessage();
-                  }
-                }}
-                placeholder="Ask OpenAI Coach anything..."
-                className="h-14 text-base bg-muted/50 border-muted pr-36"
+              <ChatComposer
+                input={input}
+                setInput={setInput}
+                onSend={() => handleSendMessage()}
+                isLoading={isLoading}
+                listening={listening}
+                toggleListening={toggleListening}
+                ttsEnabled={ttsEnabled}
+                setTtsEnabled={setTtsEnabled}
               />
-              <div className="absolute right-2 top-2 flex gap-2">
-                <Button
-                  type="button"
-                  variant={listening ? "secondary" : "outline"}
-                  onClick={toggleListening}
-                  size="icon"
-                  className={"h-10 w-10 rounded-full " + (listening ? "bg-red-500/10 border-red-500/40 text-red-600 animate-pulse" : "")}
-                  title={listening ? "Stop listening" : "Start voice input"}
-                >
-                  {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setTtsEnabled((v) => !v)}
-                  size="icon"
-                  className="h-10 w-10 rounded-full"
-                  title={ttsEnabled ? "Disable voice responses" : "Enable voice responses"}
-                >
-                  {ttsEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-                </Button>
-                <Button
-                  onClick={() => handleSendMessage()}
-                  disabled={!input.trim() || isLoading}
-                  size="icon"
-                  className="h-10 w-10 rounded-full bg-gradient-to-r from-emerald-600 to-blue-600 hover:opacity-90 disabled:opacity-50"
-                >
-                  {isLoading ? (
-                    <Loader2 className="w-5 h-5 animate-spin text-white" />
-                  ) : (
-                    <Send className="w-5 h-5 text-white" />
-                  )}
-                </Button>
+
+              <ChatSettingsDrawer
+                open={settingsOpen}
+                onOpenChange={setSettingsOpen}
+                prefs={prefs}
+                setModel={setModel}
+                setCustomModelId={setCustomModelId}
+                setSystemPrompt={setSystemPrompt}
+                setTemperature={setTemperature}
+                setMaxTokens={setMaxTokens}
+                setStreamingEnabled={setStreamingEnabled}
+                onReset={reset}
+              />
+            </div>
+          </AppLayout>
+        );
+      }
+
+      return (
+        <AppLayout hideTopMenu>
+          <div className="min-h-[calc(100vh-8rem)] lg:min-h-[calc(100vh-4rem)] flex flex-col items-center justify-between p-6 bg-background">
+            <div className="w-full flex justify-end">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => router.back()}
+                className="rounded-full w-12 h-12 bg-muted/50 hover:bg-muted"
+              >
+                <X className="w-6 h-6" />
+              </Button>
+            </div>
+
+            <div className="flex-1 flex flex-col items-center justify-center max-w-2xl w-full space-y-8">
+              <div className="w-24 h-24 rounded-full bg-gradient-to-br from-emerald-500/30 to-blue-500/30 flex items-center justify-center backdrop-blur-sm animate-in zoom-in duration-500">
+                <Sparkles className="w-12 h-12 text-emerald-600" />
+              </div>
+
+              <div className="text-center space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
+                <h1 className="text-3xl font-bold text-foreground">Hi, {firstName}</h1>
+                <p className="text-lg text-muted-foreground">How can I help you today?</p>
+                <p className="text-xs text-emerald-600 font-medium flex items-center gap-2 justify-center">
+                  <BadgeInfo className="w-4 h-4" />
+                  Powered by OpenAI ({(prefs.customModelId && prefs.customModelId.trim()) ? prefs.customModelId : prefs.model})
+                </p>
+              </div>
+
+              <div className="w-full space-y-3 animate-in fade-in slide-in-from-bottom-6 duration-1000">
+                {quickActions.map((action, index) => (
+                  <button
+                    key={index}
+                    onClick={() => handleQuickAction(action)}
+                    className="w-full text-left p-4 rounded-2xl border-2 border-emerald-600/30 bg-background hover:bg-muted/50 hover:border-emerald-600/60 transition-all duration-200 text-foreground group"
+                  >
+                    <span className="text-base group-hover:text-emerald-600 transition-colors">{action}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="w-full animate-in fade-in slide-in-from-bottom-8 duration-1000">
+                <div className="relative">
+                  <ChatComposer
+                    input={input}
+                    setInput={setInput}
+                    onSend={() => handleSendMessage()}
+                    isLoading={isLoading}
+                    listening={listening}
+                    toggleListening={() => {
+                      if (!showChat) setShowChat(true);
+                      toggleListening();
+                    }}
+                    ttsEnabled={ttsEnabled}
+                    setTtsEnabled={setTtsEnabled}
+                  />
+                </div>
               </div>
             </div>
-          </div>
-        </div>
 
-        {/* Disclaimer */}
-        <div className="w-full max-w-2xl pt-8">
-          <p className="text-xs text-center text-muted-foreground leading-relaxed">
-            OpenAI Coach provides general information only. It is not medical, financial, therapeutic, or professional advice, and may not reflect Thrive Wealthy Life's views or always be accurate.
-          </p>
-        </div>
-      </div>
-    </AppLayout>
-  );
-}
+            <div className="w-full max-w-2xl pt-8">
+              <p className="text-xs text-center text-muted-foreground leading-relaxed">
+                OpenAI Coach provides general information only. It is not medical, financial, therapeutic, or professional advice, and may not reflect Thrive Wealthy Life&apos;s views or always be accurate.
+              </p>
+            </div>
+          </div>
+        </AppLayout>
+      );
+    }
+  
