@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 
 export interface MediaCaptureOptions {
@@ -221,6 +220,7 @@ class DeviceAccessService {
    */
   startSpeechRecognition(
     onResult: (transcript: string, isFinal: boolean) => void,
+    onEnd?: () => void,
     onError?: (error: string) => void
   ): { error: string | null } {
     try {
@@ -254,6 +254,10 @@ class DeviceAccessService {
           }
           onError(errorMessage);
         }
+      };
+      this.recognition.onend = () => {
+        console.log("[DeviceAccess] Speech recognition ended");
+        if (onEnd) onEnd();
       };
 
       this.recognition.start();

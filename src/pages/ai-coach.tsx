@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -62,7 +62,7 @@ export default function AICoachPage() {
   const [systemPromptLoading, setSystemPromptLoading] = useState(false);
   const [ttsPrefs, setTtsPrefs] = useState<TTSPreferences | null>(null);
 
-  const { prefs, setModel, setCustomModelId, setSystemPrompt: setPrefsSystemPrompt, setTemperature, setMaxTokens, setStreamingEnabled, reset } = useChatPreferences();
+  const { prefs, setModel, setCustomModelId, setSystemPrompt: setPrefsSystemPrompt, setTemperature, setMaxTokens, setStreamingEnabled, setHandsFreeListening, reset } = useChatPreferences();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const firstName = profile?.full_name?.split(" ")[0] || "Friend";
@@ -299,22 +299,103 @@ export default function AICoachPage() {
     }, 60);
   }, [router.isReady, router.query, profile?.full_name]);
 
-  const toggleListening = () => {
+  const toggleListening = useCallback(() => {
     if (listening) {
       deviceAccessService.stopSpeechRecognition();
       setListening(false);
       return;
     }
-    const { error: sttError } = deviceAccessService.startSpeechRecognition((transcript) => {
-      setInput((prev) => {
-        const next = prev && !prev.endsWith(" ") ? prev + " " + transcript : prev + transcript;
-        return next.trimStart();
-      });
-    }, () => {
-      setListening(false);
-    });
+    const { error: sttError } = deviceAccessService.startSpeechRecognition(
+      (transcript) => {
+        setInput((prev) => {
+          const next = prev && !prev.endsWith(" ") ? prev + " " + transcript : prev + transcript;
+          return next.trimStart();
+        });
+      },
+      () => {
+        if (prefs.handsFreeListening) {
+          setTimeout(() => {
+            if (!listening) {
+              const { error: reErr } = deviceAccessService.startSpeechRecognition(
+                (t) => {
+                  setInput((prev) => {
+                    const next = prev && !prev.endsWith(" ") ? prev + " " + t : prev + t;
+                    return next.trimStart();
+                  });
+                },
+                () => {
+                  if (!prefs.handsFreeListening) {
+                    setListening(false);
+                  }
+                },
+                (err) => {
+                  console.warn("[AI Coach] STT error on re-arm:", err);
+                  setListening(false);
+                }
+              );
+              if (!reErr) setListening(true);
+            }
+          }, 200);
+        } else {
+          setListening(false);
+        }
+      },
+      (err) => {
+        console.warn("[AI Coach] STT error:", err);
+        setListening(false);
+      }
+    );
     if (!sttError) setListening(true);
-  };
+  }, [listening, prefs.handsFreeListening]);
+
+  useEffect(() => {
+    if (!showChat) return;
+    if (prefs.handsFreeListening && !listening) {
+      // Auto-start listening when hands-free is enabled
+      const { error: sttError } = deviceAccessService.startSpeechRecognition(
+        (transcript) => {
+          setInput((prev) => {
+            const next = prev && !prev.endsWith(" ") ? prev + " " + transcript : prev + transcript;
+            return next.trimStart();
+          });
+        },
+        () => {
+          // On end: if hands-free still enabled, re-arm
+          if (prefs.handsFreeListening) {
+            setTimeout(() => {
+              if (!listening) {
+                const { error: reErr } = deviceAccessService.startSpeechRecognition(
+                  (transcript) => {
+                    setInput((prev) => {
+                      const next = prev && !prev.endsWith(" ") ? prev + " " + transcript : prev + transcript;
+                      return next.trimStart();
+                    });
+                  },
+                  () => {
+                    if (!prefs.handsFreeListening) {
+                      setListening(false);
+                    }
+                  },
+                  (err) => {
+                    console.warn("[AI Coach] STT error on re-arm:", err);
+                    setListening(false);
+                  }
+                );
+                if (!reErr) setListening(true);
+              }
+            }, 200);
+          } else {
+            setListening(false);
+          }
+        },
+        (err) => {
+          console.warn("[AI Coach] STT error:", err);
+          setListening(false);
+        }
+      );
+      if (!sttError) setListening(true);
+    }
+  }, [showChat, prefs.handsFreeListening, listening, setInput]);
 
   const effectiveModel = (prefs.customModelId && prefs.customModelId.trim().length > 0) ? prefs.customModelId.trim() : prefs.model;
 
@@ -583,6 +664,7 @@ export default function AICoachPage() {
             setTemperature={setTemperature}
             setMaxTokens={setMaxTokens}
             setStreamingEnabled={setStreamingEnabled}
+            setHandsFreeListening={setHandsFreeListening}
             onReset={reset}
           />
         </div>

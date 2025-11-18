@@ -7,6 +7,7 @@ export interface ChatPreferences {
   temperature: number;
   maxTokens: number;
   streamingEnabled: boolean;
+  handsFreeListening: boolean;
 }
 
 const STORAGE_KEYS = {
@@ -16,6 +17,7 @@ const STORAGE_KEYS = {
   temperature: "twl-ai-temperature",
   maxTokens: "twl-ai-max-tokens",
   streaming: "twl-ai-streaming",
+  handsFree: "twl-ai-handsfree"
 };
 
 function readString(key: string, fallback: string): string {
@@ -52,15 +54,14 @@ function readBoolean(key: string, fallback: boolean): boolean {
 }
 
 export function useChatPreferences() {
-  // SSR-safe initial values
   const [model, setModelState] = useState<string>(() => readString(STORAGE_KEYS.model, "gpt-4o"));
   const [customModelId, setCustomModelIdState] = useState<string>(() => readString(STORAGE_KEYS.customModelId, ""));
   const [systemPrompt, setSystemPromptState] = useState<string>(() => readString(STORAGE_KEYS.systemPrompt, ""));
   const [temperature, setTemperatureState] = useState<number>(() => readNumber(STORAGE_KEYS.temperature, 0.7));
   const [maxTokens, setMaxTokensState] = useState<number>(() => readNumber(STORAGE_KEYS.maxTokens, 2000));
   const [streamingEnabled, setStreamingEnabledState] = useState<boolean>(() => readBoolean(STORAGE_KEYS.streaming, true));
+  const [handsFreeListening, setHandsFreeListeningState] = useState<boolean>(() => readBoolean(STORAGE_KEYS.handsFree, false));
 
-  // Persist to localStorage on client only
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEYS.model, model);
@@ -97,7 +98,12 @@ export function useChatPreferences() {
     } catch {}
   }, [streamingEnabled]);
 
-  // Derived preferences object always in sync with state
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.handsFree, String(handsFreeListening));
+    } catch {}
+  }, [handsFreeListening]);
+
   const prefs: ChatPreferences = useMemo(
     () => ({
       model,
@@ -106,17 +112,18 @@ export function useChatPreferences() {
       temperature,
       maxTokens,
       streamingEnabled,
+      handsFreeListening
     }),
-    [model, customModelId, systemPrompt, temperature, maxTokens, streamingEnabled]
+    [model, customModelId, systemPrompt, temperature, maxTokens, streamingEnabled, handsFreeListening]
   );
 
-  // Setter API
   const setModel = (v: string) => setModelState(v);
   const setCustomModelId = (v: string) => setCustomModelIdState(v);
   const setSystemPrompt = (v: string) => setSystemPromptState(v);
   const setTemperature = (v: number) => setTemperatureState(v);
   const setMaxTokens = (v: number) => setMaxTokensState(v);
   const setStreamingEnabled = (v: boolean) => setStreamingEnabledState(v);
+  const setHandsFreeListening = (v: boolean) => setHandsFreeListeningState(v);
 
   const reset = () => {
     setModelState("gpt-4o");
@@ -125,7 +132,8 @@ export function useChatPreferences() {
     setTemperatureState(0.7);
     setMaxTokensState(2000);
     setStreamingEnabledState(true);
+    setHandsFreeListeningState(false);
   };
 
-  return { prefs, setModel, setCustomModelId, setSystemPrompt, setTemperature, setMaxTokens, setStreamingEnabled, reset };
+  return { prefs, setModel, setCustomModelId, setSystemPrompt, setTemperature, setMaxTokens, setStreamingEnabled, setHandsFreeListening, reset };
 }

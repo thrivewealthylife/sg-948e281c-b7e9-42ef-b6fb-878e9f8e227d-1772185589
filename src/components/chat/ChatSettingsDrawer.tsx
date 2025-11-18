@@ -13,13 +13,22 @@
     export interface ChatSettingsDrawerProps {
       open: boolean;
       onOpenChange: (open: boolean) => void;
-      prefs: ChatPreferences;
+      prefs: {
+        model: string;
+        customModelId?: string;
+        systemPrompt: string;
+        temperature: number;
+        maxTokens: number;
+        streamingEnabled: boolean;
+        handsFreeListening?: boolean;
+      };
       setModel: (v: string) => void;
       setCustomModelId: (v: string) => void;
       setSystemPrompt: (v: string) => void;
       setTemperature: (v: number) => void;
       setMaxTokens: (v: number) => void;
       setStreamingEnabled: (v: boolean) => void;
+      setHandsFreeListening: (v: boolean) => void;
       onReset: () => void;
     }
 
@@ -41,6 +50,7 @@
       setTemperature,
       setMaxTokens,
       setStreamingEnabled,
+      setHandsFreeListening,
       onReset,
     }: ChatSettingsDrawerProps) {
       return (
@@ -134,6 +144,19 @@
                 />
               </div>
 
+              <div className="space-y-2 pt-2">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label className="text-sm">Hands-free listening</Label>
+                    <p className="text-xs text-muted-foreground">Auto-start and auto-rearm microphone. No need to hold the button.</p>
+                  </div>
+                  <Switch
+                    checked={!!prefs.handsFreeListening}
+                    onCheckedChange={(v) => setHandsFreeListening(!!v)}
+                  />
+                </div>
+              </div>
+
               <div className="pt-2">
                 <Button variant="outline" onClick={onReset} className="flex items-center gap-2">
                   <RotateCcw className="w-4 h-4" />
@@ -145,4 +168,3 @@
         </Sheet>
       );
     }
- 
