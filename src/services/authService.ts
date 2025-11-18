@@ -1,5 +1,8 @@
 import { createClient, Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { profileService } from "./profileService";
+import { emailService } from "./emailService";
+import { ninjaPipeService } from "./ninjaPipeService"; // Import NinjaPipe service
 
 export interface AuthError {
   message: string;

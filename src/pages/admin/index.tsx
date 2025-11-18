@@ -42,6 +42,7 @@ import {
   Upload,
   Webhook,
   Mic,
+  RotateCcw,
 } from "lucide-react";
 import { useRouter } from "next/router";
 import { useAuth } from "@/contexts/AuthContext";
@@ -1607,7 +1608,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                       <p><strong>Step 1:</strong> Get your API key from <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener noreferrer" className="text-orange-600">ElevenLabs Dashboard</a></p>
                       <p><strong>Step 2:</strong> Click Settings icon (top right in Softgen)</p>
                       <p><strong>Step 3:</strong> Go to "Environment" tab</p>
-                      <p><strong>Step 4:</strong> Add: <code className="bg-muted px-1 py-0.5 rounded">ELEVENLABS_API_KEY=your_key</code></p>
+                      <p><strong>Step 4:</strong> Add: <code className="bg-muted px-1 py-0.5 rounded">ELEVENLABS_API_KEY=your_api_key</code></p>
                       <p><strong>Step 5:</strong> Click "Restart Server" button</p>
                       <p><strong>Step 6:</strong> Test in Settings → TTS Settings → Select "ElevenLabs"</p>
                     </div>
