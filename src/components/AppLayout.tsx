@@ -1,6 +1,5 @@
 import { ReactNode, useState, useEffect, useMemo } from "react";
 import type React from "react";
-import { useRef } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -125,10 +124,10 @@ const secondaryNavLinks = [
 export function AppLayout({ children, hideTopMenu = false, headerBorderless = false, fullBleed = false, noBottomSafeArea = false }: AppLayoutProps) {
   const router = useRouter();
   const { user, profile, logout, isLoading } = useAuth();
-  // Remove currency usage
-  // const { currency, setCurrency, supported } = useCurrency();
+
+  const [isNavigating, setIsNavigating] = useState(false);
+  const [activeRoute, setActiveRoute] = useState(router.pathname);
   
-  // Remove all sidebar-related state since we're moving to top nav
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [isDesktopMoreOpen, setIsDesktopMoreOpen] = useState(false);
   const [toolQuery, setToolQuery] = useState("");
@@ -217,7 +216,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     ? [...navigationItems, { href: "/admin", icon: ShieldAlert, label: "Admin", isAdmin: true }]
     : navigationItems;
 
-  // Handle router events to prevent flickering - ADD THIS
+  // Handle router events to prevent flickering
   useEffect(() => {
     const handleRouteChangeStart = () => {
       setIsNavigating(true);
@@ -267,48 +266,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     };
   }, [router]);
 
-  // Load saved preferences from localStorage
-  useEffect(() => {
-    const savedCollapsed = localStorage.getItem("sidebar-collapsed");
-    const savedPinned = localStorage.getItem("sidebar-pinned");
-    const savedWidth = localStorage.getItem("sidebar-width");
-    
-    if (savedCollapsed !== null) {
-      setIsCollapsed(savedCollapsed === "true");
-    }
-    if (savedPinned !== null) {
-      setIsPinned(savedPinned === "true");
-    }
-    if (savedWidth) {
-      const n = parseInt(savedWidth, 10);
-      if (!Number.isNaN(n)) {
-        const clamped = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, n));
-        setSidebarWidth(clamped);
-        widthRef.current = clamped;
-      }
-    }
-  }, []);
-
-  // Save preferences to localStorage
-  const toggleCollapsed = () => {
-    const newCollapsed = !isCollapsed;
-    setIsCollapsed(newCollapsed);
-    localStorage.setItem("sidebar-collapsed", String(newCollapsed));
-    
-    // If collapsing, unpin automatically
-    if (newCollapsed && isPinned) {
-      setIsPinned(false);
-      localStorage.setItem("sidebar-pinned", "false");
-    }
-  };
-
-  const togglePinned = () => {
-    const newPinned = !isPinned;
-    setIsPinned(newPinned);
-    localStorage.setItem("sidebar-pinned", String(newPinned));
-  };
-
-  // UPDATE: Use stable active route state instead of router.pathname
   const isActive = (path: string) => {
     if (path === "/today") {
       return activeRoute === "/today";
@@ -321,12 +278,10 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     router.push("/welcome");
   };
 
-  // Remove sidebar offset since we no longer have a left sidebar
   const appStyle = useMemo(() => {
     return {} as React.CSSProperties;
   }, []);
 
-  // Show loading state ONLY while auth is initializing AND we don't have a user yet
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
@@ -359,7 +314,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
       className="min-h-screen bg-background app-shell"
       style={appStyle}
     >
-      {/* Add Noem Native Widget */}
       <NoemNativeWidget 
         botId={process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID}
         options={{
@@ -370,7 +324,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
 
       {!hideTopMenu && (
         <>
-          {/* Main Header */}
           <header className={cn("sticky top-0 z-50 w-full bg-background", !headerBorderless && "border-b")}>
             <div className="container flex h-16 items-center justify-between px-4">
               <div className="flex items-center gap-4">
@@ -469,11 +422,9 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
             </div>
           </header>
 
-          {/* NEW: Desktop Horizontal Navigation Bar */}
           <nav className="hidden lg:block sticky top-16 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
             <div className="container mx-auto px-4">
               <div className="flex items-center justify-between h-14">
-                {/* Left side - Main navigation items */}
                 <div className="flex items-center gap-1">
                   {navigationItems.map((item) => {
                     const Icon = item.icon;
@@ -499,7 +450,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                     );
                   })}
 
-                  {/* More Button */}
                   <Sheet open={isDesktopMoreOpen} onOpenChange={setIsDesktopMoreOpen}>
                     <SheetTrigger asChild>
                       <Button variant="ghost" size="sm" className="gap-2">
@@ -665,7 +615,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                     </SheetContent>
                   </Sheet>
 
-                  {/* Admin Button */}
                   {isAdminRole(profile?.role) && (
                     <Link href="/admin">
                       <Button
@@ -703,16 +652,12 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
         )}
       </main>
 
-      {/* Footer - only show on website version */}
       {!hideTopMenu && <Footer />}
 
-      {/* Mobile Bottom Navigation - UNCHANGED */}
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background lg:hidden shadow-2xl rounded-t-3xl overflow-visible">
         <div className="flex items-center justify-around h-20 px-2 relative pb-[max(env(safe-area-inset-bottom),0px)] pl-[max(env(safe-area-inset-left),0px)] pr-[max(env(safe-area-inset-right),0px)]">
-          {/* Gradient overlay for premium feel */}
           <div className="absolute inset-0 bg-gradient-to-t from-background/50 to-transparent pointer-events-none" />
           
-          {/* Left buttons: Today, Explore */}
           {mainNavLinks.slice(0, 2).map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
@@ -752,7 +697,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
             );
           })}
           
-          {/* Center Primary Button - TWL AI with enhanced visuals */}
           <Link href="/ai-coach" className="flex-1 flex justify-center relative z-10">
             <div className="relative -top-6 z-20 flex flex-col items-center">
               <Button
@@ -767,10 +711,8 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                 )}
                 disabled={isNavigating}
               >
-                {/* Animated gradient overlay */}
                 <div className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 
-                {/* Pulsing glow effect */}
                 {isActive("/ai-coach") && (
                   <div className="absolute inset-0 bg-brand-primary rounded-full animate-ping opacity-20" />
                 )}
@@ -787,8 +729,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
             </div>
           </Link>
 
-          {/* Right side: Gratitude Journal + More */}
-          {/* Gratitude Journal button */}
           {(() => {
             const item = secondaryNavLinks[0];
             const Icon = item.icon;
@@ -828,7 +768,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
             );
           })()}
 
-          {/* More sheet trigger - rightmost position */}
           <div className="flex-1 relative z-10">
             <Sheet open={isMoreOpen} onOpenChange={setIsMoreOpen}>
               <SheetTrigger asChild>
