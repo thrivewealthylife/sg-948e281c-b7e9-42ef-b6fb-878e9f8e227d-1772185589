@@ -227,7 +227,7 @@ export const pillarAgentService = {
       if (coursesError) throw coursesError;
       if (!courses || courses.length === 0) return "";
 
-      const courseIds = courses.map(c => c.id);
+      const courseIds = (courses as any[]).map((c: any) => c.id);
 
       // Step 2: Fetch modules for those courses
       const { data: modules, error: modulesError } = await supabase
@@ -238,9 +238,9 @@ export const pillarAgentService = {
       if (modulesError) throw modulesError;
       if (!modules || modules.length === 0) return "";
 
-      const moduleIds = modules.map(m => m.id);
+      const moduleIds = (modules as any[]).map((m: any) => m.id);
       const modulesByCourseId = new Map<string, any[]>();
-      modules.forEach(m => {
+      (modules as any[]).forEach((m: any) => {
         if (!modulesByCourseId.has(m.course_id)) {
           modulesByCourseId.set(m.course_id, []);
         }
@@ -257,7 +257,7 @@ export const pillarAgentService = {
       if (!lessons || lessons.length === 0) return "";
       
       const lessonsByModuleId = new Map<string, any[]>();
-      lessons.forEach(l => {
+      (lessons as any[]).forEach((l: any) => {
         if (!lessonsByModuleId.has(l.module_id)) {
           lessonsByModuleId.set(l.module_id, []);
         }
@@ -266,11 +266,11 @@ export const pillarAgentService = {
 
       // Step 4: Assemble the text content
       const courseTexts: string[] = [];
-      courses.forEach(course => {
+      (courses as any[]).forEach((course: any) => {
         const courseModules = modulesByCourseId.get(course.id) || [];
-        courseModules.forEach(mod => {
+        courseModules.forEach((mod: any) => {
           const moduleLessons = lessonsByModuleId.get(mod.id) || [];
-          moduleLessons.forEach(lesson => {
+          moduleLessons.forEach((lesson: any) => {
             const lessonText = [
               `**Lesson: ${lesson.title}**`,
               `Module: ${mod.title}`,
