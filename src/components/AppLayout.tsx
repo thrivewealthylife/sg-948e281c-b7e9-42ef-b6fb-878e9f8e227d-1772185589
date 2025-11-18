@@ -1,4 +1,4 @@
-import { ReactNode, useState, useEffect } from "react";
+import { ReactNode, useState, useEffect, useMemo } from "react";
 import type React from "react";
 import { useRef } from "react";
 import { useRouter } from "next/router";
@@ -262,6 +262,27 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     };
   }, [router]);
 
+  // Global bridge: open TWL AI with a message using a custom event (preview-safe)
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<{ message?: string }>).detail;
+      try {
+        if (detail?.message) {
+          window.sessionStorage.setItem("twl-ai-handoff", JSON.stringify({ message: detail.message }));
+        }
+      } catch {}
+      router.push("/ai-coach");
+    };
+    if (typeof window !== "undefined") {
+      window.addEventListener("twl-ai:open", handler as EventListener);
+    }
+    return () => {
+      if (typeof window !== "undefined") {
+        window.removeEventListener("twl-ai:open", handler as EventListener);
+      }
+    };
+  }, [router]);
+
   // Load saved preferences from localStorage
   useEffect(() => {
     const savedCollapsed = localStorage.getItem("sidebar-collapsed");
@@ -360,6 +381,13 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   // Compute current offset used for main margin (lg breakpoint applied via CSS)
   const currentSidebarOffset = shouldShowExpanded ? sidebarWidth : COLLAPSED_WIDTH;
 
+  // Memoized style object for CSS variables (prevents TSX inline cast issues)
+  const appStyle = useMemo(() => {
+    return {
+      ["--app-sidebar-offset" as any]: `${currentSidebarOffset}px`,
+    } as React.CSSProperties;
+  }, [currentSidebarOffset]);
+
   // Show loading state ONLY while auth is initializing AND we don't have a user yet
   if (isLoading) {
     return (
@@ -391,12 +419,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   return (
     <div
       className="min-h-screen bg-background app-shell"
-      style={
-        {
-          // Used by CSS to apply main offset only on lg screens
-          "--app-sidebar-offset": `${currentSidebarOffset}px`,
-        } as React.CSSProperties
-      }
+      style={appStyle}
     >
       {/* Add Noem Native Widget - it will attach to any element with the configured trigger ID */}
       <NoemNativeWidget 
