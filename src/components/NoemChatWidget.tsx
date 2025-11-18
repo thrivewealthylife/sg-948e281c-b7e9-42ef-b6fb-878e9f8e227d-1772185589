@@ -65,7 +65,7 @@ export function NoemChatWidget({
       
       const welcomeMessage: ChatMessage = {
         role: "assistant",
-        content: `Hi! I'm your ${pillarName} coach. How can I support you today?`,
+        content: `Hi! I'm your ${pillarName}. How can I support you today?`,
         timestamp: new Date().toISOString()
       };
       
