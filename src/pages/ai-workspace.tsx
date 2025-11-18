@@ -140,13 +140,41 @@ export default function AIWorkspacePage() {
     }
   };
 
+  const loadMasterAgent = async () => {
+    try {
+      const sections = await masterAgentService.getMasterAgentSections();
+      const sectionMap: Record<string, string> = {};
+      sections.forEach(section => {
+        sectionMap[section.section_key] = section.section_content;
+      });
+      setMasterAgentSections(sectionMap);
+      setMasterAgentLoaded(true);
+    } catch (error) {
+      console.error("Error loading master agent:", error);
+      setMasterAgentLoaded(true); // Still allow UI to render
+    }
+  };
+
+  const handleSaveMasterAgent = async () => {
+    setSavingMasterAgent(true);
+    try {
+      await masterAgentService.upsertMasterAgent(masterAgentSections);
+      alert("Master Agent configuration saved successfully! This will now apply to all general coaching conversations.");
+    } catch (error) {
+      console.error("Error saving master agent:", error);
+      alert("Failed to save master agent: " + (error instanceof Error ? error.message : "Unknown error"));
+    } finally {
+      setSavingMasterAgent(false);
+    }
+  };
+
   const handleSelectAgent = (pillarId: string) => {
     const agent = agents.find(a => a.pillar_id === pillarId);
     
     if (agent) {
       setSelectedAgent(agent);
       const sections: Record<string, string> = {};
-      agent.sections.forEach(section => {
+      agent.sections.forEach((section:any) => {
         sections[section.section_key] = section.section_content ?? "";
       });
       setAgentSections(sections);
@@ -944,13 +972,10 @@ export default function AIWorkspacePage() {
                         <Button
                           variant="outline"
                           className="flex-1"
-                          onClick={() => {
-                            // TODO: Implement TWL Master Coach configuration
-                            alert("TWL Master Coach configuration will be implemented here. For now, use the pillar agents below.");
-                          }}
+                          onClick={() => setShowMasterAgentConfig(!showMasterAgentConfig)}
                         >
                           <Settings className="w-4 h-4 mr-2" />
-                          Configure Master Coach
+                          {showMasterAgentConfig ? "Hide Configuration" : "Configure Master Coach"}
                         </Button>
                         <Button
                           variant="default"
@@ -1178,7 +1203,7 @@ export default function AIWorkspacePage() {
                         <div className="space-y-2">
                           {pillars.map(pillar => {
                             const agent = agents.find(a => a.pillar_id === pillar.id);
-                            const sectionCount = agent?.sections.filter(s => s.section_content && s.section_content.trim() !== '').length || 0;
+                            const sectionCount = agent?.sections.filter((s:any) => s.section_content && s.section_content.trim() !== '').length || 0;
                             
                             return (
                               <div key={pillar.id} className="flex items-center justify-between p-3 border rounded-lg">
@@ -1218,7 +1243,7 @@ export default function AIWorkspacePage() {
                                               
                                               // Copy agent sections to target pillar
                                               const sections: Record<string, string> = {};
-                                              agent.sections.forEach(section => {
+                                              (agent as any).sections.forEach((section: any) => {
                                                 sections[section.section_key] = section.section_content ?? "";
                                               });
                                               
