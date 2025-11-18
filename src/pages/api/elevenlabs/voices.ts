@@ -1,0 +1,77 @@
+
+    import type { NextApiRequest, NextApiResponse } from "next";
+    import { createClient } from "@supabase/supabase-js";
+
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+      if (req.method !== "GET") {
+        return res.status(405).json({ error: "Method not allowed" });
+      }
+
+      try {
+        const authHeader = req.headers.authorization;
+        if (!authHeader) {
+          return res.status(401).json({ error: "Missing authorization header" });
+        }
+
+        const token = authHeader.replace("Bearer ", "");
+        const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+
+        if (authError || !user) {
+          return res.status(401).json({ error: "Invalid token" });
+        }
+
+        const elevenLabsApiKey = process.env.ELEVENLABS_API_KEY;
+        if (!elevenLabsApiKey) {
+          return res.status(500).json({
+            error: "ElevenLabs API key not configured",
+            setup_required: true
+          });
+        }
+
+        const resp = await fetch("https://api.elevenlabs.io/v1/voices", {
+          method: "GET",
+          headers: {
+            "Accept": "application/json",
+            "xi-api-key": elevenLabsApiKey
+          }
+        });
+
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({}));
+          return res.status(resp.status).json({ error: "Failed to fetch voices", details: err });
+        }
+
+        const data = await resp.json();
+        const voices = Array.isArray(data?.voices) ? data.voices : [];
+
+        const safeVoices = voices.map((v: any) => {
+          const labels = v?.labels || {};
+          const genderRaw = (labels?.gender || "").toString().toLowerCase();
+          const gender = genderRaw === "male" ? "male" : genderRaw === "female" ? "female" : "neutral";
+
+          const accent = (labels?.accent || v?.category || v?.labels?.accent || "Unknown").toString();
+          const age = (labels?.age || labels?.age_range || "Unknown").toString();
+          const useCase = (labels?.use_case || "General").toString();
+
+          return {
+            id: v?.voice_id || v?.id,
+            name: v?.name || "Unnamed",
+            gender,
+            description: v?.description || "",
+            accent,
+            age,
+            useCase
+          };
+        }).filter((v: any) => v?.id && v?.name);
+
+        return res.status(200).json({ voices: safeVoices });
+      } catch (error: unknown) {
+        const message = error instanceof Error ? error.message : "Unknown error";
+        return res.status(500).json({ error: "Unexpected server error", details: message });
+      }
+    }
+  

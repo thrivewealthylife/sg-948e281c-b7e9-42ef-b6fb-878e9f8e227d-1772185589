@@ -72,10 +72,57 @@ class HybridTTSService {
   private audioQueue: Array<{ text: string; preferences: TTSPreferences }> = [];
   private isPlaying = false;
 
+  // ElevenLabs dynamic voices cache
+  private elevenVoicesCache: ElevenLabsVoice[] | null = null;
+  private elevenVoicesFetchedAt = 0;
+
   async initialize() {
     if (typeof window === "undefined") return;
     const { ttsService } = await import("./ttsService");
     this.browserTtsService = ttsService;
+  }
+
+  // Fetch and cache ElevenLabs voices from API
+  async fetchElevenLabsVoices(force = false): Promise<ElevenLabsVoice[]> {
+    const now = Date.now();
+    if (!force && this.elevenVoicesCache && now - this.elevenVoicesFetchedAt < 5 * 60 * 1000) {
+      return this.elevenVoicesCache;
+    }
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+      if (!token) throw new Error("Missing auth token");
+
+      const resp = await fetch("/api/elevenlabs/voices", {
+        method: "GET",
+        headers: {
+          "Authorization": `Bearer ${token}`
+        }
+      });
+
+      if (!resp.ok) {
+        throw new Error("Failed to load ElevenLabs voices");
+      }
+
+      const json = await resp.json();
+      const voices = Array.isArray(json?.voices) ? (json.voices as ElevenLabsVoice[]) : [];
+      if (voices.length > 0) {
+        this.elevenVoicesCache = voices;
+        this.elevenVoicesFetchedAt = now;
+        return voices;
+      }
+
+      // Fallback to curated list if API returned none
+      this.elevenVoicesCache = ELEVENLABS_VOICES;
+      this.elevenVoicesFetchedAt = now;
+      return ELEVENLABS_VOICES;
+    } catch (e) {
+      console.warn("Using fallback ElevenLabs voices due to fetch error:", e);
+      this.elevenVoicesCache = ELEVENLABS_VOICES;
+      this.elevenVoicesFetchedAt = Date.now();
+      return ELEVENLABS_VOICES;
+    }
   }
 
   isSupported(): boolean {
@@ -92,12 +139,16 @@ class HybridTTSService {
   }
 
   getElevenLabsVoices(): ElevenLabsVoice[] {
-    return ELEVENLABS_VOICES;
+    // Prefer dynamic cache; fallback to curated
+    return this.elevenVoicesCache && this.elevenVoicesCache.length > 0
+      ? this.elevenVoicesCache
+      : ELEVENLABS_VOICES;
   }
 
   getElevenLabsVoicesByGender(gender: VoiceGender): ElevenLabsVoice[] {
-    if (gender === "neutral") return ELEVENLABS_VOICES;
-    return ELEVENLABS_VOICES.filter(v => v.gender === gender);
+    const list = this.getElevenLabsVoices();
+    if (gender === "neutral") return list;
+    return list.filter(v => v.gender === gender || v.gender === "neutral");
   }
 
   async getUserTTSPreferences(userId: string): Promise<TTSPreferences | null> {
@@ -233,6 +284,8 @@ class HybridTTSService {
   private async speakWithElevenLabs(text: string, preferences: TTSPreferences) {
     this.audioQueue.push({ text, preferences });
     if (!this.isPlaying) {
+      // Ensure voices are prefetched to improve UX if user changes voice mid-queue
+      this.fetchElevenLabsVoices().catch(() => {});
       this.playNextElevenLabs();
     }
   }
@@ -250,9 +303,15 @@ class HybridTTSService {
       const selectedVoice = preferences.voiceName || this.getDefaultVoiceForGender(preferences.voiceGender);
       const model = preferences.provider === "openai-hd" ? "tts-1-hd" : "tts-1";
 
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+
       const response = await fetch("/api/openai/tts", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          ...(token ? { "Authorization": `Bearer ${token}` } : {})
+        },
         body: JSON.stringify({
           text,
           voice: selectedVoice,

@@ -119,9 +119,16 @@ export default function SettingsPage() {
       setTtsPreferences(prefs);
     }
     
-    // Load both OpenAI and ElevenLabs voices
+    // Load OpenAI curated voices
     const voices = hybridTtsService.getAvailableVoices();
     setAvailableVoices(voices);
+
+    // Prefetch dynamic ElevenLabs voices for full list (beyond the curated fallback)
+    try {
+      await hybridTtsService.fetchElevenLabsVoices();
+    } catch {
+      // Non-blocking; UI will fallback to curated list if fetch fails
+    }
   };
 
   const handleTTSPreferenceChange = async (updates: Partial<TTSPreferences>) => {
@@ -162,6 +169,19 @@ export default function SettingsPage() {
     }
   };
 
+  const refreshElevenVoices = async () => {
+    setRefreshingVoices(true);
+    try {
+      await hybridTtsService.fetchElevenLabsVoices(true);
+      setVoicesVersion((v) => v + 1);
+      toast({ title: "Voices updated", description: "Loaded latest ElevenLabs voices" });
+    } catch {
+      toast({ title: "Refresh failed", description: "Could not fetch voices from ElevenLabs", variant: "destructive" });
+    } finally {
+      setRefreshingVoices(false);
+    }
+  };
+
   const getProviderLabel = (provider: TTSProvider) => {
     const tier = profile?.plan || "free";
     const labels = {
@@ -184,7 +204,7 @@ export default function SettingsPage() {
   const canUseProvider = (provider: TTSProvider) => {
     const tier = profile?.plan || "free";
     if (tier === "free") return provider === "browser";
-    if (tier === "premium") return provider === "browser" || provider === "openai";
+    if (tier === "premium") return provider === "browser" || provider === "openai" || provider === "elevenlabs";
     if (tier === "lifetime") return true; // Lifetime has access to all
     return true; // Default to allow for admin or other roles
   };
@@ -197,6 +217,9 @@ export default function SettingsPage() {
   });
   const [availableVoices, setAvailableVoices] = useState<any[]>([]);
   const [isTesting, setIsTesting] = useState(false);
+  const [showAllEleven, setShowAllEleven] = useState(false);
+  const [voicesVersion, setVoicesVersion] = useState(0);
+  const [refreshingVoices, setRefreshingVoices] = useState(false);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -822,7 +845,31 @@ export default function SettingsPage() {
                 {/* ElevenLabs Voice Selection */}
                 {ttsPreferences.provider === "elevenlabs" && (
                   <div className="space-y-2">
-                    <Label>ElevenLabs Voice</Label>
+                    <div className="flex items-center justify-between">
+                      <Label>ElevenLabs Voice</Label>
+                      <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            id="show_all_eleven"
+                            checked={showAllEleven}
+                            onCheckedChange={setShowAllEleven}
+                          />
+                          <Label htmlFor="show_all_eleven" className="text-xs text-muted-foreground">
+                            Show all
+                          </Label>
+                        </div>
+                        <Button variant="outline" size="sm" onClick={refreshElevenVoices} disabled={refreshingVoices}>
+                          {refreshingVoices ? (
+                            <>
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                              Refreshing...
+                            </>
+                          ) : (
+                            "Refresh"
+                          )}
+                        </Button>
+                      </div>
+                    </div>
                     <Select
                       value={ttsPreferences.voiceName}
                       onValueChange={(value) => handleTTSPreferenceChange({ voiceName: value })}
@@ -831,7 +878,10 @@ export default function SettingsPage() {
                         <SelectValue placeholder="Select a voice" />
                       </SelectTrigger>
                       <SelectContent className="max-h-[400px]">
-                        {hybridTtsService.getElevenLabsVoicesByGender(ttsPreferences.voiceGender).map((voice) => (
+                        {(showAllEleven
+                          ? hybridTtsService.getElevenLabsVoices()
+                          : hybridTtsService.getElevenLabsVoicesByGender(ttsPreferences.voiceGender)
+                        ).map((voice) => (
                           <SelectItem key={voice.id} value={voice.id}>
                             <div className="flex flex-col py-1">
                               <span className="font-medium">{voice.name}</span>
@@ -844,7 +894,9 @@ export default function SettingsPage() {
                       </SelectContent>
                     </Select>
                     <p className="text-xs text-muted-foreground">
-                      {hybridTtsService.getElevenLabsVoicesByGender(ttsPreferences.voiceGender).length} voices available for {ttsPreferences.voiceGender} gender
+                      {showAllEleven
+                        ? `${hybridTtsService.getElevenLabsVoices().length} voices available`
+                        : `${hybridTtsService.getElevenLabsVoicesByGender(ttsPreferences.voiceGender).length} voices available (includes voices without gender tag)`}
                     </p>
                   </div>
                 )}
