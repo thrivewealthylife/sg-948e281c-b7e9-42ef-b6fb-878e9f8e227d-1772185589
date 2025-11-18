@@ -9,7 +9,6 @@ import { useToast } from "@/hooks/use-toast";
 import { noemAgentService, type NoemChatMessage } from "@/services/noemAgentService";
 import { Send, Loader2, Sparkles, Clock, Trash2, PanelsTopLeft, Volume2, VolumeX } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { PillarPracticeStrips } from "@/components/chat/PillarPracticeStrips";
 import { hybridTtsService } from "@/services/hybridTtsService";
 import { Dialog, DialogContent, DialogHeader as UIDialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -739,15 +738,6 @@ export function NoemChatWidget({
               )}
             </div>
           </ScrollArea>
-
-          {/* Only two lines above the text input */}
-          <div className="px-4 pb-2">
-            <PillarPracticeStrips
-              onSelectPrompt={handleSendQuick}
-              showPillars
-              showPractices
-            />
-          </div>
 
           {/* Input */}
           <div className="border-t p-4">
