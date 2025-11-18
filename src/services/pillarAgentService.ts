@@ -7,6 +7,15 @@ type PillarAgentInsert = Database["public"]["Tables"]["pillar_agents"]["Insert"]
 type PillarAgentSection = Database["public"]["Tables"]["pillar_agent_sections"]["Row"];
 type PillarAgentSectionInsert = Database["public"]["Tables"]["pillar_agent_sections"]["Insert"];
 
+// Explicit types to prevent TS errors
+type LessonType = Database["public"]["Tables"]["course_lessons"]["Row"];
+type ModuleType = Database["public"]["Tables"]["course_modules"]["Row"] & {
+  course_lessons: LessonType[];
+};
+type CourseType = Database["public"]["Tables"]["courses"]["Row"] & {
+  course_modules: ModuleType[];
+};
+
 export interface PillarAgentWithSections extends PillarAgent {
   sections: PillarAgentSection[];
 }
@@ -205,7 +214,7 @@ export const pillarAgentService = {
    */
   async getCourseContentForPillar(pillarId: string): Promise<string> {
     try {
-      const { data: courses } = await supabase
+      const { data: coursesData } = await supabase
         .from("courses")
         .select(`
           id,
@@ -226,20 +235,22 @@ export const pillarAgentService = {
         .eq("pillar_id", pillarId)
         .eq("is_published", true);
 
+      const courses = coursesData as CourseType[];
+
       if (!courses || courses.length === 0) return "";
 
       const courseTexts: string[] = [];
       
       for (const course of courses) {
-        const modules = Array.isArray(course.course_modules) ? course.course_modules : [];
+        const courseModules = Array.isArray(course.course_modules) ? course.course_modules : [];
         
-        for (const module of modules) {
-          const lessons = Array.isArray(module.course_lessons) ? module.course_lessons : [];
+        for (const courseModule of courseModules) {
+          const lessons = Array.isArray(courseModule.course_lessons) ? courseModule.course_lessons : [];
           
           for (const lesson of lessons) {
             const lessonText = `
 **Lesson: ${lesson.title}**
-Module: ${module.title}
+Module: ${courseModule.title}
 ${lesson.description || ""}
 ${lesson.content || ""}
             `.trim();
