@@ -34,6 +34,7 @@ import {
   RefreshCw,
   AlertTriangle
 } from "lucide-react";
+import { pillarsService } from "@/services/pillarsService";
 
 interface AIConfig {
   provider: "noem" | "openai" | "hybrid";
@@ -41,6 +42,7 @@ interface AIConfig {
   noemAgentId: string;
   openaiApiKey: string;
   openaiModel: string;
+  customModelId?: string;
   customSystemPrompt: string;
   temperature: number;
   maxTokens: number;
@@ -66,6 +68,8 @@ export default function AIWorkspacePage() {
   const [saving, setSaving] = useState(false);
   const [copiedItem, setCopiedItem] = useState<string | null>(null);
   const [showRestartNotice, setShowRestartNotice] = useState(false);
+  const [verifyLoading, setVerifyLoading] = useState(false);
+  const [verifyResult, setVerifyResult] = useState<null | { ok: boolean; checks: Array<{ name: string; status: string; detail?: string }>; timestamp: string }>(null);
 
   useEffect(() => {
     loadConfiguration();
@@ -89,10 +93,11 @@ export default function AIWorkspacePage() {
       noemAgentId: process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID || "",
       openaiApiKey: process.env.NEXT_PUBLIC_OPENAI_API_KEY || "",
       openaiModel: process.env.NEXT_PUBLIC_OPENAI_MODEL || "gpt-4-turbo-preview",
+      customModelId: localStorage.getItem("twl-ai-custom-model-id") || "",
       customSystemPrompt: localStorage.getItem("twl-custom-system-prompt") || "",
       temperature: parseFloat(localStorage.getItem("twl-ai-temperature") || "0.7"),
       maxTokens: parseInt(localStorage.getItem("twl-ai-max-tokens") || "1000")
-    };
+    } as AIConfig;
     setConfig(loadedConfig);
     setOriginalConfig(loadedConfig);
   };
@@ -104,6 +109,7 @@ export default function AIWorkspacePage() {
       localStorage.setItem("twl-custom-system-prompt", config.customSystemPrompt);
       localStorage.setItem("twl-ai-temperature", config.temperature.toString());
       localStorage.setItem("twl-ai-max-tokens", config.maxTokens.toString());
+      localStorage.setItem("twl-ai-custom-model-id", (config.customModelId || "").toString());
 
       // Save API keys to .env.local if they changed
       if (config.openaiApiKey !== originalConfig.openaiApiKey && config.openaiApiKey) {
@@ -221,6 +227,33 @@ export default function AIWorkspacePage() {
 
   const agentValidation = validateAgentId(config.noemAgentId);
 
+  const [pillars, setPillars] = useState<Array<{ id: string; name: string; slug: string }>>([]);
+  useEffect(() => {
+    pillarsService.getAllPillars().then((rows) => {
+      const mapped = (rows || []).map(p => ({ id: p.id, name: (p as any).name || p.slug || p.id, slug: (p as any).slug || p.id }));
+      setPillars(mapped);
+    }).catch(() => {});
+  }, []);
+
+  const getAgentKey = (slugOrId: string, key: string) => `twl-agent-${slugOrId}-${key}`;
+  const loadAgentSections = (slugOrId: string) => {
+    try {
+      const raw = localStorage.getItem(getAgentKey(slugOrId, "sections"));
+      return raw ? JSON.parse(raw) as Record<string, string> : {};
+    } catch { return {}; }
+  };
+  const saveAgentSections = (slugOrId: string, sections: Record<string, string>) => {
+    localStorage.setItem(getAgentKey(slugOrId, "sections"), JSON.stringify(sections));
+  };
+  const [activeAgentPillar, setActiveAgentPillar] = useState<string | null>(null);
+  const [agentSections, setAgentSections] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (activeAgentPillar) {
+      setAgentSections(loadAgentSections(activeAgentPillar));
+    }
+  }, [activeAgentPillar]);
+
   return (
     <ProtectedRoute>
       <AppLayout>
@@ -281,7 +314,7 @@ export default function AIWorkspacePage() {
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid w-full grid-cols-5">
+            <TabsList className="grid w-full grid-cols-6">
               <TabsTrigger value="overview" className="flex items-center gap-2">
                 <Sparkles className="w-4 h-4" />
                 Overview
@@ -293,6 +326,10 @@ export default function AIWorkspacePage() {
               <TabsTrigger value="openai" className="flex items-center gap-2">
                 <Brain className="w-4 h-4" />
                 OpenAI
+              </TabsTrigger>
+              <TabsTrigger value="agents" className="flex items-center gap-2">
+                <Settings className="w-4 h-4" />
+                Agents
               </TabsTrigger>
               <TabsTrigger value="webhooks" className="flex items-center gap-2">
                 <Webhook className="w-4 h-4" />
@@ -780,6 +817,111 @@ export default function AIWorkspacePage() {
               </Card>
             </TabsContent>
 
+            {/* Agents Tab */}
+            <TabsContent value="agents" className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Agent Customization</CardTitle>
+                  <CardDescription>Noem-style 10-section instruction template per pillar</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="space-y-2">
+                      <Label>Select Pillar</Label>
+                      <Select value={activeAgentPillar || ""} onValueChange={(v) => setActiveAgentPillar(v)}>
+                        <SelectTrigger><SelectValue placeholder="Choose a pillar" /></SelectTrigger>
+                        <SelectContent>
+                          {pillars.map(p => (
+                            <SelectItem key={p.id} value={p.slug}>{p.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground">
+                        Your entries are saved locally and can be migrated to Supabase later.
+                      </p>
+                    </div>
+                    <div className="space-y-2 md:col-span-2">
+                      <Label>Journey Blueprint (JSON)</Label>
+                      <Textarea
+                        rows={6}
+                        value={agentSections["journey_blueprint"] || ""}
+                        onChange={(e) => {
+                          const next = { ...agentSections, journey_blueprint: e.target.value };
+                          setAgentSections(next);
+                          if (activeAgentPillar) saveAgentSections(activeAgentPillar, next);
+                        }}
+                        placeholder='{"phases":["Awareness","Release","Recode","Align","Manifest"]}'
+                        className="font-mono text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <Separator />
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {[
+                      ["identity_role","1. Identity & Role"],
+                      ["core_mission","2. Core Mission"],
+                      ["knowledge_access","3. Knowledge Access"],
+                      ["behavior_tone","4. Behavior & Tone"],
+                      ["coaching_style","5. Coaching Style"],
+                      ["daily_flow","6. Daily Flow"],
+                      ["coaching_tools","7. Coaching Tools"],
+                      ["flow_refinements","8. Flow Refinements"],
+                      ["interaction_style","9. Interaction Style"],
+                      ["flow_enhancements","10. Flow Enhancements"],
+                    ].map(([key, label]) => (
+                      <div key={key} className="space-y-2">
+                        <Label>{label}</Label>
+                        <Textarea
+                          rows={5}
+                          value={agentSections[key] || ""}
+                          onChange={(e) => {
+                            const next = { ...agentSections, [key]: e.target.value };
+                            setAgentSections(next);
+                            if (activeAgentPillar) saveAgentSections(activeAgentPillar, next);
+                          }}
+                          placeholder={`Write ${label.toLowerCase()} here...`}
+                          className="text-sm"
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        if (!activeAgentPillar) return;
+                        setAgentSections({});
+                        saveAgentSections(activeAgentPillar, {});
+                      }}
+                    >
+                      Reset Pillar Instructions
+                    </Button>
+                    <Button onClick={() => setShowRestartNotice(true)}>
+                      Save (Local)
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Knowledge</CardTitle>
+                  <CardDescription>Connected to TWL Content Library (courses → modules → lessons)</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    OpenAI answers are grounded to the pillar’s published course content. For more control, we can enable vector search later.
+                  </p>
+                  <div className="text-xs bg-muted p-3 rounded">
+                    Server grounding: courses, modules, lessons • strict “answer only from context” • automatic citations
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
             {/* Webhooks Tab */}
             <TabsContent value="webhooks" className="space-y-6">
               <Card>
@@ -949,6 +1091,58 @@ export default function AIWorkspacePage() {
                     <Code className="w-4 h-4 mr-2" />
                     Advanced Diagnostics & Troubleshooting
                   </Button>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Deployment Check</CardTitle>
+                  <CardDescription>Verify Noem/OpenAI configuration and webhook security</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <Button
+                    onClick={async () => {
+                      setVerifyLoading(true);
+                      setVerifyResult(null);
+                      try {
+                        const resp = await fetch("/api/admin/ai-verify");
+                        const json = await resp.json();
+                        setVerifyResult(json);
+                      } catch (e) {
+                        setVerifyResult({ ok: false, checks: [{ name: "client", status: "fail", detail: "Request failed" }], timestamp: new Date().toISOString() } as any);
+                      } finally {
+                        setVerifyLoading(false);
+                      }
+                    }}
+                    disabled={verifyLoading}
+                  >
+                    {verifyLoading ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Running...</> : "Run Deployment Checks"}
+                  </Button>
+
+                  {verifyResult && (
+                    <div className="space-y-2">
+                      <div className={`text-sm font-medium ${verifyResult.ok ? "text-green-600" : "text-yellow-700"}`}>
+                        {verifyResult.ok ? "All critical checks passed" : "Some checks need attention"}
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {verifyResult.checks.map((c, i) => (
+                          <div key={i} className="p-2 rounded border bg-background">
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm">{c.name}</span>
+                              <span className={`text-xs px-2 py-0.5 rounded ${
+                                c.status === "pass" ? "bg-green-500/10 text-green-600" :
+                                c.status === "warn" ? "bg-yellow-500/10 text-yellow-700" :
+                                "bg-red-500/10 text-red-600"
+                              }`}>
+                                {c.status.toUpperCase()}
+                              </span>
+                            </div>
+                            {c.detail && <div className="text-xs text-muted-foreground mt-1">{c.detail}</div>}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             </TabsContent>

@@ -1,65 +1,90 @@
+import { useEffect, useMemo, useState } from "react";
 
-    import { useEffect, useMemo, useState } from "react";
+export interface ChatPreferences {
+  model: string;
+  customModelId?: string;
+  systemPrompt: string;
+  temperature: number;
+  maxTokens: number;
+  streamingEnabled: boolean;
+}
 
-    export interface ChatPreferences {
-      model: string;
-      customModelId: string;
-      systemPrompt: string;
-      temperature: number;
-      maxTokens: number;
-      streamingEnabled: boolean;
-    }
+const STORAGE_KEYS = {
+  model: "twl-ai-model",
+  customModelId: "twl-ai-custom-model-id",
+  systemPrompt: "twl-custom-system-prompt",
+  temperature: "twl-ai-temperature",
+  maxTokens: "twl-ai-max-tokens",
+  streaming: "twl-ai-streaming",
+};
 
-    const STORAGE_KEY = "twl-ai-chat-prefs-v1";
+function readString(key: string, fallback: string): string {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const v = window.localStorage.getItem(key);
+    return v !== null ? v : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
-    const defaultPrefs: ChatPreferences = {
-      model: "gpt-4-turbo-preview",
-      customModelId: "",
-      systemPrompt: "",
-      temperature: 0.7,
-      maxTokens: 1000,
-      streamingEnabled: false,
-    };
+function readNumber(key: string, fallback: number): number {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const v = window.localStorage.getItem(key);
+    if (v === null) return fallback;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
-    export function useChatPreferences() {
-      const [prefs, setPrefs] = useState<ChatPreferences>(defaultPrefs);
-      const [loaded, setLoaded] = useState(false);
+function readBoolean(key: string, fallback: boolean): boolean {
+  if (typeof window === "undefined") return fallback;
+  try {
+    const v = window.localStorage.getItem(key);
+    if (v === null) return fallback;
+    return v !== "false";
+  } catch {
+    return fallback;
+  }
+}
 
-      useEffect(() => {
-        try {
-          const raw = typeof window !== "undefined" ? window.localStorage.getItem(STORAGE_KEY) : null;
-          if (raw) {
-            const parsed = JSON.parse(raw) as Partial<ChatPreferences>;
-            setPrefs({ ...defaultPrefs, ...parsed });
-          } else {
-            setPrefs(defaultPrefs);
-          }
-        } catch {
-          setPrefs(defaultPrefs);
-        } finally {
-          setLoaded(true);
-        }
-      }, []);
+export function useChatPreferences() {
+  const defaultModel = process.env.NEXT_PUBLIC_OPENAI_MODEL || "gpt-4-turbo-preview";
 
-      useEffect(() => {
-        if (!loaded) return;
-        try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
-        } catch {}
-      }, [prefs, loaded]);
+  const [model, setModelState] = useState<string>(() => readString(STORAGE_KEYS.model, defaultModel));
+  const [customModelId, setCustomModelIdState] = useState<string>(() => readString(STORAGE_KEYS.customModelId, ""));
+  const [systemPrompt, setSystemPromptState] = useState<string>(() => readString(STORAGE_KEYS.systemPrompt, ""));
+  const [temperature, setTemperatureState] = useState<number>(() => readNumber(STORAGE_KEYS.temperature, 0.7));
+  const [maxTokens, setMaxTokensState] = useState<number>(() => readNumber(STORAGE_KEYS.maxTokens, 1000));
+  const [streamingEnabled, setStreamingEnabledState] = useState<boolean>(() => readBoolean(STORAGE_KEYS.streaming, true));
 
-      const actions = useMemo(() => {
-        return {
-          setModel: (model: string) => setPrefs((p) => ({ ...p, model })),
-          setCustomModelId: (v: string) => setPrefs((p) => ({ ...p, customModelId: v })),
-          setSystemPrompt: (v: string) => setPrefs((p) => ({ ...p, systemPrompt: v })),
-          setTemperature: (v: number) => setPrefs((p) => ({ ...p, temperature: v })),
-          setMaxTokens: (v: number) => setPrefs((p) => ({ ...p, maxTokens: v })),
-          setStreamingEnabled: (v: boolean) => setPrefs((p) => ({ ...p, streamingEnabled: v })),
-          reset: () => setPrefs(defaultPrefs),
-        };
-      }, []);
+  useEffect(() => { try { localStorage.setItem(STORAGE_KEYS.model, model); } catch {} }, [model]);
+  useEffect(() => { try { localStorage.setItem(STORAGE_KEYS.customModelId, customModelId); } catch {} }, [customModelId]);
+  useEffect(() => { try { localStorage.setItem(STORAGE_KEYS.systemPrompt, systemPrompt); } catch {} }, [systemPrompt]);
+  useEffect(() => { try { localStorage.setItem(STORAGE_KEYS.temperature, String(temperature)); } catch {} }, [temperature]);
+  useEffect(() => { try { localStorage.setItem(STORAGE_KEYS.maxTokens, String(maxTokens)); } catch {} }, [maxTokens]);
+  useEffect(() => { try { localStorage.setItem(STORAGE_KEYS.streaming, String(streamingEnabled)); } catch {} }, [streamingEnabled]);
 
-      return { prefs, setPrefs, ...actions, loaded };
-    }
-  
+  const setModel = (v: string) => setModelState(v);
+  const setCustomModelId = (v: string) => setCustomModelIdState(v);
+  const setSystemPrompt = (v: string) => setSystemPromptState(v);
+  const setTemperature = (v: number) => setTemperatureState(v);
+  const setMaxTokens = (v: number) => setMaxTokensState(v);
+  const setStreamingEnabled = (v: boolean) => setStreamingEnabledState(v);
+
+  const prefs: ChatPreferences = { model, customModelId, systemPrompt, temperature, maxTokens, streamingEnabled };
+
+  const reset = () => {
+    setModelState(defaultModel);
+    setCustomModelIdState("");
+    setSystemPromptState("");
+    setTemperatureState(0.7);
+    setMaxTokensState(1000);
+    setStreamingEnabledState(true);
+  };
+
+  return { prefs, setModel, setCustomModelId, setSystemPrompt, setTemperature, setMaxTokens, setStreamingEnabled, reset };
+}

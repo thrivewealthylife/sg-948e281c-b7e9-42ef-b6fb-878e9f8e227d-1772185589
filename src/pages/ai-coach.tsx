@@ -528,11 +528,8 @@ Voice and Style:
                   <p className="text-sm leading-relaxed">Hi, {firstName} 👋</p>
                 </div>
               </div>
-              <div className="text-center space-y-1.5 animate-in fade-in slide-in-from-bottom-4 duration-700">
-                <p className="text-sm text-muted-foreground">How can I help you today?</p>
-                <p className="text-[10px] text-emerald-600 font-medium text-center">
-                  Powered by OpenAI ({(prefs.customModelId && prefs.customModelId.trim()) ? prefs.customModelId : prefs.model})
-                </p>
+              <div className="w-full space-y-1.5 animate-in fade-in slide-in-from-bottom-4 duration-700">
+                <p className="text-sm text-muted-foreground text-left">How can I help you today?</p>
               </div>
 
               <div className="w-full animate-in fade-in slide-in-from-bottom-6 duration-1000">
@@ -556,6 +553,9 @@ Voice and Style:
             <div className="w-full max-w-2xl pt-4 hidden sm:block">
               <p className="text-[11px] text-center text-muted-foreground leading-relaxed">
                 OpenAI Coach provides general information only. It is not medical, financial, therapeutic, or professional advice, and may not reflect Thrive Wealthy Life&apos;s views or always be accurate.
+              </p>
+              <p className="text-[10px] text-center text-emerald-600 font-medium mt-1">
+                Powered by OpenAI ({(prefs.customModelId && prefs.customModelId.trim()) ? prefs.customModelId : prefs.model})
               </p>
             </div>
 
