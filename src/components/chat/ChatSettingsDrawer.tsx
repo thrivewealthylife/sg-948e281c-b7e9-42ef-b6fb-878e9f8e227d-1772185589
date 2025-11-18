@@ -61,9 +61,12 @@
                     <SelectValue placeholder="Choose a model" />
                   </SelectTrigger>
                   <SelectContent>
-                    {presetModels.map((m) => (
-                      <SelectItem key={m.id} value={m.id}>{m.label}</SelectItem>
-                    ))}
+                    <SelectItem value="gpt-4o">GPT-4o (Optimized - Recommended)</SelectItem>
+                    <SelectItem value="gpt-4o-mini">GPT-4o Mini (Faster & Cheaper)</SelectItem>
+                    <SelectItem value="gpt-5.1">GPT-5.1 (Latest)</SelectItem>
+                    <SelectItem value="gpt-4-turbo-preview">GPT-4 Turbo</SelectItem>
+                    <SelectItem value="gpt-4">GPT-4</SelectItem>
+                    <SelectItem value="gpt-3.5-turbo">GPT-3.5 Turbo</SelectItem>
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
@@ -142,4 +145,4 @@
         </Sheet>
       );
     }
-  
+ 

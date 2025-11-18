@@ -944,6 +944,7 @@ export default function AIWorkspacePage() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="gpt-5.1">GPT-5.1 (Latest Release)</SelectItem>
                         <SelectItem value="gpt-4o">GPT-4o (Optimized - Recommended)</SelectItem>
                         <SelectItem value="gpt-4o-mini">GPT-4o Mini (Faster & Cheaper)</SelectItem>
                         <SelectItem value="gpt-4-turbo-preview">GPT-4 Turbo (Previous Gen)</SelectItem>
@@ -952,7 +953,7 @@ export default function AIWorkspacePage() {
                       </SelectContent>
                     </Select>
                     <p className="text-xs text-muted-foreground">
-                      GPT-4o is OpenAI's latest model - 2x faster, cheaper, and better at conversation than GPT-4 Turbo
+                      GPT-5.1 is the latest model with enhanced capabilities for conversation and reasoning
                     </p>
                   </div>
 
