@@ -288,7 +288,7 @@ export const pillarAgentService = {
   /**
    * Load content library items tied to a pillar
    */
-  async getContentLibraryForPillar(pillarId: string): Promise<ContentLibraryItem[]> {
+  async getContentLibraryForPillar(pillarId: string): Promise<any[]> {
     try {
       // Get pillar details first
       const { data: pillar } = await supabase
@@ -322,14 +322,14 @@ export const pillarAgentService = {
         .from("content_library")
         .select("id, title, description, duration")
         .eq("content_type", "meditation")
-        .cs("tags", `{${pillarName}}`);
+        .filter("tags", "cs", `{${pillarName}}`);
       processItems(meditationsByTag, 'meditation');
 
       const { data: meditationsByPillarTag } = await supabase
         .from("content_library")
         .select("id, title, description, duration")
         .eq("content_type", "meditation")
-        .cs("pillar_tags", `{${pillarName}}`);
+        .filter("pillar_tags", "cs", `{${pillarName}}`);
       processItems(meditationsByPillarTag, 'meditation');
 
       // --- Affirmations ---
@@ -337,14 +337,14 @@ export const pillarAgentService = {
         .from("content_library")
         .select("id, title, description")
         .eq("content_type", "affirmation")
-        .cs("tags", `{${pillarName}}`);
+        .filter("tags", "cs", `{${pillarName}}`);
       processItems(affirmationsByTag, 'affirmation');
 
       const { data: affirmationsByPillarTag } = await supabase
         .from("content_library")
         .select("id, title, description")
         .eq("content_type", "affirmation")
-        .cs("pillar_tags", `{${pillarName}}`);
+        .filter("pillar_tags", "cs", `{${pillarName}}`);
       processItems(affirmationsByPillarTag, 'affirmation');
 
       // --- Visualizations ---
@@ -352,14 +352,14 @@ export const pillarAgentService = {
         .from("content_library")
         .select("id, title, description, duration")
         .eq("content_type", "visualization")
-        .cs("tags", `{${pillarName}}`);
+        .filter("tags", "cs", `{${pillarName}}`);
       processItems(visualizationsByTag, 'visualization');
 
       const { data: visualizationsByPillarTag } = await supabase
         .from("content_library")
         .select("id, title, description, duration")
         .eq("content_type", "visualization")
-        .cs("pillar_tags", `{${pillarName}}`);
+        .filter("pillar_tags", "cs", `{${pillarName}}`);
       processItems(visualizationsByPillarTag, 'visualization');
 
       return Object.values(allItems);
