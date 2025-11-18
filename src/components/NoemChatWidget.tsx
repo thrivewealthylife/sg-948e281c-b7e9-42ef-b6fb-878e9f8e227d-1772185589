@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { QuickReplyTabs } from "@/components/chat/QuickReplyTabs";
 import { practiceContentService } from "@/services/practiceContentService";
 import { extractOptions } from "@/lib/chatOptions";
+import { ChatToolbar } from "@/components/chat/ChatToolbar";
 
 interface NoemChatWidgetProps {
   pillarId: string;
@@ -43,12 +44,20 @@ export function NoemChatWidget({
   const [inputMessage, setInputMessage] = useState("");
   const [agentName, setAgentName] = useState("TWL AI");
   const [tapSuggestions, setTapSuggestions] = useState<boolean>(true);
+  const [toolbarEnabled, setToolbarEnabled] = useState<boolean>(true);
   const [activityOptions, setActivityOptions] = useState<{ id: string; label: string; prompt: string }[]>([]);
 
   useEffect(() => {
     try {
       const v = window.localStorage.getItem("twl-ai-tap-suggestions");
       if (v !== null) setTapSuggestions(v !== "false");
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    try {
+      const v = window.localStorage.getItem("twl-ai-toolbar");
+      if (v !== null) setToolbarEnabled(v !== "false");
     } catch {}
   }, []);
 
@@ -441,6 +450,14 @@ export function NoemChatWidget({
                       />
                     </div>
                   )}
+                  {toolbarEnabled && (
+                    <div className="px-4 pb-2">
+                      <ChatToolbar
+                        onSelect={handleSendQuick}
+                        disabled={isLoading}
+                      />
+                    </div>
+                  )}
 
                   {/* Input */}
                   <div className="border-t p-4">
@@ -556,6 +573,14 @@ export function NoemChatWidget({
             <div className="px-4 pb-2">
               <QuickReplyTabs
                 groups={makeTabGroups()}
+                onSelect={handleSendQuick}
+                disabled={isLoading}
+              />
+            </div>
+          )}
+          {toolbarEnabled && (
+            <div className="px-4 pb-2">
+              <ChatToolbar
                 onSelect={handleSendQuick}
                 disabled={isLoading}
               />

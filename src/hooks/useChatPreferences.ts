@@ -9,6 +9,7 @@ export interface ChatPreferences {
   streamingEnabled: boolean;
   handsFreeListening: boolean;
   tapSuggestions?: boolean;
+  toolbarEnabled?: boolean;
 }
 
 const STORAGE_KEYS = {
@@ -19,7 +20,8 @@ const STORAGE_KEYS = {
   maxTokens: "twl-ai-max-tokens",
   streaming: "twl-ai-streaming",
   handsFree: "twl-ai-handsfree",
-  tapSuggestions: "twl-ai-tap-suggestions"
+  tapSuggestions: "twl-ai-tap-suggestions",
+  toolbarEnabled: "twl-ai-toolbar"
 };
 
 function readString(key: string, fallback: string): string {
@@ -64,6 +66,7 @@ export function useChatPreferences() {
   const [streamingEnabled, setStreamingEnabledState] = useState<boolean>(() => readBoolean(STORAGE_KEYS.streaming, true));
   const [handsFreeListening, setHandsFreeListeningState] = useState<boolean>(() => readBoolean(STORAGE_KEYS.handsFree, false));
   const [tapSuggestions, setTapSuggestionsState] = useState<boolean>(() => readBoolean(STORAGE_KEYS.tapSuggestions, true));
+  const [toolbarEnabled, setToolbarEnabledState] = useState<boolean>(() => readBoolean(STORAGE_KEYS.toolbarEnabled, true));
 
   useEffect(() => {
     try {
@@ -113,6 +116,12 @@ export function useChatPreferences() {
     } catch {}
   }, [tapSuggestions]);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.toolbarEnabled, String(toolbarEnabled));
+    } catch {}
+  }, [toolbarEnabled]);
+
   const prefs: ChatPreferences = useMemo(
     () => ({
       model,
@@ -122,9 +131,10 @@ export function useChatPreferences() {
       maxTokens,
       streamingEnabled,
       handsFreeListening,
-      tapSuggestions
+      tapSuggestions,
+      toolbarEnabled
     }),
-    [model, customModelId, systemPrompt, temperature, maxTokens, streamingEnabled, handsFreeListening, tapSuggestions]
+    [model, customModelId, systemPrompt, temperature, maxTokens, streamingEnabled, handsFreeListening, tapSuggestions, toolbarEnabled]
   );
 
   const setModel = (v: string) => setModelState(v);
@@ -135,6 +145,7 @@ export function useChatPreferences() {
   const setStreamingEnabled = (v: boolean) => setStreamingEnabledState(v);
   const setHandsFreeListening = (v: boolean) => setHandsFreeListeningState(v);
   const setTapSuggestions = (v: boolean) => setTapSuggestionsState(v);
+  const setToolbarEnabled = (v: boolean) => setToolbarEnabledState(v);
 
   const reset = () => {
     setModelState("gpt-4o");
@@ -145,7 +156,8 @@ export function useChatPreferences() {
     setStreamingEnabledState(true);
     setHandsFreeListeningState(false);
     setTapSuggestionsState(true);
+    setToolbarEnabledState(true);
   };
 
-  return { prefs, setModel, setCustomModelId, setSystemPrompt, setTemperature, setMaxTokens, setStreamingEnabled, setHandsFreeListening, reset, setTapSuggestions };
+  return { prefs, setModel, setCustomModelId, setSystemPrompt, setTemperature, setMaxTokens, setStreamingEnabled, setHandsFreeListening, reset, setTapSuggestions, setToolbarEnabled };
 }

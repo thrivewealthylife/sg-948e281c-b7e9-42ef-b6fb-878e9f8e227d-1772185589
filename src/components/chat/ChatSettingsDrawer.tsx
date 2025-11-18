@@ -32,6 +32,7 @@
       setHandsFreeListening: (v: boolean) => void;
       onReset: () => void;
       setTapSuggestions: (v: boolean) => void;
+      setToolbarEnabled: (v: boolean) => void;
     }
 
     const presetModels = [
@@ -55,6 +56,7 @@
       setHandsFreeListening,
       onReset,
       setTapSuggestions,
+      setToolbarEnabled,
     }: ChatSettingsDrawerProps) {
       return (
         <Sheet open={open} onOpenChange={onOpenChange}>
@@ -169,6 +171,18 @@
                   <Switch
                     checked={prefs.tapSuggestions !== false}
                     onCheckedChange={(v) => setTapSuggestions(!!v)}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2 pt-2">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label className="text-sm">Chat toolbar</Label>
+                    <p className="text-xs text-muted-foreground">Show a persistent toolbar of quick actions above the composer.</p>
+                  </div>
+                  <Switch
+                    checked={prefs.toolbarEnabled !== false}
+                    onCheckedChange={(v) => setToolbarEnabled(!!v)}
                   />
                 </div>
               </div>

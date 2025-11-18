@@ -20,6 +20,7 @@ import { masterAgentService } from "@/services/masterAgentService";
 import { useI18n } from "@/contexts/I18nContext";
 import { QuickReplyTabs } from "@/components/chat/QuickReplyTabs";
 import { practiceContentService } from "@/services/practiceContentService";
+import { ChatToolbar } from "@/components/chat/ChatToolbar";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -68,7 +69,7 @@ export default function AICoachPage() {
   const [systemPromptLoading, setSystemPromptLoading] = useState(false);
   const [ttsPrefs, setTtsPrefs] = useState<TTSPreferences | null>(null);
 
-  const { prefs, setModel, setCustomModelId, setSystemPrompt: setPrefsSystemPrompt, setTemperature, setMaxTokens, setStreamingEnabled, setHandsFreeListening, setTapSuggestions, reset } = useChatPreferences();
+  const { prefs, setModel, setCustomModelId, setSystemPrompt: setPrefsSystemPrompt, setTemperature, setMaxTokens, setStreamingEnabled, setHandsFreeListening, setTapSuggestions, setToolbarEnabled, reset } = useChatPreferences();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const firstName = profile?.full_name?.split(" ")[0] || "Friend";
@@ -790,6 +791,14 @@ export default function AICoachPage() {
             greetingName={firstName}
             onQuickSelect={handleQuickSelect}
           />
+          {prefs.toolbarEnabled !== false && (
+            <div className="px-2 sm:px-4 pb-2">
+              <ChatToolbar
+                onSelect={handleQuickSelect}
+                disabled={isLoading || isStreaming}
+              />
+            </div>
+          )}
 
           {prefs.tapSuggestions !== false && (
             <div className="px-2 sm:px-4 pb-2">
@@ -827,6 +836,7 @@ export default function AICoachPage() {
             setHandsFreeListening={setHandsFreeListening}
             onReset={reset}
             setTapSuggestions={setTapSuggestions}
+            setToolbarEnabled={setToolbarEnabled}
           />
         </div>
       </AppLayout>
@@ -860,6 +870,14 @@ export default function AICoachPage() {
             <div className="w-full">
               <QuickReplyTabs
                 groups={makeTabGroups()}
+                onSelect={handleQuickSelect}
+                disabled={isLoading || isStreaming}
+              />
+            </div>
+          )}
+          {prefs.toolbarEnabled !== false && (
+            <div className="w-full max-w-xl mt-2">
+              <ChatToolbar
                 onSelect={handleQuickSelect}
                 disabled={isLoading || isStreaming}
               />
