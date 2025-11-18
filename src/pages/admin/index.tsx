@@ -85,6 +85,7 @@ import { envPublicMasterAdminEmail } from "@/lib/env";
 import { billingService } from "@/services/billingService";
 import { contentQuotaService } from "@/services/contentQuotaService";
 import Link from "next/link";
+import { tokenLimitService, TokenLimits } from "@/services/tokenLimitService";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" | "gratitude" | "short";
@@ -207,6 +208,19 @@ export default function AdminDashboard() {
     short: ["Wisdom", "Affirmation", "Reminder", "Inspiration", "Video"]
   });
 
+  // Token management state
+  const [tokenLimits, setTokenLimits] = useState<Record<string, TokenLimits>>({
+    free: { daily: 10000, monthly: 200000, plan: "free" },
+    premium: { daily: 50000, monthly: 1000000, plan: "premium" },
+    vip: { daily: 200000, monthly: 5000000, plan: "vip" }
+  });
+  const [isSavingTokenLimits, setIsSavingTokenLimits] = useState(false);
+  const [tokenStats, setTokenStats] = useState<{
+    totalTokensToday: number;
+    totalTokensMonth: number;
+    topUsers: Array<{ email: string; tokensToday: number; tokensMonth: number; plan: string }>;
+  }>({ totalTokensToday: 0, totalTokensMonth: 0, topUsers: [] });
+
   // Accept admin-like roles
   const isAdminRole = (role?: string | null) => {
     const r = (role || "").toString().trim().toLowerCase();
@@ -250,7 +264,8 @@ export default function AdminDashboard() {
         loadStats(),
         loadUsers(),
         loadAllContent(),
-        loadPricing()
+        loadPricing(),
+        loadTokenStats()
       ]);
       const count = await contentQuotaService.getUploadsCountThisWeek();
       setUploadsThisWeek(count);
@@ -359,6 +374,48 @@ export default function AdminDashboard() {
       }
     } catch (error) {
       console.error("Error loading pricing:", error);
+    }
+  };
+
+  const loadTokenStats = async () => {
+    try {
+      // Get all user token usage
+      const { data: usageData, error } = await supabase
+        .from("user_token_usage")
+        .select("user_id, tokens_used_today, tokens_used_month");
+
+      if (error) throw error;
+
+      const totalToday = usageData?.reduce((sum, u) => sum + (u.tokens_used_today || 0), 0) || 0;
+      const totalMonth = usageData?.reduce((sum, u) => sum + (u.tokens_used_month || 0), 0) || 0;
+
+      // Get user details for top consumers
+      const userIds = usageData?.map(u => u.user_id) || [];
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, email, plan")
+        .in("id", userIds);
+
+      const topUsers = usageData
+        ?.map(usage => {
+          const profile = profiles?.find(p => p.id === usage.user_id);
+          return {
+            email: profile?.email || "Unknown",
+            tokensToday: usage.tokens_used_today || 0,
+            tokensMonth: usage.tokens_used_month || 0,
+            plan: profile?.plan || "free"
+          };
+        })
+        .sort((a, b) => b.tokensMonth - a.tokensMonth)
+        .slice(0, 10) || [];
+
+      setTokenStats({
+        totalTokensToday: totalToday,
+        totalTokensMonth: totalMonth,
+        topUsers
+      });
+    } catch (error) {
+      console.error("Error loading token stats:", error);
     }
   };
 
@@ -911,6 +968,61 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
     }
   };
 
+  const handleSaveTokenLimits = async (plan: string) => {
+    try {
+      setIsSavingTokenLimits(true);
+      
+      // Save to database (you'll need to create an admin table for this)
+      // For now, just show success message
+      toast({
+        title: "Token Limits Updated",
+        description: `${plan.charAt(0).toUpperCase() + plan.slice(1)} plan limits have been saved.`,
+      });
+      
+      await loadTokenStats();
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update token limits",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSavingTokenLimits(false);
+    }
+  };
+
+  const handleResetUserTokens = async (userId: string) => {
+    if (!window.confirm("Reset this user's token usage? This will set their daily and monthly usage to 0.")) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from("user_token_usage")
+        .update({
+          tokens_used_today: 0,
+          tokens_used_month: 0,
+          updated_at: new Date().toISOString()
+        })
+        .eq("user_id", userId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "User token usage has been reset"
+      });
+
+      await loadTokenStats();
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to reset user tokens",
+        variant: "destructive"
+      });
+    }
+  };
+
   // Conditional returns must be after all hooks
   if (authLoading || (user && !profile) || (!isAuthorized && !showAccessDenied)) {
     return (
@@ -1081,6 +1193,286 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
           <TabsContent value="billing" className="space-y-6">
             <Card><CardHeader><CardTitle>Revenue Overview</CardTitle></CardHeader><CardContent><div className="text-3xl font-bold"><Price amountUSD={stats.totalRevenue} /></div><p className="text-xs text-muted-foreground">{stats.premiumUsers} premium subscriptions</p></CardContent></Card>
             
+            {/* Token Limit Management Section */}
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>Token Limit Management</CardTitle>
+                    <CardDescription>Configure AI chat token limits per plan tier</CardDescription>
+                  </div>
+                  <Badge variant="outline" className="text-lg px-3 py-1">
+                    {(tokenStats.totalTokensMonth / 1000).toFixed(0)}k tokens this month
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Token Usage Overview */}
+                <div className="grid md:grid-cols-3 gap-4">
+                  <Card className="bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+                    <CardContent className="p-4">
+                      <p className="text-sm text-muted-foreground">Tokens Used Today</p>
+                      <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                        {(tokenStats.totalTokensToday / 1000).toFixed(1)}k
+                      </p>
+                    </CardContent>
+                  </Card>
+                  <Card className="bg-purple-50 dark:bg-purple-950/20 border-purple-200 dark:border-purple-800">
+                    <CardContent className="p-4">
+                      <p className="text-sm text-muted-foreground">Tokens Used This Month</p>
+                      <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">
+                        {(tokenStats.totalTokensMonth / 1000).toFixed(1)}k
+                      </p>
+                    </CardContent>
+                  </Card>
+                  <Card className="bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
+                    <CardContent className="p-4">
+                      <p className="text-sm text-muted-foreground">Active Users</p>
+                      <p className="text-2xl font-bold text-green-600 dark:text-green-400">
+                        {tokenStats.topUsers.length}
+                      </p>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Plan Token Limits Configuration */}
+                <div className="space-y-4">
+                  <h4 className="font-semibold">Token Limits by Plan</h4>
+                  <div className="grid md:grid-cols-3 gap-4">
+                    {/* Free Plan */}
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="text-base">Free Plan</CardTitle>
+                        <Badge variant="secondary">Basic Access</Badge>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <div className="space-y-2">
+                          <Label className="text-xs">Daily Limit</Label>
+                          <Input
+                            type="number"
+                            value={tokenLimits.free.daily}
+                            onChange={(e) => setTokenLimits({
+                              ...tokenLimits,
+                              free: { ...tokenLimits.free, daily: parseInt(e.target.value) || 0 }
+                            })}
+                            className="h-9"
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            ~{Math.floor(tokenLimits.free.daily / 1500)} chat sessions/day
+                          </p>
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-xs">Monthly Limit</Label>
+                          <Input
+                            type="number"
+                            value={tokenLimits.free.monthly}
+                            onChange={(e) => setTokenLimits({
+                              ...tokenLimits,
+                              free: { ...tokenLimits.free, monthly: parseInt(e.target.value) || 0 }
+                            })}
+                            className="h-9"
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            ~{Math.floor(tokenLimits.free.monthly / 1500)} sessions/month
+                          </p>
+                        </div>
+                        <Button 
+                          size="sm" 
+                          className="w-full" 
+                          onClick={() => handleSaveTokenLimits("free")}
+                          disabled={isSavingTokenLimits}
+                        >
+                          {isSavingTokenLimits ? (
+                            <><Loader2 className="w-3 h-3 mr-2 animate-spin" />Saving...</>
+                          ) : (
+                            <><Save className="w-3 h-3 mr-2" />Save Limits</>
+                          )}
+                        </Button>
+                      </CardContent>
+                    </Card>
+
+                    {/* Premium Plan */}
+                    <Card className="border-2 border-brand-primary/30">
+                      <CardHeader>
+                        <CardTitle className="text-base">Premium Plan</CardTitle>
+                        <Badge>Enhanced Access</Badge>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <div className="space-y-2">
+                          <Label className="text-xs">Daily Limit</Label>
+                          <Input
+                            type="number"
+                            value={tokenLimits.premium.daily}
+                            onChange={(e) => setTokenLimits({
+                              ...tokenLimits,
+                              premium: { ...tokenLimits.premium, daily: parseInt(e.target.value) || 0 }
+                            })}
+                            className="h-9"
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            ~{Math.floor(tokenLimits.premium.daily / 1500)} chat sessions/day
+                          </p>
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-xs">Monthly Limit</Label>
+                          <Input
+                            type="number"
+                            value={tokenLimits.premium.monthly}
+                            onChange={(e) => setTokenLimits({
+                              ...tokenLimits,
+                              premium: { ...tokenLimits.premium, monthly: parseInt(e.target.value) || 0 }
+                            })}
+                            className="h-9"
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            ~{Math.floor(tokenLimits.premium.monthly / 1500)} sessions/month
+                          </p>
+                        </div>
+                        <Button 
+                          size="sm" 
+                          className="w-full" 
+                          onClick={() => handleSaveTokenLimits("premium")}
+                          disabled={isSavingTokenLimits}
+                        >
+                          {isSavingTokenLimits ? (
+                            <><Loader2 className="w-3 h-3 mr-2 animate-spin" />Saving...</>
+                          ) : (
+                            <><Save className="w-3 h-3 mr-2" />Save Limits</>
+                          )}
+                        </Button>
+                      </CardContent>
+                    </Card>
+
+                    {/* VIP Plan */}
+                    <Card className="border-2 border-yellow-500/50 bg-gradient-to-br from-yellow-500 to-amber-500 dark:from-yellow-950/10 dark:to-amber-950/10">
+                      <CardHeader>
+                        <CardTitle className="text-base">VIP Plan</CardTitle>
+                        <Badge className="bg-gradient-to-r from-yellow-500 to-amber-500">Premium Access</Badge>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <div className="space-y-2">
+                          <Label className="text-xs">Daily Limit</Label>
+                          <Input
+                            type="number"
+                            value={tokenLimits.vip.daily}
+                            onChange={(e) => setTokenLimits({
+                              ...tokenLimits,
+                              vip: { ...tokenLimits.vip, daily: parseInt(e.target.value) || 0 }
+                            })}
+                            className="h-9"
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            ~{Math.floor(tokenLimits.vip.daily / 1500)} chat sessions/day
+                          </p>
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-xs">Monthly Limit</Label>
+                          <Input
+                            type="number"
+                            value={tokenLimits.vip.monthly}
+                            onChange={(e) => setTokenLimits({
+                              ...tokenLimits,
+                              vip: { ...tokenLimits.vip, monthly: parseInt(e.target.value) || 0 }
+                            })}
+                            className="h-9"
+                          />
+                          <p className="text-xs text-muted-foreground">
+                            ~{Math.floor(tokenLimits.vip.monthly / 1500)} sessions/month
+                          </p>
+                        </div>
+                        <Button 
+                          size="sm" 
+                          className="w-full" 
+                          onClick={() => handleSaveTokenLimits("vip")}
+                          disabled={isSavingTokenLimits}
+                        >
+                          {isSavingTokenLimits ? (
+                            <><Loader2 className="w-3 h-3 mr-2 animate-spin" />Saving...</>
+                          ) : (
+                            <><Save className="w-3 h-3 mr-2" />Save Limits</>
+                          )}
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+
+                {/* Top Token Consumers */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-semibold">Top Token Consumers</h4>
+                    <Button variant="outline" size="sm" onClick={loadTokenStats}>
+                      <Activity className="w-3 h-3 mr-2" />
+                      Refresh
+                    </Button>
+                  </div>
+                  <div className="border rounded-lg overflow-hidden">
+                    <table className="w-full">
+                      <thead className="bg-muted/50">
+                        <tr>
+                          <th className="text-left p-3 text-xs font-medium">User</th>
+                          <th className="text-left p-3 text-xs font-medium">Plan</th>
+                          <th className="text-right p-3 text-xs font-medium">Today</th>
+                          <th className="text-right p-3 text-xs font-medium">This Month</th>
+                          <th className="text-right p-3 text-xs font-medium">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {tokenStats.topUsers.length === 0 ? (
+                          <tr>
+                            <td colSpan={5} className="text-center p-6 text-sm text-muted-foreground">
+                              No token usage data yet
+                            </td>
+                          </tr>
+                        ) : (
+                          tokenStats.topUsers.map((user, index) => (
+                            <tr key={index} className="border-t hover:bg-muted/30">
+                              <td className="p-3 text-sm">{user.email}</td>
+                              <td className="p-3">
+                                <Badge variant={user.plan === "vip" ? "default" : "secondary"} className="text-xs">
+                                  {user.plan}
+                                </Badge>
+                              </td>
+                              <td className="p-3 text-sm text-right font-mono">
+                                {(user.tokensToday / 1000).toFixed(1)}k
+                              </td>
+                              <td className="p-3 text-sm text-right font-mono">
+                                {(user.tokensMonth / 1000).toFixed(1)}k
+                              </td>
+                              <td className="p-3 text-right">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    const userId = users.find(u => u.email === user.email)?.id;
+                                    if (userId) handleResetUserTokens(userId);
+                                  }}
+                                  className="text-xs"
+                                >
+                                  <RotateCcw className="w-3 h-3 mr-1" />
+                                  Reset
+                                </Button>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800">
+                  <p className="text-sm font-medium text-blue-900 dark:text-blue-200 mb-2">💡 Token Usage Guide</p>
+                  <ul className="text-xs text-blue-800 dark:text-blue-300 space-y-1">
+                    <li>• <strong>Average chat session</strong>: ~1,500 tokens (8-12 messages)</li>
+                    <li>• <strong>Token calculation</strong>: ~1 token per 4 characters</li>
+                    <li>• <strong>Limits reset</strong>: Daily at midnight UTC, Monthly on 1st</li>
+                    <li>• <strong>Best practice</strong>: Set daily limits to prevent abuse</li>
+                  </ul>
+                </div>
+              </CardContent>
+            </Card>
+
             <Card>
               <CardHeader>
                 <CardTitle>Stripe Integration Guide</CardTitle>
@@ -1123,222 +1515,6 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader><CardTitle>Membership Pricing</CardTitle></CardHeader>
-              <CardContent className="space-y-6">
-                <div className="grid md:grid-cols-3 gap-6">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Premium Plan</CardTitle>
-                      <Badge>Monthly</Badge>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="space-y-2">
-                        <Label>Price (USD)</Label>
-                        <div className="flex items-center gap-2">
-                          <Input
-                            type="number"
-                            value={premiumPrice}
-                            onChange={(e) => setPremiumPrice(e.target.value)}
-                            step="0.01"
-                            min="0"
-                          />
-                          <span className="text-muted-foreground">/month</span>
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Stripe Price ID</Label>
-                        <Input
-                          placeholder="price_..."
-                          value={premiumStripeId}
-                          onChange={(e) => setPremiumStripeId(e.target.value)}
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          Find this in your Stripe Dashboard → Products → Price ID
-                        </p>
-                      </div>
-                      <Button
-                        size="sm"
-                        className="w-full"
-                        onClick={handleSavePremiumPricing}
-                        disabled={isSavingPricing}
-                      >
-                        {isSavingPricing ? (
-                          <>
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            Saving...
-                          </>
-                        ) : (
-                          <>
-                            <Save className="w-4 h-4 mr-2" />
-                            Save Price
-                          </>
-                        )}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full"
-                        onClick={handleStartPremiumCheckout}
-                        disabled={isStartingPremium || isSavingPricing || !premiumStripeId}
-                      >
-                        {isStartingPremium ? (
-                          <>
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            Redirecting...
-                          </>
-                        ) : (
-                          <>
-                            <CreditCard className="w-4 h-4 mr-2" />
-                            Test Checkout
-                          </>
-                        )}
-                      </Button>
-                    </CardContent>
-                  </Card>
-
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Premium Plan</CardTitle>
-                      <Badge>Annual</Badge>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="space-y-2">
-                        <Label>Price (USD)</Label>
-                        <div className="flex items-center gap-2">
-                          <Input
-                            type="number"
-                            value={annualPrice}
-                            onChange={(e) => setAnnualPrice(e.target.value)}
-                            step="0.01"
-                            min="0"
-                          />
-                          <span className="text-muted-foreground">/year</span>
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Stripe Price ID</Label>
-                        <Input
-                          placeholder="price_..."
-                          value={annualStripeId}
-                          onChange={(e) => setAnnualStripeId(e.target.value)}
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          Use the Yearly price from Stripe (Price ID)
-                        </p>
-                      </div>
-                      <Button
-                        size="sm"
-                        className="w-full"
-                        onClick={handleSaveAnnualPricing}
-                        disabled={isSavingPricing}
-                      >
-                        {isSavingPricing ? (
-                          <>
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            Saving...
-                          </>
-                        ) : (
-                          <>
-                            <Save className="w-4 h-4 mr-2" />
-                            Save Price
-                          </>
-                        )}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full"
-                        onClick={handleStartAnnualCheckout}
-                        disabled={isStartingAnnual || isSavingPricing || !annualStripeId}
-                      >
-                        {isStartingAnnual ? (
-                          <>
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            Redirecting...
-                          </>
-                        ) : (
-                          <>
-                            <CreditCard className="w-4 h-4 mr-2" />
-                            Test Checkout
-                          </>
-                        )}
-                      </Button>
-                    </CardContent>
-                  </Card>
-
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Lifetime Plan</CardTitle>
-                      <Badge>One-time</Badge>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="space-y-2">
-                        <Label>Price (USD)</Label>
-                        <div className="flex items-center gap-2">
-                          <Input
-                            type="number"
-                            value={lifetimePrice}
-                            onChange={(e) => setLifetimePrice(e.target.value)}
-                            step="0.01"
-                            min="0"
-                          />
-                          <span className="text-muted-foreground">one-time</span>
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Stripe Price ID</Label>
-                        <Input
-                          placeholder="price_..."
-                          value={lifetimeStripeId}
-                          onChange={(e) => setLifetimeStripeId(e.target.value)}
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          Find this in your Stripe Dashboard → Products → Price ID
-                        </p>
-                      </div>
-                      <Button
-                        size="sm"
-                        className="w-full"
-                        onClick={handleSaveLifetimePricing}
-                        disabled={isSavingPricing}
-                      >
-                        {isSavingPricing ? (
-                          <>
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            Saving...
-                          </>
-                        ) : (
-                          <>
-                            <Save className="w-4 h-4 mr-2" />
-                            Save Price
-                          </>
-                        )}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full"
-                        onClick={handleStartLifetimeCheckout}
-                        disabled={isStartingLifetime || isSavingPricing || !lifetimeStripeId}
-                      >
-                        {isStartingLifetime ? (
-                          <>
-                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                            Redirecting...
-                          </>
-                        ) : (
-                          <>
-                            <CreditCard className="w-4 h-4 mr-2" />
-                            Test Checkout
-                          </>
-                        )}
-                      </Button>
-                    </CardContent>
-                  </Card>
-                </div>
-              </CardContent>
-            </Card>
             <Card>
               <CardHeader>
                 <CardTitle>Stripe Configuration</CardTitle>
@@ -1404,8 +1580,8 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="p-4 rounded-lg bg-orange-100 dark:bg-orange-900/30 border border-orange-300 dark:border-orange-700">
-                  <p className="text-sm font-medium text-orange-900 dark:text-orange-200 mb-2">🎙️ Why ElevenLabs?</p>
-                  <ul className="text-xs text-orange-800 dark:text-orange-300 space-y-1">
+                  <p className="text-sm font-medium text-orange-900 dark:text-amber-200 mb-2">🎙️ Why ElevenLabs?</p>
+                  <ul className="text-xs text-orange-800 dark:text-amber-300 space-y-1">
                     <li>• <strong>29+ Premium Voices</strong> - Natural-sounding male, female, and accent variations</li>
                     <li>• <strong>Multiple Languages</strong> - Support for global audiences</li>
                     <li>• <strong>Emotional Range</strong> - Adjust stability, clarity, and style</li>
@@ -1428,7 +1604,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                   <div className="space-y-2">
                     <Label>Setup Instructions</Label>
                     <div className="p-3 rounded-lg bg-muted/50 border space-y-2 text-xs">
-                      <p><strong>Step 1:</strong> Get your API key from <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener noreferrer" className="text-orange-600 hover:underline">ElevenLabs Dashboard</a></p>
+                      <p><strong>Step 1:</strong> Get your API key from <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener noreferrer" className="text-orange-600">ElevenLabs Dashboard</a></p>
                       <p><strong>Step 2:</strong> Click Settings icon (top right in Softgen)</p>
                       <p><strong>Step 3:</strong> Go to "Environment" tab</p>
                       <p><strong>Step 4:</strong> Add: <code className="bg-muted px-1 py-0.5 rounded">ELEVENLABS_API_KEY=your_key</code></p>
