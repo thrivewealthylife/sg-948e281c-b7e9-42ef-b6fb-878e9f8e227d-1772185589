@@ -1,5 +1,14 @@
 import { supabase } from "@/integrations/supabase/client";
 
+// Local type for Supabase JSON column
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
 export interface NoemAgent {
   id: string;
   pillar_id: string;
