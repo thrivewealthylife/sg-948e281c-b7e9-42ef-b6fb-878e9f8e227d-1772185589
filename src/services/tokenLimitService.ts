@@ -89,14 +89,17 @@ export const tokenLimitService = {
         .from("user_token_usage")
         .select("*")
         .eq("user_id", userId)
-        .single();
+        .maybeSingle();
 
       if (error) {
-        if (error.code === "PGRST116") {
-          // No record exists, create one
-          return await this.initializeTokenUsage(userId);
-        }
-        throw error;
+        console.error("[TokenLimit] Error fetching token usage:", error);
+        // If no record exists, create one
+        return await this.initializeTokenUsage(userId);
+      }
+
+      if (!data) {
+        // No record exists, create one
+        return await this.initializeTokenUsage(userId);
       }
 
       // Check if reset is needed
@@ -119,7 +122,7 @@ export const tokenLimitService = {
   },
 
   /**
-   * Initialize token usage for new user
+   * Initialize token usage for new user (using UPSERT to prevent duplicates)
    */
   async initializeTokenUsage(userId: string): Promise<TokenUsage> {
     const today = new Date().toISOString().split("T")[0];
@@ -127,12 +130,15 @@ export const tokenLimitService = {
 
     const { data, error } = await supabase
       .from("user_token_usage")
-      .insert({
+      .upsert({
         user_id: userId,
         tokens_used_today: 0,
         tokens_used_month: 0,
         last_reset_date: today,
         last_reset_month: currentMonth
+      }, {
+        onConflict: 'user_id',
+        ignoreDuplicates: false
       })
       .select()
       .single();
