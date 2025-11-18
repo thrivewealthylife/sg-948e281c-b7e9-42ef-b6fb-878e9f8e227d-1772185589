@@ -11,6 +11,8 @@ interface OpenAIChatRequest {
   temperature?: number;
   max_tokens?: number;
   user?: string;
+  user_id?: string;
+  user_plan?: string;
   pillarName?: string;
   enforceGrounding?: boolean;
 }
@@ -47,12 +49,30 @@ export default async function handler(
       temperature = 0.7,
       max_tokens = 1000,
       user,
+      user_id,
+      user_plan = "free",
       pillarName,
       enforceGrounding
     }: OpenAIChatRequest = req.body;
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({ error: "Missing or invalid messages array" });
+    }
+
+    // Calculate estimated tokens for this request
+    const estimatedTokens = calculateMessageTokens(messages);
+
+    // Check token limits if user_id is provided
+    if (user_id) {
+      const { allowed, reason } = await tokenLimitService.canUseTokens(
+        user_id,
+        estimatedTokens,
+        user_plan
+      );
+
+      if (!allowed) {
+        return res.status(429).json({ error: reason || "Token limit exceeded" });
+      }
     }
 
     const openaiApiKey = process.env.OPENAI_API_KEY;
@@ -85,6 +105,11 @@ export default async function handler(
     });
 
     const responseMessage = completion.choices[0]?.message?.content || "I apologize, but I couldn't generate a response. Please try again.";
+
+    // Track actual token usage after successful completion
+    if (user_id && completion.usage) {
+      await tokenLimitService.incrementUsage(user_id, completion.usage.total_tokens);
+    }
 
     return res.status(200).json({
       message: responseMessage,
