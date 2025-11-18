@@ -5,6 +5,31 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
+function parseAllowlist(val?: string): string[] {
+  return (val || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function getLangParam(req: NextApiRequest, bodyLang?: string): string {
+  const q = Array.isArray(req.query.lang) ? req.query.lang[0] : req.query.lang;
+  const raw = (bodyLang || q || "en").toString().toLowerCase();
+  return raw === "ar" ? "ar" : raw === "fr" ? "fr" : "en";
+}
+
+function getAllowedIdsForLang(lang: string): string[] {
+  const base = process.env.ELEVENLABS_ALLOWED_VOICE_IDS;
+  const map: Record<string, string | undefined> = {
+    en: process.env.ELEVENLABS_ALLOWED_VOICE_IDS_EN,
+    fr: process.env.ELEVENLABS_ALLOWED_VOICE_IDS_FR,
+    ar: process.env.ELEVENLABS_ALLOWED_VOICE_IDS_AR
+  };
+  const specific = map[lang];
+  const chosen = (lang === "en" ? (specific || base) : (specific || base || ""));
+  return parseAllowlist(chosen);
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -38,7 +63,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
     }
 
-    const { text, voice_id = "21m00Tcm4TlvDq8ikWAM", model_id = "eleven_monolingual_v1", stability = 0.5, similarity_boost = 0.75 } = req.body;
+    const {
+      text,
+      voice_id = "21m00Tcm4TlvDq8ikWAM",
+      model_id,
+      stability = 0.5,
+      similarity_boost = 0.75,
+      lang: bodyLang
+    } = req.body || {};
 
     if (!text) {
       return res.status(400).json({ error: "Missing required field: text" });
@@ -52,14 +84,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       });
     }
 
-    const allowedEnv = process.env.ELEVENLABS_ALLOWED_VOICE_IDS || "";
-    const allowedIds = allowedEnv.split(",").map(s => s.trim()).filter(Boolean);
+    const lang = getLangParam(req, bodyLang);
+    const allowedIds = getAllowedIdsForLang(lang);
     const allowedSet = new Set(allowedIds);
 
     let usedVoiceId: string = voice_id || "21m00Tcm4TlvDq8ikWAM";
     if (allowedSet.size > 0 && !allowedSet.has(usedVoiceId)) {
       usedVoiceId = allowedIds[0] || "21m00Tcm4TlvDq8ikWAM";
     }
+
+    // Default model selection by language if not provided
+    const modelToUse: string =
+      model_id ||
+      (lang === "en" ? "eleven_monolingual_v1" : "eleven_multilingual_v2");
 
     const elevenLabsResponse = await fetch(
       `https://api.elevenlabs.io/v1/text-to-speech/${usedVoiceId}`,
@@ -72,7 +109,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         },
         body: JSON.stringify({
           text,
-          model_id,
+          model_id: modelToUse,
           voice_settings: {
             stability,
             similarity_boost

@@ -8,10 +8,14 @@ export interface TTSPreferences {
   provider: TTSProvider;
   voiceGender: VoiceGender;
   voiceName?: string;
+  meditationVoiceName?: string;
+  affirmationVoiceName?: string;
   speed: number;
   pitch?: number;
   volume?: number;
 }
+
+type Usage = "general" | "meditation" | "affirmation";
 
 export interface OpenAIVoice {
   id: string;
@@ -69,7 +73,7 @@ const ELEVENLABS_VOICES: ElevenLabsVoice[] = [
 class HybridTTSService {
   private browserTtsService: typeof import("./ttsService").ttsService | null = null;
   private currentAudio: HTMLAudioElement | null = null;
-  private audioQueue: Array<{ text: string; preferences: TTSPreferences }> = [];
+  private audioQueue: Array<{ text: string; preferences: TTSPreferences; usage: Usage }> = [];
   private isPlaying = false;
 
   // ElevenLabs dynamic voices cache
@@ -80,6 +84,20 @@ class HybridTTSService {
     if (typeof window === "undefined") return;
     const { ttsService } = await import("./ttsService");
     this.browserTtsService = ttsService;
+  }
+
+  private getCurrentAppLanguage(): "en" | "fr" | "es" | "ar" {
+    try {
+      if (typeof document !== "undefined") {
+        const htmlLang = (document.documentElement.lang || "").toLowerCase();
+        if (["en", "fr", "es", "ar"].includes(htmlLang)) return htmlLang as any;
+      }
+      if (typeof window !== "undefined") {
+        const stored = window.localStorage.getItem("app_lang");
+        if (stored && ["en", "fr", "es", "ar"].includes(stored)) return stored as any;
+      }
+    } catch {}
+    return "en";
   }
 
   // Fetch and cache ElevenLabs voices from API
@@ -94,7 +112,12 @@ class HybridTTSService {
       const token = session?.access_token;
       if (!token) throw new Error("Missing auth token");
 
-      const url = `/api/elevenlabs/voices${showAll ? "?all=1" : ""}`;
+      const lang = this.getCurrentAppLanguage();
+      const params = new URLSearchParams();
+      if (showAll) params.set("all", "1");
+      if (lang) params.set("lang", lang);
+
+      const url = `/api/elevenlabs/voices${params.toString() ? `?${params.toString()}` : ""}`;
       const resp = await fetch(url, {
         method: "GET",
         headers: {
@@ -221,7 +244,7 @@ class HybridTTSService {
     this.isPlaying = false;
   }
 
-  async speak(text: string, preferences?: Partial<TTSPreferences>) {
+  async speak(text: string, preferences?: Partial<TTSPreferences>, usage: Usage = "general") {
     if (!this.browserTtsService) {
       await this.initialize();
     }
@@ -238,9 +261,9 @@ class HybridTTSService {
     if (finalPreferences.provider === "browser") {
       return this.speakWithBrowser(text, finalPreferences);
     } else if (finalPreferences.provider === "elevenlabs") {
-      return this.speakWithElevenLabs(text, finalPreferences);
+      return this.speakWithElevenLabs(text, finalPreferences, usage);
     } else {
-      return this.speakWithOpenAI(text, finalPreferences);
+      return this.speakWithOpenAI(text, finalPreferences, usage);
     }
   }
 
@@ -275,15 +298,15 @@ class HybridTTSService {
     });
   }
 
-  private async speakWithOpenAI(text: string, preferences: TTSPreferences) {
-    this.audioQueue.push({ text, preferences });
+  private async speakWithOpenAI(text: string, preferences: TTSPreferences, usage: Usage) {
+    this.audioQueue.push({ text, preferences, usage });
     if (!this.isPlaying) {
       this.playNextOpenAI();
     }
   }
 
-  private async speakWithElevenLabs(text: string, preferences: TTSPreferences) {
-    this.audioQueue.push({ text, preferences });
+  private async speakWithElevenLabs(text: string, preferences: TTSPreferences, usage: Usage) {
+    this.audioQueue.push({ text, preferences, usage });
     if (!this.isPlaying) {
       // Ensure voices are prefetched to improve UX if user changes voice mid-queue
       this.fetchElevenLabsVoices().catch(() => {});
@@ -298,10 +321,10 @@ class HybridTTSService {
     }
 
     this.isPlaying = true;
-    const { text, preferences } = this.audioQueue.shift()!;
+    const { text, preferences, usage } = this.audioQueue.shift()!;
 
     try {
-      const selectedVoice = preferences.voiceName || this.getDefaultVoiceForGender(preferences.voiceGender);
+      const selectedVoice = this.getVoiceForUsage("openai", preferences, usage);
       const model = preferences.provider === "openai-hd" ? "tts-1-hd" : "tts-1";
 
       const { data: { session } } = await supabase.auth.getSession();
@@ -358,18 +381,20 @@ class HybridTTSService {
     }
 
     this.isPlaying = true;
-    const { text, preferences } = this.audioQueue.shift()!;
+    const { text, preferences, usage } = this.audioQueue.shift()!;
 
     try {
-      const selectedVoiceId = preferences.voiceName || this.getDefaultElevenLabsVoiceForGender(preferences.voiceGender);
+      const selectedVoiceId = this.getVoiceForUsage("elevenlabs", preferences, usage);
 
-      // Get current session token for authorization
       const { data: { session } } = await supabase.auth.getSession();
       const token = session?.access_token;
 
       if (!token) {
         throw new Error("No authentication token available");
       }
+
+      const lang = this.getCurrentAppLanguage();
+      const model_id = lang === "en" ? "eleven_monolingual_v1" : "eleven_multilingual_v2";
 
       const response = await fetch("/api/elevenlabs/tts", {
         method: "POST",
@@ -380,9 +405,10 @@ class HybridTTSService {
         body: JSON.stringify({
           text,
           voice_id: selectedVoiceId,
-          model_id: "eleven_monolingual_v1",
+          model_id,
           stability: 0.5,
-          similarity_boost: 0.75
+          similarity_boost: 0.75,
+          lang
         })
       });
 
@@ -434,6 +460,31 @@ class HybridTTSService {
       neutral: "yoZ06aMxZJJ28mfd3POQ"
     };
     return defaults[gender];
+  }
+
+  private getVoiceForUsage(provider: TTSProvider, preferences: TTSPreferences, usage: Usage): string {
+    const general = preferences.voiceName;
+    const meditation = preferences.meditationVoiceName;
+    const affirmation = preferences.affirmationVoiceName;
+
+    if (provider === "openai" || provider === "openai-hd") {
+      const chosen =
+        (usage === "meditation" ? meditation : usage === "affirmation" ? affirmation : general) ||
+        general ||
+        this.getDefaultVoiceForGender(preferences.voiceGender);
+      return chosen;
+    }
+
+    if (provider === "elevenlabs") {
+      const chosen =
+        (usage === "meditation" ? meditation : usage === "affirmation" ? affirmation : general) ||
+        general ||
+        this.getDefaultElevenLabsVoiceForGender(preferences.voiceGender);
+      return chosen;
+    }
+
+    // Fallback for browser provider (not usage-specific)
+    return general || "";
   }
 
   getBrowserVoices(): SpeechSynthesisVoice[] {

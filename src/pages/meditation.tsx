@@ -30,6 +30,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { meditationFavoritesService } from "@/services/meditationFavoritesService";
 import { useMemo } from "react";
 import { DEFAULT_CARD_GRID } from "@/lib/utils";
+import { hybridTtsService, type TTSPreferences } from "@/services/hybridTtsService";
 
 export default function MeditationPage() {
   const router = useRouter();
@@ -40,6 +41,7 @@ export default function MeditationPage() {
   const [showPlayer, setShowPlayer] = useState(false);
   const [playerMeditation, setPlayerMeditation] = useState<MeditationItem | null>(null);
   const [playerIndex, setPlayerIndex] = useState(0);
+  const [ttsPrefs, setTtsPrefs] = useState<TTSPreferences | null>(null);
 
   // NEW: Track favorite status for the currently playing meditation
   const [currentIsFavorited, setCurrentIsFavorited] = useState(false);
@@ -47,6 +49,18 @@ export default function MeditationPage() {
   useEffect(() => {
     loadMeditations();
   }, []);
+  // Load TTS preferences once user is available
+  useEffect(() => {
+    (async () => {
+      if (!user) return;
+      try {
+        const prefs = await hybridTtsService.getUserTTSPreferences(user.id);
+        if (prefs) setTtsPrefs(prefs);
+      } catch (e) {
+        console.warn("[Meditation] Failed to load TTS preferences", e);
+      }
+    })();
+  }, [user]);
 
   // NEW: Load favorite status when player meditation changes
   useEffect(() => {
@@ -117,6 +131,21 @@ export default function MeditationPage() {
     }
   };
 
+  const speakMeditationIfNeeded = (item: MeditationItem) => {
+    const text = item?.description || item?.title || "";
+    if (!item?.audio_url && text) {
+      try {
+        hybridTtsService.stop();
+        hybridTtsService.speak(text, ttsPrefs ?? undefined, "meditation");
+      } catch (e) {
+        console.warn("[Meditation] TTS speak failed", e);
+      }
+    } else {
+      // Ensure no TTS overlaps when real audio is present
+      hybridTtsService.stop();
+    }
+  };
+
   const categorizedMeditations = meditations.reduce((acc, meditation) => {
     const category = meditation.category;
     if (!acc[category]) {
@@ -132,12 +161,14 @@ export default function MeditationPage() {
     setPlayerIndex(index >= 0 ? index : 0);
     setPlayerMeditation(meditation);
     setShowPlayer(true);
+    speakMeditationIfNeeded(meditation);
   };
 
   const handleNavigate = (newIndex: number) => {
     if (newIndex >= 0 && newIndex < meditations.length) {
       setPlayerIndex(newIndex);
       setPlayerMeditation(meditations[newIndex]);
+      speakMeditationIfNeeded(meditations[newIndex]);
     }
   };
 
@@ -145,6 +176,7 @@ export default function MeditationPage() {
     setShowPlayer(false);
     setPlayerMeditation(null);
     setCurrentIsFavorited(false);
+    hybridTtsService.stop();
   };
 
   const handlePlayerFavoriteToggle = async () => {

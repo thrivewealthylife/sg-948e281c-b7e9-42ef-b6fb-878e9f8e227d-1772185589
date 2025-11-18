@@ -6,6 +6,33 @@
     const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
+    function parseAllowlist(val?: string): string[] {
+      return (val || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+
+    function getLangParam(req: NextApiRequest): string {
+      const raw = Array.isArray(req.query.lang) ? req.query.lang[0] : req.query.lang;
+      const lang = (raw || "en").toString().toLowerCase();
+      return lang === "ar" ? "ar" : lang === "fr" ? "fr" : "en";
+    }
+
+    function getAllowedIdsForLang(lang: string): string[] {
+      const base = process.env.ELEVENLABS_ALLOWED_VOICE_IDS;
+      const map: Record<string, string | undefined> = {
+        en: process.env.ELEVENLABS_ALLOWED_VOICE_IDS_EN,
+        fr: process.env.ELEVENLABS_ALLOWED_VOICE_IDS_FR,
+        ar: process.env.ELEVENLABS_ALLOWED_VOICE_IDS_AR
+      };
+      const specific = map[lang];
+      // For EN: prefer EN-specific, else base
+      // For FR/AR: prefer specific, else fall back to base
+      const chosen = (lang === "en" ? (specific || base) : (specific || base || ""));
+      return parseAllowlist(chosen);
+    }
+
     export default async function handler(req: NextApiRequest, res: NextApiResponse) {
       if (req.method !== "GET") {
         return res.status(405).json({ error: "Method not allowed" });
@@ -68,10 +95,10 @@
           };
         }).filter((v: any) => v?.id && v?.name);
 
-        const allowedEnv = process.env.ELEVENLABS_ALLOWED_VOICE_IDS || "";
-        const allowedIds = allowedEnv.split(",").map(s => s.trim()).filter(Boolean);
-        const allowedSet = new Set(allowedIds);
         const showAll = req.query.all === "1" || req.query.all === "true";
+        const lang = getLangParam(req);
+        const allowedIds = getAllowedIdsForLang(lang);
+        const allowedSet = new Set(allowedIds);
 
         const filteredVoices = (!showAll && allowedSet.size > 0)
           ? safeVoices.filter((v: any) => allowedSet.has(v.id))

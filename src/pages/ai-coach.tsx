@@ -8,7 +8,7 @@ import { ParsedUrlQuery } from "querystring";
 import { userGoalsService } from "@/services/userGoalsService";
 import { progressService } from "@/services/progressService";
 import { deviceAccessService } from "@/services/deviceAccessService";
-import { ttsService } from "@/services/ttsService";
+import { hybridTtsService, type TTSPreferences } from "@/services/hybridTtsService";
 import { ChatComposer } from "@/components/chat/ChatComposer";
 import { MessageList } from "@/components/chat/MessageList";
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
@@ -60,6 +60,7 @@ export default function AICoachPage() {
   const [pillarAgent, setPillarAgent] = useState<PillarAgentWithSections | null>(null);
   const [systemPrompt, setSystemPrompt] = useState<string | null>(null);
   const [systemPromptLoading, setSystemPromptLoading] = useState(false);
+  const [ttsPrefs, setTtsPrefs] = useState<TTSPreferences | null>(null);
 
   const { prefs, setModel, setCustomModelId, setSystemPrompt: setPrefsSystemPrompt, setTemperature, setMaxTokens, setStreamingEnabled, reset } = useChatPreferences();
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -83,13 +84,28 @@ export default function AICoachPage() {
     if (!ttsEnabled || messages.length === 0 || isStreaming) return;
     const last = messages[messages.length - 1];
     if (last.role === "assistant" && typeof window !== "undefined") {
-      ttsService.speak(last.content);
+      try {
+        hybridTtsService.stop();
+        // Speak using general conversation voice (usage-aware)
+        hybridTtsService.speak(last.content, ttsPrefs ?? undefined, "general");
+      } catch (e) {
+        console.warn("[AI Coach] TTS playback failed, continuing silently", e);
+      }
     }
-  }, [messages, ttsEnabled, isStreaming]);
+  }, [messages, ttsEnabled, isStreaming, ttsPrefs]);
 
   useEffect(() => {
     if (user && profile) {
       loadUserContext();
+      // Load user's TTS preferences once user is known
+      (async () => {
+        try {
+          const prefs = await hybridTtsService.getUserTTSPreferences(user.id);
+          if (prefs) setTtsPrefs(prefs);
+        } catch (e) {
+          console.warn("[AI Coach] Failed to load TTS preferences", e);
+        }
+      })();
     }
   }, [user, profile]);
 

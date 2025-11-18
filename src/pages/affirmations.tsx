@@ -32,6 +32,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { DEFAULT_CARD_GRID } from "@/lib/utils";
+import { hybridTtsService, type TTSPreferences } from "@/services/hybridTtsService";
 
 export default function AffirmationsPage() {
   const router = useRouter();
@@ -42,6 +43,7 @@ export default function AffirmationsPage() {
   const [showPlayer, setShowPlayer] = useState(false);
   const [playerContent, setPlayerContent] = useState<AffirmationItem | null>(null);
   const [playerIndex, setPlayerIndex] = useState(0);
+  const [ttsPrefs, setTtsPrefs] = useState<TTSPreferences | null>(null);
   
   // NEW: Track favorite status for the currently playing content
   const [currentIsFavorited, setCurrentIsFavorited] = useState(false);
@@ -49,13 +51,18 @@ export default function AffirmationsPage() {
   useEffect(() => {
     loadAffirmations();
   }, []);
-
-  // NEW: Load favorite status when player content changes
+  // Load TTS preferences once user is available
   useEffect(() => {
-    if (user && playerContent) {
-      loadFavoriteStatus();
-    }
-  }, [user, playerContent]);
+    (async () => {
+      if (!user) return;
+      try {
+        const prefs = await hybridTtsService.getUserTTSPreferences(user.id);
+        if (prefs) setTtsPrefs(prefs);
+      } catch (e) {
+        console.warn("[Affirmations] Failed to load TTS preferences", e);
+      }
+    })();
+  }, [user]);
 
   const loadFavoriteStatus = async () => {
     if (!user || !playerContent?.id) return;
@@ -96,6 +103,20 @@ export default function AffirmationsPage() {
     }
   };
 
+  const speakAffirmationIfNeeded = (item: AffirmationItem) => {
+    if (!item?.audio_url && item?.content) {
+      try {
+        hybridTtsService.stop();
+        hybridTtsService.speak(item.content, ttsPrefs ?? undefined, "affirmation");
+      } catch (e) {
+        console.warn("[Affirmations] TTS speak failed", e);
+      }
+    } else {
+      // Ensure no TTS overlaps when real audio is present
+      hybridTtsService.stop();
+    }
+  };
+
   // Group affirmations by category
   const categorizedAffirmations = affirmations.reduce((acc, affirmation) => {
     const category = affirmation.category;
@@ -120,12 +141,14 @@ export default function AffirmationsPage() {
     setPlayerIndex(index >= 0 ? index : 0);
     setPlayerContent(affirmation);
     setShowPlayer(true);
+    speakAffirmationIfNeeded(affirmation);
   };
 
   const handleNavigate = (newIndex: number) => {
     if (newIndex >= 0 && newIndex < affirmations.length) {
       setPlayerIndex(newIndex);
       setPlayerContent(affirmations[newIndex]);
+      speakAffirmationIfNeeded(affirmations[newIndex]);
     }
   };
 
@@ -133,6 +156,7 @@ export default function AffirmationsPage() {
     setShowPlayer(false);
     setPlayerContent(null);
     setCurrentIsFavorited(false);
+    hybridTtsService.stop();
   };
 
   const handlePlayerFavoriteToggle = async () => {

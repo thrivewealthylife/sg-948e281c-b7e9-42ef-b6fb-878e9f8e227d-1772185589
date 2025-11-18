@@ -773,19 +773,24 @@ export default function SettingsPage() {
                     value={ttsPreferences.provider}
                     onValueChange={(value: TTSProvider) => {
                       const newPreferences = { ...ttsPreferences, provider: value };
-                      // Reset voice name when switching providers
                       if (value === "browser") {
                         newPreferences.voiceName = undefined;
+                        newPreferences.meditationVoiceName = undefined;
+                        newPreferences.affirmationVoiceName = undefined;
                       } else if (value === "elevenlabs") {
-                        // Set default ElevenLabs voice based on gender
-                        const defaultVoice = ttsPreferences.voiceGender === "male" 
-                          ? "ErXwobaYiN019PkySvjV" // Antoni
-                          : "21m00Tcm4TlvDq8ikWAM"; // Rachel
-                        newPreferences.voiceName = defaultVoice;
+                        const defGeneral = ttsPreferences.voiceGender === "male" ? "ErXwobaYiN019PkySvjV" : "21m00Tcm4TlvDq8ikWAM";
+                        const defMeditation = "EXAVITQu4vr4xnSDxMaL"; // Bella (softer)
+                        const defAffirmation = ttsPreferences.voiceGender === "male" ? "yoZ06aMxZJJ28mfd3POQ" : "21m00Tcm4TlvDq8ikWAM";
+                        newPreferences.voiceName = defGeneral;
+                        newPreferences.meditationVoiceName = defMeditation;
+                        newPreferences.affirmationVoiceName = defAffirmation;
                       } else {
-                        // Set default OpenAI voice based on gender
-                        const defaultVoice = ttsPreferences.voiceGender === "male" ? "echo" : "nova";
-                        newPreferences.voiceName = defaultVoice;
+                        const defGeneral = ttsPreferences.voiceGender === "male" ? "echo" : "nova";
+                        const defMeditation = "shimmer";
+                        const defAffirmation = ttsPreferences.voiceGender === "male" ? "fable" : "nova";
+                        newPreferences.voiceName = defGeneral;
+                        newPreferences.meditationVoiceName = defMeditation;
+                        newPreferences.affirmationVoiceName = defAffirmation;
                       }
                       handleTTSPreferenceChange(newPreferences);
                     }}
@@ -833,18 +838,21 @@ export default function SettingsPage() {
                     value={ttsPreferences.voiceGender}
                     onValueChange={(value: VoiceGender) => {
                       const newPreferences = { ...ttsPreferences, voiceGender: value };
-                      
-                      // Update voice name based on provider and gender
                       if (ttsPreferences.provider === "elevenlabs") {
-                        const defaultVoice = value === "male" 
-                          ? "ErXwobaYiN019PkySvjV" // Antoni
-                          : "21m00Tcm4TlvDq8ikWAM"; // Rachel
-                        newPreferences.voiceName = defaultVoice;
+                        const defGeneral = value === "male" ? "ErXwobaYiN019PkySvjV" : "21m00Tcm4TlvDq8ikWAM";
+                        const defMeditation = "EXAVITQu4vr4xnSDxMaL";
+                        const defAffirmation = value === "male" ? "yoZ06aMxZJJ28mfd3POQ" : "21m00Tcm4TlvDq8ikWAM";
+                        newPreferences.voiceName = newPreferences.voiceName || defGeneral;
+                        newPreferences.meditationVoiceName = newPreferences.meditationVoiceName || defMeditation;
+                        newPreferences.affirmationVoiceName = newPreferences.affirmationVoiceName || defAffirmation;
                       } else if (ttsPreferences.provider === "openai" || ttsPreferences.provider === "openai-hd") {
-                        const defaultVoice = value === "male" ? "echo" : "nova";
-                        newPreferences.voiceName = defaultVoice;
+                        const defGeneral = value === "male" ? "echo" : "nova";
+                        const defMeditation = "shimmer";
+                        const defAffirmation = value === "male" ? "fable" : "nova";
+                        newPreferences.voiceName = newPreferences.voiceName || defGeneral;
+                        newPreferences.meditationVoiceName = newPreferences.meditationVoiceName || defMeditation;
+                        newPreferences.affirmationVoiceName = newPreferences.affirmationVoiceName || defAffirmation;
                       }
-                      
                       handleTTSPreferenceChange(newPreferences);
                     }}
                   >
@@ -861,9 +869,9 @@ export default function SettingsPage() {
 
                 {/* ElevenLabs Voice Selection */}
                 {ttsPreferences.provider === "elevenlabs" && (
-                  <div className="space-y-2">
+                  <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <Label>ElevenLabs Voice</Label>
+                      <Label>ElevenLabs Voices</Label>
                       <div className="flex items-center gap-2">
                         <div className="flex items-center gap-2">
                           <Switch
@@ -887,29 +895,88 @@ export default function SettingsPage() {
                         </Button>
                       </div>
                     </div>
-                    <Select
-                      value={ttsPreferences.voiceName}
-                      onValueChange={(value) => handleTTSPreferenceChange({ voiceName: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a voice" />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-[400px]">
-                        {(showAllEleven
-                          ? hybridTtsService.getElevenLabsVoices()
-                          : hybridTtsService.getElevenLabsVoicesByGender(ttsPreferences.voiceGender)
-                        ).map((voice) => (
-                          <SelectItem key={voice.id} value={voice.id}>
-                            <div className="flex flex-col py-1">
-                              <span className="font-medium">{voice.name}</span>
-                              <span className="text-xs text-muted-foreground">
-                                {voice.accent} • {voice.age} • {voice.useCase}
-                              </span>
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+
+                    <div className="space-y-2">
+                      <Label>General Conversation</Label>
+                      <Select
+                        value={ttsPreferences.voiceName}
+                        onValueChange={(value) => handleTTSPreferenceChange({ voiceName: value })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a voice" />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-[400px]">
+                          {(showAllEleven
+                            ? hybridTtsService.getElevenLabsVoices()
+                            : hybridTtsService.getElevenLabsVoicesByGender(ttsPreferences.voiceGender)
+                          ).map((voice) => (
+                            <SelectItem key={voice.id} value={voice.id}>
+                              <div className="flex flex-col py-1">
+                                <span className="font-medium">{voice.name}</span>
+                                <span className="text-xs text-muted-foreground">
+                                  {voice.accent} • {voice.age} • {voice.useCase}
+                                </span>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Meditation</Label>
+                      <Select
+                        value={ttsPreferences.meditationVoiceName || ""}
+                        onValueChange={(value) => handleTTSPreferenceChange({ meditationVoiceName: value })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a voice for Meditation" />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-[400px]">
+                          {(showAllEleven
+                            ? hybridTtsService.getElevenLabsVoices()
+                            : hybridTtsService.getElevenLabsVoicesByGender(ttsPreferences.voiceGender)
+                          ).map((voice) => (
+                            <SelectItem key={voice.id} value={voice.id}>
+                              <div className="flex flex-col py-1">
+                                <span className="font-medium">{voice.name}</span>
+                                <span className="text-xs text-muted-foreground">
+                                  {voice.accent} • {voice.age} • {voice.useCase}
+                                </span>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Affirmations</Label>
+                      <Select
+                        value={ttsPreferences.affirmationVoiceName || ""}
+                        onValueChange={(value) => handleTTSPreferenceChange({ affirmationVoiceName: value })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a voice for Affirmations" />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-[400px]">
+                          {(showAllEleven
+                            ? hybridTtsService.getElevenLabsVoices()
+                            : hybridTtsService.getElevenLabsVoicesByGender(ttsPreferences.voiceGender)
+                          ).map((voice) => (
+                            <SelectItem key={voice.id} value={voice.id}>
+                              <div className="flex flex-col py-1">
+                                <span className="font-medium">{voice.name}</span>
+                                <span className="text-xs text-muted-foreground">
+                                  {voice.accent} • {voice.age} • {voice.useCase}
+                                </span>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
                     <p className="text-xs text-muted-foreground">
                       {showAllEleven
                         ? `${hybridTtsService.getElevenLabsVoices().length} voices available`
@@ -920,26 +987,72 @@ export default function SettingsPage() {
 
                 {/* OpenAI Voice Selection */}
                 {(ttsPreferences.provider === "openai" || ttsPreferences.provider === "openai-hd") && (
-                  <div className="space-y-2">
-                    <Label>OpenAI Voice</Label>
-                    <Select
-                      value={ttsPreferences.voiceName}
-                      onValueChange={(value) => handleTTSPreferenceChange({ voiceName: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a voice" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {hybridTtsService.getVoicesByGender(ttsPreferences.voiceGender).map((voice) => (
-                          <SelectItem key={voice.id} value={voice.id}>
-                            <div className="flex flex-col">
-                              <span className="font-medium">{voice.name}</span>
-                              <span className="text-xs text-muted-foreground">{voice.description}</span>
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label>General Conversation</Label>
+                      <Select
+                        value={ttsPreferences.voiceName}
+                        onValueChange={(value) => handleTTSPreferenceChange({ voiceName: value })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a voice" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {hybridTtsService.getVoicesByGender(ttsPreferences.voiceGender).map((voice) => (
+                            <SelectItem key={voice.id} value={voice.id}>
+                              <div className="flex flex-col">
+                                <span className="font-medium">{voice.name}</span>
+                                <span className="text-xs text-muted-foreground">{voice.description}</span>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Meditation</Label>
+                      <Select
+                        value={ttsPreferences.meditationVoiceName || ""}
+                        onValueChange={(value) => handleTTSPreferenceChange({ meditationVoiceName: value })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a voice for Meditation" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {hybridTtsService.getVoicesByGender(ttsPreferences.voiceGender).map((voice) => (
+                            <SelectItem key={voice.id} value={voice.id}>
+                              <div className="flex flex-col">
+                                <span className="font-medium">{voice.name}</span>
+                                <span className="text-xs text-muted-foreground">{voice.description}</span>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Affirmations</Label>
+                      <Select
+                        value={ttsPreferences.affirmationVoiceName || ""}
+                        onValueChange={(value) => handleTTSPreferenceChange({ affirmationVoiceName: value })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a voice for Affirmations" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {hybridTtsService.getVoicesByGender(ttsPreferences.voiceGender).map((voice) => (
+                            <SelectItem key={voice.id} value={voice.id}>
+                              <div className="flex flex-col">
+                                <span className="font-medium">{voice.name}</span>
+                                <span className="text-xs text-muted-foreground">{voice.description}</span>
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
                 )}
 
