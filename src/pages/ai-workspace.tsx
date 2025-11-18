@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -39,7 +40,6 @@ import {
 } from "lucide-react";
 import { pillarsService } from "@/services/pillarsService";
 import { pillarAgentService, type PillarAgentWithSections } from "@/services/pillarAgentService";
-import { supabase } from "@/integrations/supabase/client";
 
 interface AIConfig {
   provider: "noem" | "openai" | "hybrid";
@@ -94,6 +94,22 @@ export default function AIWorkspacePage() {
     }
   }, [isAdmin]);
 
+  const loadConfiguration = () => {
+    const loadedConfig = {
+      provider: (process.env.NEXT_PUBLIC_AI_PROVIDER as any) || "hybrid",
+      noemApiKey: process.env.NEXT_PUBLIC_NOEM_AI_API_KEY || "",
+      noemAgentId: process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID || "",
+      openaiApiKey: process.env.NEXT_PUBLIC_OPENAI_API_KEY || "",
+      openaiModel: process.env.NEXT_PUBLIC_OPENAI_MODEL || "gpt-4-turbo-preview",
+      customModelId: localStorage.getItem("twl-ai-custom-model-id") || "",
+      customSystemPrompt: localStorage.getItem("twl-custom-system-prompt") || "",
+      temperature: parseFloat(localStorage.getItem("twl-ai-temperature") || "0.7"),
+      maxTokens: parseInt(localStorage.getItem("twl-ai-max-tokens") || "1000")
+    } as AIConfig;
+    setConfig(loadedConfig);
+    setOriginalConfig(loadedConfig);
+  };
+  
   const loadPillars = async () => {
     const rows = await pillarsService.getAllPillars();
     const mapped = (rows || []).map(p => ({ 
@@ -118,32 +134,46 @@ export default function AIWorkspacePage() {
 
   const handleSelectAgent = (pillarId: string) => {
     const agent = agents.find(a => a.pillar_id === pillarId);
-    setSelectedAgent(agent || null);
     
     if (agent) {
+      setSelectedAgent(agent);
       const sections: Record<string, string> = {};
       agent.sections.forEach(section => {
-        sections[section.section_key] = section.content;
+        sections[section.section_key] = section.section_content ?? "";
       });
       setAgentSections(sections);
     } else {
-      setAgentSections({});
+        // This pillar doesn't have an agent configured yet.
+        // We can create a "draft" agent state to allow configuration.
+        const pillar = pillars.find(p => p.id === pillarId);
+        if (pillar) {
+            setSelectedAgent({
+                id: '', // Temporary
+                pillar_id: pillar.id,
+                agent_name: `${pillar.name} Coach`,
+                is_active: true,
+                created_at: '',
+                updated_at: '',
+                sections: [],
+            });
+            setAgentSections({});
+        }
     }
   };
 
   const handleSaveAgent = async () => {
-    if (!selectedAgent && !pillars.find(p => p.id === selectedAgent?.pillar_id)) {
-      alert("Please select a pillar first");
+    if (!selectedAgent?.pillar_id) {
+      alert("A pillar must be selected to save an agent.");
       return;
     }
 
-    const pillarId = selectedAgent?.pillar_id || pillars[0]?.id;
-    if (!pillarId) return;
+    const pillarId = selectedAgent.pillar_id;
+    const pillarName = pillars.find(p => p.id === pillarId)?.name || 'Agent';
 
     setSavingAgent(true);
     try {
       await pillarAgentService.upsertAgent(pillarId, {
-        agent_name: `${pillars.find(p => p.id === pillarId)?.name} Coach`,
+        agent_name: `${pillarName} Coach`,
         is_active: true,
         sections: agentSections
       });
@@ -158,32 +188,14 @@ export default function AIWorkspacePage() {
     }
   };
 
-  const loadConfiguration = () => {
-    const loadedConfig = {
-      provider: (process.env.NEXT_PUBLIC_AI_PROVIDER as any) || "hybrid",
-      noemApiKey: process.env.NEXT_PUBLIC_NOEM_AI_API_KEY || "",
-      noemAgentId: process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID || "",
-      openaiApiKey: process.env.NEXT_PUBLIC_OPENAI_API_KEY || "",
-      openaiModel: process.env.NEXT_PUBLIC_OPENAI_MODEL || "gpt-4-turbo-preview",
-      customModelId: localStorage.getItem("twl-ai-custom-model-id") || "",
-      customSystemPrompt: localStorage.getItem("twl-custom-system-prompt") || "",
-      temperature: parseFloat(localStorage.getItem("twl-ai-temperature") || "0.7"),
-      maxTokens: parseInt(localStorage.getItem("twl-ai-max-tokens") || "1000")
-    } as AIConfig;
-    setConfig(loadedConfig);
-    setOriginalConfig(loadedConfig);
-  };
-
   const handleSaveConfiguration = async () => {
     setSaving(true);
     try {
-      // Save localStorage settings
       localStorage.setItem("twl-custom-system-prompt", config.customSystemPrompt);
       localStorage.setItem("twl-ai-temperature", config.temperature.toString());
       localStorage.setItem("twl-ai-max-tokens", config.maxTokens.toString());
       localStorage.setItem("twl-ai-custom-model-id", (config.customModelId || "").toString());
 
-      // Save API keys to .env.local if they changed
       if (config.openaiApiKey !== originalConfig.openaiApiKey && config.openaiApiKey) {
         await saveEnvVariable("NEXT_PUBLIC_OPENAI_API_KEY", config.openaiApiKey);
         await saveEnvVariable("OPENAI_API_KEY", config.openaiApiKey);
@@ -202,7 +214,6 @@ export default function AIWorkspacePage() {
         await saveEnvVariable("NEXT_PUBLIC_AI_PROVIDER", config.provider);
       }
 
-      // Update original config to match current
       setOriginalConfig(config);
       setHasUnsavedChanges(false);
       setShowRestartNotice(true);
@@ -246,10 +257,10 @@ export default function AIWorkspacePage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: "Test connection",
           ...(provider === "noem" && {
             agent_id: config.noemAgentId,
-            session_id: "test-" + Date.now()
+            session_id: "test-" + Date.now(),
+            message: "Test connection"
           }),
           ...(provider === "openai" && {
             messages: [
@@ -298,97 +309,19 @@ export default function AIWorkspacePage() {
   };
 
   const agentValidation = validateAgentId(config.noemAgentId);
-
-  useEffect(() => {
-    loadConfiguration();
-    loadPillars();
-    if (isAdmin) {
-      loadAgents();
-    }
-  }, [isAdmin]);
-
-  const loadPillars = async () => {
-    const rows = await pillarsService.getAllPillars();
-    const mapped = (rows || []).map(p => ({ 
-      id: p.id, 
-      name: (p as any).name || p.slug || p.id, 
-      slug: (p as any).slug || p.id 
-    }));
-    setPillars(mapped);
-  };
-
-  const loadAgents = async () => {
-    setLoadingAgents(true);
-    try {
-      const allAgents = await pillarAgentService.getAllAgents();
-      setAgents(allAgents);
-    } catch (error) {
-      console.error("Error loading agents:", error);
-    } finally {
-      setLoadingAgents(false);
-    }
-  };
-
-  const handleSelectAgent = (pillarId: string) => {
-    const agent = agents.find(a => a.pillar_id === pillarId);
-    setSelectedAgent(agent || null);
-    
-    if (agent) {
-      const sections: Record<string, string> = {};
-      agent.sections.forEach(section => {
-        sections[section.section_key] = section.content;
-      });
-      setAgentSections(sections);
-    } else {
-      setAgentSections({});
-    }
-  };
-
-  const handleSaveAgent = async () => {
-    if (!selectedAgent && !pillars.find(p => p.id === selectedAgent?.pillar_id)) {
-      alert("Please select a pillar first");
-      return;
-    }
-
-    const pillarId = selectedAgent?.pillar_id || pillars[0]?.id;
-    if (!pillarId) return;
-
-    setSavingAgent(true);
-    try {
-      await pillarAgentService.upsertAgent(pillarId, {
-        agent_name: `${pillars.find(p => p.id === pillarId)?.name} Coach`,
-        is_active: true,
-        sections: agentSections
-      });
-
-      await loadAgents();
-      alert("Agent instructions saved successfully! These will now apply to all users.");
-    } catch (error) {
-      console.error("Error saving agent:", error);
-      alert("Failed to save agent: " + (error instanceof Error ? error.message : "Unknown error"));
-    } finally {
-      setSavingAgent(false);
-    }
-  };
-
-  const getAgentKey = (slugOrId: string, key: string) => `twl-agent-${slugOrId}-${key}`;
-  const loadAgentSections = (slugOrId: string) => {
-    try {
-      const raw = localStorage.getItem(getAgentKey(slugOrId, "sections"));
-      return raw ? JSON.parse(raw) as Record<string, string> : {};
-    } catch { return {}; }
-  };
-  const saveAgentSections = (slugOrId: string, sections: Record<string, string>) => {
-    localStorage.setItem(getAgentKey(slugOrId, "sections"), JSON.stringify(sections));
-  };
-  const [activeAgentPillar, setActiveAgentPillar] = useState<string | null>(null);
-  const [agentSections, setAgentSections] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    if (activeAgentPillar) {
-      setAgentSections(loadAgentSections(activeAgentPillar));
-    }
-  }, [activeAgentPillar]);
+  
+  const sectionFramework = [
+      { key: "identity_role", label: "1. Identity & Role", placeholder: "Who is this AI coach? What's their primary identity?" },
+      { key: "core_mission", label: "2. Core Mission", placeholder: "What is the coach's main purpose and goal?" },
+      { key: "coaching_style", label: "3. Coaching Style", placeholder: "How should the coach interact with users?" },
+      { key: "key_principles", label: "4. Key Principles", placeholder: "What are the foundational principles?" },
+      { key: "conversation_flow", label: "5. Conversation Flow", placeholder: "How should conversations be structured?" },
+      { key: "response_patterns", label: "6. Response Patterns", placeholder: "What patterns should responses follow?" },
+      { key: "tools_practices", label: "7. Tools & Practices", placeholder: "What tools and practices to recommend?" },
+      { key: "language_tone", label: "8. Language & Tone", placeholder: "What language style and tone to use?" },
+      { key: "boundaries_safety", label: "9. Boundaries & Safety", placeholder: "What are the limits and safety guidelines?" },
+      { key: "success_metrics", label: "10. Success Metrics", placeholder: "How to measure coaching success?" }
+    ];
 
   return (
     <ProtectedRoute>
@@ -573,7 +506,6 @@ export default function AIWorkspacePage() {
                 </Card>
               </div>
 
-              {/* Quick Actions */}
               <Card>
                 <CardHeader>
                   <CardTitle>Quick Actions</CardTitle>
@@ -630,7 +562,6 @@ export default function AIWorkspacePage() {
                 </CardContent>
               </Card>
 
-              {/* Current Provider */}
               <Card>
                 <CardHeader>
                   <CardTitle>Active AI Provider</CardTitle>
@@ -953,7 +884,7 @@ export default function AIWorkspacePage() {
               </Card>
             </TabsContent>
 
-            {/* Agents Tab - UPDATED */}
+            {/* Agents Tab */}
             <TabsContent value="agents" className="space-y-6">
               {!isAdmin ? (
                 <Alert>
@@ -1015,23 +946,11 @@ export default function AIWorkspacePage() {
                         </p>
                       </div>
 
-                      {selectedAgent !== null && (
+                      {selectedAgent && (
                         <>
                           <Separator />
-
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            {[
-                              { key: "identity_role", label: "1. Identity & Role", placeholder: "Who is this AI coach? What's their primary identity?" },
-                              { key: "core_mission", label: "2. Core Mission", placeholder: "What is the coach's main purpose and goal?" },
-                              { key: "coaching_style", label: "3. Coaching Style", placeholder: "How should the coach interact with users?" },
-                              { key: "key_principles", label: "4. Key Principles", placeholder: "What are the foundational principles?" },
-                              { key: "conversation_flow", label: "5. Conversation Flow", placeholder: "How should conversations be structured?" },
-                              { key: "response_patterns", label: "6. Response Patterns", placeholder: "What patterns should responses follow?" },
-                              { key: "tools_practices", label: "7. Tools & Practices", placeholder: "What tools and practices to recommend?" },
-                              { key: "language_tone", label: "8. Language & Tone", placeholder: "What language style and tone to use?" },
-                              { key: "boundaries_safety", label: "9. Boundaries & Safety", placeholder: "What are the limits and safety guidelines?" },
-                              { key: "success_metrics", label: "10. Success Metrics", placeholder: "How to measure coaching success?" }
-                            ].map(({ key, label, placeholder }) => (
+                            {sectionFramework.map(({ key, label, placeholder }) => (
                               <div key={key} className="space-y-2">
                                 <Label>{label}</Label>
                                 <Textarea
@@ -1044,19 +963,17 @@ export default function AIWorkspacePage() {
                               </div>
                             ))}
                           </div>
-
                           <Separator />
-
                           <div className="flex items-center justify-between">
                             <div className="text-sm text-muted-foreground">
-                              These instructions will be applied to ALL users when they interact with the {pillars.find(p => p.id === selectedAgent?.pillar_id)?.name} coach.
+                              These instructions apply to ALL users for this pillar.
                             </div>
                             <div className="flex gap-2">
                               <Button
                                 variant="outline"
                                 onClick={() => {
-                                  setAgentSections({});
                                   setSelectedAgent(null);
+                                  setAgentSections({});
                                 }}
                               >
                                 Cancel
@@ -1130,7 +1047,7 @@ export default function AIWorkspacePage() {
                       <div className="space-y-2">
                         {pillars.map(pillar => {
                           const agent = agents.find(a => a.pillar_id === pillar.id);
-                          const sectionCount = agent?.sections.length || 0;
+                          const sectionCount = agent?.sections.filter(s => s.section_content && s.section_content.trim() !== '').length || 0;
                           
                           return (
                             <div key={pillar.id} className="flex items-center justify-between p-3 border rounded-lg">

@@ -15,6 +15,7 @@ import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { useChatPreferences } from "@/hooks/useChatPreferences";
 import { X, Settings, AlertCircle, Sparkles } from "lucide-react";
 import { pillarAgentService } from "@/services/pillarAgentService";
+import { supabase } from "@/integrations/supabase/client";
 
 interface ChatMessage {
   role: "user" | "assistant";

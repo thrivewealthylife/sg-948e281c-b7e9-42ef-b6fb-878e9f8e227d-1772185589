@@ -101,20 +101,6 @@ function detectConversationIntent(message: string, history: ChatMessage[]): Conv
 }
 
 /**
- * Load pillar-specific agent instructions from localStorage
- */
-function loadPillarInstructions(pillarSlug: string): Record<string, string> {
-  if (typeof window === "undefined") return {};
-  try {
-    const key = `twl-agent-${pillarSlug}-sections`;
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-
-/**
  * Compile dynamic system prompt combining base + pillar + intent + context
  */
 function compileDynamicPrompt(
@@ -135,18 +121,9 @@ function compileDynamicPrompt(
 - Current Streak: ${userContext.currentStreak || 0} days
 - Preferred Tone: ${userContext.coachingTone || "Balanced"}`;
 
-  // 3. Pillar-Specific Instructions (if available)
-  let pillarInstructions = "";
-  if (pillarSlug) {
-    const sections = loadPillarInstructions(pillarSlug);
-    if (Object.keys(sections).length > 0) {
-      pillarInstructions = `\n**Pillar-Specific Guidance (${pillarSlug}):**\n`;
-      if (sections.identity_role) pillarInstructions += `Identity: ${sections.identity_role}\n`;
-      if (sections.core_mission) pillarInstructions += `Mission: ${sections.core_mission}\n`;
-      if (sections.coaching_style) pillarInstructions += `Style: ${sections.coaching_style}\n`;
-    }
-  }
-
+  // 3. Pillar-Specific Instructions (REMOVED - Handled by higher-level service)
+  const pillarInstructions = "";
+  
   // 4. Conversation Intent Adaptation
   const intentBlock = `
 **Current Conversation Context:**

@@ -150,10 +150,12 @@ export const pillarAgentService = {
       // Insert new sections
       const sectionInserts: PillarAgentSectionInsert[] = Object.entries(data.sections)
         .filter(([_, content]) => content && content.trim().length > 0)
-        .map(([key, content]) => ({
+        .map(([key, content], index) => ({
           agent_id: agentId,
           section_key: key,
-          content: content.trim()
+          section_title: key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+          section_content: content.trim(),
+          display_order: index + 1,
         }));
 
       if (sectionInserts.length > 0) {
@@ -196,7 +198,7 @@ export const pillarAgentService = {
   buildSystemPrompt(agent: PillarAgentWithSections, userName: string): string {
     const sectionMap: Record<string, string> = {};
     agent.sections.forEach(section => {
-      sectionMap[section.section_key] = section.content;
+      sectionMap[section.section_key] = section.section_content ?? "";
     });
 
     const parts: string[] = [];
