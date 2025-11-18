@@ -1,18 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { noemAgentService, type NoemChatMessage } from "@/services/noemAgentService";
-import { Send, Loader2, Sparkles, Clock, Trash2, PanelsTopLeft, Volume2, VolumeX } from "lucide-react";
+import { Send, Mic, MicOff, Loader2, Sparkles, Moon, BookOpen, Stars, Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { hybridTtsService } from "@/services/hybridTtsService";
-import { Dialog, DialogContent, DialogHeader as UIDialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { pillarsService, type Pillar } from "@/services/pillarsService";
 
 interface NoemChatWidgetProps {
   pillarId: string;
@@ -36,50 +31,27 @@ export function NoemChatWidget({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const [isOpen, setIsOpen] = useState(defaultOpen);
-  const [isMinimized, setIsMinimized] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isListening, setIsListening] = useState(false);
   const [agentId, setAgentId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<NoemChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState("");
-  const [agentName, setAgentName] = useState("TWL AI");
-  const [historyOpen, setHistoryOpen] = useState<boolean>(false);
 
-  const [pillarsOpen, setPillarsOpen] = useState<boolean>(false);
-  const [practicesOpen, setPracticesOpen] = useState<boolean>(false);
-  const [availablePillars, setAvailablePillars] = useState<Pillar[]>([]);
-  const [overallProgress, setOverallProgress] = useState<number | null>(null);
-
-  const [widgetTts, setWidgetTts] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (!widgetTts || messages.length === 0) return;
-    const last = messages[messages.length - 1];
-    if (last.role === "assistant") {
-      try {
-        hybridTtsService.stop();
-        hybridTtsService.speak(last.content, undefined, "general");
-      } catch {}
-    }
-  }, [messages, widgetTts]);
-
-  // Load agent configuration for this pillar
+  // Load agent configuration
   useEffect(() => {
     const loadAgent = async () => {
       try {
         const agent = await noemAgentService.getAgentForPillar(pillarId);
         if (agent) {
           setAgentId(agent.agent_id);
-          setAgentName(agent.agent_name || `${pillarName} Coach`);
-        } else {
-          console.warn(`[NoemChat] No agent configured for pillar: ${pillarId}`);
         }
       } catch (error) {
         console.error("[NoemChat] Error loading agent:", error);
       }
     };
     loadAgent();
-  }, [pillarId, pillarName]);
+  }, [pillarId]);
 
   // Create session when chat opens
   useEffect(() => {
@@ -88,46 +60,12 @@ export function NoemChatWidget({
     }
   }, [isOpen, user, agentId, sessionId]);
 
-  // Auto-scroll to bottom when new messages arrive
+  // Auto-scroll to bottom
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
-
-  // Load pillars for panel + compute mini progress
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      try {
-        const [pillars, progress] = await Promise.all([
-          pillarsService.getAllPillars().catch(() => []),
-          pillarsService.getOverallProgress().catch(() => null)
-        ]);
-        if (!mounted) return;
-        setAvailablePillars((pillars || []).slice(0, 6));
-        if (typeof progress === "number") setOverallProgress(progress);
-      } catch {
-        if (mounted) {
-          setAvailablePillars([]);
-          setOverallProgress(null);
-        }
-      }
-    })();
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  const statusText = isLoading ? "Thinking…" : "Ready";
-
-  const practiceOptions = [
-    { id: "med", label: "Meditation", prompt: "Guide me through a short calming meditation now." },
-    { id: "aff", label: "Affirmation", prompt: "Share a powerful affirmation and how to use it right now." },
-    { id: "viz", label: "Visualization", prompt: "Lead me through a short visualization right now." },
-    { id: "grat", label: "Gratitude", prompt: "Give me a 2-minute gratitude practice right now." },
-    { id: "reset", label: "Quick reset", prompt: "Guide a 2-minute quick reset to re-center me." }
-  ];
 
   const createSession = async () => {
     if (!user || !agentId) return;
@@ -136,46 +74,21 @@ export function NoemChatWidget({
       setSessionId(session.id);
       const welcomeMessage: NoemChatMessage = {
         role: "assistant",
-        content: `Welcome! I'm your ${pillarName} coach. How can I help you today?`,
+        content: `Hi! I'm your ${pillarName} coach. How can I support you today?`,
         timestamp: new Date().toISOString()
       };
       setMessages([welcomeMessage]);
     } catch (error) {
       console.error("[NoemChat] Error creating session:", error);
-      toast({
-        title: "Connection Error",
-        description: "Failed to start chat session. Please try again.",
-        variant: "destructive"
-      });
     }
   };
 
-  const clearThread = () => {
-    setMessages([]);
-    setSessionId(null);
-    try { hybridTtsService.stop(); } catch {}
-  };
-
-  const sendToAgent = async (content: string) => {
-    if (!agentId || !user) return null;
-    return noemAgentService.sendMessage(
-      agentId,
-      content,
-      sessionId || undefined,
-      {
-        pillar_id: pillarId,
-        pillar_name: pillarName,
-        user_id: user.id
-      }
-    );
-  };
-
-  const handleSendMessage = async () => {
-    if (!inputMessage.trim() || !agentId || !user) return;
+  const sendMessage = async (content: string) => {
+    if (!content.trim() || !agentId || !user) return;
 
     const userMessage: NoemChatMessage = {
       role: "user",
-      content: inputMessage.trim(),
+      content: content.trim(),
       timestamp: new Date().toISOString()
     };
 
@@ -184,7 +97,17 @@ export function NoemChatWidget({
     setIsLoading(true);
 
     try {
-      const response = await sendToAgent(userMessage.content);
+      const response = await noemAgentService.sendMessage(
+        agentId,
+        content,
+        sessionId || undefined,
+        {
+          pillar_id: pillarId,
+          pillar_name: pillarName,
+          user_id: user.id
+        }
+      );
+
       if (!response) throw new Error("No response");
 
       if (response.sessionId && response.sessionId !== sessionId) {
@@ -196,8 +119,10 @@ export function NoemChatWidget({
         content: response.response,
         timestamp: new Date().toISOString()
       };
+
       const updated = [...messages, userMessage, assistantMessage];
       setMessages(updated);
+
       if (sessionId) {
         await noemAgentService.updateSession(sessionId, updated);
       }
@@ -214,46 +139,8 @@ export function NoemChatWidget({
     }
   };
 
-  const handleSendQuick = async (prompt: string) => {
-    if (!prompt.trim() || !agentId || !user) return;
-
-    const userMessage: NoemChatMessage = {
-      role: "user",
-      content: prompt.trim(),
-      timestamp: new Date().toISOString()
-    };
-
-    setMessages(prev => [...prev, userMessage]);
-    setIsLoading(true);
-
-    try {
-      const response = await sendToAgent(userMessage.content);
-      if (!response) throw new Error("No response");
-
-      if (response.sessionId && response.sessionId !== sessionId) {
-        setSessionId(response.sessionId);
-      }
-
-      const assistantMessage: NoemChatMessage = {
-        role: "assistant",
-        content: response.response,
-        timestamp: new Date().toISOString()
-      };
-      const updated = [...messages, userMessage, assistantMessage];
-      setMessages(updated);
-      if (sessionId) {
-        await noemAgentService.updateSession(sessionId, updated);
-      }
-    } catch (error) {
-      console.error("[NoemChat] Error sending quick message:", error);
-      toast({
-        title: "Message Failed",
-        description: "Could not send your message. Please try again.",
-        variant: "destructive"
-      });
-    } finally {
-      setIsLoading(false);
-    }
+  const handleSendMessage = () => {
+    sendMessage(inputMessage);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -263,10 +150,155 @@ export function NoemChatWidget({
     }
   };
 
-  // Don’t render until agent is loaded
+  const handleQuickAction = (prompt: string) => {
+    sendMessage(prompt);
+  };
+
+  const toggleVoice = () => {
+    setIsListening(!isListening);
+    toast({
+      title: isListening ? "Voice Off" : "Voice On",
+      description: isListening ? "Voice input disabled" : "Voice input enabled"
+    });
+  };
+
   if (!agentId) {
     return null;
   }
+
+  const quickActions = [
+    {
+      id: "meditation",
+      icon: <Moon className="w-5 h-5" />,
+      label: "Meditation",
+      prompt: "Guide me through a calming meditation"
+    },
+    {
+      id: "affirmation",
+      icon: <BookOpen className="w-5 h-5" />,
+      label: "Affirmation",
+      prompt: "Share a powerful affirmation with me"
+    },
+    {
+      id: "visualization",
+      icon: <Stars className="w-5 h-5" />,
+      label: "Visualization",
+      prompt: "Lead me through a visualization exercise"
+    },
+    {
+      id: "gratitude",
+      icon: <Heart className="w-5 h-5" />,
+      label: "Gratitude",
+      prompt: "Give me a gratitude practice"
+    }
+  ];
+
+  const chatContent = (
+    <div className="flex flex-col h-full">
+      {/* Header with Avatar */}
+      <div className="flex items-center gap-3 p-4 border-b bg-gradient-to-r from-emerald-50/50 to-blue-50/50 dark:from-emerald-950/20 dark:to-blue-950/20">
+        <div className="relative">
+          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-500 to-blue-600 flex items-center justify-center shadow-lg animate-pulse">
+            <span className="text-sm font-bold text-white">TWL</span>
+          </div>
+          <div className="absolute inset-0 rounded-full bg-gradient-to-br from-emerald-400 to-blue-500 animate-ping opacity-20" />
+        </div>
+        <div>
+          <h3 className="font-semibold text-lg">TWL AI Coach</h3>
+          <p className="text-sm text-muted-foreground">{pillarName}</p>
+        </div>
+      </div>
+
+      {/* Messages Area */}
+      <ScrollArea ref={scrollRef} className="flex-1 p-4">
+        <div className="space-y-4">
+          {messages.map((msg, idx) => (
+            <div
+              key={idx}
+              className={cn(
+                "flex",
+                msg.role === "user" ? "justify-end" : "justify-start"
+              )}
+            >
+              <div
+                className={cn(
+                  "max-w-[75%] rounded-2xl px-4 py-3 shadow-sm",
+                  msg.role === "user"
+                    ? "bg-gradient-to-br from-emerald-500 to-blue-600 text-white"
+                    : "bg-muted"
+                )}
+              >
+                <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                  {msg.content}
+                </p>
+              </div>
+            </div>
+          ))}
+          {isLoading && (
+            <div className="flex justify-start">
+              <div className="bg-muted rounded-2xl px-4 py-3">
+                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+              </div>
+            </div>
+          )}
+        </div>
+      </ScrollArea>
+
+      {/* Quick Actions - 4 Icons */}
+      <div className="px-4 py-3 border-t bg-muted/30">
+        <div className="flex items-center justify-around gap-2">
+          {quickActions.map((action) => (
+            <Button
+              key={action.id}
+              variant="ghost"
+              size="sm"
+              className="flex flex-col items-center gap-1 h-auto py-2 hover:bg-muted"
+              onClick={() => handleQuickAction(action.prompt)}
+              disabled={isLoading}
+            >
+              {action.icon}
+              <span className="text-xs">{action.label}</span>
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      {/* Input Area */}
+      <div className="p-4 border-t">
+        <div className="flex gap-2">
+          <Input
+            value={inputMessage}
+            onChange={(e) => setInputMessage(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Type your message..."
+            disabled={isLoading}
+            className="flex-1 rounded-full"
+          />
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleVoice}
+            className="rounded-full"
+            disabled={isLoading}
+          >
+            {isListening ? (
+              <Mic className="w-5 h-5 text-red-500" />
+            ) : (
+              <MicOff className="w-5 h-5" />
+            )}
+          </Button>
+          <Button
+            onClick={handleSendMessage}
+            disabled={!inputMessage.trim() || isLoading}
+            size="icon"
+            className="rounded-full bg-gradient-to-br from-emerald-500 to-blue-600 hover:opacity-90"
+          >
+            <Send className="w-5 h-5" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
 
   // Floating widget mode
   if (!inline) {
@@ -275,484 +307,32 @@ export function NoemChatWidget({
         {!isOpen && (
           <Button
             onClick={() => setIsOpen(true)}
-            className="fixed bottom-24 right-6 z-50 h-14 w-14 rounded-full shadow-2xl bg-gradient-to-br from-brand-primary to-brand-secondary hover:opacity-90"
+            className="fixed bottom-24 right-6 z-50 h-16 w-16 rounded-full shadow-2xl bg-gradient-to-br from-emerald-500 to-blue-600 hover:opacity-90"
             size="icon"
           >
-            <Sparkles className="w-6 h-6 text-white" />
+            <Sparkles className="w-7 h-7 text-white" />
           </Button>
         )}
 
         {isOpen && (
-          <div
+          <Card
             id={divId}
             className={cn(
-              "fixed z-50 bg-background border-2 border-brand-primary/20 shadow-2xl rounded-2xl overflow-hidden transition-all",
-              isMinimized ? "bottom-24 right-6 w-80" : "bottom-24 right-6 w-96",
-              "md:w-[420px]",
+              "fixed bottom-24 right-6 z-50 w-96 h-[600px] shadow-2xl border-2 border-emerald-500/20 overflow-hidden",
               className
             )}
           >
-            <Card className="h-full border-0">
-              <CardHeader className="bg-gradient-to-r from-brand-primary/10 to-brand-secondary/10 border-b p-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="relative">
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-emerald-500 to-blue-600 shadow-lg ring-2 ring-emerald-400/30 flex items-center justify-center">
-                        <span className="text-[10px] font-semibold text-white">TWL</span>
-                      </div>
-                      <span className="pointer-events-none absolute inset-0 rounded-full ring-emerald-400/25 blur-sm" />
-                    </div>
-                    <div>
-                      <CardTitle className="text-base leading-tight">{agentName}</CardTitle>
-                      <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="text-[10px] h-5">{pillarName}</Badge>
-                        <span className="text-[11px] text-muted-foreground">
-                          {statusText}{overallProgress !== null ? ` • ${overallProgress}%` : ""}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setPillarsOpen(true)}
-                      title="Pillars"
-                      className="h-7 w-7"
-                    >
-                      <PanelsTopLeft className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setPracticesOpen(true)}
-                      title="Practices"
-                      className="h-7 w-7"
-                    >
-                      <Sparkles className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setWidgetTts((v) => !v)}
-                      title={widgetTts ? "Disable Audio Mode" : "Enable Audio Mode"}
-                      className="h-7 w-7"
-                    >
-                      {widgetTts ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setHistoryOpen(true)}
-                      title="History"
-                      className="h-7 w-7"
-                    >
-                      <Clock className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={clearThread}
-                      title="Clear thread"
-                      className="h-7 w-7"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-
-              {!isMinimized && (
-                <CardContent className="p-0 flex flex-col h-[500px]">
-                  {/* Messages */}
-                  <ScrollArea ref={scrollRef} className="flex-1 p-4">
-                    <div className="space-y-4">
-                      {messages.length === 0 && (
-                        <div className="flex justify-start">
-                          <div className="max-w-[85%] rounded-2xl px-3 py-2 bg-gradient-to-br from-muted/60 to-background/40 text-foreground border border-emerald-500/15 shadow-sm">
-                            <p className="text-sm leading-relaxed">Welcome back. Which pillar do you want to nurture today?</p>
-                          </div>
-                        </div>
-                      )}
-                      {messages.map((msg, idx) => {
-                        const isLastAssistant = msg.role === "assistant" && idx === messages.length - 1;
-                        return (
-                          <div
-                            key={idx}
-                            className={cn(
-                              "flex",
-                              msg.role === "user" ? "justify-end" : "justify-start"
-                            )}
-                          >
-                            <div
-                              className={cn(
-                                "max-w-[80%] rounded-2xl px-4 py-3 text-sm",
-                                msg.role === "user"
-                                  ? "bg-brand-primary text-white"
-                                  : "bg-muted"
-                              )}
-                            >
-                              <p className="whitespace-pre-wrap">{msg.content}</p>
-                              <p
-                                className={cn(
-                                  "text-xs mt-1",
-                                  msg.role === "user"
-                                    ? "text-white/70"
-                                    : "text-muted-foreground"
-                                )}
-                              >
-                                {new Date(msg.timestamp).toLocaleTimeString([], {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                  timeZone: "UTC"
-                                })}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })}
-                      {isLoading && (
-                        <div className="flex justify-start">
-                          <div className="bg-muted rounded-2xl px-4 py-3">
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </ScrollArea>
-
-                  {/* Input */}
-                  <div className="border-t p-4">
-                    <div className="flex gap-2">
-                      <Input
-                        value={inputMessage}
-                        onChange={(e) => setInputMessage(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        placeholder="Type your message..."
-                        disabled={isLoading}
-                        className="flex-1"
-                      />
-                      <Button
-                        onClick={handleSendMessage}
-                        disabled={!inputMessage.trim() || isLoading}
-                        size="icon"
-                      >
-                        <Send className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              )}
-            </Card>
-          </div>
+            {chatContent}
+          </Card>
         )}
-
-        {/* History Dialog */}
-        <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
-          <DialogContent className="max-w-md">
-            <UIDialogHeader>
-              <DialogTitle>Session History</DialogTitle>
-            </UIDialogHeader>
-            <div className="mt-2 space-y-2 max-h-[60vh] overflow-auto">
-              {messages.length === 0 ? (
-                <div className="text-sm text-muted-foreground">No messages yet</div>
-              ) : (
-                messages.slice(-12).map((m, i) => (
-                  <div key={i} className="rounded-lg border p-2">
-                    <div className="text-[11px] uppercase text-muted-foreground mb-1">{m.role}</div>
-                    <div className="text-sm whitespace-pre-wrap">{m.content}</div>
-                  </div>
-                ))
-              )}
-            </div>
-          </DialogContent>
-        </Dialog>
-
-        {/* Pillars Panel */}
-        <Sheet open={pillarsOpen} onOpenChange={setPillarsOpen}>
-          <SheetContent side="bottom" className="h-[55vh]">
-            <SheetHeader>
-              <SheetTitle>Choose a Pillar</SheetTitle>
-            </SheetHeader>
-            <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {availablePillars.map((p) => (
-                <Card
-                  key={p.id}
-                  className="cursor-pointer hover:shadow-md transition"
-                  onClick={() => {
-                    handleSendQuick(`Work on ${p.name} pillar today. Suggest the best next step.`);
-                    setPillarsOpen(false);
-                  }}
-                >
-                  <CardContent className="p-4">
-                    <div className="text-sm font-semibold">{p.name}</div>
-                    <div className="text-xs text-muted-foreground mt-1">Tap to focus</div>
-                  </CardContent>
-                </Card>
-              ))}
-              {availablePillars.length === 0 && (
-                <div className="text-sm text-muted-foreground">No pillars found</div>
-              )}
-            </div>
-          </SheetContent>
-        </Sheet>
-
-        {/* Practices Panel */}
-        <Sheet open={practicesOpen} onOpenChange={setPracticesOpen}>
-          <SheetContent side="bottom" className="h-[45vh]">
-            <SheetHeader>
-              <SheetTitle>Quick Practices</SheetTitle>
-            </SheetHeader>
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {practiceOptions.map(opt => (
-                <Button
-                  key={opt.id}
-                  type="button"
-                  variant="outline"
-                  className="justify-start"
-                  onClick={() => {
-                    handleSendQuick(opt.prompt);
-                    setPracticesOpen(false);
-                  }}
-                >
-                  {opt.label}
-                </Button>
-              ))}
-            </div>
-          </SheetContent>
-        </Sheet>
       </>
     );
   }
 
-  // Inline mode - same simplification + panels
+  // Inline mode
   return (
-    <div id={divId} className={cn("w-full", className)}>
-      <Card className="border-2 border-brand-primary/20">
-        <CardHeader className="bg-gradient-to-r from-brand-primary/10 to-brand-secondary/10">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="relative">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-blue-600 shadow-lg ring-2 ring-emerald-400/30 flex items-center justify-center">
-                  <span className="text-[10px] font-semibold text-white">TWL</span>
-                </div>
-                <span className="pointer-events-none absolute inset-0 rounded-full ring-emerald-400/25 blur-sm" />
-              </div>
-              <div>
-                <CardTitle className="text-base leading-tight">{agentName}</CardTitle>
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="text-[10px] h-5">{pillarName}</Badge>
-                  <span className="text-[11px] text-muted-foreground">
-                    {statusText}{overallProgress !== null ? ` • ${overallProgress}%` : ""}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="icon"
-                title="Pillars"
-                onClick={() => setPillarsOpen(true)}
-                className="h-7 w-7"
-              >
-                <PanelsTopLeft className="w-3.5 h-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                title="Practices"
-                onClick={() => setPracticesOpen(true)}
-                className="h-7 w-7"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                title={widgetTts ? "Disable Audio Mode" : "Enable Audio Mode"}
-                onClick={() => setWidgetTts((v) => !v)}
-                className="h-7 w-7"
-              >
-                {widgetTts ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                title="History"
-                onClick={() => setHistoryOpen(true)}
-                className="h-7 w-7"
-              >
-                <Clock className="w-3.5 h-3.5" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                title="Clear thread"
-                onClick={clearThread}
-                className="h-7 w-7"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-
-        <CardContent className="p-0">
-          {/* Messages */}
-          <ScrollArea ref={scrollRef} className="h-[400px] p-4">
-            <div className="space-y-4">
-              {messages.length === 0 && (
-                <div className="flex justify-start">
-                  <div className="max-w-[85%] rounded-2xl px-3 py-2 bg-gradient-to-br from-muted/60 to-background/40 text-foreground border border-emerald-500/15 shadow-sm">
-                    <p className="text-sm leading-relaxed">Welcome back. Which pillar do you want to nurture today?</p>
-                  </div>
-                </div>
-              )}
-              {messages.map((msg, idx) => {
-                const isLastAssistant = msg.role === "assistant" && idx === messages.length - 1;
-                return (
-                  <div
-                    key={idx}
-                    className={cn(
-                      "flex",
-                      msg.role === "user" ? "justify-end" : "justify-start"
-                    )}
-                  >
-                    <div
-                      className={cn(
-                        "max-w-[80%] rounded-2xl px-4 py-3",
-                        msg.role === "user"
-                          ? "bg-brand-primary text-white"
-                          : "bg-muted"
-                      )}
-                    >
-                      <p className="whitespace-pre-wrap text-sm">{msg.content}</p>
-                      <p
-                        className={cn(
-                          "text-xs mt-1",
-                          msg.role === "user"
-                            ? "text-white/70"
-                            : "text-muted-foreground"
-                        )}
-                      >
-                        {new Date(msg.timestamp).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                          timeZone: "UTC"
-                        })}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
-              {isLoading && (
-                <div className="flex justify-start">
-                  <div className="bg-muted rounded-2xl px-4 py-3">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  </div>
-                </div>
-              )}
-            </div>
-          </ScrollArea>
-
-          {/* Input */}
-          <div className="border-t p-4">
-            <div className="flex gap-2">
-              <Input
-                value={inputMessage}
-                onChange={(e) => setInputMessage(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Type your message..."
-                disabled={isLoading}
-                className="flex-1"
-              />
-              <Button
-                onClick={handleSendMessage}
-                disabled={!inputMessage.trim() || isLoading}
-                size="icon"
-              >
-                <Send className="w-4 h-4" />
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* History */}
-      <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
-        <DialogContent className="max-w-md">
-          <UIDialogHeader>
-            <DialogTitle>Session History</DialogTitle>
-          </UIDialogHeader>
-          <div className="mt-2 space-y-2 max-h-[60vh] overflow-auto">
-            {messages.length === 0 ? (
-              <div className="text-sm text-muted-foreground">No messages yet</div>
-            ) : (
-              messages.slice(-12).map((m, i) => (
-                <div key={i} className="rounded-lg border p-2">
-                  <div className="text-[11px] uppercase text-muted-foreground mb-1">{m.role}</div>
-                  <div className="text-sm whitespace-pre-wrap">{m.content}</div>
-                </div>
-              ))
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Pillars Panel */}
-      <Sheet open={pillarsOpen} onOpenChange={setPillarsOpen}>
-        <SheetContent side="bottom" className="h-[55vh]">
-          <SheetHeader>
-            <SheetTitle>Choose a Pillar</SheetTitle>
-          </SheetHeader>
-          <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {availablePillars.map((p) => (
-              <Card
-                key={p.id}
-                className="cursor-pointer hover:shadow-md transition"
-                onClick={() => {
-                  handleSendQuick(`Work on ${p.name} pillar today. Suggest the best next step.`);
-                  setPillarsOpen(false);
-                }}
-              >
-                <CardContent className="p-4">
-                  <div className="text-sm font-semibold">{p.name}</div>
-                  <div className="text-xs text-muted-foreground mt-1">Tap to focus</div>
-                </CardContent>
-              </Card>
-            ))}
-            {availablePillars.length === 0 && (
-              <div className="text-sm text-muted-foreground">No pillars found</div>
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
-
-      {/* Practices Panel */}
-      <Sheet open={practicesOpen} onOpenChange={setPracticesOpen}>
-        <SheetContent side="bottom" className="h-[45vh]">
-          <SheetHeader>
-            <SheetTitle>Quick Practices</SheetTitle>
-          </SheetHeader>
-          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {practiceOptions.map(opt => (
-              <Button
-                key={opt.id}
-                type="button"
-                variant="outline"
-                className="justify-start"
-                onClick={() => {
-                  handleSendQuick(opt.prompt);
-                  setPracticesOpen(false);
-                }}
-              >
-                {opt.label}
-              </Button>
-            ))}
-          </div>
-        </SheetContent>
-      </Sheet>
-    </div>
+    <Card id={divId} className={cn("w-full h-[600px] border-2 border-emerald-500/20", className)}>
+      {chatContent}
+    </Card>
   );
 }
