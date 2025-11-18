@@ -72,27 +72,38 @@ export function NoemChatWidget({
       if (!user?.id) return;
       
       try {
+        console.log('[VoiceChat] Loading TTS preferences for user:', user.id);
         const prefs = await hybridTtsService.getUserTTSPreferences(user.id);
+        console.log('[VoiceChat] Loaded TTS preferences:', prefs);
+        
         if (prefs) {
           setTtsPreferences(prefs);
+          console.log('[VoiceChat] TTS preferences set:', {
+            provider: prefs.provider,
+            voiceGender: prefs.voiceGender,
+            voiceName: prefs.voiceName
+          });
         } else {
+          console.log('[VoiceChat] No saved preferences found, using defaults');
           // Set default preferences if none exist
-          setTtsPreferences({
+          const defaultPrefs: TTSPreferences = {
             provider: "browser",
             voiceGender: "female",
             speed: 1.0,
             volume: 1.0
-          });
+          };
+          setTtsPreferences(defaultPrefs);
         }
       } catch (error) {
         console.error("[VoiceChat] Failed to load TTS preferences:", error);
-        // Fallback to browser TTS
-        setTtsPreferences({
+        // Fallback to browser TTS on error
+        const fallbackPrefs: TTSPreferences = {
           provider: "browser",
           voiceGender: "female",
           speed: 1.0,
           volume: 1.0
-        });
+        };
+        setTtsPreferences(fallbackPrefs);
       }
     };
 
@@ -337,15 +348,31 @@ export function NoemChatWidget({
       // Speak response if voice mode is on
       if (isListening) {
         try {
-          // Use user's saved TTS preferences instead of hardcoded browser
-          await hybridTtsService.speak(assistantMessage.content, ttsPreferences || {
+          console.log('[VoiceChat] Speaking response with preferences:', ttsPreferences);
+          
+          // CRITICAL: Use user's saved TTS preferences, but ensure we have valid preferences
+          const prefsToUse = ttsPreferences || {
             provider: "browser",
             voiceGender: "female",
             speed: 1.0,
             volume: 1.0
+          };
+          
+          console.log('[VoiceChat] Using TTS provider:', prefsToUse.provider);
+          console.log('[VoiceChat] Voice settings:', {
+            gender: prefsToUse.voiceGender,
+            voiceName: prefsToUse.voiceName,
+            speed: prefsToUse.speed
           });
+          
+          await hybridTtsService.speak(assistantMessage.content, prefsToUse);
         } catch (error) {
-          console.error("Error speaking response:", error);
+          console.error("[VoiceChat] Error speaking response:", error);
+          toast({
+            title: "Voice Error",
+            description: "Failed to play voice response. Check your TTS settings.",
+            variant: "destructive"
+          });
         }
       }
     } catch (error) {
@@ -424,14 +451,20 @@ export function NoemChatWidget({
 
       // Speak the welcome message using user's TTS preferences
       try {
-        await hybridTtsService.speak(voiceWelcome, ttsPreferences || {
+        console.log('[VoiceChat] Speaking welcome message with preferences:', ttsPreferences);
+        
+        const prefsToUse = ttsPreferences || {
           provider: "browser",
           voiceGender: "female",
           speed: 1.0,
           volume: 1.0
-        });
+        };
+        
+        console.log('[VoiceChat] Welcome message TTS provider:', prefsToUse.provider);
+        
+        await hybridTtsService.speak(voiceWelcome, prefsToUse);
       } catch (error) {
-        console.error("Error speaking welcome message:", error);
+        console.error("[VoiceChat] Error speaking welcome message:", error);
       }
 
       // Start speech recognition
