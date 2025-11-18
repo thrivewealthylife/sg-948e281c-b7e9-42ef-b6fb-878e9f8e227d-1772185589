@@ -379,27 +379,9 @@ export function NoemChatWidget({
                   <ScrollArea ref={scrollRef} className="flex-1 p-4">
                     <div className="space-y-4">
                       {messages.length === 0 && (
-                        <div className="space-y-2">
-                          <div className="flex justify-start">
-                            <div className="max-w-[85%] rounded-2xl px-3 py-2 bg-gradient-to-br from-muted/60 to-background/40 text-foreground border border-emerald-500/15 shadow-sm">
-                              <p className="text-sm leading-relaxed">Welcome back. Which pillar do you want to nurture today?</p>
-                            </div>
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            {[
-                              { id: "w1", label: "Calm my mind", prompt: "Help me calm my mind right now." },
-                              { id: "w2", label: "Boost my energy", prompt: "Help me boost my energy now." },
-                              { id: "w3", label: "Work on money beliefs", prompt: "Help me work on my money beliefs." }
-                            ].map(item => (
-                              <Button
-                                key={item.id}
-                                variant="outline"
-                                className="justify-start h-8 text-xs"
-                                onClick={() => handleSendQuick(item.prompt)}
-                              >
-                                {item.label}
-                              </Button>
-                            ))}
+                        <div className="flex justify-start">
+                          <div className="max-w-[85%] rounded-2xl px-3 py-2 bg-gradient-to-br from-muted/60 to-background/40 text-foreground border border-emerald-500/15 shadow-sm">
+                            <p className="text-sm leading-relaxed">Welcome back. Which pillar do you want to nurture today?</p>
                           </div>
                         </div>
                       )}
@@ -650,27 +632,9 @@ export function NoemChatWidget({
           <ScrollArea ref={scrollRef} className="h-[400px] p-4">
             <div className="space-y-4">
               {messages.length === 0 && (
-                <div className="space-y-2">
-                  <div className="flex justify-start">
-                    <div className="max-w-[85%] rounded-2xl px-3 py-2 bg-gradient-to-br from-muted/60 to-background/40 text-foreground border border-emerald-500/15 shadow-sm">
-                      <p className="text-sm leading-relaxed">Welcome back. Which pillar do you want to nurture today?</p>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    {[
-                      { id: "w1", label: "Calm my mind", prompt: "Help me calm my mind right now." },
-                      { id: "w2", label: "Boost my energy", prompt: "Help me boost my energy now." },
-                      { id: "w3", label: "Work on money beliefs", prompt: "Help me work on my money beliefs." }
-                    ].map(item => (
-                      <Button
-                        key={item.id}
-                        variant="outline"
-                        className="justify-start h-8 text-xs"
-                        onClick={() => handleSendQuick(item.prompt)}
-                      >
-                        {item.label}
-                      </Button>
-                    ))}
+                <div className="flex justify-start">
+                  <div className="max-w-[85%] rounded-2xl px-3 py-2 bg-gradient-to-br from-muted/60 to-background/40 text-foreground border border-emerald-500/15 shadow-sm">
+                    <p className="text-sm leading-relaxed">Welcome back. Which pillar do you want to nurture today?</p>
                   </div>
                 </div>
               )}
@@ -707,24 +671,6 @@ export function NoemChatWidget({
                           timeZone: "UTC"
                         })}
                       </p>
-
-                      {isLastAssistant && (
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {quickSeven.map((q) => (
-                            <Button
-                              key={q.id}
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="h-7 px-2 text-xs"
-                              onClick={() => handleSendQuick(q.prompt)}
-                              disabled={isLoading}
-                            >
-                              {q.label}
-                            </Button>
-                          ))}
-                        </div>
-                      )}
                     </div>
                   </div>
                 );
