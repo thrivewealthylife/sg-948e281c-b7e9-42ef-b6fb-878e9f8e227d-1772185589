@@ -33,6 +33,7 @@ export function NoemChatWidget({
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [isLoading, setIsLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [isLoadingAgent, setIsLoadingAgent] = useState(true); // Add loading state for agent
   const [agentId, setAgentId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<NoemChatMessage[]>([]);
@@ -42,16 +43,31 @@ export function NoemChatWidget({
   useEffect(() => {
     const loadAgent = async () => {
       try {
+        setIsLoadingAgent(true);
         const agent = await noemAgentService.getAgentForPillar(pillarId);
         if (agent) {
           setAgentId(agent.agent_id);
+        } else {
+          console.warn("[NoemChat] No agent found for pillar:", pillarId);
+          toast({
+            title: "AI Coach Unavailable",
+            description: "No AI agent is configured for this pillar yet.",
+            variant: "destructive"
+          });
         }
       } catch (error) {
         console.error("[NoemChat] Error loading agent:", error);
+        toast({
+          title: "Connection Error",
+          description: "Could not connect to AI coach. Please try again.",
+          variant: "destructive"
+        });
+      } finally {
+        setIsLoadingAgent(false);
       }
     };
     loadAgent();
-  }, [pillarId]);
+  }, [pillarId, toast]);
 
   // Create session when chat opens
   useEffect(() => {
@@ -162,8 +178,102 @@ export function NoemChatWidget({
     });
   };
 
+  // Show loading state while agent is being fetched
+  if (isLoadingAgent) {
+    const loadingContent = (
+      <div className="flex flex-col h-full items-center justify-center p-8">
+        <Loader2 className="w-12 h-12 animate-spin text-emerald-500 mb-4" />
+        <p className="text-sm text-muted-foreground">Connecting to AI Coach...</p>
+      </div>
+    );
+
+    if (!inline) {
+      return (
+        <>
+          {!isOpen && (
+            <Button
+              onClick={() => setIsOpen(true)}
+              className="fixed bottom-24 right-6 z-50 h-16 w-16 rounded-full shadow-2xl bg-gradient-to-br from-emerald-500 to-blue-600 hover:opacity-90"
+              size="icon"
+            >
+              <Sparkles className="w-7 h-7 text-white" />
+            </Button>
+          )}
+          {isOpen && (
+            <Card
+              id={divId}
+              className={cn(
+                "fixed bottom-24 right-6 z-50 w-96 h-[600px] shadow-2xl border-2 border-emerald-500/20 overflow-hidden",
+                className
+              )}
+            >
+              {loadingContent}
+            </Card>
+          )}
+        </>
+      );
+    }
+
+    return (
+      <Card id={divId} className={cn("w-full h-[600px] border-2 border-emerald-500/20", className)}>
+        {loadingContent}
+      </Card>
+    );
+  }
+
+  // Show error state if no agent found after loading
   if (!agentId) {
-    return null;
+    const errorContent = (
+      <div className="flex flex-col h-full items-center justify-center p-8 text-center">
+        <div className="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/20 flex items-center justify-center mb-4">
+          <span className="text-2xl">⚠️</span>
+        </div>
+        <h3 className="font-semibold text-lg mb-2">AI Coach Unavailable</h3>
+        <p className="text-sm text-muted-foreground mb-4">
+          No AI agent is configured for {pillarName} yet.
+        </p>
+        <Button
+          onClick={() => window.location.reload()}
+          variant="outline"
+          size="sm"
+        >
+          Retry
+        </Button>
+      </div>
+    );
+
+    if (!inline) {
+      return (
+        <>
+          {!isOpen && (
+            <Button
+              onClick={() => setIsOpen(true)}
+              className="fixed bottom-24 right-6 z-50 h-16 w-16 rounded-full shadow-2xl bg-gradient-to-br from-emerald-500 to-blue-600 hover:opacity-90"
+              size="icon"
+            >
+              <Sparkles className="w-7 h-7 text-white" />
+            </Button>
+          )}
+          {isOpen && (
+            <Card
+              id={divId}
+              className={cn(
+                "fixed bottom-24 right-6 z-50 w-96 h-[600px] shadow-2xl border-2 border-emerald-500/20 overflow-hidden",
+                className
+              )}
+            >
+              {errorContent}
+            </Card>
+          )}
+        </>
+      );
+    }
+
+    return (
+      <Card id={divId} className={cn("w-full h-[600px] border-2 border-emerald-500/20", className)}>
+        {errorContent}
+      </Card>
+    );
   }
 
   const quickActions = [
