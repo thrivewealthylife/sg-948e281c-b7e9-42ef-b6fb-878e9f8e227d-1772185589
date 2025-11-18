@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Send, Mic, MicOff, Loader2, Sparkles, Moon, BookOpen, Stars, Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PracticeRefinementCards, type PracticeType } from "@/components/chat/PracticeRefinementCards";
+import { hybridTtsService } from "@/services/hybridTtsService";
 
 interface NoemChatWidgetProps {
   pillarId: string;
@@ -43,6 +44,11 @@ export function NoemChatWidget({
   const [inputMessage, setInputMessage] = useState("");
   const [showRefinement, setShowRefinement] = useState(false);
   const [selectedPractice, setSelectedPractice] = useState<PracticeType | null>(null);
+
+  // Initialize TTS service
+  useEffect(() => {
+    hybridTtsService.initialize();
+  }, []);
 
   // Initialize with welcome message
   useEffect(() => {
@@ -154,12 +160,45 @@ export function NoemChatWidget({
     setSelectedPractice(null);
   };
 
-  const toggleVoice = () => {
-    setIsListening(!isListening);
-    toast({
-      title: isListening ? "Voice Off" : "Voice On",
-      description: isListening ? "Voice input disabled" : "Voice input enabled"
-    });
+  const toggleVoice = async () => {
+    const newListeningState = !isListening;
+    setIsListening(newListeningState);
+
+    if (newListeningState) {
+      // Voice chat turned ON - speak welcome message and prompt question
+      const voiceWelcome = `Welcome to voice chat! I'm your ${pillarName} coach. What would you like to work on today?`;
+      
+      toast({
+        title: "Voice Chat On",
+        description: "Listening... Tap the mic again to turn off voice chat."
+      });
+
+      // Add voice welcome message to chat
+      const voiceWelcomeMessage: ChatMessage = {
+        role: "assistant",
+        content: voiceWelcome,
+        timestamp: new Date().toISOString()
+      };
+      setMessages(prev => [...prev, voiceWelcomeMessage]);
+
+      // Speak the welcome message
+      try {
+        await hybridTtsService.speak(voiceWelcome, {
+          provider: "browser",
+          voiceGender: "female",
+          speed: 1.0
+        });
+      } catch (error) {
+        console.error("Error speaking welcome message:", error);
+      }
+    } else {
+      // Voice chat turned OFF
+      hybridTtsService.stop();
+      toast({
+        title: "Voice Chat Off",
+        description: "Voice input disabled"
+      });
+    }
   };
 
   const quickActions = [

@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -189,21 +188,21 @@ export function PracticeRefinementCards({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
       <Card className={cn(
-        "w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl border-2",
+        "w-full max-w-md max-h-[85vh] overflow-hidden shadow-2xl border-2 flex flex-col",
         "bg-gradient-to-br",
         config.gradient
       )}>
-        {/* Header */}
-        <div className="sticky top-0 bg-background/95 backdrop-blur-sm border-b p-6 flex items-start justify-between">
-          <div className="flex items-start gap-3 flex-1">
-            <div className="p-2 rounded-lg bg-gradient-to-br from-emerald-500/20 to-blue-500/20">
+        {/* Compact Header */}
+        <div className="shrink-0 bg-background/95 backdrop-blur-sm border-b p-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 flex-1 min-w-0">
+            <div className="p-1.5 rounded-lg bg-gradient-to-br from-emerald-500/20 to-blue-500/20 shrink-0">
               {config.icon}
             </div>
-            <div>
-              <h2 className="text-2xl font-bold">{config.title}</h2>
-              <p className="text-muted-foreground text-sm mt-1">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base font-bold truncate">{config.title}</h2>
+              <p className="text-muted-foreground text-xs truncate">
                 {config.description}
               </p>
             </div>
@@ -212,43 +211,37 @@ export function PracticeRefinementCards({
             variant="ghost"
             size="icon"
             onClick={onClose}
-            className="rounded-full shrink-0"
+            className="rounded-full shrink-0 h-8 w-8"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </Button>
         </div>
 
-        {/* Cards Grid */}
-        <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {options.map((option) => (
-            <Card
-              key={option.id}
-              className={cn(
-                "p-6 cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-[1.02]",
-                "border-2 hover:border-emerald-500/50",
-                selectedId === option.id && "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/20"
-              )}
-              onClick={() => handleSelect(option)}
-            >
-              <div className="space-y-3">
-                <div className="text-4xl">{option.emoji}</div>
-                <div>
-                  <h3 className="font-semibold text-lg">{option.title}</h3>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    {option.subtitle}
-                  </p>
+        {/* Scrollable Cards Grid - Compact 2x2 */}
+        <div className="flex-1 overflow-y-auto p-3">
+          <div className="grid grid-cols-2 gap-2">
+            {options.map((option) => (
+              <Card
+                key={option.id}
+                className={cn(
+                  "p-3 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-[1.02]",
+                  "border hover:border-emerald-500/50",
+                  selectedId === option.id && "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/20"
+                )}
+                onClick={() => handleSelect(option)}
+              >
+                <div className="space-y-2">
+                  <div className="text-2xl leading-none">{option.emoji}</div>
+                  <div className="space-y-0.5">
+                    <h3 className="font-semibold text-sm leading-tight">{option.title}</h3>
+                    <p className="text-xs text-muted-foreground leading-tight line-clamp-2">
+                      {option.subtitle}
+                    </p>
+                  </div>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="w-full gap-2 hover:bg-emerald-500/10"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  Start Session
-                </Button>
-              </div>
-            </Card>
-          ))}
+              </Card>
+            ))}
+          </div>
         </div>
       </Card>
     </div>
