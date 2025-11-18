@@ -5,7 +5,6 @@ import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { noemAgentService, type NoemChatMessage } from "@/services/noemAgentService";
 import { Send, Mic, MicOff, Loader2, Sparkles, Moon, BookOpen, Stars, Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +15,12 @@ interface NoemChatWidgetProps {
   className?: string;
   inline?: boolean;
   defaultOpen?: boolean;
+}
+
+export interface ChatMessage {
+  role: "user" | "assistant" | "system";
+  content: string;
+  timestamp: string;
 }
 
 export function NoemChatWidget({
@@ -33,48 +38,27 @@ export function NoemChatWidget({
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [isLoading, setIsLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
-  const [isLoadingAgent, setIsLoadingAgent] = useState(true); // Add loading state for agent
-  const [agentId, setAgentId] = useState<string | null>(null);
-  const [sessionId, setSessionId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<NoemChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState("");
 
-  // Load agent configuration
+  // Initialize with welcome message
   useEffect(() => {
-    const loadAgent = async () => {
-      try {
-        setIsLoadingAgent(true);
-        const agent = await noemAgentService.getAgentForPillar(pillarId);
-        if (agent) {
-          setAgentId(agent.agent_id);
-        } else {
-          console.warn("[NoemChat] No agent found for pillar:", pillarId);
-          toast({
-            title: "AI Coach Unavailable",
-            description: "No AI agent is configured for this pillar yet.",
-            variant: "destructive"
-          });
-        }
-      } catch (error) {
-        console.error("[NoemChat] Error loading agent:", error);
-        toast({
-          title: "Connection Error",
-          description: "Could not connect to AI coach. Please try again.",
-          variant: "destructive"
-        });
-      } finally {
-        setIsLoadingAgent(false);
-      }
-    };
-    loadAgent();
-  }, [pillarId, toast]);
-
-  // Create session when chat opens
-  useEffect(() => {
-    if (isOpen && user && agentId && !sessionId) {
-      createSession();
+    if (isOpen && messages.length === 0) {
+      const systemPrompt: ChatMessage = {
+        role: "system",
+        content: `You are a supportive AI life coach for the "${pillarName}" pillar of personal development. Your role is to provide guidance, encouragement, and practical advice to help users thrive in this area of their life. Be warm, empathetic, and actionable in your responses.`,
+        timestamp: new Date().toISOString()
+      };
+      
+      const welcomeMessage: ChatMessage = {
+        role: "assistant",
+        content: `Hi! I'm your ${pillarName} coach. How can I support you today?`,
+        timestamp: new Date().toISOString()
+      };
+      
+      setMessages([systemPrompt, welcomeMessage]);
     }
-  }, [isOpen, user, agentId, sessionId]);
+  }, [isOpen, messages.length, pillarName]);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -83,26 +67,10 @@ export function NoemChatWidget({
     }
   }, [messages]);
 
-  const createSession = async () => {
-    if (!user || !agentId) return;
-    try {
-      const session = await noemAgentService.createSession(user.id, pillarId, agentId);
-      setSessionId(session.id);
-      const welcomeMessage: NoemChatMessage = {
-        role: "assistant",
-        content: `Hi! I'm your ${pillarName} coach. How can I support you today?`,
-        timestamp: new Date().toISOString()
-      };
-      setMessages([welcomeMessage]);
-    } catch (error) {
-      console.error("[NoemChat] Error creating session:", error);
-    }
-  };
-
   const sendMessage = async (content: string) => {
-    if (!content.trim() || !agentId || !user) return;
+    if (!content.trim() || !user) return;
 
-    const userMessage: NoemChatMessage = {
+    const userMessage: ChatMessage = {
       role: "user",
       content: content.trim(),
       timestamp: new Date().toISOString()
@@ -113,42 +81,43 @@ export function NoemChatWidget({
     setIsLoading(true);
 
     try {
-      const response = await noemAgentService.sendMessage(
-        agentId,
-        content,
-        sessionId || undefined,
-        {
-          pillar_id: pillarId,
-          pillar_name: pillarName,
-          user_id: user.id
-        }
-      );
+      // Prepare chat history for OpenAI (include system message)
+      const chatHistory = [...messages, userMessage].map(m => ({
+        role: m.role,
+        content: m.content
+      }));
 
-      if (!response) throw new Error("No response");
+      const response = await fetch("/api/openai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: chatHistory,
+          temperature: 0.7,
+          max_tokens: 1000
+        })
+      });
 
-      if (response.sessionId && response.sessionId !== sessionId) {
-        setSessionId(response.sessionId);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || "Failed to get response from AI coach");
       }
 
-      const assistantMessage: NoemChatMessage = {
+      const data = await response.json();
+      const assistantMessage: ChatMessage = {
         role: "assistant",
-        content: response.response,
+        content: data.response || data.message || "I'm here to help! Could you tell me more?",
         timestamp: new Date().toISOString()
       };
 
-      const updated = [...messages, userMessage, assistantMessage];
-      setMessages(updated);
-
-      if (sessionId) {
-        await noemAgentService.updateSession(sessionId, updated);
-      }
+      setMessages(prev => [...prev, assistantMessage]);
     } catch (error) {
-      console.error("[NoemChat] Error sending message:", error);
+      console.error("[AICoach] Error sending message:", error);
       toast({
         title: "Message Failed",
-        description: "Could not send your message. Please try again.",
+        description: error instanceof Error ? error.message : "Could not send your message. Please try again.",
         variant: "destructive"
       });
+      // Remove the user message if the request failed
       setMessages(prev => prev.filter(m => m !== userMessage));
     } finally {
       setIsLoading(false);
@@ -177,104 +146,6 @@ export function NoemChatWidget({
       description: isListening ? "Voice input disabled" : "Voice input enabled"
     });
   };
-
-  // Show loading state while agent is being fetched
-  if (isLoadingAgent) {
-    const loadingContent = (
-      <div className="flex flex-col h-full items-center justify-center p-8">
-        <Loader2 className="w-12 h-12 animate-spin text-emerald-500 mb-4" />
-        <p className="text-sm text-muted-foreground">Connecting to AI Coach...</p>
-      </div>
-    );
-
-    if (!inline) {
-      return (
-        <>
-          {!isOpen && (
-            <Button
-              onClick={() => setIsOpen(true)}
-              className="fixed bottom-24 right-6 z-50 h-16 w-16 rounded-full shadow-2xl bg-gradient-to-br from-emerald-500 to-blue-600 hover:opacity-90"
-              size="icon"
-            >
-              <Sparkles className="w-7 h-7 text-white" />
-            </Button>
-          )}
-          {isOpen && (
-            <Card
-              id={divId}
-              className={cn(
-                "fixed bottom-24 right-6 z-50 w-96 h-[600px] shadow-2xl border-2 border-emerald-500/20 overflow-hidden",
-                className
-              )}
-            >
-              {loadingContent}
-            </Card>
-          )}
-        </>
-      );
-    }
-
-    return (
-      <Card id={divId} className={cn("w-full h-[600px] border-2 border-emerald-500/20", className)}>
-        {loadingContent}
-      </Card>
-    );
-  }
-
-  // Show error state if no agent found after loading
-  if (!agentId) {
-    const errorContent = (
-      <div className="flex flex-col h-full items-center justify-center p-8 text-center">
-        <div className="w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/20 flex items-center justify-center mb-4">
-          <span className="text-2xl">⚠️</span>
-        </div>
-        <h3 className="font-semibold text-lg mb-2">AI Coach Unavailable</h3>
-        <p className="text-sm text-muted-foreground mb-4">
-          No AI agent is configured for {pillarName} yet.
-        </p>
-        <Button
-          onClick={() => window.location.reload()}
-          variant="outline"
-          size="sm"
-        >
-          Retry
-        </Button>
-      </div>
-    );
-
-    if (!inline) {
-      return (
-        <>
-          {!isOpen && (
-            <Button
-              onClick={() => setIsOpen(true)}
-              className="fixed bottom-24 right-6 z-50 h-16 w-16 rounded-full shadow-2xl bg-gradient-to-br from-emerald-500 to-blue-600 hover:opacity-90"
-              size="icon"
-            >
-              <Sparkles className="w-7 h-7 text-white" />
-            </Button>
-          )}
-          {isOpen && (
-            <Card
-              id={divId}
-              className={cn(
-                "fixed bottom-24 right-6 z-50 w-96 h-[600px] shadow-2xl border-2 border-emerald-500/20 overflow-hidden",
-                className
-              )}
-            >
-              {errorContent}
-            </Card>
-          )}
-        </>
-      );
-    }
-
-    return (
-      <Card id={divId} className={cn("w-full h-[600px] border-2 border-emerald-500/20", className)}>
-        {errorContent}
-      </Card>
-    );
-  }
 
   const quickActions = [
     {
@@ -322,28 +193,30 @@ export function NoemChatWidget({
       {/* Messages Area */}
       <ScrollArea ref={scrollRef} className="flex-1 p-4">
         <div className="space-y-4">
-          {messages.map((msg, idx) => (
-            <div
-              key={idx}
-              className={cn(
-                "flex",
-                msg.role === "user" ? "justify-end" : "justify-start"
-              )}
-            >
+          {messages
+            .filter(msg => msg.role !== "system") // Don't show system messages
+            .map((msg, idx) => (
               <div
+                key={idx}
                 className={cn(
-                  "max-w-[75%] rounded-2xl px-4 py-3 shadow-sm",
-                  msg.role === "user"
-                    ? "bg-gradient-to-br from-emerald-500 to-blue-600 text-white"
-                    : "bg-muted"
+                  "flex",
+                  msg.role === "user" ? "justify-end" : "justify-start"
                 )}
               >
-                <p className="text-sm leading-relaxed whitespace-pre-wrap">
-                  {msg.content}
-                </p>
+                <div
+                  className={cn(
+                    "max-w-[75%] rounded-2xl px-4 py-3 shadow-sm",
+                    msg.role === "user"
+                      ? "bg-gradient-to-br from-emerald-500 to-blue-600 text-white"
+                      : "bg-muted"
+                  )}
+                >
+                  <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                    {msg.content}
+                  </p>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
           {isLoading && (
             <div className="flex justify-start">
               <div className="bg-muted rounded-2xl px-4 py-3">
