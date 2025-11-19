@@ -340,39 +340,40 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
 
               {/* Center: Main Navigation - Desktop */}
               <nav className="hidden lg:flex items-center gap-1 absolute left-1/2 -translate-x-1/2">
-                {navigationItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = isActive(item.href);
-                  
-                  return (
-                    <Link key={item.href} href={item.href}>
-                      <Button
-                        id={item.isPrimary ? "twl-ai" : undefined}
-                        variant={active ? "secondary" : "ghost"}
-                        size="sm"
-                        className={cn(
-                          "gap-2 transition-all duration-200",
-                          active && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20",
-                          item.isPrimary && "bg-gradient-to-r from-brand-primary to-brand-secondary text-white hover:opacity-90"
-                        )}
-                      >
-                        <Icon className="w-4 h-4" />
-                        <span>{item.label}</span>
-                        {item.isPrimary && <Sparkles className="w-3 h-3" />}
-                      </Button>
-                    </Link>
-                  );
-                })}
+                <div className="max-w-4xl mx-auto flex items-center gap-1">
+                  {navigationItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = isActive(item.href);
+                    
+                    return (
+                      <Link key={item.href} href={item.href}>
+                        <Button
+                          id={item.isPrimary ? "twl-ai" : undefined}
+                          variant={active ? "secondary" : "ghost"}
+                          size="sm"
+                          className={cn(
+                            "gap-2 transition-all duration-200",
+                            active && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20",
+                            item.isPrimary && "bg-gradient-to-r from-brand-primary to-brand-secondary text-white hover:opacity-90"
+                          )}
+                        >
+                          <Icon className="w-4 h-4" />
+                          <span>{item.label}</span>
+                          {item.isPrimary && <Sparkles className="w-3 h-3" />}
+                        </Button>
+                      </Link>
+                    );
+                  })}
 
-                {/* More Menu - Desktop */}
-                <Sheet open={isDesktopMoreOpen} onOpenChange={setIsDesktopMoreOpen}>
-                  <SheetTrigger asChild>
-                    <Button variant="ghost" size="sm" className="gap-2">
-                      <Menu className="w-4 h-4" />
-                      <span>More</span>
-                    </Button>
-                  </SheetTrigger>
-                  <SheetContent side="right" className="w-[500px] sm:w-[600px]">
+                  {/* More Menu - Desktop */}
+                  <Sheet open={isDesktopMoreOpen} onOpenChange={setIsDesktopMoreOpen}>
+                    <SheetTrigger asChild>
+                      <Button variant="ghost" size="sm" className="gap-2">
+                        <Menu className="w-4 h-4" />
+                        <span>More</span>
+                      </Button>
+                    </SheetTrigger>
+                    <SheetContent side="right" className="w-[500px] sm:w-[600px]">
                       <SheetHeader>
                         <SheetTitle className="text-2xl bg-clip-text text-transparent bg-gradient-to-r from-brand-primary to-brand-secondary">
                           Wellness & Coaching Tools
@@ -528,24 +529,25 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                         </div>
                       </div>
                     </SheetContent>
-                </Sheet>
+                  </Sheet>
 
-                {/* Admin Link - Desktop */}
-                {isAdminRole(profile?.role) && (
-                  <Link href="/admin">
-                    <Button
-                      variant={isActive("/admin") ? "secondary" : "ghost"}
-                      size="sm"
-                      className={cn(
-                        "gap-2 transition-all duration-200",
-                        isActive("/admin") && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20"
-                      )}
-                    >
-                      <ShieldAlert className="w-4 h-4" />
-                      <span>Admin</span>
-                    </Button>
-                  </Link>
-                )}
+                  {/* Admin Link - Desktop */}
+                  {isAdminRole(profile?.role) && (
+                    <Link href="/admin">
+                      <Button
+                        variant={isActive("/admin") ? "secondary" : "ghost"}
+                        size="sm"
+                        className={cn(
+                          "gap-2 transition-all duration-200",
+                          isActive("/admin") && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20"
+                        )}
+                      >
+                        <ShieldAlert className="w-4 h-4" />
+                        <span>Admin</span>
+                      </Button>
+                    </Link>
+                  )}
+                </div>
               </nav>
 
               {/* Right: Profile Dropdown */}
