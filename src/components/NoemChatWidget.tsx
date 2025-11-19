@@ -433,8 +433,36 @@ export function NoemChatWidget({
         return;
       }
 
-      // Voice chat turned ON
-      const voiceWelcome = `Welcome to voice chat! I'm your ${pillarName} coach. What would you like to work on today?`;
+      // CRITICAL: Ensure TTS preferences are loaded before speaking
+      let prefsToUse = ttsPreferences;
+      if (!prefsToUse && user) {
+        try {
+          console.log('[VoiceChat] Loading TTS preferences before speaking welcome message');
+          const prefs = await hybridTtsService.getUserTTSPreferences(user.id);
+          if (prefs) {
+            prefsToUse = prefs;
+            setTtsPreferences(prefs);
+          }
+        } catch (error) {
+          console.error('[VoiceChat] Failed to load TTS preferences:', error);
+        }
+      }
+
+      // Fallback to default preferences if still not loaded
+      if (!prefsToUse) {
+        prefsToUse = {
+          provider: "browser",
+          voiceGender: "female",
+          speed: 1.0,
+          volume: 1.0
+        };
+      }
+
+      // CRITICAL: Use proper naming that doesn't duplicate "coach"
+      const isMainCoach = pillarName === "AI Life Coach" || pillarName.toLowerCase().includes("thrive wealthy life");
+      const voiceWelcome = isMainCoach
+        ? "Welcome to voice chat! I'm your Thrive Wealthy Life AI coach. What would you like to work on today?"
+        : `Welcome to voice chat! I'm here to guide you with ${pillarName}. What would you like to work on today?`;
       
       toast({
         title: "Voice Chat Active",
@@ -449,22 +477,23 @@ export function NoemChatWidget({
       };
       setMessages(prev => [...prev, voiceWelcomeMessage]);
 
-      // Speak the welcome message using user's TTS preferences
+      // CRITICAL: Speak the welcome message using user's TTS preferences with ElevenLabs
       try {
-        console.log('[VoiceChat] Speaking welcome message with preferences:', ttsPreferences);
+        console.log('[VoiceChat] Speaking welcome message with preferences:', prefsToUse);
+        console.log('[VoiceChat] TTS provider for welcome message:', prefsToUse.provider);
         
-        const prefsToUse = ttsPreferences || {
-          provider: "browser",
-          voiceGender: "female",
-          speed: 1.0,
-          volume: 1.0
-        };
-        
-        console.log('[VoiceChat] Welcome message TTS provider:', prefsToUse.provider);
+        // Wait a moment to ensure TTS service is ready
+        await new Promise(resolve => setTimeout(resolve, 100));
         
         await hybridTtsService.speak(voiceWelcome, prefsToUse);
+        console.log('[VoiceChat] Welcome message spoken successfully');
       } catch (error) {
         console.error("[VoiceChat] Error speaking welcome message:", error);
+        toast({
+          title: "Voice Error",
+          description: "Failed to play welcome message. Check your TTS settings.",
+          variant: "destructive"
+        });
       }
 
       // Start speech recognition
