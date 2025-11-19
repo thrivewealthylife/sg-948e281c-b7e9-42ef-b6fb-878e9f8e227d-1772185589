@@ -327,18 +327,28 @@ export function NoemChatWidget({
 
       // Calculate estimated tokens for this request
       const estimatedTokens = calculateMessageTokens(chatHistory);
+      console.log("[AICoach] Estimated tokens for request:", estimatedTokens);
 
       // Check token limits BEFORE making the request
-      const { allowed, reason, usage } = await tokenLimitService.canUseTokens(
-        user.id,
-        estimatedTokens,
-        profile?.plan || "free"
-      );
+      let tokenCheckResult;
+      try {
+        tokenCheckResult = await tokenLimitService.canUseTokens(
+          user.id,
+          estimatedTokens,
+          profile?.plan || "free"
+        );
+        console.log("[AICoach] Token check result:", tokenCheckResult);
+      } catch (tokenError) {
+        console.error("[AICoach] Token check failed:", tokenError);
+        // Allow request to proceed if token check fails
+        tokenCheckResult = { allowed: true, reason: "Token tracking unavailable" };
+      }
 
-      if (!allowed) {
+      if (!tokenCheckResult.allowed) {
+        console.warn("[AICoach] Token limit reached:", tokenCheckResult.reason);
         toast({
           title: "Token Limit Reached",
-          description: reason,
+          description: tokenCheckResult.reason || "You've reached your token limit. Please upgrade your plan or wait for your limit to reset.",
           variant: "destructive"
         });
         setMessages(prev => prev.filter(m => m !== userMessage));
@@ -346,6 +356,8 @@ export function NoemChatWidget({
         return;
       }
 
+      console.log("[AICoach] Sending message to API...");
+      
       const response = await fetch("/api/openai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -358,12 +370,26 @@ export function NoemChatWidget({
         })
       });
 
+      console.log("[AICoach] API response status:", response.status);
+
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || "Failed to get response from AI coach");
+        let errorMessage = "Failed to get response from AI coach";
+        
+        try {
+          const errorData = await response.json();
+          console.error("[AICoach] API error response:", errorData);
+          errorMessage = errorData.error || errorMessage;
+        } catch (parseError) {
+          console.error("[AICoach] Failed to parse error response:", parseError);
+          // Use default error message
+        }
+        
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
+      console.log("[AICoach] Received response from API");
+      
       const assistantMessage: ChatMessage = {
         role: "assistant",
         content: data.response || data.message || "I'm here to help! Could you tell me more?",
@@ -373,16 +399,21 @@ export function NoemChatWidget({
       setMessages(prev => [...prev, assistantMessage]);
 
       // Update token usage UI after successful response
-      if (usage) {
-        const limits = tokenLimitService.getLimitsForPlan(profile?.plan || "free");
-        const newUsage = {
-          ...usage,
-          tokens_used_today: usage.tokens_used_today + estimatedTokens,
-          tokens_used_month: usage.tokens_used_month + estimatedTokens
-        };
-        const percentages = tokenLimitService.getUsagePercentage(newUsage, limits);
-        setTokenUsage(percentages);
-        setIsNearLimit(percentages.dailyPercent >= 80 || percentages.monthlyPercent >= 80);
+      if (tokenCheckResult?.usage) {
+        try {
+          const limits = tokenLimitService.getLimitsForPlan(profile?.plan || "free");
+          const newUsage = {
+            ...tokenCheckResult.usage,
+            tokens_used_today: tokenCheckResult.usage.tokens_used_today + estimatedTokens,
+            tokens_used_month: tokenCheckResult.usage.tokens_used_month + estimatedTokens
+          };
+          const percentages = tokenLimitService.getUsagePercentage(newUsage, limits);
+          setTokenUsage(percentages);
+          setIsNearLimit(percentages.dailyPercent >= 80 || percentages.monthlyPercent >= 80);
+        } catch (usageError) {
+          console.error("[AICoach] Failed to update token usage UI:", usageError);
+          // Don't block the user experience if UI update fails
+        }
       }
 
       // Speak response if voice mode is on
@@ -390,20 +421,12 @@ export function NoemChatWidget({
         try {
           console.log('[VoiceChat] Speaking response with preferences:', ttsPreferences);
           
-          // CRITICAL: Use user's saved TTS preferences, but ensure we have valid preferences
           const prefsToUse = ttsPreferences || {
             provider: "browser",
             voiceGender: "female",
             speed: 1.0,
             volume: 1.0
           };
-          
-          console.log('[VoiceChat] Using TTS provider:', prefsToUse.provider);
-          console.log('[VoiceChat] Voice settings:', {
-            gender: prefsToUse.voiceGender,
-            voiceName: prefsToUse.voiceName,
-            speed: prefsToUse.speed
-          });
           
           await hybridTtsService.speak(assistantMessage.content, prefsToUse);
         } catch (error) {
@@ -417,11 +440,19 @@ export function NoemChatWidget({
       }
     } catch (error) {
       console.error("[AICoach] Error sending message:", error);
+      
+      let errorMessage = "Could not send your message. Please try again.";
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      }
+      
       toast({
         title: "Message Failed",
-        description: error instanceof Error ? error.message : "Could not send your message. Please try again.",
+        description: errorMessage,
         variant: "destructive"
       });
+      
+      // Remove the user message that failed
       setMessages(prev => prev.filter(m => m !== userMessage));
     } finally {
       setIsLoading(false);

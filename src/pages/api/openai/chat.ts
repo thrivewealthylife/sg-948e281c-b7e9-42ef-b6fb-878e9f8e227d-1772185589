@@ -59,21 +59,29 @@ export default async function handler(
       return res.status(400).json({ error: "Missing or invalid messages array" });
     }
 
+    // Validate user_id is provided
+    if (!user_id) {
+      console.error("[OpenAI Chat] Missing user_id in request");
+      return res.status(400).json({ error: "User ID is required" });
+    }
+
     // Calculate estimated tokens for this request
     const estimatedTokens = calculateMessageTokens(messages);
+    console.log("[OpenAI Chat] Estimated tokens:", estimatedTokens, "for user:", user_id);
 
     // Check token limits BEFORE making the request (with graceful fallback)
     let tokenCheckResult: { allowed: boolean; reason?: string; usage?: any };
     try {
+      console.log("[OpenAI Chat] Checking token limits for user:", user_id, "plan:", user_plan);
       tokenCheckResult = await tokenLimitService.canUseTokens(
         user_id,
         estimatedTokens,
         user_plan || "free"
       );
+      console.log("[OpenAI Chat] Token check result:", tokenCheckResult);
     } catch (tokenError) {
       console.error("[OpenAI Chat] Token usage check failed:", tokenError);
       // Gracefully allow the request to proceed if token tracking fails
-      // Log the error but don't block the user
       tokenCheckResult = { 
         allowed: true, 
         reason: "Token tracking temporarily unavailable - proceeding with request"
@@ -81,14 +89,18 @@ export default async function handler(
     }
 
     if (!tokenCheckResult.allowed) {
-      console.warn("[OpenAI Chat] Token limit reached:", tokenCheckResult.reason);
-      return res.status(429).json({ error: tokenCheckResult.reason || "Token limit exceeded" });
+      console.warn("[OpenAI Chat] Token limit reached for user:", user_id);
+      return res.status(429).json({ 
+        error: tokenCheckResult.reason || "Token limit exceeded. Please upgrade your plan or wait for your limit to reset." 
+      });
     }
 
     const openaiApiKey = process.env.OPENAI_API_KEY;
     if (!openaiApiKey || openaiApiKey.includes("your-actual")) {
       console.error("[OpenAI Chat] OPENAI_API_KEY not configured");
-      return res.status(500).json({ error: "OpenAI API not configured. Please add your API key in settings." });
+      return res.status(500).json({ 
+        error: "AI service is not configured. Please contact support or check your API key settings." 
+      });
     }
 
     const openai = new OpenAI({ apiKey: openaiApiKey });
@@ -96,33 +108,67 @@ export default async function handler(
     let grounderMessage: { role: "system"; content: string } | null = null;
 
     if (pillarName || enforceGrounding) {
-      const lastUserMsg = [...messages].reverse().find((m) => m.role === "user")?.content || "";
-      const { contextText, sources } = await getCourseContextForPillar(pillarName || "unknown", lastUserMsg);
-      const prompt = buildGroundingSystemPrompt(pillarName || "unknown", contextText, sources);
-      grounderMessage = { role: "system", content: prompt };
+      try {
+        const lastUserMsg = [...messages].reverse().find((m) => m.role === "user")?.content || "";
+        const { contextText, sources } = await getCourseContextForPillar(pillarName || "unknown", lastUserMsg);
+        const prompt = buildGroundingSystemPrompt(pillarName || "unknown", contextText, sources);
+        grounderMessage = { role: "system", content: prompt };
+      } catch (groundingError) {
+        console.error("[OpenAI Chat] Error building grounding context:", groundingError);
+        // Continue without grounding if it fails
+      }
     }
 
     const finalMessages = grounderMessage
       ? [grounderMessage, ...messages]
       : messages;
 
-    const completion = await openai.chat.completions.create({
-      model,
-      messages: finalMessages as Array<{ role: "system" | "user" | "assistant"; content: string }>,
-      temperature,
-      max_tokens,
-      user,
-    });
+    console.log("[OpenAI Chat] Sending request to OpenAI with", finalMessages.length, "messages");
+
+    let completion;
+    try {
+      completion = await openai.chat.completions.create({
+        model,
+        messages: finalMessages as Array<{ role: "system" | "user" | "assistant"; content: string }>,
+        temperature,
+        max_tokens,
+        user: user || user_id,
+      });
+    } catch (openaiError: any) {
+      console.error("[OpenAI Chat] OpenAI API error:", openaiError);
+      
+      // Handle specific OpenAI errors
+      if (openaiError?.status === 401) {
+        return res.status(500).json({ error: "AI service authentication failed. Please contact support." });
+      }
+      if (openaiError?.status === 429) {
+        return res.status(429).json({ error: "AI service is currently busy. Please try again in a moment." });
+      }
+      if (openaiError?.status === 500 || openaiError?.status === 502 || openaiError?.status === 503) {
+        return res.status(503).json({ error: "AI service is temporarily unavailable. Please try again." });
+      }
+      
+      // Generic error
+      const errorMessage = openaiError?.message || "Failed to generate response from AI service";
+      return res.status(500).json({ error: errorMessage });
+    }
 
     const responseMessage = completion.choices[0]?.message?.content || "I apologize, but I couldn't generate a response. Please try again.";
 
     // Track actual token usage after successful completion
     if (user_id && completion.usage) {
-      await tokenLimitService.incrementUsage(user_id, completion.usage.total_tokens);
+      try {
+        await tokenLimitService.incrementUsage(user_id, completion.usage.total_tokens);
+        console.log("[OpenAI Chat] Updated token usage for user:", user_id, "tokens:", completion.usage.total_tokens);
+      } catch (usageError) {
+        console.error("[OpenAI Chat] Failed to update token usage:", usageError);
+        // Don't fail the request if token tracking fails
+      }
     }
 
     return res.status(200).json({
       message: responseMessage,
+      response: responseMessage, // Include both for backwards compatibility
       id: completion.id,
       model: completion.model,
       usage: completion.usage ? {
@@ -133,13 +179,14 @@ export default async function handler(
     });
 
   } catch (error: unknown) {
-    console.error("[OpenAI Chat] Error:", error);
-    if (error && typeof error === "object" && "status" in error) {
-      const status = (error as { status: number }).status;
-      if (status === 401) return res.status(401).json({ error: "Invalid OpenAI API key. Please check your configuration." });
-      if (status === 429) return res.status(429).json({ error: "Rate limit exceeded. Please try again in a moment." });
-      if (status === 500 || status === 502 || status === 503) return res.status(503).json({ error: "OpenAI service is temporarily unavailable. Please try again." });
+    console.error("[OpenAI Chat] Unexpected error:", error);
+    
+    // Extract error message
+    let errorMessage = "An unexpected error occurred. Please try again.";
+    if (error instanceof Error) {
+      errorMessage = error.message;
     }
-    return res.status(500).json({ error: error instanceof Error ? error.message : "Internal server error" });
+    
+    return res.status(500).json({ error: errorMessage });
   }
 }
