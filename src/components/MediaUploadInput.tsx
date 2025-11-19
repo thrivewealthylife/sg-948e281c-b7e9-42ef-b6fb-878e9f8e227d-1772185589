@@ -202,22 +202,26 @@ export function MediaUploadInput({
       // Calculate compression stats for images
       if (mediaType === "image" && result.originalSize && result.compressedSize) {
         const reduction = ((1 - result.compressedSize / result.originalSize) * 100);
-        setOptimizationStats({
+        const stats = {
           originalSize: result.originalSize,
           optimizedSize: result.compressedSize,
           reduction
+        };
+        setOptimizationStats(stats);
+        
+        toast({
+          title: "Upload successful!",
+          description: `Image optimized and uploaded (${stats.reduction.toFixed(0)}% smaller)`
+        });
+      } else {
+        toast({
+          title: "Upload successful!",
+          description: `${mediaType.charAt(0).toUpperCase() + mediaType.slice(1)} file uploaded successfully.`
         });
       }
 
       setPreviewUrl(result.url);
       onUploadComplete(result.url, result.path);
-
-      toast({
-        title: "Upload successful!",
-        description: mediaType === "image" && optimizationStats
-          ? `Image optimized and uploaded (${optimizationStats.reduction.toFixed(0)}% smaller)`
-          : `${mediaType} file uploaded successfully`
-      });
 
       setSelectedFile(null);
       setIsOptimizing(false);
