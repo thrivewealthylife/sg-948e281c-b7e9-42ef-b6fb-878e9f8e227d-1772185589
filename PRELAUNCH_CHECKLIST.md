@@ -377,6 +377,232 @@ await ninjaPipeService.trackEvent("subscription_upgraded", {
 
 ---
 
+## 🟢 NICE TO HAVE (Post-Launch)
+
+### 8. **Implement Request Rate Limiting**
+**Purpose**: Prevent API abuse and DoS attacks  
+**Risk Level**: 🟢 LOW (but important for security)
+
+### 9. **Add Application Performance Monitoring (APM)**
+**Purpose**: Identify slow queries and bottlenecks before they become critical  
+**Risk Level**: 🟢 LOW (preventive)
+
+### 10. **Database Backup Automation**
+**Current State**: Manual backups or relying on Supabase defaults  
+**Recommendation**: Implement automated daily backups with testing
+
+### 11. **Affiliate Program Implementation**
+**Purpose**: Enable influencers and partners to promote TWL and earn commissions  
+**Risk Level**: 🟢 LOW (revenue opportunity)
+
+**Required Features**:
+
+1. **Affiliate Sign-Up Page** (`/affiliate/signup`):
+   - Application form with approval workflow
+   - T&C acceptance and payout method setup
+   - Automatic affiliate link generation after approval
+
+2. **Affiliate Dashboard** (`/affiliate/dashboard`):
+   - Unique referral link display and copy functionality
+   - Real-time sales tracking and conversion metrics
+   - Commission earnings overview (total, pending, paid)
+   - Performance analytics (clicks, conversions, conversion rate)
+   - Payment history and payout requests
+
+3. **Admin Affiliate Management** (`/admin/affiliates`):
+   - Approve/reject affiliate applications
+   - View all affiliates and their performance
+   - Set commission rates (percentage or flat rate)
+   - Process payout requests
+   - Track total program costs and ROI
+
+**Database Schema**:
+```sql
+-- Affiliate applications table
+CREATE TABLE affiliate_applications (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
+  full_name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  website TEXT,
+  social_media_links JSONB,
+  audience_size INTEGER,
+  motivation TEXT,
+  status TEXT DEFAULT 'pending', -- pending, approved, rejected
+  reviewed_by UUID REFERENCES profiles(id),
+  reviewed_at TIMESTAMP WITH TIME ZONE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Approved affiliates table
+CREATE TABLE affiliates (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
+  affiliate_code TEXT UNIQUE NOT NULL, -- unique code: TWL-AFFILIATE-XXXXX
+  commission_rate DECIMAL(5,2) DEFAULT 20.00, -- percentage (20% default)
+  payment_method TEXT, -- paypal, stripe, bank_transfer
+  payment_details JSONB, -- encrypted payment info
+  total_clicks INTEGER DEFAULT 0,
+  total_conversions INTEGER DEFAULT 0,
+  total_earnings DECIMAL(10,2) DEFAULT 0.00,
+  pending_earnings DECIMAL(10,2) DEFAULT 0.00,
+  paid_earnings DECIMAL(10,2) DEFAULT 0.00,
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Affiliate link clicks tracking
+CREATE TABLE affiliate_clicks (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  affiliate_id UUID REFERENCES affiliates(id) ON DELETE CASCADE,
+  ip_address TEXT,
+  user_agent TEXT,
+  referrer TEXT,
+  clicked_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Affiliate sales/conversions tracking
+CREATE TABLE affiliate_sales (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  affiliate_id UUID REFERENCES affiliates(id) ON DELETE CASCADE,
+  user_id UUID REFERENCES profiles(id), -- user who made the purchase
+  order_id TEXT, -- Stripe payment intent ID
+  plan_type TEXT NOT NULL, -- premium, annual, lifetime
+  sale_amount DECIMAL(10,2) NOT NULL,
+  commission_amount DECIMAL(10,2) NOT NULL,
+  commission_status TEXT DEFAULT 'pending', -- pending, approved, paid
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  paid_at TIMESTAMP WITH TIME ZONE
+);
+
+-- Affiliate payout requests
+CREATE TABLE affiliate_payouts (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  affiliate_id UUID REFERENCES affiliates(id) ON DELETE CASCADE,
+  amount DECIMAL(10,2) NOT NULL,
+  status TEXT DEFAULT 'requested', -- requested, processing, completed, failed
+  payment_method TEXT NOT NULL,
+  payment_details JSONB,
+  processed_by UUID REFERENCES profiles(id),
+  processed_at TIMESTAMP WITH TIME ZONE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Enable RLS
+ALTER TABLE affiliate_applications ENABLE ROW LEVEL SECURITY;
+ALTER TABLE affiliates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE affiliate_clicks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE affiliate_sales ENABLE ROW LEVEL SECURITY;
+ALTER TABLE affiliate_payouts ENABLE ROW LEVEL SECURITY;
+
+-- RLS Policies
+CREATE POLICY "Users can view their own applications" 
+  ON affiliate_applications FOR SELECT 
+  USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can create applications" 
+  ON affiliate_applications FOR INSERT 
+  WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Affiliates can view their own data" 
+  ON affiliates FOR SELECT 
+  USING (auth.uid() = user_id);
+
+CREATE POLICY "Affiliates can view their own clicks" 
+  ON affiliate_clicks FOR SELECT 
+  USING (affiliate_id IN (SELECT id FROM affiliates WHERE user_id = auth.uid()));
+
+CREATE POLICY "Affiliates can view their own sales" 
+  ON affiliate_sales FOR SELECT 
+  USING (affiliate_id IN (SELECT id FROM affiliates WHERE user_id = auth.uid()));
+
+CREATE POLICY "Affiliates can request payouts" 
+  ON affiliate_payouts FOR INSERT 
+  WITH CHECK (affiliate_id IN (SELECT id FROM affiliates WHERE user_id = auth.uid()));
+
+CREATE POLICY "Affiliates can view their own payouts" 
+  ON affiliate_payouts FOR SELECT 
+  USING (affiliate_id IN (SELECT id FROM affiliates WHERE user_id = auth.uid()));
+
+-- Admin policies (full access)
+CREATE POLICY "Admins can manage all affiliates" 
+  ON affiliates FOR ALL 
+  USING (EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND role IN ('admin', 'owner', 'superadmin')));
+```
+
+**Affiliate Link Format**:
+```
+https://thrivewealthylife.com/signup?ref=TWL-AFFILIATE-XXXXX
+https://thrivewealthylife.com/pricing?ref=TWL-AFFILIATE-XXXXX
+```
+
+**Commission Tracking Flow**:
+1. User clicks affiliate link → Track click in `affiliate_clicks`
+2. Store affiliate code in cookie (30-day expiry)
+3. User signs up and purchases → Create entry in `affiliate_sales`
+4. Commission status: `pending` (7-day review) → `approved` → `paid`
+5. Auto-approve after 7 days if no refund/chargeback
+
+**Service File Structure**:
+```typescript
+// services/affiliateService.ts
+- applyForAffiliate(applicationData)
+- getAffiliateStatus(userId)
+- generateAffiliateLink(affiliateCode)
+- trackAffiliateClick(affiliateCode, clickData)
+- recordAffiliateSale(affiliateCode, saleData)
+- getAffiliateDashboard(affiliateId)
+- requestPayout(affiliateId, amount)
+
+// Admin functions
+- getAffiliateApplications()
+- approveAffiliate(applicationId)
+- rejectAffiliate(applicationId, reason)
+- updateCommissionRate(affiliateId, newRate)
+- processPayouts()
+```
+
+**Integration with Stripe Webhook**:
+```typescript
+// pages/api/billing/webhook.ts - Add affiliate tracking
+if (event.type === 'checkout.session.completed') {
+  const affiliateCode = session.metadata?.affiliate_code;
+  
+  if (affiliateCode) {
+    // Record affiliate sale
+    await affiliateService.recordAffiliateSale(affiliateCode, {
+      userId: session.client_reference_id,
+      orderId: session.payment_intent,
+      planType: session.metadata.plan_type,
+      saleAmount: session.amount_total / 100,
+    });
+  }
+}
+```
+
+**Compliance Considerations**:
+- FTC disclosure requirements (affiliates must disclose relationship)
+- Cookie consent for affiliate tracking
+- GDPR compliance for affiliate data
+- Tax reporting (1099 forms for US affiliates earning $600+)
+- Terms & Conditions for affiliate program
+- Refund policy handling (reverse commissions on refunds)
+
+**Implementation Priority**:
+- **Phase 1** (Month 2-3): Database schema, basic tracking, affiliate dashboard
+- **Phase 2** (Month 4): Admin management, payout processing
+- **Phase 3** (Month 5): Analytics, performance optimization, fraud detection
+
+**Marketing Benefits**:
+- Leverage influencer networks for organic growth
+- Performance-based marketing (only pay for results)
+- Build brand ambassadors and community advocates
+- Expand reach through word-of-mouth marketing
+- Lower customer acquisition cost (CAC) compared to paid ads
+
+---
+
 ## 📊 Estimated Timeline
 
 ### Week 1: Core Infrastructure
