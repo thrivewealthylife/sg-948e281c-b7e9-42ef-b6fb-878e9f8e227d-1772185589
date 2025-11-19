@@ -92,6 +92,12 @@ export function MediaUploadInput({
   const [uploadProgress, setUploadProgress] = useState(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(currentUrl || null);
+  const [isOptimizing, setIsOptimizing] = useState(false);
+  const [optimizationStats, setOptimizationStats] = useState<{
+    originalSize: number;
+    optimizedSize: number;
+    reduction: number;
+  } | null>(null);
 
   const getIcon = () => {
     switch (mediaType) {
@@ -128,6 +134,7 @@ export function MediaUploadInput({
     }
 
     setSelectedFile(file);
+    setOptimizationStats(null); // Reset stats
     
     // Create preview URL for images
     if (mediaType === "image") {
@@ -173,24 +180,47 @@ export function MediaUploadInput({
       setIsUploading(true);
       setUploadProgress(0);
 
+      // Show optimization step for images
+      if (mediaType === "image") {
+        setIsOptimizing(true);
+        setUploadProgress(10); // Start at 10% for optimization
+      }
+
       const result = await mediaUploadService.uploadMedia({
         file: selectedFile,
         category,
         mediaType,
         onProgress: (progress) => {
-          setUploadProgress(progress);
+          // Reserve 10-100% for actual upload
+          const adjustedProgress = mediaType === "image" 
+            ? 10 + (progress * 0.9) 
+            : progress;
+          setUploadProgress(adjustedProgress);
         }
       });
+
+      // Calculate compression stats for images
+      if (mediaType === "image" && result.originalSize && result.compressedSize) {
+        const reduction = ((1 - result.compressedSize / result.originalSize) * 100);
+        setOptimizationStats({
+          originalSize: result.originalSize,
+          optimizedSize: result.compressedSize,
+          reduction
+        });
+      }
 
       setPreviewUrl(result.url);
       onUploadComplete(result.url, result.path);
 
       toast({
         title: "Upload successful!",
-        description: `${mediaType} file uploaded successfully`
+        description: mediaType === "image" && optimizationStats
+          ? `Image optimized and uploaded (${optimizationStats.reduction.toFixed(0)}% smaller)`
+          : `${mediaType} file uploaded successfully`
       });
 
       setSelectedFile(null);
+      setIsOptimizing(false);
     } catch (error) {
       console.error("Upload error:", error);
       toast({
@@ -198,6 +228,7 @@ export function MediaUploadInput({
         description: error instanceof Error ? error.message : "Failed to upload file",
         variant: "destructive"
       });
+      setIsOptimizing(false);
     } finally {
       setIsUploading(false);
       setUploadProgress(0);
@@ -307,7 +338,31 @@ export function MediaUploadInput({
                 src={previewUrl}
                 alt="Preview"
                 className="w-full rounded-lg object-cover max-h-64"
+                loading="lazy"
               />
+              {/* Show optimization stats after upload */}
+              {optimizationStats && (
+                <div className="p-3 rounded-lg bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800">
+                  <div className="flex items-center gap-2 text-sm text-green-700 dark:text-green-400">
+                    <Check className="w-4 h-4" />
+                    <span className="font-medium">Optimized & Uploaded</span>
+                  </div>
+                  <div className="mt-2 text-xs text-green-600 dark:text-green-500 space-y-1">
+                    <div className="flex justify-between">
+                      <span>Original:</span>
+                      <span className="font-mono">{(optimizationStats.originalSize / 1024 / 1024).toFixed(2)} MB</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Optimized:</span>
+                      <span className="font-mono">{(optimizationStats.optimizedSize / 1024 / 1024).toFixed(2)} MB</span>
+                    </div>
+                    <div className="flex justify-between font-medium">
+                      <span>Saved:</span>
+                      <span className="font-mono">{optimizationStats.reduction.toFixed(0)}% smaller</span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -328,7 +383,14 @@ export function MediaUploadInput({
             <div className="space-y-2">
               <Progress value={uploadProgress} className="h-2" />
               <p className="text-xs text-center text-muted-foreground">
-                {mediaType === "image" ? "Optimizing and uploading..." : "Uploading..."} {uploadProgress}%
+                {isOptimizing ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <span className="animate-spin">⚙️</span>
+                    Optimizing image... {uploadProgress}%
+                  </span>
+                ) : (
+                  <span>Uploading... {uploadProgress}%</span>
+                )}
               </p>
             </div>
           )}

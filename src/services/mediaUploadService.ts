@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import imageCompression from 'browser-image-compression';
 
 export type MediaType = "audio" | "video" | "image";
 export type ContentCategory = 
@@ -21,6 +22,47 @@ interface UploadResult {
   url: string;
   path: string;
   fullPath: string;
+}
+
+// Image optimization configuration
+const IMAGE_OPTIMIZATION_CONFIG = {
+  maxSizeMB: 1,           // Max file size after compression
+  maxWidthOrHeight: 1920, // Max dimension (width or height)
+  useWebWorker: true,
+  fileType: 'image/webp', // Convert all images to WebP
+  initialQuality: 0.85,   // Starting quality (85%)
+};
+
+/**
+ * Optimize image before upload
+ * - Resize to max 1920px
+ * - Convert to WebP format
+ * - Compress to <1MB
+ * - Maintain aspect ratio
+ */
+async function optimizeImage(file: File): Promise<File> {
+  console.log('[MediaUpload] Original image:', {
+    name: file.name,
+    size: (file.size / 1024 / 1024).toFixed(2) + 'MB',
+    type: file.type
+  });
+
+  try {
+    const optimizedFile = await imageCompression(file, IMAGE_OPTIMIZATION_CONFIG);
+    
+    console.log('[MediaUpload] Optimized image:', {
+      name: optimizedFile.name,
+      size: (optimizedFile.size / 1024 / 1024).toFixed(2) + 'MB',
+      type: optimizedFile.type,
+      reduction: ((1 - optimizedFile.size / file.size) * 100).toFixed(1) + '%'
+    });
+
+    return optimizedFile;
+  } catch (error) {
+    console.error('[MediaUpload] Image optimization failed:', error);
+    // Fallback: return original file if optimization fails
+    return file;
+  }
 }
 
 export const mediaUploadService = {
