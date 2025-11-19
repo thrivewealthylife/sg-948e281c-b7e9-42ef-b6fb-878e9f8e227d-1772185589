@@ -1,5 +1,5 @@
-
 import { supabase } from "@/integrations/supabase/client";
+import { tokenCache } from "@/lib/token-cache";
 
 export interface TokenUsage {
   user_id: string;
@@ -81,11 +81,20 @@ export const tokenLimitService = {
   },
 
   /**
-   * Get user's current token usage
+   * Get user's current token usage with caching
    */
   async getTokenUsage(userId: string): Promise<TokenUsage | null> {
     try {
       console.log("[TokenLimit] Fetching token usage for user:", userId);
+      
+      // PERFORMANCE: Check cache first to avoid DB query
+      const cached = tokenCache.get(userId);
+      if (cached) {
+        console.log("[TokenLimit] Cache hit - using cached token usage");
+        return cached as TokenUsage;
+      }
+      
+      console.log("[TokenLimit] Cache miss - fetching from database");
       
       const { data, error } = await supabase
         .from("user_token_usage")
@@ -100,13 +109,11 @@ export const tokenLimitService = {
           details: error.details
         });
         
-        // If it's a connection error or auth error, return null to trigger graceful fallback
         if (error.code === "PGRST301" || error.message.includes("JWT")) {
           console.warn("[TokenLimit] Auth/connection error - returning null for graceful fallback");
           return null;
         }
         
-        // For other errors, try to initialize
         try {
           return await this.initializeTokenUsage(userId);
         } catch (initError) {
@@ -132,10 +139,11 @@ export const tokenLimitService = {
       if (data.last_reset_date !== today) {
         console.log("[TokenLimit] Daily reset needed");
         try {
-          return await this.resetDailyUsage(userId);
+          const resetData = await this.resetDailyUsage(userId);
+          tokenCache.set(userId, resetData);
+          return resetData;
         } catch (resetError) {
           console.error("[TokenLimit] Failed to reset daily usage:", resetError);
-          // Return existing data if reset fails
           return data as TokenUsage;
         }
       }
@@ -143,10 +151,11 @@ export const tokenLimitService = {
       if (data.last_reset_month.slice(0, 7) !== currentMonth) {
         console.log("[TokenLimit] Monthly reset needed");
         try {
-          return await this.resetMonthlyUsage(userId);
+          const resetData = await this.resetMonthlyUsage(userId);
+          tokenCache.set(userId, resetData);
+          return resetData;
         } catch (resetError) {
           console.error("[TokenLimit] Failed to reset monthly usage:", resetError);
-          // Return existing data if reset fails
           return data as TokenUsage;
         }
       }
@@ -155,6 +164,9 @@ export const tokenLimitService = {
         tokensToday: data.tokens_used_today,
         tokensMonth: data.tokens_used_month
       });
+      
+      // PERFORMANCE: Cache the result
+      tokenCache.set(userId, data as TokenUsage);
       
       return data as TokenUsage;
     } catch (error) {
@@ -329,6 +341,9 @@ export const tokenLimitService = {
    */
   async incrementUsage(userId: string, tokensUsed: number): Promise<boolean> {
     try {
+      // PERFORMANCE: Invalidate cache immediately to force refresh on next check
+      tokenCache.invalidate(userId);
+      
       const usage = await this.getTokenUsage(userId);
       if (!usage) return false;
 
