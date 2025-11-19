@@ -18,10 +18,14 @@ export async function createChatCompletionWithRetry(
   params: OpenAI.ChatCompletionCreateParams,
   retries = MAX_RETRIES
 ): Promise<OpenAI.ChatCompletion> {
+  // Streaming is not used in this implementation, so we ensure it's disabled.
+  const nonStreamParams: OpenAI.ChatCompletionCreateParams = { ...params, stream: false };
+
   return await openaiCircuitBreaker.execute(
     async () => {
       try {
-        return await openai.chat.completions.create(params);
+        // The return type is guaranteed to be ChatCompletion because stream is false
+        return await openai.chat.completions.create(nonStreamParams) as OpenAI.ChatCompletion;
       } catch (error: any) {
         // Check if error is retryable
         const isRetryable = error?.status && [429, 500, 502, 503, 504].includes(error.status);
@@ -39,7 +43,7 @@ export async function createChatCompletionWithRetry(
           await new Promise(resolve => setTimeout(resolve, delay));
           
           // Recursive retry
-          return createChatCompletionWithRetry(openai, params, retries - 1);
+          return createChatCompletionWithRetry(openai, nonStreamParams, retries - 1);
         }
         
         // Non-retryable error or out of retries

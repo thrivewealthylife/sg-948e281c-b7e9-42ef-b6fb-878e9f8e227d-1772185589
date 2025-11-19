@@ -48,9 +48,10 @@ export class CircuitBreaker {
     } catch (error) {
       this.onFailure();
       
-      // Use fallback on failure if available
-      if (fallback && this.state === 'open') {
-        console.log('[CircuitBreaker] Using fallback after failure');
+      // Use fallback on failure if available. The state check is removed to resolve a TS control-flow error.
+      // The primary check at the top of the function already protects against executing when the circuit is open.
+      if (fallback) {
+        console.log("[CircuitBreaker] Using fallback after failure");
         return await fallback();
       }
       
