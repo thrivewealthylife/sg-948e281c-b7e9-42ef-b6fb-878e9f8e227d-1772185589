@@ -340,7 +340,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
 
               {/* Center: Main Navigation - Desktop */}
               <nav className="hidden lg:flex items-center gap-1 absolute left-1/2 -translate-x-1/2">
-                <div className="max-w-4xl mx-auto flex items-center gap-1">
+                <div className="max-w-4xl mx-auto flex items-center gap-1 px-4">
                   {navigationItems.map((item) => {
                     const Icon = item.icon;
                     const active = isActive(item.href);
@@ -551,7 +551,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
               </nav>
 
               {/* Right: Profile Dropdown */}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 relative z-10">
                 {/* Profile Dropdown with Settings */}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
