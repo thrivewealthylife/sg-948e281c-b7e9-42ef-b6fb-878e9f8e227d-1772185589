@@ -236,18 +236,34 @@ export const tokenLimitService = {
 
   /**
    * Check if user can use tokens
+   * Admins (role: admin, owner, superadmin) have unlimited tokens
    */
   async canUseTokens(
     userId: string,
     requestedTokens: number,
-    userPlan: string
+    userPlan: string,
+    userRole?: string
   ): Promise<{ allowed: boolean; reason?: string; usage?: TokenUsage }> {
     try {
       console.log("[TokenLimit] Checking token allowance:", {
         userId,
         requestedTokens,
-        userPlan
+        userPlan,
+        userRole
       });
+      
+      // ADMIN BYPASS: Check if user has admin role
+      const normalizedRole = (userRole || "").toString().trim().toLowerCase();
+      const isAdmin = ["admin", "owner", "superadmin"].includes(normalizedRole);
+      
+      if (isAdmin) {
+        console.log("[TokenLimit] Admin user detected - unlimited tokens allowed");
+        return { 
+          allowed: true, 
+          reason: "Admin users have unlimited token access",
+          usage: undefined 
+        };
+      }
       
       const usage = await this.getTokenUsage(userId);
       

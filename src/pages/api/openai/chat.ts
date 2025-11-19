@@ -70,19 +70,37 @@ export default async function handler(
     const estimatedTokens = calculateMessageTokens(messages);
     console.log("[OpenAI Chat] Estimated tokens:", estimatedTokens, "for user:", user_id);
 
-    // Check token limits BEFORE making the request (with graceful fallback)
+    // Get user role for admin bypass
+    let userRole: string | undefined = undefined;
+    try {
+      const { data: userData } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user_id)
+        .single();
+      
+      if (userData?.role) {
+        userRole = userData.role as string;
+      }
+    } catch (roleError) {
+      console.error("[OpenAI Chat] Failed to fetch user role:", roleError);
+      // Continue without role - will use plan-based limits
+    }
+
+    // Check token limits BEFORE making the request (with admin bypass)
     let tokenCheckResult: { allowed: boolean; reason?: string; usage?: any };
     try {
-      console.log("[OpenAI Chat] Checking token limits for user:", user_id, "plan:", user_plan);
+      console.log("[OpenAI Chat] Checking token limits for user:", user_id, "plan:", user_plan, "role:", userRole);
       tokenCheckResult = await tokenLimitService.canUseTokens(
         user_id,
         estimatedTokens,
-        user_plan || "free"
+        user_plan || "free",
+        userRole
       );
       console.log("[OpenAI Chat] Token check result:", tokenCheckResult);
     } catch (tokenError) {
       console.error("[OpenAI Chat] Token usage check failed:", tokenError);
-      // Gracefully allow the request to proceed if token tracking fails
+      // Gracefully allow the request to proceed if token check fails
       tokenCheckResult = { 
         allowed: true, 
         reason: "Token tracking temporarily unavailable - proceeding with request"
