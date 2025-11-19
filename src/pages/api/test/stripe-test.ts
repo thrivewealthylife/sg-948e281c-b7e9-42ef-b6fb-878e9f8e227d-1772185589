@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import Stripe from "stripe";
 
 /**
  * Test endpoint for Stripe integration
@@ -34,7 +35,7 @@ export default async function handler(
       });
     }
 
-    const stripe = require("stripe")(stripeSecretKey);
+    const stripe = new Stripe(stripeSecretKey);
 
     // Create test checkout session
     const session = await stripe.checkout.sessions.create({

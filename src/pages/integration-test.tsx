@@ -37,7 +37,7 @@ export default function IntegrationTestPage() {
   // Email test state
   const [emailTesting, setEmailTesting] = useState(false);
   const [emailResult, setEmailResult] = useState<any>(null);
-  const [testEmail, setTestEmail] = useState(user?.email || "");
+  const [testEmailInput, setTestEmailInput] = useState(user?.email || "");
 
   // Check if user is admin
   const isAdmin = profile?.role && ["admin", "owner", "superadmin"].includes(profile.role);
@@ -159,8 +159,8 @@ export default function IntegrationTestPage() {
     }
   };
 
-  const testEmail = async (emailType: string) => {
-    if (!testEmail) {
+  const runEmailTest = async (emailType: string) => {
+    if (!testEmailInput) {
       toast({
         title: "Email Required",
         description: "Please enter an email address to test",
@@ -178,7 +178,7 @@ export default function IntegrationTestPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           emailType,
-          recipientEmail: testEmail,
+          recipientEmail: testEmailInput,
         }),
       });
 
@@ -188,7 +188,13 @@ export default function IntegrationTestPage() {
       if (data.success) {
         toast({
           title: "Email Test Successful",
-          description: `${emailType} email sent to ${testEmail}`,
+          description: `${emailType} email sent to ${testEmailInput}`,
+        });
+      } else {
+        toast({
+          title: "Email Test Failed",
+          description: data.error || "An unknown error occurred",
+          variant: "destructive",
         });
       }
     } catch (error: any) {
@@ -388,15 +394,15 @@ export default function IntegrationTestPage() {
               <Label>Test Email Address</Label>
               <Input
                 type="email"
-                value={testEmail}
-                onChange={(e) => setTestEmail(e.target.value)}
+                value={testEmailInput}
+                onChange={(e) => setTestEmailInput(e.target.value)}
                 placeholder="your@email.com"
               />
             </div>
 
             <div className="grid md:grid-cols-2 gap-3">
               <Button
-                onClick={() => testEmail("welcome")}
+                onClick={() => runEmailTest("welcome")}
                 disabled={emailTesting}
                 variant="outline"
                 className="w-full"
@@ -406,7 +412,7 @@ export default function IntegrationTestPage() {
               </Button>
 
               <Button
-                onClick={() => testEmail("subscription")}
+                onClick={() => runEmailTest("subscription")}
                 disabled={emailTesting}
                 variant="outline"
                 className="w-full"
@@ -416,7 +422,7 @@ export default function IntegrationTestPage() {
               </Button>
 
               <Button
-                onClick={() => testEmail("payment")}
+                onClick={() => runEmailTest("payment")}
                 disabled={emailTesting}
                 variant="outline"
                 className="w-full"
@@ -426,7 +432,7 @@ export default function IntegrationTestPage() {
               </Button>
 
               <Button
-                onClick={() => testEmail("reengagement")}
+                onClick={() => runEmailTest("reengagement")}
                 disabled={emailTesting}
                 variant="outline"
                 className="w-full"
