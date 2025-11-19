@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
@@ -750,24 +750,33 @@ export function NoemChatWidget({
           </div>
         )}
         
-        <div className="flex gap-2">
-          <Input
+        <div className="flex gap-2 items-end">
+          <Textarea
             value={inputMessage}
             onChange={(e) => setInputMessage(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={isListening ? "Listening... Speak now" : "Type your message..."}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !isLoading) {
+                e.preventDefault();
+                handleSendMessage();
+              }
+            }}
+            placeholder={isListening ? "Listening... Speak now" : "Type your message... (Shift+Enter for new line)"}
             disabled={isLoading || isRecording}
             className={cn(
-              "flex-1 rounded-full transition-all",
+              "flex-1 rounded-2xl resize-none transition-all min-h-[44px] max-h-[120px] overflow-y-auto",
               isRecording && "border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/20"
             )}
+            rows={1}
+            style={{
+              scrollbarWidth: 'thin',
+            }}
           />
           <Button
             variant="ghost"
             size="icon"
             onClick={toggleVoice}
             className={cn(
-              "rounded-full transition-all",
+              "rounded-full transition-all shrink-0",
               isListening && "bg-red-100 dark:bg-red-900/30",
               isRecording && "animate-pulse"
             )}
@@ -783,7 +792,7 @@ export function NoemChatWidget({
             onClick={handleSendMessage}
             disabled={!inputMessage.trim() || isLoading}
             size="icon"
-            className="rounded-full bg-gradient-to-br from-emerald-500 to-blue-600 hover:opacity-90"
+            className="rounded-full bg-gradient-to-br from-emerald-500 to-blue-600 hover:opacity-90 shrink-0"
           >
             <Send className="w-5 h-5" />
           </Button>
