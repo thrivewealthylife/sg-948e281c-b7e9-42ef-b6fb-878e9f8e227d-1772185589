@@ -175,77 +175,117 @@ export function NoemChatWidget({
     }
 
     const recognition = new SpeechRecognition();
+    // IMPROVED: Better recognition settings for more accurate capture
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.lang = "en-US";
+    recognition.maxAlternatives = 1;
+
+    // Track accumulated final transcript to prevent loss
+    let accumulatedTranscript = "";
+    let lastFinalTranscriptTime = Date.now();
 
     recognition.onstart = () => {
       console.log("Speech recognition started");
       setIsRecording(true);
       isRecognitionActiveRef.current = true;
+      accumulatedTranscript = inputMessage; // Start with existing text
     };
 
     recognition.onresult = (event: any) => {
       let interim = "";
-      let final = "";
+      let newFinalText = "";
 
+      // Process all results from the last processed index
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const transcript = event.results[i][0].transcript;
         if (event.results[i].isFinal) {
-          final += transcript + " ";
+          newFinalText += transcript + " ";
+          lastFinalTranscriptTime = Date.now();
         } else {
           interim += transcript;
         }
       }
 
+      // Show interim results for better UX
       if (interim) {
         setInterimTranscript(interim);
       }
 
-      if (final) {
-        const fullText = (inputMessage + " " + final).trim();
-        setInputMessage(fullText);
-        setInterimTranscript("");
+      // Accumulate final results
+      if (newFinalText) {
+        accumulatedTranscript += newFinalText;
+        setInputMessage(accumulatedTranscript.trim());
+        setInterimTranscript(""); // Clear interim when we get final
         
-        // Auto-send after 2 seconds of silence (simulated by final result)
+        // IMPROVED: Longer delay (3 seconds) to allow user to complete their thought
         setTimeout(() => {
-          if (fullText && isRecognitionActiveRef.current) {
-            sendMessage(fullText);
+          const timeSinceLastFinal = Date.now() - lastFinalTranscriptTime;
+          // Only auto-send if: still listening, has text, and 3s passed since last speech
+          if (isRecognitionActiveRef.current && accumulatedTranscript.trim() && timeSinceLastFinal >= 3000) {
+            sendMessage(accumulatedTranscript.trim());
+            accumulatedTranscript = "";
             setInputMessage("");
           }
-        }, 1500);
+        }, 3000);
       }
     };
 
     recognition.onerror = (event: any) => {
       console.error("Speech recognition error:", event.error);
       
+      // IMPROVED: Better error handling and recovery
       if (event.error === "not-allowed") {
         toast({
           title: "Microphone Access Denied",
           description: "Please allow microphone access to use voice chat.",
           variant: "destructive"
         });
-      } else if (event.error !== "no-speech") {
+        setIsListening(false);
+        isRecognitionActiveRef.current = false;
+      } else if (event.error === "no-speech") {
+        // Silently restart on no-speech - this is normal
+        console.log("No speech detected, continuing to listen...");
+      } else if (event.error === "audio-capture") {
         toast({
-          title: "Voice Recognition Error",
-          description: "There was an issue with voice recognition. Please try again.",
+          title: "Microphone Error",
+          description: "Could not access your microphone. Please check your device settings.",
           variant: "destructive"
         });
+        setIsListening(false);
+        isRecognitionActiveRef.current = false;
+      } else if (event.error === "network") {
+        toast({
+          title: "Network Error",
+          description: "Speech recognition requires an internet connection.",
+          variant: "destructive"
+        });
+      } else {
+        // For other errors, try to continue if still in listening mode
+        console.warn("Speech recognition error (attempting to continue):", event.error);
       }
       
       setIsRecording(false);
-      isRecognitionActiveRef.current = false;
     };
 
     recognition.onend = () => {
       console.log("Speech recognition ended");
       setIsRecording(false);
       
-      // Restart if still in listening mode
+      // IMPROVED: Auto-restart if still in listening mode
       if (isRecognitionActiveRef.current && isListening) {
         try {
-          recognition.start();
+          console.log("Auto-restarting recognition...");
+          // Small delay before restart to prevent rapid restart loops
+          setTimeout(() => {
+            if (isRecognitionActiveRef.current && recognitionRef.current) {
+              try {
+                recognitionRef.current.start();
+              } catch (e) {
+                console.error("Failed to restart recognition:", e);
+              }
+            }
+          }, 100);
         } catch (e) {
           console.error("Failed to restart recognition:", e);
         }
