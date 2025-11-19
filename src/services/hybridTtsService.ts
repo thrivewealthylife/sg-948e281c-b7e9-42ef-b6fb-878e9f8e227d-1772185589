@@ -88,6 +88,45 @@ class HybridTTSService {
   private elevenVoicesCache: ElevenLabsVoice[] | null = null;
   private elevenVoicesFetchedAt = 0;
 
+  /**
+   * Split long text into sentence-based chunks for better TTS handling
+   * Prevents voice cutting and ensures smooth playback
+   */
+  private chunkText(text: string, maxChunkLength: number = 200): string[] {
+    // If text is short enough, return as-is
+    if (text.length <= maxChunkLength) {
+      return [text];
+    }
+
+    // Split by sentence boundaries (. ! ?) while preserving the punctuation
+    const sentenceRegex = /[^.!?]+[.!?]+/g;
+    const sentences = text.match(sentenceRegex) || [text];
+    
+    const chunks: string[] = [];
+    let currentChunk = "";
+
+    for (const sentence of sentences) {
+      const trimmedSentence = sentence.trim();
+      
+      // If adding this sentence would exceed max length, save current chunk and start new one
+      if (currentChunk.length + trimmedSentence.length > maxChunkLength && currentChunk.length > 0) {
+        chunks.push(currentChunk.trim());
+        currentChunk = trimmedSentence;
+      } else {
+        // Add sentence to current chunk
+        currentChunk += (currentChunk ? " " : "") + trimmedSentence;
+      }
+    }
+
+    // Add the last chunk if it exists
+    if (currentChunk.trim()) {
+      chunks.push(currentChunk.trim());
+    }
+
+    // If we ended up with no chunks (shouldn't happen), return original text
+    return chunks.length > 0 ? chunks : [text];
+  }
+
   async initialize() {
     if (typeof window === "undefined") return;
     const { ttsService } = await import("./ttsService");
@@ -267,12 +306,30 @@ class HybridTTSService {
 
     const finalPreferences = { ...defaultPreferences, ...preferences };
 
+    // CRITICAL FIX: Split long text into chunks to prevent voice cutting
+    const chunks = this.chunkText(text, 200);
+    
+    console.log(`[TTS] Speaking ${chunks.length} chunks of text`);
+
     if (finalPreferences.provider === "browser") {
-      return this.speakWithBrowser(text, finalPreferences);
+      // For browser TTS, speak each chunk with a small delay between chunks
+      for (let i = 0; i < chunks.length; i++) {
+        await this.speakWithBrowser(chunks[i], finalPreferences);
+        // Small delay between chunks for natural flow (only if not last chunk)
+        if (i < chunks.length - 1) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+      }
     } else if (finalPreferences.provider === "elevenlabs") {
-      return this.speakWithElevenLabs(text, finalPreferences, usage);
+      // For ElevenLabs, queue all chunks
+      for (const chunk of chunks) {
+        await this.speakWithElevenLabs(chunk, finalPreferences, usage);
+      }
     } else {
-      return this.speakWithOpenAI(text, finalPreferences, usage);
+      // For OpenAI, queue all chunks
+      for (const chunk of chunks) {
+        await this.speakWithOpenAI(chunk, finalPreferences, usage);
+      }
     }
   }
 
