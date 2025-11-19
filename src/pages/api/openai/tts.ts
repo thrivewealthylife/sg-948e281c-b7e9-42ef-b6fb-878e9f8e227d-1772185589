@@ -2,6 +2,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createClient } from "@supabase/supabase-js";
 import OpenAI from "openai";
+import { createTTSWithRetry } from "@/lib/openai-retry";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -62,14 +63,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(400).json({ error: "Invalid voice" });
     }
 
-    const mp3 = await openai.audio.speech.create({
-      model: model as "tts-1" | "tts-1-hd",
-      voice: voice as "alloy" | "echo" | "fable" | "onyx" | "nova" | "shimmer",
-      input: text,
-      speed: Math.max(0.25, Math.min(4.0, speed))
-    });
+    console.log("[TTS] Generating audio with OpenAI TTS");
 
-    const buffer = Buffer.from(await mp3.arrayBuffer());
+    let audioResponse;
+    try {
+      // Use retry logic for improved reliability
+      audioResponse = await createTTSWithRetry(openai, {
+        model: model as "tts-1" | "tts-1-hd",
+        voice: voice as any,
+        input: text,
+        speed: speed || 1.0,
+      });
+    } catch (ttsError: any) {
+      console.error("OpenAI TTS error:", ttsError);
+      const errorMessage = ttsError instanceof Error ? ttsError.message : "Unknown error";
+      res.status(500).json({ error: "Failed to generate TTS audio", details: errorMessage });
+      return;
+    }
+
+    const buffer = Buffer.from(await audioResponse.arrayBuffer());
 
     res.setHeader("Content-Type", "audio/mpeg");
     res.setHeader("Content-Length", buffer.length);

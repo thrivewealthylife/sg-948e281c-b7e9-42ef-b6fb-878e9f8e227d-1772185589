@@ -21,6 +21,48 @@ import {
   ContentCategory
 } from "@/services/mediaUploadService";
 import { useToast } from "@/hooks/use-toast";
+import React from "react";
+
+const MAX_FILE_SIZES = {
+  image: 5 * 1024 * 1024,   // 5MB for images
+  audio: 50 * 1024 * 1024,  // 50MB for audio
+  video: 100 * 1024 * 1024, // 100MB for video
+};
+
+const ALLOWED_FILE_TYPES = {
+  image: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'],
+  audio: ['audio/mpeg', 'audio/wav', 'audio/mp4', 'audio/x-m4a', 'audio/ogg'],
+  video: ['video/mp4', 'video/webm', 'video/ogg'],
+};
+
+function validateFile(file: File, type: 'image' | 'audio' | 'video'): { valid: boolean; error?: string } {
+  // Check file size
+  if (file.size > MAX_FILE_SIZES[type]) {
+    const maxSizeMB = (MAX_FILE_SIZES[type] / 1024 / 1024).toFixed(0);
+    return {
+      valid: false,
+      error: `File too large. Maximum size: ${maxSizeMB}MB. Your file: ${(file.size / 1024 / 1024).toFixed(1)}MB`,
+    };
+  }
+  
+  // Check file type
+  if (!ALLOWED_FILE_TYPES[type].includes(file.type)) {
+    return {
+      valid: false,
+      error: `Invalid file type. Allowed: ${ALLOWED_FILE_TYPES[type].join(', ')}`,
+    };
+  }
+  
+  // Check file name for security (no path traversal)
+  if (file.name.includes('..') || file.name.includes('/') || file.name.includes('\\')) {
+    return {
+      valid: false,
+      error: 'Invalid file name. Please rename your file.',
+    };
+  }
+  
+  return { valid: true };
+}
 
 interface MediaUploadInputProps {
   mediaType: MediaType;

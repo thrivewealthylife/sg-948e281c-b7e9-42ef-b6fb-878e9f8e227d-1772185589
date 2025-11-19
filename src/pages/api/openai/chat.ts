@@ -4,6 +4,8 @@ import { getCourseContextForPillar, buildGroundingSystemPrompt } from "@/service
 import { pillarAgentService } from "@/services/pillarAgentService";
 import { supabase } from "@/integrations/supabase/client";
 import { tokenLimitService, calculateMessageTokens } from "@/services/tokenLimitService";
+import { createChatCompletionWithRetry } from "@/lib/openai-retry";
+import { openaiCircuitBreaker } from "@/lib/circuit-breaker";
 
 interface OpenAIChatRequest {
   messages: Array<{ role: string; content: string }>;
@@ -146,15 +148,29 @@ export default async function handler(
 
     let completion;
     try {
-      completion = await openai.chat.completions.create({
+      // Use retry logic with circuit breaker for improved reliability
+      completion = await createChatCompletionWithRetry(openai, {
         model,
         messages: finalMessages as Array<{ role: "system" | "user" | "assistant"; content: string }>,
         temperature,
         max_tokens,
         user: user || user_id,
       });
+      
+      // Log circuit breaker state for monitoring
+      const cbState = openaiCircuitBreaker.getState();
+      if (cbState.state !== 'closed') {
+        console.warn("[OpenAI Chat] Circuit breaker state:", cbState);
+      }
     } catch (openaiError: any) {
       console.error("[OpenAI Chat] OpenAI API error:", openaiError);
+      
+      // Check if circuit breaker is open
+      if (openaiError.circuitBreakerOpen) {
+        return res.status(503).json({ 
+          error: "AI service is temporarily unavailable due to high error rates. Please try again in a moment." 
+        });
+      }
       
       // Handle specific OpenAI errors
       if (openaiError?.status === 401) {
