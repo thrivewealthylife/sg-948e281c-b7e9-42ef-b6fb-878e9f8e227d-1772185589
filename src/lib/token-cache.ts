@@ -2,6 +2,7 @@
 // This provides 90% reduction in DB load for token checks
 
 interface CachedTokenUsage {
+  user_id: string;
   tokens_used_today: number;
   tokens_used_month: number;
   last_reset_date: string;
@@ -29,6 +30,7 @@ export const tokenCache = {
   set(userId: string, usage: Omit<CachedTokenUsage, "cached_at">): void {
     cache.set(userId, {
       ...usage,
+      user_id: userId,
       cached_at: Date.now(),
     });
   },

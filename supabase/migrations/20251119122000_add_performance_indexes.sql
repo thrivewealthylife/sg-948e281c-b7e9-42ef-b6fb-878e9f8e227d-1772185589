@@ -6,19 +6,16 @@ CREATE INDEX IF NOT EXISTS idx_user_token_usage_user_date
   ON user_token_usage(user_id, last_reset_date);
 
 CREATE INDEX IF NOT EXISTS idx_user_token_usage_user_id 
-  ON user_token_usage(user_id) 
-  WHERE tokens_used_today > 0 OR tokens_used_month > 0;
+  ON user_token_usage(user_id);
 
 -- Course and lesson queries (runs on pillar/lesson pages)
-CREATE INDEX IF NOT EXISTS idx_course_lessons_module_active 
-  ON course_lessons(module_id, order_index) 
-  WHERE is_active = true;
+CREATE INDEX IF NOT EXISTS idx_course_lessons_module_order 
+  ON course_lessons(module_id, order_index);
 
-CREATE INDEX IF NOT EXISTS idx_course_modules_course_active 
-  ON course_modules(course_id, order_index) 
-  WHERE is_active = true;
+CREATE INDEX IF NOT EXISTS idx_course_modules_course_order 
+  ON course_modules(course_id, order_index);
 
-CREATE INDEX IF NOT EXISTS idx_courses_pillar 
+CREATE INDEX IF NOT EXISTS idx_courses_pillar_published
   ON courses(pillar_id) 
   WHERE is_published = true;
 

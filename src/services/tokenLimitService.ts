@@ -132,21 +132,8 @@ export const tokenLimitService = {
         }
       }
 
-      // Check if reset is needed
-      const today = new Date().toISOString().split("T")[0];
+      // Check if monthly reset is needed (daily reset is now handled by a cron job)
       const currentMonth = new Date().toISOString().slice(0, 7);
-
-      if (data.last_reset_date !== today) {
-        console.log("[TokenLimit] Daily reset needed");
-        try {
-          const resetData = await this.resetDailyUsage(userId);
-          tokenCache.set(userId, resetData);
-          return resetData;
-        } catch (resetError) {
-          console.error("[TokenLimit] Failed to reset daily usage:", resetError);
-          return data as TokenUsage;
-        }
-      }
 
       if (data.last_reset_month.slice(0, 7) !== currentMonth) {
         console.log("[TokenLimit] Monthly reset needed");
@@ -194,28 +181,6 @@ export const tokenLimitService = {
         onConflict: 'user_id',
         ignoreDuplicates: false
       })
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    return data as TokenUsage;
-  },
-
-  /**
-   * Reset daily token usage
-   */
-  async resetDailyUsage(userId: string): Promise<TokenUsage> {
-    const today = new Date().toISOString().split("T")[0];
-
-    const { data, error } = await supabase
-      .from("user_token_usage")
-      .update({
-        tokens_used_today: 0,
-        last_reset_date: today,
-        updated_at: new Date().toISOString()
-      })
-      .eq("user_id", userId)
       .select()
       .single();
 
