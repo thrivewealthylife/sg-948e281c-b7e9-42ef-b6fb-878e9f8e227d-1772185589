@@ -19,6 +19,7 @@ interface OpenAIChatRequest {
 
 interface OpenAIChatResponse {
   message: string;
+  response?: string; // Backwards compatibility
   id?: string;
   model?: string;
   usage?: {
