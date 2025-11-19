@@ -26,7 +26,7 @@ export const tokenCache = {
     return cached;
   },
 
-  set(userId: string, usage: Omit<CachedTokenUsage, 'cached_at'>): void {
+  set(userId: string, usage: Omit<CachedTokenUsage, "cached_at">): void {
     cache.set(userId, {
       ...usage,
       cached_at: Date.now(),
@@ -55,6 +55,6 @@ export const tokenCache = {
 };
 
 // Start cleanup on module load (server-side only)
-if (typeof window === 'undefined') {
+if (typeof window === "undefined") {
   tokenCache.startCleanup();
 }
