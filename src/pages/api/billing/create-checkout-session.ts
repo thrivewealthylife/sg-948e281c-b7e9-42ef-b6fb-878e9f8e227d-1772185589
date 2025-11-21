@@ -27,9 +27,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   if (!requireMethod(req, res, ["POST"])) return;
   if (!rateLimiter(req, res, { max: 30, windowMs: 60_000 })) return;
 
-  const secretKey = envStripeSecretKey();
+  const body = req.body as { planType?: "premium" | "lifetime"; priceId?: string; successUrl?: string; cancelUrl?: string; testMode?: boolean };
+  const useTestMode = body.testMode === true;
+
+  const secretKey = useTestMode 
+    ? process.env.STRIPE_TEST_SECRET_KEY
+    : envStripeSecretKey();
+
   if (!secretKey) {
-    res.status(501).json({ ok: false, error: "Stripe is not configured. Set STRIPE_SECRET_KEY.", code: "stripe_not_configured" });
+    res.status(501).json({ 
+      ok: false, 
+      error: `Stripe ${useTestMode ? 'Test' : 'Live'} Mode is not configured. Set ${useTestMode ? 'STRIPE_TEST_SECRET_KEY' : 'STRIPE_SECRET_KEY'}.`, 
+      code: "stripe_not_configured" 
+    });
     return;
   }
 
@@ -55,7 +65,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   }
 
   const user = userData.user;
-  const body = req.body as { planType?: "premium" | "lifetime"; priceId?: string; successUrl?: string; cancelUrl?: string };
 
   let priceId = body.priceId || "";
   let mode: "subscription" | "payment" = "payment";

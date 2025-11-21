@@ -671,7 +671,7 @@ export default function AdminDashboard() {
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to save item. Please try again.",
-        variant: "destructive"
+        variant: "destructive",
       });
     }
   };
@@ -835,7 +835,7 @@ export default function AdminDashboard() {
         return;
       }
       setIsStartingPremium(true);
-      const res = await billingService.startCheckout({ priceId: premiumStripeId });
+      const res = await billingService.startCheckout({ priceId: premiumStripeId, testMode: stripeTestMode });
       if (res.ok && res.url) {
         window.location.href = res.url;
       } else {
@@ -859,7 +859,7 @@ export default function AdminDashboard() {
         return;
       }
       setIsStartingAnnual(true);
-      const res = await billingService.startCheckout({ priceId: annualStripeId });
+      const res = await billingService.startCheckout({ priceId: annualStripeId, testMode: stripeTestMode });
       if (res.ok && res.url) {
         window.location.href = res.url;
       } else {
@@ -883,7 +883,7 @@ export default function AdminDashboard() {
         return;
       }
       setIsStartingLifetime(true);
-      const res = await billingService.startCheckout({ planType: "lifetime" });
+      const res = await billingService.startCheckout({ planType: "lifetime", testMode: stripeTestMode });
       if (res.ok && res.url) {
         window.location.href = res.url;
       } else {
@@ -1045,6 +1045,46 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
   const [stripeLivePublishableKey, setStripeLivePublishableKey] = useState("");
   const [stripeLiveSecretKey, setStripeLiveSecretKey] = useState("");
   const [isSavingStripeMode, setIsSavingStripeMode] = useState(false);
+
+  useEffect(() => {
+    const savedMode = localStorage.getItem('stripe_test_mode');
+    if (savedMode !== null) {
+      setStripeTestMode(savedMode === 'true');
+    }
+  }, []);
+
+  const handleSaveStripeMode = async () => {
+    setIsSavingStripeMode(true);
+    
+    try {
+      // Save to localStorage for client-side persistence
+      localStorage.setItem('stripe_test_mode', stripeTestMode.toString());
+      
+      toast({
+        title: "Stripe Mode Updated",
+        description: `Switched to ${stripeTestMode ? 'TEST' : 'LIVE'} mode.`,
+        duration: 5000,
+      });
+
+      if (!stripeTestMode) {
+        // Warn when switching to live mode
+        toast({
+          title: "⚠️ LIVE MODE ACTIVE",
+          description: "You are now using LIVE Stripe keys. Real charges will occur!",
+          variant: "destructive",
+          duration: 10000,
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update Stripe mode",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSavingStripeMode(false);
+    }
+  };
 
   // Conditional returns must be after all hooks
   if (authLoading || (user && !profile) || (!isAuthorized && !showAccessDenied)) {

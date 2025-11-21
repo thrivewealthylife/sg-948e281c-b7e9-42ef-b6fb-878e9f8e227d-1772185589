@@ -4,8 +4,8 @@
     export type PlanType = "premium" | "lifetime";
 
     type CheckoutParams =
-      | { planType: PlanType; successUrl?: string; cancelUrl?: string }
-      | { priceId: string; successUrl?: string; cancelUrl?: string };
+      | { planType: PlanType; testMode?: boolean; successUrl?: string; cancelUrl?: string }
+      | { priceId: string; testMode?: boolean; successUrl?: string; cancelUrl?: string };
 
     export interface CheckoutResult {
       ok: boolean;
@@ -74,4 +74,3 @@
       startCheckout,
       openCustomerPortal
     };
-  
