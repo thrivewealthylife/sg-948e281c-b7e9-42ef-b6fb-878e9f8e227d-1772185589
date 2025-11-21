@@ -41,7 +41,9 @@ export default function Document() {
           id="noem-global-chatbot-init"
           strategy="afterInteractive"
         >
-          {`
+          {
+            `
+debugger
             if (typeof ChatBot !== 'undefined') {
               let currentUser = { 
                 email: null,
