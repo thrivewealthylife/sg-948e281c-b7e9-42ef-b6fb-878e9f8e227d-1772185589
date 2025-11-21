@@ -4,17 +4,17 @@ import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { 
-  CheckCircle2, 
-  Sparkles, 
-  ArrowRight, 
+import {
+  CheckCircle2,
+  Sparkles,
+  ArrowRight,
   Calendar,
   Infinity as InfinityIcon,
   Heart,
   Star,
   Trophy,
-  Target
-} from "lucide-react";
+  Target } from
+"lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { profileService } from "@/services/profileService";
@@ -44,7 +44,7 @@ export default function ThankYouPage() {
       }
     };
     loadProfile();
-    return () => { mounted = false; };
+    return () => {mounted = false;};
   }, [user]);
 
   const planDetails = useMemo(() => {
@@ -70,43 +70,43 @@ export default function ThankYouPage() {
   }, [userProfile?.plan]);
 
   const nextSteps = [
-    {
-      icon: Target,
-      title: "Complete Your Onboarding",
-      description: "Set your intentions and personalize your journey",
-      action: "Start Onboarding",
-      href: "/onboarding",
-      color: "text-blue-600",
-      bgColor: "bg-blue-50 dark:bg-blue-950/30"
-    },
-    {
-      icon: Star,
-      title: "Explore the 6 Pillars",
-      description: "Discover transformative practices across all dimensions",
-      action: "View Pillars",
-      href: "/pillars",
-      color: "text-green-600",
-      bgColor: "bg-green-50 dark:bg-green-950/30"
-    },
-    {
-      icon: Heart,
-      title: "Start Your Daily Practice",
-      description: "Begin with today's personalized recommendations",
-      action: "Go to Today",
-      href: "/today",
-      color: "text-rose-600",
-      bgColor: "bg-rose-50 dark:bg-rose-950/30"
-    },
-    {
-      icon: Trophy,
-      title: "Meet Your AI Coach",
-      description: "Get personalized guidance and support anytime",
-      action: "Chat with Coach",
-      href: "/ai-coach",
-      color: "text-indigo-600",
-      bgColor: "bg-indigo-50 dark:bg-indigo-950/30"
-    }
-  ];
+  {
+    icon: Target,
+    title: "Complete Your Onboarding",
+    description: "Set your intentions and personalize your journey",
+    action: "Start Onboarding",
+    href: "/onboarding",
+    color: "text-blue-600",
+    bgColor: "bg-blue-50 dark:bg-blue-950/30"
+  },
+  {
+    icon: Star,
+    title: "Explore the 6 Pillars",
+    description: "Discover transformative practices across all dimensions",
+    action: "View Pillars",
+    href: "/pillars",
+    color: "text-green-600",
+    bgColor: "bg-green-50 dark:bg-green-950/30"
+  },
+  {
+    icon: Heart,
+    title: "Start Your Daily Practice",
+    description: "Begin with today's personalized recommendations",
+    action: "Go to Today",
+    href: "/today",
+    color: "text-rose-600",
+    bgColor: "bg-rose-50 dark:bg-rose-950/30"
+  },
+  {
+    icon: Trophy,
+    title: "Meet Your AI Coach",
+    description: "Get personalized guidance and support anytime",
+    action: "Chat with Coach",
+    href: "/ai-coach",
+    color: "text-indigo-600",
+    bgColor: "bg-indigo-50 dark:bg-indigo-950/30"
+  }];
+
 
   if (!user) {
     return (
@@ -121,8 +121,8 @@ export default function ThankYouPage() {
             </CardContent>
           </Card>
         </div>
-      </AppLayout>
-    );
+      </AppLayout>);
+
   }
 
   if (loading) {
@@ -131,8 +131,8 @@ export default function ThankYouPage() {
         <div className="min-h-screen flex items-center justify-center">
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-primary"></div>
         </div>
-      </AppLayout>
-    );
+      </AppLayout>);
+
   }
 
   return (
@@ -156,7 +156,7 @@ export default function ThankYouPage() {
               <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white leading-tight drop-shadow-lg">
                 Welcome to Your<br />Transformation Journey
               </h1>
-              <p className="text-lg sm:text-xl text-white/95 leading-relaxed px-4 drop-shadow">
+              <p className="text-lg sm:text-xl text-white/95 leading-relaxed px-4 drop-shadow" style={{ color: "#000000" }}>
                 Thank you for subscribing! Your journey to a thriving, wealthy life begins now.
               </p>
             </div>
@@ -164,14 +164,14 @@ export default function ThankYouPage() {
 
           <div className="absolute bottom-0 left-0 right-0">
             <svg viewBox="0 0 1440 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto">
-              <path d="M0 100L60 85C120 70 240 40 360 30C480 20 600 30 720 40C840 50 960 60 1080 65C1200 70 1320 70 1380 70L1440 70V100H1380C1320 100 1200 100 1080 100C960 100 840 100 720 100C600 100 480 100 360 100C240 100 120 100 60 100H0Z" fill="currentColor" className="text-background"/>
+              <path d="M0 100L60 85C120 70 240 40 360 30C480 20 600 30 720 40C840 50 960 60 1080 65C1200 70 1320 70 1380 70L1440 70V100H1380C1320 100 1200 100 1080 100C960 100 840 100 720 100C600 100 480 100 360 100C240 100 120 100 60 100H0Z" fill="currentColor" className="text-background" />
             </svg>
           </div>
         </div>
 
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 pt-30 relative z-10 pb-16">
-          {planDetails && (
-            <Card className="max-w-2xl mx-auto mb-12 border-2 shadow-xl">
+          {planDetails &&
+          <Card className="max-w-2xl mx-auto mb-12 border-2 shadow-xl">
               <CardContent className="p-8">
                 <div className="flex items-start gap-4">
                   <div className={`p-3 rounded-xl ${planDetails.bgColor}`}>
@@ -191,7 +191,7 @@ export default function ThankYouPage() {
                 </div>
               </CardContent>
             </Card>
-          )}
+          }
 
           <div className="max-w-4xl mx-auto mb-12 text-center">
             <h2 className="text-3xl font-bold mb-4">What Happens Next?</h2>
@@ -201,8 +201,8 @@ export default function ThankYouPage() {
           </div>
 
           <div className="max-w-4xl mx-auto grid gap-6 md:grid-cols-2 mb-12">
-            {nextSteps.map((step, index) => (
-              <Card key={index} className="border-2 hover:shadow-lg transition-all group">
+            {nextSteps.map((step, index) =>
+            <Card key={index} className="border-2 hover:shadow-lg transition-all group">
                 <CardContent className="p-6">
                   <div className="flex items-start gap-4 mb-4">
                     <div className={`p-3 rounded-xl ${step.bgColor} group-hover:scale-110 transition-transform`}>
@@ -221,7 +221,7 @@ export default function ThankYouPage() {
                   </div>
                 </CardContent>
               </Card>
-            ))}
+            )}
           </div>
 
           <Card className="max-w-2xl mx-auto border-2 bg-gradient-to-br from-brand-primary/5 to-brand-secondary/5 dark:from-brand-primary/10 dark:to-brand-secondary/10">
@@ -251,6 +251,6 @@ export default function ThankYouPage() {
           </div>
         </div>
       </div>
-    </AppLayout>
-  );
+    </AppLayout>);
+
 }
