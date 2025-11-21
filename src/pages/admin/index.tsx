@@ -87,6 +87,10 @@ import { billingService } from "@/services/billingService";
 import { contentQuotaService } from "@/services/contentQuotaService";
 import Link from "next/link";
 import { tokenLimitService, TokenLimits } from "@/services/tokenLimitService";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle, AlertTriangle } from "lucide-react";
+import { Badge as BadgeComponent } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" | "gratitude" | "short";
@@ -1034,6 +1038,14 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
     }
   };
 
+  // Stripe test mode state
+  const [stripeTestMode, setStripeTestMode] = useState(true); // Default to test mode for safety
+  const [stripeTestPublishableKey, setStripeTestPublishableKey] = useState("");
+  const [stripeTestSecretKey, setStripeTestSecretKey] = useState("");
+  const [stripeLivePublishableKey, setStripeLivePublishableKey] = useState("");
+  const [stripeLiveSecretKey, setStripeLiveSecretKey] = useState("");
+  const [isSavingStripeMode, setIsSavingStripeMode] = useState(false);
+
   // Conditional returns must be after all hooks
   if (authLoading || (user && !profile) || (!isAuthorized && !showAccessDenied)) {
     return (
@@ -1694,6 +1706,209 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
               </CardContent>
             </Card>
 
+            {/* Stripe Test Mode Configuration */}
+            <Card className="border-2 border-amber-500/30 bg-gradient-to-br from-amber-50/50 to-orange-50/50 dark:from-amber-950/20 dark:to-orange-950/20">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <Shield className="w-5 h-5 text-amber-600" />
+                      Stripe Mode Configuration
+                    </CardTitle>
+                    <CardDescription>
+                      Toggle between test and live Stripe modes for safe testing
+                    </CardDescription>
+                  </div>
+                  <Badge 
+                    variant={stripeTestMode ? "secondary" : "destructive"}
+                    className={cn(
+                      "text-lg px-4 py-2",
+                      stripeTestMode 
+                        ? "bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300" 
+                        : "bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300"
+                    )}
+                  >
+                    {stripeTestMode ? "🧪 TEST MODE" : "⚡ LIVE MODE"}
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Mode Toggle */}
+                <div className="flex items-center justify-between p-4 rounded-lg bg-background border-2">
+                  <div className="space-y-1">
+                    <Label className="text-base font-semibold">
+                      {stripeTestMode ? "Test Mode Active" : "Live Mode Active"}
+                    </Label>
+                    <p className="text-sm text-muted-foreground">
+                      {stripeTestMode 
+                        ? "Using test keys - No real charges will occur" 
+                        : "Using live keys - REAL CHARGES WILL OCCUR"}
+                    </p>
+                  </div>
+                  <Switch
+                    checked={stripeTestMode}
+                    onCheckedChange={(checked) => {
+                      if (!checked) {
+                        // Warn before switching to live mode
+                        if (!window.confirm(
+                          "⚠️ WARNING: You are about to switch to LIVE MODE.\n\n" +
+                          "Real credit cards will be charged and real money will be processed.\n\n" +
+                          "Are you absolutely sure you want to proceed?"
+                        )) {
+                          return;
+                        }
+                      }
+                      setStripeTestMode(checked);
+                    }}
+                    className={cn(
+                      "scale-150",
+                      !stripeTestMode && "bg-red-500"
+                    )}
+                  />
+                </div>
+
+                {/* Test Mode Alert */}
+                {stripeTestMode && (
+                  <Alert className="bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+                    <Shield className="h-4 w-4 text-blue-600" />
+                    <AlertDescription className="text-sm text-blue-800 dark:text-blue-300">
+                      <p className="font-medium mb-2">Test Mode Benefits:</p>
+                      <ul className="list-disc list-inside space-y-1 text-xs">
+                        <li>No real charges occur</li>
+                        <li>Use test card: 4242 4242 4242 4242</li>
+                        <li>Test all payment flows safely</li>
+                        <li>View test transactions in Stripe Dashboard</li>
+                      </ul>
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                {/* Live Mode Warning */}
+                {!stripeTestMode && (
+                  <Alert className="bg-red-50 dark:bg-red-950/20 border-red-300 dark:border-red-800">
+                    <AlertCircle className="h-4 w-4 text-red-600" />
+                    <AlertDescription className="text-sm text-red-800 dark:text-red-300">
+                      <p className="font-medium mb-2">⚠️ LIVE MODE ACTIVE - REAL CHARGES WILL OCCUR</p>
+                      <ul className="list-disc list-inside space-y-1 text-xs">
+                        <li>Real credit cards will be charged</li>
+                        <li>Real money will be transferred</li>
+                        <li>All transactions are final</li>
+                        <li>Use with extreme caution</li>
+                      </ul>
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                {/* Test Keys Section */}
+                <div className="space-y-4 p-4 rounded-lg border-2 border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/10">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-semibold text-sm flex items-center gap-2">
+                      <Badge variant="secondary">TEST</Badge>
+                      Test Mode Keys
+                    </h4>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    <div className="space-y-2">
+                      <Label className="text-xs">Test Publishable Key (pk_test_...)</Label>
+                      <Input
+                        type="text"
+                        value={stripeTestPublishableKey}
+                        onChange={(e) => setStripeTestPublishableKey(e.target.value)}
+                        placeholder="pk_test_..."
+                        className="font-mono text-xs"
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label className="text-xs">Test Secret Key (sk_test_...)</Label>
+                      <Input
+                        type="password"
+                        value={stripeTestSecretKey}
+                        onChange={(e) => setStripeTestSecretKey(e.target.value)}
+                        placeholder="sk_test_..."
+                        className="font-mono text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Keys Section */}
+                <div className="space-y-4 p-4 rounded-lg border-2 border-red-200 dark:border-red-800 bg-red-50/50 dark:bg-red-950/10">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-semibold text-sm flex items-center gap-2">
+                      <Badge variant="destructive">LIVE</Badge>
+                      Live Mode Keys
+                    </h4>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    <div className="space-y-2">
+                      <Label className="text-xs">Live Publishable Key (pk_live_...)</Label>
+                      <Input
+                        type="text"
+                        value={stripeLivePublishableKey}
+                        onChange={(e) => setStripeLivePublishableKey(e.target.value)}
+                        placeholder="pk_live_..."
+                        className="font-mono text-xs"
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label className="text-xs">Live Secret Key (sk_live_...)</Label>
+                      <Input
+                        type="password"
+                        value={stripeLiveSecretKey}
+                        onChange={(e) => setStripeLiveSecretKey(e.target.value)}
+                        placeholder="sk_live_..."
+                        className="font-mono text-xs"
+                      />
+                    </div>
+                  </div>
+                  
+                  <Alert className="bg-red-100 dark:bg-red-950/30 border-red-300 dark:border-red-700">
+                    <AlertTriangle className="h-4 w-4 text-red-600" />
+                    <AlertDescription className="text-xs text-red-800 dark:text-red-300">
+                      Handle live keys with extreme care. Never commit them to version control.
+                    </AlertDescription>
+                  </Alert>
+                </div>
+
+                {/* Save Button */}
+                <div className="flex gap-2">
+                  <Button
+                    onClick={handleSaveStripeMode}
+                    disabled={isSavingStripeMode}
+                    className={cn(
+                      "gap-2",
+                      !stripeTestMode && "bg-red-600 hover:bg-red-700"
+                    )}
+                  >
+                    {isSavingStripeMode ? (
+                      <><Loader2 className="w-4 h-4 animate-spin" />Saving...</>
+                    ) : (
+                      <><Settings className="w-4 h-4" />Apply {stripeTestMode ? "Test" : "Live"} Mode</>
+                    )}
+                  </Button>
+                </div>
+
+                {/* Environment Variable Instructions */}
+                <div className="pt-4 border-t space-y-2">
+                  <p className="text-xs font-medium">Environment Variables (Optional):</p>
+                  <div className="p-3 rounded bg-muted font-mono text-xs space-y-1">
+                    <div>STRIPE_TEST_SECRET_KEY=sk_test_...</div>
+                    <div>NEXT_PUBLIC_STRIPE_TEST_PUBLISHABLE_KEY=pk_test_...</div>
+                    <div>STRIPE_SECRET_KEY=sk_live_...</div>
+                    <div>NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_...</div>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    You can store both test and live keys in environment variables. The toggle above will determine which set is used.
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Keep existing Stripe Configuration Guide card */}
             <Card>
               <CardHeader>
                 <CardTitle>Stripe Integration Guide</CardTitle>
@@ -1713,7 +1928,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                     <div className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-600 text-white text-sm font-bold flex items-center justify-center">2</div>
                     <div className="flex-1">
                       <p className="font-medium text-sm">Test a checkout flow</p>
-                      <p className="text-xs text-muted-foreground mt-1">Click "Checkout" button to test the Stripe checkout process</p>
+                      <p className="text-xs text-muted-foreground mt-1">Click "Test Checkout" button to test the Stripe checkout process</p>
                     </div>
                   </div>
                   
@@ -1732,45 +1947,6 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                       <p className="text-xs text-muted-foreground mt-1">Once subscribed, use the Customer Portal to manage subscription, payment methods, and billing</p>
                     </div>
                   </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Stripe Configuration</CardTitle>
-                <CardDescription>Environment variables for Stripe integration</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
-                  <p className="text-sm text-amber-900 dark:text-amber-200 font-medium mb-2">⚠️ Important: Environment Variables Required</p>
-                  <p className="text-xs text-amber-800 dark:text-amber-300">Stripe API keys must be added in Softgen Environment settings (top right → Settings → Environment tab). After adding keys, click "Restart Server" for changes to take effect.</p>
-                </div>
-                <div className="space-y-2"><Label>Stripe Secret Key</Label><Input type="password" placeholder="sk_live_..." disabled /><p className="text-xs text-muted-foreground">Add as: STRIPE_SECRET_KEY=sk_...</p></div>
-                <div className="space-y-2"><Label>Stripe Publishable Key</Label><Input type="text" placeholder="pk_live_..." disabled /><p className="text-xs text-muted-foreground">Add as: NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_...</p></div>
-                <div className="space-y-2"><Label>Webhook Secret</Label><Input type="password" placeholder="whsec_..." disabled /><p className="text-xs text-muted-foreground">Add as: STRIPE_WEBHOOK_SECRET=whsec_...</p></div>
-                <div className="flex gap-2">
-                  <Button onClick={handleSaveStripeConfig} disabled={isSavingStripeConfig}>
-                    {isSavingStripeConfig ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Checking...</> : <><Settings className="w-4 h-4 mr-2" />Setup Guide</>}
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    onClick={handleOpenPortal} 
-                    disabled={isOpeningPortal}
-                    className="relative"
-                  >
-                    {isOpeningPortal ? (
-                      <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Opening…</>
-                    ) : (
-                      <><CreditCard className="w-4 h-4 mr-2" />Customer Portal</>
-                    )}
-                  </Button>
-                </div>
-                <div className="p-3 rounded-lg bg-muted/50 border">
-                  <p className="text-xs text-muted-foreground">
-                    <strong>Note:</strong> The Customer Portal button will only work after you've completed at least one checkout. 
-                    Use the "Test Checkout" buttons above to create a subscription first.
-                  </p>
                 </div>
               </CardContent>
             </Card>
