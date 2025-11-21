@@ -356,25 +356,35 @@ export default function AdminDashboard() {
 
   const loadPricing = async () => {
     try {
+      // Fetch premium monthly, premium annual, and lifetime separately
       const [premiumMonthly, premiumAnnual, lifetime] = await Promise.all([
         pricingService.getPlanByInterval("premium", "month"),
         pricingService.getPlanByInterval("premium", "year"),
         pricingService.getPlan("lifetime"),
       ]);
+
+      // Update state with the correct values
       if (premiumMonthly) {
         setPremiumPrice(String(premiumMonthly.price));
         setPremiumStripeId(premiumMonthly.stripe_price_id ?? "");
       }
+      
       if (premiumAnnual) {
         setAnnualPrice(String(premiumAnnual.price));
         setAnnualStripeId(premiumAnnual.stripe_price_id ?? "");
       }
+      
       if (lifetime) {
         setLifetimePrice(String(lifetime.price));
         setLifetimeStripeId(lifetime.stripe_price_id ?? "");
       }
     } catch (error) {
       console.error("Error loading pricing:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load pricing data",
+        variant: "destructive"
+      });
     }
   };
 
@@ -1810,18 +1820,6 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                     <Label>ElevenLabs API Key</Label>
                     <Input type="password" placeholder="YOUR_ELEVENLABS_API_KEY" disabled />
                     <p className="text-xs text-muted-foreground">Add as: ELEVENLABS_API_KEY=your_api_key_here</p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Setup Instructions</Label>
-                    <div className="p-3 rounded-lg bg-muted/50 border space-y-2 text-xs">
-                      <p><strong>Step 1:</strong> Get your API key from <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener noreferrer" className="text-orange-600">ElevenLabs Dashboard</a></p>
-                      <p><strong>Step 2:</strong> Click Settings icon (top right in Softgen)</p>
-                      <p><strong>Step 3:</strong> Go to "Environment" tab</p>
-                      <p><strong>Step 4:</strong> Add: <code className="bg-muted px-1 py-0.5 rounded">ELEVENLABS_API_KEY=your_api_key</code></p>
-                      <p><strong>Step 5:</strong> Click "Restart Server" button</p>
-                      <p><strong>Step 6:</strong> Test in Settings → TTS Settings → Select "ElevenLabs"</p>
-                    </div>
                   </div>
 
                   <Button 
