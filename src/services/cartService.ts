@@ -2,7 +2,10 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
-export type CartItem = Database["public"]["Tables"]["cart_items"]["Row"];
+export type CartItem = Database["public"]["Tables"]["cart_items"]["Row"] & {
+  products: Database["public"]["Tables"]["products"]["Row"];
+  product_variations: Database["public"]["Tables"]["product_variations"]["Row"];
+};
 
 export const cartService = {
   async getCart(userId: string) {
@@ -10,23 +13,23 @@ export const cartService = {
       .from("cart_items")
       .select(`
         *,
-        product:products(*),
-        variant:product_variants(*)
+        products(*),
+        product_variations(*)
       `)
       .eq("user_id", userId)
       .order("created_at", { ascending: true });
 
     if (error) throw error;
-    return data || [];
+    return (data as CartItem[]) || [];
   },
 
-  async addToCart(userId: string, variantId: string, quantity: number = 1) {
+  async addToCart(userId: string, variantId: string, productId: string, price: number, quantity: number = 1) {
     // Check if item already exists
     const { data: existing } = await supabase
       .from("cart_items")
-      .select("*")
+      .select("id, quantity")
       .eq("user_id", userId)
-      .eq("variant_id", variantId)
+      .eq("variation_id", variantId)
       .maybeSingle();
 
     if (existing) {
@@ -46,8 +49,10 @@ export const cartService = {
         .from("cart_items")
         .insert({
           user_id: userId,
-          variant_id: variantId,
-          quantity
+          product_id: productId,
+          variation_id: variantId,
+          quantity,
+          price_at_add: price,
         })
         .select()
         .single();
@@ -93,10 +98,9 @@ export const cartService = {
     return true;
   },
 
-  calculateCartTotal(cart: any[]) {
+  calculateCartTotal(cart: CartItem[]) {
     return cart.reduce((total, item) => {
-      const price = item.variant?.price || 0;
-      return total + (price * item.quantity);
+      return total + (item.price_at_add * item.quantity);
     }, 0);
   }
 };

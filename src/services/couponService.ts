@@ -48,15 +48,15 @@ export const couponService = {
     }
 
     // Check usage limit
-    if (coupon.max_uses !== null && coupon.times_used >= coupon.max_uses) {
+    if (coupon.max_uses !== null && coupon.used_count >= coupon.max_uses) {
       return { valid: false, error: "Coupon usage limit reached" };
     }
 
     // Check minimum order amount
-    if (coupon.min_order_amount && cartTotal < coupon.min_order_amount) {
+    if (coupon.min_purchase_amount && cartTotal < coupon.min_purchase_amount) {
       return { 
         valid: false, 
-        error: `Minimum order amount of $${coupon.min_order_amount} required` 
+        error: `Minimum order amount of $${coupon.min_purchase_amount} required` 
       };
     }
 
@@ -109,14 +109,11 @@ export const couponService = {
   },
 
   async incrementUsage(couponId: string) {
-    const { data, error } = await supabase
-      .from("coupons")
-      .update({ times_used: supabase.sql`times_used + 1` })
-      .eq("id", couponId)
-      .select()
-      .single();
+    const { error } = await supabase.rpc('increment_coupon_usage', {
+      coupon_id_arg: couponId
+    });
 
     if (error) throw error;
-    return data;
+    return true;
   }
 };

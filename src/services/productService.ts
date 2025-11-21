@@ -5,7 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 export type Product = Database["public"]["Tables"]["products"]["Row"];
 export type ProductInsert = Database["public"]["Tables"]["products"]["Insert"];
 export type ProductUpdate = Database["public"]["Tables"]["products"]["Update"];
-export type ProductVariant = Database["public"]["Tables"]["product_variants"]["Row"];
+export type ProductVariant = Database["public"]["Tables"]["product_variations"]["Row"];
 
 export const productService = {
   async getAllProducts(includeInactive = false) {
@@ -13,7 +13,7 @@ export const productService = {
       .from("products")
       .select(`
         *,
-        variants:product_variants(*)
+        product_variations(*)
       `)
       .order("created_at", { ascending: false });
 
@@ -31,24 +31,9 @@ export const productService = {
       .from("products")
       .select(`
         *,
-        variants:product_variants(*)
+        product_variations(*)
       `)
       .eq("id", id)
-      .single();
-
-    if (error) throw error;
-    return data;
-  },
-
-  async getProductBySlug(slug: string) {
-    const { data, error } = await supabase
-      .from("products")
-      .select(`
-        *,
-        variants:product_variants(*)
-      `)
-      .eq("slug", slug)
-      .eq("is_active", true)
       .single();
 
     if (error) throw error;
@@ -88,9 +73,9 @@ export const productService = {
     return true;
   },
 
-  async createVariant(variant: Database["public"]["Tables"]["product_variants"]["Insert"]) {
+  async createVariant(variant: Database["public"]["Tables"]["product_variations"]["Insert"]) {
     const { data, error } = await supabase
-      .from("product_variants")
+      .from("product_variations")
       .insert(variant)
       .select()
       .single();
@@ -101,8 +86,8 @@ export const productService = {
 
   async updateInventory(variantId: string, quantity: number) {
     const { data, error } = await supabase
-      .from("product_variants")
-      .update({ stock_quantity: quantity })
+      .from("product_variations")
+      .update({ inventory_count: quantity })
       .eq("id", variantId)
       .select()
       .single();
