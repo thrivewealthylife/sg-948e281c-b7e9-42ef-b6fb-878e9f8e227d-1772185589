@@ -544,7 +544,7 @@ export function ImmersiveMediaPlayer({
       {/* Bottom Controls Section */}
       <div 
         className={cn(
-          "transition-all duration-500 ease-out px-6 pb-safe pb-20 pt-4 flex-shrink-0",
+          "transition-all duration-500 ease-out px-6 pb-safe pb-8 pt-4 flex-shrink-0",
           mediaType === "video" && !showControls && "translate-y-[100%] opacity-0"
         )}
       >
