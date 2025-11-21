@@ -352,6 +352,58 @@ export type Database = {
         }
         Relationships: []
       }
+      cart_items: {
+        Row: {
+          cart_id: string | null
+          created_at: string | null
+          id: string
+          price_at_add: number
+          product_id: string | null
+          quantity: number
+          variation_id: string | null
+        }
+        Insert: {
+          cart_id?: string | null
+          created_at?: string | null
+          id?: string
+          price_at_add: number
+          product_id?: string | null
+          quantity?: number
+          variation_id?: string | null
+        }
+        Update: {
+          cart_id?: string | null
+          created_at?: string | null
+          id?: string
+          price_at_add?: number
+          product_id?: string | null
+          quantity?: number
+          variation_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cart_items_cart_id_fkey"
+            columns: ["cart_id"]
+            isOneToOne: false
+            referencedRelation: "shopping_carts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cart_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cart_items_variation_id_fkey"
+            columns: ["variation_id"]
+            isOneToOne: false
+            referencedRelation: "product_variations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       collaborators: {
         Row: {
           email: string
@@ -819,6 +871,61 @@ export type Database = {
             columns: ["pillar_id"]
             isOneToOne: false
             referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      digital_deliveries: {
+        Row: {
+          access_granted: boolean | null
+          created_at: string | null
+          download_url: string | null
+          expires_at: string | null
+          id: string
+          order_id: string | null
+          order_item_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          access_granted?: boolean | null
+          created_at?: string | null
+          download_url?: string | null
+          expires_at?: string | null
+          id?: string
+          order_id?: string | null
+          order_item_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          access_granted?: boolean | null
+          created_at?: string | null
+          download_url?: string | null
+          expires_at?: string | null
+          id?: string
+          order_id?: string | null
+          order_item_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "digital_deliveries_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "digital_deliveries_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "digital_deliveries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2132,6 +2239,135 @@ export type Database = {
         }
         Relationships: []
       }
+      order_items: {
+        Row: {
+          created_at: string | null
+          id: string
+          order_id: string | null
+          product_id: string | null
+          product_name: string
+          quantity: number
+          total_price: number
+          unit_price: number
+          variation_id: string | null
+          variation_name: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          order_id?: string | null
+          product_id?: string | null
+          product_name: string
+          quantity: number
+          total_price: number
+          unit_price: number
+          variation_id?: string | null
+          variation_name?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          order_id?: string | null
+          product_id?: string | null
+          product_name?: string
+          quantity?: number
+          total_price?: number
+          unit_price?: number
+          variation_id?: string | null
+          variation_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_variation_id_fkey"
+            columns: ["variation_id"]
+            isOneToOne: false
+            referencedRelation: "product_variations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          billing_address: Json | null
+          coupon_code: string | null
+          created_at: string | null
+          currency: string | null
+          discount_amount: number | null
+          id: string
+          metadata: Json | null
+          order_number: string
+          shipping_address: Json | null
+          status: string | null
+          stripe_payment_intent_id: string | null
+          stripe_session_id: string | null
+          subtotal: number
+          tax_amount: number | null
+          total_amount: number
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          billing_address?: Json | null
+          coupon_code?: string | null
+          created_at?: string | null
+          currency?: string | null
+          discount_amount?: number | null
+          id?: string
+          metadata?: Json | null
+          order_number: string
+          shipping_address?: Json | null
+          status?: string | null
+          stripe_payment_intent_id?: string | null
+          stripe_session_id?: string | null
+          subtotal: number
+          tax_amount?: number | null
+          total_amount: number
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          billing_address?: Json | null
+          coupon_code?: string | null
+          created_at?: string | null
+          currency?: string | null
+          discount_amount?: number | null
+          id?: string
+          metadata?: Json | null
+          order_number?: string
+          shipping_address?: Json | null
+          status?: string | null
+          stripe_payment_intent_id?: string | null
+          stripe_session_id?: string | null
+          subtotal?: number
+          tax_amount?: number | null
+          total_amount?: number
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pillar_agent_sections: {
         Row: {
           agent_id: string
@@ -2345,6 +2581,92 @@ export type Database = {
           plan_type?: string
           price?: number
           stripe_price_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      product_variations: {
+        Row: {
+          created_at: string | null
+          id: string
+          inventory_count: number | null
+          is_active: boolean | null
+          name: string
+          price_modifier: number | null
+          product_id: string | null
+          sku: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          inventory_count?: number | null
+          is_active?: boolean | null
+          name: string
+          price_modifier?: number | null
+          product_id?: string | null
+          sku?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          inventory_count?: number | null
+          is_active?: boolean | null
+          name?: string
+          price_modifier?: number | null
+          product_id?: string | null
+          sku?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_variations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          base_price: number
+          created_at: string | null
+          currency: string | null
+          description: string | null
+          id: string
+          inventory_count: number | null
+          is_active: boolean | null
+          metadata: Json | null
+          name: string
+          stripe_product_id: string | null
+          type: string
+          updated_at: string | null
+        }
+        Insert: {
+          base_price: number
+          created_at?: string | null
+          currency?: string | null
+          description?: string | null
+          id?: string
+          inventory_count?: number | null
+          is_active?: boolean | null
+          metadata?: Json | null
+          name: string
+          stripe_product_id?: string | null
+          type?: string
+          updated_at?: string | null
+        }
+        Update: {
+          base_price?: number
+          created_at?: string | null
+          currency?: string | null
+          description?: string | null
+          id?: string
+          inventory_count?: number | null
+          is_active?: boolean | null
+          metadata?: Json | null
+          name?: string
+          stripe_product_id?: string | null
+          type?: string
           updated_at?: string | null
         }
         Relationships: []
@@ -2671,6 +2993,35 @@ export type Database = {
             columns: ["quiz_id"]
             isOneToOne: false
             referencedRelation: "lesson_quizzes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shopping_carts: {
+        Row: {
+          created_at: string | null
+          id: string
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopping_carts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
