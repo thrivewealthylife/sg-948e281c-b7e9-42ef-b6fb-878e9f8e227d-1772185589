@@ -35,7 +35,7 @@ export default function Document() {
         <Script 
           id="noem-chatbot-library"
           src="https://app.noem.ai/js/ChatBot.js"
-          strategy="afterInteractive"
+          strategy="beforeInteractive"
         />
         <Script
           id="noem-global-chatbot-init"
