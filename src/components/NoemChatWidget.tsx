@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { Send, Mic, MicOff, Loader2, Sparkles, Moon, BookOpen, Stars, Heart } from "lucide-react";
+import { Send, Mic, MicOff, Loader2, Sparkles, Moon, BookOpen, Stars, Heart, StopCircle, X, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PracticeRefinementCards, type PracticeType } from "@/components/chat/PracticeRefinementCards";
 import { hybridTtsService } from "@/services/hybridTtsService";
@@ -43,6 +43,7 @@ export function NoemChatWidget({
   const scrollRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<any>(null);
   const isRecognitionActiveRef = useRef(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [isLoading, setIsLoading] = useState(false);
@@ -313,6 +314,80 @@ export function NoemChatWidget({
     };
   }, [isListening, inputMessage, toast, isSpeaking]);
 
+  // NEW: Stop everything function
+  const stopEverything = () => {
+    console.log("[VoiceChat] Emergency stop - stopping all operations");
+    
+    // 1. Stop TTS immediately
+    setIsSpeaking(false);
+    hybridTtsService.stop();
+    
+    // 2. Stop voice recognition
+    if (recognitionRef.current && isRecording) {
+      try {
+        recognitionRef.current.stop();
+        isRecognitionActiveRef.current = false;
+      } catch (e) {
+        console.error("Error stopping recognition:", e);
+      }
+    }
+    setIsListening(false);
+    setIsRecording(false);
+    
+    // 3. Abort pending API request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    
+    // 4. Clear loading state
+    setIsLoading(false);
+    
+    // 5. Clear interim transcript
+    setInterimTranscript("");
+    
+    toast({
+      title: "Stopped",
+      description: "All operations stopped. You can start fresh now."
+    });
+  };
+
+  // NEW: Clear input function
+  const clearInput = () => {
+    setInputMessage("");
+    setInterimTranscript("");
+    toast({
+      title: "Input Cleared",
+      description: "Text input cleared"
+    });
+  };
+
+  // NEW: Undo last user message (before AI responds)
+  const undoLastMessage = () => {
+    // Find the last user message
+    const lastUserIndex = messages.map((m, i) => ({ msg: m, index: i }))
+      .reverse()
+      .find(({ msg }) => msg.role === "user");
+    
+    if (!lastUserIndex) {
+      toast({
+        title: "Nothing to Undo",
+        description: "No recent message to undo",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    // Remove the last user message (and any assistant response that followed)
+    const newMessages = messages.slice(0, lastUserIndex.index);
+    setMessages(newMessages);
+    
+    toast({
+      title: "Message Removed",
+      description: "Last message has been removed from the conversation"
+    });
+  };
+
   const sendMessage = async (content: string) => {
     if (!content.trim() || !user) return;
 
@@ -337,6 +412,9 @@ export function NoemChatWidget({
     setInterimTranscript("");
     setIsLoading(true);
 
+    // Create abort controller for this request
+    abortControllerRef.current = new AbortController();
+
     try {
       const chatHistory = [...messages, userMessage].map(m => ({
         role: m.role,
@@ -358,7 +436,6 @@ export function NoemChatWidget({
         console.log("[AICoach] Token check result:", tokenCheckResult);
       } catch (tokenError) {
         console.error("[AICoach] Token check failed:", tokenError);
-        // Allow request to proceed if token check fails
         tokenCheckResult = { allowed: true, reason: "Token tracking unavailable" };
       }
 
@@ -395,7 +472,8 @@ export function NoemChatWidget({
           max_tokens: 1000,
           user_id: user.id,
           user_plan: profile?.plan || "free"
-        })
+        }),
+        signal: abortControllerRef.current.signal
       });
 
       console.log("[AICoach] API response status:", response.status);
@@ -409,7 +487,6 @@ export function NoemChatWidget({
           errorMessage = errorData.error || errorMessage;
         } catch (parseError) {
           console.error("[AICoach] Failed to parse error response:", parseError);
-          // Use default error message
         }
         
         throw new Error(errorMessage);
@@ -440,7 +517,6 @@ export function NoemChatWidget({
           setIsNearLimit(percentages.dailyPercent >= 80 || percentages.monthlyPercent >= 80);
         } catch (usageError) {
           console.error("[AICoach] Failed to update token usage UI:", usageError);
-          // Don't block the user experience if UI update fails
         }
       }
 
@@ -453,7 +529,7 @@ export function NoemChatWidget({
             isRecognitionActiveRef.current = false;
           }
           
-          setIsSpeaking(true); // Set speaking state BEFORE TTS starts
+          setIsSpeaking(true);
           
           const prefsToUse = ttsPreferences || {
             provider: "browser",
@@ -464,11 +540,9 @@ export function NoemChatWidget({
           
           await hybridTtsService.speak(assistantMessage.content, prefsToUse);
           
-          // CRITICAL: Resume recognition AFTER speaking completes
           setIsSpeaking(false);
           console.log('[VoiceChat] AI finished speaking, resuming recognition');
           
-          // Small delay before restarting to ensure clean transition
           setTimeout(() => {
             if (isListening && recognitionRef.current) {
               isRecognitionActiveRef.current = true;
@@ -483,7 +557,7 @@ export function NoemChatWidget({
           
         } catch (error) {
           console.error("[VoiceChat] Error speaking response:", error);
-          setIsSpeaking(false); // Reset speaking state on error
+          setIsSpeaking(false);
           
           toast({
             title: "Voice Error",
@@ -491,7 +565,6 @@ export function NoemChatWidget({
             variant: "destructive"
           });
           
-          // CRITICAL: Restart recognition even if TTS fails
           if (isListening && recognitionRef.current) {
             isRecognitionActiveRef.current = true;
             try {
@@ -502,7 +575,14 @@ export function NoemChatWidget({
           }
         }
       }
-    } catch (error) {
+    } catch (error: any) {
+      // Don't show error if request was aborted (user clicked stop)
+      if (error.name === 'AbortError') {
+        console.log("[AICoach] Request aborted by user");
+        setMessages(prev => prev.filter(m => m !== userMessage));
+        return;
+      }
+      
       console.error("[AICoach] Error sending message:", error);
       
       let errorMessage = "Could not send your message. Please try again.";
@@ -516,10 +596,8 @@ export function NoemChatWidget({
         variant: "destructive"
       });
       
-      // Remove the user message that failed
       setMessages(prev => prev.filter(m => m !== userMessage));
       
-      // CRITICAL: Restart recognition after error
       if (isListening && recognitionRef.current) {
         isRecognitionActiveRef.current = true;
         try {
@@ -530,6 +608,7 @@ export function NoemChatWidget({
       }
     } finally {
       setIsLoading(false);
+      abortControllerRef.current = null;
     }
   };
 
@@ -706,7 +785,7 @@ export function NoemChatWidget({
 
   const chatContent = (
     <div className="flex flex-col h-full">
-      {/* Header with Avatar */}
+      {/* Header with Avatar and Stop Button */}
       <div className="flex items-center gap-3 p-4 border-b bg-gradient-to-r from-emerald-50/50 to-blue-50/50 dark:from-emerald-950/20 dark:to-blue-950/20">
         <div className="relative">
           <div className="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-500 to-blue-600 flex items-center justify-center shadow-lg animate-pulse">
@@ -714,12 +793,39 @@ export function NoemChatWidget({
           </div>
           <div className="absolute inset-0 rounded-full bg-gradient-to-br from-emerald-400 to-blue-500 animate-ping opacity-20" />
         </div>
-        <div>
+        <div className="flex-1">
           <h3 className="font-semibold text-lg">TWL AI Coach</h3>
           <p className="text-sm text-muted-foreground">{pillarName}</p>
         </div>
+        
+        {/* NEW: Stop Button - visible when speaking or loading */}
+        {(isSpeaking || isLoading) && (
+          <Button
+            onClick={stopEverything}
+            variant="destructive"
+            size="sm"
+            className="gap-2 animate-pulse"
+          >
+            <StopCircle className="w-4 h-4" />
+            Stop
+          </Button>
+        )}
+        
+        {/* NEW: Undo Button - visible when not speaking/loading */}
+        {!isSpeaking && !isLoading && messages.filter(m => m.role === "user").length > 0 && (
+          <Button
+            onClick={undoLastMessage}
+            variant="ghost"
+            size="sm"
+            className="gap-2"
+            title="Undo last message"
+          >
+            <Undo2 className="w-4 h-4" />
+          </Button>
+        )}
+        
         {isRecording && (
-          <div className="ml-auto flex items-center gap-2 text-red-500 animate-pulse">
+          <div className="flex items-center gap-2 text-red-500 animate-pulse">
             <div className="w-2 h-2 rounded-full bg-red-500" />
             <span className="text-xs font-medium">Recording...</span>
           </div>
@@ -857,26 +963,42 @@ export function NoemChatWidget({
         )}
         
         <div className="flex gap-2 items-end">
-          <Textarea
-            value={inputMessage}
-            onChange={(e) => setInputMessage(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !isLoading) {
-                e.preventDefault();
-                handleSendMessage();
-              }
-            }}
-            placeholder={isListening ? "Listening... Speak now" : "Type your message... (Shift+Enter for new line)"}
-            disabled={isLoading || isRecording}
-            className={cn(
-              "flex-1 rounded-2xl resize-none transition-all min-h-[44px] max-h-[120px] overflow-y-auto",
-              isRecording && "border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/20"
+          <div className="flex-1 relative">
+            <Textarea
+              value={inputMessage}
+              onChange={(e) => setInputMessage(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey && !isLoading) {
+                  e.preventDefault();
+                  handleSendMessage();
+                }
+              }}
+              placeholder={isListening ? "Listening... Speak now" : "Type your message... (Shift+Enter for new line)"}
+              disabled={isLoading || isRecording}
+              className={cn(
+                "flex-1 rounded-2xl resize-none transition-all min-h-[44px] max-h-[120px] overflow-y-auto pr-10",
+                isRecording && "border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/20"
+              )}
+              rows={1}
+              style={{
+                scrollbarWidth: 'thin',
+              }}
+            />
+            
+            {/* NEW: Clear Input Button */}
+            {inputMessage && !isLoading && (
+              <Button
+                onClick={clearInput}
+                variant="ghost"
+                size="icon"
+                className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full hover:bg-muted"
+                title="Clear input"
+              >
+                <X className="w-4 h-4" />
+              </Button>
             )}
-            rows={1}
-            style={{
-              scrollbarWidth: 'thin',
-            }}
-          />
+          </div>
+          
           <Button
             variant="ghost"
             size="icon"
