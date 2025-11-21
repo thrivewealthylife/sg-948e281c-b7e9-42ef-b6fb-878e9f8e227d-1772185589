@@ -469,7 +469,7 @@ export function ImmersiveMediaPlayer({
             <video
               ref={videoRef}
               src={videoUrl}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-contain"
               playsInline
             />
           ) : coverImage ? (
@@ -477,7 +477,7 @@ export function ImmersiveMediaPlayer({
               <img
                 src={coverImage}
                 alt={title}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain"
                 onError={(e) => {
                   const el = e.currentTarget as HTMLImageElement;
                   el.onerror = null;
