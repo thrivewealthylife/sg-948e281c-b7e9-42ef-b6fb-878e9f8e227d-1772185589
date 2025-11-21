@@ -1,3 +1,4 @@
+
 import { Html, Head, Main, NextScript } from "next/document";
 import Script from "next/script";
 
@@ -32,13 +33,18 @@ export default function Document() {
         <NextScript />
         
         {/* Global Noem Chatbot - Bottom of body */}
-        <script src="https://app.noem.ai/js/ChatBot.js"></script>
+        <Script 
+          id="noem-chatbot-library"
+          src="https://app.noem.ai/js/ChatBot.js"
+          strategy="lazyOnload" 
+        />
         <Script
-          id="noem-global-chatbot"
+          id="noem-global-chatbot-init"
           strategy="lazyOnload"
-          dangerouslySetInnerHTML={{
-            __html: `
-              document.addEventListener("DOMContentLoaded", function() {
+        >
+          {`
+            document.addEventListener("DOMContentLoaded", function() {
+              if (typeof ChatBot !== 'undefined') {
                 let currentUser = { 
                   email: null,
                   displayName: 'Guest',
@@ -46,10 +52,10 @@ export default function Document() {
                 };
                 const bot = new ChatBot('Njg4ZTZmYmYxOWJmNGViYjlhYTQ1OWM4', currentUser);
                 bot.init();
-              });
-            `
-          }}
-        />
+              }
+            });
+          `}
+        </Script>
       </body>
     </Html>
   );
