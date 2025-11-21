@@ -354,40 +354,33 @@ export type Database = {
       }
       cart_items: {
         Row: {
-          cart_id: string | null
           created_at: string | null
           id: string
           price_at_add: number
           product_id: string | null
           quantity: number
+          user_id: string
           variation_id: string | null
         }
         Insert: {
-          cart_id?: string | null
           created_at?: string | null
           id?: string
           price_at_add: number
           product_id?: string | null
           quantity?: number
+          user_id: string
           variation_id?: string | null
         }
         Update: {
-          cart_id?: string | null
           created_at?: string | null
           id?: string
           price_at_add?: number
           product_id?: string | null
           quantity?: number
+          user_id?: string
           variation_id?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "cart_items_cart_id_fkey"
-            columns: ["cart_id"]
-            isOneToOne: false
-            referencedRelation: "shopping_carts"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "cart_items_product_id_fkey"
             columns: ["product_id"]
@@ -503,6 +496,7 @@ export type Database = {
       }
       coupons: {
         Row: {
+          applicable_to: Json | null
           code: string
           created_at: string
           discount_type: string
@@ -510,13 +504,16 @@ export type Database = {
           expires_at: string | null
           id: string
           is_active: boolean
+          max_discount_amount: number | null
           max_uses: number | null
           max_uses_per_user: number | null
+          min_purchase_amount: number | null
           updated_at: string
           used_count: number
           valid_from: string | null
         }
         Insert: {
+          applicable_to?: Json | null
           code: string
           created_at?: string
           discount_type: string
@@ -524,13 +521,16 @@ export type Database = {
           expires_at?: string | null
           id?: string
           is_active?: boolean
+          max_discount_amount?: number | null
           max_uses?: number | null
           max_uses_per_user?: number | null
+          min_purchase_amount?: number | null
           updated_at?: string
           used_count?: number
           valid_from?: string | null
         }
         Update: {
+          applicable_to?: Json | null
           code?: string
           created_at?: string
           discount_type?: string
@@ -538,8 +538,10 @@ export type Database = {
           expires_at?: string | null
           id?: string
           is_active?: boolean
+          max_discount_amount?: number | null
           max_uses?: number | null
           max_uses_per_user?: number | null
+          min_purchase_amount?: number | null
           updated_at?: string
           used_count?: number
           valid_from?: string | null
@@ -2997,35 +2999,6 @@ export type Database = {
           },
         ]
       }
-      shopping_carts: {
-        Row: {
-          created_at: string | null
-          id: string
-          updated_at: string | null
-          user_id: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          id?: string
-          updated_at?: string | null
-          user_id?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          id?: string
-          updated_at?: string | null
-          user_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "shopping_carts_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       shorts_library: {
         Row: {
           author: string | null
@@ -3861,6 +3834,10 @@ export type Database = {
       }
     }
     Functions: {
+      increment_coupon_usage: {
+        Args: { coupon_id_arg: string }
+        Returns: undefined
+      }
       is_admin: { Args: never; Returns: boolean }
       reset_daily_tokens: { Args: never; Returns: undefined }
       reset_monthly_tokens: { Args: never; Returns: undefined }

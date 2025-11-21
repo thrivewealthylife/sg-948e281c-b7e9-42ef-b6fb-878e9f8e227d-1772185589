@@ -143,12 +143,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     console.log(`[Checkout] Creating Stripe session with mode: ${mode}`);
     
     const session = await stripe.checkout.sessions.create({
-      mode,
-      customer_email: user.email || undefined,
+      payment_method_types: ["card"],
       line_items: [{ price: priceId, quantity: 1 }],
-      allow_promotion_codes: true,
-      success_url: successUrl,
-      cancel_url: cancelUrl,
+      mode,
+      success_url: `${origin}/thank-you?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/pricing`,
       client_reference_id: user.id,
       metadata: {
         supabase_user_id: user.id
