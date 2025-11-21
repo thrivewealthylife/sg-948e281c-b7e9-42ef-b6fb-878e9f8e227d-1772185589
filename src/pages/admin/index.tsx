@@ -226,6 +226,12 @@ export default function AdminDashboard() {
     topUsers: Array<{ email: string; tokensToday: number; tokensMonth: number; plan: string }>;
   }>({ totalTokensToday: 0, totalTokensMonth: 0, topUsers: [] });
 
+  // Noem widget state
+  const [noemSnippet, setNoemSnippet] = useState("");
+  const [noemEnabled, setNoemEnabled] = useState(false);
+  const [isSavingNoem, setIsSavingNoem] = useState(false);
+  const [isLoadingNoem, setIsLoadingNoem] = useState(true);
+
   // Accept admin-like roles
   const isAdminRole = (role?: string | null) => {
     const r = (role || "").toString().trim().toLowerCase();
@@ -259,6 +265,38 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (isAuthorized && !showAccessDenied) {
       loadDashboardData();
+    }
+  }, [isAuthorized, showAccessDenied]);
+
+  // Load Noem configuration
+  useEffect(() => {
+    const loadNoemConfig = async () => {
+      try {
+        setIsLoadingNoem(true);
+        const { data, error } = await supabase
+          .from("site_settings")
+          .select("*")
+          .eq("key", "noem_widget_config")
+          .single();
+
+        if (error && error.code !== "PGRST116") {
+          throw error;
+        }
+
+        if (data?.value) {
+          const config = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
+          setNoemSnippet(config.snippet || "");
+          setNoemEnabled(config.enabled || false);
+        }
+      } catch (error) {
+        console.error("Error loading Noem config:", error);
+      } finally {
+        setIsLoadingNoem(false);
+      }
+    };
+
+    if (isAuthorized && !showAccessDenied) {
+      loadNoemConfig();
     }
   }, [isAuthorized, showAccessDenied]);
 
@@ -1085,6 +1123,46 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
       });
     } finally {
       setIsSavingStripeMode(false);
+    }
+  };
+
+  const handleSaveNoemConfig = async () => {
+    try {
+      setIsSavingNoem(true);
+
+      const config = {
+        snippet: noemSnippet,
+        enabled: noemEnabled,
+        updated_at: new Date().toISOString()
+      };
+
+      const { error } = await supabase
+        .from("site_settings")
+        .upsert({
+          key: "noem_widget_config",
+          value: config,
+          updated_at: new Date().toISOString()
+        }, {
+          onConflict: "key"
+        });
+
+      if (error) throw error;
+
+      toast({
+        title: "Noem Configuration Saved",
+        description: noemEnabled 
+          ? "Noem widget is now active on all pages" 
+          : "Noem widget has been disabled",
+      });
+    } catch (error) {
+      console.error("Error saving Noem config:", error);
+      toast({
+        title: "Error",
+        description: "Failed to save Noem configuration",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSavingNoem(false);
     }
   };
 
@@ -1959,7 +2037,164 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
           </TabsContent>
           
           <TabsContent value="integrations" className="space-y-6">
-            <div className="space-y-4"><h3 className="text-lg font-semibold">Integrations</h3><div className="grid md:grid-cols-2 gap-4">{integrations.map((integration) => { const Icon = integration.icon; return <Card key={integration.id} className={`${integration.bgColor} ${integration.borderColor}`}><CardContent className="p-6 space-y-4"><div className="flex items-center gap-3"><div className="p-2 rounded-lg"><Icon className={`w-6 h-6 ${integration.color}`} /></div><div><h4 className="font-semibold">{integration.name}</h4><Badge variant={integration.status === "connected" ? "default" : "outline"}>{integration.status}</Badge></div></div><p className="text-sm text-muted-foreground">{integration.description}</p><div className="flex gap-2">{integration.status === "connected" ? <><Button variant="outline" size="sm" onClick={() => handleConnectIntegration(integration.id)}><Settings className="w-4 h-4 mr-2" />Configure</Button><Button variant="outline" size="sm" className="text-red-600">Disconnect</Button></> : <Button size="sm" onClick={() => handleConnectIntegration(integration.id)}><Plug className="w-4 h-4 mr-2" />Connect</Button>}</div></CardContent></Card>})}</div></div>
+            {/* Noem Integration Section - FIRST PRIORITY */}
+            <Card className="border-2 border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20">
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <MessageSquare className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                  <div className="flex-1">
+                    <CardTitle>Noem AI Widget Integration</CardTitle>
+                    <CardDescription>Paste your Noem widget code and activate it across all pages</CardDescription>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={noemEnabled}
+                      onCheckedChange={setNoemEnabled}
+                      disabled={isLoadingNoem || isSavingNoem}
+                      className="scale-125"
+                    />
+                    <Badge variant={noemEnabled ? "default" : "secondary"}>
+                      {noemEnabled ? "Active" : "Disabled"}
+                    </Badge>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Instructions */}
+                <div className="p-4 rounded-lg bg-blue-100 dark:bg-blue-900/30 border border-blue-300 dark:border-blue-700 space-y-2">
+                  <p className="text-sm font-medium text-blue-900 dark:text-blue-200">
+                    🚀 Quick Setup (3 Steps)
+                  </p>
+                  <ol className="text-xs text-blue-800 dark:text-blue-300 space-y-1 list-decimal list-inside">
+                    <li>Copy your Noem widget snippet from the Noem dashboard</li>
+                    <li>Paste it in the box below</li>
+                    <li>Toggle "Enable" and click "Save Configuration"</li>
+                  </ol>
+                  <p className="text-xs text-blue-700 dark:text-blue-400 italic mt-2">
+                    ✨ The widget will automatically appear on all pages when enabled!
+                  </p>
+                </div>
+
+                {/* Snippet Code Input */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="noem-snippet" className="text-base font-semibold">
+                      Noem Widget Code
+                    </Label>
+                    {noemSnippet && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setNoemSnippet("")}
+                        className="text-xs"
+                      >
+                        <X className="w-3 h-3 mr-1" />
+                        Clear
+                      </Button>
+                    )}
+                  </div>
+                  <Textarea
+                    id="noem-snippet"
+                    value={noemSnippet}
+                    onChange={(e) => setNoemSnippet(e.target.value)}
+                    placeholder="<script>&#10;  (function() {&#10;    var script = document.createElement('script');&#10;    script.src = 'https://cdn.noem.ai/widget.js';&#10;    script.setAttribute('data-agent-id', 'your-agent-id');&#10;    document.head.appendChild(script);&#10;  })();&#10;</script>"
+                    className="font-mono text-xs h-48 resize-none"
+                    disabled={isLoadingNoem || isSavingNoem}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Paste your complete Noem widget snippet including &lt;script&gt; tags
+                  </p>
+                </div>
+
+                {/* Preview */}
+                {noemSnippet && (
+                  <div className="p-4 rounded-lg bg-muted border space-y-2">
+                    <p className="text-xs font-medium text-muted-foreground">Preview:</p>
+                    <pre className="text-xs overflow-x-auto p-3 rounded bg-background">
+                      <code>{noemSnippet.substring(0, 200)}{noemSnippet.length > 200 ? "..." : ""}</code>
+                    </pre>
+                  </div>
+                )}
+
+                {/* Status Alert */}
+                {noemEnabled && noemSnippet ? (
+                  <Alert className="bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
+                    <AlertCircle className="h-4 w-4 text-green-600" />
+                    <AlertDescription className="text-sm text-green-800 dark:text-green-300">
+                      <p className="font-medium">Noem Widget Active</p>
+                      <p className="text-xs mt-1">The widget is now live on all pages of your site</p>
+                    </AlertDescription>
+                  </Alert>
+                ) : (
+                  <Alert className="bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800">
+                    <AlertTriangle className="h-4 w-4 text-amber-600" />
+                    <AlertDescription className="text-sm text-amber-800 dark:text-amber-300">
+                      <p className="font-medium">Widget Not Active</p>
+                      <p className="text-xs mt-1">
+                        {!noemSnippet ? "Add your Noem snippet code above" : "Enable the toggle and save to activate"}
+                      </p>
+                    </AlertDescription>
+                  </Alert>
+                )}
+
+                {/* Save Button */}
+                <div className="flex gap-2">
+                  <Button
+                    onClick={handleSaveNoemConfig}
+                    disabled={isSavingNoem || isLoadingNoem || !noemSnippet}
+                    className="gap-2"
+                  >
+                    {isSavingNoem ? (
+                      <><Loader2 className="w-4 h-4 animate-spin" />Saving...</>
+                    ) : (
+                      <><Save className="w-4 h-4" />Save Configuration</>
+                    )}
+                  </Button>
+                  {noemEnabled && noemSnippet && (
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        toast({
+                          title: "Test Noem Widget",
+                          description: "Navigate to any page to see the widget in action",
+                        });
+                      }}
+                    >
+                      <Eye className="w-4 h-4 mr-2" />
+                      Test Widget
+                    </Button>
+                  )}
+                </div>
+
+                {/* Help Links */}
+                <div className="pt-4 border-t space-y-2">
+                  <p className="text-xs font-medium">Need Help?</p>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => window.open("https://docs.noem.ai", "_blank")}
+                      className="text-xs"
+                    >
+                      <Link2 className="w-3 h-3 mr-1" />
+                      Noem Docs
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => window.open("https://dashboard.noem.ai", "_blank")}
+                      className="text-xs"
+                    >
+                      <Settings className="w-3 h-3 mr-1" />
+                      Noem Dashboard
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Existing Integrations Grid */}
+            <div className="space-y-4"><h3 className="text-lg font-semibold">Other Integrations</h3><div className="grid md:grid-cols-2 gap-4">{integrations.map((integration) => { const Icon = integration.icon; return <Card key={integration.id} className={`${integration.bgColor} ${integration.borderColor}`}><CardContent className="p-6 space-y-4"><div className="flex items-center gap-3"><div className="p-2 rounded-lg"><Icon className={`w-6 h-6 ${integration.color}`} /></div><div><h4 className="font-semibold">{integration.name}</h4><Badge variant={integration.status === "connected" ? "default" : "outline"}>{integration.status}</Badge></div></div><p className="text-sm text-muted-foreground">{integration.description}</p><div className="flex gap-2">{integration.status === "connected" ? <><Button variant="outline" size="sm" onClick={() => handleConnectIntegration(integration.id)}><Settings className="w-4 h-4 mr-2" />Configure</Button><Button variant="outline" size="sm" className="text-red-600">Disconnect</Button></> : <Button size="sm" onClick={() => handleConnectIntegration(integration.id)}><Plug className="w-4 h-4 mr-2" />Connect</Button>}</div></CardContent></Card>})}</div></div>
 
             {/* ElevenLabs Configuration Section */}
             <Card className="border-2 border-orange-200 dark:border-orange-800 bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-950/20 dark:to-amber-950/20">
