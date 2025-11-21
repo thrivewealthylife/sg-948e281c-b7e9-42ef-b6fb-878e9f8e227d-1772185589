@@ -37,7 +37,73 @@ export default function Document() {
           src="https://app.noem.ai/js/ChatBot.js"
           strategy="beforeInteractive"
         />
-        {/* Global chatbot widget disabled - user can access TWL AI through the main navigation */}
+        
+        <Script
+          id="noem-global-chatbot-init"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                // Check if user has enabled the widget (disabled by default)
+                const widgetEnabled = localStorage.getItem('noem-widget-enabled') === 'true';
+                if (!widgetEnabled) {
+                  console.log('[Noem] Global widget disabled by user preference');
+                  return;
+                }
+
+                // Desktop-only check
+                const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || 
+                                 (window.innerWidth < 1024);
+                
+                if (isMobile) {
+                  console.log('[Noem] Skipping widget on mobile device');
+                  return;
+                }
+
+                // Wait for ChatBot library to load
+                let attempts = 0;
+                const maxAttempts = 50;
+                
+                function initGlobalWidget() {
+                  attempts++;
+                  
+                  if (typeof window.ChatBot === 'undefined') {
+                    if (attempts >= maxAttempts) {
+                      console.warn('[Noem] ChatBot library failed to load');
+                      return;
+                    }
+                    setTimeout(initGlobalWidget, 100);
+                    return;
+                  }
+
+                  try {
+                    // Initialize global widget
+                    const globalChatbot = new window.ChatBot(
+                      "${process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID || 'Njg4ZTZmYmYxOWJmNGViYjlhYTQ1OWM4'}",
+                      {
+                        displayName: "Guest",
+                        email: "",
+                        profilePic: ""
+                      },
+                      null,
+                      {
+                        disableFabButton: false,
+                        inputMessagePlaceHolderText: "Ask me anything..."
+                      }
+                    );
+                    
+                    globalChatbot.init();
+                    console.log('[Noem] Global widget initialized successfully');
+                  } catch (error) {
+                    console.error('[Noem] Error initializing global widget:', error);
+                  }
+                }
+
+                initGlobalWidget();
+              })();
+            `
+          }}
+        />
       </body>
     </Html>
   );
