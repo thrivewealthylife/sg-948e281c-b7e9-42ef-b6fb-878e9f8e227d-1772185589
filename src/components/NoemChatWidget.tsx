@@ -48,6 +48,7 @@ export function NoemChatWidget({
   const [isLoading, setIsLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState("");
   const [showRefinement, setShowRefinement] = useState(false);
@@ -193,6 +194,12 @@ export function NoemChatWidget({
     };
 
     recognition.onresult = (event: any) => {
+      // CRITICAL FIX: Don't process results if AI is currently speaking
+      if (isSpeaking) {
+        console.log("[VoiceChat] Ignoring recognition results while AI is speaking");
+        return;
+      }
+
       let interim = "";
       let newFinalText = "";
 
@@ -222,9 +229,10 @@ export function NoemChatWidget({
         setTimeout(() => {
           const timeSinceLastFinal = Date.now() - lastFinalTranscriptTime;
           // Only auto-send if: still listening, has text, and 3s passed since last speech
-          if (isRecognitionActiveRef.current && accumulatedTranscript.trim() && timeSinceLastFinal >= 3000) {
+          if (isRecognitionActiveRef.current && !isSpeaking && accumulatedTranscript.trim() && timeSinceLastFinal >= 3000) {
+            console.log("[VoiceChat] Auto-sending message:", accumulatedTranscript.trim());
             sendMessage(accumulatedTranscript.trim());
-            accumulatedTranscript = "";
+            accumulatedTranscript = ""; // CRITICAL: Clear after sending
             setInputMessage("");
           }
         }, 3000);
@@ -272,13 +280,13 @@ export function NoemChatWidget({
       console.log("Speech recognition ended");
       setIsRecording(false);
       
-      // IMPROVED: Auto-restart if still in listening mode
-      if (isRecognitionActiveRef.current && isListening) {
+      // CRITICAL FIX: Don't restart if AI is speaking
+      if (isRecognitionActiveRef.current && isListening && !isSpeaking) {
         try {
           console.log("Auto-restarting recognition...");
           // Small delay before restart to prevent rapid restart loops
           setTimeout(() => {
-            if (isRecognitionActiveRef.current && recognitionRef.current) {
+            if (isRecognitionActiveRef.current && recognitionRef.current && !isSpeaking) {
               try {
                 recognitionRef.current.start();
               } catch (e) {
@@ -303,10 +311,20 @@ export function NoemChatWidget({
         }
       }
     };
-  }, [isListening, inputMessage, toast]);
+  }, [isListening, inputMessage, toast, isSpeaking]);
 
   const sendMessage = async (content: string) => {
     if (!content.trim() || !user) return;
+
+    // CRITICAL FIX: Stop recognition while processing
+    if (recognitionRef.current && isRecording) {
+      try {
+        recognitionRef.current.stop();
+        isRecognitionActiveRef.current = false;
+      } catch (e) {
+        console.error("Failed to stop recognition:", e);
+      }
+    }
 
     const userMessage: ChatMessage = {
       role: "user",
@@ -353,6 +371,16 @@ export function NoemChatWidget({
         });
         setMessages(prev => prev.filter(m => m !== userMessage));
         setIsLoading(false);
+        
+        // CRITICAL: Restart recognition after error
+        if (isListening && recognitionRef.current) {
+          isRecognitionActiveRef.current = true;
+          try {
+            recognitionRef.current.start();
+          } catch (e) {
+            console.error("Failed to restart recognition:", e);
+          }
+        }
         return;
       }
 
@@ -419,7 +447,13 @@ export function NoemChatWidget({
       // Speak response if voice mode is on
       if (isListening) {
         try {
-          console.log('[VoiceChat] Speaking response with preferences:', ttsPreferences);
+          console.log('[VoiceChat] Pausing recognition while AI speaks');
+          if (recognitionRef.current && isRecording) {
+            recognitionRef.current.stop();
+            isRecognitionActiveRef.current = false;
+          }
+          
+          setIsSpeaking(true); // Set speaking state BEFORE TTS starts
           
           const prefsToUse = ttsPreferences || {
             provider: "browser",
@@ -429,13 +463,43 @@ export function NoemChatWidget({
           };
           
           await hybridTtsService.speak(assistantMessage.content, prefsToUse);
+          
+          // CRITICAL: Resume recognition AFTER speaking completes
+          setIsSpeaking(false);
+          console.log('[VoiceChat] AI finished speaking, resuming recognition');
+          
+          // Small delay before restarting to ensure clean transition
+          setTimeout(() => {
+            if (isListening && recognitionRef.current) {
+              isRecognitionActiveRef.current = true;
+              try {
+                recognitionRef.current.start();
+                console.log('[VoiceChat] Recognition restarted after AI speech');
+              } catch (e) {
+                console.error("Failed to restart recognition:", e);
+              }
+            }
+          }, 300);
+          
         } catch (error) {
           console.error("[VoiceChat] Error speaking response:", error);
+          setIsSpeaking(false); // Reset speaking state on error
+          
           toast({
             title: "Voice Error",
             description: "Failed to play voice response. Check your TTS settings.",
             variant: "destructive"
           });
+          
+          // CRITICAL: Restart recognition even if TTS fails
+          if (isListening && recognitionRef.current) {
+            isRecognitionActiveRef.current = true;
+            try {
+              recognitionRef.current.start();
+            } catch (e) {
+              console.error("Failed to restart recognition:", e);
+            }
+          }
         }
       }
     } catch (error) {
@@ -454,6 +518,16 @@ export function NoemChatWidget({
       
       // Remove the user message that failed
       setMessages(prev => prev.filter(m => m !== userMessage));
+      
+      // CRITICAL: Restart recognition after error
+      if (isListening && recognitionRef.current) {
+        isRecognitionActiveRef.current = true;
+        try {
+          recognitionRef.current.start();
+        } catch (e) {
+          console.error("Failed to restart recognition:", e);
+        }
+      }
     } finally {
       setIsLoading(false);
     }
@@ -586,6 +660,7 @@ export function NoemChatWidget({
     } else {
       // Voice chat turned OFF
       isRecognitionActiveRef.current = false;
+      setIsSpeaking(false); // Clear speaking state
       hybridTtsService.stop();
       
       if (recognitionRef.current) {
