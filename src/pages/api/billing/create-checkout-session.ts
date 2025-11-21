@@ -146,8 +146,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       payment_method_types: ["card"],
       line_items: [{ price: priceId, quantity: 1 }],
       mode,
-      success_url: `${origin}/thank-you?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/pricing`,
+      success_url: `${baseUrl}/thank-you?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${baseUrl}/pricing`,
       client_reference_id: user.id,
       metadata: {
         supabase_user_id: user.id

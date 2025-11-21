@@ -33,7 +33,7 @@ export default function ThankYouPage() {
         return;
       }
       try {
-        const profile = await profileService.getProfile(user.id);
+        const profile = await profileService.getOrCreateProfile(user.id);
         if (mounted) {
           setUserProfile(profile);
         }
