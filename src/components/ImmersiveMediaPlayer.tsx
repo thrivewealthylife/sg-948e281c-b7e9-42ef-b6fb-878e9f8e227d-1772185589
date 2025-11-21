@@ -62,7 +62,7 @@ export function ImmersiveMediaPlayer({
   const audioRef = useRef<HTMLAudioElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsTimeoutRef = useRef<NodeJS.Timeout>();
-  
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [totalDuration, setTotalDuration] = useState(duration);
@@ -90,7 +90,6 @@ export function ImmersiveMediaPlayer({
 
   useEffect(() => {
     document.body.classList.add("player-open");
-    
     const style = document.createElement("style");
     style.id = "player-nav-hide";
     style.textContent = `
@@ -118,6 +117,7 @@ export function ImmersiveMediaPlayer({
         onClose?.();
       }
     };
+
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
@@ -241,14 +241,12 @@ export function ImmersiveMediaPlayer({
   const skip = (seconds: number) => {
     const media = mediaType === "video" ? videoRef.current : audioRef.current;
     if (!media) return;
-    
     media.currentTime = Math.max(0, Math.min(media.duration, media.currentTime + seconds));
   };
 
   const handleSeek = (value: number[]) => {
     const media = mediaType === "video" ? videoRef.current : audioRef.current;
     if (!media) return;
-    
     const newTime = value[0];
     media.currentTime = newTime;
     setCurrentTime(newTime);
@@ -258,7 +256,6 @@ export function ImmersiveMediaPlayer({
     const newVolume = value[0];
     const media = mediaType === "video" ? videoRef.current : audioRef.current;
     if (!media) return;
-    
     media.volume = newVolume;
     setVolume(newVolume);
     setIsMuted(newVolume === 0);
@@ -267,7 +264,7 @@ export function ImmersiveMediaPlayer({
   const toggleMute = () => {
     const media = mediaType === "video" ? videoRef.current : audioRef.current;
     if (!media) return;
-    
+
     if (isMuted) {
       media.volume = volume;
       setIsMuted(false);
@@ -316,7 +313,6 @@ export function ImmersiveMediaPlayer({
 
     try {
       await onFavoriteToggle();
-      
       toast({
         title: localFavorited ? "Removed from favorites" : "Added to favorites",
         description: localFavorited ? "Content removed from your favorites" : "Content saved to your favorites"
@@ -324,7 +320,6 @@ export function ImmersiveMediaPlayer({
     } catch (err) {
       // Revert on error
       setLocalFavorited(previousState);
-
       const message = (err as Error)?.message || "";
       toast({
         title: "Error",
@@ -338,7 +333,7 @@ export function ImmersiveMediaPlayer({
     if (navigator.vibrate) {
       navigator.vibrate(50);
     }
-    
+
     if (navigator.share) {
       try {
         await navigator.share({
@@ -346,7 +341,6 @@ export function ImmersiveMediaPlayer({
           text: `Check out this ${category || 'content'} on Thrive Wealthy Life: ${title}`,
           url: window.location.href
         });
-        
         toast({
           title: "Shared successfully!",
           description: "Thanks for sharing this content"
@@ -364,7 +358,6 @@ export function ImmersiveMediaPlayer({
 
   const fallbackShare = () => {
     const shareUrl = window.location.href;
-    
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(shareUrl).then(() => {
         toast({
@@ -390,9 +383,8 @@ export function ImmersiveMediaPlayer({
     if (navigator.vibrate) {
       navigator.vibrate(50);
     }
-    
+
     const downloadUrl = videoUrl || audioUrl;
-    
     if (!downloadUrl) {
       toast({
         title: "Download unavailable",
@@ -480,7 +472,7 @@ export function ImmersiveMediaPlayer({
       {/* Top Black Section with Header */}
       <div 
         className={cn(
-          "transition-all duration-500 ease-out px-4 pt-safe pb-4 flex-shrink-0",
+          "transition-all duration-500 ease-out px-4 pt-safe pt-20 pb-4 flex-shrink-0",
           mediaType === "video" && !showControls && "translate-y-[-100%] opacity-0"
         )}
       >
@@ -493,7 +485,7 @@ export function ImmersiveMediaPlayer({
           >
             <ArrowLeft className="w-6 h-6" />
           </Button>
-          
+
           <div className="flex-1 space-y-2">
             <p className="text-white/70 text-xs sm:text-sm uppercase tracking-[0.3em] font-medium">
               PLAYING FROM LIBRARY
@@ -544,7 +536,7 @@ export function ImmersiveMediaPlayer({
       {/* Bottom Controls Section */}
       <div 
         className={cn(
-          "transition-all duration-500 ease-out px-6 pb-safe pb-8 pt-4 flex-shrink-0",
+          "transition-all duration-500 ease-out px-6 pb-safe pb-20 pt-4 flex-shrink-0",
           mediaType === "video" && !showControls && "translate-y-[100%] opacity-0"
         )}
       >
@@ -679,9 +671,9 @@ export function ImmersiveMediaPlayer({
                 max={totalDuration}
                 step={0.1}
                 onValueChange={handleSeek}
-                className="cursor-pointer [&_[role=slider]]:w-4 [&_[role=slider]]:h-4 [&_[role=slider]]:bg-white [&_[role=slider]]:border-0 [&_[role=slider]]:shadow-lg"
+                className="cursor-pointer"
               />
-              <div className="flex items-center justify-between text-xs font-medium text-white/70 px-1">
+              <div className="flex items-center justify-between text-xs text-white/70">
                 <span>{formatTime(currentTime)}</span>
                 <span>{formatTime(totalDuration)}</span>
               </div>
