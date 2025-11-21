@@ -31,7 +31,7 @@ export default function Document() {
         <Main />
         <NextScript />
         
-        {/* Global Noem Chatbot - Bottom of body - CORRECT FILENAME */}
+        {/* Global Noem Chatbot - Bottom of body */}
         <Script 
           id="noem-chatbot-library"
           src="https://app.noem.ai/js/ChatBot.js"
@@ -42,17 +42,15 @@ export default function Document() {
           strategy="lazyOnload"
         >
           {`
-            document.addEventListener("DOMContentLoaded", function() {
-              if (typeof ChatBot !== 'undefined') {
-                let currentUser = { 
-                  email: null,
-                  displayName: 'Guest',
-                  userProfileUrl: ''
-                };
-                const bot = new ChatBot('Njg4ZTZmYmYxOWJmNGViYjlhYTQ1OWM4', currentUser);
-                bot.init();
-              }
-            });
+            if (typeof ChatBot !== 'undefined') {
+              let currentUser = { 
+                email: null,
+                displayName: 'Guest',
+                userProfileUrl: ''
+              };
+              const bot = new ChatBot('Njg4ZTZmYmYxOWJmNGViYjlhYTQ1OWM4', currentUser);
+              bot.init();
+            }
           `}
         </Script>
       </body>
