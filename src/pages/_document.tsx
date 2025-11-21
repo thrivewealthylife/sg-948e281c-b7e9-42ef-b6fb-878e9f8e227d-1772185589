@@ -35,11 +35,11 @@ export default function Document() {
         <Script 
           id="noem-chatbot-library"
           src="https://app.noem.ai/js/ChatBot.js"
-          strategy="lazyOnload" 
+          strategy="afterInteractive"
         />
         <Script
           id="noem-global-chatbot-init"
-          strategy="lazyOnload"
+          strategy="afterInteractive"
         >
           {`
             if (typeof ChatBot !== 'undefined') {
@@ -50,6 +50,9 @@ export default function Document() {
               };
               const bot = new ChatBot('Njg4ZTZmYmYxOWJmNGViYjlhYTQ1OWM4', currentUser);
               bot.init();
+              console.log('[Noem Chatbot] Initialized successfully with bot ID:', 'Njg4ZTZmYmYxOWJmNGViYjlhYTQ1OWM4');
+            } else {
+              console.warn('[Noem Chatbot] ChatBot library not loaded');
             }
           `}
         </Script>
