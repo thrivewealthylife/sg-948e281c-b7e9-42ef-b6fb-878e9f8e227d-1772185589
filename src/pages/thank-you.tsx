@@ -145,7 +145,7 @@ export default function ThankYouPage() {
             <div className="absolute bottom-0 right-1/4 w-80 h-80 bg-white/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: "1s" }}></div>
           </div>
           
-          <div className="relative h-full flex items-center justify-center px-4 sm:px-6 lg:px-8 pt-16">
+          <div className="relative h-full flex items-center justify-center px-4 sm:px-6 lg:px-8 pt-20">
             <div className="text-center space-y-6 max-w-3xl mx-auto z-10">
               <div className="flex justify-center">
                 <div className="relative">
