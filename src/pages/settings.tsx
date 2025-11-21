@@ -762,6 +762,30 @@ export default function SettingsPage() {
                   </div>
                   <ThemeSwitch />
                 </div>
+
+                {/* NEW: Chat Widget Toggle */}
+                <div className="flex items-center justify-between py-3">
+                  <div className="space-y-0.5">
+                    <Label className="text-base font-medium">Global Chat Widget</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Show floating AI chat in bottom right corner (desktop only)
+                    </p>
+                  </div>
+                  <Switch
+                    checked={typeof window !== 'undefined' ? (localStorage.getItem('noem-widget-enabled') === null || localStorage.getItem('noem-widget-enabled') === 'true') : true}
+                    onCheckedChange={(checked) => {
+                      if (typeof window !== 'undefined') {
+                        localStorage.setItem('noem-widget-enabled', checked.toString());
+                        toast({
+                          title: checked ? "Chat Widget Enabled" : "Chat Widget Disabled",
+                          description: checked 
+                            ? "The AI chat widget will appear on desktop. Refresh to see changes." 
+                            : "The AI chat widget is now hidden. Refresh to see changes."
+                        });
+                      }
+                    }}
+                  />
+                </div>
               </CardContent>
             </Card>
 

@@ -44,19 +44,20 @@ export default function Document() {
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
-                // Check if user has enabled the widget (disabled by default)
-                const widgetEnabled = localStorage.getItem('noem-widget-enabled') === 'true';
-                if (!widgetEnabled) {
-                  console.log('[Noem] Global widget disabled by user preference');
-                  return;
-                }
-
-                // Desktop-only check
-                const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || 
-                                 (window.innerWidth < 1024);
+                // Desktop-only detection - must happen before widget check
+                const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
                 
                 if (isMobile) {
                   console.log('[Noem] Skipping widget on mobile device');
+                  return;
+                }
+
+                // Check if user has explicitly disabled the widget (enabled by default on desktop)
+                const widgetSetting = localStorage.getItem('noem-widget-enabled');
+                const widgetEnabled = widgetSetting === null || widgetSetting === 'true';
+                
+                if (!widgetEnabled) {
+                  console.log('[Noem] Global widget disabled by user preference');
                   return;
                 }
 
