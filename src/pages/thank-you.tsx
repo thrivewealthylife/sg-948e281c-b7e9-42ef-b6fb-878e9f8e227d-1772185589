@@ -138,7 +138,7 @@ export default function ThankYouPage() {
   return (
     <AppLayout>
       <div className="min-h-screen">
-        <div className="relative h-[100vh] overflow-hidden">
+        <div className="relative h-[50vh] overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/90 via-teal-400/80 to-cyan-500/90 dark:from-emerald-600/70 dark:via-teal-500/60 dark:to-cyan-600/70"></div>
           <div className="absolute inset-0 opacity-25 pointer-events-none">
             <div className="absolute top-0 left-1/4 w-96 h-96 bg-white/30 rounded-full blur-3xl animate-pulse"></div>
