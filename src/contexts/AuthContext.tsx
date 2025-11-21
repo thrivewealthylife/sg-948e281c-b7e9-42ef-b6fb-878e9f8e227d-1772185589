@@ -24,6 +24,9 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// CRITICAL: Maximum time to wait for auth check before marking as ready
+const MAX_AUTH_WAIT_TIME = 3000; // 3 seconds
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -35,6 +38,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const profileCacheRef = useRef<{ userId: string; profile: Profile } | null>(null);
   const refreshTimerRef = useRef<NodeJS.Timeout | null>(null);
   const lastRefreshRef = useRef<number>(0);
+  const authCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Helper to restore session from localStorage immediately
+  const restoreSessionFromCache = (): Session | null => {
+    try {
+      const cachedSession = localStorage.getItem('sb-session');
+      if (cachedSession) {
+        const parsed = JSON.parse(cachedSession);
+        // Only use if not expired
+        if (parsed.expires_at && parsed.expires_at * 1000 > Date.now()) {
+          return parsed;
+        }
+      }
+    } catch (error) {
+      console.error('[AuthContext] Error restoring session from cache:', error);
+    }
+    return null;
+  };
+
+  // Helper to cache session to localStorage
+  const cacheSession = (session: Session | null) => {
+    try {
+      if (session) {
+        localStorage.setItem('sb-session', JSON.stringify(session));
+      } else {
+        localStorage.removeItem('sb-session');
+      }
+    } catch (error) {
+      console.error('[AuthContext] Error caching session:', error);
+    }
+  };
 
   // Aggressive token refresh - refresh token every 45 minutes (before 1 hour expiry)
   const scheduleTokenRefresh = (expiresAt?: number) => {
@@ -123,31 +157,83 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const initAuth = async () => {
       try {
+        // CRITICAL FIX: Set a timeout to prevent infinite loading
+        authCheckTimeoutRef.current = setTimeout(() => {
+          if (mounted && isLoading) {
+            console.warn('[AuthContext] Auth check timeout - marking as ready');
+            setIsLoading(false);
+          }
+        }, MAX_AUTH_WAIT_TIME);
+
+        // STEP 1: Try to restore session from cache immediately for faster UI response
+        const cachedSession = restoreSessionFromCache();
+        if (cachedSession?.user && mounted) {
+          console.log('[AuthContext] Restored session from cache');
+          setUser(cachedSession.user);
+          setSession(cachedSession);
+          setIsLoading(false); // Mark as ready immediately
+          
+          // Load profile in background
+          loadProfile(cachedSession.user.id).then(userProfile => {
+            if (mounted) {
+              setProfile(userProfile);
+            }
+          });
+          
+          scheduleTokenRefresh(cachedSession.expires_at);
+        }
+
+        // STEP 2: Verify with Supabase (happens in background if cache was used)
         const currentSession = await authService.getCurrentSession();
+        
+        // Clear timeout if we got a response
+        if (authCheckTimeoutRef.current) {
+          clearTimeout(authCheckTimeoutRef.current);
+          authCheckTimeoutRef.current = null;
+        }
+        
         if (!mounted) return;
 
         if (currentSession?.user) {
           const currentUser = currentSession.user;
+          
+          // Cache the fresh session
+          cacheSession(currentSession);
+          
+          // Update state
           setUser(currentUser);
           setSession(currentSession);
           
           // Schedule token refresh
           scheduleTokenRefresh(currentSession.expires_at);
           
-          // CRITICAL: Wait for profile to be fully loaded before marking as ready
-          const userProfile = await loadProfile(currentUser.id);
-          if (mounted) {
-            setProfile(userProfile);
+          // Load profile if not already loaded
+          if (!profile || profile.id !== currentUser.id) {
+            const userProfile = await loadProfile(currentUser.id);
+            if (mounted) {
+              setProfile(userProfile);
+            }
+          }
+          
+          // Mark as ready if not already
+          if (mounted && isLoading) {
             setIsLoading(false);
           }
         } else {
-          // No session, mark as loaded immediately
+          // No session - clear cache and mark as ready
+          cacheSession(null);
           if (mounted) {
             setIsLoading(false);
           }
         }
       } catch (error: any) {
         console.error('[AuthContext] Error initializing auth:', error);
+        
+        // Clear timeout on error
+        if (authCheckTimeoutRef.current) {
+          clearTimeout(authCheckTimeoutRef.current);
+          authCheckTimeoutRef.current = null;
+        }
         
         // Only clear session on explicit auth errors, not network errors
         if (error?.message?.includes('refresh_token') || 
@@ -157,6 +243,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setProfile(null);
           setSession(null);
           profileCacheRef.current = null;
+          cacheSession(null);
           sessionStorage.setItem('sessionExpired', 'true');
         } else {
           // Network error or other issue - keep trying
@@ -176,6 +263,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (refreshTimerRef.current) {
         clearTimeout(refreshTimerRef.current);
       }
+      if (authCheckTimeoutRef.current) {
+        clearTimeout(authCheckTimeoutRef.current);
+      }
     };
   }, []);
 
@@ -191,6 +281,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           
           if (event === "SIGNED_IN" && currentSession?.user) {
             const currentUser = currentSession.user;
+            
+            // Cache the session
+            cacheSession(currentSession);
+            
             setUser(currentUser);
             setSession(currentSession);
             scheduleTokenRefresh(currentSession.expires_at);
@@ -209,6 +303,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               router.push(redirectPath || "/");
             }
           } else if (event === 'SIGNED_OUT') {
+            cacheSession(null);
             setUser(null);
             setProfile(null);
             setSession(null);
@@ -220,6 +315,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           } else if (event === 'TOKEN_REFRESHED' && currentSession) {
             console.log('[AuthContext] Token refreshed via auth state change');
             lastRefreshRef.current = Date.now();
+            cacheSession(currentSession);
             setSession(currentSession);
             scheduleTokenRefresh(currentSession.expires_at);
             if (currentSession.user) {
@@ -235,6 +331,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (error?.message?.includes('refresh_token') || 
               error?.message?.includes('Invalid Refresh Token') ||
               error?.message?.includes('Session Expired')) {
+            cacheSession(null);
             setUser(null);
             setProfile(null);
             setSession(null);
@@ -293,6 +390,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     try {
+      cacheSession(null);
       const { error } = await authService.signOut();
       if (error) throw new Error(error.message);
       // Listener will handle state updates
