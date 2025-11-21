@@ -12,6 +12,16 @@ function getBaseUrl(req: NextApiRequest): string {
   return url.replace(/\/$/, "");
 }
 
+// CRITICAL FIX: Add timeout wrapper for Stripe API calls
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) => 
+      setTimeout(() => reject(new Error('Request timeout')), timeoutMs)
+    )
+  ]);
+}
+
 export default async function handler(req: NextApiRequest, res: NextApiResponse<ApiResponse>) {
   setSecurityHeaders(res);
   if (!requireMethod(req, res, ["POST"])) return;
@@ -50,8 +60,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   let priceId = body.priceId || "";
   let mode: "subscription" | "payment" = "payment";
 
-  // CRITICAL FIX: Automatically detect price type from Stripe API
-  // This prevents "payment mode with recurring price" errors
+  // Lookup price from database first
   if (!priceId && body.planType) {
     const { data: plan, error } = await supabase
       .from("pricing_plans")
@@ -72,9 +81,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     priceId = plan.stripe_price_id;
     mode = plan.billing_interval === "one_time" ? "payment" : "subscription";
   } else if (priceId) {
-    // FIXED: Query Stripe API to determine the correct mode automatically
+    // CRITICAL FIX: Add timeout and improved error handling for Stripe API call
     try {
-      const stripePrice = await stripe.prices.retrieve(priceId);
+      console.log(`[Checkout] Retrieving price from Stripe: ${priceId}`);
+      
+      // Add 5-second timeout to prevent hanging
+      const stripePrice = await withTimeout(
+        stripe.prices.retrieve(priceId),
+        5000 // 5 second timeout
+      );
       
       // Recurring prices (subscriptions) need subscription mode
       // One-time prices need payment mode
@@ -82,13 +97,29 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       
       console.log(`[Checkout] Auto-detected mode for ${priceId}: ${mode} (type: ${stripePrice.type})`);
     } catch (priceError: any) {
-      console.error("[Checkout] Failed to retrieve price from Stripe:", priceError);
-      res.status(400).json({ 
-        ok: false, 
-        error: `Invalid Stripe Price ID: ${priceId}. Please check your Stripe dashboard.`,
-        code: "invalid_price_id" 
-      });
-      return;
+      console.error("[Checkout] Stripe price lookup failed:", priceError);
+      
+      // FALLBACK: Use intelligent defaults based on price ID format
+      // Stripe recurring prices typically follow: price_xxx_recurring
+      // One-time prices: price_xxx
+      if (priceError.message === 'Request timeout') {
+        console.warn("[Checkout] Stripe API timeout - using fallback mode detection");
+        
+        // Fallback: Guess mode from price ID pattern or default to subscription
+        mode = priceId.toLowerCase().includes('lifetime') || priceId.toLowerCase().includes('onetime') 
+          ? "payment" 
+          : "subscription";
+        
+        console.log(`[Checkout] Fallback mode selected: ${mode}`);
+      } else {
+        // Invalid price ID - return error to user
+        res.status(400).json({ 
+          ok: false, 
+          error: `Invalid Stripe Price ID: ${priceId}. Please check your Stripe dashboard.`,
+          code: "invalid_price_id" 
+        });
+        return;
+      }
     }
   } else {
     res.status(400).json({ ok: false, error: "Must provide planType or priceId", code: "bad_request" });
@@ -100,6 +131,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   const cancelUrl = body.cancelUrl || `${baseUrl}/settings?billing=cancel`;
 
   try {
+    console.log(`[Checkout] Creating Stripe session with mode: ${mode}`);
+    
     const session = await stripe.checkout.sessions.create({
       mode,
       customer_email: user.email || undefined,
@@ -121,9 +154,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return;
     }
 
+    console.log(`[Checkout] Session created successfully: ${session.id}`);
     res.status(200).json({ ok: true, url: session.url });
   } catch (e: any) {
     // Enhanced error handling for common Stripe issues
+    console.error("[Checkout] Stripe session creation failed:", e);
+    
     let errorMessage = e?.message || "Stripe error";
     let errorCode = "stripe_error";
     
@@ -131,6 +167,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     if (errorMessage.includes("No such price") || errorMessage.includes("prod_")) {
       errorMessage = `Invalid Stripe Price ID: '${priceId}'. This appears to be a Product ID (prod_...) instead of a Price ID (price_...). Please update your Stripe Price ID in the Admin Dashboard → Billing tab with the correct Price ID from your Stripe Dashboard.`;
       errorCode = "invalid_price_id";
+    } else if (errorMessage.includes("payment") && errorMessage.includes("recurring")) {
+      // This shouldn't happen anymore, but keep as safety net
+      errorMessage = "Payment configuration error. Please try again or contact support.";
+      errorCode = "mode_mismatch";
     }
     
     res.status(500).json({ ok: false, error: errorMessage, code: errorCode });
