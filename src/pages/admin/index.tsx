@@ -1040,10 +1040,12 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
 
   // Stripe test mode state
   const [stripeTestMode, setStripeTestMode] = useState(true); // Default to test mode for safety
-  const [stripeTestPublishableKey, setStripeTestPublishableKey] = useState("");
-  const [stripeTestSecretKey, setStripeTestSecretKey] = useState("");
-  const [stripeLivePublishableKey, setStripeLivePublishableKey] = useState("");
-  const [stripeLiveSecretKey, setStripeLiveSecretKey] = useState("");
+
+  // Remove these unused state variables that suggested keys could be saved from UI
+  // const [stripeTestPublishableKey, setStripeTestPublishableKey] = useState("");
+  // const [stripeTestSecretKey, setStripeTestSecretKey] = useState("");
+  // const [stripeLivePublishableKey, setStripeLivePublishableKey] = useState("");
+  // const [stripeLiveSecretKey, setStripeLiveSecretKey] = useState("");
   const [isSavingStripeMode, setIsSavingStripeMode] = useState(false);
 
   useEffect(() => {
@@ -1062,8 +1064,8 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
       
       toast({
         title: "Stripe Mode Updated",
-        description: `Switched to ${stripeTestMode ? 'TEST' : 'LIVE'} mode.`,
-        duration: 5000,
+        description: `Switched to ${stripeTestMode ? 'TEST' : 'LIVE'} mode. This will use the ${stripeTestMode ? 'test' : 'live'} keys configured in your environment variables.`,
+        duration: 8000,
       });
 
       if (!stripeTestMode) {
@@ -1839,79 +1841,37 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                   </Alert>
                 )}
 
-                {/* Test Keys Section */}
-                <div className="space-y-4 p-4 rounded-lg border-2 border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/10">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-semibold text-sm flex items-center gap-2">
-                      <Badge variant="secondary">TEST</Badge>
-                      Test Mode Keys
-                    </h4>
-                  </div>
-                  
-                  <div className="space-y-3">
-                    <div className="space-y-2">
-                      <Label className="text-xs">Test Publishable Key (pk_test_...)</Label>
-                      <Input
-                        type="text"
-                        value={stripeTestPublishableKey}
-                        onChange={(e) => setStripeTestPublishableKey(e.target.value)}
-                        placeholder="pk_test_..."
-                        className="font-mono text-xs"
-                      />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label className="text-xs">Test Secret Key (sk_test_...)</Label>
-                      <Input
-                        type="password"
-                        value={stripeTestSecretKey}
-                        onChange={(e) => setStripeTestSecretKey(e.target.value)}
-                        placeholder="sk_test_..."
-                        className="font-mono text-xs"
-                      />
+                {/* Environment Variable Instructions */}
+                <div className="space-y-4 p-4 rounded-lg border-2 border-amber-200 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/10">
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                    <div className="space-y-2 flex-1">
+                      <p className="text-sm font-medium text-amber-900 dark:text-amber-200">
+                        Environment Variables Required
+                      </p>
+                      <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+                        Stripe API keys must be configured in your environment variables. This toggle controls which set of keys the system uses for checkout sessions. Keys cannot be edited from this UI for security reasons.
+                      </p>
                     </div>
                   </div>
-                </div>
 
-                {/* Live Keys Section */}
-                <div className="space-y-4 p-4 rounded-lg border-2 border-red-200 dark:border-red-800 bg-red-50/50 dark:bg-red-950/10">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-semibold text-sm flex items-center gap-2">
-                      <Badge variant="destructive">LIVE</Badge>
-                      Live Mode Keys
-                    </h4>
-                  </div>
-                  
                   <div className="space-y-3">
-                    <div className="space-y-2">
-                      <Label className="text-xs">Live Publishable Key (pk_live_...)</Label>
-                      <Input
-                        type="text"
-                        value={stripeLivePublishableKey}
-                        onChange={(e) => setStripeLivePublishableKey(e.target.value)}
-                        placeholder="pk_live_..."
-                        className="font-mono text-xs"
-                      />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label className="text-xs">Live Secret Key (sk_live_...)</Label>
-                      <Input
-                        type="password"
-                        value={stripeLiveSecretKey}
-                        onChange={(e) => setStripeLiveSecretKey(e.target.value)}
-                        placeholder="sk_live_..."
-                        className="font-mono text-xs"
-                      />
+                    <p className="text-xs font-medium text-amber-900 dark:text-amber-200">Required Environment Variables:</p>
+                    <div className="p-3 rounded bg-muted font-mono text-xs space-y-1">
+                      <div className="text-blue-600 dark:text-blue-400"># Test Mode Keys:</div>
+                      <div>STRIPE_TEST_SECRET_KEY=sk_test_...</div>
+                      <div>NEXT_PUBLIC_STRIPE_TEST_PUBLISHABLE_KEY=pk_test_...</div>
+                      <div className="text-red-600 dark:text-red-400 mt-2"># Live Mode Keys:</div>
+                      <div>STRIPE_SECRET_KEY=sk_live_...</div>
+                      <div>NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_...</div>
+                      <div className="text-muted-foreground mt-2"># Webhook:</div>
+                      <div>STRIPE_WEBHOOK_SECRET=whsec_...</div>
                     </div>
                   </div>
                   
-                  <Alert className="bg-red-100 dark:bg-red-950/30 border-red-300 dark:border-red-700">
-                    <AlertTriangle className="h-4 w-4 text-red-600" />
-                    <AlertDescription className="text-xs text-red-800 dark:text-red-300">
-                      Handle live keys with extreme care. Never commit them to version control.
-                    </AlertDescription>
-                  </Alert>
+                  <p className="text-xs text-amber-800 dark:text-amber-300">
+                    💡 <strong>How it works:</strong> When test mode is ON, checkout sessions use STRIPE_TEST_SECRET_KEY. When OFF, they use STRIPE_SECRET_KEY (live). Configure both in Softgen Settings → Environment tab.
+                  </p>
                 </div>
 
                 {/* Save Button */}
@@ -1932,18 +1892,15 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                   </Button>
                 </div>
 
-                {/* Environment Variable Instructions */}
+                {/* Quick Setup Guide */}
                 <div className="pt-4 border-t space-y-2">
-                  <p className="text-xs font-medium">Environment Variables (Optional):</p>
-                  <div className="p-3 rounded bg-muted font-mono text-xs space-y-1">
-                    <div>STRIPE_TEST_SECRET_KEY=sk_test_...</div>
-                    <div>NEXT_PUBLIC_STRIPE_TEST_PUBLISHABLE_KEY=pk_test_...</div>
-                    <div>STRIPE_SECRET_KEY=sk_live_...</div>
-                    <div>NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_...</div>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    You can store both test and live keys in environment variables. The toggle above will determine which set is used.
-                  </p>
+                  <p className="text-xs font-medium">Quick Setup Guide:</p>
+                  <ol className="list-decimal list-inside space-y-1 text-xs text-muted-foreground">
+                    <li>Get your Stripe keys from <a href="https://dashboard.stripe.com/test/apikeys" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Stripe Dashboard</a></li>
+                    <li>Add them to Softgen Settings → Environment tab</li>
+                    <li>Click "Restart Server" after adding keys</li>
+                    <li>Toggle mode here and test with checkout buttons above</li>
+                  </ol>
                 </div>
               </CardContent>
             </Card>
@@ -2017,7 +1974,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="p-4 rounded-lg bg-orange-100 dark:bg-orange-900/30 border border-orange-300 dark:border-orange-700">
-                  <p className="text-sm font-medium text-orange-900 dark:text-amber-200 mb-2">🎙️ Why ElevenLabs?</p>
+                  <p className="text-sm text-amber-900 dark:text-amber-200 font-medium mb-2">🎙️ Why ElevenLabs?</p>
                   <ul className="text-xs text-orange-800 dark:text-amber-300 space-y-1">
                     <li>• <strong>29+ Premium Voices</strong> - Natural-sounding male, female, and accent variations</li>
                     <li>• <strong>Multiple Languages</strong> - Support for global audiences</li>
