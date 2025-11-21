@@ -40,29 +40,56 @@ export default function Document() {
         <Script
           id="noem-global-chatbot-init"
           strategy="afterInteractive"
-        >
-          {
-            `
-            // Check if device is mobile
-            var isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-            
-            // Only load chat widget on desktop (not mobile)
-            if (!isMobile && typeof ChatBot !== 'undefined') {
-              let currentUser = { 
-                email: null,
-                displayName: 'Guest',
-                userProfileUrl: ''
-              };
-              const bot = new ChatBot('Njg4ZTZmYmYxOWJmNGViYjlhYTQ1OWM4', currentUser);
-              bot.init();
-              console.log('[Noem Chatbot] Initialized successfully (desktop only)');
-            } else if (isMobile) {
-              console.log('[Noem Chatbot] Skipped initialization on mobile device');
-            } else {
-              console.warn('[Noem Chatbot] ChatBot library not loaded');
-            }
-          `}
-        </Script>
+          dangerouslySetInnerHTML={{
+            __html: `
+            (function() {
+              // Check if device is mobile FIRST
+              var isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+              
+              if (isMobile) {
+                console.log('[Noem Chatbot] Mobile device detected - widget disabled');
+                return; // Exit immediately on mobile
+              }
+              
+              // Only proceed with desktop initialization
+              console.log('[Noem Chatbot] Desktop device detected - initializing widget');
+              
+              // Wait for ChatBot library to load
+              var attempts = 0;
+              var maxAttempts = 50; // 5 seconds max
+              
+              function initChatbot() {
+                attempts++;
+                
+                if (typeof ChatBot === 'undefined') {
+                  if (attempts >= maxAttempts) {
+                    console.warn('[Noem Chatbot] ChatBot library failed to load');
+                    return;
+                  }
+                  setTimeout(initChatbot, 100);
+                  return;
+                }
+                
+                try {
+                  let currentUser = { 
+                    email: null,
+                    displayName: 'Guest',
+                    userProfileUrl: ''
+                  };
+                  const bot = new ChatBot('Njg4ZTZmYmYxOWJmNGViYjlhYTQ1OWM4', currentUser);
+                  bot.init();
+                  console.log('[Noem Chatbot] Initialized successfully on desktop');
+                } catch (error) {
+                  console.error('[Noem Chatbot] Initialization error:', error);
+                }
+              }
+              
+              // Start initialization
+              initChatbot();
+            })();
+          `
+          }}
+        />
       </body>
     </Html>
   );
