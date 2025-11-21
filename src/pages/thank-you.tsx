@@ -156,9 +156,6 @@ export default function ThankYouPage() {
               <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white leading-tight drop-shadow-lg">
                 Welcome to Your<br />Transformation Journey
               </h1>
-              <p className="text-lg sm:text-xl text-white/95 leading-relaxed px-4 drop-shadow" style={{ color: "#000000" }}>
-                Thank you for subscribing! Your journey to a thriving, wealthy life begins now.
-              </p>
             </div>
           </div>
 
@@ -169,7 +166,13 @@ export default function ThankYouPage() {
           </div>
         </div>
 
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 pt-30 relative z-10 pb-16">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-16 relative z-10">
+          <div className="max-w-2xl mx-auto text-center mb-12">
+            <p className="text-xl sm:text-2xl font-semibold text-foreground leading-relaxed">
+              Thank you for subscribing! Your journey to a thriving, wealthy life begins now.
+            </p>
+          </div>
+
           {planDetails &&
           <Card className="max-w-2xl mx-auto mb-12 border-2 shadow-xl">
               <CardContent className="p-8">
