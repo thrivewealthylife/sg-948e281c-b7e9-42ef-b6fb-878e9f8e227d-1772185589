@@ -278,9 +278,9 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
           .from("site_settings")
           .select("*")
           .eq("key", "noem_widget_config")
-          .single();
+          .maybeSingle();
 
-        if (error && error.code !== "PGRST116") {
+        if (error) {
           console.error("[Noem] Error loading widget config:", error);
           return;
         }
