@@ -1,59 +1,36 @@
-import { cn } from "@/lib/utils";
+
 import { Html, Head, Main, NextScript } from "next/document";
+import Script from "next/script";
 
 export default function Document() {
   return (
     <Html lang="en" suppressHydrationWarning>
       <Head>
-        {/* Theme initialization script - prevents flash of wrong theme */}
-        <script
+        <link rel="icon" href="/favicon.ico" />
+        <meta name="description" content="Thrive Wealthy Life - Transform Your Mindset" />
+        
+        {/* Noem AI Widget - Loaded from backend API */}
+        <Script
+          id="noem-widget-loader"
+          strategy="afterInteractive"
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
-                try {
-                  const storageKey = 'thrive-wealthy-life-theme';
-                  const theme = localStorage.getItem(storageKey) || 'system';
-                  
-                  if (theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                    document.documentElement.classList.add('dark');
-                  } else {
-                    document.documentElement.classList.remove('dark');
-                  }
-                } catch (e) {
-                  console.error('Failed to initialize theme:', e);
-                }
+                var noemScript = document.createElement('script');
+                noemScript.src = '/api/noem/widget-script';
+                noemScript.async = true;
+                noemScript.onerror = function() {
+                  console.warn('[Noem] Failed to load widget script');
+                };
+                document.head.appendChild(noemScript);
               })();
-            `,
+            `
           }}
         />
-        {/*
-          CRITICAL: DO NOT REMOVE THIS SCRIPT
-          The Softgen AI monitoring script is essential for core app functionality.
-          The application will not function without it.
-        */}
-        <script
-          src="https://cdn.softgen.ai/script.js"
-          async
-          data-softgen-monitoring="true"
-        />
       </Head>
-      <body
-        className={cn(
-          "min-h-screen w-full scroll-smooth bg-background text-foreground antialiased"
-        )}
-        suppressHydrationWarning
-      >
+      <body>
         <Main />
         <NextScript />
-
-        {/* Visual Editor Script */}
-        {process.env.NODE_ENV === "development" && (
-          <script
-            src="https://cdn.softgen.dev/visual-editor.min.js"
-            async
-            data-softgen-visual-editor="true"
-          />
-        )}
       </body>
     </Html>
   );
