@@ -480,7 +480,7 @@ export function ImmersiveMediaPlayer({
       {/* Top Black Section with Header */}
       <div 
         className={cn(
-          "transition-all duration-500 ease-out px-4 pt-safe pt-20 pb-4 flex-shrink-0",
+          "transition-all duration-500 ease-out px-4 pt-safe pb-4 flex-shrink-0",
           mediaType === "video" && !showControls && "translate-y-[-100%] opacity-0"
         )}
       >
