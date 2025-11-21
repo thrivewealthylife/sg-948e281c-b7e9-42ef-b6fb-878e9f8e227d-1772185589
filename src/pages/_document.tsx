@@ -43,8 +43,11 @@ export default function Document() {
         >
           {
             `
-debugger
-            if (typeof ChatBot !== 'undefined') {
+            // Check if device is mobile
+            var isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            
+            // Only load chat widget on desktop (not mobile)
+            if (!isMobile && typeof ChatBot !== 'undefined') {
               let currentUser = { 
                 email: null,
                 displayName: 'Guest',
@@ -52,7 +55,9 @@ debugger
               };
               const bot = new ChatBot('Njg4ZTZmYmYxOWJmNGViYjlhYTQ1OWM4', currentUser);
               bot.init();
-              console.log('[Noem Chatbot] Initialized successfully with bot ID:', 'Njg4ZTZmYmYxOWJmNGViYjlhYTQ1OWM4');
+              console.log('[Noem Chatbot] Initialized successfully (desktop only)');
+            } else if (isMobile) {
+              console.log('[Noem Chatbot] Skipped initialization on mobile device');
             } else {
               console.warn('[Noem Chatbot] ChatBot library not loaded');
             }
