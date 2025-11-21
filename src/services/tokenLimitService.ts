@@ -31,6 +31,11 @@ const TIER_LIMITS: Record<string, TokenLimits> = {
     daily: 200000,     // ~140-200 chat sessions per day
     monthly: 5000000,  // ~3500-5000 chat sessions per month
     plan: "vip"
+  },
+  lifetime: {
+    daily: 200000,     // Same as VIP
+    monthly: 5000000,
+    plan: "lifetime"
   }
 };
 
@@ -74,10 +79,26 @@ export function calculateMessageTokens(messages: Array<{ role: string; content: 
 export const tokenLimitService = {
   /**
    * Get token limits for a user's plan
+   * CRITICAL: Case-insensitive and handles all plan variations
    */
   getLimitsForPlan(plan: string): TokenLimits {
-    const normalizedPlan = plan.toLowerCase().trim();
-    return TIER_LIMITS[normalizedPlan] || TIER_LIMITS.free;
+    const normalizedPlan = (plan || "free").toLowerCase().trim();
+    
+    // Map all plan variations to standard plans
+    const planMap: Record<string, string> = {
+      "free": "free",
+      "premium": "premium",
+      "vip": "vip",
+      "lifetime": "lifetime",
+      // Handle any variations
+      "pro": "premium",
+      "paid": "premium"
+    };
+    
+    const mappedPlan = planMap[normalizedPlan] || "free";
+    console.log("[TokenLimit] Plan mapping:", { original: plan, normalized: normalizedPlan, mapped: mappedPlan });
+    
+    return TIER_LIMITS[mappedPlan] || TIER_LIMITS.free;
   },
 
   /**
@@ -214,6 +235,7 @@ export const tokenLimitService = {
   /**
    * Check if user can use tokens
    * Admins (role: admin, owner, superadmin) have unlimited tokens
+   * VIP/Lifetime users have very high limits
    */
   async canUseTokens(
     userId: string,
@@ -226,7 +248,8 @@ export const tokenLimitService = {
         userId,
         requestedTokens,
         userPlan,
-        userRole
+        userRole,
+        planNormalized: (userPlan || "free").toLowerCase().trim()
       });
       
       // ADMIN BYPASS: Check if user has admin role
@@ -234,12 +257,21 @@ export const tokenLimitService = {
       const isAdmin = ["admin", "owner", "superadmin"].includes(normalizedRole);
       
       if (isAdmin) {
-        console.log("[TokenLimit] Admin user detected - unlimited tokens allowed");
+        console.log("[TokenLimit] ✅ Admin user detected - unlimited tokens allowed");
         return { 
           allowed: true, 
           reason: "Admin users have unlimited token access",
           usage: undefined 
         };
+      }
+      
+      // VIP/LIFETIME BYPASS: Check if user has VIP or Lifetime plan
+      const normalizedPlan = (userPlan || "free").toLowerCase().trim();
+      const isVipOrLifetime = ["vip", "lifetime"].includes(normalizedPlan);
+      
+      if (isVipOrLifetime) {
+        console.log("[TokenLimit] ✅ VIP/Lifetime user detected - very high limits");
+        // Still check limits, but they're much higher
       }
       
       const usage = await this.getTokenUsage(userId);
@@ -258,20 +290,23 @@ export const tokenLimitService = {
       const limits = this.getLimitsForPlan(userPlan);
       
       console.log("[TokenLimit] Current usage vs limits:", {
+        plan: normalizedPlan,
         tokensUsedToday: usage.tokens_used_today,
         dailyLimit: limits.daily,
         tokensUsedMonth: usage.tokens_used_month,
         monthlyLimit: limits.monthly,
-        requestedTokens
+        requestedTokens,
+        wouldExceedDaily: usage.tokens_used_today + requestedTokens > limits.daily,
+        wouldExceedMonthly: usage.tokens_used_month + requestedTokens > limits.monthly
       });
 
       // Check daily limit
       const wouldExceedDaily = usage.tokens_used_today + requestedTokens > limits.daily;
       if (wouldExceedDaily) {
-        console.warn("[TokenLimit] Daily limit would be exceeded");
+        console.warn("[TokenLimit] ❌ Daily limit would be exceeded");
         return {
           allowed: false,
-          reason: `Daily token limit reached (${limits.daily} tokens). Resets tomorrow.`,
+          reason: `Daily token limit reached (${limits.daily} tokens for ${normalizedPlan} plan). Resets tomorrow.`,
           usage
         };
       }
@@ -279,15 +314,15 @@ export const tokenLimitService = {
       // Check monthly limit
       const wouldExceedMonthly = usage.tokens_used_month + requestedTokens > limits.monthly;
       if (wouldExceedMonthly) {
-        console.warn("[TokenLimit] Monthly limit would be exceeded");
+        console.warn("[TokenLimit] ❌ Monthly limit would be exceeded");
         return {
           allowed: false,
-          reason: `Monthly token limit reached (${limits.monthly} tokens). Resets next month.`,
+          reason: `Monthly token limit reached (${limits.monthly} tokens for ${normalizedPlan} plan). Resets next month.`,
           usage
         };
       }
 
-      console.log("[TokenLimit] Token usage allowed");
+      console.log("[TokenLimit] ✅ Token usage allowed");
       return { allowed: true, usage };
     } catch (error) {
       console.error("[TokenLimit] Error in canUseTokens:", error);
