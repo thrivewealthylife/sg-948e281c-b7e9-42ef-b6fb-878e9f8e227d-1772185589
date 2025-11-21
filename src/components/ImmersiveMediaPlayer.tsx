@@ -61,7 +61,6 @@ export function ImmersiveMediaPlayer({
   const { toast } = useToast();
   const audioRef = useRef<HTMLAudioElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const controlsTimeoutRef = useRef<NodeJS.Timeout>();
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -72,7 +71,6 @@ export function ImmersiveMediaPlayer({
   const [showVolumeSlider, setShowVolumeSlider] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [localFavorited, setLocalFavorited] = useState<boolean>(isFavorited);
-  const [showControls, setShowControls] = useState(true);
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
   const [isShuffleOn, setIsShuffleOn] = useState(false);
@@ -121,28 +119,6 @@ export function ImmersiveMediaPlayer({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
-
-  useEffect(() => {
-    if (mediaType !== "video" || !isPlaying) return;
-
-    const resetTimeout = () => {
-      if (controlsTimeoutRef.current) {
-        clearTimeout(controlsTimeoutRef.current);
-      }
-      setShowControls(true);
-      controlsTimeoutRef.current = setTimeout(() => {
-        setShowControls(false);
-      }, 3000);
-    };
-
-    resetTimeout();
-
-    return () => {
-      if (controlsTimeoutRef.current) {
-        clearTimeout(controlsTimeoutRef.current);
-      }
-    };
-  }, [isPlaying, mediaType]);
 
   useEffect(() => {
     const media = mediaType === "video" ? videoRef.current : audioRef.current;
@@ -307,7 +283,6 @@ export function ImmersiveMediaPlayer({
       navigator.vibrate(50);
     }
 
-    // Optimistically update UI
     const previousState = localFavorited;
     setLocalFavorited(!localFavorited);
 
@@ -318,7 +293,6 @@ export function ImmersiveMediaPlayer({
         description: localFavorited ? "Content removed from your favorites" : "Content saved to your favorites"
       });
     } catch (err) {
-      // Revert on error
       setLocalFavorited(previousState);
       const message = (err as Error)?.message || "";
       toast({
@@ -338,7 +312,7 @@ export function ImmersiveMediaPlayer({
       try {
         await navigator.share({
           title: title,
-          text: `Check out this ${category || 'content'} on Thrive Wealthy Life: ${title}`,
+          text: `Check out this ${category || "content"} on Thrive Wealthy Life: ${title}`,
           url: window.location.href
         });
         toast({
@@ -346,8 +320,8 @@ export function ImmersiveMediaPlayer({
           description: "Thanks for sharing this content"
         });
       } catch (error) {
-        if ((error as Error).name !== 'AbortError') {
-          console.error('Share error:', error);
+        if ((error as Error).name !== "AbortError") {
+          console.error("Share error:", error);
           fallbackShare();
         }
       }
@@ -400,18 +374,15 @@ export function ImmersiveMediaPlayer({
         description: "Your download will start shortly"
       });
 
-      // Create a temporary anchor element to trigger download
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = downloadUrl;
-      link.download = `${title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${Date.now()}.${videoUrl ? 'mp4' : 'mp3'}`;
-      link.target = '_blank';
+      link.download = `${title.replace(/[^a-z0-9]/gi, "_").toLowerCase()}_${Date.now()}.${videoUrl ? "mp4" : "mp3"}`;
+      link.target = "_blank";
       
-      // Append to body, click, and remove
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
 
-      // Show success message after a short delay
       setTimeout(() => {
         toast({
           title: "Download started",
@@ -419,7 +390,7 @@ export function ImmersiveMediaPlayer({
         });
       }, 1000);
     } catch (error) {
-      console.error('Download error:', error);
+      console.error("Download error:", error);
       toast({
         title: "Download failed",
         description: "Unable to download the file. Please try again.",
@@ -467,21 +438,15 @@ export function ImmersiveMediaPlayer({
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      onClick={() => mediaType === "video" && setShowControls(true)}
     >
-      {/* Top Black Section with Header */}
-      <div 
-        className={cn(
-          "transition-all duration-500 ease-out px-4 pt-safe pt-20 pb-4 flex-shrink-0",
-          mediaType === "video" && !showControls && "translate-y-[-100%] opacity-0"
-        )}
-      >
-        <div className="flex items-start gap-4">
+      {/* TOP 1/3: Title and Back Button */}
+      <div className="h-[33.33vh] flex items-center px-6 pt-safe">
+        <div className="w-full flex items-start gap-4">
           <Button
             variant="ghost"
             size="icon"
             onClick={onClose}
-            className="text-white hover:bg-white/10 rounded-full transition-transform hover:scale-110 active:scale-95 mt-1 flex-shrink-0"
+            className="text-white hover:bg-white/10 rounded-full transition-transform hover:scale-110 active:scale-95 flex-shrink-0"
           >
             <ArrowLeft className="w-6 h-6" />
           </Button>
@@ -490,16 +455,16 @@ export function ImmersiveMediaPlayer({
             <p className="text-white/70 text-xs sm:text-sm uppercase tracking-[0.3em] font-medium">
               PLAYING FROM LIBRARY
             </p>
-            <h1 className="text-white text-2xl sm:text-3xl font-bold leading-tight">
+            <h1 className="text-white text-2xl sm:text-3xl md:text-4xl font-bold leading-tight">
               {title}
             </h1>
           </div>
         </div>
       </div>
 
-      {/* Centered Media Player */}
-      <div className="flex-1 flex items-center justify-center px-4 py-8">
-        <div className="relative w-full max-w-2xl aspect-[4/3] rounded-2xl overflow-hidden shadow-2xl">
+      {/* MIDDLE 1/3: Media (Max 30% Height) */}
+      <div className="h-[33.33vh] flex items-center justify-center px-6">
+        <div className="relative w-full max-w-2xl h-[30vh] rounded-2xl overflow-hidden shadow-2xl">
           {mediaType === "video" && videoUrl ? (
             <video
               ref={videoRef}
@@ -533,15 +498,10 @@ export function ImmersiveMediaPlayer({
         </div>
       </div>
 
-      {/* Bottom Controls Section */}
-      <div 
-        className={cn(
-          "transition-all duration-500 ease-out px-6 pb-safe pb-20 pt-4 flex-shrink-0",
-          mediaType === "video" && !showControls && "translate-y-[100%] opacity-0"
-        )}
-      >
-        <div className="max-w-2xl mx-auto space-y-6">
-          {/* Main Playback Controls */}
+      {/* BOTTOM 1/3: Two-Line Immersive Player Controls */}
+      <div className="h-[33.33vh] flex flex-col justify-center px-6 pb-safe pb-8">
+        <div className="max-w-2xl mx-auto w-full space-y-6">
+          {/* Line 1: Main Playback Controls */}
           <div className="flex items-center justify-center gap-6 sm:gap-10">
             <button
               onClick={() => hasMedia ? skip(-15) : handleNavigatePrev()}
@@ -572,7 +532,7 @@ export function ImmersiveMediaPlayer({
               <button
                 onClick={togglePlayPause}
                 disabled={isLoading}
-                className="flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full hover:scale-105 active:scale-95 transition-all disabled:opacity-70"
+                className="flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white/10 hover:bg-white/20 hover:scale-105 active:scale-95 transition-all disabled:opacity-70"
               >
                 {isLoading ? (
                   <div className="w-10 h-10 border-4 border-white/20 border-t-white rounded-full animate-spin" />
@@ -614,71 +574,72 @@ export function ImmersiveMediaPlayer({
             </button>
           </div>
 
-          {/* Secondary Controls */}
-          <div className="flex items-center justify-between max-w-md mx-auto px-2">
-            <button
-              onClick={handleFavorite}
-              className="flex items-center justify-center w-11 h-11 hover:scale-110 active:scale-90 transition-all"
-            >
-              <Heart
-                className={cn(
-                  "w-6 h-6 transition-all",
-                  localFavorited ? "text-white fill-white scale-110" : "text-white/60"
-                )}
-                strokeWidth={2}
-              />
-            </button>
+          {/* Line 2: Secondary Controls + Progress */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between max-w-md mx-auto px-2">
+              <button
+                onClick={handleFavorite}
+                className="flex items-center justify-center w-11 h-11 hover:scale-110 active:scale-90 transition-all"
+              >
+                <Heart
+                  className={cn(
+                    "w-6 h-6 transition-all",
+                    localFavorited ? "text-white fill-white scale-110" : "text-white/60"
+                  )}
+                  strokeWidth={2}
+                />
+              </button>
 
-            <button
-              onClick={toggleShuffle}
-              className="flex items-center justify-center w-11 h-11 hover:scale-110 active:scale-90 transition-all"
-            >
-              <Shuffle
-                className={cn(
-                  "w-6 h-6",
-                  isShuffleOn ? "text-white" : "text-white/60"
-                )}
-                strokeWidth={2}
-              />
-            </button>
+              <button
+                onClick={toggleShuffle}
+                className="flex items-center justify-center w-11 h-11 hover:scale-110 active:scale-90 transition-all"
+              >
+                <Shuffle
+                  className={cn(
+                    "w-6 h-6",
+                    isShuffleOn ? "text-white" : "text-white/60"
+                  )}
+                  strokeWidth={2}
+                />
+              </button>
 
-            <button
-              onClick={toggleLoop}
-              className="flex items-center justify-center w-11 h-11 hover:scale-110 active:scale-90 transition-all"
-            >
-              <Infinity
-                className={cn(
-                  "w-6 h-6",
-                  isLoopOn ? "text-white" : "text-white/60"
-                )}
-                strokeWidth={2}
-              />
-            </button>
+              <button
+                onClick={toggleLoop}
+                className="flex items-center justify-center w-11 h-11 hover:scale-110 active:scale-90 transition-all"
+              >
+                <Infinity
+                  className={cn(
+                    "w-6 h-6",
+                    isLoopOn ? "text-white" : "text-white/60"
+                  )}
+                  strokeWidth={2}
+                />
+              </button>
 
-            <button
-              onClick={handleDownload}
-              className="flex items-center justify-center w-11 h-11 hover:scale-110 active:scale-90 transition-all"
-            >
-              <Download className="w-6 h-6 text-white/60" strokeWidth={2} />
-            </button>
-          </div>
-
-          {/* Progress Bar */}
-          {hasMedia && (
-            <div className="space-y-2 px-2">
-              <Slider
-                value={[currentTime]}
-                max={totalDuration}
-                step={0.1}
-                onValueChange={handleSeek}
-                className="cursor-pointer"
-              />
-              <div className="flex items-center justify-between text-xs text-white/70">
-                <span>{formatTime(currentTime)}</span>
-                <span>{formatTime(totalDuration)}</span>
-              </div>
+              <button
+                onClick={handleDownload}
+                className="flex items-center justify-center w-11 h-11 hover:scale-110 active:scale-90 transition-all"
+              >
+                <Download className="w-6 h-6 text-white/60" strokeWidth={2} />
+              </button>
             </div>
-          )}
+
+            {hasMedia && (
+              <div className="space-y-2 px-2">
+                <Slider
+                  value={[currentTime]}
+                  max={totalDuration}
+                  step={0.1}
+                  onValueChange={handleSeek}
+                  className="cursor-pointer"
+                />
+                <div className="flex items-center justify-between text-xs text-white/70">
+                  <span>{formatTime(currentTime)}</span>
+                  <span>{formatTime(totalDuration)}</span>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
