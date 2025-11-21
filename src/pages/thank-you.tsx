@@ -169,7 +169,7 @@ export default function ThankYouPage() {
           </div>
         </div>
 
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-10 pb-16">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 pt-30 relative z-10 pb-16">
           {planDetails && (
             <Card className="max-w-2xl mx-auto mb-12 border-2 shadow-xl">
               <CardContent className="p-8">
