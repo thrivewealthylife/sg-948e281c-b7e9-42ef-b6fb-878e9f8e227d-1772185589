@@ -89,18 +89,78 @@ class HybridTTSService {
   private elevenVoicesFetchedAt = 0;
 
   /**
+   * Clean text for natural speech by removing markdown and visual formatting
+   * This makes TTS output sound human-like instead of reading symbols
+   */
+  private cleanTextForSpeech(text: string): string {
+    let cleaned = text;
+
+    // Remove markdown bold/italic markers (**text**, *text*, __text__, _text_)
+    cleaned = cleaned.replace(/\*\*([^*]+)\*\*/g, '$1');
+    cleaned = cleaned.replace(/\*([^*]+)\*/g, '$1');
+    cleaned = cleaned.replace(/__([^_]+)__/g, '$1');
+    cleaned = cleaned.replace(/_([^_]+)_/g, '$1');
+
+    // Remove markdown headers (# ## ### etc.)
+    cleaned = cleaned.replace(/^#{1,6}\s+/gm, '');
+
+    // Remove markdown lists markers (- * + at start of line)
+    cleaned = cleaned.replace(/^[\-\*\+]\s+/gm, '');
+
+    // Remove numbered list markers (1. 2. 3. etc.)
+    cleaned = cleaned.replace(/^\d+\.\s+/gm, '');
+
+    // Replace ellipsis (...) with a comma for natural pause
+    cleaned = cleaned.replace(/\.{3,}/g, ', ');
+
+    // Remove extra dots (.. but not .)
+    cleaned = cleaned.replace(/\.{2}/g, '.');
+
+    // Remove multiple dashes (-- or ---) 
+    cleaned = cleaned.replace(/\-{2,}/g, ' ');
+
+    // Remove brackets and parentheses with stage directions like [pause], (breathe), etc.
+    cleaned = cleaned.replace(/\[(.*?)\]/g, '');
+    cleaned = cleaned.replace(/\((.*?)\)/g, '');
+
+    // Remove timestamps or markers like [00:30] or (2 minutes)
+    cleaned = cleaned.replace(/\[\d+:\d+\]/g, '');
+
+    // Clean up quotation marks (keep the content, remove excess quotes)
+    cleaned = cleaned.replace(/"{2,}/g, '"');
+    cleaned = cleaned.replace(/'{2,}/g, "'");
+
+    // Remove URLs
+    cleaned = cleaned.replace(/https?:\/\/[^\s]+/g, '');
+
+    // Replace multiple spaces with single space
+    cleaned = cleaned.replace(/\s{2,}/g, ' ');
+
+    // Remove leading/trailing whitespace
+    cleaned = cleaned.trim();
+
+    // Replace multiple line breaks with single line break
+    cleaned = cleaned.replace(/\n{3,}/g, '\n\n');
+
+    return cleaned;
+  }
+
+  /**
    * Split long text into sentence-based chunks for better TTS handling
    * Prevents voice cutting and ensures smooth playback
    */
   private chunkText(text: string, maxChunkLength: number = 200): string[] {
+    // CRITICAL: Clean text BEFORE chunking
+    const cleanedText = this.cleanTextForSpeech(text);
+
     // If text is short enough, return as-is
-    if (text.length <= maxChunkLength) {
-      return [text];
+    if (cleanedText.length <= maxChunkLength) {
+      return [cleanedText];
     }
 
     // Split by sentence boundaries (. ! ?) while preserving the punctuation
     const sentenceRegex = /[^.!?]+[.!?]+/g;
-    const sentences = text.match(sentenceRegex) || [text];
+    const sentences = cleanedText.match(sentenceRegex) || [cleanedText];
     
     const chunks: string[] = [];
     let currentChunk = "";
@@ -124,7 +184,7 @@ class HybridTTSService {
     }
 
     // If we ended up with no chunks (shouldn't happen), return original text
-    return chunks.length > 0 ? chunks : [text];
+    return chunks.length > 0 ? chunks : [cleanedText];
   }
 
   async initialize() {
