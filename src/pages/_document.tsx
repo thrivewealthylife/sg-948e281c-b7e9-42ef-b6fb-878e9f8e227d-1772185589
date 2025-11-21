@@ -1,4 +1,3 @@
-
 import { Html, Head, Main, NextScript } from "next/document";
 import Script from "next/script";
 
@@ -31,6 +30,26 @@ export default function Document() {
       <body>
         <Main />
         <NextScript />
+        
+        {/* Global Noem Chatbot - Bottom of body */}
+        <script src="https://app.noem.ai/js/ChatBot.js"></script>
+        <Script
+          id="noem-global-chatbot"
+          strategy="lazyOnload"
+          dangerouslySetInnerHTML={{
+            __html: `
+              document.addEventListener("DOMContentLoaded", function() {
+                let currentUser = { 
+                  email: null,
+                  displayName: 'Guest',
+                  userProfileUrl: ''
+                };
+                const bot = new ChatBot('Njg4ZTZmYmYxOWJmNGViYjlhYTQ1OWM4', currentUser);
+                bot.init();
+              });
+            `
+          }}
+        />
       </body>
     </Html>
   );
