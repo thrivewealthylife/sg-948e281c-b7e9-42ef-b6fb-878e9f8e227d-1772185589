@@ -36,10 +36,10 @@ export const profileService = {
       }
 
       // If profile doesn't exist, fetch the user from auth to get metadata
-      const { data: { user } } = await supabase.auth.getUser(userId);
+      const { data: { user } } = await supabase.auth.getUser();
 
-      if (!user) {
-        console.error("User not found in auth, cannot create profile");
+      if (!user || user.id !== userId) {
+        console.error("User not found in auth or ID mismatch, cannot create profile");
         return null;
       }
 
