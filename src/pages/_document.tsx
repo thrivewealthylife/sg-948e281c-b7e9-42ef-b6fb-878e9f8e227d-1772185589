@@ -1,4 +1,3 @@
-
 import { Html, Head, Main, NextScript } from "next/document";
 import Script from "next/script";
 
@@ -32,7 +31,7 @@ export default function Document() {
         <Main />
         <NextScript />
         
-        {/* Global Noem Chatbot - Bottom of body */}
+        {/* Global Noem Chatbot - Bottom of body - CORRECT FILENAME */}
         <Script 
           id="noem-chatbot-library"
           src="https://app.noem.ai/js/ChatBot.js"
