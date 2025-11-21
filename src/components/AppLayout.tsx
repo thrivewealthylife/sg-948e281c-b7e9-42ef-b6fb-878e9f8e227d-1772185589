@@ -278,6 +278,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
           .from("site_settings")
           .select("*")
           .eq("key", "noem_widget_config")
+          .limit(1)
           .maybeSingle();
 
         if (error) {
