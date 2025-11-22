@@ -764,22 +764,26 @@ export function NoemChatWidget({
     {
       id: "meditation" as PracticeType,
       icon: <Moon className="w-5 h-5" />,
-      label: "Meditation"
+      label: "Meditation",
+      shortLabel: "Med"
     },
     {
       id: "affirmation" as PracticeType,
       icon: <BookOpen className="w-5 h-5" />,
-      label: "Affirmation"
+      label: "Affirmation",
+      shortLabel: "Aff"
     },
     {
       id: "visualization" as PracticeType,
       icon: <Stars className="w-5 h-5" />,
-      label: "Visualization"
+      label: "Visualization",
+      shortLabel: "Vis"
     },
     {
       id: "gratitude" as PracticeType,
       icon: <Heart className="w-5 h-5" />,
-      label: "Gratitude"
+      label: "Gratitude",
+      shortLabel: "Grat"
     }
   ];
 
@@ -958,14 +962,14 @@ export function NoemChatWidget({
 
         {/* Control Bar - 4 Exercise Icons + Mic + Send in One Line */}
         <div className="flex items-center gap-2">
-          {/* Quick Actions - 4 Exercise Icons */}
+          {/* Quick Actions - 4 Exercise Icons with Responsive Text */}
           {quickActions.map((action) => (
             <Button
               key={action.id}
               variant="ghost"
-              size="icon"
+              size="sm"
               className={cn(
-                "h-10 w-10 rounded-lg transition-all",
+                "h-10 gap-1.5 rounded-lg transition-all min-w-fit px-2",
                 "hover:bg-gradient-to-br hover:from-emerald-50 hover:to-blue-50",
                 "dark:hover:from-emerald-950/30 dark:hover:to-blue-950/30",
                 "border border-transparent hover:border-emerald-200/50 dark:hover:border-emerald-800/50"
@@ -977,6 +981,10 @@ export function NoemChatWidget({
               <div className="text-emerald-600 dark:text-emerald-400">
                 {action.icon}
               </div>
+              {/* Full label on larger screens (sm and up) */}
+              <span className="hidden sm:inline text-xs font-medium">{action.label}</span>
+              {/* Short label on mobile */}
+              <span className="inline sm:hidden text-xs font-medium">{action.shortLabel}</span>
             </Button>
           ))}
           
