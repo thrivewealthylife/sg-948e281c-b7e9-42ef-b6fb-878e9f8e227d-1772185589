@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -30,7 +29,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/router";
 
 export default function ProfilePage() {
-  const { user, profile } = useAuth();
+  const { user, profile, checkUser } = useAuth();
   const router = useRouter();
   const [stats, setStats] = useState({
     affirmationsCount: 0,
@@ -43,6 +42,25 @@ export default function ProfilePage() {
   });
 
   const [scrollPosition, setScrollPosition] = useState(0);
+
+  // Refresh profile data when component mounts or when returning from checkout
+  useEffect(() => {
+    if (user?.id) {
+      // Check if we're returning from Stripe checkout
+      const urlParams = new URLSearchParams(window.location.search);
+      const success = urlParams.get('success');
+      
+      if (success === 'true') {
+        // Clear the URL parameter
+        window.history.replaceState({}, '', '/profile');
+        // Refresh profile to get updated plan
+        checkUser();
+      } else {
+        // Regular profile refresh to ensure we have latest data
+        checkUser();
+      }
+    }
+  }, [user?.id, checkUser]);
 
   useEffect(() => {
     const meditationData = localStorage.getItem("meditationStreak");
@@ -104,6 +122,19 @@ export default function ProfilePage() {
     setScrollPosition(e.currentTarget.scrollLeft);
   };
 
+  // Dynamic plan display with proper capitalization and icon
+  const getPlanDisplay = () => {
+    const plan = profile?.plan || 'free';
+    const planNames = {
+      free: 'Free',
+      premium: 'Premium',
+      lifetime: 'Lifetime'
+    };
+    return planNames[plan as keyof typeof planNames] || 'Free';
+  };
+
+  const isPremiumOrHigher = profile?.plan !== 'free' && profile?.plan;
+
   return (
     <AppLayout hideTopMenu>
       <div className="p-6 pb-24 lg:pb-6 space-y-8">
@@ -138,8 +169,8 @@ export default function ProfilePage() {
             <p className="text-muted-foreground ml-14 mt-1">{user?.email}</p>
             <div className="flex items-center gap-2 mt-3 ml-14">
               <Badge variant="outline" className="gap-1.5 px-3 py-1">
-                {profile?.plan !== "free" && <Crown className="w-3.5 h-3.5" />}
-                <span className="capitalize font-medium">{profile?.plan || 'free'} Member</span>
+                {isPremiumOrHigher && <Crown className="w-3.5 h-3.5" />}
+                <span className="capitalize font-medium">{getPlanDisplay()} Member</span>
               </Badge>
               <Badge variant="outline" className="gap-1.5 px-3 py-1">
                 <Flame className="w-3.5 h-3.5 text-orange-500" />
