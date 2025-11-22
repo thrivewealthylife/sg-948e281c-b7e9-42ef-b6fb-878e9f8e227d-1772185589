@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { Send, Mic, MicOff, Loader2, Sparkles, Moon, BookOpen, Stars, Heart, StopCircle, X, Undo2 } from "lucide-react";
+import { Send, Mic, MicOff, Loader2, Sparkles, Moon, BookOpen, Stars, Heart, StopCircle, X, Undo2, ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PracticeRefinementCards, type PracticeType } from "@/components/chat/PracticeRefinementCards";
 import { hybridTtsService } from "@/services/hybridTtsService";
@@ -901,51 +901,8 @@ export function NoemChatWidget({
         </div>
       </ScrollArea>
 
-      {/* Quick Actions - 4 Icons */}
-      <div className="px-4 py-3 border-t bg-gradient-to-br from-muted/40 to-muted/20 backdrop-blur-sm">
-        <div className="flex items-center justify-between gap-3">
-          {quickActions.map((action) => (
-            <Button
-              key={action.id}
-              variant="ghost"
-              size="sm"
-              className={cn(
-                "group relative flex flex-col items-center justify-center gap-1.5 h-auto py-3 px-4 rounded-xl",
-                "hover:bg-gradient-to-br hover:from-emerald-50 hover:to-blue-50",
-                "dark:hover:from-emerald-950/30 dark:hover:to-blue-950/30",
-                "transition-all duration-200 hover:scale-105 hover:shadow-md",
-                "border border-transparent hover:border-emerald-200/50 dark:hover:border-emerald-800/50",
-                "active:scale-95"
-              )}
-              onClick={() => handleQuickAction(action.id)}
-              disabled={isLoading}
-            >
-              <div className={cn(
-                "p-2 rounded-lg transition-all duration-200",
-                "bg-gradient-to-br from-emerald-100/50 to-blue-100/50",
-                "dark:from-emerald-900/20 dark:to-blue-900/20",
-                "group-hover:from-emerald-200/70 group-hover:to-blue-200/70",
-                "dark:group-hover:from-emerald-800/40 dark:group-hover:to-blue-800/40",
-                "group-hover:shadow-sm"
-              )}>
-                <div className="text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform duration-200">
-                  {action.icon}
-                </div>
-              </div>
-              <span className={cn(
-                "text-[11px] font-medium",
-                "text-muted-foreground group-hover:text-foreground",
-                "transition-colors duration-200"
-              )}>
-                {action.label}
-              </span>
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      {/* Input Area with Token Usage Indicator */}
-      <div className="p-4 border-t space-y-2">
+      {/* Input Area with Controls - NEW LAYOUT */}
+      <div className="p-3 border-t space-y-3">
         {/* Token usage progress bar - subtle, always visible */}
         {tokenUsage && (
           <div className="flex items-center gap-2 px-1">
@@ -962,53 +919,82 @@ export function NoemChatWidget({
           </div>
         )}
         
-        <div className="flex gap-2 items-end">
-          <div className="flex-1 relative">
-            <Textarea
-              value={inputMessage}
-              onChange={(e) => setInputMessage(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey && !isLoading) {
-                  e.preventDefault();
-                  handleSendMessage();
-                }
-              }}
-              placeholder={isListening ? "Listening... Speak now" : "Type your message... (Shift+Enter for new line)"}
-              disabled={isLoading || isRecording}
-              className={cn(
-                "flex-1 rounded-2xl resize-none transition-all min-h-[44px] max-h-[120px] overflow-y-auto pr-10",
-                isRecording && "border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/20"
-              )}
-              rows={1}
-              style={{
-                scrollbarWidth: 'thin',
-              }}
-            />
-            
-            {/* NEW: Clear Input Button */}
-            {inputMessage && !isLoading && (
-              <Button
-                onClick={clearInput}
-                variant="ghost"
-                size="icon"
-                className="absolute right-2 top-1/2 -translate-y-1/2 h-7 w-7 rounded-full hover:bg-muted"
-                title="Clear input"
-              >
-                <X className="w-4 h-4" />
-              </Button>
+        {/* Textarea Input - 3 lines minimum with narrow edge */}
+        <div className="relative">
+          <Textarea
+            value={inputMessage}
+            onChange={(e) => setInputMessage(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && !isLoading) {
+                e.preventDefault();
+                handleSendMessage();
+              }
+            }}
+            placeholder={isListening ? "Listening... Speak now" : "Type your message..."}
+            disabled={isLoading || isRecording}
+            className={cn(
+              "resize-none transition-all min-h-[72px] max-h-[120px] overflow-y-auto pr-10 px-3 py-2 rounded-xl",
+              isRecording && "border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/20"
             )}
-          </div>
+            rows={3}
+            style={{
+              scrollbarWidth: 'thin',
+            }}
+          />
           
+          {/* Clear Input Button - inside textarea */}
+          {inputMessage && !isLoading && (
+            <Button
+              onClick={clearInput}
+              variant="ghost"
+              size="icon"
+              className="absolute right-2 top-2 h-6 w-6 rounded-full hover:bg-muted"
+              title="Clear input"
+            >
+              <X className="w-3.5 h-3.5" />
+            </Button>
+          )}
+        </div>
+
+        {/* Control Bar - 4 Exercise Icons + Mic + Send in One Line */}
+        <div className="flex items-center gap-2">
+          {/* Quick Actions - 4 Exercise Icons */}
+          {quickActions.map((action) => (
+            <Button
+              key={action.id}
+              variant="ghost"
+              size="icon"
+              className={cn(
+                "h-10 w-10 rounded-lg transition-all",
+                "hover:bg-gradient-to-br hover:from-emerald-50 hover:to-blue-50",
+                "dark:hover:from-emerald-950/30 dark:hover:to-blue-950/30",
+                "border border-transparent hover:border-emerald-200/50 dark:hover:border-emerald-800/50"
+              )}
+              onClick={() => handleQuickAction(action.id)}
+              disabled={isLoading}
+              title={action.label}
+            >
+              <div className="text-emerald-600 dark:text-emerald-400">
+                {action.icon}
+              </div>
+            </Button>
+          ))}
+          
+          {/* Spacer to push mic and send to the right */}
+          <div className="flex-1" />
+          
+          {/* Mic Button */}
           <Button
             variant="ghost"
             size="icon"
             onClick={toggleVoice}
             className={cn(
-              "rounded-full transition-all shrink-0",
+              "h-10 w-10 rounded-lg transition-all shrink-0",
               isListening && "bg-red-100 dark:bg-red-900/30",
               isRecording && "animate-pulse"
             )}
             disabled={isLoading}
+            title={isListening ? "Stop voice chat" : "Start voice chat"}
           >
             {isListening ? (
               <Mic className="w-5 h-5 text-red-500" />
@@ -1016,13 +1002,16 @@ export function NoemChatWidget({
               <MicOff className="w-5 h-5" />
             )}
           </Button>
+          
+          {/* Send Button - Simple Vertical Arrow */}
           <Button
             onClick={handleSendMessage}
             disabled={!inputMessage.trim() || isLoading}
             size="icon"
-            className="rounded-full bg-gradient-to-br from-emerald-500 to-blue-600 hover:opacity-90 shrink-0"
+            className="h-10 w-10 rounded-lg bg-gradient-to-br from-emerald-500 to-blue-600 hover:opacity-90 shrink-0"
+            title="Send message"
           >
-            <Send className="w-5 h-5" />
+            <ArrowUp className="w-5 h-5" />
           </Button>
         </div>
       </div>
