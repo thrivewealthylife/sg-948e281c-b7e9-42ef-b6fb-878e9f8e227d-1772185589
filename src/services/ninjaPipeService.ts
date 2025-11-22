@@ -22,7 +22,7 @@ type NinjaPipeResult<T = unknown> = {
 };
 
 const config = {
-  baseUrl: process.env.NINJAPIPE_BASE_URL || "https://www.ninjapipe.app/api",
+  baseUrl: process.env.NINJAPIPE_BASE_URL || "https://api.ninjapipe.com/v1",
   apiKey: process.env.NINJAPIPE_API_KEY || "",
   pipelineId: process.env.NINJAPIPE_PIPELINE_ID || "",
 };
