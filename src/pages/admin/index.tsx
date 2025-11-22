@@ -2037,112 +2037,83 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
           </TabsContent>
           
           <TabsContent value="integrations" className="space-y-6">
-            {/* Noem Integration Section - FIRST PRIORITY */}
-            <Card className="border-2 border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20">
+            {/* Noem Integration Card - Expandable */}
+            <Card 
+              className="border-2 border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20 cursor-pointer hover:shadow-lg transition-all"
+              onClick={() => setSelectedIntegration(selectedIntegration === "noem" ? null : "noem")}
+            >
               <CardHeader>
-                <div className="flex items-center gap-3">
-                  <MessageSquare className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-                  <div className="flex-1">
-                    <CardTitle>Noem AI Widget Integration</CardTitle>
-                    <CardDescription>Paste your Noem widget code and activate it across all pages</CardDescription>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <MessageSquare className="w-6 h-6 text-blue-600 dark:text-blue-400" />
+                    <div>
+                      <CardTitle>Noem AI Widget Integration</CardTitle>
+                      <CardDescription>AI-powered chat widget for your site</CardDescription>
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
+                    <Badge variant={noemEnabled ? "default" : "secondary"}>
+                      {noemEnabled ? "Active" : "Disabled"}
+                    </Badge>
+                    {selectedIntegration === "noem" ? (
+                      <X className="w-5 h-5 text-muted-foreground" />
+                    ) : (
+                      <Settings className="w-5 h-5 text-muted-foreground" />
+                    )}
+                  </div>
+                </div>
+              </CardHeader>
+              
+              {selectedIntegration === "noem" && (
+                <CardContent className="space-y-6" onClick={(e) => e.stopPropagation()}>
+                  {/* Instructions */}
+                  <div className="p-4 rounded-lg bg-blue-100 dark:bg-blue-900/30 border border-blue-300 dark:border-blue-700 space-y-2">
+                    <p className="text-sm font-medium text-blue-900 dark:text-blue-200">
+                      🚀 Quick Setup (3 Steps)
+                    </p>
+                    <ol className="text-xs text-blue-800 dark:text-blue-300 space-y-1 list-decimal list-inside">
+                      <li>Copy your Noem widget snippet from the Noem dashboard</li>
+                      <li>Paste it in the box below</li>
+                      <li>Toggle "Enable" and click "Save Configuration"</li>
+                    </ol>
+                  </div>
+
+                  {/* Enable Toggle */}
+                  <div className="flex items-center justify-between p-4 rounded-lg bg-background border-2">
+                    <div className="space-y-1">
+                      <Label className="text-base font-semibold">Enable Noem Widget</Label>
+                      <p className="text-sm text-muted-foreground">
+                        Show widget on all pages when enabled
+                      </p>
+                    </div>
                     <Switch
                       checked={noemEnabled}
                       onCheckedChange={setNoemEnabled}
                       disabled={isLoadingNoem || isSavingNoem}
                       className="scale-125"
                     />
-                    <Badge variant={noemEnabled ? "default" : "secondary"}>
-                      {noemEnabled ? "Active" : "Disabled"}
-                    </Badge>
                   </div>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                {/* Instructions */}
-                <div className="p-4 rounded-lg bg-blue-100 dark:bg-blue-900/30 border border-blue-300 dark:border-blue-700 space-y-2">
-                  <p className="text-sm font-medium text-blue-900 dark:text-blue-200">
-                    🚀 Quick Setup (3 Steps)
-                  </p>
-                  <ol className="text-xs text-blue-800 dark:text-blue-300 space-y-1 list-decimal list-inside">
-                    <li>Copy your Noem widget snippet from the Noem dashboard</li>
-                    <li>Paste it in the box below</li>
-                    <li>Toggle "Enable" and click "Save Configuration"</li>
-                  </ol>
-                  <p className="text-xs text-blue-700 dark:text-blue-400 italic mt-2">
-                    ✨ The widget will automatically appear on all pages when enabled!
-                  </p>
-                </div>
 
-                {/* Snippet Code Input */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
+                  {/* Snippet Code Input */}
+                  <div className="space-y-2">
                     <Label htmlFor="noem-snippet" className="text-base font-semibold">
                       Noem Widget Code
                     </Label>
-                    {noemSnippet && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setNoemSnippet("")}
-                        className="text-xs"
-                      >
-                        <X className="w-3 h-3 mr-1" />
-                        Clear
-                      </Button>
-                    )}
+                    <Textarea
+                      id="noem-snippet"
+                      value={noemSnippet}
+                      onChange={(e) => setNoemSnippet(e.target.value)}
+                      placeholder="<script>&#10;  (function() {&#10;    var script = document.createElement('script');&#10;    script.src = 'https://cdn.noem.ai/widget.js';&#10;    script.setAttribute('data-agent-id', 'your-agent-id');&#10;    document.head.appendChild(script);&#10;  })();&#10;</script>"
+                      className="font-mono text-xs h-48 resize-none"
+                      disabled={isLoadingNoem || isSavingNoem}
+                    />
                   </div>
-                  <Textarea
-                    id="noem-snippet"
-                    value={noemSnippet}
-                    onChange={(e) => setNoemSnippet(e.target.value)}
-                    placeholder="<script>&#10;  (function() {&#10;    var script = document.createElement('script');&#10;    script.src = 'https://cdn.noem.ai/widget.js';&#10;    script.setAttribute('data-agent-id', 'your-agent-id');&#10;    document.head.appendChild(script);&#10;  })();&#10;</script>"
-                    className="font-mono text-xs h-48 resize-none"
-                    disabled={isLoadingNoem || isSavingNoem}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Paste your complete Noem widget snippet including &lt;script&gt; tags
-                  </p>
-                </div>
 
-                {/* Preview */}
-                {noemSnippet && (
-                  <div className="p-4 rounded-lg bg-muted border space-y-2">
-                    <p className="text-xs font-medium text-muted-foreground">Preview:</p>
-                    <pre className="text-xs overflow-x-auto p-3 rounded bg-background">
-                      <code>{noemSnippet.substring(0, 200)}{noemSnippet.length > 200 ? "..." : ""}</code>
-                    </pre>
-                  </div>
-                )}
-
-                {/* Status Alert */}
-                {noemEnabled && noemSnippet ? (
-                  <Alert className="bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
-                    <AlertCircle className="h-4 w-4 text-green-600" />
-                    <AlertDescription className="text-sm text-green-800 dark:text-green-300">
-                      <p className="font-medium">Noem Widget Active</p>
-                      <p className="text-xs mt-1">The widget is now live on all pages of your site</p>
-                    </AlertDescription>
-                  </Alert>
-                ) : (
-                  <Alert className="bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800">
-                    <AlertTriangle className="h-4 w-4 text-amber-600" />
-                    <AlertDescription className="text-sm text-amber-800 dark:text-amber-300">
-                      <p className="font-medium">Widget Not Active</p>
-                      <p className="text-xs mt-1">
-                        {!noemSnippet ? "Add your Noem snippet code above" : "Enable the toggle and save to activate"}
-                      </p>
-                    </AlertDescription>
-                  </Alert>
-                )}
-
-                {/* Save Button */}
-                <div className="flex gap-2">
+                  {/* Save Button */}
                   <Button
                     onClick={handleSaveNoemConfig}
                     disabled={isSavingNoem || isLoadingNoem || !noemSnippet}
-                    className="gap-2"
+                    className="w-full gap-2"
                   >
                     {isSavingNoem ? (
                       <><Loader2 className="w-4 h-4 animate-spin" />Saving...</>
@@ -2150,139 +2121,240 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                       <><Save className="w-4 h-4" />Save Configuration</>
                     )}
                   </Button>
-                  {noemEnabled && noemSnippet && (
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        toast({
-                          title: "Test Noem Widget",
-                          description: "Navigate to any page to see the widget in action",
-                        });
-                      }}
-                    >
-                      <Eye className="w-4 h-4 mr-2" />
-                      Test Widget
-                    </Button>
-                  )}
-                </div>
-
-                {/* Help Links */}
-                <div className="pt-4 border-t space-y-2">
-                  <p className="text-xs font-medium">Need Help?</p>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => window.open("https://docs.noem.ai", "_blank")}
-                      className="text-xs"
-                    >
-                      <Link2 className="w-3 h-3 mr-1" />
-                      Noem Docs
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => window.open("https://dashboard.noem.ai", "_blank")}
-                      className="text-xs"
-                    >
-                      <Settings className="w-3 h-3 mr-1" />
-                      Noem Dashboard
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
+                </CardContent>
+              )}
             </Card>
 
-            {/* Existing Integrations Grid */}
-            <div className="space-y-4"><h3 className="text-lg font-semibold">Other Integrations</h3><div className="grid md:grid-cols-2 gap-4">{integrations.map((integration) => { const Icon = integration.icon; return <Card key={integration.id} className={`${integration.bgColor} ${integration.borderColor}`}><CardContent className="p-6 space-y-4"><div className="flex items-center gap-3"><div className="p-2 rounded-lg"><Icon className={`w-6 h-6 ${integration.color}`} /></div><div><h4 className="font-semibold">{integration.name}</h4><Badge variant={integration.status === "connected" ? "default" : "outline"}>{integration.status}</Badge></div></div><p className="text-sm text-muted-foreground">{integration.description}</p><div className="flex gap-2">{integration.status === "connected" ? <><Button variant="outline" size="sm" onClick={() => handleConnectIntegration(integration.id)}><Settings className="w-4 h-4 mr-2" />Configure</Button><Button variant="outline" size="sm" className="text-red-600">Disconnect</Button></> : <Button size="sm" onClick={() => handleConnectIntegration(integration.id)}><Plug className="w-4 h-4 mr-2" />Connect</Button>}</div></CardContent></Card>})}</div></div>
-
-            {/* ElevenLabs Configuration Section */}
-            <Card className="border-2 border-orange-200 dark:border-orange-800 bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-950/20 dark:to-amber-950/20">
+            {/* ElevenLabs Integration Card - Expandable */}
+            <Card 
+              className="border-2 border-orange-200 dark:border-orange-800 bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-950/20 dark:to-amber-950/20 cursor-pointer hover:shadow-lg transition-all"
+              onClick={() => setSelectedIntegration(selectedIntegration === "elevenlabs" ? null : "elevenlabs")}
+            >
               <CardHeader>
-                <div className="flex items-center gap-3">
-                  <Mic className="w-6 h-6 text-orange-600 dark:text-orange-400" />
-                  <div>
-                    <CardTitle>ElevenLabs TTS Configuration</CardTitle>
-                    <CardDescription>Configure ultra-realistic AI voice synthesis for your platform</CardDescription>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Mic className="w-6 h-6 text-orange-600 dark:text-orange-400" />
+                    <div>
+                      <CardTitle>ElevenLabs TTS Integration</CardTitle>
+                      <CardDescription>Ultra-realistic AI voice synthesis</CardDescription>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary">29+ Voices</Badge>
+                    {selectedIntegration === "elevenlabs" ? (
+                      <X className="w-5 h-5 text-muted-foreground" />
+                    ) : (
+                      <Settings className="w-5 h-5 text-muted-foreground" />
+                    )}
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="p-4 rounded-lg bg-orange-100 dark:bg-orange-900/30 border border-orange-300 dark:border-orange-700">
-                  <p className="text-sm text-amber-900 dark:text-amber-200 font-medium mb-2">🎙️ Why ElevenLabs?</p>
-                  <ul className="text-xs text-orange-800 dark:text-amber-300 space-y-1">
-                    <li>• <strong>29+ Premium Voices</strong> - Natural-sounding male, female, and accent variations</li>
-                    <li>• <strong>Multiple Languages</strong> - Support for global audiences</li>
-                    <li>• <strong>Emotional Range</strong> - Adjust stability, clarity, and style</li>
-                    <li>• <strong>Production Quality</strong> - Professional-grade audio output</li>
-                  </ul>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
-                    <p className="text-sm text-amber-900 dark:text-amber-200 font-medium mb-2">⚠️ Important: Environment Variables Required</p>
-                    <p className="text-xs text-amber-800 dark:text-amber-300">ElevenLabs API key must be added in Softgen Environment settings (top right → Settings → Environment tab). After adding the key, click "Restart Server" for changes to take effect.</p>
+              
+              {selectedIntegration === "elevenlabs" && (
+                <CardContent className="space-y-6" onClick={(e) => e.stopPropagation()}>
+                  <div className="p-4 rounded-lg bg-orange-100 dark:bg-orange-900/30 border border-orange-300 dark:border-orange-700">
+                    <p className="text-sm text-amber-900 dark:text-amber-200 font-medium mb-2">🎙️ Why ElevenLabs?</p>
+                    <ul className="text-xs text-orange-800 dark:text-amber-300 space-y-1">
+                      <li>• <strong>29+ Premium Voices</strong> - Natural-sounding male, female, and accent variations</li>
+                      <li>• <strong>Multiple Languages</strong> - Support for global audiences</li>
+                      <li>• <strong>Emotional Range</strong> - Adjust stability, clarity, and style</li>
+                      <li>• <strong>Production Quality</strong> - Professional-grade audio output</li>
+                    </ul>
                   </div>
 
-                  <div className="space-y-2">
-                    <Label>ElevenLabs API Key</Label>
-                    <Input type="password" placeholder="YOUR_ELEVENLABS_API_KEY" disabled />
-                    <p className="text-xs text-muted-foreground">Add as: ELEVENLABS_API_KEY=your_api_key_here</p>
-                  </div>
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
+                      <p className="text-sm text-amber-900 dark:text-amber-200 font-medium mb-2">⚠️ Important: Environment Variables Required</p>
+                      <p className="text-xs text-amber-800 dark:text-amber-300">ElevenLabs API key must be added in Softgen Environment settings (top right → Settings → Environment tab). After adding the key, click "Restart Server" for changes to take effect.</p>
+                    </div>
 
-                  <Button 
-                    onClick={() => {
-                      toast({
-                        title: "Setup Guide",
-                        description: "Add ELEVENLABS_API_KEY in Softgen Environment settings, then restart the server",
-                        duration: 8000,
-                      });
-                      
-                      if (window.confirm(
-                        "ElevenLabs API key must be added as an environment variable in Softgen Settings.\n\n" +
-                        "1. Click Settings icon (top right)\n" +
-                        "2. Go to 'Environment' tab\n" +
-                        "3. Add: ELEVENLABS_API_KEY=your_api_key_here\n" +
-                        "4. Click 'Restart Server' button\n\n" +
-                        "Click OK to copy example format to clipboard"
-                      )) {
-                        const exampleKey = "ELEVENLABS_API_KEY=your_elevenlabs_api_key_here";
-                        
-                        navigator.clipboard.writeText(exampleKey).then(() => {
-                          toast({ title: "Copied to clipboard!", description: "Paste this format into Environment settings" });
-                        }).catch(() => {
-                          toast({ title: "Manual copy needed", description: "Copy the format from the alert above", variant: "destructive" });
+                    <div className="space-y-2">
+                      <Label>ElevenLabs API Key</Label>
+                      <Input type="password" placeholder="YOUR_ELEVENLABS_API_KEY" disabled />
+                      <p className="text-xs text-muted-foreground">Add as: ELEVENLABS_API_KEY=your_api_key_here</p>
+                    </div>
+
+                    <Button 
+                      className="w-full"
+                      onClick={() => {
+                        toast({
+                          title: "Setup Guide",
+                          description: "Add ELEVENLABS_API_KEY in Softgen Environment settings, then restart the server",
+                          duration: 8000,
                         });
-                      }
-                    }}
-                  >
-                    <Settings className="w-4 h-4 mr-2" />
-                    Setup Guide
-                  </Button>
+                      }}
+                    >
+                      <Settings className="w-4 h-4 mr-2" />
+                      Open Setup Guide
+                    </Button>
 
-                  <div className="pt-4 border-t">
-                    <p className="text-sm font-medium mb-3">Available Voice Genders:</p>
-                    <div className="grid grid-cols-3 gap-2">
-                      <Badge variant="outline" className="justify-center py-2">
-                        Male (11 voices)
-                      </Badge>
-                      <Badge variant="outline" className="justify-center py-2">
-                        Female (12 voices)
-                      </Badge>
-                      <Badge variant="outline" className="justify-center py-2">
-                        Various Accents
-                      </Badge>
+                    <div className="pt-4 border-t">
+                      <p className="text-sm font-medium mb-3">Available Voice Genders:</p>
+                      <div className="grid grid-cols-3 gap-2">
+                        <Badge variant="outline" className="justify-center py-2">
+                          Male (11 voices)
+                        </Badge>
+                        <Badge variant="outline" className="justify-center py-2">
+                          Female (12 voices)
+                        </Badge>
+                        <Badge variant="outline" className="justify-center py-2">
+                          Various Accents
+                        </Badge>
+                      </div>
                     </div>
                   </div>
+                </CardContent>
+              )}
+            </Card>
 
-                  <div className="p-3 rounded-lg bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800">
-                    <p className="text-xs text-green-800 dark:text-green-300">
-                      <strong>Note:</strong> Once configured, users can select ElevenLabs in Settings → TTS Settings. The voice provider will be available to Premium and VIP tier users.
-                    </p>
+            {/* NinjaPipe CRM Integration Card - NEW */}
+            <Card 
+              className="border-2 border-purple-200 dark:border-purple-800 bg-gradient-to-br from-purple-50 to-violet-50 dark:from-purple-950/20 dark:to-violet-950/20 cursor-pointer hover:shadow-lg transition-all"
+              onClick={() => setSelectedIntegration(selectedIntegration === "ninjapipe" ? null : "ninjapipe")}
+            >
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Users className="w-6 h-6 text-purple-600 dark:text-purple-400" />
+                    <div>
+                      <CardTitle>NinjaPipe CRM Integration</CardTitle>
+                      <CardDescription>Customer relationship and lead management</CardDescription>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="default">Connected</Badge>
+                    {selectedIntegration === "ninjapipe" ? (
+                      <X className="w-5 h-5 text-muted-foreground" />
+                    ) : (
+                      <Settings className="w-5 h-5 text-muted-foreground" />
+                    )}
                   </div>
                 </div>
-              </CardContent>
+              </CardHeader>
+              
+              {selectedIntegration === "ninjapipe" && (
+                <CardContent className="space-y-6" onClick={(e) => e.stopPropagation()}>
+                  <div className="p-4 rounded-lg bg-purple-100 dark:bg-purple-900/30 border border-purple-300 dark:border-purple-700">
+                    <p className="text-sm text-purple-900 dark:text-purple-200 font-medium mb-2">📊 NinjaPipe Features</p>
+                    <ul className="text-xs text-purple-800 dark:text-purple-300 space-y-1">
+                      <li>• <strong>Lead Management</strong> - Automatically sync user registrations</li>
+                      <li>• <strong>Event Tracking</strong> - Track user engagement and milestones</li>
+                      <li>• <strong>Pipeline Automation</strong> - Automate lead nurturing workflows</li>
+                      <li>• <strong>Analytics</strong> - Comprehensive user journey insights</li>
+                    </ul>
+                  </div>
+
+                  {/* Current Configuration Display */}
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-lg bg-background border-2">
+                      <div className="space-y-3">
+                        <div>
+                          <Label className="text-xs text-muted-foreground">API Key</Label>
+                          <p className="text-sm font-mono">np_LjPiaUyc...c8</p>
+                        </div>
+                        <div>
+                          <Label className="text-xs text-muted-foreground">Base URL</Label>
+                          <p className="text-sm font-mono">https://app.ninjapipe.com/api/v1</p>
+                        </div>
+                        <div>
+                          <Label className="text-xs text-muted-foreground">Pipeline ID</Label>
+                          <p className="text-sm font-mono">wl-application-new-lead</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="p-4 rounded-lg bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800">
+                      <p className="text-sm text-green-900 dark:text-green-200 font-medium mb-2">✅ Currently Tracking</p>
+                      <ul className="text-xs text-green-800 dark:text-green-300 space-y-1">
+                        <li>• User registrations</li>
+                        <li>• Profile updates</li>
+                        <li>• Plan upgrades</li>
+                        <li>• AI coach interactions</li>
+                      </ul>
+                    </div>
+
+                    <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
+                      <p className="text-sm text-amber-900 dark:text-amber-200 font-medium mb-2">⚠️ Environment Configuration</p>
+                      <p className="text-xs text-amber-800 dark:text-amber-300">
+                        NinjaPipe credentials are stored in environment variables. To update, modify these in Softgen Settings → Environment tab:
+                      </p>
+                      <div className="mt-2 p-2 rounded bg-background font-mono text-xs">
+                        NINJAPIPE_API_KEY=np_...<br/>
+                        NINJAPIPE_BASE_URL=https://...<br/>
+                        NINJAPIPE_PIPELINE_ID=wl-application-new-lead
+                      </div>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <Button 
+                        variant="outline"
+                        className="flex-1"
+                        onClick={() => window.open("https://app.ninjapipe.com", "_blank")}
+                      >
+                        <Link2 className="w-4 h-4 mr-2" />
+                        Open NinjaPipe Dashboard
+                      </Button>
+                      <Button 
+                        variant="outline"
+                        className="flex-1"
+                        onClick={() => router.push("/admin?tab=integrations")}
+                      >
+                        <Eye className="w-4 h-4 mr-2" />
+                        View Integration Logs
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              )}
             </Card>
+
+            {/* Other Integrations Section */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Other Available Integrations</h3>
+              <div className="grid md:grid-cols-2 gap-4">
+                {integrations
+                  .filter(i => i.id !== "elevenlabs") // Filter out integrations we've already shown as cards
+                  .map((integration) => {
+                  const Icon = integration.icon;
+                  return (
+                    <Card key={integration.id} className={`${integration.bgColor} ${integration.borderColor}`}>
+                      <CardContent className="p-6 space-y-4">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 rounded-lg">
+                            <Icon className={`w-6 h-6 ${integration.color}`} />
+                          </div>
+                          <div>
+                            <h4 className="font-semibold">{integration.name}</h4>
+                            <Badge variant={integration.status === "connected" ? "default" : "outline"}>
+                              {integration.status}
+                            </Badge>
+                          </div>
+                        </div>
+                        <p className="text-sm text-muted-foreground">{integration.description}</p>
+                        <div className="flex gap-2">
+                          {integration.status === "connected" ? (
+                            <>
+                              <Button variant="outline" size="sm" onClick={() => handleConnectIntegration(integration.id)}>
+                                <Settings className="w-4 h-4 mr-2" />
+                                Configure
+                              </Button>
+                              <Button variant="outline" size="sm" className="text-red-600">
+                                Disconnect
+                              </Button>
+                            </>
+                          ) : (
+                            <Button size="sm" onClick={() => handleConnectIntegration(integration.id)}>
+                              <Plug className="w-4 h-4 mr-2" />
+                              Connect
+                            </Button>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
           </TabsContent>
         </Tabs>
 
