@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -183,9 +182,9 @@ export default function ProfilePage() {
       );
     }
     
-    // Fallback to letter
+    // Fallback to letter - Responsive text size
     return (
-      <span className="text-5xl font-bold text-white">
+      <span className="text-3xl sm:text-4xl md:text-5xl font-bold text-white">
         {profile?.full_name?.charAt(0).toUpperCase()}
       </span>
     );
@@ -246,75 +245,84 @@ export default function ProfilePage() {
   return (
     <AppLayout hideTopMenu>
       <div className="p-6 pb-24 lg:pb-6 space-y-8">
-        {/* Header Section - Avatar and Info Side by Side */}
-        <div className="flex items-center gap-6">
-          {/* Back Button */}
-          <button
-            onClick={() => router.back()}
-            className="hover:bg-muted rounded-xl p-2 transition-colors flex-shrink-0"
-            aria-label="Go back"
-          >
-            <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
-          </button>
-
-          {/* Avatar with Upload */}
-          <div className="relative group flex-shrink-0">
-            <div className="w-32 h-32 rounded-3xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white shadow-2xl border-4 border-background ring-4 ring-background/50 overflow-hidden">
-              {getAvatarDisplay()}
-              
-              {/* Upload overlay on hover */}
-              <label 
-                htmlFor="avatar-upload" 
-                className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-              >
-                {uploadingAvatar ? (
-                  <>
-                    <Loader2 className="w-8 h-8 text-white animate-spin" />
-                    <span className="text-xs text-white mt-2">Uploading...</span>
-                  </>
-                ) : (
-                  <>
-                    <Camera className="w-8 h-8 text-white" />
-                    <span className="text-xs text-white mt-2">Change Photo</span>
-                  </>
-                )}
-              </label>
-              <input
-                id="avatar-upload"
-                type="file"
-                accept="image/*"
-                onChange={handleAvatarChange}
-                className="hidden"
-                disabled={uploadingAvatar}
-              />
-            </div>
-          </div>
-
-          {/* User Info Beside Avatar */}
-          <div className="flex-1 min-w-0">
-            <h1 className="text-4xl font-bold text-foreground truncate">
-              {profile?.full_name}
-            </h1>
-            <p className="text-muted-foreground mt-1 truncate">{user?.email}</p>
-            <div className="flex items-center gap-2 mt-3 flex-wrap">
-              <Badge variant="outline" className="gap-1.5 px-3 py-1">
-                {isPremiumOrHigher && <Crown className="w-3.5 h-3.5" />}
-                <span className="capitalize font-medium">{getPlanDisplay()} Member</span>
-              </Badge>
-              <Badge variant="outline" className="gap-1.5 px-3 py-1">
-                <Flame className="w-3.5 h-3.5 text-orange-500" />
-                <span className="font-medium">{stats.currentStreak} Day Streak</span>
-              </Badge>
-            </div>
-          </div>
-
-          {/* Edit Profile Button */}
-          <Link href="/settings" className="flex-shrink-0">
-            <Button size="lg" className="bg-slate-900 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-white/90 dark:text-slate-900 shadow-lg gap-2">
+        {/* Header Section - Responsive Layout */}
+        <div className="relative">
+          {/* Edit Button - Small Circle in Top-Right */}
+          <Link href="/settings" className="absolute top-0 right-0 z-10">
+            <Button 
+              size="icon" 
+              className="h-10 w-10 rounded-full bg-slate-900 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-white/90 dark:text-slate-900 shadow-lg"
+              aria-label="Edit profile settings"
+            >
               <Settings className="w-5 h-5" />
-              <span className="hidden sm:inline">Edit Profile</span>
             </Button>
           </Link>
+
+          {/* Avatar and Info Container */}
+          <div className="flex items-start gap-3 sm:gap-4 md:gap-6">
+            {/* Back Button - Reduced Margin */}
+            <button
+              onClick={() => router.back()}
+              className="hover:bg-muted rounded-xl p-2 transition-colors flex-shrink-0 mt-1"
+              aria-label="Go back"
+            >
+              <ArrowLeft className="w-5 h-5 sm:w-6 sm:h-6 text-muted-foreground hover:text-foreground transition-colors" />
+            </button>
+
+            {/* Avatar - Responsive Size */}
+            <div className="relative group flex-shrink-0">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 lg:w-32 lg:h-32 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white shadow-2xl border-2 sm:border-4 border-background ring-2 sm:ring-4 ring-background/50 overflow-hidden">
+                {getAvatarDisplay()}
+                
+                {/* Upload overlay on hover */}
+                <label 
+                  htmlFor="avatar-upload" 
+                  className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                >
+                  {uploadingAvatar ? (
+                    <>
+                      <Loader2 className="w-6 h-6 sm:w-8 sm:h-8 text-white animate-spin" />
+                      <span className="text-[10px] sm:text-xs text-white mt-2">Uploading...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Camera className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
+                      <span className="text-[10px] sm:text-xs text-white mt-2">Change Photo</span>
+                    </>
+                  )}
+                </label>
+                <input
+                  id="avatar-upload"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAvatarChange}
+                  className="hidden"
+                  disabled={uploadingAvatar}
+                />
+              </div>
+            </div>
+
+            {/* User Info Container - Responsive Layout */}
+            <div className="flex-1 min-w-0 pt-1">
+              {/* Name and Email */}
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground truncate">
+                {profile?.full_name}
+              </h1>
+              <p className="text-sm sm:text-base text-muted-foreground mt-1 truncate">{user?.email}</p>
+              
+              {/* Badges - Responsive Stacking */}
+              <div className="flex flex-wrap items-center gap-2 mt-3">
+                <Badge variant="outline" className="gap-1.5 px-2.5 py-1 text-xs sm:text-sm whitespace-nowrap">
+                  {isPremiumOrHigher && <Crown className="w-3 h-3 sm:w-3.5 sm:h-3.5" />}
+                  <span className="capitalize font-medium">{getPlanDisplay()} Member</span>
+                </Badge>
+                <Badge variant="outline" className="gap-1.5 px-2.5 py-1 text-xs sm:text-sm whitespace-nowrap">
+                  <Flame className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-orange-500" />
+                  <span className="font-medium">{stats.currentStreak} Day Streak</span>
+                </Badge>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Stats Cards - Square Design */}
