@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { AvatarCropModal } from "@/components/AvatarCropModal";
 import { 
   TrendingUp,
   Flame,
@@ -48,7 +49,8 @@ export default function ProfilePage() {
 
   const [scrollPosition, setScrollPosition] = useState(0);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [showCropModal, setShowCropModal] = useState(false);
   const [checkingPlan, setCheckingPlan] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
 
@@ -117,7 +119,7 @@ export default function ProfilePage() {
     });
   }, []);
 
-  // Handle avatar file selection
+  // Handle avatar file selection - now opens crop modal
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user?.id) return;
@@ -142,17 +144,27 @@ export default function ProfilePage() {
       return;
     }
 
-    // Show preview
+    // Create preview URL and open crop modal
     const reader = new FileReader();
     reader.onloadend = () => {
-      setAvatarPreview(reader.result as string);
+      setSelectedImage(reader.result as string);
+      setShowCropModal(true);
     };
     reader.readAsDataURL(file);
+  };
 
-    // Upload to Supabase
+  // Handle cropped image upload
+  const handleCropComplete = async (croppedBlob: Blob) => {
+    if (!user?.id) return;
+
     setUploadingAvatar(true);
     try {
-      const { url, error } = await profileService.uploadAvatar(user.id, file);
+      // Convert blob to file
+      const croppedFile = new File([croppedBlob], `avatar-${Date.now()}.jpg`, {
+        type: "image/jpeg"
+      });
+
+      const { url, error } = await profileService.uploadAvatar(user.id, croppedFile);
       
       if (error) {
         toast({
@@ -160,7 +172,6 @@ export default function ProfilePage() {
           description: error,
           variant: "destructive"
         });
-        setAvatarPreview(null);
         return;
       }
 
@@ -172,7 +183,6 @@ export default function ProfilePage() {
         
         // Refresh profile to get updated avatar
         await checkUser();
-        setAvatarPreview(null);
       }
     } catch (error) {
       console.error("Avatar upload error:", error);
@@ -181,24 +191,14 @@ export default function ProfilePage() {
         description: "An unexpected error occurred",
         variant: "destructive"
       });
-      setAvatarPreview(null);
     } finally {
       setUploadingAvatar(false);
+      setSelectedImage(null);
     }
   };
 
   // Get avatar display - uploaded image or letter fallback
   const getAvatarDisplay = () => {
-    if (avatarPreview) {
-      return (
-        <img 
-          src={avatarPreview} 
-          alt="Avatar preview" 
-          className="w-full h-full object-cover"
-        />
-      );
-    }
-    
     if (profile?.avatar_url) {
       return (
         <img 
@@ -272,6 +272,19 @@ export default function ProfilePage() {
   return (
     <AppLayout hideTopMenu>
       <div className="p-6 pb-24 lg:pb-6 space-y-8">
+        {/* Avatar Crop Modal */}
+        {selectedImage && (
+          <AvatarCropModal
+            open={showCropModal}
+            onClose={() => {
+              setShowCropModal(false);
+              setSelectedImage(null);
+            }}
+            imageSrc={selectedImage}
+            onCropComplete={handleCropComplete}
+          />
+        )}
+
         {/* Header Section - Responsive Layout */}
         <div className="relative">
           {/* Edit Button - Small Circle in Top-Right */}
