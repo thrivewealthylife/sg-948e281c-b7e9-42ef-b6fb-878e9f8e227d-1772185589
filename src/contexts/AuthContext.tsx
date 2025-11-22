@@ -4,6 +4,7 @@ import { authService } from "@/services/authService";
 import { profileService } from "@/services/profileService";
 import { useRouter } from "next/router";
 import type { Database } from "@/integrations/supabase/types";
+import { crmService } from "@/services/crmService";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
@@ -374,12 +375,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
     try {
       const { error } = await authService.signUp(email, password, { full_name: fullName });
+
       if (error) {
         if (error.code === "email_confirmation_required") {
+          // Treat this as a successful signup on the frontend
+          // User still needs to confirm via email
           return { ok: true, code: error.code };
         }
         return { ok: false, error: error.message, code: error.code };
       }
+
+      // After successful sign up, attempt to sync the new user to NinjaPipe.
+      // This must NOT block the signup UX, so it is fire-and-forget.
+      try {
+        const sessionResult = await authService.getCurrentSession();
+        const currentUser = sessionResult?.user;
+
+        if (currentUser) {
+          const nameToSend =
+            fullName ||
+            currentUser.user_metadata?.full_name ||
+            (currentUser.email ? currentUser.email.split("@")[0] : "New User");
+
+          void crmService
+            .syncUserToNinjaPipe(currentUser.id, {
+              email: currentUser.email || email,
+              name: nameToSend,
+              phone: undefined,
+              goals: [],
+              focusArea: undefined,
+              preferences: {}
+            })
+            .catch((err) => {
+              console.error("[CRM] Failed to sync new user to NinjaPipe:", err);
+            });
+        }
+      } catch (crmError) {
+        console.error("[CRM] Unexpected error during post-signup NinjaPipe sync:", crmError);
+      }
+
       return { ok: true };
     } catch (e: any) {
       return { ok: false, error: e?.message || "Failed to create account" };
@@ -395,7 +429,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error) throw new Error(error.message);
       // Listener will handle state updates
     } catch (error) {
-      console.error('[AuthContext] Logout error:', error);
+      console.error("[AuthContext] Logout error:", error);
       throw error;
     }
   };
