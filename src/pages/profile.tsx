@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,9 @@ import {
   Crown,
   ArrowRight,
   Settings,
-  ArrowLeft
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -38,6 +41,8 @@ export default function ProfilePage() {
     totalStreaks: 0,
     currentStreak: 0
   });
+
+  const [scrollPosition, setScrollPosition] = useState(0);
 
   useEffect(() => {
     const meditationData = localStorage.getItem("meditationStreak");
@@ -82,130 +87,212 @@ export default function ProfilePage() {
   const totalAchievements = achievements.filter(a => a.unlocked).length;
   const achievementProgress = (totalAchievements / achievements.length) * 100;
 
+  const scrollCarousel = (direction: "left" | "right") => {
+    const container = document.getElementById("activities-carousel");
+    if (!container) return;
+
+    const cardWidth = container.offsetWidth / (window.innerWidth >= 1024 ? 4 : 2);
+    const scrollAmount = direction === "left" ? -cardWidth : cardWidth;
+    
+    container.scrollBy({
+      left: scrollAmount,
+      behavior: "smooth"
+    });
+  };
+
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    setScrollPosition(e.currentTarget.scrollLeft);
+  };
+
   return (
     <AppLayout hideTopMenu>
-      <div className="p-6 pb-24 lg:pb-6 space-y-6">
+      <div className="p-6 pb-24 lg:pb-6 space-y-8">
+        {/* Header Section */}
         <div className="relative">
-          <div className="h-32 bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 rounded-2xl"></div>
-          <div className="absolute -bottom-12 left-6">
-            <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white text-3xl font-bold shadow-2xl border-4 border-background">
+          <div className="h-40 bg-gradient-to-br from-slate-900 via-indigo-900 to-purple-900 rounded-3xl shadow-2xl overflow-hidden">
+            <div className="absolute inset-0 opacity-20">
+              <div className="absolute top-0 left-0 w-72 h-72 bg-white/10 rounded-full blur-3xl"></div>
+              <div className="absolute bottom-0 right-0 w-96 h-96 bg-purple-300/10 rounded-full blur-3xl"></div>
+            </div>
+          </div>
+          <div className="absolute -bottom-16 left-8">
+            <div className="w-32 h-32 rounded-3xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white text-4xl font-bold shadow-2xl border-4 border-background ring-4 ring-background/50">
               {profile?.full_name?.charAt(0).toUpperCase()}
             </div>
           </div>
         </div>
 
-        <div className="pt-14 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        {/* Profile Info */}
+        <div className="pt-20 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
+            <h1 className="text-4xl font-bold text-foreground flex items-center gap-3">
               <button
                 onClick={() => router.back()}
-                className="hover:bg-muted rounded-lg p-1 -ml-1 transition-colors"
+                className="hover:bg-muted rounded-xl p-2 -ml-2 transition-colors"
+                aria-label="Go back"
               >
                 <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
               </button>
               {profile?.full_name}
             </h1>
-            <p className="text-muted-foreground ml-9">{user?.email}</p>
-            <div className="flex items-center gap-2 mt-2 ml-9">
-              <Badge variant="outline" className="gap-1">
-                {profile?.plan !== "free" && <Crown className="w-3 h-3" />}
-                <span className="capitalize">{profile?.plan || 'free'} Member</span>
+            <p className="text-muted-foreground ml-14 mt-1">{user?.email}</p>
+            <div className="flex items-center gap-2 mt-3 ml-14">
+              <Badge variant="outline" className="gap-1.5 px-3 py-1">
+                {profile?.plan !== "free" && <Crown className="w-3.5 h-3.5" />}
+                <span className="capitalize font-medium">{profile?.plan || 'free'} Member</span>
               </Badge>
-              <Badge variant="outline" className="gap-1">
-                <Flame className="w-3 h-3" />
-                {stats.currentStreak} Day Streak
+              <Badge variant="outline" className="gap-1.5 px-3 py-1">
+                <Flame className="w-3.5 h-3.5 text-orange-500" />
+                <span className="font-medium">{stats.currentStreak} Day Streak</span>
               </Badge>
             </div>
           </div>
           <Link href="/settings">
-            <Button className="bg-slate-900 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-white/90 dark:text-slate-900">
-              <Settings className="w-4 h-4 mr-2" />
+            <Button size="lg" className="bg-slate-900 hover:bg-slate-800 text-white dark:bg-white dark:hover:bg-white/90 dark:text-slate-900 shadow-lg gap-2">
+              <Settings className="w-5 h-5" />
               Edit Profile
             </Button>
           </Link>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="shadow-lg hover:shadow-xl transition-shadow">
-            <CardContent className="pt-6 text-center space-y-2">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center mx-auto shadow-lg">
-                <TrendingUp className="w-6 h-6 text-white" />
+        {/* Stats Cards - Square Design */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card className="shadow-xl hover:shadow-2xl transition-all border-2 hover:border-brand-primary/30 aspect-square">
+            <CardContent className="h-full flex flex-col items-center justify-center p-6 space-y-3">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center shadow-lg">
+                <TrendingUp className="w-8 h-8 text-white" />
               </div>
-              <p className="text-3xl font-bold text-foreground">{stats.totalStreaks}</p>
-              <p className="text-sm text-muted-foreground">Total Streak Days</p>
+              <p className="text-4xl font-bold text-foreground">{stats.totalStreaks}</p>
+              <p className="text-sm text-muted-foreground font-medium text-center">Total Streak Days</p>
             </CardContent>
           </Card>
           
-          <Card className="shadow-lg hover:shadow-xl transition-shadow">
-            <CardContent className="pt-6 text-center space-y-2">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center mx-auto shadow-lg">
-                <Flame className="w-6 h-6 text-white" />
+          <Card className="shadow-xl hover:shadow-2xl transition-all border-2 hover:border-brand-primary/30 aspect-square">
+            <CardContent className="h-full flex flex-col items-center justify-center p-6 space-y-3">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center shadow-lg">
+                <Flame className="w-8 h-8 text-white" />
               </div>
-              <p className="text-3xl font-bold text-foreground">{stats.meditationStreak}</p>
-              <p className="text-sm text-muted-foreground">Meditation Streak</p>
+              <p className="text-4xl font-bold text-foreground">{stats.meditationStreak}</p>
+              <p className="text-sm text-muted-foreground font-medium text-center">Meditation Streak</p>
             </CardContent>
           </Card>
           
-          <Card className="shadow-lg hover:shadow-xl transition-shadow">
-            <CardContent className="pt-6 text-center space-y-2">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center mx-auto shadow-lg">
-                <Calendar className="w-6 h-6 text-white" />
+          <Card className="shadow-xl hover:shadow-2xl transition-all border-2 hover:border-brand-primary/30 aspect-square">
+            <CardContent className="h-full flex flex-col items-center justify-center p-6 space-y-3">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center shadow-lg">
+                <Calendar className="w-8 h-8 text-white" />
               </div>
-              <p className="text-3xl font-bold text-foreground">{stats.journalEntries}</p>
-              <p className="text-sm text-muted-foreground">Journal Entries</p>
+              <p className="text-4xl font-bold text-foreground">{stats.journalEntries}</p>
+              <p className="text-sm text-muted-foreground font-medium text-center">Journal Entries</p>
             </CardContent>
           </Card>
           
-          <Card className="shadow-lg hover:shadow-xl transition-shadow">
-            <CardContent className="pt-6 text-center space-y-2">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center mx-auto shadow-lg">
-                <Award className="w-6 h-6 text-white" />
+          <Card className="shadow-xl hover:shadow-2xl transition-all border-2 hover:border-brand-primary/30 aspect-square">
+            <CardContent className="h-full flex flex-col items-center justify-center p-6 space-y-3">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center shadow-lg">
+                <Award className="w-8 h-8 text-white" />
               </div>
-              <p className="text-3xl font-bold text-foreground">{totalAchievements}/{achievements.length}</p>
-              <p className="text-sm text-muted-foreground">Achievements</p>
+              <p className="text-4xl font-bold text-foreground">{totalAchievements}/{achievements.length}</p>
+              <p className="text-sm text-muted-foreground font-medium text-center">Achievements</p>
             </CardContent>
           </Card>
         </div>
 
-        <Card className="shadow-lg">
-          <CardContent className="p-6 space-y-4">
+        {/* Activities Carousel */}
+        <Card className="shadow-xl border-2">
+          <CardContent className="p-6 space-y-5">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-foreground">Your Activities</h3>
-              <Badge variant="outline">{activities.length} Tools</Badge>
+              <div>
+                <h3 className="text-2xl font-bold text-foreground">Your Activities</h3>
+                <p className="text-sm text-muted-foreground mt-1">Track your progress across all practices</p>
+              </div>
+              <Badge variant="outline" className="px-3 py-1">{activities.length} Tools</Badge>
             </div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {activities.map((activity, index) => {
-                const Icon = activity.icon;
-                return (
-                  <Link key={index} href={activity.href}>
-                    <Card className="group hover:shadow-lg transition-all cursor-pointer border-2 hover:border-brand-primary/30">
-                      <CardContent className="p-4 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${activity.color} flex items-center justify-center shadow-md`}>
-                            <Icon className="w-5 h-5 text-white" />
+
+            {/* Carousel Container */}
+            <div className="relative group">
+              {/* Left Arrow */}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute left-0 top-1/2 -translate-y-1/2 z-10 h-12 w-12 rounded-full bg-background/80 backdrop-blur-sm shadow-lg border-2 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-background"
+                onClick={() => scrollCarousel("left")}
+                aria-label="Scroll left"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </Button>
+
+              {/* Scrollable Container */}
+              <div
+                id="activities-carousel"
+                className="flex gap-4 overflow-x-auto scrollbar-hide scroll-smooth snap-x snap-mandatory"
+                onScroll={handleScroll}
+                style={{
+                  scrollbarWidth: "none",
+                  msOverflowStyle: "none"
+                }}
+              >
+                {activities.map((activity, index) => {
+                  const Icon = activity.icon;
+                  return (
+                    <Link key={index} href={activity.href} className="snap-start flex-shrink-0 w-[calc(50%-8px)] lg:w-[calc(25%-12px)]">
+                      <Card className="group hover:shadow-2xl transition-all cursor-pointer border-2 hover:border-brand-primary/40 h-full hover:scale-105">
+                        <CardContent className="p-5 space-y-4 h-full flex flex-col">
+                          <div className="flex items-center justify-between">
+                            <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${activity.color} flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform`}>
+                              <Icon className="w-7 h-7 text-white" />
+                            </div>
+                            <span className="text-3xl font-bold text-foreground">
+                              {activity.count}
+                            </span>
                           </div>
-                          <span className="text-2xl font-bold text-foreground">
-                            {activity.count}
-                          </span>
-                        </div>
-                        <p className="text-sm font-medium text-foreground group-hover:text-brand-primary transition-colors">
-                          {activity.label}
-                        </p>
-                      </CardContent>
-                    </Card>
-                  </Link>
-                );
-              })}
+                          <div className="flex-1 flex items-end">
+                            <p className="text-base font-semibold text-foreground group-hover:text-brand-primary transition-colors">
+                              {activity.label}
+                            </p>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {/* Right Arrow */}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute right-0 top-1/2 -translate-y-1/2 z-10 h-12 w-12 rounded-full bg-background/80 backdrop-blur-sm shadow-lg border-2 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-background"
+                onClick={() => scrollCarousel("right")}
+                aria-label="Scroll right"
+              >
+                <ChevronRight className="w-6 h-6" />
+              </Button>
+            </div>
+
+            {/* Scroll Indicator Dots */}
+            <div className="flex justify-center gap-2 pt-2">
+              {activities.map((_, index) => (
+                <div
+                  key={index}
+                  className={`h-2 rounded-full transition-all ${
+                    Math.floor(scrollPosition / 200) === index
+                      ? "w-8 bg-brand-primary"
+                      : "w-2 bg-muted"
+                  }`}
+                />
+              ))}
             </div>
           </CardContent>
         </Card>
 
-        <Card className="shadow-lg">
-          <CardContent className="p-6 space-y-4">
+        {/* Achievements Section */}
+        <Card className="shadow-xl border-2">
+          <CardContent className="p-6 space-y-5">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                  <Trophy className="w-5 h-5 text-brand-primary" />
+                <h3 className="text-2xl font-bold text-foreground flex items-center gap-2">
+                  <Trophy className="w-6 h-6 text-brand-primary" />
                   Achievements
                 </h3>
                 <p className="text-sm text-muted-foreground">
@@ -213,38 +300,38 @@ export default function ProfilePage() {
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-sm font-medium text-foreground">{Math.round(achievementProgress)}%</p>
+                <p className="text-2xl font-bold text-foreground">{Math.round(achievementProgress)}%</p>
                 <p className="text-xs text-muted-foreground">Complete</p>
               </div>
             </div>
 
-            <Progress value={achievementProgress} className="h-2" />
+            <Progress value={achievementProgress} className="h-3" />
 
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid sm:grid-cols-2 gap-4">
               {achievements.map((achievement, index) => {
                 const Icon = achievement.icon;
                 return (
                   <div
                     key={index}
-                    className={`p-4 rounded-xl border-2 transition-all ${
+                    className={`p-5 rounded-2xl border-2 transition-all ${
                       achievement.unlocked
-                        ? "bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 border-brand-primary/30 shadow-md"
+                        ? "bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 border-brand-primary/40 shadow-lg hover:shadow-xl"
                         : "bg-muted/30 border-border opacity-60"
                     }`}
                   >
-                    <div className="flex items-start gap-3">
-                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 shadow-md ${
+                    <div className="flex items-start gap-4">
+                      <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 shadow-md ${
                         achievement.unlocked 
                           ? "bg-gradient-to-br from-brand-primary to-brand-secondary" 
                           : "bg-muted"
                       }`}>
-                        <Icon className={`w-5 h-5 ${achievement.unlocked ? "text-white" : "text-muted-foreground"}`} />
+                        <Icon className={`w-6 h-6 ${achievement.unlocked ? "text-white" : "text-muted-foreground"}`} />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h4 className="font-semibold text-foreground text-sm">
+                        <h4 className="font-bold text-foreground text-base">
                           {achievement.title}
                         </h4>
-                        <p className="text-xs text-muted-foreground mt-0.5">
+                        <p className="text-sm text-muted-foreground mt-1">
                           {achievement.description}
                         </p>
                       </div>
@@ -256,29 +343,40 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
 
+        {/* Upgrade CTA */}
         {profile?.plan === "free" && (
-          <Card className="bg-gradient-to-br from-purple-600 to-pink-600 text-white shadow-2xl overflow-hidden relative">
+          <Card className="bg-gradient-to-br from-purple-600 via-pink-600 to-purple-700 text-white shadow-2xl overflow-hidden relative border-0">
             <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxjaXJjbGUgY3g9IjMwIiBjeT0iMzAiIHI9IjIiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii4xIi8+PC9nPjwvc3ZnPg==')] opacity-20"></div>
-            <CardContent className="p-6 md:p-8 text-center space-y-4 relative">
-              <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-xl flex items-center justify-center mx-auto ring-4 ring-white/30">
-                <Crown className="w-8 h-8 text-white" />
+            <CardContent className="p-8 md:p-10 text-center space-y-6 relative">
+              <div className="w-20 h-20 rounded-full bg-white/20 backdrop-blur-xl flex items-center justify-center mx-auto ring-4 ring-white/30 shadow-2xl">
+                <Crown className="w-10 h-10 text-white" />
               </div>
-              <div className="space-y-2">
-                <h3 className="text-2xl font-bold">Unlock Your Full Potential</h3>
-                <p className="text-white/90 max-w-2xl mx-auto">
+              <div className="space-y-3">
+                <h3 className="text-3xl font-bold">Unlock Your Full Potential</h3>
+                <p className="text-white/95 max-w-2xl mx-auto text-lg leading-relaxed">
                   Upgrade to Premium for advanced visualization sessions, AI-powered journaling insights, vision board creator, habit tracking, and unlimited cloud storage.
                 </p>
               </div>
               <Link href="/settings">
-                <Button size="lg" className="bg-white text-purple-600 hover:bg-white/90 shadow-xl gap-2">
+                <Button size="lg" className="bg-white text-purple-600 hover:bg-white/90 shadow-2xl gap-2 px-8 py-6 text-lg font-semibold">
                   Upgrade to Premium
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-5 h-5" />
                 </Button>
               </Link>
             </CardContent>
           </Card>
         )}
       </div>
+
+      <style jsx global>{`
+        .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+        }
+        .scrollbar-hide {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+      `}</style>
     </AppLayout>
   );
 }
