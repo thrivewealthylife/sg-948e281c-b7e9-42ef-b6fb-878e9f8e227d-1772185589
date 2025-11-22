@@ -111,15 +111,15 @@ export function AvatarCropModal({ open, onClose, imageSrc, onCropComplete }: Ava
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] flex flex-col p-0">
-        <DialogHeader className="px-6 pt-6 pb-2">
+      <DialogContent className="sm:max-w-[600px] h-[85vh] max-h-[700px] flex flex-col p-0">
+        <DialogHeader className="px-4 sm:px-6 pt-4 sm:pt-6 pb-2 flex-shrink-0">
           <DialogTitle>Adjust Your Avatar</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-xs sm:text-sm">
             Move and zoom to position your photo perfectly. It will be displayed in a circle.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-1 relative bg-muted/20" style={{ minHeight: "400px" }}>
+        <div className="flex-1 relative bg-muted/20 min-h-[200px]">
           <Cropper
             image={imageSrc}
             crop={crop}
@@ -133,15 +133,15 @@ export function AvatarCropModal({ open, onClose, imageSrc, onCropComplete }: Ava
           />
         </div>
 
-        <div className="px-6 py-4 space-y-4">
+        <div className="px-4 sm:px-6 py-3 sm:py-4 space-y-3 sm:space-y-4 flex-shrink-0">
           {/* Zoom Controls */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-sm text-muted-foreground">
+            <div className="flex items-center justify-between text-xs sm:text-sm text-muted-foreground">
               <span>Zoom</span>
               <span>{Math.round(zoom * 100)}%</span>
             </div>
-            <div className="flex items-center gap-3">
-              <ZoomOut className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+            <div className="flex items-center gap-2 sm:gap-3">
+              <ZoomOut className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-foreground flex-shrink-0" />
               <Slider
                 value={[zoom]}
                 min={1}
@@ -150,28 +150,29 @@ export function AvatarCropModal({ open, onClose, imageSrc, onCropComplete }: Ava
                 onValueChange={(values) => setZoom(values[0])}
                 className="flex-1"
               />
-              <ZoomIn className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+              <ZoomIn className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-muted-foreground flex-shrink-0" />
             </div>
           </div>
 
           {/* Helper Text */}
-          <div className="text-xs text-center text-muted-foreground bg-muted/30 rounded-lg p-2">
+          <div className="text-[10px] sm:text-xs text-center text-muted-foreground bg-muted/30 rounded-lg p-1.5 sm:p-2">
             💡 Tip: Drag the image to reposition, use the slider to zoom
           </div>
         </div>
 
-        <DialogFooter className="px-6 pb-6 pt-2">
+        <DialogFooter className="px-4 sm:px-6 pb-4 sm:pb-6 pt-2 flex-shrink-0 gap-2">
           <Button
             variant="outline"
             onClick={onClose}
             disabled={isProcessing}
+            className="flex-1 sm:flex-none"
           >
             Cancel
           </Button>
           <Button
             onClick={handleSave}
             disabled={isProcessing}
-            className="gap-2"
+            className="gap-2 flex-1 sm:flex-none"
           >
             {isProcessing ? (
               <>
