@@ -1166,6 +1166,79 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
     }
   };
 
+  // NinjaPipe test connection state
+  const [testingNinjaPipe, setTestingNinjaPipe] = useState(false);
+  const [ninjaPipeTestResult, setNinjaPipeTestResult] = useState<{
+    success: boolean;
+    message: string;
+    leadId?: string;
+  } | null>(null);
+  const [ninjaPipeTestData, setNinjaPipeTestData] = useState({
+    name: "Test User",
+    email: "test@example.com",
+    phone: "+1234567890",
+    tags: "test,integration-check"
+  });
+
+  const handleTestNinjaPipe = async () => {
+    try {
+      setTestingNinjaPipe(true);
+      setNinjaPipeTestResult(null);
+
+      if (!session?.access_token) {
+        setNinjaPipeTestResult({
+          success: false,
+          message: "No authentication token available"
+        });
+        return;
+      }
+
+      // Create a test lead
+      const response = await fetch("/api/crm/ninjapipe/test-connection", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          name: ninjaPipeTestData.name,
+          email: ninjaPipeTestData.email,
+          phone: ninjaPipeTestData.phone,
+          tags: ninjaPipeTestData.tags.split(",").map(t => t.trim()).filter(Boolean)
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setNinjaPipeTestResult({
+          success: false,
+          message: data.error || `Failed with status ${response.status}`
+        });
+        return;
+      }
+
+      setNinjaPipeTestResult({
+        success: true,
+        message: "Connection successful! Test lead created in NinjaPipe.",
+        leadId: data.leadId
+      });
+
+      toast({
+        title: "Connection Test Successful!",
+        description: `Test lead created with ID: ${data.leadId}`,
+      });
+    } catch (error) {
+      console.error("NinjaPipe test error:", error);
+      setNinjaPipeTestResult({
+        success: false,
+        message: error instanceof Error ? error.message : "Network error occurred"
+      });
+    } finally {
+      setTestingNinjaPipe(false);
+    }
+  };
+
   // Conditional returns must be after all hooks
   if (authLoading || (user && !profile) || (!isAuthorized && !showAccessDenied)) {
     return (
@@ -2242,6 +2315,104 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                       <li>• <strong>Pipeline Automation</strong> - Automate lead nurturing workflows</li>
                       <li>• <strong>Analytics</strong> - Comprehensive user journey insights</li>
                     </ul>
+                  </div>
+
+                  {/* Test Connection Form - NEW */}
+                  <div className="space-y-4 p-4 rounded-lg border-2 border-dashed border-purple-300 dark:border-purple-700 bg-purple-50/50 dark:bg-purple-950/10">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-semibold text-sm">Test Connection</h4>
+                      <Badge variant="outline" className="text-xs">
+                        Send Test Data
+                      </Badge>
+                    </div>
+                    
+                    <div className="grid md:grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Name</Label>
+                        <Input
+                          value={ninjaPipeTestData.name}
+                          onChange={(e) => setNinjaPipeTestData({ ...ninjaPipeTestData, name: e.target.value })}
+                          placeholder="Test User"
+                          className="h-9 text-sm"
+                          disabled={testingNinjaPipe}
+                        />
+                      </div>
+                      
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Email</Label>
+                        <Input
+                          type="email"
+                          value={ninjaPipeTestData.email}
+                          onChange={(e) => setNinjaPipeTestData({ ...ninjaPipeTestData, email: e.target.value })}
+                          placeholder="test@example.com"
+                          className="h-9 text-sm"
+                          disabled={testingNinjaPipe}
+                        />
+                      </div>
+                      
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Phone</Label>
+                        <Input
+                          value={ninjaPipeTestData.phone}
+                          onChange={(e) => setNinjaPipeTestData({ ...ninjaPipeTestData, phone: e.target.value })}
+                          placeholder="+1234567890"
+                          className="h-9 text-sm"
+                          disabled={testingNinjaPipe}
+                        />
+                      </div>
+                      
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Tags (comma-separated)</Label>
+                        <Input
+                          value={ninjaPipeTestData.tags}
+                          onChange={(e) => setNinjaPipeTestData({ ...ninjaPipeTestData, tags: e.target.value })}
+                          placeholder="test,integration"
+                          className="h-9 text-sm"
+                          disabled={testingNinjaPipe}
+                        />
+                      </div>
+                    </div>
+
+                    <Button
+                      onClick={handleTestNinjaPipe}
+                      disabled={testingNinjaPipe || !ninjaPipeTestData.email || !ninjaPipeTestData.name}
+                      className="w-full gap-2"
+                      variant="outline"
+                    >
+                      {testingNinjaPipe ? (
+                        <><Loader2 className="w-4 h-4 animate-spin" />Testing Connection...</>
+                      ) : (
+                        <><Shield className="w-4 h-4" />Test Connection</>
+                      )}
+                    </Button>
+
+                    {/* Test Result Display */}
+                    {ninjaPipeTestResult && (
+                      <Alert className={ninjaPipeTestResult.success 
+                        ? "bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800"
+                        : "bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800"
+                      }>
+                        {ninjaPipeTestResult.success ? (
+                          <AlertCircle className="h-4 w-4 text-green-600" />
+                        ) : (
+                          <AlertTriangle className="h-4 w-4 text-red-600" />
+                        )}
+                        <AlertDescription className={ninjaPipeTestResult.success 
+                          ? "text-sm text-green-800 dark:text-green-300"
+                          : "text-sm text-red-800 dark:text-red-300"
+                        }>
+                          <p className="font-medium mb-1">
+                            {ninjaPipeTestResult.success ? "✅ Success!" : "❌ Failed"}
+                          </p>
+                          <p className="text-xs">{ninjaPipeTestResult.message}</p>
+                          {ninjaPipeTestResult.leadId && (
+                            <p className="text-xs mt-2 font-mono bg-green-100 dark:bg-green-900/30 p-2 rounded">
+                              Lead ID: {ninjaPipeTestResult.leadId}
+                            </p>
+                          )}
+                        </AlertDescription>
+                      </Alert>
+                    )}
                   </div>
 
                   {/* Current Configuration Display */}
