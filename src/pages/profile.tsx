@@ -49,6 +49,8 @@ export default function ProfilePage() {
   const [scrollPosition, setScrollPosition] = useState(0);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [checkingPlan, setCheckingPlan] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   // Refresh profile data when component mounts or when returning from checkout
   useEffect(() => {
@@ -60,14 +62,39 @@ export default function ProfilePage() {
       if (success === 'true') {
         // Clear the URL parameter
         window.history.replaceState({}, '', '/profile');
-        // Refresh profile to get updated plan
-        checkUser();
+        
+        // Show loading state
+        setCheckingPlan(true);
+        
+        // Retry logic - webhook might take a few seconds to process
+        const checkPlanWithRetry = async (attempt: number = 0) => {
+          await checkUser();
+          
+          // Wait a moment for state to update
+          setTimeout(() => {
+            // If still on free plan and haven't tried too many times, retry
+            if (profile?.plan === 'free' && attempt < 5) {
+              setRetryCount(attempt + 1);
+              setTimeout(() => checkPlanWithRetry(attempt + 1), 2000); // Wait 2 seconds between retries
+            } else {
+              setCheckingPlan(false);
+              if (profile?.plan !== 'free') {
+                toast({
+                  title: "Plan Updated!",
+                  description: "Your subscription has been activated successfully.",
+                });
+              }
+            }
+          }, 500);
+        };
+        
+        checkPlanWithRetry();
       } else {
         // Regular profile refresh to ensure we have latest data
         checkUser();
       }
     }
-  }, [user?.id, checkUser]);
+  }, [user?.id]);
 
   useEffect(() => {
     const meditationData = localStorage.getItem("meditationStreak");
@@ -514,7 +541,27 @@ export default function ProfilePage() {
         </Card>
 
         {/* Upgrade CTA */}
-        {profile?.plan === "free" && (
+        {checkingPlan ? (
+          <Card className="bg-gradient-to-br from-purple-600 via-pink-600 to-purple-700 text-white shadow-2xl overflow-hidden relative border-0">
+            <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxjaXJjbGUgY3g9IjMwIiBjeT0iMzAiIHI9IjIiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii4xIi8+PC9nPjwvc3ZnPg==')] opacity-20"></div>
+            <CardContent className="p-8 md:p-10 text-center space-y-6 relative">
+              <div className="w-20 h-20 rounded-full bg-white/20 backdrop-blur-xl flex items-center justify-center mx-auto ring-4 ring-white/30 shadow-2xl">
+                <Loader2 className="w-10 h-10 text-white animate-spin" />
+              </div>
+              <div className="space-y-3">
+                <h3 className="text-3xl font-bold">Updating Your Plan...</h3>
+                <p className="text-white/95 max-w-2xl mx-auto text-lg leading-relaxed">
+                  We're confirming your subscription. This usually takes just a few seconds.
+                </p>
+                {retryCount > 0 && (
+                  <p className="text-sm text-white/80">
+                    Checking... (Attempt {retryCount + 1}/5)
+                  </p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        ) : profile?.plan === "free" && (
           <Card className="bg-gradient-to-br from-purple-600 via-pink-600 to-purple-700 text-white shadow-2xl overflow-hidden relative border-0">
             <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxjaXJjbGUgY3g9IjMwIiBjeT0iMzAiIHI9IjIiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii4xIi8+PC9nPjwvc3ZnPg==')] opacity-20"></div>
             <CardContent className="p-8 md:p-10 text-center space-y-6 relative">
@@ -527,7 +574,7 @@ export default function ProfilePage() {
                   Upgrade to Premium for advanced visualization sessions, AI-powered journaling insights, vision board creator, habit tracking, and unlimited cloud storage.
                 </p>
               </div>
-              <Link href="/settings">
+              <Link href="/pricing">
                 <Button size="lg" className="bg-white text-purple-600 hover:bg-white/90 shadow-2xl gap-2 px-8 py-6 text-lg font-semibold">
                   Upgrade to Premium
                   <ArrowRight className="w-5 h-5" />
