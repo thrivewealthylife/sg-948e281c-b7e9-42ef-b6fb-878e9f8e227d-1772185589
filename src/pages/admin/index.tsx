@@ -2310,9 +2310,9 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                   <div className="p-4 rounded-lg bg-purple-100 dark:bg-purple-900/30 border border-purple-300 dark:border-purple-700">
                     <p className="text-sm text-purple-900 dark:text-purple-200 font-medium mb-2">📊 NinjaPipe Features</p>
                     <ul className="text-xs text-purple-800 dark:text-purple-300 space-y-1">
-                      <li>• <strong>Lead Management</strong> - Automatically sync user registrations</li>
+                      <li>• <strong>Contact Management</strong> - Automatically sync user registrations as contacts</li>
+                      <li>• <strong>Pipeline Automation</strong> - Contacts are automatically added to your pipeline</li>
                       <li>• <strong>Event Tracking</strong> - Track user engagement and milestones</li>
-                      <li>• <strong>Pipeline Automation</strong> - Automate lead nurturing workflows</li>
                       <li>• <strong>Analytics</strong> - Comprehensive user journey insights</li>
                     </ul>
                   </div>
@@ -2425,7 +2425,11 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                         </div>
                         <div>
                           <Label className="text-xs text-muted-foreground">Base URL</Label>
-                          <p className="text-sm font-mono">https://app.ninjapipe.com/api/v1</p>
+                          <p className="text-sm font-mono">https://www.ninjapipe.app/api</p>
+                        </div>
+                        <div>
+                          <Label className="text-xs text-muted-foreground">Contacts Endpoint</Label>
+                          <p className="text-sm font-mono">/contacts</p>
                         </div>
                         <div>
                           <Label className="text-xs text-muted-foreground">Pipeline ID</Label>
@@ -2435,12 +2439,12 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                     </div>
 
                     <div className="p-4 rounded-lg bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800">
-                      <p className="text-sm text-green-900 dark:text-green-200 font-medium mb-2">✅ Currently Tracking</p>
+                      <p className="text-sm text-green-900 dark:text-green-200 font-medium mb-2">✅ Automatic Pipeline Integration</p>
                       <ul className="text-xs text-green-800 dark:text-green-300 space-y-1">
-                        <li>• User registrations</li>
-                        <li>• Profile updates</li>
-                        <li>• Plan upgrades</li>
-                        <li>• AI coach interactions</li>
+                        <li>• Contacts are created via POST to /contacts</li>
+                        <li>• Automatically placed in your pipeline</li>
+                        <li>• No manual pipeline assignment needed</li>
+                        <li>• Full automation enabled</li>
                       </ul>
                     </div>
 

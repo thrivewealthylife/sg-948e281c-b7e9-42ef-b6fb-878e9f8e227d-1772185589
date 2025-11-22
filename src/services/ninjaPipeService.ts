@@ -22,7 +22,7 @@ type NinjaPipeResult<T = unknown> = {
 };
 
 const config = {
-  baseUrl: process.env.NINJAPIPE_BASE_URL || "https://api.ninjapipe.com/v1",
+  baseUrl: process.env.NINJAPIPE_BASE_URL || "https://www.ninjapipe.app/api",
   apiKey: process.env.NINJAPIPE_API_KEY || "",
   pipelineId: process.env.NINJAPIPE_PIPELINE_ID || "",
 };
@@ -84,13 +84,14 @@ export const ninjaPipeService = {
       source: "Thrive Wealthy Life App",
     };
 
-    const res = await http<CreateLeadResponse>("/leads", {
+    // Use /contacts endpoint as specified
+    const res = await http<CreateLeadResponse>("/contacts", {
       method: "POST",
       body: JSON.stringify(payload),
     });
 
     if (res.ok) {
-      const id = (res.data as any)?.id || (res.data as any)?.lead_id;
+      const id = (res.data as any)?.id || (res.data as any)?.contact_id || (res.data as any)?.lead_id;
       return { ...res, leadId: id };
     }
     return res;
@@ -115,14 +116,15 @@ export const ninjaPipeService = {
       }
     });
 
-    return http(`/leads/${leadId}`, {
+    // Use /contacts endpoint for updates too
+    return http(`/contacts/${leadId}`, {
       method: "PATCH",
       body: JSON.stringify(payload),
     });
-    },
+  },
 
   async addTagToLead(leadId: string, tag: string): Promise<NinjaPipeResult> {
-    return http(`/leads/${leadId}/tags`, {
+    return http(`/contacts/${leadId}/tags`, {
       method: "POST",
       body: JSON.stringify({ tag }),
     });
