@@ -970,9 +970,11 @@ export function NoemChatWidget({
               size="sm"
               className={cn(
                 "h-10 gap-1.5 rounded-lg transition-all min-w-fit px-2",
+                "bg-muted/30 border border-border/40",
                 "hover:bg-gradient-to-br hover:from-emerald-50 hover:to-blue-50",
                 "dark:hover:from-emerald-950/30 dark:hover:to-blue-950/30",
-                "border border-transparent hover:border-emerald-200/50 dark:hover:border-emerald-800/50"
+                "hover:border-emerald-300/60 dark:hover:border-emerald-700/60",
+                "hover:shadow-sm"
               )}
               onClick={() => handleQuickAction(action.id)}
               disabled={isLoading}
