@@ -22,15 +22,20 @@ import {
   Settings,
   ArrowLeft,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Camera,
+  Loader2
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/router";
+import { profileService } from "@/services/profileService";
+import { useToast } from "@/hooks/use-toast";
 
 export default function ProfilePage() {
   const { user, profile, checkUser } = useAuth();
   const router = useRouter();
+  const { toast } = useToast();
   const [stats, setStats] = useState({
     affirmationsCount: 0,
     meditationStreak: 0,
@@ -42,6 +47,8 @@ export default function ProfilePage() {
   });
 
   const [scrollPosition, setScrollPosition] = useState(0);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
   // Refresh profile data when component mounts or when returning from checkout
   useEffect(() => {
@@ -82,6 +89,106 @@ export default function ProfilePage() {
       currentStreak: meditationStreakValue
     });
   }, []);
+
+  // Handle avatar file selection
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user?.id) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Invalid File",
+        description: "Please select an image file (JPG, PNG, GIF, etc.)",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "File Too Large",
+        description: "Please select an image smaller than 5MB",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Show preview
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setAvatarPreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+
+    // Upload to Supabase
+    setUploadingAvatar(true);
+    try {
+      const { url, error } = await profileService.uploadAvatar(user.id, file);
+      
+      if (error) {
+        toast({
+          title: "Upload Failed",
+          description: error,
+          variant: "destructive"
+        });
+        setAvatarPreview(null);
+        return;
+      }
+
+      if (url) {
+        toast({
+          title: "Success!",
+          description: "Your profile photo has been updated",
+        });
+        
+        // Refresh profile to get updated avatar
+        await checkUser();
+        setAvatarPreview(null);
+      }
+    } catch (error) {
+      console.error("Avatar upload error:", error);
+      toast({
+        title: "Upload Failed",
+        description: "An unexpected error occurred",
+        variant: "destructive"
+      });
+      setAvatarPreview(null);
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  // Get avatar display - uploaded image or letter fallback
+  const getAvatarDisplay = () => {
+    if (avatarPreview) {
+      return (
+        <img 
+          src={avatarPreview} 
+          alt="Avatar preview" 
+          className="w-full h-full object-cover"
+        />
+      );
+    }
+    
+    if (profile?.avatar_url) {
+      return (
+        <img 
+          src={profile.avatar_url} 
+          alt={profile.full_name || "User"} 
+          className="w-full h-full object-cover"
+        />
+      );
+    }
+    
+    // Fallback to letter
+    return (
+      <span className="text-4xl font-bold text-white">
+        {profile?.full_name?.charAt(0).toUpperCase()}
+      </span>
+    );
+  };
 
   const activities = [
     { icon: Sparkles, label: "Affirmations", count: stats.affirmationsCount, color: "from-amber-400 to-orange-500", href: "/affirmations" },
@@ -147,8 +254,37 @@ export default function ProfilePage() {
             </div>
           </div>
           <div className="absolute -bottom-16 left-8">
-            <div className="w-32 h-32 rounded-3xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white text-4xl font-bold shadow-2xl border-4 border-background ring-4 ring-background/50">
-              {profile?.full_name?.charAt(0).toUpperCase()}
+            <div className="relative group">
+              <div className="w-32 h-32 rounded-3xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white shadow-2xl border-4 border-background ring-4 ring-background/50 overflow-hidden">
+                {getAvatarDisplay()}
+                
+                {/* Upload overlay on hover */}
+                <label 
+                  htmlFor="avatar-upload" 
+                  className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                >
+                  {uploadingAvatar ? (
+                    <Loader2 className="w-8 h-8 text-white animate-spin" />
+                  ) : (
+                    <Camera className="w-8 h-8 text-white" />
+                  )}
+                </label>
+                <input
+                  id="avatar-upload"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAvatarChange}
+                  className="hidden"
+                  disabled={uploadingAvatar}
+                />
+              </div>
+              
+              {/* Upload hint */}
+              <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
+                <p className="text-xs text-muted-foreground whitespace-nowrap bg-background/80 backdrop-blur px-2 py-1 rounded">
+                  Click to upload
+                </p>
+              </div>
             </div>
           </div>
         </div>
