@@ -299,7 +299,7 @@ export const courseService = {
     
     let progressMap: Record<string, UserLessonProgress> = {};
     if (user) {
-      const lessonIds = (modulesData || []).flatMap(m => (m.lessons || []).map(l => l.id));
+      const lessonIds = (modulesData || []).flatMap(m => (m.lessons || []).map((l: any) => l.id));
       if (lessonIds.length > 0) {
         const { data: progress } = await supabase
           .from("user_lesson_progress")
@@ -316,7 +316,7 @@ export const courseService = {
 
     const modulesWithProgress: ModuleWithLessons[] = (modulesData || []).map(m => ({
       ...m,
-      lessons: (m.lessons || []).map(l => ({ ...l, progress: progressMap[l.id] }))
+      lessons: (m.lessons || []).map((l: any) => ({ ...l, progress: progressMap[l.id] }))
     }));
 
     return { ...course, modules: modulesWithProgress };

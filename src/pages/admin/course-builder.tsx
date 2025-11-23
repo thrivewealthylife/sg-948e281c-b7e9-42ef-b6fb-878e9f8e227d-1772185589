@@ -1329,8 +1329,8 @@ function CourseBuilderPage() {
                 <Checkbox
                   id="course-published"
                   checked={courseForm.is_published}
-                  onCheckedChange={checked => 
-                    setCourseForm({...courseForm, is_published: checked === true})
+                  onCheckedChange={(checked) =>
+                    setCourseForm({ ...courseForm, is_published: checked === true })
                   }
                 />
                 <Label htmlFor="course-published" className="cursor-pointer">
@@ -1542,8 +1542,8 @@ function CourseBuilderPage() {
                   <Checkbox
                     id="lesson-locked"
                     checked={lessonForm.is_locked}
-                    onCheckedChange={checked => 
-                      setLessonForm({...lessonForm, is_locked: checked === true})
+                    onCheckedChange={(checked) =>
+                      setLessonForm({ ...lessonForm, is_locked: checked === true })
                     }
                   />
                   <div className="flex-1">
