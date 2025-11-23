@@ -491,7 +491,13 @@ function CourseBuilderPage() {
   const [editingItem, setEditingItem] = useState<any>(null);
   const [selectedModuleId, setSelectedModuleId] = useState<string>("");
   
-  const [courseForm, setCourseForm] = useState({
+  const [courseForm, setCourseForm] = useState<{
+    title: string;
+    description: string;
+    pillar_id: string;
+    cover_image: string;
+    is_published: boolean;
+  }>({
     title: "",
     description: "",
     pillar_id: "",
@@ -505,7 +511,17 @@ function CourseBuilderPage() {
     order_index: 0
   });
   
-  const [lessonForm, setLessonForm] = useState({
+  const [lessonForm, setLessonForm] = useState<{
+    title: string;
+    description: string;
+    video_url: string;
+    cover_image: string;
+    duration_minutes: number;
+    content: string;
+    journal_prompt: string;
+    order_index: number;
+    is_locked: boolean;
+  }>({
     title: "",
     description: "",
     video_url: "",
@@ -1020,7 +1036,7 @@ function CourseBuilderPage() {
       description: course.description || "",
       pillar_id: course.pillar_id || "",
       cover_image: course.cover_image || "",
-      is_published: Boolean(course.is_published)
+      is_published: course.is_published ?? false
     });
     setShowCourseDialog(true);
   };
@@ -1047,7 +1063,7 @@ function CourseBuilderPage() {
       content: lesson.content || "",
       journal_prompt: lesson.journal_prompt || "",
       order_index: lesson.order_index,
-      is_locked: lesson.is_locked
+      is_locked: lesson.is_locked ?? false
     });
     setShowLessonDialog(true);
   };
@@ -1328,7 +1344,7 @@ function CourseBuilderPage() {
               <div className="flex items-center space-x-2">
                 <Checkbox
                   id="course-published"
-                  checked={!!courseForm.is_published}
+                  checked={courseForm.is_published}
                   onCheckedChange={(checked) =>
                     setCourseForm({ ...courseForm, is_published: checked === true })
                   }
@@ -1541,7 +1557,7 @@ function CourseBuilderPage() {
                 <div className="flex items-center space-x-2 p-4 border rounded-lg">
                   <Checkbox
                     id="lesson-locked"
-                    checked={!!lessonForm.is_locked}
+                    checked={lessonForm.is_locked}
                     onCheckedChange={(checked) =>
                       setLessonForm({ ...lessonForm, is_locked: checked === true })
                     }

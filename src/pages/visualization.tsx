@@ -45,7 +45,9 @@ const getIconComponent = (iconName?: string) => {
 
 export default function VisualizationPage() {
   const router = useRouter();
-  const categoryParamRaw = typeof router.query?.category === "string" ? router.query.category : undefined;
+  const rawCategoryParam = router.query?.category;
+  const categoryParamRaw: string | undefined =
+    typeof rawCategoryParam === "string" ? rawCategoryParam : undefined;
   const [isPlaying, setIsPlaying] = useState(false);
   const [selectedViz, setSelectedViz] = useState<VisualizationItem | null>(null);
   const [visualizations, setVisualizations] = useState<VisualizationItem[]>([]);
@@ -82,9 +84,11 @@ export default function VisualizationPage() {
   };
 
   const selectedCategoryItems = categoryParamRaw
-    ? visualizations.filter(
-        (v) => (v.category ?? "").toLowerCase() === categoryParamRaw.toLowerCase()
-      )
+    ? visualizations.filter((v) => {
+        const categorySafe = (v.category ?? "").toLowerCase();
+        const paramSafe = categoryParamRaw.toLowerCase();
+        return categorySafe === paramSafe;
+      })
     : [];
 
   return (
@@ -247,7 +251,7 @@ export default function VisualizationPage() {
                           <div className="absolute inset-0 overflow-hidden">
                             {viz.image_url && (
                               <img
-                                src={viz.image_url || undefined}
+                                src={viz.image_url ?? undefined}
                                 alt={viz.title}
                                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                               />
@@ -307,7 +311,7 @@ export default function VisualizationPage() {
                         {viz.video_url ? (
                           <div className="h-32 relative overflow-hidden">
                             <video
-                              src={viz.video_url || undefined}
+                              src={viz.video_url ?? undefined}
                               className="w-full h-full object-cover"
                               muted
                               loop
