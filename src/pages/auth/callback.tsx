@@ -16,22 +16,19 @@ export default function AuthCallback() {
       try {
         setStatus("Establishing secure connection...");
         
-        // Get the code from the URL (Supabase OAuth flow)
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
         if (sessionError) {
           console.error("Session error:", sessionError);
           
-          // Handle storage-related errors gracefully
-          if (sessionError.message?.includes('storage') || sessionError.message?.includes('localStorage')) {
+          if (sessionError.message?.includes("storage") || sessionError.message?.includes("localStorage")) {
             setStatus("Storage access blocked - attempting recovery...");
             
-            // Try alternative session recovery
             const { data: { user }, error: userError } = await supabase.auth.getUser();
             
             if (!userError && user) {
               setStatus("Session recovered successfully!");
-              setTimeout(() => router.push("/"), 1000);
+              setTimeout(() => router.push("/today"), 1000);
               return;
             }
           }
@@ -42,10 +39,8 @@ export default function AuthCallback() {
 
         if (session) {
           setStatus("Authentication successful!");
-          // Session established successfully, redirect to home
-          setTimeout(() => router.push("/"), 1000);
+          setTimeout(() => router.push("/today"), 1000);
         } else if (retryCount < 3) {
-          // No session yet, retry with exponential backoff
           setStatus(`Waiting for authentication confirmation... (${retryCount + 1}/3)`);
           const delay = Math.min(1000 * Math.pow(2, retryCount), 5000);
           
@@ -61,7 +56,7 @@ export default function AuthCallback() {
 
             if (retrySession) {
               setStatus("Authentication successful!");
-              setTimeout(() => router.push("/"), 1000);
+              setTimeout(() => router.push("/today"), 1000);
             } else if (retryCount >= 2) {
               setError("Unable to establish session. Your browser's privacy settings may be blocking authentication. Please try logging in with email and password instead.");
             }
