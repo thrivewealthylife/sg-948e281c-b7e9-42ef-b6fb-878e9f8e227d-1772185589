@@ -2272,8 +2272,8 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                     <div className="flex items-center gap-3">
                       <Mail className="w-6 h-6 text-teal-600 dark:text-teal-400" />
                       <div>
-                        <CardTitle>SMTP Email Integration</CardTitle>
-                        <CardDescription>Transactional emails and notifications</CardDescription>
+                        <CardTitle>Emailit SMTP Integration</CardTitle>
+                        <CardDescription>Transactional emails via Emailit service</CardDescription>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -2290,7 +2290,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                 {selectedIntegration === "smtp" && (
                   <CardContent className="space-y-6" onClick={(e) => e.stopPropagation()}>
                     <div className="p-4 rounded-lg bg-teal-100 dark:bg-teal-900/30 border border-teal-300 dark:border-teal-700">
-                      <p className="text-sm text-teal-900 dark:text-teal-200 font-medium mb-2">📧 SMTP Features</p>
+                      <p className="text-sm text-teal-900 dark:text-teal-200 font-medium mb-2">📧 Emailit SMTP Features</p>
                       <ul className="text-xs text-teal-800 dark:text-teal-300 space-y-1">
                         <li>• <strong>Welcome Emails</strong> - Automated onboarding emails for new users</li>
                         <li>• <strong>Password Reset</strong> - Secure password reset email delivery</li>
@@ -2385,27 +2385,39 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                     {/* Current Configuration Display */}
                     <div className="space-y-4">
                       <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
-                        <p className="text-sm text-amber-900 dark:text-amber-200 font-medium mb-2">⚠️ Environment Configuration</p>
+                        <p className="text-sm text-amber-900 dark:text-amber-200 font-medium mb-2">⚠️ Emailit Configuration Required</p>
                         <p className="text-xs text-amber-800 dark:text-amber-300">
-                          SMTP credentials are stored in environment variables. To update, modify these in Softgen Settings → Environment tab:
+                          Emailit uses a specific authentication format. Configure these environment variables in Softgen Settings → Environment tab:
                         </p>
-                        <div className="mt-2 p-2 rounded bg-background font-mono text-xs">
-                          SMTP_HOST=smtp.gmail.com<br/>
-                          SMTP_PORT=587<br/>
-                          SMTP_USER=your-email@gmail.com<br/>
-                          SMTP_PASS=your-app-password<br/>
-                          SMTP_FROM=noreply@thrivewealthylife.com
+                        <div className="mt-2 p-2 rounded bg-background font-mono text-xs space-y-1">
+                          <div>SMTP_HOST=smtp.emailit.com</div>
+                          <div>SMTP_PORT=587</div>
+                          <div className="text-teal-600 dark:text-teal-400 font-semibold">SMTP_USER=emailit</div>
+                          <div className="text-teal-600 dark:text-teal-400 font-semibold">SMTP_PASS=your_emailit_api_key</div>
+                          <div>SMTP_FROM=noreply@thrivewealthylife.com</div>
                         </div>
                       </div>
 
                       <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800">
-                        <p className="text-sm text-blue-900 dark:text-blue-200 font-medium mb-2">💡 SMTP Setup Tips</p>
+                        <p className="text-sm text-blue-900 dark:text-blue-200 font-medium mb-2">💡 Emailit Authentication</p>
                         <ul className="text-xs text-blue-800 dark:text-blue-300 space-y-1">
-                          <li>• <strong>Gmail</strong>: Use App Password, not your regular password</li>
+                          <li>• <strong>Username</strong>: Always use "emailit" (not your email)</li>
+                          <li>• <strong>Password</strong>: Use your Emailit API key (not account password)</li>
                           <li>• <strong>Port 587</strong>: Use STARTTLS for secure connection</li>
-                          <li>• <strong>Port 465</strong>: Alternative SSL/TLS port</li>
-                          <li>• <strong>Testing</strong>: Start with your own email address</li>
+                          <li>• <strong>Testing</strong>: Test with your own email address first</li>
+                          <li>• <strong>API Key</strong>: Get from your Emailit dashboard</li>
                         </ul>
+                      </div>
+
+                      <div className="p-4 rounded-lg bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800">
+                        <p className="text-sm text-green-900 dark:text-green-200 font-medium mb-2">✅ Quick Setup Steps</p>
+                        <ol className="text-xs text-green-800 dark:text-green-300 space-y-1 list-decimal list-inside">
+                          <li>Get your Emailit API key from your dashboard</li>
+                          <li>Open Softgen Settings → Environment tab (top right)</li>
+                          <li>Add the configuration above with your API key</li>
+                          <li>Click "Restart Server" button</li>
+                          <li>Return here and test the connection</li>
+                        </ol>
                       </div>
                     </div>
                   </CardContent>
