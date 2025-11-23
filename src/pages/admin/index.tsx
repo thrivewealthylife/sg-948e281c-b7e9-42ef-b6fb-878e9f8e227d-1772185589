@@ -43,6 +43,7 @@ import {
   Webhook,
   Mic,
   RotateCcw,
+  Mail
 } from "lucide-react";
 import { useRouter } from "next/router";
 import { useAuth } from "@/contexts/AuthContext";
@@ -1239,6 +1240,66 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
     }
   };
 
+  // SMTP test connection state
+  const [testingSMTP, setTestingSMTP] = useState(false);
+  const [smtpTestResult, setSmtpTestResult] = useState<{
+    success: boolean;
+    message: string;
+  } | null>(null);
+  const [smtpTestData, setSmtpTestData] = useState({
+    to: "test@example.com",
+    subject: "Test Email from Thrive Wealthy Life",
+    body: "This is a test email to verify SMTP configuration."
+  });
+
+  const handleTestSMTP = async () => {
+    try {
+      setTestingSMTP(true);
+      setSmtpTestResult(null);
+
+      // Call test email API endpoint
+      const response = await fetch("/api/email/test", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          to: smtpTestData.to,
+          subject: smtpTestData.subject,
+          text: smtpTestData.body
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setSmtpTestResult({
+          success: false,
+          message: data.error || `Failed with status ${response.status}`
+        });
+        return;
+      }
+
+      setSmtpTestResult({
+        success: true,
+        message: "Test email sent successfully! Check your inbox."
+      });
+
+      toast({
+        title: "Email Sent Successfully!",
+        description: `Test email sent to ${smtpTestData.to}`,
+      });
+    } catch (error) {
+      console.error("SMTP test error:", error);
+      setSmtpTestResult({
+        success: false,
+        message: error instanceof Error ? error.message : "Network error occurred"
+      });
+    } finally {
+      setTestingSMTP(false);
+    }
+  };
+
   // Conditional returns must be after all hooks
   if (authLoading || (user && !profile) || (!isAuthorized && !showAccessDenied)) {
     return (
@@ -1279,6 +1340,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
     { id: "stripe", name: "Stripe", icon: CreditCard, description: "Payment processing and subscription management", status: "connected" as const, color: "text-purple-600 dark:text-purple-400", bgColor: "bg-purple-50 dark:bg-purple-950/20", borderColor: "border-purple-200 dark:border-purple-800" },
     { id: "elevenlabs", name: "ElevenLabs", icon: Mic, description: "Ultra-realistic AI voice synthesis with 29+ premium voices", status: "disconnected" as const, color: "text-orange-600 dark:text-orange-400", bgColor: "bg-orange-50 dark:bg-orange-950/20", borderColor: "border-orange-200 dark:border-orange-800" },
     { id: "openai", name: "OpenAI", icon: Sparkles, description: "AI-powered content generation and insights", status: "disconnected" as const, color: "text-green-600 dark:text-green-400", bgColor: "bg-green-50 dark:bg-green-950/20", borderColor: "border-green-200 dark:border-green-800" },
+    { id: "smtp", name: "SMTP Email", icon: Mail, description: "Email notifications and transactional emails", status: "disconnected" as const, color: "text-teal-600 dark:text-teal-400", bgColor: "bg-teal-50 dark:bg-teal-950/20", borderColor: "border-teal-200 dark:border-teal-800" },
     { id: "google-calendar", name: "Google Calendar", icon: Calendar, description: "Sync meditation sessions and habits with your calendar", status: "disconnected" as const, color: "text-blue-600 dark:text-blue-400", bgColor: "bg-blue-50 dark:bg-blue-950/20", borderColor: "border-blue-200 dark:border-blue-800" },
     { id: "notion", name: "Notion", icon: MessageSquare, description: "Export journal entries and gratitude logs to Notion", status: "disconnected" as const, color: "text-gray-600 dark:text-gray-400", bgColor: "bg-gray-50 dark:bg-gray-950/20", borderColor: "border-gray-200 dark:border-gray-800" },
     { id: "slack", name: "Slack", icon: MessageSquare, description: "Send daily affirmations and reminders to Slack", status: "disconnected" as const, color: "text-pink-600 dark:text-pink-400", bgColor: "bg-pink-50 dark:bg-pink-950/20", borderColor: "border-pink-200 dark:border-pink-800" },
@@ -2280,6 +2342,156 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
               )}
             </Card>
 
+            {/* SMTP Integration Card - NEW */}
+            <Card 
+              className="border-2 border-teal-200 dark:border-teal-800 bg-gradient-to-br from-teal-50 to-cyan-50 dark:from-teal-950/20 dark:to-cyan-950/20 cursor-pointer hover:shadow-lg transition-all"
+              onClick={() => setSelectedIntegration(selectedIntegration === "smtp" ? null : "smtp")}
+            >
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Mail className="w-6 h-6 text-teal-600 dark:text-teal-400" />
+                    <div>
+                      <CardTitle>SMTP Email Integration</CardTitle>
+                      <CardDescription>Transactional emails and notifications</CardDescription>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary">Email Service</Badge>
+                    {selectedIntegration === "smtp" ? (
+                      <X className="w-5 h-5 text-muted-foreground" />
+                    ) : (
+                      <Settings className="w-5 h-5 text-muted-foreground" />
+                    )}
+                  </div>
+                </div>
+              </CardHeader>
+              
+              {selectedIntegration === "smtp" && (
+                <CardContent className="space-y-6" onClick={(e) => e.stopPropagation()}>
+                  <div className="p-4 rounded-lg bg-teal-100 dark:bg-teal-900/30 border border-teal-300 dark:border-teal-700">
+                    <p className="text-sm text-teal-900 dark:text-teal-200 font-medium mb-2">📧 SMTP Features</p>
+                    <ul className="text-xs text-teal-800 dark:text-teal-300 space-y-1">
+                      <li>• <strong>Welcome Emails</strong> - Automated onboarding emails for new users</li>
+                      <li>• <strong>Password Reset</strong> - Secure password reset email delivery</li>
+                      <li>• <strong>Notifications</strong> - Daily reminders and achievement alerts</li>
+                      <li>• <strong>Transactional</strong> - Order confirmations and receipts</li>
+                    </ul>
+                  </div>
+
+                  {/* Test Connection Form */}
+                  <div className="space-y-4 p-4 rounded-lg border-2 border-dashed border-teal-300 dark:border-teal-700 bg-teal-50/50 dark:bg-teal-950/10">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-semibold text-sm">Test Email Connection</h4>
+                      <Badge variant="outline" className="text-xs">
+                        Send Test Email
+                      </Badge>
+                    </div>
+                    
+                    <div className="space-y-3">
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Recipient Email</Label>
+                        <Input
+                          type="email"
+                          value={smtpTestData.to}
+                          onChange={(e) => setSmtpTestData({ ...smtpTestData, to: e.target.value })}
+                          placeholder="test@example.com"
+                          className="h-9 text-sm"
+                          disabled={testingSMTP}
+                        />
+                      </div>
+                      
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Subject</Label>
+                        <Input
+                          value={smtpTestData.subject}
+                          onChange={(e) => setSmtpTestData({ ...smtpTestData, subject: e.target.value })}
+                          placeholder="Test Email"
+                          className="h-9 text-sm"
+                          disabled={testingSMTP}
+                        />
+                      </div>
+                      
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Message Body</Label>
+                        <Textarea
+                          value={smtpTestData.body}
+                          onChange={(e) => setSmtpTestData({ ...smtpTestData, body: e.target.value })}
+                          placeholder="Test message..."
+                          className="text-sm resize-none"
+                          rows={3}
+                          disabled={testingSMTP}
+                        />
+                      </div>
+                    </div>
+
+                    <Button
+                      onClick={handleTestSMTP}
+                      disabled={testingSMTP || !smtpTestData.to}
+                      className="w-full gap-2"
+                      variant="outline"
+                    >
+                      {testingSMTP ? (
+                        <><Loader2 className="w-4 h-4 animate-spin" />Sending Test Email...</>
+                      ) : (
+                        <><Mail className="w-4 h-4" />Send Test Email</>
+                      )}
+                    </Button>
+
+                    {/* Test Result Display */}
+                    {smtpTestResult && (
+                      <Alert className={smtpTestResult.success 
+                        ? "bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800"
+                        : "bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-800"
+                      }>
+                        {smtpTestResult.success ? (
+                          <AlertCircle className="h-4 w-4 text-green-600" />
+                        ) : (
+                          <AlertTriangle className="h-4 w-4 text-red-600" />
+                        )}
+                        <AlertDescription className={smtpTestResult.success 
+                          ? "text-sm text-green-800 dark:text-green-300"
+                          : "text-sm text-red-800 dark:text-red-300"
+                        }>
+                          <p className="font-medium mb-1">
+                            {smtpTestResult.success ? "✅ Success!" : "❌ Failed"}
+                          </p>
+                          <p className="text-xs">{smtpTestResult.message}</p>
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                  </div>
+
+                  {/* Current Configuration Display */}
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
+                      <p className="text-sm text-amber-900 dark:text-amber-200 font-medium mb-2">⚠️ Environment Configuration</p>
+                      <p className="text-xs text-amber-800 dark:text-amber-300">
+                        SMTP credentials are stored in environment variables. To update, modify these in Softgen Settings → Environment tab:
+                      </p>
+                      <div className="mt-2 p-2 rounded bg-background font-mono text-xs">
+                        SMTP_HOST=smtp.gmail.com<br/>
+                        SMTP_PORT=587<br/>
+                        SMTP_USER=your-email@gmail.com<br/>
+                        SMTP_PASS=your-app-password<br/>
+                        SMTP_FROM=noreply@thrivewealthylife.com
+                      </div>
+                    </div>
+
+                    <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800">
+                      <p className="text-sm text-blue-900 dark:text-blue-200 font-medium mb-2">💡 SMTP Setup Tips</p>
+                      <ul className="text-xs text-blue-800 dark:text-blue-300 space-y-1">
+                        <li>• <strong>Gmail</strong>: Use App Password, not your regular password</li>
+                        <li>• <strong>Port 587</strong>: Use STARTTLS for secure connection</li>
+                        <li>• <strong>Port 465</strong>: Alternative SSL/TLS port</li>
+                        <li>• <strong>Testing</strong>: Start with your own email address</li>
+                      </ul>
+                    </div>
+                  </div>
+                </CardContent>
+              )}
+            </Card>
+
             {/* NinjaPipe CRM Integration Card - NEW */}
             <Card 
               className="border-2 border-purple-200 dark:border-purple-800 bg-gradient-to-br from-purple-50 to-violet-50 dark:from-purple-950/20 dark:to-violet-950/20 cursor-pointer hover:shadow-lg transition-all"
@@ -2488,7 +2700,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
               <h3 className="text-lg font-semibold">Other Available Integrations</h3>
               <div className="grid md:grid-cols-2 gap-4">
                 {integrations
-                  .filter(i => i.id !== "elevenlabs") // Filter out integrations we've already shown as cards
+                  .filter(i => i.id !== "elevenlabs" && i.id !== "smtp" && i.id !== "ninjapipe") // Filter out integrations shown as expandable cards
                   .map((integration) => {
                   const Icon = integration.icon;
                   return (
