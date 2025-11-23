@@ -326,13 +326,15 @@ export default function VisualizationPage() {
                           </div>
                         )}
                         <div className="p-5 space-y-3">
-                          <div className="space-y-1">
-                            <h3 className="font-semibold text-lg text-foreground">{viz.title}</h3>
+                          <h4 className="text-lg font-semibold text-foreground">{viz.title}</h4>
+                          {viz.description && (
                             <p className="text-sm text-muted-foreground">{viz.description}</p>
-                          </div>
-                          <div className="flex items-center justify-between">
-                            <Badge variant="secondary">{viz.duration}</Badge>
-                            <Badge variant="outline">{viz.category}</Badge>
+                          )}
+                          <div className="flex items-center gap-2">
+                            {viz.duration && (
+                              <Badge variant="outline">{viz.duration}</Badge>
+                            )}
+                            <Badge>{viz.category}</Badge>
                           </div>
                         </div>
                       </CardContent>
