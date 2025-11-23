@@ -5,6 +5,25 @@
     import { envStripeSecretKey, envStripeWebhookSecret } from "@/lib/env";
     import { createClient } from "@supabase/supabase-js";
 
+    // Helper function to call Edge Function
+    async function callEdgeFunction(functionName: string, payload: any) {
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+      const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || "";
+      
+      if (!supabaseUrl || !serviceKey) {
+        throw new Error("Supabase not configured");
+      }
+
+      const supabase = createClient(supabaseUrl, serviceKey);
+      
+      const { data, error } = await supabase.functions.invoke(functionName, {
+        body: payload
+      });
+
+      if (error) throw error;
+      return data;
+    }
+
     export const config = {
       api: {
         bodyParser: false
@@ -77,6 +96,24 @@
               if (planType) {
                 await setUserPlan(userId, planType);
               }
+
+              // Call Edge Function to process checkout and create order
+              try {
+                await callEdgeFunction("process-checkout-order", {
+                  user_id: userId,
+                  stripe_session_id: session.id,
+                  stripe_customer_id: session.customer as string,
+                  payment_intent: session.payment_intent as string,
+                  amount_total: session.amount_total,
+                  currency: session.currency,
+                  customer_email: session.customer_details?.email,
+                  metadata: session.metadata
+                });
+                console.log(`Order created successfully for user ${userId} from session ${session.id}`);
+              } catch (edgeFnError: any) {
+                console.error("Error calling process-checkout-order Edge Function:", edgeFnError);
+                // Log but don't fail the webhook - order can be created manually if needed
+              }
             }
             break;
           }
@@ -107,4 +144,4 @@
         res.status(500).json({ ok: false, error: e?.message || "Webhook processing error", code: "webhook_handler_error" });
       }
     }
-  
+ 
