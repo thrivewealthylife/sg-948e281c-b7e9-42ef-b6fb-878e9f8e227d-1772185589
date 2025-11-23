@@ -77,18 +77,18 @@ export const courseService = {
 
     const nextOrderIndex = (maxOrderCourse?.order_index ?? -1) + 1;
 
+    const pillarId: string = (courseData.pillar_id && courseData.pillar_id.trim() !== "")
+      ? courseData.pillar_id
+      : "unassigned";
+
     const insertPayload: CourseInsert = {
       title: courseData.title,
       description: courseData.description ?? null,
+      pillar_id: pillarId,
       cover_image: courseData.cover_image ?? null,
       is_published: courseData.is_published ?? false,
       order_index: nextOrderIndex
     };
-
-    if (courseData.pillar_id && courseData.pillar_id.trim() !== "") {
-      // Only assign pillar_id when non-empty to satisfy non-nullable column type
-      (insertPayload as CourseInsert & { pillar_id: string }).pillar_id = courseData.pillar_id;
-    }
 
     const { data, error } = await supabase
       .from("courses")
@@ -306,9 +306,9 @@ export const courseService = {
     let progressMap: Record<string, UserLessonProgress> = {};
     if (user) {
       const lessonIds = (modulesData || []).flatMap(m => {
-        const lessons = m.lessons;
-        if (!lessons || !Array.isArray(lessons)) return [];
-        return lessons.map((l: any) => l.id);
+        const lessonsRaw = m.lessons as any[] | null | undefined;
+        if (!Array.isArray(lessonsRaw)) return [];
+        return lessonsRaw.map((l: any) => l.id);
       });
       
       if (lessonIds.length > 0) {
@@ -326,7 +326,7 @@ export const courseService = {
     }
 
     const modulesWithProgress: ModuleWithLessons[] = (modulesData || []).map(m => {
-      const lessonsRaw = m.lessons;
+      const lessonsRaw = m.lessons as any[] | null | undefined;
       const lessonsArray: any[] = Array.isArray(lessonsRaw) ? lessonsRaw : [];
       return {
         ...m,

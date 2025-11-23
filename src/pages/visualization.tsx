@@ -43,6 +43,10 @@ const getIconComponent = (iconName?: string) => {
   return iconMap[iconName] || Eye;
 };
 
+const toSafeLower = (value: string | null | undefined): string => {
+  return (value ?? "").toLowerCase();
+};
+
 export default function VisualizationPage() {
   const router = useRouter();
   const rawCategoryParam = router.query?.category;
@@ -85,8 +89,8 @@ export default function VisualizationPage() {
 
   const selectedCategoryItems = categoryParamRaw
     ? visualizations.filter((v) => {
-        const categorySafe = (v.category ?? "").toLowerCase();
-        const paramSafe = categoryParamRaw.toLowerCase();
+        const categorySafe = toSafeLower(v.category);
+        const paramSafe = toSafeLower(categoryParamRaw);
         return categorySafe === paramSafe;
       })
     : [];
