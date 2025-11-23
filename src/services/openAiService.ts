@@ -351,7 +351,7 @@ export const openAiService = {
           },
           {
             role: "assistant",
-            content: session.ai_response,
+            content: session.ai_response || "",
             timestamp: session.session_date || new Date().toISOString()
           }
         );

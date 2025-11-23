@@ -65,7 +65,7 @@ export const courseService = {
     is_published?: boolean;
   }) {
     // pillar_id can be an empty string from the form, convert to null if so.
-    const pillarId = courseData.pillar_id && courseData.pillar_id.trim() !== "" ? courseData.pillar_id : undefined;
+    const pillarId = (courseData.pillar_id && courseData.pillar_id.trim() !== "") ? courseData.pillar_id : undefined;
     
     // Get the highest order_index
     const { data: maxOrderCourse, error: maxOrderError } = await supabase

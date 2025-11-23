@@ -258,7 +258,7 @@ Always be supportive, insightful, and action-oriented. Help users see the connec
           },
           {
             role: "assistant",
-            content: session.ai_response,
+            content: session.ai_response || "",
             timestamp: session.session_date || new Date().toISOString()
           }
         );

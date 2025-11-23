@@ -1543,7 +1543,7 @@ function CourseBuilderPage() {
                     id="lesson-locked"
                     checked={lessonForm.is_locked}
                     onCheckedChange={checked => 
-                      setLessonForm({...lessonForm, is_locked: checked as boolean})
+                      setLessonForm({...lessonForm, is_locked: checked === true})
                     }
                   />
                   <div className="flex-1">

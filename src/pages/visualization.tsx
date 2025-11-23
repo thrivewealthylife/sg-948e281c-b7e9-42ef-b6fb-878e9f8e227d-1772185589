@@ -113,7 +113,7 @@ export default function VisualizationPage() {
               const SelectedIcon = getIconComponent(selectedViz.icon_name);
               return (
                 <Card className={`shadow-2xl overflow-hidden bg-gradient-to-br ${selectedViz.color_gradient || "from-purple-400 to-indigo-500"}`}>
-                  <CardContent className="p-0">
+                  <CardContent className="p-0 h-full relative">
                     <div className="relative w-full h-[400px] flex items-center justify-center">
                       {selectedViz.video_url && (
                         <video
