@@ -5,7 +5,8 @@ export default function Document() {
   return (
     <Html lang="en" suppressHydrationWarning>
       <Head>
-        <link rel="icon" href="/favicon.ico" />
+        {/* Favicon */}
+        <link rel="icon" type="image/svg+xml" href="/TWL-Favicon.svg" />
         <meta name="description" content="Thrive Wealthy Life - Transform Your Mindset" />
         
         {/* Noem AI Widget - Loaded from backend API */}
