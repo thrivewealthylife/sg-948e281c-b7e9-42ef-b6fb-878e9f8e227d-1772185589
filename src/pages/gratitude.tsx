@@ -683,10 +683,10 @@ export default function GratitudePage() {
                                         </div>
                                         <div className="flex items-center gap-1 text-xs text-muted-foreground">
                                           <Clock className="w-3 h-3" />
-                                          {new Date(entry.created_at).toLocaleDateString("en-US", { 
+                                          {entry.created_at ? new Date(entry.created_at).toLocaleDateString("en-US", { 
                                             month: "short", 
                                             day: "numeric" 
-                                          })}
+                                          }) : ""}
                                         </div>
                                       </div>
                                     </div>

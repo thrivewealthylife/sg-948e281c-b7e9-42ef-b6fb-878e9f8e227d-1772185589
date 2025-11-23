@@ -411,7 +411,7 @@ function SortableLesson({
             </p>
           )}
           <div className="flex items-center gap-3 mt-2 ml-6">
-            {lesson.duration_minutes > 0 && (
+            {(lesson.duration_minutes || 0) > 0 && (
               <Badge variant="outline" className="text-xs">
                 {lesson.duration_minutes} min
               </Badge>
@@ -1020,7 +1020,7 @@ function CourseBuilderPage() {
       description: course.description || "",
       pillar_id: course.pillar_id || "",
       cover_image: course.cover_image || "",
-      is_published: course.is_published
+      is_published: course.is_published ?? false
     });
     setShowCourseDialog(true);
   };

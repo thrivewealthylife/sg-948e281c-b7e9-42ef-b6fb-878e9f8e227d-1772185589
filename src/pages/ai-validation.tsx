@@ -191,7 +191,7 @@ export default function AIValidationPage() {
         goals: goals?.goals || [],
         engagementFrequency: goals?.engagement_frequency || "as-needed",
         coachingTone: goals?.coaching_tone || "balanced",
-        currentStreak: progress && progress.length > 0 ? progress[0].streak_count : 0,
+        currentStreak: progress && progress.length > 0 ? (progress[0].streak_count ?? 0) : 0,
         progressData: progress ? { totalProgress: progress } : undefined
       };
 

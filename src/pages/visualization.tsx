@@ -115,6 +115,16 @@ export default function VisualizationPage() {
                 <Card className={`shadow-2xl overflow-hidden bg-gradient-to-br ${selectedViz.color_gradient || "from-purple-400 to-indigo-500"}`}>
                   <CardContent className="p-0">
                     <div className="relative w-full h-[400px] flex items-center justify-center">
+                      {selectedViz.video_url && (
+                        <video
+                          src={selectedViz.video_url}
+                          className="absolute inset-0 w-full h-full object-cover"
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                        />
+                      )}
                       <div className="absolute inset-0 bg-black/20 backdrop-blur-sm"></div>
                       <div className="relative text-center text-white space-y-4 p-8">
                         <SelectedIcon className="w-20 h-20 mx-auto" />
@@ -237,7 +247,7 @@ export default function VisualizationPage() {
                           <div className="absolute inset-0 overflow-hidden">
                             {viz.image_url ? (
                               <img
-                                src={viz.image_url}
+                                src={viz.image_url ?? undefined}
                                 alt={viz.title}
                                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                               />
@@ -303,10 +313,27 @@ export default function VisualizationPage() {
                       onClick={() => handleVisualizationClick(viz)}
                     >
                       <CardContent className="p-0">
-                        <div className={`h-32 bg-gradient-to-br ${viz.color_gradient || "from-purple-400 to-indigo-500"} flex items-center justify-center relative overflow-hidden`}>
-                          <div className="absolute inset-0 bg-black/20"></div>
-                          <IconComponent className="w-12 h-12 text-white relative z-10" />
-                        </div>
+                        {viz.video_url ? (
+                          <div className="h-32 relative overflow-hidden">
+                            <video
+                              src={viz.video_url ?? undefined}
+                              className="w-full h-full object-cover"
+                              muted
+                              loop
+                              playsInline
+                              onMouseOver={e => (e.target as HTMLVideoElement).play()}
+                              onMouseOut={e => (e.target as HTMLVideoElement).pause()}
+                            />
+                            <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+                              <IconComponent className="w-12 h-12 text-white/50" />
+                            </div>
+                          </div>
+                        ) : (
+                          <div className={`h-32 bg-gradient-to-br ${viz.color_gradient || "from-purple-400 to-indigo-500"} flex items-center justify-center relative overflow-hidden`}>
+                            <div className="absolute inset-0 bg-black/20"></div>
+                            <IconComponent className="w-12 h-12 text-white relative z-10" />
+                          </div>
+                        )}
                         <div className="p-5 space-y-3">
                           <div className="space-y-1">
                             <h3 className="font-semibold text-lg text-foreground">{viz.title}</h3>

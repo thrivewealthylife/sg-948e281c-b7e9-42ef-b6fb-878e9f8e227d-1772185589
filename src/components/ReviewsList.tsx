@@ -87,7 +87,7 @@ export function ReviewsList({ category }: ReviewsListProps) {
                       {review.profiles?.full_name || "Anonymous"}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {formatDistanceToNow(new Date(review.created_at), { addSuffix: true })}
+                      {review.created_at ? formatDistanceToNow(new Date(review.created_at), { addSuffix: true }) : "just now"}
                     </p>
                   </div>
                   <StarRating rating={review.rating} size="sm" />

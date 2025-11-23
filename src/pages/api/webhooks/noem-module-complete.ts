@@ -85,8 +85,8 @@ export default async function handler(
       content_id,
       content_type: moduleDetails.type || "unknown",
       module_number: moduleDetails.module_number || 0,
-      week_number: moduleDetails.program_week,
-      day_number: moduleDetails.program_day,
+      week_number: moduleDetails.program_week ?? undefined,
+      day_number: moduleDetails.program_day ?? undefined,
       completion_source,
       metadata: {
         ...session_data,

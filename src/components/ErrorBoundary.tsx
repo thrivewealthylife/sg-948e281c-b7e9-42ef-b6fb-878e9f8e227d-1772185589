@@ -24,7 +24,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
     if (this.props.onError) {
-      this.props.onError(error, { componentStack: info.componentStack });
+      this.props.onError(error, { componentStack: info.componentStack || "" });
     }
   }
 

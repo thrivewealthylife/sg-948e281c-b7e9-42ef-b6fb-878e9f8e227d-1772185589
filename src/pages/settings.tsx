@@ -212,10 +212,11 @@ export default function SettingsPage() {
 
   const getProviderLabel = (provider: TTSProvider) => {
     const tier = profile?.plan || "free";
-    const labels = {
+    const labels: Record<TTSProvider, string> = {
       browser: "Browser TTS (Free)",
       openai: "OpenAI TTS (Premium)",
-      "openai-hd": "OpenAI HD (VIP)"
+      "openai-hd": "OpenAI HD (VIP)",
+      "elevenlabs": "ElevenLabs (Premium)"
     };
     
     const baseLabel = labels[provider];

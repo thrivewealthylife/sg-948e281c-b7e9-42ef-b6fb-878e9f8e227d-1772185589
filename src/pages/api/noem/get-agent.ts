@@ -51,6 +51,12 @@ export default async function handler(
       pillarId = pillar.id;
     }
 
+    if (!pillarId) {
+      return res.status(400).json({
+        error: "Could not determine a valid pillar ID."
+      });
+    }
+
     // Get the Noem agent for this pillar
     const { data: agent, error: agentError } = await supabase
       .from("noem_agents")
