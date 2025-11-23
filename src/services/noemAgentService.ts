@@ -207,7 +207,10 @@ export const noemAgentService = {
 
       if (error) throw error;
 
-      return data as NoemChatSession;
+      return {
+        ...data,
+        messages: (data.messages as NoemChatMessage[]) || [],
+      } as NoemChatSession;
     } catch (error) {
       console.error("[NoemAgent] Error creating session:", error);
       throw error;
@@ -232,7 +235,10 @@ export const noemAgentService = {
         throw error;
       }
 
-      return data as NoemChatSession;
+      return {
+        ...data,
+        messages: (data.messages as NoemChatMessage[]) || [],
+      } as NoemChatSession;
     } catch (error) {
       console.error("[NoemAgent] Error fetching session:", error);
       return null;
@@ -280,7 +286,7 @@ export const noemAgentService = {
 
       if (error) throw error;
 
-      return (data || []).map(s => (s as NoemChatSession));
+      return (data || []).map(s => ({...s, messages: (s.messages as NoemChatMessage[]) || []} as NoemChatSession));
     } catch (error) {
       console.error("[NoemAgent] Error fetching user sessions:", error);
       return [];

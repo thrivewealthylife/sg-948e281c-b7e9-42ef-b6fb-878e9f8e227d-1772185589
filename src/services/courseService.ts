@@ -81,10 +81,7 @@ export const courseService = {
 
     const nextOrderIndex = (maxOrderCourse?.order_index ?? -1) + 1;
 
-    const insertData: CourseInsert = { ...courseData, order_index: nextOrderIndex };
-    if (pillarId) {
-      insertData.pillar_id = pillarId;
-    }
+    const insertData: CourseInsert = { ...courseData, order_index: nextOrderIndex, pillar_id: pillarId || undefined };
 
     const { data, error } = await supabase
       .from("courses")
@@ -315,7 +312,7 @@ export const courseService = {
 
     const modulesWithProgress: ModuleWithLessons[] = (modulesData || []).map(m => ({
       ...m,
-      lessons: (m.lessons || []).map(l => ({ ...l, progress: progressMap[l.id] }))
+      lessons: m.lessons ? m.lessons.map(l => ({ ...l, progress: progressMap[l.id] })) : []
     }));
 
     return { ...course, modules: modulesWithProgress };

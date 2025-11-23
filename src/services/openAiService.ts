@@ -346,7 +346,7 @@ export const openAiService = {
         conversations.push(
           {
             role: "user",
-            content: session.user_message,
+            content: session.user_message || "",
             timestamp: session.session_date || new Date().toISOString()
           },
           {
