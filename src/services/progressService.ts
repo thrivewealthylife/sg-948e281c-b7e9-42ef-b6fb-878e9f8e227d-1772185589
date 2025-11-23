@@ -41,7 +41,7 @@ export const progressService = {
       const pillarData = item.pillars as { total_levels: number } | null;
       return {
         ...item,
-        completion_percentage: (item.current_level / (pillarData?.total_levels || 10)) * 100,
+        completion_percentage: ((item.current_level || 0) / (pillarData?.total_levels || 10)) * 100,
         pillars: item.pillars as ProgressWithPillar['pillars'],
       };
     });

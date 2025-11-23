@@ -347,12 +347,12 @@ export const openAiService = {
           {
             role: "user",
             content: session.user_message,
-            timestamp: session.session_date
+            timestamp: session.session_date || new Date().toISOString()
           },
           {
             role: "assistant",
             content: session.ai_response,
-            timestamp: session.session_date
+            timestamp: session.session_date || new Date().toISOString()
           }
         );
       });

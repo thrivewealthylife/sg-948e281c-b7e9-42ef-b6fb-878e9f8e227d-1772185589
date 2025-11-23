@@ -212,7 +212,8 @@ export const gratitudeJournalService = {
 
     // Calculate streaks
     const sortedDates = allEntries
-      .map((e) => new Date(e.created_at).toISOString().split("T")[0])
+      .map((e) => e.created_at ? new Date(e.created_at).toISOString().split("T")[0] : null)
+      .filter((date): date is string => date !== null)
       .filter((date, index, self) => self.indexOf(date) === index)
       .sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
 
@@ -265,14 +266,14 @@ export const gratitudeJournalService = {
     const oneWeekAgo = new Date();
     oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
     const entriesThisWeek = allEntries.filter(
-      (e) => new Date(e.created_at) >= oneWeekAgo
+      (e) => e.created_at && new Date(e.created_at) >= oneWeekAgo
     ).length;
 
     // Entries this month
     const oneMonthAgo = new Date();
     oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
     const entriesThisMonth = allEntries.filter(
-      (e) => new Date(e.created_at) >= oneMonthAgo
+      (e) => e.created_at && new Date(e.created_at) >= oneMonthAgo
     ).length;
 
     // Favorite count

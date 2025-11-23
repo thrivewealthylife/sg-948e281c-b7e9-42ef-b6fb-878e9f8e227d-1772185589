@@ -62,7 +62,7 @@
         const chosenVoice =
           (opt.voiceName && voices.find(v => v.name === opt.voiceName)) ||
           (this.preferredVoiceName && voices.find(v => v.name === this.preferredVoiceName)) ||
-          (opt.lang && voices.find(v => v.lang?.toLowerCase().startsWith(opt.lang.toLowerCase()))) ||
+          (opt.lang && voices.find(v => v.lang?.toLowerCase().startsWith(opt.lang!.toLowerCase()))) ||
           (this.preferredLang && voices.find(v => v.lang?.toLowerCase().startsWith(this.preferredLang!.toLowerCase()))) ||
           voices.find(v => v.default) ||
           voices[0];
@@ -116,4 +116,3 @@
     }
 
     export const ttsService = new TTSService();
-  

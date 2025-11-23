@@ -37,7 +37,7 @@ export const masterAgentService = {
         .order("display_order", { ascending: true });
 
       if (error) throw error;
-      return data || [];
+      return (data as MasterAgentSection[]) || [];
     } catch (error) {
       console.error("[masterAgentService] Error fetching sections:", error);
       return [];

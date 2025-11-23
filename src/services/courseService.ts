@@ -81,9 +81,14 @@ export const courseService = {
 
     const nextOrderIndex = (maxOrderCourse?.order_index ?? -1) + 1;
 
+    const insertData: CourseInsert = { ...courseData, order_index: nextOrderIndex };
+    if (pillarId) {
+      insertData.pillar_id = pillarId;
+    }
+
     const { data, error } = await supabase
       .from("courses")
-      .insert({ ...courseData, pillar_id: pillarId, order_index: nextOrderIndex })
+      .insert(insertData)
       .select()
       .single();
     if (error) throw error;
@@ -310,7 +315,7 @@ export const courseService = {
 
     const modulesWithProgress: ModuleWithLessons[] = (modulesData || []).map(m => ({
       ...m,
-      lessons: m.lessons.map(l => ({ ...l, progress: progressMap[l.id] }))
+      lessons: (m.lessons || []).map(l => ({ ...l, progress: progressMap[l.id] }))
     }));
 
     return { ...course, modules: modulesWithProgress };
@@ -509,7 +514,8 @@ if (error) throw error;
 
     quizWithQuestions.questions.forEach(q => {
       const userAnswer = answers[q.id];
-      if (q.correct_answer && userAnswer && userAnswer.toLowerCase().trim() === q.correct_answer.toLowerCase().trim()) {
+      const correctAnswer = (q as any).correct_answer;
+      if (correctAnswer && userAnswer && userAnswer.toLowerCase().trim() === correctAnswer.toLowerCase().trim()) {
         score += q.points || 1;
       }
     });

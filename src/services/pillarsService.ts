@@ -69,7 +69,7 @@ export const pillarsService = {
       .order("pillar_id", { ascending: true });
 
     if (error) throw error;
-    return data || [];
+    return (data as PillarProgress[]) || [];
   },
 
   /**

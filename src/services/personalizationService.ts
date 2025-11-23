@@ -212,7 +212,7 @@ export const personalizationService = {
       const { data: allPillars } = await supabase.from("pillars").select("id, name");
       const pillarMap = new Map(allPillars?.map(p => [p.id, p.name]));
       const goalPillarNames = goals
-        .map(g => pillarMap.get(g.primary_focus_pillar_id))
+        .map(g => g.primary_focus_pillar_id ? pillarMap.get(g.primary_focus_pillar_id) : undefined)
         .filter(Boolean) as string[];
 
       // Build personalized query criteria

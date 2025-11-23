@@ -196,7 +196,7 @@ export const documentService = {
       throw new Error(`Failed to save document reference: ${error.message}`);
     }
 
-    return data;
+    return data as DocumentReference;
   },
 
   /**
@@ -218,7 +218,7 @@ export const documentService = {
 
     const { data, error } = await query;
     if (error) throw error;
-    return data || [];
+    return (data || []) as DocumentReference[];
   },
 
   /**
@@ -236,7 +236,7 @@ export const documentService = {
       .single();
 
     if (error) throw error;
-    return data;
+    return data as DocumentReference;
   },
 
   /**
@@ -258,7 +258,7 @@ export const documentService = {
       .single();
 
     if (error) throw error;
-    return data;
+    return data as DocumentReference;
   },
 
   /**

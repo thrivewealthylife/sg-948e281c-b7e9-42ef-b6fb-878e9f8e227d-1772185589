@@ -65,7 +65,12 @@ export const practiceContentService = {
       safeQuery(gratitudeQuery),
     ]);
 
-    return { meditations, affirmations, visualizations, gratitude };
+    return { 
+      meditations: meditations as PracticeItem[], 
+      affirmations: affirmations as PracticeItem[], 
+      visualizations: visualizations as PracticeItem[], 
+      gratitude: gratitude as PracticeItem[] 
+    };
   },
 
   /**
@@ -88,6 +93,11 @@ export const practiceContentService = {
       safeQuery(gratitudeQuery),
     ]);
 
-    return { meditations, affirmations, visualizations, gratitude };
+    return { 
+      meditations: meditations as PracticeItem[], 
+      affirmations: affirmations as PracticeItem[], 
+      visualizations: visualizations as PracticeItem[], 
+      gratitude: gratitude as PracticeItem[] 
+    };
   },
 };
