@@ -307,7 +307,7 @@ export default function VisualizationPage() {
                         {viz.video_url ? (
                           <div className="h-32 relative overflow-hidden">
                             <video
-                              src={viz.video_url}
+                              src={viz.video_url || undefined}
                               className="w-full h-full object-cover"
                               muted
                               loop

@@ -1020,7 +1020,7 @@ function CourseBuilderPage() {
       description: course.description || "",
       pillar_id: course.pillar_id || "",
       cover_image: course.cover_image || "",
-      is_published: course.is_published ?? false
+      is_published: Boolean(course.is_published)
     });
     setShowCourseDialog(true);
   };
