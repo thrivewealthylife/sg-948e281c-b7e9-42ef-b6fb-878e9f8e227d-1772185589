@@ -64,10 +64,10 @@ export const courseService = {
     cover_image?: string; 
     is_published?: boolean;
   }) {
-    // pillar_id can be an empty string from the form, convert to null if so.
-    const pillarId = (courseData.pillar_id && courseData.pillar_id.trim() !== "") ? courseData.pillar_id : undefined;
+    const pillarId = courseData.pillar_id && courseData.pillar_id.trim() !== "" 
+      ? courseData.pillar_id 
+      : undefined;
     
-    // Get the highest order_index
     const { data: maxOrderCourse, error: maxOrderError } = await supabase
       .from("courses")
       .select("order_index")
@@ -75,7 +75,7 @@ export const courseService = {
       .limit(1)
       .single();
 
-    if (maxOrderError && maxOrderError.code !== "PGRST116") { // Ignore 'exact one row' error for empty tables
+    if (maxOrderError && maxOrderError.code !== "PGRST116") {
       throw maxOrderError;
     }
 
@@ -299,7 +299,12 @@ export const courseService = {
     
     let progressMap: Record<string, UserLessonProgress> = {};
     if (user) {
-      const lessonIds = (modulesData || []).flatMap(m => (m.lessons || []).map((l: any) => l.id));
+      const lessonIds = (modulesData || []).flatMap(m => {
+        const lessons = m.lessons;
+        if (!lessons || !Array.isArray(lessons)) return [];
+        return lessons.map((l: any) => l.id);
+      });
+      
       if (lessonIds.length > 0) {
         const { data: progress } = await supabase
           .from("user_lesson_progress")
@@ -314,10 +319,16 @@ export const courseService = {
       }
     }
 
-    const modulesWithProgress: ModuleWithLessons[] = (modulesData || []).map(m => ({
-      ...m,
-      lessons: (m.lessons || []).map((l: any) => ({ ...l, progress: progressMap[l.id] }))
-    }));
+    const modulesWithProgress: ModuleWithLessons[] = (modulesData || []).map(m => {
+      const lessons = m.lessons;
+      if (!lessons || !Array.isArray(lessons)) {
+        return { ...m, lessons: [] };
+      }
+      return {
+        ...m,
+        lessons: lessons.map((l: any) => ({ ...l, progress: progressMap[l.id] }))
+      };
+    });
 
     return { ...course, modules: modulesWithProgress };
   },

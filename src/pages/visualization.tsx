@@ -117,7 +117,7 @@ export default function VisualizationPage() {
                     <div className="relative w-full h-[400px] flex items-center justify-center">
                       {selectedViz.video_url && (
                         <video
-                          src={selectedViz.video_url || undefined}
+                          src={selectedViz.video_url}
                           className="absolute inset-0 w-full h-full object-cover"
                           autoPlay
                           loop
@@ -245,21 +245,12 @@ export default function VisualizationPage() {
                       >
                         <CardContent className="p-0 h-full relative">
                           <div className="absolute inset-0 overflow-hidden">
-                            {viz.image_url ? (
+                            {viz.image_url && (
                               <img
-                                src={viz.image_url || undefined}
+                                src={viz.image_url}
                                 alt={viz.title}
                                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                               />
-                            ) : (
-                              <div className={`w-full h-full bg-gradient-to-br ${viz.color_gradient || "from-purple-400 to-indigo-500"} opacity-80`}>
-                                <div className="w-full h-full flex items-center justify-center">
-                                  {(() => {
-                                    const Icon = getIconComponent(viz.icon_name);
-                                    return <Icon className="w-16 h-16 text-white/30" />;
-                                  })()}
-                                </div>
-                              </div>
                             )}
                           </div>
                           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
@@ -313,10 +304,10 @@ export default function VisualizationPage() {
                       onClick={() => handleVisualizationClick(viz)}
                     >
                       <CardContent className="p-0">
-                        {viz.video_url ? (
+                        {viz.video_url && (
                           <div className="h-32 relative overflow-hidden">
                             <video
-                              src={viz.video_url || undefined}
+                              src={viz.video_url}
                               className="w-full h-full object-cover"
                               muted
                               loop
