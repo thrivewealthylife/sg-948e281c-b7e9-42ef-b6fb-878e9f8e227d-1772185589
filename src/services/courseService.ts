@@ -64,7 +64,7 @@ export const courseService = {
     cover_image?: string; 
     is_published?: boolean;
   }) {
-    const pillarId = (courseData.pillar_id && courseData.pillar_id.trim() !== "") 
+    const pillarId = courseData.pillar_id && courseData.pillar_id.trim() !== "" 
       ? courseData.pillar_id 
       : null;
     
@@ -81,13 +81,18 @@ export const courseService = {
 
     const nextOrderIndex = (maxOrderCourse?.order_index ?? -1) + 1;
 
+    const insertPayload: CourseInsert = {
+      title: courseData.title,
+      description: courseData.description ?? null,
+      pillar_id: pillarId,
+      cover_image: courseData.cover_image ?? null,
+      is_published: courseData.is_published ?? false,
+      order_index: nextOrderIndex
+    };
+
     const { data, error } = await supabase
       .from("courses")
-      .insert({
-        ...courseData,
-        pillar_id: pillarId,
-        order_index: nextOrderIndex
-      })
+      .insert(insertPayload)
       .select()
       .single();
     if (error) throw error;
@@ -162,13 +167,16 @@ export const courseService = {
 
     if (error) throw error;
     
-    const modulesWithTypedLessons = (data || []).map(mod => ({
-      ...mod,
-      lessons: (mod.lessons || []).map(lesson => ({
-        ...lesson,
-        progress: undefined,
-      }))
-    }));
+    const modulesWithTypedLessons = (data || []).map(mod => {
+      const lessonsArray = Array.isArray(mod.lessons) ? mod.lessons : [];
+      return {
+        ...mod,
+        lessons: lessonsArray.map(lesson => ({
+          ...lesson,
+          progress: undefined,
+        }))
+      };
+    });
 
     return (modulesWithTypedLessons as unknown as ModuleWithLessons[]) || [];
   },

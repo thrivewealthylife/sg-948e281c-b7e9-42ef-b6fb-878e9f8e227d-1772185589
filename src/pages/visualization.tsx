@@ -83,7 +83,7 @@ export default function VisualizationPage() {
 
   const selectedCategoryItems = categoryParamRaw
     ? visualizations.filter(
-        (v) => (v.category || "").toLowerCase() === categoryParamRaw.toLowerCase()
+        (v) => (v.category ?? "").toLowerCase() === categoryParamRaw.toLowerCase()
       )
     : [];
 
@@ -247,7 +247,7 @@ export default function VisualizationPage() {
                           <div className="absolute inset-0 overflow-hidden">
                             {viz.image_url && (
                               <img
-                                src={viz.image_url}
+                                src={viz.image_url || undefined}
                                 alt={viz.title}
                                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                               />
