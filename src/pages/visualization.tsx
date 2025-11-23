@@ -304,7 +304,7 @@ export default function VisualizationPage() {
                       onClick={() => handleVisualizationClick(viz)}
                     >
                       <CardContent className="p-0">
-                        {viz.video_url && (
+                        {viz.video_url ? (
                           <div className="h-32 relative overflow-hidden">
                             <video
                               src={viz.video_url}

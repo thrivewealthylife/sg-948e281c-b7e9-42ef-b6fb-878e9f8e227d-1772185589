@@ -64,7 +64,7 @@ export const courseService = {
     cover_image?: string; 
     is_published?: boolean;
   }) {
-    const pillarId = courseData.pillar_id && courseData.pillar_id.trim() !== "" 
+    const pillarId = (courseData.pillar_id && courseData.pillar_id.trim() !== "") 
       ? courseData.pillar_id 
       : undefined;
     
