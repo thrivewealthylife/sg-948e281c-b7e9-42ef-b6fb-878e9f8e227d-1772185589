@@ -38,7 +38,7 @@ const iconMap: Record<string, any> = {
   Zap
 };
 
-const getIconComponent = (iconName?: string) => {
+const getIconComponent = (iconName?: string | null) => {
   if (!iconName) return Eye;
   return iconMap[iconName] || Eye;
 };
