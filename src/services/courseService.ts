@@ -306,9 +306,8 @@ export const courseService = {
     let progressMap: Record<string, UserLessonProgress> = {};
     if (user) {
       const lessonIds = (modulesData || []).flatMap(m => {
-        const lessonsRaw = m.lessons as any[] | null | undefined;
-        if (!Array.isArray(lessonsRaw)) return [];
-        return lessonsRaw.map((l: any) => l.id);
+        const lessonsArray: any[] = Array.isArray(m.lessons) ? m.lessons : [];
+        return lessonsArray.map((l: any) => l.id);
       });
       
       if (lessonIds.length > 0) {
@@ -326,8 +325,7 @@ export const courseService = {
     }
 
     const modulesWithProgress: ModuleWithLessons[] = (modulesData || []).map(m => {
-      const lessonsRaw = m.lessons as any[] | null | undefined;
-      const lessonsArray: any[] = Array.isArray(lessonsRaw) ? lessonsRaw : [];
+      const lessonsArray: any[] = Array.isArray(m.lessons) ? m.lessons : [];
       return {
         ...m,
         lessons: lessonsArray.map((l: any) => ({ ...l, progress: progressMap[l.id] }))
