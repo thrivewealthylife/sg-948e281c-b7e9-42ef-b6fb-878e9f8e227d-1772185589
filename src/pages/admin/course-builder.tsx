@@ -1330,7 +1330,7 @@ function CourseBuilderPage() {
                   id="course-published"
                   checked={courseForm.is_published}
                   onCheckedChange={checked => 
-                    setCourseForm({...courseForm, is_published: checked as boolean})
+                    setCourseForm({...courseForm, is_published: !!checked})
                   }
                 />
                 <Label htmlFor="course-published" className="cursor-pointer">
