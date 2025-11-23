@@ -43,7 +43,7 @@ const getIconComponent = (iconName?: string) => {
   return iconMap[iconName] || Eye;
 };
 
-const toSafeLower = (value: string | null | undefined): string => {
+const toSafeLower: (value: string | null | undefined) => string = (value) => {
   return (value ?? "").toLowerCase();
 };
 
