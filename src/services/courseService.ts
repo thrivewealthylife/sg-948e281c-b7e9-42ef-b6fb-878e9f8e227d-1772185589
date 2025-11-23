@@ -65,7 +65,7 @@ export const courseService = {
     is_published?: boolean;
   }) {
     // pillar_id can be an empty string from the form, convert to null if so.
-    const pillarId = courseData.pillar_id ? courseData.pillar_id : null;
+    const pillarId = courseData.pillar_id && courseData.pillar_id.trim() !== "" ? courseData.pillar_id : undefined;
     
     // Get the highest order_index
     const { data: maxOrderCourse, error: maxOrderError } = await supabase
@@ -81,7 +81,11 @@ export const courseService = {
 
     const nextOrderIndex = (maxOrderCourse?.order_index ?? -1) + 1;
 
-    const insertData: CourseInsert = { ...courseData, order_index: nextOrderIndex, pillar_id: pillarId || undefined };
+    const insertData: CourseInsert = { 
+      ...courseData, 
+      order_index: nextOrderIndex, 
+      pillar_id: pillarId
+    };
 
     const { data, error } = await supabase
       .from("courses")
@@ -295,7 +299,7 @@ export const courseService = {
     
     let progressMap: Record<string, UserLessonProgress> = {};
     if (user) {
-      const lessonIds = (modulesData || []).flatMap(m => m.lessons.map(l => l.id));
+      const lessonIds = (modulesData || []).flatMap(m => (m.lessons || []).map(l => l.id));
       if (lessonIds.length > 0) {
         const { data: progress } = await supabase
           .from("user_lesson_progress")
@@ -312,7 +316,7 @@ export const courseService = {
 
     const modulesWithProgress: ModuleWithLessons[] = (modulesData || []).map(m => ({
       ...m,
-      lessons: m.lessons ? m.lessons.map(l => ({ ...l, progress: progressMap[l.id] })) : []
+      lessons: (m.lessons || []).map(l => ({ ...l, progress: progressMap[l.id] }))
     }));
 
     return { ...course, modules: modulesWithProgress };

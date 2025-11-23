@@ -117,7 +117,7 @@ export default function VisualizationPage() {
                     <div className="relative w-full h-[400px] flex items-center justify-center">
                       {selectedViz.video_url && (
                         <video
-                          src={selectedViz.video_url ?? undefined}
+                          src={selectedViz.video_url || undefined}
                           className="absolute inset-0 w-full h-full object-cover"
                           autoPlay
                           loop
@@ -247,7 +247,7 @@ export default function VisualizationPage() {
                           <div className="absolute inset-0 overflow-hidden">
                             {viz.image_url ? (
                               <img
-                                src={viz.image_url ?? undefined}
+                                src={viz.image_url || undefined}
                                 alt={viz.title}
                                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                               />
@@ -316,7 +316,7 @@ export default function VisualizationPage() {
                         {viz.video_url ? (
                           <div className="h-32 relative overflow-hidden">
                             <video
-                              src={viz.video_url ?? undefined}
+                              src={viz.video_url || undefined}
                               className="w-full h-full object-cover"
                               muted
                               loop
