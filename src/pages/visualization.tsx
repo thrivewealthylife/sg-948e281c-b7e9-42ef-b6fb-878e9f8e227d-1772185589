@@ -117,7 +117,7 @@ export default function VisualizationPage() {
                     <div className="relative w-full h-[400px] flex items-center justify-center">
                       {selectedViz.video_url && (
                         <video
-                          src={selectedViz.video_url}
+                          src={selectedViz.video_url || undefined}
                           className="absolute inset-0 w-full h-full object-cover"
                           autoPlay
                           loop
