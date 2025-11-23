@@ -38,7 +38,7 @@ const iconMap: Record<string, any> = {
   Zap
 };
 
-const getIconComponent = (iconName?: string | null) => {
+const getIconComponent = (iconName?: string) => {
   if (!iconName) return Eye;
   return iconMap[iconName] || Eye;
 };
@@ -118,7 +118,9 @@ export default function VisualizationPage() {
         {selectedViz ? (
           <div className="space-y-6">
             {(() => {
-              const SelectedIcon = getIconComponent(selectedViz.icon_name);
+              const iconName: string | undefined =
+                selectedViz && selectedViz.icon_name ? selectedViz.icon_name : undefined;
+              const SelectedIcon = getIconComponent(iconName);
               return (
                 <Card className={`shadow-2xl overflow-hidden bg-gradient-to-br ${selectedViz.color_gradient || "from-purple-400 to-indigo-500"}`}>
                   <CardContent className="p-0 h-full relative">
@@ -304,7 +306,9 @@ export default function VisualizationPage() {
             ) : (
               <div className="grid sm:grid-cols-2 gap-4">
                 {visualizations.map((viz) => {
-                  const IconComponent = getIconComponent(viz.icon_name);
+                  const iconName: string | undefined =
+                    viz.icon_name ? viz.icon_name : undefined;
+                  const IconComponent = getIconComponent(iconName);
                   return (
                     <Card 
                       key={viz.id} 

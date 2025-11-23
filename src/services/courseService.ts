@@ -421,10 +421,11 @@ export const courseService = {
       .select("id")
       .in("module_id", moduleIds);
 
-    const totalLessons = lessons?.length || 0;
+    const lessonsArray = Array.isArray(lessons) ? lessons : [];
+    const totalLessons = lessonsArray.length;
     if (totalLessons === 0) return { completedLessons: 0, totalLessons: 0, percentage: 0 };
 
-    const lessonIds = lessons.map(l => l.id);
+    const lessonIds = lessonsArray.map(l => l.id);
 
     const { data: progress } = await supabase
       .from("user_lesson_progress")
