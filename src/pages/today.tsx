@@ -154,7 +154,7 @@ export default function TodayPage() {
       }
 
       try {
-        progressData = await pillarsService.getPillarProgress();
+        progressData = await pillarsService.getPillarProgress(user.id);
       } catch (error) {
         console.error("Failed to load pillar progress:", error);
       }

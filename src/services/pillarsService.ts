@@ -57,15 +57,26 @@ export const pillarsService = {
 
   /**
    * Get user's progress across all 6 pillars
+   * Accepts an optional userId and gracefully returns an empty array when no user is available
    */
-  async getPillarProgress(): Promise<PillarProgress[]> {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) throw new Error("User not authenticated");
+  async getPillarProgress(userId?: string | null): Promise<PillarProgress[]> {
+    let effectiveUserId: string | null = userId ?? null;
+
+    // Fallback to Supabase auth if userId was not provided
+    if (!effectiveUserId) {
+      const { data } = await supabase.auth.getUser();
+      effectiveUserId = data.user?.id ?? null;
+    }
+
+    // If there is still no user, do not throw – return empty progress
+    if (!effectiveUserId) {
+      return [];
+    }
 
     const { data, error } = await supabase
       .from("pillar_progress")
       .select("*")
-      .eq("user_id", user.id)
+      .eq("user_id", effectiveUserId)
       .order("pillar_id", { ascending: true });
 
     if (error) throw error;
