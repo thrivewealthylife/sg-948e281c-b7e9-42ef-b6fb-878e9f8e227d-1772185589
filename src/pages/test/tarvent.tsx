@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -20,10 +20,40 @@ export default function TarventTestPage() {
   const [testEmail, setTestEmail] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [lastResult, setLastResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [isTarventConfigured, setIsTarventConfigured] = useState<boolean | null>(null);
+  const [isCheckingConfig, setIsCheckingConfig] = useState(true);
 
-  // Detect if Tarvent is configured
-  const isTarventConfigured = typeof window !== "undefined" && 
-    (process.env.NEXT_PUBLIC_TARVENT_API_KEY?.length ?? 0) > 0;
+  // Check if Tarvent is configured by testing the API
+  useEffect(() => {
+    const checkTarventConfig = async () => {
+      try {
+        const response = await fetch("/api/email/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "welcome",
+            to: "config-test@example.com",
+            data: { firstName: "Test" }
+          })
+        });
+        
+        const data = await response.json();
+        
+        // If we get a 500 with "Email service not configured", it's not configured
+        // Otherwise, it's configured (even if the email fails for other reasons)
+        setIsTarventConfigured(
+          !(response.status === 500 && data.error?.includes("not configured"))
+        );
+      } catch (error) {
+        // Network error - assume not configured
+        setIsTarventConfigured(false);
+      } finally {
+        setIsCheckingConfig(false);
+      }
+    };
+
+    checkTarventConfig();
+  }, []);
 
   const handleSendTestEmail = async () => {
     if (!testEmail) {
@@ -93,25 +123,36 @@ export default function TarventTestPage() {
         </div>
 
         {/* Configuration Status */}
-        <Alert variant={isTarventConfigured ? "default" : "destructive"}>
-          {isTarventConfigured ? (
-            <>
-              <CheckCircle className="h-4 w-4" />
-              <AlertTitle>Tarvent Configured ✅</AlertTitle>
-              <AlertDescription>
-                API key detected - emails will be sent to Tarvent for delivery
-              </AlertDescription>
-            </>
-          ) : (
-            <>
-              <XCircle className="h-4 w-4" />
-              <AlertTitle>Tarvent Not Configured ⚠️</AlertTitle>
-              <AlertDescription>
-                Set <code>NEXT_PUBLIC_TARVENT_API_KEY</code> in <code>.env.local</code> to enable email sending
-              </AlertDescription>
-            </>
-          )}
-        </Alert>
+        {isCheckingConfig ? (
+          <Alert>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <AlertTitle>Checking Configuration...</AlertTitle>
+            <AlertDescription>
+              Verifying Tarvent email service setup
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <Alert variant={isTarventConfigured ? "default" : "destructive"}>
+            {isTarventConfigured ? (
+              <>
+                <CheckCircle className="h-4 w-4" />
+                <AlertTitle>Tarvent Configured ✅</AlertTitle>
+                <AlertDescription>
+                  Email service is properly configured and ready to send emails
+                </AlertDescription>
+              </>
+            ) : (
+              <>
+                <XCircle className="h-4 w-4" />
+                <AlertTitle>Tarvent Not Configured ⚠️</AlertTitle>
+                <AlertDescription>
+                  Set <code>TARVENT_API_KEY</code> in <code>.env.local</code> to enable email sending.
+                  This should be a server-side environment variable (no NEXT_PUBLIC_ prefix).
+                </AlertDescription>
+              </>
+            )}
+          </Alert>
+        )}
 
         {/* Test Form */}
         <Card>
@@ -157,7 +198,7 @@ export default function TarventTestPage() {
 
             <Button 
               onClick={handleSendTestEmail} 
-              disabled={isSending || !isTarventConfigured}
+              disabled={isSending || !isTarventConfigured || isCheckingConfig}
               className="w-full"
             >
               {isSending ? (
