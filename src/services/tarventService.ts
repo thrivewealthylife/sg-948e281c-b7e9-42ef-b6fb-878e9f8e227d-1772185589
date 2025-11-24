@@ -1,14 +1,13 @@
 
-import { supabase } from "@/integrations/supabase/client";
-
-interface TransactionalEmailData {
-  to: string;
-  subject: string;
-  templateId?: string;
-  variables?: Record<string, any>;
-  html?: string;
-  text?: string;
-}
+/**
+ * Tarvent Transactional Email Service
+ * 
+ * IMPORTANT: This service calls a server-side API route (/api/email/send)
+ * instead of calling Tarvent directly. This keeps API keys secure on the server.
+ * 
+ * All transactional emails (welcome, order confirmation, password reset, etc.)
+ * are sent through this service.
+ */
 
 interface TarventResponse {
   success: boolean;
@@ -16,66 +15,39 @@ interface TarventResponse {
   error?: string;
 }
 
-/**
- * Tarvent Transactional Email Service
- * Handles transactional email delivery (welcome, password reset, order confirmations)
- * NOT for marketing/campaign emails
- */
 export const tarventService = {
   /**
-   * Get Tarvent API credentials from environment
+   * Internal helper to call server-side email API
    */
-  getCredentials() {
-    const apiKey = process.env.NEXT_PUBLIC_TARVENT_API_KEY;
-    const apiUrl = process.env.NEXT_PUBLIC_TARVENT_API_URL || "https://api.tarvent.com/v1";
-    
-    if (!apiKey) {
-      console.warn("[Tarvent] API key not configured - transactional emails will not be sent");
-      return null;
-    }
-    
-    return { apiKey, apiUrl };
-  },
-
-  /**
-   * Send a transactional email via Tarvent
-   */
-  async sendTransactionalEmail(emailData: TransactionalEmailData): Promise<TarventResponse> {
+  async sendEmail(
+    type: "welcome" | "order" | "password_reset" | "upgrade" | "notification",
+    to: string,
+    data: Record<string, any>
+  ): Promise<TarventResponse> {
     try {
-      const credentials = this.getCredentials();
-      if (!credentials) {
-        return {
-          success: false,
-          error: "Tarvent not configured",
-        };
-      }
-
-      const { apiKey, apiUrl } = credentials;
-      
-      const response = await fetch(`${apiUrl}/emails/transactional`, {
+      const response = await fetch("/api/email/send", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${apiKey}`,
         },
-        body: JSON.stringify(emailData),
+        body: JSON.stringify({ type, to, data }),
       });
 
-      const data = await response.json();
+      const result = await response.json();
 
       if (!response.ok) {
         return {
           success: false,
-          error: data.message || `Tarvent API error: ${response.status}`,
+          error: result.error || `API error: ${response.status}`,
         };
       }
 
       return {
         success: true,
-        data,
+        data: result.data,
       };
     } catch (error) {
-      console.error("[Tarvent] Failed to send transactional email:", error);
+      console.error("[Tarvent] Failed to send email:", error);
       return {
         success: false,
         error: error instanceof Error ? error.message : "Unknown error",
@@ -88,18 +60,8 @@ export const tarventService = {
    */
   async sendWelcomeEmail(email: string, firstName?: string): Promise<void> {
     try {
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://app.thrivewealthylife.com";
-      
-      const result = await this.sendTransactionalEmail({
-        to: email,
-        subject: "Welcome to Thrive Wealthy Life! 🌟",
-        templateId: "welcome_email", // Your Tarvent template ID
-        variables: {
-          first_name: firstName || "Friend",
-          app_url: appUrl,
-          login_url: `${appUrl}/login`,
-          support_email: "support@thrivewealthylife.com",
-        },
+      const result = await this.sendEmail("welcome", email, {
+        firstName: firstName || "Friend",
       });
 
       if (!result.success) {
@@ -117,14 +79,8 @@ export const tarventService = {
    */
   async sendPasswordResetEmail(email: string, resetLink: string): Promise<void> {
     try {
-      const result = await this.sendTransactionalEmail({
-        to: email,
-        subject: "Reset Your Password - Thrive Wealthy Life",
-        templateId: "password_reset", // Your Tarvent template ID
-        variables: {
-          reset_link: resetLink,
-          support_email: "support@thrivewealthylife.com",
-        },
+      const result = await this.sendEmail("password_reset", email, {
+        resetLink,
       });
 
       if (!result.success) {
@@ -149,21 +105,12 @@ export const tarventService = {
     }
   ): Promise<void> {
     try {
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://app.thrivewealthylife.com";
-      
-      const result = await this.sendTransactionalEmail({
-        to: email,
-        subject: `Order Confirmation - ${orderDetails.planName}`,
-        templateId: "order_confirmation", // Your Tarvent template ID
-        variables: {
-          first_name: orderDetails.firstName || "Friend",
-          order_id: orderDetails.orderId,
-          plan_name: orderDetails.planName,
-          amount: (orderDetails.amount / 100).toFixed(2),
-          currency: orderDetails.currency.toUpperCase(),
-          app_url: appUrl,
-          support_email: "support@thrivewealthylife.com",
-        },
+      const result = await this.sendEmail("order", email, {
+        orderId: orderDetails.orderId,
+        planName: orderDetails.planName,
+        amount: orderDetails.amount,
+        currency: orderDetails.currency,
+        firstName: orderDetails.firstName || "Friend",
       });
 
       if (!result.success) {
@@ -185,19 +132,9 @@ export const tarventService = {
     firstName?: string
   ): Promise<void> {
     try {
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://app.thrivewealthylife.com";
-      
-      const result = await this.sendTransactionalEmail({
-        to: email,
-        subject: `Welcome to ${planName}! 🎉`,
-        templateId: "upgrade_confirmation", // Your Tarvent template ID
-        variables: {
-          first_name: firstName || "Friend",
-          plan_name: planName,
-          app_url: appUrl,
-          features_url: `${appUrl}/explore`,
-          support_email: "support@thrivewealthylife.com",
-        },
+      const result = await this.sendEmail("upgrade", email, {
+        planName,
+        firstName: firstName || "Friend",
       });
 
       if (!result.success) {
@@ -217,11 +154,11 @@ export const tarventService = {
     message: string
   ): Promise<void> {
     try {
-      const result = await this.sendTransactionalEmail({
-        to: email,
+      const result = await this.sendEmail("notification", email, {
         subject,
+        message,
         html: message,
-        text: message.replace(/<[^>]*>/g, ""), // Strip HTML for text version
+        text: message.replace(/<[^>]*>/g, ""),
       });
 
       if (!result.success) {
