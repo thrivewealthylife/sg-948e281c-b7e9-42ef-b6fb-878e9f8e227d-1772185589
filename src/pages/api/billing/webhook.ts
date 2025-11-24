@@ -107,17 +107,26 @@
               return res.status(500).json({ ok: false, error: "Failed to update user plan" });
             }
 
-            // Get user email for Tarvent tagging
+            // Get user profile for email confirmation
             const { data: profile } = await admin
               .from("profiles")
-              .select("email")
+              .select("email, full_name")
               .eq("id", userId)
               .single();
 
             if (profile?.email) {
-              // Tag user in Tarvent based on upgrade
-              void tarventService.tagUserOnUpgrade(profile.email, plan)
-                .catch(err => console.error("[Tarvent] Failed to tag user on upgrade:", err));
+              // Send order confirmation email via Tarvent
+              const planName = plan === "lifetime" ? "Lifetime Premium Access" : "Premium Plan";
+              void tarventService.sendOrderConfirmationEmail(
+                profile.email,
+                {
+                  orderId: session.id,
+                  planName,
+                  amount: session.amount_total || 0,
+                  currency: session.currency || "usd",
+                  firstName: profile.full_name?.split(" ")[0],
+                }
+              ).catch(err => console.error("[Tarvent] Failed to send order confirmation:", err));
             }
 
             // Call Edge Function to process checkout and create order

@@ -1,14 +1,13 @@
 
 import { supabase } from "@/integrations/supabase/client";
 
-interface TarventContact {
-  email: string;
-  firstName?: string;
-  lastName?: string;
-  phone?: string;
-  customFields?: Record<string, any>;
-  tags?: string[];
-  lists?: string[];
+interface TransactionalEmailData {
+  to: string;
+  subject: string;
+  templateId?: string;
+  variables?: Record<string, any>;
+  html?: string;
+  text?: string;
 }
 
 interface TarventResponse {
@@ -18,8 +17,9 @@ interface TarventResponse {
 }
 
 /**
- * Tarvent Email Marketing Service
- * Handles all interactions with Tarvent API for email automation
+ * Tarvent Transactional Email Service
+ * Handles transactional email delivery (welcome, password reset, order confirmations)
+ * NOT for marketing/campaign emails
  */
 export const tarventService = {
   /**
@@ -30,30 +30,35 @@ export const tarventService = {
     const apiUrl = process.env.NEXT_PUBLIC_TARVENT_API_URL || "https://api.tarvent.com/v1";
     
     if (!apiKey) {
-      throw new Error("Tarvent API key not configured");
+      console.warn("[Tarvent] API key not configured - transactional emails will not be sent");
+      return null;
     }
     
     return { apiKey, apiUrl };
   },
 
   /**
-   * Make authenticated request to Tarvent API
+   * Send a transactional email via Tarvent
    */
-  async makeRequest(
-    endpoint: string,
-    method: "GET" | "POST" | "PUT" | "DELETE" = "GET",
-    body?: any
-  ): Promise<TarventResponse> {
+  async sendTransactionalEmail(emailData: TransactionalEmailData): Promise<TarventResponse> {
     try {
-      const { apiKey, apiUrl } = this.getCredentials();
+      const credentials = this.getCredentials();
+      if (!credentials) {
+        return {
+          success: false,
+          error: "Tarvent not configured",
+        };
+      }
+
+      const { apiKey, apiUrl } = credentials;
       
-      const response = await fetch(`${apiUrl}${endpoint}`, {
-        method,
+      const response = await fetch(`${apiUrl}/emails/transactional`, {
+        method: "POST",
         headers: {
           "Content-Type": "application/json",
           "Authorization": `Bearer ${apiKey}`,
         },
-        body: body ? JSON.stringify(body) : undefined,
+        body: JSON.stringify(emailData),
       });
 
       const data = await response.json();
@@ -70,7 +75,7 @@ export const tarventService = {
         data,
       };
     } catch (error) {
-      console.error("[Tarvent] API request failed:", error);
+      console.error("[Tarvent] Failed to send transactional email:", error);
       return {
         success: false,
         error: error instanceof Error ? error.message : "Unknown error",
@@ -79,207 +84,151 @@ export const tarventService = {
   },
 
   /**
-   * Add or update a contact in Tarvent
+   * Send welcome email to new user
    */
-  async upsertContact(contact: TarventContact): Promise<TarventResponse> {
-    return this.makeRequest("/contacts", "POST", {
-      email: contact.email,
-      first_name: contact.firstName,
-      last_name: contact.lastName,
-      phone: contact.phone,
-      custom_fields: contact.customFields,
-      tags: contact.tags,
-      lists: contact.lists,
-    });
-  },
-
-  /**
-   * Sync user to Tarvent on registration
-   */
-  async syncUserOnRegistration(
-    userId: string,
-    email: string,
-    fullName?: string,
-    phone?: string
-  ): Promise<void> {
+  async sendWelcomeEmail(email: string, firstName?: string): Promise<void> {
     try {
-      const [firstName, ...lastNameParts] = (fullName || "").split(" ");
-      const lastName = lastNameParts.join(" ");
-
-      const result = await this.upsertContact({
-        email,
-        firstName: firstName || undefined,
-        lastName: lastName || undefined,
-        phone,
-        tags: ["new_user", "twl_member"],
-        lists: ["main_list"],
-        customFields: {
-          user_id: userId,
-          registration_date: new Date().toISOString(),
-          source: "thrive_wealthy_life",
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://app.thrivewealthylife.com";
+      
+      const result = await this.sendTransactionalEmail({
+        to: email,
+        subject: "Welcome to Thrive Wealthy Life! 🌟",
+        templateId: "welcome_email", // Your Tarvent template ID
+        variables: {
+          first_name: firstName || "Friend",
+          app_url: appUrl,
+          login_url: `${appUrl}/login`,
+          support_email: "support@thrivewealthylife.com",
         },
       });
 
       if (!result.success) {
-        console.error("[Tarvent] Failed to sync user on registration:", result.error);
+        console.error("[Tarvent] Failed to send welcome email:", result.error);
       } else {
-        console.log("[Tarvent] User synced successfully:", email);
+        console.log("[Tarvent] Welcome email sent successfully to:", email);
       }
     } catch (error) {
-      console.error("[Tarvent] Error syncing user on registration:", error);
+      console.error("[Tarvent] Error sending welcome email:", error);
     }
   },
 
   /**
-   * Update contact tags based on user activity
+   * Send password reset email
    */
-  async updateContactTags(email: string, tags: string[]): Promise<TarventResponse> {
-    return this.makeRequest("/contacts/tags", "POST", {
-      email,
-      tags,
-    });
-  },
-
-  /**
-   * Tag user based on plan upgrade
-   */
-  async tagUserOnUpgrade(email: string, plan: "premium" | "lifetime"): Promise<void> {
+  async sendPasswordResetEmail(email: string, resetLink: string): Promise<void> {
     try {
-      const tags = plan === "lifetime" ? ["lifetime_member", "premium_member"] : ["premium_member"];
-      
-      const result = await this.updateContactTags(email, tags);
-
-      if (!result.success) {
-        console.error("[Tarvent] Failed to tag user on upgrade:", result.error);
-      }
-    } catch (error) {
-      console.error("[Tarvent] Error tagging user on upgrade:", error);
-    }
-  },
-
-  /**
-   * Track user activity for segmentation
-   */
-  async trackActivity(
-    email: string,
-    activityType: string,
-    activityData?: Record<string, any>
-  ): Promise<TarventResponse> {
-    return this.makeRequest("/events", "POST", {
-      email,
-      event_type: activityType,
-      event_data: activityData,
-      timestamp: new Date().toISOString(),
-    });
-  },
-
-  /**
-   * Trigger automated workflow
-   */
-  async triggerWorkflow(
-    email: string,
-    workflowId: string,
-    data?: Record<string, any>
-  ): Promise<TarventResponse> {
-    return this.makeRequest("/workflows/trigger", "POST", {
-      email,
-      workflow_id: workflowId,
-      data,
-    });
-  },
-
-  /**
-   * Send welcome email workflow on registration
-   */
-  async sendWelcomeEmail(email: string, firstName?: string): Promise<void> {
-    try {
-      const result = await this.triggerWorkflow(email, "welcome_series", {
-        first_name: firstName,
-        app_url: process.env.NEXT_PUBLIC_APP_URL || "https://app.thrivewealthylife.com",
+      const result = await this.sendTransactionalEmail({
+        to: email,
+        subject: "Reset Your Password - Thrive Wealthy Life",
+        templateId: "password_reset", // Your Tarvent template ID
+        variables: {
+          reset_link: resetLink,
+          support_email: "support@thrivewealthylife.com",
+        },
       });
 
       if (!result.success) {
-        console.error("[Tarvent] Failed to trigger welcome email:", result.error);
+        console.error("[Tarvent] Failed to send password reset email:", result.error);
       }
     } catch (error) {
-      console.error("[Tarvent] Error triggering welcome email:", error);
+      console.error("[Tarvent] Error sending password reset email:", error);
     }
   },
 
   /**
-   * Track pillar completion for segmentation
+   * Send order confirmation email after purchase
    */
-  async trackPillarCompletion(
-    userId: string,
-    pillarName: string,
-    progressPercentage: number
+  async sendOrderConfirmationEmail(
+    email: string,
+    orderDetails: {
+      orderId: string;
+      planName: string;
+      amount: number;
+      currency: string;
+      firstName?: string;
+    }
   ): Promise<void> {
     try {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("email")
-        .eq("id", userId)
-        .single();
-
-      if (!profile?.email) return;
-
-      await this.trackActivity(profile.email, "pillar_progress", {
-        pillar_name: pillarName,
-        progress_percentage: progressPercentage,
-        timestamp: new Date().toISOString(),
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://app.thrivewealthylife.com";
+      
+      const result = await this.sendTransactionalEmail({
+        to: email,
+        subject: `Order Confirmation - ${orderDetails.planName}`,
+        templateId: "order_confirmation", // Your Tarvent template ID
+        variables: {
+          first_name: orderDetails.firstName || "Friend",
+          order_id: orderDetails.orderId,
+          plan_name: orderDetails.planName,
+          amount: (orderDetails.amount / 100).toFixed(2),
+          currency: orderDetails.currency.toUpperCase(),
+          app_url: appUrl,
+          support_email: "support@thrivewealthylife.com",
+        },
       });
 
-      if (progressPercentage === 100) {
-        await this.updateContactTags(profile.email, [`completed_${pillarName.toLowerCase().replace(/\s+/g, "_")}`]);
+      if (!result.success) {
+        console.error("[Tarvent] Failed to send order confirmation:", result.error);
+      } else {
+        console.log("[Tarvent] Order confirmation sent to:", email);
       }
     } catch (error) {
-      console.error("[Tarvent] Error tracking pillar completion:", error);
+      console.error("[Tarvent] Error sending order confirmation:", error);
     }
   },
 
   /**
-   * Sync user's current state to Tarvent
+   * Send account upgrade confirmation email
    */
-  async syncUserState(userId: string): Promise<void> {
+  async sendUpgradeConfirmationEmail(
+    email: string,
+    planName: string,
+    firstName?: string
+  ): Promise<void> {
     try {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", userId)
-        .single();
-
-      if (!profile?.email) return;
-
-      const customFields: Record<string, any> = {
-        plan: profile.plan,
-        last_active: new Date().toISOString(),
-      };
-
-      const tags: string[] = ["twl_member"];
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://app.thrivewealthylife.com";
       
-      if (profile.plan === "premium") tags.push("premium_member");
-      if (profile.plan === "lifetime") tags.push("lifetime_member");
-
-      await this.upsertContact({
-        email: profile.email,
-        firstName: profile.full_name?.split(" ")[0],
-        lastName: profile.full_name?.split(" ").slice(1).join(" "),
-        phone: profile.phone || undefined,
-        customFields,
-        tags,
+      const result = await this.sendTransactionalEmail({
+        to: email,
+        subject: `Welcome to ${planName}! 🎉`,
+        templateId: "upgrade_confirmation", // Your Tarvent template ID
+        variables: {
+          first_name: firstName || "Friend",
+          plan_name: planName,
+          app_url: appUrl,
+          features_url: `${appUrl}/explore`,
+          support_email: "support@thrivewealthylife.com",
+        },
       });
+
+      if (!result.success) {
+        console.error("[Tarvent] Failed to send upgrade confirmation:", result.error);
+      }
     } catch (error) {
-      console.error("[Tarvent] Error syncing user state:", error);
+      console.error("[Tarvent] Error sending upgrade confirmation:", error);
     }
   },
 
   /**
-   * Remove user from all lists (on account deletion)
+   * Send generic notification email
    */
-  async unsubscribeUser(email: string): Promise<TarventResponse> {
-    return this.makeRequest("/contacts/unsubscribe", "POST", {
-      email,
-      unsubscribe_from_all: true,
-    });
+  async sendNotificationEmail(
+    email: string,
+    subject: string,
+    message: string
+  ): Promise<void> {
+    try {
+      const result = await this.sendTransactionalEmail({
+        to: email,
+        subject,
+        html: message,
+        text: message.replace(/<[^>]*>/g, ""), // Strip HTML for text version
+      });
+
+      if (!result.success) {
+        console.error("[Tarvent] Failed to send notification email:", result.error);
+      }
+    } catch (error) {
+      console.error("[Tarvent] Error sending notification email:", error);
+    }
   },
 };

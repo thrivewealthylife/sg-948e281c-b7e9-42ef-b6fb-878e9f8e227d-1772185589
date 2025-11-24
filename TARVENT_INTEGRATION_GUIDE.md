@@ -1,15 +1,25 @@
 
-# Tarvent Email Marketing Integration Guide
+# Tarvent Transactional Email Integration Guide
 
-Complete guide for integrating Tarvent email marketing with Thrive Wealthy Life.
+Complete guide for using Tarvent for transactional emails in Thrive Wealthy Life.
 
-## Table of Contents
-1. [Setup](#setup)
-2. [Features](#features)
-3. [API Endpoints](#api-endpoints)
-4. [Webhooks](#webhooks)
-5. [User Flows](#user-flows)
-6. [Testing](#testing)
+## Overview
+
+This integration uses Tarvent **exclusively for transactional emails** - not for marketing/campaign emails.
+
+**Transactional emails include:**
+- ✅ Welcome emails after registration
+- ✅ Order confirmations after purchase
+- ✅ Password reset emails
+- ✅ Account notifications
+- ✅ System-triggered, one-to-one communications
+
+**NOT included (use a separate marketing platform for these):**
+- ❌ Newsletters
+- ❌ Promotional campaigns
+- ❌ Re-engagement emails
+- ❌ Behavioral email sequences
+- ❌ Bulk communications
 
 ---
 
@@ -24,234 +34,158 @@ NEXT_PUBLIC_TARVENT_API_KEY=your_tarvent_api_key_here
 NEXT_PUBLIC_TARVENT_API_URL=https://api.tarvent.com/v1
 ```
 
-### 2. Webhook Configuration
+### 2. Create Email Templates in Tarvent
 
-Configure Tarvent to send webhooks to:
-```
-https://app.thrivewealthylife.com/api/webhooks/tarvent
-```
+Create these transactional email templates in your Tarvent dashboard:
 
-**Events to subscribe to:**
-- `email.opened` - Track email engagement
-- `email.clicked` - Track link clicks
-- `email.bounced` - Handle bounced emails
-- `contact.unsubscribed` - Handle unsubscribes
+#### Welcome Email Template
+- **Template ID:** `welcome_email`
+- **Subject:** Welcome to Thrive Wealthy Life! 🌟
+- **Variables:**
+  - `{{first_name}}` - User's first name
+  - `{{app_url}}` - App URL
+  - `{{login_url}}` - Login page URL
+  - `{{support_email}}` - Support email address
 
-### 3. Database Schema Updates
+#### Password Reset Template
+- **Template ID:** `password_reset`
+- **Subject:** Reset Your Password - Thrive Wealthy Life
+- **Variables:**
+  - `{{reset_link}}` - Password reset link
+  - `{{support_email}}` - Support email address
 
-Add these columns to the `profiles` table:
+#### Order Confirmation Template
+- **Template ID:** `order_confirmation`
+- **Subject:** Order Confirmation - {{plan_name}}
+- **Variables:**
+  - `{{first_name}}` - User's first name
+  - `{{order_id}}` - Stripe order/session ID
+  - `{{plan_name}}` - Name of purchased plan
+  - `{{amount}}` - Purchase amount (formatted)
+  - `{{currency}}` - Currency code
+  - `{{app_url}}` - App URL
+  - `{{support_email}}` - Support email address
 
-```sql
-ALTER TABLE profiles ADD COLUMN IF NOT EXISTS last_email_engagement TIMESTAMP WITH TIME ZONE;
-ALTER TABLE profiles ADD COLUMN IF NOT EXISTS email_bounced BOOLEAN DEFAULT FALSE;
-ALTER TABLE profiles ADD COLUMN IF NOT EXISTS email_bounce_reason TEXT;
-ALTER TABLE profiles ADD COLUMN IF NOT EXISTS email_unsubscribed BOOLEAN DEFAULT FALSE;
-ALTER TABLE profiles ADD COLUMN IF NOT EXISTS email_unsubscribed_at TIMESTAMP WITH TIME ZONE;
-```
-
----
-
-## Features
-
-### Automatic User Syncing
-
-**On Registration:**
-- New user is automatically added to Tarvent
-- Tagged as `new_user` and `twl_member`
-- Added to `main_list`
-- Welcome email workflow triggered
-
-**On Plan Upgrade:**
-- User tagged with `premium_member` or `lifetime_member`
-- Triggers upgrade-specific email sequences
-- Updates custom fields with plan information
-
-### Activity Tracking
-
-The integration tracks:
-- Pillar progress and completion
-- Meditation sessions
-- Gratitude entries
-- Journaling activity
-- Habit completions
-
-This data powers:
-- Behavioral segmentation
-- Re-engagement campaigns
-- Progress milestone emails
-
-### Email Event Tracking
-
-Monitors:
-- Email opens (engagement tracking)
-- Link clicks (interest tracking)
-- Bounces (email validation)
-- Unsubscribes (preference management)
+#### Upgrade Confirmation Template
+- **Template ID:** `upgrade_confirmation`
+- **Subject:** Welcome to {{plan_name}}! 🎉
+- **Variables:**
+  - `{{first_name}}` - User's first name
+  - `{{plan_name}}` - Name of plan
+  - `{{app_url}}` - App URL
+  - `{{features_url}}` - Features/explore page URL
+  - `{{support_email}}` - Support email address
 
 ---
 
-## API Endpoints
+## Implementation
 
-### Webhook Handler
+### Transactional Email Service
 
-**POST** `/api/webhooks/tarvent`
+The `tarventService.ts` provides these functions:
 
-Processes incoming Tarvent webhooks for email events.
+#### Send Welcome Email
+```typescript
+await tarventService.sendWelcomeEmail(
+  "user@example.com",
+  "John" // optional first name
+);
+```
 
-**Request Body:**
-```json
-{
-  "type": "email.opened",
-  "data": {
-    "email": "user@example.com",
-    "campaign_id": "campaign_123",
-    "opened_at": "2025-11-24T15:00:00Z"
+**When to use:**
+- After successful user registration
+- Implemented in: `AuthContext.tsx`
+
+#### Send Password Reset Email
+```typescript
+await tarventService.sendPasswordResetEmail(
+  "user@example.com",
+  "https://app.thrivewealthylife.com/reset-password?token=..."
+);
+```
+
+**When to use:**
+- When user requests password reset
+- Implement in: Password reset flow
+
+#### Send Order Confirmation
+```typescript
+await tarventService.sendOrderConfirmationEmail(
+  "user@example.com",
+  {
+    orderId: "ses_abc123",
+    planName: "Premium Plan",
+    amount: 9900, // in cents
+    currency: "usd",
+    firstName: "John"
   }
-}
+);
 ```
 
-**Response:**
-```json
-{
-  "received": true
-}
+**When to use:**
+- After successful Stripe checkout
+- Implemented in: `/api/billing/webhook.ts`
+
+#### Send Upgrade Confirmation
+```typescript
+await tarventService.sendUpgradeConfirmationEmail(
+  "user@example.com",
+  "Premium Plan",
+  "John" // optional first name
+);
 ```
+
+**When to use:**
+- After plan upgrade/downgrade
+- Can be added to billing webhook or settings page
+
+#### Send Generic Notification
+```typescript
+await tarventService.sendNotificationEmail(
+  "user@example.com",
+  "Important Account Update",
+  "<p>Your account has been updated...</p>"
+);
+```
+
+**When to use:**
+- Custom system notifications
+- Account status changes
+- Administrative alerts
 
 ---
 
-## Webhooks
+## Current Integrations
 
-### Email Opened Event
+### 1. User Registration → Welcome Email
 
-Tracks when a user opens an email.
+**Location:** `src/contexts/AuthContext.tsx`
 
-**Event Type:** `email.opened`
+```typescript
+// After successful registration
+await tarventService.sendWelcomeEmail(
+  currentUser.email,
+  firstName
+);
+```
 
-**Payload:**
-```json
-{
-  "type": "email.opened",
-  "data": {
-    "email": "user@example.com",
-    "campaign_id": "welcome_series_1",
-    "opened_at": "2025-11-24T15:00:00Z"
+### 2. Purchase Complete → Order Confirmation
+
+**Location:** `src/pages/api/billing/webhook.ts`
+
+```typescript
+// After Stripe checkout completed
+await tarventService.sendOrderConfirmationEmail(
+  profile.email,
+  {
+    orderId: session.id,
+    planName: "Premium Plan",
+    amount: session.amount_total,
+    currency: session.currency,
+    firstName: profile.full_name?.split(" ")[0],
   }
-}
+);
 ```
-
-**Action:** Updates `last_email_engagement` timestamp in user profile.
-
-### Email Clicked Event
-
-Tracks when a user clicks a link in an email.
-
-**Event Type:** `email.clicked`
-
-**Payload:**
-```json
-{
-  "type": "email.clicked",
-  "data": {
-    "email": "user@example.com",
-    "campaign_id": "welcome_series_1",
-    "link_url": "https://app.thrivewealthylife.com/today",
-    "clicked_at": "2025-11-24T15:05:00Z"
-  }
-}
-```
-
-**Action:** Updates `last_email_engagement` timestamp.
-
-### Email Bounced Event
-
-Tracks bounced emails for deliverability management.
-
-**Event Type:** `email.bounced`
-
-**Payload:**
-```json
-{
-  "type": "email.bounced",
-  "data": {
-    "email": "invalid@example.com",
-    "bounce_type": "hard",
-    "bounce_reason": "mailbox_not_found"
-  }
-}
-```
-
-**Action:** Marks email as bounced and stores reason.
-
-### Contact Unsubscribed Event
-
-Tracks when users unsubscribe from emails.
-
-**Event Type:** `contact.unsubscribed`
-
-**Payload:**
-```json
-{
-  "type": "contact.unsubscribed",
-  "data": {
-    "email": "user@example.com",
-    "unsubscribed_at": "2025-11-24T16:00:00Z"
-  }
-}
-```
-
-**Action:** Marks user as unsubscribed and stores timestamp.
-
----
-
-## User Flows
-
-### New User Registration
-
-```mermaid
-graph LR
-A[User Signs Up] --> B[Create Account]
-B --> C[Sync to Tarvent]
-C --> D[Add to Main List]
-D --> E[Tag as new_user]
-E --> F[Trigger Welcome Email]
-```
-
-**Implementation:**
-- Handled in `AuthContext.tsx` during registration
-- Non-blocking - doesn't delay user experience
-- Retries on failure
-
-### Plan Upgrade
-
-```mermaid
-graph LR
-A[User Upgrades] --> B[Stripe Payment]
-B --> C[Webhook Received]
-C --> D[Update Database]
-D --> E[Tag in Tarvent]
-E --> F[Trigger Upgrade Email]
-```
-
-**Implementation:**
-- Handled in `/api/billing/webhook.ts`
-- Tags user with plan-specific tags
-- Triggers upgrade confirmation email
-
-### Pillar Completion
-
-```mermaid
-graph LR
-A[User Completes Activity] --> B[Update Progress]
-B --> C[Track in Tarvent]
-C --> D{100% Complete?}
-D -->|Yes| E[Add Completion Tag]
-D -->|No| F[Update Progress Data]
-```
-
-**Implementation:**
-- Handled in `progressService.ts`
-- Tracks completion percentage
-- Adds milestone tags at 100%
 
 ---
 
@@ -259,112 +193,109 @@ D -->|No| F[Update Progress Data]
 
 ### Local Testing
 
-1. **Set up ngrok tunnel:**
+1. **Test Welcome Email:**
+```typescript
+// Register a new user through your app
+// Check email inbox for welcome message
+```
+
+2. **Test Order Confirmation:**
 ```bash
-ngrok http 3000
+# Use Stripe test card: 4242 4242 4242 4242
+# Complete checkout flow
+# Check email for order confirmation
 ```
 
-2. **Update Tarvent webhook URL** with ngrok URL:
-```
-https://your-ngrok-url.ngrok.io/api/webhooks/tarvent
+3. **Test Password Reset (when implemented):**
+```typescript
+// Trigger password reset flow
+// Check email for reset link
 ```
 
-3. **Test webhook delivery** from Tarvent dashboard
+### Verify Email Delivery
 
-### Test New User Registration
+1. Check Tarvent dashboard for sent emails
+2. View email logs and delivery status
+3. Monitor bounce/failure rates
+
+---
+
+## Error Handling
+
+All Tarvent email functions are **non-blocking**:
 
 ```typescript
-// In your test file or browser console
-await fetch('/api/auth/register', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    email: 'test@example.com',
-    password: 'Test123!',
-    fullName: 'Test User'
-  })
-});
-
-// Check Tarvent dashboard for new contact
-// Check for welcome email delivery
+// Uses void promise pattern - doesn't block user experience
+void tarventService.sendWelcomeEmail(email, firstName)
+  .catch(err => console.error("[Tarvent] Error:", err));
 ```
 
-### Test Plan Upgrade
-
-1. **Create test Stripe checkout:**
-   - Use test card `4242 4242 4242 4242`
-   - Complete payment flow
-   
-2. **Verify in Tarvent:**
-   - Contact should have `premium_member` tag
-   - Upgrade email should be sent
-
-### Test Activity Tracking
-
-```typescript
-// Track a meditation completion
-await progressService.trackActivityCompletion(
-  userId,
-  'Master Your Mind',
-  'meditation'
-);
-
-// Check Tarvent for event tracking
-// Verify custom fields updated
-```
+**Benefits:**
+- User registration/checkout completes successfully even if email fails
+- Errors are logged but don't break user flows
+- Can retry or send emails manually if needed
 
 ---
 
 ## Monitoring & Debugging
 
-### View Tarvent Logs
+### Enable Debug Logging
 
-Check `/api/webhooks/tarvent` logs:
+Check your server logs for Tarvent activity:
 
 ```bash
-# Vercel
-vercel logs [deployment-url] --since=1h
-
-# Local
-# Check terminal where Next.js is running
+# Look for these log messages:
+[Tarvent] Welcome email sent successfully to: user@example.com
+[Tarvent] Order confirmation sent to: user@example.com
+[Tarvent] Failed to send welcome email: <error>
 ```
 
 ### Common Issues
 
-**❌ Webhook signature verification failed**
-- **Cause:** Incorrect webhook secret
-- **Fix:** Verify secret matches Tarvent dashboard
-
-**❌ Contact not syncing**
-- **Cause:** Invalid API key or malformed data
-- **Fix:** Check API key in `.env.local` and payload format
-
 **❌ Email not sending**
-- **Cause:** Workflow not configured in Tarvent
-- **Fix:** Set up workflows in Tarvent dashboard
+- **Cause:** Invalid API key or template ID
+- **Fix:** 
+  - Verify `NEXT_PUBLIC_TARVENT_API_KEY` in `.env.local`
+  - Confirm template IDs match your Tarvent dashboard
 
-### Debug Mode
+**❌ Template variable errors**
+- **Cause:** Missing or incorrect variables in template
+- **Fix:** Ensure all variables used in template are provided in code
 
-Enable debug logging:
-
-```typescript
-// In tarventService.ts
-const DEBUG = true;
-
-if (DEBUG) {
-  console.log('[Tarvent Debug]', endpoint, body);
-}
-```
+**❌ API authentication failed**
+- **Cause:** Expired or incorrect API key
+- **Fix:** Generate new API key in Tarvent dashboard
 
 ---
 
 ## Best Practices
 
-1. **Non-blocking operations:** All Tarvent calls use `void` promise pattern
-2. **Error handling:** Failed syncs don't block user experience
-3. **Data privacy:** Only essential data is synced
-4. **Unsubscribe compliance:** Respect user preferences
-5. **Rate limiting:** Batch operations when possible
+1. **Always use templates** - Don't send raw HTML directly
+2. **Test in development** - Use test email addresses before production
+3. **Monitor delivery rates** - Check Tarvent dashboard regularly
+4. **Handle errors gracefully** - Use non-blocking pattern with void promises
+5. **Keep it transactional** - Don't use for marketing emails
+6. **Respect user preferences** - Honor unsubscribe requests
+7. **Use meaningful subjects** - Clear, action-oriented subject lines
+
+---
+
+## Migration from Marketing Setup
+
+If you previously had Tarvent set up for marketing:
+
+1. ✅ Remove webhook handler (`/api/webhooks/tarvent.ts`) - **DONE**
+2. ✅ Remove activity tracking from `progressService.ts` - **DONE**
+3. ✅ Remove user tagging and segmentation - **DONE**
+4. ✅ Simplify `tarventService.ts` to transactional only - **DONE**
+5. ⚠️ Remove database columns (optional):
+   ```sql
+   ALTER TABLE profiles DROP COLUMN IF EXISTS last_email_engagement;
+   ALTER TABLE profiles DROP COLUMN IF EXISTS email_bounced;
+   ALTER TABLE profiles DROP COLUMN IF EXISTS email_bounce_reason;
+   ALTER TABLE profiles DROP COLUMN IF EXISTS email_unsubscribed;
+   ALTER TABLE profiles DROP COLUMN IF EXISTS email_unsubscribed_at;
+   ```
 
 ---
 
@@ -374,3 +305,25 @@ if (DEBUG) {
 **Tarvent API Reference:** https://docs.tarvent.com/api
 **TWL Support:** contact@thrivewealthylife.com
 
+---
+
+## Quick Reference
+
+```typescript
+// Send welcome email
+await tarventService.sendWelcomeEmail(email, firstName);
+
+// Send password reset
+await tarventService.sendPasswordResetEmail(email, resetLink);
+
+// Send order confirmation
+await tarventService.sendOrderConfirmationEmail(email, {
+  orderId, planName, amount, currency, firstName
+});
+
+// Send upgrade confirmation
+await tarventService.sendUpgradeConfirmationEmail(email, planName, firstName);
+
+// Send custom notification
+await tarventService.sendNotificationEmail(email, subject, htmlMessage);
+```

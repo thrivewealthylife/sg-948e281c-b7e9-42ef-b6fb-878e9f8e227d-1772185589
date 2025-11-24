@@ -384,55 +384,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: error.message, code: error.code };
       }
 
-      // After successful sign up, sync user to CRM and Tarvent
+      // After successful sign up, send welcome email
       try {
         const sessionResult = await authService.getCurrentSession();
         const currentUser = sessionResult?.user;
 
         if (currentUser) {
-          const nameToSend =
-            fullName ||
-            currentUser.user_metadata?.full_name ||
-            (currentUser.email ? currentUser.email.split("@")[0] : "New User");
+          const firstName = fullName ? fullName.split(" ")[0] : undefined;
 
-          // Sync to NinjaPipe CRM
-          void crmService
-            .syncUserToNinjaPipe(currentUser.id, {
-              email: currentUser.email || email,
-              name: nameToSend,
-              phone: undefined,
-              goals: [],
-              focusArea: undefined,
-              preferences: {}
-            })
-            .catch((err) => {
-              console.error("[CRM] Failed to sync new user to NinjaPipe:", err);
-            });
-
-          // Sync to Tarvent email marketing
+          // Send transactional welcome email via Tarvent
           void tarventService
-            .syncUserOnRegistration(
-              currentUser.id,
-              currentUser.email || email,
-              nameToSend,
-              undefined
-            )
-            .catch((err) => {
-              console.error("[Tarvent] Failed to sync new user to Tarvent:", err);
-            });
-
-          // Send welcome email via Tarvent
-          void tarventService
-            .sendWelcomeEmail(
-              currentUser.email || email,
-              fullName.split(" ")[0]
-            )
+            .sendWelcomeEmail(currentUser.email || email, firstName)
             .catch((err) => {
               console.error("[Tarvent] Failed to send welcome email:", err);
             });
         }
       } catch (integrationError) {
-        console.error("[Integration] Unexpected error during post-signup sync:", integrationError);
+        console.error("[Integration] Error sending welcome email:", integrationError);
       }
 
       return { ok: true };

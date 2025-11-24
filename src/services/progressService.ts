@@ -1,7 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { programService } from "./programService";
-import { tarventService } from "./tarventService";
 
 type UserProgress = Database["public"]["Tables"]["user_progress"]["Row"];
 type UserProgressInsert = Database["public"]["Tables"]["user_progress"]["Insert"];
@@ -301,13 +300,6 @@ export const progressService = {
             updated_at: new Date().toISOString()
           })
           .eq("id", progress.id);
-
-        // Track in Tarvent for segmentation
-        void tarventService.trackPillarCompletion(
-          userId,
-          pillarName,
-          newPercentage
-        ).catch(err => console.error("[Tarvent] Failed to track pillar completion:", err));
       } else {
         // Create initial progress entry
         await supabase
