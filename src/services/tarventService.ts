@@ -2,12 +2,14 @@
 /**
  * Tarvent Transactional Email Service
  * 
- * IMPORTANT: This service calls a server-side API route (/api/email/send)
+ * IMPORTANT: This service calls the Supabase Edge Function (send-email)
  * instead of calling Tarvent directly. This keeps API keys secure on the server.
  * 
  * All transactional emails (welcome, order confirmation, password reset, etc.)
  * are sent through this service.
  */
+
+import { supabase } from "@/integrations/supabase/client";
 
 interface TarventResponse {
   success: boolean;
@@ -17,7 +19,7 @@ interface TarventResponse {
 
 export const tarventService = {
   /**
-   * Internal helper to call server-side email API
+   * Internal helper to call Supabase Edge Function for sending emails
    */
   async sendEmail(
     type: "welcome" | "order" | "password_reset" | "upgrade" | "notification",
@@ -25,20 +27,22 @@ export const tarventService = {
     data: Record<string, any>
   ): Promise<TarventResponse> {
     try {
-      const response = await fetch("/api/email/send", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ type, to, data }),
+      const { data: result, error } = await supabase.functions.invoke("send-email", {
+        body: { type, to, data },
       });
 
-      const result = await response.json();
-
-      if (!response.ok) {
+      if (error) {
+        console.error("[Tarvent] Edge Function error:", error);
         return {
           success: false,
-          error: result.error || `API error: ${response.status}`,
+          error: error.message || "Failed to invoke email function",
+        };
+      }
+
+      if (!result.success) {
+        return {
+          success: false,
+          error: result.error || "Email sending failed",
         };
       }
 
