@@ -5,6 +5,7 @@ import { profileService } from "@/services/profileService";
 import { useRouter } from "next/router";
 import type { Database } from "@/integrations/supabase/types";
 import { crmService } from "@/services/crmService";
+import { tarventService } from "@/services/tarventService";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
@@ -378,15 +379,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (error) {
         if (error.code === "email_confirmation_required") {
-          // Treat this as a successful signup on the frontend
-          // User still needs to confirm via email
           return { ok: true, code: error.code };
         }
         return { ok: false, error: error.message, code: error.code };
       }
 
-      // After successful sign up, attempt to sync the new user to NinjaPipe.
-      // This must NOT block the signup UX, so it is fire-and-forget.
+      // After successful sign up, sync user to CRM and Tarvent
       try {
         const sessionResult = await authService.getCurrentSession();
         const currentUser = sessionResult?.user;
@@ -397,6 +395,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             currentUser.user_metadata?.full_name ||
             (currentUser.email ? currentUser.email.split("@")[0] : "New User");
 
+          // Sync to NinjaPipe CRM
           void crmService
             .syncUserToNinjaPipe(currentUser.id, {
               email: currentUser.email || email,
@@ -409,9 +408,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             .catch((err) => {
               console.error("[CRM] Failed to sync new user to NinjaPipe:", err);
             });
+
+          // Sync to Tarvent email marketing
+          void tarventService
+            .syncUserOnRegistration(
+              currentUser.id,
+              currentUser.email || email,
+              nameToSend,
+              undefined
+            )
+            .catch((err) => {
+              console.error("[Tarvent] Failed to sync new user to Tarvent:", err);
+            });
+
+          // Send welcome email via Tarvent
+          void tarventService
+            .sendWelcomeEmail(
+              currentUser.email || email,
+              fullName.split(" ")[0]
+            )
+            .catch((err) => {
+              console.error("[Tarvent] Failed to send welcome email:", err);
+            });
         }
-      } catch (crmError) {
-        console.error("[CRM] Unexpected error during post-signup NinjaPipe sync:", crmError);
+      } catch (integrationError) {
+        console.error("[Integration] Unexpected error during post-signup sync:", integrationError);
       }
 
       return { ok: true };

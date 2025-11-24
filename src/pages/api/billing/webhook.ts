@@ -4,6 +4,7 @@
     import Stripe from "stripe";
     import { envStripeSecretKey, envStripeWebhookSecret } from "@/lib/env";
     import { createClient } from "@supabase/supabase-js";
+    import { tarventService } from "@/services/tarventService";
 
     // Helper function to call Edge Function
     async function callEdgeFunction(functionName: string, payload: any) {
@@ -86,34 +87,55 @@
         switch (event.type) {
           case "checkout.session.completed": {
             const session = event.data.object as Stripe.Checkout.Session;
-            const userId = (session.metadata?.supabase_user_id as string | undefined) || "";
+            
+            if (!session.metadata?.user_id || !session.metadata?.plan) {
+              console.error("[Stripe] Missing user_id or plan in session metadata");
+              return res.status(400).json({ error: "Invalid session metadata" });
+            }
 
-            // Retrieve full session to access line items and price
-            const full = await stripe.checkout.sessions.retrieve(session.id, { expand: ["line_items.data.price"] });
-            const price = full.line_items?.data?.[0]?.price?.id as string | undefined;
-            if (userId && price) {
-              const planType = await mapPriceToPlan(price);
-              if (planType) {
-                await setUserPlan(userId, planType);
-              }
+            const userId = session.metadata.user_id;
+            const plan = session.metadata.plan as "premium" | "lifetime";
 
-              // Call Edge Function to process checkout and create order
-              try {
-                await callEdgeFunction("process-checkout-order", {
-                  user_id: userId,
-                  stripe_session_id: session.id,
-                  stripe_customer_id: session.customer as string,
-                  payment_intent: session.payment_intent as string,
-                  amount_total: session.amount_total,
-                  currency: session.currency,
-                  customer_email: session.customer_details?.email,
-                  metadata: session.metadata
-                });
-                console.log(`Order created successfully for user ${userId} from session ${session.id}`);
-              } catch (edgeFnError: any) {
-                console.error("Error calling process-checkout-order Edge Function:", edgeFnError);
-                // Log but don't fail the webhook - order can be created manually if needed
-              }
+            // Update user plan in Supabase
+            const { error: updateError } = await supabase
+              .from("profiles")
+              .update({ plan })
+              .eq("id", userId);
+
+            if (updateError) {
+              console.error("[Stripe] Error updating user plan:", updateError);
+              return res.status(500).json({ error: "Failed to update user plan" });
+            }
+
+            // Get user email for Tarvent tagging
+            const { data: profile } = await supabase
+              .from("profiles")
+              .select("email")
+              .eq("id", userId)
+              .single();
+
+            if (profile?.email) {
+              // Tag user in Tarvent based on upgrade
+              void tarventService.tagUserOnUpgrade(profile.email, plan)
+                .catch(err => console.error("[Tarvent] Failed to tag user on upgrade:", err));
+            }
+
+            // Call Edge Function to process checkout and create order
+            try {
+              await callEdgeFunction("process-checkout-order", {
+                user_id: userId,
+                stripe_session_id: session.id,
+                stripe_customer_id: session.customer as string,
+                payment_intent: session.payment_intent as string,
+                amount_total: session.amount_total,
+                currency: session.currency,
+                customer_email: session.customer_details?.email,
+                metadata: session.metadata
+              });
+              console.log(`Order created successfully for user ${userId} from session ${session.id}`);
+            } catch (edgeFnError: any) {
+              console.error("Error calling process-checkout-order Edge Function:", edgeFnError);
+              // Log but don't fail the webhook - order can be created manually if needed
             }
             break;
           }
@@ -144,4 +166,3 @@
         res.status(500).json({ ok: false, error: e?.message || "Webhook processing error", code: "webhook_handler_error" });
       }
     }
- 

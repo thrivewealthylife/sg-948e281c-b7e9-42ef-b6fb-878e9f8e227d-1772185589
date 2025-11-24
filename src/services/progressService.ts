@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { programService } from "./programService";
+import { tarventService } from "./tarventService";
 
 type UserProgress = Database["public"]["Tables"]["user_progress"]["Row"];
 type UserProgressInsert = Database["public"]["Tables"]["user_progress"]["Insert"];
@@ -275,7 +276,6 @@ export const progressService = {
       }
       const pillarId = pillars.id;
 
-
       // Get current progress
       const { data: progress } = await supabase
         .from("pillar_progress")
@@ -301,6 +301,13 @@ export const progressService = {
             updated_at: new Date().toISOString()
           })
           .eq("id", progress.id);
+
+        // Track in Tarvent for segmentation
+        void tarventService.trackPillarCompletion(
+          userId,
+          pillarName,
+          newPercentage
+        ).catch(err => console.error("[Tarvent] Failed to track pillar completion:", err));
       } else {
         // Create initial progress entry
         await supabase
@@ -310,14 +317,13 @@ export const progressService = {
             pillar_id: pillarId,
             pillar_name: pillarName,
             completed_activities: 1,
-            total_activities: 100, // Default total activities
+            total_activities: 100,
             progress_percentage: 1,
             last_activity_date: new Date().toISOString()
           });
       }
     } catch (error) {
       console.error("Error tracking activity completion:", error);
-      // Don't throw - progress tracking shouldn't block user actions
     }
   },
 
