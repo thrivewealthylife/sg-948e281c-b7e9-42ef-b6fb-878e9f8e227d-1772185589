@@ -264,7 +264,7 @@ export const tarventService = {
         email: profile.email,
         firstName: profile.full_name?.split(" ")[0],
         lastName: profile.full_name?.split(" ").slice(1).join(" "),
-        phone: profile.phone_number || undefined,
+        phone: profile.phone || undefined,
         customFields,
         tags,
       });

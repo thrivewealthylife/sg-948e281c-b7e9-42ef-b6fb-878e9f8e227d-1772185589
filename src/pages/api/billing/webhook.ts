@@ -90,25 +90,25 @@
             
             if (!session.metadata?.user_id || !session.metadata?.plan) {
               console.error("[Stripe] Missing user_id or plan in session metadata");
-              return res.status(400).json({ error: "Invalid session metadata" });
+              return res.status(400).json({ ok: false, error: "Invalid session metadata" });
             }
 
             const userId = session.metadata.user_id;
             const plan = session.metadata.plan as "premium" | "lifetime";
 
             // Update user plan in Supabase
-            const { error: updateError } = await supabase
+            const { error: updateError } = await admin
               .from("profiles")
               .update({ plan })
               .eq("id", userId);
 
             if (updateError) {
               console.error("[Stripe] Error updating user plan:", updateError);
-              return res.status(500).json({ error: "Failed to update user plan" });
+              return res.status(500).json({ ok: false, error: "Failed to update user plan" });
             }
 
             // Get user email for Tarvent tagging
-            const { data: profile } = await supabase
+            const { data: profile } = await admin
               .from("profiles")
               .select("email")
               .eq("id", userId)

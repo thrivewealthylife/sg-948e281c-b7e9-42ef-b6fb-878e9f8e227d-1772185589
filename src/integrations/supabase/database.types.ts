@@ -2680,8 +2680,13 @@ export type Database = {
           created_at: string | null
           crm_lead_id: string | null
           email: string | null
+          email_bounce_reason: string | null
+          email_bounced: boolean | null
+          email_unsubscribed: boolean | null
+          email_unsubscribed_at: string | null
           full_name: string | null
           id: string
+          last_email_engagement: string | null
           metadata: Json | null
           phone: string | null
           plan: string | null
@@ -2695,8 +2700,13 @@ export type Database = {
           created_at?: string | null
           crm_lead_id?: string | null
           email?: string | null
+          email_bounce_reason?: string | null
+          email_bounced?: boolean | null
+          email_unsubscribed?: boolean | null
+          email_unsubscribed_at?: string | null
           full_name?: string | null
           id: string
+          last_email_engagement?: string | null
           metadata?: Json | null
           phone?: string | null
           plan?: string | null
@@ -2710,8 +2720,13 @@ export type Database = {
           created_at?: string | null
           crm_lead_id?: string | null
           email?: string | null
+          email_bounce_reason?: string | null
+          email_bounced?: boolean | null
+          email_unsubscribed?: boolean | null
+          email_unsubscribed_at?: string | null
           full_name?: string | null
           id?: string
+          last_email_engagement?: string | null
           metadata?: Json | null
           phone?: string | null
           plan?: string | null
