@@ -30,8 +30,8 @@ async function handler(req: Request): Promise<Response> {
   try {
     // Get Resend credentials from Edge Function secrets
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
-    const emailFrom = Deno.env.get("EMAIL_FROM") || "Thrive Wealthy Life <noreply@thrivewealthylife.com>";
-    const replyTo = Deno.env.get("EMAIL_REPLY_TO") || "support@thrivewealthylife.com";
+    const emailFrom = Deno.env.get("EMAIL_FROM") || "Thrive Wealthy Life <maf@app.thrivewealthylife.com>";
+    const replyTo = Deno.env.get("EMAIL_REPLY_TO") || "maf@app.thrivewealthylife.com";
     const appUrl = Deno.env.get("APP_URL") || "https://app.thrivewealthylife.com";
 
     if (!resendApiKey) {
