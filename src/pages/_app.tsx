@@ -8,6 +8,7 @@ import { I18nProvider } from "@/contexts/I18nContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { DefaultErrorFallback } from "@/components/ErrorFallback";
 import { useRouter } from "next/router";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 export default function MyApp({ Component, pageProps }: AppProps) {
   const router = useRouter();
@@ -29,6 +30,7 @@ export default function MyApp({ Component, pageProps }: AppProps) {
                 <Component {...pageProps} />
               </ErrorBoundary>
               <Toaster />
+              <SpeedInsights />
             </CurrencyProvider>
           </AuthProvider>
         </ThemeProvider>
