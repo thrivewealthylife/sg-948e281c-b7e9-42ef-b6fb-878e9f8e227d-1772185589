@@ -1,5 +1,9 @@
 # Resend Email Integration Setup Guide
 
+**📌 MIGRATION COMPLETE:** All Tarvent/Emailit references have been removed. See `EMAIL_MIGRATION_COMPLETE.md` for details.
+
+---
+
 ## ✅ Current Status
 
 Your Supabase authentication emails are now configured to use Resend. Here's what has been updated:
