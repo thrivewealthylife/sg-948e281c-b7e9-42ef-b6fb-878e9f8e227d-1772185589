@@ -300,20 +300,8 @@ export const authService = {
         };
       }
 
-      // Fire-and-forget welcome email trigger (server-side, authenticated)
-      try {
-        const token = data.session.access_token;
-        void fetch("/api/email/welcome", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`
-          },
-          body: JSON.stringify({}),
-        }).catch(() => {});
-      } catch {
-        // ignore any network errors here
-      }
+      // NOTE: Welcome email is handled by the handle-new-user Edge Function webhook
+      // No need to trigger it here to avoid duplicates
 
       return { user: data.user, error: null };
     } catch (error) {

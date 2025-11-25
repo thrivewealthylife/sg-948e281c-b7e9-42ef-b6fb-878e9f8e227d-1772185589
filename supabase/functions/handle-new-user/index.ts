@@ -30,8 +30,8 @@ async function handler(req: Request): Promise<Response> {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const ninjaPipeApiKey = Deno.env.get("NINJAPIPE_API_KEY");
-    const tarventApiKey = Deno.env.get("TARVENT_API_KEY");
     
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
@@ -141,39 +141,34 @@ async function handler(req: Request): Promise<Response> {
       console.log("[handle-new-user] NinjaPipe API key not configured, skipping CRM sync");
     }
 
-    // STEP 4: Send welcome email via Tarvent (non-blocking)
-    if (tarventApiKey) {
-      try {
-        const firstName = fullName.split(" ")[0];
+    // STEP 4: Send welcome email via send-email Edge Function (uses Resend)
+    try {
+      const firstName = fullName.split(" ")[0];
 
-        const emailResponse = await fetch("https://tarvent.com/api/v1/send", {
-          method: "POST",
-          headers: {
-            "Authorization": `Bearer ${tarventApiKey}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            to: user.email,
-            template_id: "welcome_email",
-            data: {
-              first_name: firstName,
-              email: user.email,
-            }
-          }),
-        });
+      const emailResponse = await fetch(`${supabaseUrl}/functions/v1/send-email`, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${supabaseAnonKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          type: "welcome",
+          to: user.email,
+          data: {
+            firstName: firstName,
+          }
+        }),
+      });
 
-        if (emailResponse.ok) {
-          console.log("[handle-new-user] Welcome email sent successfully");
-        } else {
-          const errorText = await emailResponse.text();
-          console.error("[handle-new-user] Welcome email failed:", errorText);
-        }
-      } catch (emailError) {
-        console.error("[handle-new-user] Welcome email error:", emailError);
-        // Don't fail the whole function if email fails
+      if (emailResponse.ok) {
+        console.log("[handle-new-user] Welcome email sent successfully via send-email function");
+      } else {
+        const errorText = await emailResponse.text();
+        console.error("[handle-new-user] Welcome email failed:", errorText);
       }
-    } else {
-      console.log("[handle-new-user] Tarvent API key not configured, skipping welcome email");
+    } catch (emailError) {
+      console.error("[handle-new-user] Welcome email error:", emailError);
+      // Don't fail the whole function if email fails
     }
 
     return new Response(JSON.stringify({
