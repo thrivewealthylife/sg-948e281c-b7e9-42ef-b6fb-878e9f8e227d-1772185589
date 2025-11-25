@@ -383,24 +383,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { ok: false, error: error.message, code: error.code };
       }
 
-      // After successful sign up, send welcome email
-      try {
-        const sessionResult = await authService.getCurrentSession();
-        const currentUser = sessionResult?.user;
-
-        if (currentUser) {
-          const firstName = fullName ? fullName.split(" ")[0] : undefined;
-
-          // Send transactional welcome email via Tarvent
-          void tarventService
-            .sendWelcomeEmail(currentUser.email || email, firstName)
-            .catch((err) => {
-              console.error("[Tarvent] Failed to send welcome email:", err);
-            });
-        }
-      } catch (integrationError) {
-        console.error("[Integration] Error sending welcome email:", integrationError);
-      }
+      // NOTE: Welcome email is handled by the handle-new-user webhook via Resend
+      // No need to send it here to avoid duplicates
 
       return { ok: true };
     } catch (e: any) {
