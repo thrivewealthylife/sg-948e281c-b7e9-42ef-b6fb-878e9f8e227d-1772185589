@@ -5,7 +5,6 @@ import { profileService } from "@/services/profileService";
 import { useRouter } from "next/router";
 import type { Database } from "@/integrations/supabase/types";
 import { crmService } from "@/services/crmService";
-import { tarventService } from "@/services/tarventService";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
