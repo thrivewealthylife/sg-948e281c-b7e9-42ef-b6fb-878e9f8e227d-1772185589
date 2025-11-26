@@ -78,7 +78,6 @@ export const authService = {
         return { user: null, error: friendly };
       }
 
-      // In most setups, Supabase sends a confirmation email and does not create a session yet.
       if (data.user && !data.session) {
         return {
           user: data.user,
@@ -198,10 +197,12 @@ export const authService = {
     }
   },
 
+  // Fixed typing: event string and possibly-null session payload
   onAuthStateChange(callback: (event: string, session: Session | null) => void) {
-    return supabase.auth.onAuthStateChange((event, payload) => {
-      callback(event, payload.session ?? null);
+    const { data } = supabase.auth.onAuthStateChange((event, payload) => {
+      callback(event, payload?.session ?? null);
     });
+    return data;
   },
 
   async signInWithGoogle(): Promise<{ error: AuthError | null }> {
