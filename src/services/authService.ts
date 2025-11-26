@@ -12,14 +12,14 @@ const getURL = () => {
     return `${window.location.origin}/`;
   }
 
-  let url =
+  const url =
     process?.env?.NEXT_PUBLIC_SITE_URL ??
     process?.env?.NEXT_PUBLIC_VERCEL_URL ??
     process?.env?.VERCEL_URL ??
     "http://localhost:3000";
 
   if (!url.startsWith("http")) {
-    url = `https://${url}`;
+    return `https://${url}`;
   }
 
   return url.endsWith("/") ? url : `${url}/`;
@@ -117,14 +117,14 @@ export const authService = {
           code: error.status?.toString(),
         };
 
-        if (error.message.includes("Invalid login credentials")) {
+        if (error.message.toLowerCase().includes("invalid login credentials")) {
           friendly = {
             message: "Invalid email or password. Please check your credentials and try again.",
             code: "invalid_credentials",
           };
         }
 
-        if (error.message.includes("Email not confirmed")) {
+        if (error.message.toLowerCase().includes("email not confirmed")) {
           friendly = {
             message: "Please confirm your email address before signing in.",
             code: "email_not_confirmed",
@@ -197,10 +197,22 @@ export const authService = {
     }
   },
 
-  // Return subscription so caller can unsubscribe directly
+  // Use getCurrentSession inside the auth state callback to avoid touching payload.session
   onAuthStateChange(callback: (event: string, session: Session | null) => void) {
-    const { data } = supabase.auth.onAuthStateChange((event, payload) => {
-      callback(event, payload?.session ?? null);
+    const { data } = supabase.auth.onAuthStateChange(async (event) => {
+      try {
+        if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+          const { data: sessionData } = await supabase.auth.getSession();
+          callback(event, sessionData.session ?? null);
+        } else if (event === "SIGNED_OUT") {
+          callback(event, null);
+        } else {
+          callback(event, null);
+        }
+      } catch (error) {
+        console.error("[Auth] onAuthStateChange getSession error:", error);
+        callback(event, null);
+      }
     });
     return data.subscription;
   },
