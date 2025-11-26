@@ -259,6 +259,42 @@ https://thrivewealthylife.com/terms
 
 **Solution**: Add the exact redirect URI to Facebook's Valid OAuth Redirect URIs list.
 
+### **"Data Deletion URL is invalid or can't be reached"**
+
+This is the most common issue. Here's how to fix it:
+
+**Причина 1: URL not publicly accessible**
+- ✅ Make sure your site is deployed and publicly accessible
+- ✅ Test the URL yourself: `https://thrivewealthylife.com/api/webhooks/facebook-data-deletion`
+- ✅ It should return: `{"status":"ok","message":"...endpoint is active..."}`
+
+**Причина 2: Using localhost or development URL**
+- ❌ Facebook rejects: `http://localhost:3000/...`
+- ❌ Facebook rejects: `http://...` (must be HTTPS)
+- ✅ For testing, use ngrok: `https://abc123.ngrok.io/api/webhooks/facebook-data-deletion`
+- ✅ For production, use: `https://thrivewealthylife.com/api/webhooks/facebook-data-deletion`
+
+**Причина 3: Endpoint not responding**
+- Test your endpoint with curl:
+  ```bash
+  curl -X GET https://thrivewealthylife.com/api/webhooks/facebook-data-deletion
+  ```
+- Should return:
+  ```json
+  {"status":"ok","message":"Facebook Data Deletion Callback endpoint is active and ready to receive deletion requests."}
+  ```
+
+**Причина 4: Firewall or rate limiting blocking Facebook's IPs**
+- Check your hosting provider's firewall settings
+- Whitelist Facebook's IP ranges if needed
+- Check Vercel logs for blocked requests
+
+**Quick Fix:**
+1. Deploy your latest code to production
+2. Test the URL in your browser - should show status OK
+3. Wait 5 minutes for deployment to propagate
+4. Try adding the URL to Facebook again
+
 ### "Can't Load URL: The domain of this URL isn't included in the app's domains"
 
 **Solution**: 

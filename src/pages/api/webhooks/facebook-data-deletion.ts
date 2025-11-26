@@ -1,4 +1,3 @@
-
 import type { NextApiRequest, NextApiResponse } from "next";
 import crypto from "crypto";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,13 +20,24 @@ interface DeletionResponse {
  * This endpoint handles data deletion requests from Facebook as required by their platform policy.
  * When a user removes your app or deletes their Facebook account, Facebook will send a signed request here.
  * 
+ * Facebook also sends GET requests to verify the URL is valid before accepting it.
+ * 
  * @see https://developers.facebook.com/docs/development/create-an-app/app-dashboard/data-deletion-callback
  */
 export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse<DeletionResponse | { error: string }>
+  res: NextApiResponse<DeletionResponse | { error: string } | { status: string; message: string }>
 ) {
-  // Only accept POST requests
+  // Handle GET requests from Facebook for URL verification
+  if (req.method === "GET") {
+    console.log("[Facebook Data Deletion] GET request received - Facebook URL verification");
+    return res.status(200).json({ 
+      status: "ok",
+      message: "Facebook Data Deletion Callback endpoint is active and ready to receive deletion requests."
+    });
+  }
+
+  // Only accept POST requests for actual deletion
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
