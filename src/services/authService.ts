@@ -6,6 +6,23 @@ export interface AuthError {
   code?: string;
 }
 
+export interface OAuthClient {
+  client_id: string;
+  name: string;
+  description: string;
+  redirect_uris: string[];
+  icon_url?: string;
+  website_url?: string;
+}
+
+export interface OAuthToken {
+  token: string;
+  client_id: string;
+  scope: string;
+  expires_at: string;
+  created_at: string;
+}
+
 // Simple helper for redirect base URL
 const getURL = () => {
   if (typeof window !== "undefined") {
@@ -271,6 +288,106 @@ export const authService = {
             "An unexpected error occurred during Facebook sign in. Please try again.",
         },
       };
+    }
+  },
+
+  // OAuth Client Management Methods
+  async getAuthorizedClients(userId: string): Promise<OAuthClient[]> {
+    try {
+      const { data, error } = await supabase
+        .from("oauth_access_tokens")
+        .select(`
+          client_id,
+          oauth_clients!inner (
+            client_id,
+            name,
+            description,
+            redirect_uris,
+            icon_url,
+            website_url
+          )
+        `)
+        .eq("user_id", userId)
+        .eq("revoked", false);
+
+      if (error) {
+        console.error("[Auth] getAuthorizedClients error:", error);
+        return [];
+      }
+
+      // Deduplicate clients
+      const uniqueClients = new Map<string, OAuthClient>();
+      data?.forEach((item: any) => {
+        const client = item.oauth_clients;
+        if (client && !uniqueClients.has(client.client_id)) {
+          uniqueClients.set(client.client_id, client);
+        }
+      });
+
+      return Array.from(uniqueClients.values());
+    } catch (e: any) {
+      console.error("[Auth] unexpected getAuthorizedClients error:", e);
+      return [];
+    }
+  },
+
+  async revokeClientAccess(userId: string, clientId: string): Promise<{ error: AuthError | null }> {
+    try {
+      // Revoke all access tokens for this user and client
+      const { error: accessError } = await supabase
+        .from("oauth_access_tokens")
+        .update({ revoked: true })
+        .eq("user_id", userId)
+        .eq("client_id", clientId);
+
+      if (accessError) {
+        console.error("[Auth] revokeClientAccess access token error:", accessError);
+        return { error: { message: "Failed to revoke access tokens" } };
+      }
+
+      // Revoke all refresh tokens for this user and client
+      const { error: refreshError } = await supabase
+        .from("oauth_refresh_tokens")
+        .update({ revoked: true })
+        .eq("user_id", userId)
+        .eq("client_id", clientId);
+
+      if (refreshError) {
+        console.error("[Auth] revokeClientAccess refresh token error:", refreshError);
+        return { error: { message: "Failed to revoke refresh tokens" } };
+      }
+
+      return { error: null };
+    } catch (e: any) {
+      console.error("[Auth] unexpected revokeClientAccess error:", e);
+      return {
+        error: {
+          message: e?.message ?? "An unexpected error occurred while revoking access.",
+        },
+      };
+    }
+  },
+
+  async getActiveTokensForClient(userId: string, clientId: string): Promise<OAuthToken[]> {
+    try {
+      const { data, error } = await supabase
+        .from("oauth_access_tokens")
+        .select("token, client_id, scope, expires_at, created_at")
+        .eq("user_id", userId)
+        .eq("client_id", clientId)
+        .eq("revoked", false)
+        .gt("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("[Auth] getActiveTokensForClient error:", error);
+        return [];
+      }
+
+      return data || [];
+    } catch (e: any) {
+      console.error("[Auth] unexpected getActiveTokensForClient error:", e);
+      return [];
     }
   },
 };

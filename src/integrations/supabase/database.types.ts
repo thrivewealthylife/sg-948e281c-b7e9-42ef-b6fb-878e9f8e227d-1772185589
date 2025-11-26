@@ -2274,6 +2274,205 @@ export type Database = {
         }
         Relationships: []
       }
+      oauth_access_tokens: {
+        Row: {
+          client_id: string
+          created_at: string | null
+          expires_at: string
+          id: string
+          revoked: boolean | null
+          revoked_at: string | null
+          scope: string
+          token: string
+          user_id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string | null
+          expires_at: string
+          id?: string
+          revoked?: boolean | null
+          revoked_at?: string | null
+          scope: string
+          token: string
+          user_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string | null
+          expires_at?: string
+          id?: string
+          revoked?: boolean | null
+          revoked_at?: string | null
+          scope?: string
+          token?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "oauth_access_tokens_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "oauth_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      oauth_authorization_codes: {
+        Row: {
+          client_id: string
+          code: string
+          code_challenge: string | null
+          code_challenge_method: string | null
+          created_at: string | null
+          expires_at: string
+          id: string
+          redirect_uri: string
+          scope: string
+          used: boolean | null
+          used_at: string | null
+          user_id: string
+        }
+        Insert: {
+          client_id: string
+          code: string
+          code_challenge?: string | null
+          code_challenge_method?: string | null
+          created_at?: string | null
+          expires_at: string
+          id?: string
+          redirect_uri: string
+          scope: string
+          used?: boolean | null
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          client_id?: string
+          code?: string
+          code_challenge?: string | null
+          code_challenge_method?: string | null
+          created_at?: string | null
+          expires_at?: string
+          id?: string
+          redirect_uri?: string
+          scope?: string
+          used?: boolean | null
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "oauth_authorization_codes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "oauth_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
+      oauth_clients: {
+        Row: {
+          allowed_scopes: string[] | null
+          client_id: string
+          client_secret: string
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          icon_url: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          redirect_uris: string[]
+          updated_at: string | null
+          website_url: string | null
+        }
+        Insert: {
+          allowed_scopes?: string[] | null
+          client_id: string
+          client_secret: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          icon_url?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          redirect_uris: string[]
+          updated_at?: string | null
+          website_url?: string | null
+        }
+        Update: {
+          allowed_scopes?: string[] | null
+          client_id?: string
+          client_secret?: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          icon_url?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          redirect_uris?: string[]
+          updated_at?: string | null
+          website_url?: string | null
+        }
+        Relationships: []
+      }
+      oauth_refresh_tokens: {
+        Row: {
+          access_token_id: string | null
+          client_id: string
+          created_at: string | null
+          expires_at: string
+          id: string
+          revoked: boolean | null
+          revoked_at: string | null
+          scope: string
+          token: string
+          user_id: string
+        }
+        Insert: {
+          access_token_id?: string | null
+          client_id: string
+          created_at?: string | null
+          expires_at: string
+          id?: string
+          revoked?: boolean | null
+          revoked_at?: string | null
+          scope: string
+          token: string
+          user_id: string
+        }
+        Update: {
+          access_token_id?: string | null
+          client_id?: string
+          created_at?: string | null
+          expires_at?: string
+          id?: string
+          revoked?: boolean | null
+          revoked_at?: string | null
+          scope?: string
+          token?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "oauth_refresh_tokens_access_token_id_fkey"
+            columns: ["access_token_id"]
+            isOneToOne: false
+            referencedRelation: "oauth_access_tokens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "oauth_refresh_tokens_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "oauth_clients"
+            referencedColumns: ["client_id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           created_at: string | null
@@ -3906,6 +4105,7 @@ export type Database = {
       }
     }
     Functions: {
+      cleanup_expired_oauth_data: { Args: never; Returns: undefined }
       increment_coupon_usage: {
         Args: { coupon_id_arg: string }
         Returns: undefined
