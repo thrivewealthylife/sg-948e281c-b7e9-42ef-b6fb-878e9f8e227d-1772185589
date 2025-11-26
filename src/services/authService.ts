@@ -20,7 +20,7 @@ export interface OAuthToken {
   client_id: string;
   scope: string;
   expires_at: string;
-  created_at: string;
+  created_at: string | null;
 }
 
 // Simple helper for redirect base URL
@@ -384,7 +384,7 @@ export const authService = {
         return [];
       }
 
-      return data || [];
+      return (data as OAuthToken[]) || [];
     } catch (e: any) {
       console.error("[Auth] unexpected getActiveTokensForClient error:", e);
       return [];

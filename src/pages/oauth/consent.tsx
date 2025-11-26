@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
 
 interface OAuthParams {
   client_id?: string;
@@ -53,13 +54,13 @@ export default function OAuthConsent() {
 
         // Extract OAuth parameters from URL
         const params: OAuthParams = {
-          client_id: router.query.client_id as string,
-          redirect_uri: router.query.redirect_uri as string,
-          response_type: router.query.response_type as string,
-          scope: router.query.scope as string,
-          state: router.query.state as string,
-          code_challenge: router.query.code_challenge as string,
-          code_challenge_method: router.query.code_challenge_method as string,
+          client_id: (router.query.client_id as string) ?? "",
+          redirect_uri: (router.query.redirect_uri as string) ?? undefined,
+          response_type: (router.query.response_type as string) ?? undefined,
+          scope: (router.query.scope as string) ?? undefined,
+          state: (router.query.state as string) ?? undefined,
+          code_challenge: (router.query.code_challenge as string) ?? undefined,
+          code_challenge_method: (router.query.code_challenge_method as string) ?? undefined,
         };
 
         setOauthParams(params);
@@ -398,7 +399,7 @@ export default function OAuthConsent() {
           {/* Additional Info */}
           <p className="text-xs text-center text-muted-foreground">
             By authorizing, you allow this application to access the requested information. 
-            Learn more about <a href="/privacy" className="text-blue-500 hover:underline">how we protect your data</a>.
+            Learn more about <Link href="/privacy" className="text-blue-500 hover:underline">how we protect your data</Link>.
           </p>
         </CardContent>
       </Card>
