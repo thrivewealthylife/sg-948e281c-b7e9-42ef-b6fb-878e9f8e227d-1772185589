@@ -1,3 +1,4 @@
+
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { Session, User } from "@supabase/supabase-js";
 import { useRouter } from "next/router";
@@ -28,6 +29,19 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Helper function to load profile with timeout
+const loadProfileWithTimeout = async (userId: string, timeoutMs: number = 8000): Promise<Profile | null> => {
+  return Promise.race([
+    profileService.getOrCreateProfile(userId),
+    new Promise<null>((resolve) => 
+      setTimeout(() => {
+        console.warn("[AuthContext] Profile loading timed out after", timeoutMs, "ms");
+        resolve(null);
+      }, timeoutMs)
+    )
+  ]);
+};
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -38,12 +52,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadProfile = async (userId: string): Promise<Profile | null> => {
     try {
       console.log("[AuthContext] Loading profile for user:", userId);
-      const fullProfile = await profileService.getOrCreateProfile(userId);
+      const fullProfile = await loadProfileWithTimeout(userId, 8000);
       
       if (fullProfile) {
         console.log("[AuthContext] Profile loaded successfully");
       } else {
-        console.error("[AuthContext] Failed to load profile");
+        console.warn("[AuthContext] Profile loading failed or timed out");
       }
       
       return fullProfile ?? null;
@@ -55,6 +69,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const initialise = async () => {
     setIsLoading(true);
+    
+    // Set a hard timeout for the entire initialization process
+    const initTimeout = setTimeout(() => {
+      console.warn("[AuthContext] Initialization timed out after 10 seconds, proceeding anyway");
+      setIsLoading(false);
+    }, 10000);
+    
     try {
       console.log("[AuthContext] Initializing auth...");
       
@@ -65,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession(currentSession);
         setUser(currentSession.user);
         
-        // Load profile without retry delays
+        // Load profile with timeout - don't block on failure
         const userProfile = await loadProfile(currentSession.user.id);
         setProfile(userProfile);
         
@@ -82,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       setProfile(null);
     } finally {
+      clearTimeout(initTimeout);
       setIsLoading(false);
     }
   };
@@ -97,8 +119,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (event === "SIGNED_IN" && currentSession?.user) {
             setSession(currentSession);
             setUser(currentSession.user);
-            const userProfile = await loadProfile(currentSession.user.id);
-            setProfile(userProfile);
+            
+            // Load profile in background, don't block navigation
+            loadProfile(currentSession.user.id).then(userProfile => {
+              setProfile(userProfile);
+            });
 
             const url = new URL(window.location.href);
             const redirectParam =
