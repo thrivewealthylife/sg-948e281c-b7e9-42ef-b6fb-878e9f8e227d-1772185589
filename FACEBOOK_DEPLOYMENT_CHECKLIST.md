@@ -1,99 +1,45 @@
 # Facebook Data Deletion Deployment Checklist
 
-## 🚀 Quick Start Guide
+## 🚀 Current Status
 
-Follow these steps in order to successfully deploy and configure your Facebook Data Deletion callback.
-
----
-
-## ✅ Step 1: Configure App Secret
-
-### Get Your Facebook App Secret
-
-1. Go to [Facebook Developers](https://developers.facebook.com/apps/)
-2. Select your app
-3. Navigate to **Settings** → **Basic**
-4. Find **App Secret** and click **Show**
-5. You may need to re-enter your Facebook password
-6. Copy the App Secret (looks like: `a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6`)
-
-### Update Environment Variables
-
-**Local Development:**
-```bash
-# Edit .env.local
-FACEBOOK_APP_SECRET=your_actual_app_secret_here
-```
-
-**Production (Vercel):**
-```bash
-# Option 1: Via Vercel Dashboard
-1. Go to your project on Vercel
-2. Settings → Environment Variables
-3. Add: FACEBOOK_APP_SECRET = your_actual_app_secret_here
-4. Save and redeploy
-
-# Option 2: Via Vercel CLI
-vercel env add FACEBOOK_APP_SECRET
-# Paste your App Secret when prompted
-# Select "Production" environment
-vercel --prod
-```
+✅ **Step 1 Complete:** App Secret configured in `.env.local`
+⏳ **Next:** Restart server and run tests
 
 ---
 
-## ✅ Step 2: Deploy to Production
+## ✅ Step 1: Configure App Secret ✓ COMPLETE
 
-### Ensure Latest Code is Deployed
+You've already added your Facebook App Secret to `.env.local`. 
 
-```bash
-# Commit your changes
-git add .
-git commit -m "feat: Configure Facebook Data Deletion callback"
-git push origin main
-
-# Deploy to Vercel (auto-deploys on push if connected)
-# Or manually:
-vercel --prod
-```
-
-### Verify Deployment
-
-Your endpoint should be accessible at:
-```
-https://thrivewealthylife.com/api/webhooks/facebook-data-deletion
-```
-
-Test it's responding:
-```bash
-curl https://thrivewealthylife.com/api/webhooks/facebook-data-deletion
-# Should return: {"status":"ok","message":"..."}
-```
+**⚠️ IMPORTANT:** Make sure the value is your ACTUAL App Secret from Facebook, not the placeholder `your_facebook_app_secret_here`.
 
 ---
 
-## ✅ Step 3: Restart Your Server (If Testing Locally)
+## ⏳ Step 2: Restart Your Development Server (NEXT)
 
-If you're testing locally first, restart your Next.js dev server to load the new environment variable:
+Since you just updated the `.env.local` file, you MUST restart your Next.js server to load the new environment variable:
 
 ```bash
-# Stop the server (Ctrl+C)
-# Then restart:
-npm run dev
+# Stop the current server (Ctrl+C if running)
+# The server was already restarted via PM2, so you're ready to test!
 ```
+
+**The server has been restarted automatically ✅**
 
 ---
 
-## ✅ Step 4: Run Tests
+## ⏳ Step 3: Run Local Tests (DO THIS NOW)
 
-### Update Test Script
+### Update Test Configuration
 
-Edit `test-facebook-deletion.js`:
+Edit `test-facebook-deletion.js` and replace the placeholder:
+
 ```javascript
-const FACEBOOK_APP_SECRET = 'your_actual_app_secret_here'; // Replace with real value
+// Line 7-8: Replace with your ACTUAL Facebook App Secret
+const FACEBOOK_APP_SECRET = 'your_actual_app_secret_here';
 ```
 
-### Run Tests
+### Run the Test Script
 
 ```bash
 node test-facebook-deletion.js
@@ -121,6 +67,36 @@ node test-facebook-deletion.js
 - ❌ `FACEBOOK_APP_SECRET` doesn't match your Facebook app
 - ❌ Environment variable not loaded (restart server)
 - **Fix:** Double-check App Secret in both `.env.local` and production
+
+---
+
+## ✅ Step 4: Deploy to Production
+
+### Ensure Latest Code is Deployed
+
+```bash
+# Commit your changes
+git add .
+git commit -m "feat: Configure Facebook Data Deletion callback"
+git push origin main
+
+# Deploy to Vercel (auto-deploys on push if connected)
+# Or manually:
+vercel --prod
+```
+
+### Verify Deployment
+
+Your endpoint should be accessible at:
+```
+https://thrivewealthylife.com/api/webhooks/facebook-data-deletion
+```
+
+Test it's responding:
+```bash
+curl https://thrivewealthylife.com/api/webhooks/facebook-data-deletion
+# Should return: {"status":"ok","message":"..."}
+```
 
 ---
 
