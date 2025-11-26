@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import type { NextPage } from "next";
 import Head from "next/head";
@@ -36,7 +35,7 @@ const AuthCallbackPage: NextPage = () => {
           const {
             data: exchangeData,
             error: exchangeError,
-          } = await supabase.auth.exchangeCodeForSession({ code });
+          } = await supabase.auth.exchangeCodeForSession(code);
 
           if (exchangeError) {
             console.error("exchangeCodeForSession error:", exchangeError);
@@ -170,4 +169,4 @@ const AuthCallbackPage: NextPage = () => {
 };
 
 export default AuthCallbackPage;
-  
+ 

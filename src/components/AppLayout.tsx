@@ -270,66 +270,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
 
   // Load and inject Noem widget if enabled
   useEffect(() => {
-    const loadNoemWidget = async () => {
-      if (noemWidgetLoaded) return;
-
-      try {
-        const { data, error } = await supabase
-          .from("site_settings")
-          .select("*")
-          .eq("key", "noem_widget_config")
-          .limit(1)
-          .maybeSingle();
-
-        if (error) {
-          console.error("[Noem] Error loading widget config:", error);
-          return;
-        }
-
-        if (data?.value) {
-          const config = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
-          
-          if (config.enabled && config.snippet) {
-            console.log("[Noem] Injecting widget script...");
-            
-            // Create a temporary container to parse the HTML
-            const tempDiv = document.createElement("div");
-            tempDiv.innerHTML = config.snippet;
-            
-            // Find all script tags in the snippet
-            const scripts = tempDiv.getElementsByTagName("script");
-            
-            // Inject each script tag
-            for (let i = 0; i < scripts.length; i++) {
-              const originalScript = scripts[i];
-              const newScript = document.createElement("script");
-              
-              // Copy all attributes
-              Array.from(originalScript.attributes).forEach(attr => {
-                newScript.setAttribute(attr.name, attr.value);
-              });
-              
-              // Copy script content
-              if (originalScript.src) {
-                newScript.src = originalScript.src;
-              } else {
-                newScript.textContent = originalScript.textContent;
-              }
-              
-              // Append to document head
-              document.head.appendChild(newScript);
-            }
-            
-            setNoemWidgetLoaded(true);
-            console.log("[Noem] Widget script injected successfully");
-          }
-        }
-      } catch (error) {
-        console.error("[Noem] Error loading widget:", error);
-      }
-    };
-
-    loadNoemWidget();
+    // loadNoemWidget(); // Temporarily disabled to fix page loading issues.
   }, [noemWidgetLoaded]);
 
   const isActive = (path: string) => {

@@ -68,7 +68,10 @@ export default function AffirmationsPage() {
     if (!user || !playerContent?.id) return;
     
     try {
-      const isFav = await affirmationFavoritesService.isFavorited(user.id, playerContent.id);
+      let isFav = false;
+      if (type === "affirmation") {
+        isFav = await affirmationFavoritesService.isFavorited(user.id, content.id);
+      }
       setCurrentIsFavorited(isFav);
     } catch (error) {
       console.error("Error loading favorite status:", error);
