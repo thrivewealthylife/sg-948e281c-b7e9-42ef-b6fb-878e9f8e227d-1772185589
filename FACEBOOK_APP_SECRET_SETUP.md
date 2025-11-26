@@ -100,6 +100,23 @@ Facebook's validation process:
 
 ## Troubleshooting
 
+### Quick Test Script
+
+Before submitting to Facebook, test your endpoint locally:
+
+1. **Save the test script**: Copy `test-facebook-deletion.js` from your project root
+2. **Update the App Secret**: Edit the script and replace `FACEBOOK_APP_SECRET` placeholder with your real App Secret
+3. **Run the test**:
+   ```bash
+   node test-facebook-deletion.js
+   ```
+4. **Check results**: All tests should pass ✅
+
+The script tests:
+- ✅ GET request (Facebook's URL verification)
+- ✅ POST request with signed_request (actual deletion flow)
+- ✅ Status URL (deletion request tracking)
+
 ### Still getting "Bad Response Code" error?
 
 1. **Verify the App Secret is correct**:
@@ -203,4 +220,3 @@ If you're still having issues after following all steps:
 **Last Updated**: November 2025  
 **Status**: ⚠️ Requires App Secret configuration
 
-</file_path>
