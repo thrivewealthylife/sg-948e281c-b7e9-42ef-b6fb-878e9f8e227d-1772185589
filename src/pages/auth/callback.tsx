@@ -1,23 +1,45 @@
-
-import { useEffect, useState } from "react";
-import { useRouter } from "next/router";
-import { supabase } from "@/integrations/supabase/client";
-import { Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
-
-export default function AuthCallback() {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [retryCount, setRetryCount] = useState(0);
-  const [status, setStatus] = useState<string>("Processing callback...");
-
-  useEffect(() => {
+ useEffect(() => {
     const handleCallback = async () => {
       try {
-        // Pure Supabase Auth callback: no OAuth-Server handling
         setStatus("Completing sign in...");
 
+        const { code, error: queryError } = router.query as {
+          code?: string;
+          error?: string;
+        };
+
+        if (queryError) {
+          setError(
+            typeof queryError === "string"
+              ? queryError
+              : "Authentication failed. Please try again."
+          );
+          return;
+        }
+
+        // 1) If a code is present, explicitly exchange it for a session (PKCE)
+        if (code && typeof code === "string") {
+          setStatus("Exchanging authorization code for session...");
+
+          const {
+            data: exchangeData,
+            error: exchangeError,
+          } = await supabase.auth.exchangeCodeForSession({ code });
+
+          if (exchangeError) {
+            console.error("exchangeCodeForSession error:", exchangeError);
+            setError(exchangeError.message);
+            return;
+          }
+
+          if (exchangeData.session) {
+            setStatus("Authentication successful!");
+            setTimeout(() => router.push("/today"), 1000);
+            return;
+          }
+        }
+
+        // 2) Fallback: try to read the session (covers email links etc.)
         const {
           data: { session },
           error: sessionError,
@@ -26,7 +48,6 @@ export default function AuthCallback() {
         if (sessionError) {
           console.error("Session error:", sessionError);
 
-          // Handle browsers where storage / localStorage is blocked
           if (
             sessionError.message?.includes("storage") ||
             sessionError.message?.includes("localStorage")
@@ -55,7 +76,7 @@ export default function AuthCallback() {
           return;
         }
 
-        // No session yet – retry a few times in case of delay
+        // 3) Existing retry logic if there is still no session
         if (retryCount < 3) {
           setStatus(
             `Waiting for authentication confirmation... (${retryCount + 1}/3)`
@@ -99,74 +120,3 @@ export default function AuthCallback() {
       void handleCallback();
     }
   }, [router, router.isReady, retryCount]);
-
-  if (error) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-950 flex flex-col items-center justify-center p-6 text-white">
-        <div className="max-w-md text-center space-y-6">
-          <div className="flex items-center justify-center">
-            <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center">
-              <AlertCircle className="h-8 w-8 text-red-400" />
-            </div>
-          </div>
-          <div>
-            <h1 className="text-2xl font-semibold mb-2">Callback Error</h1>
-            <p className="text-white/70 text-sm">{error}</p>
-          </div>
-          <div className="bg-white/5 border border-white/10 rounded-lg p-4 text-left space-y-2">
-            <p className="text-sm font-semibold text-white/90">
-              💡 Troubleshooting Tips:
-            </p>
-            <ul className="text-xs text-white/70 space-y-1 list-disc list-inside">
-              <li>Try signing in with email and password instead</li>
-              <li>Disable "Prevent Cross-Site Tracking" in Safari settings</li>
-              <li>Try using a different browser (Chrome, Firefox)</li>
-              <li>Clear your browser cache and cookies</li>
-            </ul>
-          </div>
-          <div className="flex flex-col gap-3">
-            <Link href="/login">
-              <Button className="w-full bg-white hover:bg-white/90 text-slate-900">
-                Try Email Login
-              </Button>
-            </Link>
-            <Link href="/welcome">
-              <Button
-                variant="outline"
-                className="w-full bg-white/5 border-white/10 text-white hover:bg-white/10"
-              >
-                Back to Welcome
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-950 flex flex-col items-center justify-center p-6 text-white">
-      <div className="flex flex-col items-center space-y-4">
-        {status.includes("successful") ? (
-          <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center">
-            <CheckCircle2 className="h-8 w-8 text-green-400" />
-          </div>
-        ) : (
-          <Loader2 className="h-12 w-12 animate-spin text-white" />
-        )}
-        <div className="text-center space-y-2">
-          <h1 className="text-2xl font-semibold">{status}</h1>
-          <p className="text-white/70 text-sm">
-            Please wait while we process your request.
-          </p>
-          {retryCount > 0 && (
-            <p className="text-white/50 text-xs">
-              Retrying... ({retryCount}/3)
-            </p>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-  
