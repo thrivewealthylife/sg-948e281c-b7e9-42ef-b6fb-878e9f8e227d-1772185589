@@ -6,15 +6,12 @@ import { supabase } from "@/integrations/supabase/client";
 
 const AuthCallbackPage: NextPage = () => {
   const router = useRouter();
-  const [status, setStatus] = useState<string>("Establishing secure connection...");
+  const [status, setStatus] = useState<string>("Completing sign in...");
   const [error, setError] = useState<string | null>(null);
-  const [retryCount, setRetryCount] = useState<number>(0);
 
   useEffect(() => {
     const handleCallback = async () => {
       try {
-        setStatus("Completing sign in...");
-
         const { code, error: queryError } = router.query as {
           code?: string;
           error?: string;
@@ -30,7 +27,7 @@ const AuthCallbackPage: NextPage = () => {
         }
 
         if (code && typeof code === "string") {
-          setStatus("Exchanging authorization code for session...");
+          setStatus("Exchanging authorization code...");
 
           const {
             data: exchangeData,
@@ -44,14 +41,13 @@ const AuthCallbackPage: NextPage = () => {
           }
 
           if (exchangeData.session) {
-            setStatus("Authentication successful!");
-            setTimeout(() => {
-              void router.push("/today");
-            }, 1000);
+            setStatus("Success! Redirecting...");
+            router.replace("/today");
             return;
           }
         }
 
+        // Check for existing session
         const {
           data: { session },
           error: sessionError,
@@ -59,75 +55,20 @@ const AuthCallbackPage: NextPage = () => {
 
         if (sessionError) {
           console.error("Session error:", sessionError);
-
-          if (
-            sessionError.message?.includes("storage") ||
-            sessionError.message?.includes("localStorage")
-          ) {
-            setStatus("Storage access blocked - attempting recovery...");
-
-            const {
-              data: { user },
-              error: userError,
-            } = await supabase.auth.getUser();
-
-            if (!userError && user) {
-              setStatus("Session recovered successfully!");
-              setTimeout(() => {
-                void router.push("/today");
-              }, 1000);
-              return;
-            }
-          }
-
-          setError(sessionError.message);
+          setError("Failed to establish session. Please try signing in again.");
           return;
         }
 
         if (session) {
-          setStatus("Authentication successful!");
-          setTimeout(() => {
-            void router.push("/today");
-          }, 1000);
+          setStatus("Success! Redirecting...");
+          router.replace("/today");
           return;
         }
 
-        if (retryCount < 3) {
-          setStatus(
-            `Waiting for authentication confirmation... (${retryCount + 1}/3)`
-          );
-          const delay = Math.min(1000 * Math.pow(2, retryCount), 5000);
-
-          setTimeout(async () => {
-            setRetryCount((prev) => prev + 1);
-
-            const {
-              data: { session: retrySession },
-              error: retryError,
-            } = await supabase.auth.getSession();
-
-            if (retryError) {
-              console.error("Retry session error:", retryError);
-              setError(retryError.message);
-              return;
-            }
-
-            if (retrySession) {
-              setStatus("Authentication successful!");
-              setTimeout(() => {
-                void router.push("/today");
-              }, 1000);
-            } else if (retryCount >= 2) {
-              setError(
-                "Unable to establish session. Your browser's privacy settings may be blocking authentication. Please try logging in with email and password instead."
-              );
-            }
-          }, delay);
-        } else {
-          setError(
-            "Unable to establish session after multiple attempts. Your browser's privacy settings (tracking prevention) may be blocking authentication. Please try logging in with email and password instead."
-          );
-        }
+        // No session found
+        setError(
+          "Unable to establish session. Your browser's privacy settings may be blocking authentication. Please try logging in with email and password."
+        );
       } catch (err) {
         console.error("Unexpected error in callback:", err);
         setError("An unexpected error occurred. Please try again.");
@@ -137,7 +78,7 @@ const AuthCallbackPage: NextPage = () => {
     if (router.isReady) {
       void handleCallback();
     }
-  }, [router.isReady, router.query, retryCount, router]);
+  }, [router.isReady, router.query, router]);
 
   return (
     <>

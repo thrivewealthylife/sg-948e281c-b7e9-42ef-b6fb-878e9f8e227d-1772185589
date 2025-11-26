@@ -98,15 +98,11 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!user) {
-      router.push("/welcome");
+      router.replace("/welcome");
       return;
     }
 
-    const timer = setTimeout(() => {
-      loadTodayData();
-    }, 100);
-
-    return () => clearTimeout(timer);
+    loadTodayData();
   }, [user, router]);
 
   const loadTodayData = async () => {
@@ -115,75 +111,66 @@ export default function HomePage() {
     try {
       setIsLoading(true);
 
-      let goals = null;
-      let streak = 0;
-      let personalizationData = null;
-      let progressData: PillarProgress[] = [];
+      // Load all data in parallel for better performance
+      const [
+        goalsResult,
+        streakResult,
+        personalizationResult,
+        progressResult,
+        allMeditations,
+        allQuickFixes,
+        allAffirmations,
+        allGratitude,
+        allShorts,
+        pillars
+      ] = await Promise.allSettled([
+        userGoalsService.getUserGoals(user.id),
+        progressService.calculateStreak(user.id),
+        personalizationService.getDailyPersonalizedContent(user.id),
+        pillarsService.getPillarProgress(user.id),
+        meditationLibraryService.getAll(),
+        quickFixLibraryService.getAll(),
+        affirmationLibraryService.getAll(),
+        gratitudeLibraryService.getAll(),
+        shortsLibraryService.getAll(),
+        pillarsService.getAllPillars()
+      ]);
 
-      try {
-        goals = await userGoalsService.getUserGoals(user.id);
-      } catch (error) {
-        console.error("Failed to load user goals:", error);
-        toast({
-          title: "Welcome!",
-          description: "Complete your profile setup to get personalized recommendations.",
-        });
-      }
-
-      try {
-        streak = await progressService.calculateStreak(user.id);
-      } catch (error) {
-        console.error("Failed to load streak:", error);
-      }
-
-      try {
-        personalizationData = await personalizationService.getDailyPersonalizedContent(user.id);
-      } catch (error) {
-        console.error("Failed to load personalization data:", error);
-      }
-
-      try {
-        progressData = await pillarsService.getPillarProgress(user.id);
-      } catch (error) {
-        console.error("Failed to load pillar progress:", error);
-      }
+      // Process results safely
+      const goals = goalsResult.status === "fulfilled" ? goalsResult.value : null;
+      const streak = streakResult.status === "fulfilled" ? streakResult.value : 0;
+      const personalizationData = personalizationResult.status === "fulfilled" ? personalizationResult.value : null;
+      const progressData = progressResult.status === "fulfilled" ? progressResult.value : [];
+      const meditationsData = allMeditations.status === "fulfilled" ? allMeditations.value : [];
+      const quickFixesData = allQuickFixes.status === "fulfilled" ? allQuickFixes.value : [];
+      const affirmationsData = allAffirmations.status === "fulfilled" ? allAffirmations.value : [];
+      const gratitudeData = allGratitude.status === "fulfilled" ? allGratitude.value : [];
+      const shortsData = allShorts.status === "fulfilled" ? allShorts.value : [];
+      const pillarsData = pillars.status === "fulfilled" ? pillars.value : [];
 
       setUserGoals(goals);
       setCurrentStreak(streak);
       setPillarProgress(progressData);
 
-      if (goals?.primary_focus_pillar_id) {
-        try {
-          const pillars = await pillarsService.getAllPillars();
-          const pillar = pillars.find(p => p.id === goals.primary_focus_pillar_id);
-          setPrimaryPillar(pillar || null);
-        } catch (error) {
-          console.error("Failed to load primary pillar:", error);
-        }
+      if (goals?.primary_focus_pillar_id && pillarsData.length > 0) {
+        const pillar = pillarsData.find(p => p.id === goals.primary_focus_pillar_id);
+        setPrimaryPillar(pillar || null);
       }
 
-      const [allMeditations, allQuickFixes, allAffirmations, allGratitude, allShorts] = await Promise.all([
-        meditationLibraryService.getAll(),
-        quickFixLibraryService.getAll(),
-        affirmationLibraryService.getAll(),
-        gratitudeLibraryService.getAll(),
-        shortsLibraryService.getAll()
-      ]);
-
       const personalizedMeditations = personalizationService.personalizeContent(
-        allMeditations,
+        meditationsData,
         personalizationData
       );
       
       setTodaysMeditations(personalizedMeditations.slice(0, 3));
-      setQuickResetTools(allQuickFixes.slice(0, 3));
+      setQuickResetTools(quickFixesData.slice(0, 3));
 
       const recommendations: any[] = [];
       const seed = personalizationService.getDailyRotationSeed();
       
-      if (allAffirmations.length > 0) {
+      if (affirmationsData.length > 0) {
         const personalizedAffirmations = personalizationService.personalizeContent(
-          allAffirmations,
+          affirmationsData,
           personalizationData
         );
         recommendations.push({
@@ -193,8 +180,8 @@ export default function HomePage() {
         });
       }
 
-      if (allGratitude.length > 0) {
-        const shuffledGratitude = personalizationService.shuffleWithSeed(allGratitude, seed);
+      if (gratitudeData.length > 0) {
+        const shuffledGratitude = personalizationService.shuffleWithSeed(gratitudeData, seed);
         recommendations.push({
           ...shuffledGratitude[0],
           type: "Gratitude",
@@ -212,10 +199,15 @@ export default function HomePage() {
 
       setAiRecommendations(recommendations);
 
-      const shortsShuffled = personalizationService.shuffleWithSeed(allShorts, seed);
+      const shortsShuffled = personalizationService.shuffleWithSeed(shortsData, seed);
       setDailyShorts(shortsShuffled.slice(0, 3));
     } catch (error) {
       console.error("Error loading today's data:", error);
+      toast({
+        title: "Loading Error",
+        description: "Some content failed to load. Please refresh the page.",
+        variant: "destructive"
+      });
     } finally {
       setIsLoading(false);
     }
