@@ -105,10 +105,10 @@ export default function OAuthConsent() {
 
       if (data && !error) {
         setClientApp({
-          name: data.name,
-          description: data.description,
-          icon: data.icon_url,
-          website: data.website_url,
+          name: data.name ?? "Third-Party Application",
+          description: data.description ?? "This application is requesting access to your Thrive Wealthy Life account.",
+          icon: data.icon_url ?? undefined,
+          website: data.website_url ?? undefined,
         });
       } else {
         setClientApp({
