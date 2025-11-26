@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { 
@@ -50,16 +50,15 @@ export default function WelcomePage() {
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
   const [showSessionExpiredMessage, setShowSessionExpiredMessage] = useState(false);
+  const hasRedirected = useRef(false);
 
   // Check for session expiration on mount
   useEffect(() => {
-    // Check if we have a session expiration flag in sessionStorage
     const sessionExpired = sessionStorage.getItem('sessionExpired');
     if (sessionExpired === 'true') {
       setShowSessionExpiredMessage(true);
       sessionStorage.removeItem('sessionExpired');
       
-      // Hide message after 5 seconds
       const timer = setTimeout(() => {
         setShowSessionExpiredMessage(false);
       }, 5000);
@@ -68,22 +67,35 @@ export default function WelcomePage() {
     }
   }, []);
 
+  // Handle authenticated user redirect with guards to prevent loops
   useEffect(() => {
-    // Only redirect if we're done loading and authenticated
+    // Prevent multiple redirects
+    if (hasRedirected.current) return;
+    
+    // Only redirect if:
+    // 1. We're done loading
+    // 2. User is authenticated
+    // 3. We haven't already redirected
     if (!isLoading && isAuthenticated) {
-      // If user is authenticated but hasn't completed onboarding, send to onboarding
-      // Otherwise, send to today page
-      if (!profile?.full_name || !profile?.plan) {
-        router.push("/onboarding");
-      } else {
-        router.push("/today");
-      }
+      hasRedirected.current = true;
+      
+      // Small delay to ensure auth state is stable
+      const redirectTimer = setTimeout(() => {
+        if (!profile?.full_name || !profile?.plan) {
+          router.replace("/onboarding");
+        } else {
+          router.replace("/today");
+        }
+      }, 100);
+      
+      return () => clearTimeout(redirectTimer);
     }
   }, [isAuthenticated, profile, isLoading, router]);
 
   const currentPillar = pillars[currentSlide];
   const Icon = currentPillar.icon;
 
+  // Auto-advance slides
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % pillars.length);

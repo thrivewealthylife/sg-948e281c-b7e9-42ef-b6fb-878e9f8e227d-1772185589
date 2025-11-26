@@ -64,14 +64,17 @@ export default function AffirmationsPage() {
     })();
   }, [user]);
 
+  useEffect(() => {
+    if (user && playerContent) {
+      loadFavoriteStatus();
+    }
+  }, [user, playerContent]);
+
   const loadFavoriteStatus = async () => {
     if (!user || !playerContent?.id) return;
     
     try {
-      let isFav = false;
-      if (type === "affirmation") {
-        isFav = await affirmationFavoritesService.isFavorited(user.id, content.id);
-      }
+      const isFav = await affirmationFavoritesService.isFavorited(user.id, playerContent.id);
       setCurrentIsFavorited(isFav);
     } catch (error) {
       console.error("Error loading favorite status:", error);
