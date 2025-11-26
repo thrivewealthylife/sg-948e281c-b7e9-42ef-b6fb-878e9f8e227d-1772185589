@@ -35,12 +35,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const router = useRouter();
 
-  const loadProfile = async (userId: string): Promise<Profile | null> => {
+  const loadProfile = async (userId: string, retryCount = 0): Promise<Profile | null> => {
     try {
+      console.log("[AuthContext] Loading profile for user:", userId);
       const fullProfile = await profileService.getOrCreateProfile(userId);
+      
+      if (!fullProfile && retryCount < 2) {
+        // Retry once after a short delay if profile loading fails
+        console.log("[AuthContext] Profile load failed, retrying...", retryCount + 1);
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        return loadProfile(userId, retryCount + 1);
+      }
+      
+      if (fullProfile) {
+        console.log("[AuthContext] Profile loaded successfully:", {
+          id: fullProfile.id,
+          email: fullProfile.email,
+          name: fullProfile.full_name,
+          plan: fullProfile.plan,
+          role: fullProfile.role
+        });
+      } else {
+        console.error("[AuthContext] Failed to load profile after retries");
+      }
+      
       return fullProfile ?? null;
     } catch (error) {
       console.error("[AuthContext] loadProfile error:", error);
+      
+      // Retry on error if we haven't exceeded retry limit
+      if (retryCount < 2) {
+        console.log("[AuthContext] Retrying after error...", retryCount + 1);
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        return loadProfile(userId, retryCount + 1);
+      }
+      
       return null;
     }
   };
@@ -48,19 +77,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const initialise = async () => {
     setIsLoading(true);
     try {
+      console.log("[AuthContext] Initializing auth...");
+      
+      // Add a small delay to ensure session is fully established
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
       const currentSession = await authService.getCurrentSession();
+      
       if (currentSession?.user) {
+        console.log("[AuthContext] Session found, loading user data...");
         setSession(currentSession);
         setUser(currentSession.user);
+        
+        // Load profile with retry logic
         const userProfile = await loadProfile(currentSession.user.id);
-        setProfile(userProfile);
+        
+        if (userProfile) {
+          setProfile(userProfile);
+          console.log("[AuthContext] Initialization complete with profile");
+        } else {
+          console.warn("[AuthContext] Initialization complete but profile loading failed");
+          setProfile(null);
+        }
       } else {
+        console.log("[AuthContext] No active session found");
         setSession(null);
         setUser(null);
         setProfile(null);
       }
     } catch (error) {
       console.error("[AuthContext] init error:", error);
+      setSession(null);
+      setUser(null);
+      setProfile(null);
     } finally {
       setIsLoading(false);
     }
@@ -122,8 +171,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error) {
         throw new Error(error.message);
       }
-    } finally {
+      // Don't set loading to false here - let the auth state change handler do it
+    } catch (error) {
       setIsLoading(false);
+      throw error;
     }
   };
 
@@ -182,8 +233,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const checkUser = async () => {
     if (!user) return;
+    console.log("[AuthContext] Refreshing profile data...");
     const freshProfile = await loadProfile(user.id);
-    setProfile(freshProfile);
+    if (freshProfile) {
+      setProfile(freshProfile);
+      console.log("[AuthContext] Profile refreshed successfully");
+    } else {
+      console.warn("[AuthContext] Profile refresh failed");
+    }
   };
 
   const isAuthenticated = Boolean(user && session);
