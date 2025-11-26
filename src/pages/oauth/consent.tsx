@@ -26,6 +26,10 @@ interface ClientApp {
   website?: string;
 }
 
+const getQueryParam = (param: string | string[] | undefined): string | undefined => {
+  return Array.isArray(param) ? param[0] : param;
+};
+
 export default function OAuthConsent() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -54,13 +58,13 @@ export default function OAuthConsent() {
 
         // Extract OAuth parameters from URL
         const params: OAuthParams = {
-          client_id: (router.query.client_id as string) ?? "",
-          redirect_uri: (router.query.redirect_uri as string) ?? undefined,
-          response_type: (router.query.response_type as string) ?? undefined,
-          scope: (router.query.scope as string) ?? undefined,
-          state: (router.query.state as string) ?? undefined,
-          code_challenge: (router.query.code_challenge as string) ?? undefined,
-          code_challenge_method: (router.query.code_challenge_method as string) ?? undefined,
+          client_id: getQueryParam(router.query.client_id),
+          redirect_uri: getQueryParam(router.query.redirect_uri),
+          response_type: getQueryParam(router.query.response_type),
+          scope: getQueryParam(router.query.scope),
+          state: getQueryParam(router.query.state),
+          code_challenge: getQueryParam(router.query.code_challenge),
+          code_challenge_method: getQueryParam(router.query.code_challenge_method),
         };
 
         setOauthParams(params);
