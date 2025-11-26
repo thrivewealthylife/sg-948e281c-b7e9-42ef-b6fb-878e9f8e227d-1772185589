@@ -74,8 +74,9 @@ export default function TodayPage() {
   const [currentStreak, setCurrentStreak] = useState(0);
   const [pillarProgress, setPillarProgress] = useState<PillarProgress[]>([]);
   
-  // Personalized content
-  const [isLoading, setIsLoading] = useState(true);
+  // Personalized content - NOW LOADS IN BACKGROUND
+  const [isLoadingCritical, setIsLoadingCritical] = useState(true); // Only for greeting/streak
+  const [isLoadingContent, setIsLoadingContent] = useState(true); // For meditations/content
   const [todaysMeditations, setTodaysMeditations] = useState<MeditationItem[]>([]);
   const [quickResetTools, setQuickResetTools] = useState<QuickFixItem[]>([]);
   const [aiRecommendations, setAiRecommendations] = useState<(AffirmationItem | GratitudeItem | MeditationItem)[]>([]);
@@ -85,7 +86,6 @@ export default function TodayPage() {
   const [playerContent, setPlayerContent] = useState<any>(null);
   const [playerIndex, setPlayerIndex] = useState(0);
   const [playerContentArray, setPlayerContentArray] = useState<any[]>([]);
-  // Track favorite status for current player content
   const [currentIsFavorited, setCurrentIsFavorited] = useState(false);
   const [dailyShorts, setDailyShorts] = useState<ShortItem[]>([]);
 
@@ -107,110 +107,77 @@ export default function TodayPage() {
       return;
     }
 
-    // Add a small delay to ensure user session is fully established
-    const timer = setTimeout(() => {
-      loadTodayData();
-    }, 100);
-
-    return () => clearTimeout(timer);
+    // CRITICAL: Load data IMMEDIATELY without delay
+    loadTodayData();
   }, [user, router]);
 
   const loadTodayData = async () => {
     if (!user) return;
 
     try {
-      setIsLoading(true);
-
-      // Load user-specific data with error handling for each
-      let goals = null;
-      let streak = 0;
-      let personalizationData = null;
-      let progressData: PillarProgress[] = [];
-
-      // Try to load user goals with retry
-      try {
-        goals = await userGoalsService.getUserGoals(user.id);
-      } catch (error) {
-        console.error("Failed to load user goals:", error);
-        // If user_goals doesn't exist yet, that's okay - they haven't completed onboarding
-        toast({
-          title: "Welcome!",
-          description: "Complete your profile setup to get personalized recommendations.",
-        });
-      }
-
-      // Load other data
-      try {
-        streak = await progressService.calculateStreak(user.id);
-      } catch (error) {
-        console.error("Failed to load streak:", error);
-        // Default to 0 if streak calculation fails
-      }
-
-      try {
-        personalizationData = await personalizationService.getDailyPersonalizedContent(user.id);
-      } catch (error) {
-        console.error("Failed to load personalization data:", error);
-      }
-
-      try {
-        progressData = await pillarsService.getPillarProgress(user.id);
-      } catch (error) {
-        console.error("Failed to load pillar progress:", error);
-      }
-
-      setUserGoals(goals);
-      setCurrentStreak(streak);
-      setPillarProgress(progressData);
-
-      // Load primary pillar
-      if (goals?.primary_focus_pillar_id) {
-        try {
-          const pillars = await pillarsService.getAllPillars();
-          const pillar = pillars.find(p => p.id === goals.primary_focus_pillar_id);
-          setPrimaryPillar(pillar || null);
-        } catch (error) {
-          console.error("Failed to load primary pillar:", error);
-        }
-      }
-
-      // Load all content
-      const [allMeditations, allQuickFixes, allAffirmations, allGratitude, allShorts] = await Promise.all([
-        meditationLibraryService.getAll(),
-        quickFixLibraryService.getAll(),
-        affirmationLibraryService.getAll(),
-        gratitudeLibraryService.getAll(),
-        shortsLibraryService.getAll()
+      // PHASE 1: Load CRITICAL data first (show page immediately)
+      setIsLoadingCritical(true);
+      
+      // Load only essential data for initial render
+      const criticalData = await Promise.all([
+        progressService.calculateStreak(user.id).catch(() => 0),
+        userGoalsService.getUserGoals(user.id).catch(() => null)
       ]);
 
-      // Personalize meditations
+      setCurrentStreak(criticalData[0]);
+      setUserGoals(criticalData[1]);
+      
+      // IMMEDIATELY show page with greeting/streak
+      setIsLoadingCritical(false);
+
+      // PHASE 2: Load content in background (non-blocking)
+      setIsLoadingContent(true);
+
+      // Load primary pillar if available
+      if (criticalData[1]?.primary_focus_pillar_id) {
+        pillarsService.getAllPillars()
+          .then(pillars => {
+            const pillar = pillars.find(p => p.id === criticalData[1]?.primary_focus_pillar_id);
+            setPrimaryPillar(pillar || null);
+          })
+          .catch(error => console.error("Failed to load primary pillar:", error));
+      }
+
+      // Load pillar progress in background
+      pillarsService.getPillarProgress(user.id)
+        .then(setPillarProgress)
+        .catch(error => console.error("Failed to load pillar progress:", error));
+
+      // PHASE 3: Load all content libraries in parallel (background)
+      const [
+        personalizationData,
+        allMeditations,
+        allQuickFixes,
+        allAffirmations,
+        allGratitude,
+        allShorts
+      ] = await Promise.all([
+        personalizationService.getDailyPersonalizedContent(user.id).catch(() => null),
+        meditationLibraryService.getAll().catch(() => []),
+        quickFixLibraryService.getAll().catch(() => []),
+        affirmationLibraryService.getAll().catch(() => []),
+        gratitudeLibraryService.getAll().catch(() => []),
+        shortsLibraryService.getAll().catch(() => [])
+      ]);
+
+      // Process content
       const personalizedMeditations = personalizationService.personalizeContent(
         allMeditations,
         personalizationData
       );
       
-      // CRITICAL: Ensure the first meditation (suggested meditation) has complete data
-      // This is what gets displayed in ConciergePanel with image cover
-      const suggestedMeditationWithFullData = personalizedMeditations[0];
-      
-      // DEBUG: Log to verify image_url is present
-      console.log("[Today] Suggested meditation for concierge:", {
-        id: suggestedMeditationWithFullData?.id,
-        title: suggestedMeditationWithFullData?.title,
-        has_image: !!suggestedMeditationWithFullData?.image_url,
-        image_url: suggestedMeditationWithFullData?.image_url
-      });
-      
       setTodaysMeditations(personalizedMeditations.slice(0, 3));
-
-      // Set Quick Reset tools (dynamic from database)
       setQuickResetTools(allQuickFixes.slice(0, 3));
 
-      // Mix AI recommendations with variety
+      // Mix AI recommendations
       const recommendations: any[] = [];
       const seed = personalizationService.getDailyRotationSeed();
       
-      // Add personalized affirmation
       if (allAffirmations.length > 0) {
         const personalizedAffirmations = personalizationService.personalizeContent(
           allAffirmations,
@@ -223,7 +190,6 @@ export default function TodayPage() {
         });
       }
 
-      // Add gratitude prompt
       if (allGratitude.length > 0) {
         const shuffledGratitude = personalizationService.shuffleWithSeed(allGratitude, seed);
         recommendations.push({
@@ -233,7 +199,6 @@ export default function TodayPage() {
         });
       }
 
-      // Add another meditation
       if (personalizedMeditations.length > 1) {
         recommendations.push({
           ...personalizedMeditations[1],
@@ -244,13 +209,14 @@ export default function TodayPage() {
 
       setAiRecommendations(recommendations);
 
-      // Daily Shorts: deterministic daily selection (up to 3)
       const shortsShuffled = personalizationService.shuffleWithSeed(allShorts, seed);
       setDailyShorts(shortsShuffled.slice(0, 3));
+
+      setIsLoadingContent(false);
     } catch (error) {
       console.error("Error loading today's data:", error);
-    } finally {
-      setIsLoading(false);
+      setIsLoadingCritical(false);
+      setIsLoadingContent(false);
     }
   };
 
@@ -372,6 +338,9 @@ export default function TodayPage() {
   };
 
   if (!user) return null;
+
+  // Show page IMMEDIATELY after critical data loads (greeting + streak)
+  const isLoading = isLoadingCritical || isLoadingContent;
 
   const dailyShortsFallback = [
     {
