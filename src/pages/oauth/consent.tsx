@@ -10,13 +10,13 @@ import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 
 interface OAuthParams {
-  client_id?: string;
-  redirect_uri?: string;
-  response_type?: string;
-  scope?: string;
-  state?: string;
-  code_challenge?: string;
-  code_challenge_method?: string;
+  client_id?: string | null;
+  redirect_uri?: string | null;
+  response_type?: string | null;
+  scope?: string | null;
+  state?: string | null;
+  code_challenge?: string | null;
+  code_challenge_method?: string | null;
 }
 
 interface ClientApp {
@@ -58,13 +58,13 @@ export default function OAuthConsent() {
 
         // Extract OAuth parameters from URL
         const params: OAuthParams = {
-          client_id: getQueryParam(router.query.client_id),
-          redirect_uri: getQueryParam(router.query.redirect_uri),
-          response_type: getQueryParam(router.query.response_type),
-          scope: getQueryParam(router.query.scope),
-          state: getQueryParam(router.query.state),
-          code_challenge: getQueryParam(router.query.code_challenge),
-          code_challenge_method: getQueryParam(router.query.code_challenge_method),
+          client_id: router.query.client_id ?? null,
+          redirect_uri: router.query.redirect_uri ?? null,
+          response_type: router.query.response_type ?? null,
+          scope: router.query.scope ?? null,
+          state: router.query.state ?? null,
+          code_challenge: router.query.code_challenge ?? null,
+          code_challenge_method: router.query.code_challenge_method ?? null,
         };
 
         setOauthParams(params);
