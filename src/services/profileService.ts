@@ -1,8 +1,9 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+import type { Database } from "@/integrations/supabase/types";
+import { cache, cacheKeys } from "@/lib/cache";
 import type { Json } from "@/integrations/supabase/database.types";
 
-type UserProfile = Tables<"profiles">;
+type UserProfile = Database["public"]["Tables"]["profiles"]["Row"];
 
 export type Preferences = {
   pinned_tools?: string[];
@@ -18,102 +19,109 @@ export const profileService = {
   // Get or create a user profile
   async getOrCreateProfile(userId: string): Promise<UserProfile | null> {
     try {
-      console.log("[profileService] Fetching profile for user:", userId);
-      
-      // First, try to fetch the profile
-      const { data: profile, error: fetchError } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", userId)
-        .maybeSingle(); // Use maybeSingle to avoid errors when no rows found
-
-      if (fetchError) {
-        console.error("[profileService] Error fetching profile:", fetchError);
-        throw fetchError;
-      }
-
-      // If profile exists, return it
-      if (profile) {
-        console.log("[profileService] Profile found:", {
-          id: profile.id,
-          email: profile.email,
-          name: profile.full_name,
-          plan: profile.plan,
-          role: profile.role
-        });
-        return profile;
-      }
-
-      console.log("[profileService] Profile not found, creating new profile...");
-
-      // If profile doesn't exist, fetch the user from auth to get metadata
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-
-      if (userError) {
-        console.error("[profileService] Error fetching auth user:", userError);
-        throw userError;
-      }
-
-      if (!user) {
-        console.error("[profileService] No authenticated user found");
-        return null;
-      }
-
-      if (user.id !== userId) {
-        console.error("[profileService] User ID mismatch:", { expected: userId, actual: user.id });
-        return null;
-      }
-
-      // Create a new profile with proper defaults
-      const newProfileData = {
-        id: user.id,
-        email: user.email,
-        full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || "New User",
-        plan: "free" as const, // Default plan
-        role: "user" as const, // Default role
-        avatar_url: user.user_metadata?.avatar_url || null,
-        metadata: {}
-      };
-
-      console.log("[profileService] Creating new profile:", newProfileData);
-
-      const { data: newProfile, error: createError } = await supabase
-        .from("profiles")
-        .insert(newProfileData)
-        .select()
-        .single();
-
-      if (createError) {
-        console.error("[profileService] Error creating profile:", createError);
-        
-        // If profile already exists (race condition), try fetching again
-        if (createError.code === "23505") { // Unique violation
-          console.log("[profileService] Profile already exists (race condition), fetching again...");
-          const { data: existingProfile } = await supabase
+      // Try cache first for better performance
+      return await cache.getOrFetch(
+        cacheKeys.userProfile(userId),
+        async () => {
+          console.log("[profileService] Fetching profile for user:", userId);
+          
+          // First, try to fetch the profile
+          const { data: profile, error: fetchError } = await supabase
             .from("profiles")
             .select("*")
             .eq("id", userId)
-            .single();
-          
-          if (existingProfile) {
-            console.log("[profileService] Found existing profile after race condition");
-            return existingProfile;
-          }
-        }
-        
-        throw createError;
-      }
+            .maybeSingle(); // Use maybeSingle to avoid errors when no rows found
 
-      console.log("[profileService] Profile created successfully:", newProfile);
-      return newProfile;
+          if (fetchError) {
+            console.error("[profileService] Error fetching profile:", fetchError);
+            throw fetchError;
+          }
+
+          // If profile exists, return it
+          if (profile) {
+            console.log("[profileService] Profile found:", {
+              id: profile.id,
+              email: profile.email,
+              name: profile.full_name,
+              plan: profile.plan,
+              role: profile.role
+            });
+            return profile;
+          }
+
+          console.log("[profileService] Profile not found, creating new profile...");
+
+          // If profile doesn't exist, fetch the user from auth to get metadata
+          const { data: { user }, error: userError } = await supabase.auth.getUser();
+
+          if (userError) {
+            console.error("[profileService] Error fetching auth user:", userError);
+            throw userError;
+          }
+
+          if (!user) {
+            console.error("[profileService] No authenticated user found");
+            return null;
+          }
+
+          if (user.id !== userId) {
+            console.error("[profileService] User ID mismatch:", { expected: userId, actual: user.id });
+            return null;
+          }
+
+          // Create a new profile with proper defaults
+          const newProfileData = {
+            id: user.id,
+            email: user.email,
+            full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || "New User",
+            plan: "free" as const, // Default plan
+            role: "user" as const, // Default role
+            avatar_url: user.user_metadata?.avatar_url || null,
+            metadata: {}
+          };
+
+          console.log("[profileService] Creating new profile:", newProfileData);
+
+          const { data: newProfile, error: createError } = await supabase
+            .from("profiles")
+            .insert(newProfileData)
+            .select()
+            .single();
+
+          if (createError) {
+            console.error("[profileService] Error creating profile:", createError);
+            
+            // If profile already exists (race condition), try fetching again
+            if (createError.code === "23505") { // Unique violation
+              console.log("[profileService] Profile already exists (race condition), fetching again...");
+              const { data: existingProfile } = await supabase
+                .from("profiles")
+                .select("*")
+                .eq("id", userId)
+                .single();
+              
+              if (existingProfile) {
+                console.log("[profileService] Found existing profile after race condition");
+                return existingProfile;
+              }
+            }
+            
+            throw createError;
+          }
+
+          console.log("[profileService] Profile created successfully:", newProfile);
+          return newProfile;
+        },
+        { ttl: 5 * 60 * 1000 } // 5 minute cache
+      );
     } catch (error) {
-      console.error("[profileService] Unexpected error in getOrCreateProfile:", error);
+      console.error("Error in getOrCreateProfile:", error);
       return null;
     }
   },
 
   // Update user profile information
-  async updateProfile(userId: string, updates: Partial<UserProfile>): Promise<{ data: UserProfile | null; error: string | null }> {
+  async updateProfile(userId: string, updates: Partial<UserProfile>): Promise<UserProfile | null> {
     try {
       const { data, error } = await supabase
         .from("profiles")
@@ -122,15 +130,15 @@ export const profileService = {
         .select()
         .single();
 
-      if (error) {
-        console.error("Error updating profile:", error);
-        return { data: null, error: error.message };
-      }
+      if (error) throw error;
 
-      return { data, error: null };
+      // Invalidate cache after update
+      cache.invalidate(cacheKeys.userProfile(userId));
+      
+      return data as UserProfile;
     } catch (error) {
-      console.error("Unexpected error updating profile:", error);
-      return { data: null, error: "An unexpected error occurred while updating your profile" };
+      console.error("Error updating profile:", error);
+      return null;
     }
   },
 

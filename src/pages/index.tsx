@@ -52,6 +52,7 @@ import { gratitudeFavoritesService } from "@/services/gratitudeFavoritesService"
 import { shortsLibraryService, ShortItem } from "@/services/contentLibraryService";
 import { ConciergePanel } from "@/components/ConciergePanel";
 import { Progress } from "@/components/ui/progress";
+import { cache, cacheKeys } from "@/lib/cache";
 
 type UserGoal = Database["public"]["Tables"]["user_goals"]["Row"];
 type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
@@ -109,9 +110,22 @@ export default function HomePage() {
     if (!user) return;
 
     try {
-      setIsLoading(true);
+      // First, try to load from cache immediately (stale-while-revalidate pattern)
+      const cachedGoals = cache.get<UserGoal>(cacheKeys.userGoals(user.id));
+      const cachedStreak = cache.get<number>(cacheKeys.userStreak(user.id));
+      const cachedProgress = cache.get<PillarProgress[]>(cacheKeys.pillarProgress(user.id));
+      
+      if (cachedGoals || cachedStreak || cachedProgress) {
+        // Show cached data immediately
+        if (cachedGoals) setUserGoals(cachedGoals);
+        if (cachedStreak) setCurrentStreak(cachedStreak);
+        if (cachedProgress) setPillarProgress(cachedProgress);
+        setIsLoading(false);
+      } else {
+        setIsLoading(true);
+      }
 
-      // Load all data in parallel for better performance
+      // Fetch fresh data in parallel with caching
       const [
         goalsResult,
         streakResult,
@@ -124,16 +138,36 @@ export default function HomePage() {
         allShorts,
         pillars
       ] = await Promise.allSettled([
-        userGoalsService.getUserGoals(user.id),
-        progressService.calculateStreak(user.id),
-        personalizationService.getDailyPersonalizedContent(user.id),
-        pillarsService.getPillarProgress(user.id),
-        meditationLibraryService.getAll(),
-        quickFixLibraryService.getAll(),
-        affirmationLibraryService.getAll(),
-        gratitudeLibraryService.getAll(),
-        shortsLibraryService.getAll(),
-        pillarsService.getAllPillars()
+        cache.getOrFetch(cacheKeys.userGoals(user.id), () => 
+          userGoalsService.getUserGoals(user.id), { ttl: 5 * 60 * 1000 }
+        ),
+        cache.getOrFetch(cacheKeys.userStreak(user.id), () => 
+          progressService.calculateStreak(user.id), { ttl: 5 * 60 * 1000 }
+        ),
+        cache.getOrFetch(cacheKeys.personalization(user.id), () => 
+          personalizationService.getDailyPersonalizedContent(user.id), { ttl: 30 * 60 * 1000 }
+        ),
+        cache.getOrFetch(cacheKeys.pillarProgress(user.id), () => 
+          pillarsService.getPillarProgress(user.id), { ttl: 5 * 60 * 1000 }
+        ),
+        cache.getOrFetch(cacheKeys.meditations(), () => 
+          meditationLibraryService.getAll(), { ttl: 30 * 60 * 1000 }
+        ),
+        cache.getOrFetch(cacheKeys.quickFixes(), () => 
+          quickFixLibraryService.getAll(), { ttl: 30 * 60 * 1000 }
+        ),
+        cache.getOrFetch(cacheKeys.affirmations(), () => 
+          affirmationLibraryService.getAll(), { ttl: 30 * 60 * 1000 }
+        ),
+        cache.getOrFetch(cacheKeys.gratitude(), () => 
+          gratitudeLibraryService.getAll(), { ttl: 30 * 60 * 1000 }
+        ),
+        cache.getOrFetch(cacheKeys.shorts(), () => 
+          shortsLibraryService.getAll(), { ttl: 30 * 60 * 1000 }
+        ),
+        cache.getOrFetch(cacheKeys.pillars(), () => 
+          pillarsService.getAllPillars(), { ttl: 60 * 60 * 1000 }
+        ),
       ]);
 
       // Process results safely
