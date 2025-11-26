@@ -43,6 +43,13 @@ const getURL = () => {
 };
 
 export const authService = {
+  // Cache session for 30 seconds to avoid excessive API calls
+  sessionCache: {
+    data: null as Session | null,
+    timestamp: 0,
+    ttl: 30000, // 30 seconds
+  },
+
   async getCurrentUser(): Promise<User | null> {
     const { data, error } = await supabase.auth.getUser();
     if (error) {
@@ -53,12 +60,42 @@ export const authService = {
   },
 
   async getCurrentSession(): Promise<Session | null> {
-    const { data, error } = await supabase.auth.getSession();
-    if (error) {
-      console.error("[Auth] getCurrentSession error:", error);
+    try {
+      // Return cached session if still valid
+      const now = Date.now();
+      if (
+        this.sessionCache.data &&
+        now - this.sessionCache.timestamp < this.sessionCache.ttl
+      ) {
+        console.log("[authService] Returning cached session");
+        return this.sessionCache.data;
+      }
+
+      // Add timeout protection to session check
+      const sessionPromise = supabase.auth.getSession();
+      const timeoutPromise = new Promise<{ data: { session: null }; error: null }>((resolve) =>
+        setTimeout(() => {
+          console.warn("[authService] Session check timed out after 3 seconds");
+          resolve({ data: { session: null }, error: null });
+        }, 3000)
+      );
+
+      const { data, error } = await Promise.race([sessionPromise, timeoutPromise]);
+
+      if (error) {
+        console.error("[authService] getCurrentSession error:", error);
+        return null;
+      }
+
+      // Update cache
+      this.sessionCache.data = data.session;
+      this.sessionCache.timestamp = now;
+
+      return data.session;
+    } catch (error) {
+      console.error("[authService] getCurrentSession exception:", error);
       return null;
     }
-    return data.session ?? null;
   },
 
   async signUp(
@@ -173,22 +210,11 @@ export const authService = {
     }
   },
 
-  async signOut(): Promise<{ error: AuthError | null }> {
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) {
-        console.error("[Auth] signOut error:", error);
-        return { error: { message: error.message } };
-      }
-      return { error: null };
-    } catch (e: any) {
-      console.error("[Auth] unexpected signOut error:", e);
-      return {
-        error: {
-          message: e?.message ?? "An unexpected error occurred during sign out.",
-        },
-      };
-    }
+  // Clear session cache on sign out
+  async signOut() {
+    this.sessionCache.data = null;
+    this.sessionCache.timestamp = 0;
+    return supabase.auth.signOut();
   },
 
   async resetPassword(email: string): Promise<{ error: AuthError | null }> {

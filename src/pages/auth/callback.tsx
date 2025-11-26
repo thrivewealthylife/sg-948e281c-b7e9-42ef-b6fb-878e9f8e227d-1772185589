@@ -10,6 +10,12 @@ const AuthCallbackPage: NextPage = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Aggressive timeout: if not redirected within 5 seconds, force navigation
+    const forceRedirectTimeout = setTimeout(() => {
+      console.warn("[AuthCallback] Forcing redirect after 5 second timeout");
+      router.replace("/today");
+    }, 5000);
+
     const handleCallback = async () => {
       try {
         const { code, error: queryError } = router.query as {
@@ -18,11 +24,14 @@ const AuthCallbackPage: NextPage = () => {
         };
 
         if (queryError) {
+          clearTimeout(forceRedirectTimeout);
           setError(
             typeof queryError === "string"
               ? queryError
               : "Authentication failed. Please try again."
           );
+          // Redirect to login after 2 seconds
+          setTimeout(() => router.replace("/login"), 2000);
           return;
         }
 
@@ -36,11 +45,14 @@ const AuthCallbackPage: NextPage = () => {
 
           if (exchangeError) {
             console.error("exchangeCodeForSession error:", exchangeError);
+            clearTimeout(forceRedirectTimeout);
             setError(exchangeError.message);
+            setTimeout(() => router.replace("/login"), 2000);
             return;
           }
 
           if (exchangeData.session) {
+            clearTimeout(forceRedirectTimeout);
             setStatus("Success! Redirecting...");
             router.replace("/today");
             return;
@@ -55,29 +67,40 @@ const AuthCallbackPage: NextPage = () => {
 
         if (sessionError) {
           console.error("Session error:", sessionError);
+          clearTimeout(forceRedirectTimeout);
           setError("Failed to establish session. Please try signing in again.");
+          setTimeout(() => router.replace("/login"), 2000);
           return;
         }
 
         if (session) {
+          clearTimeout(forceRedirectTimeout);
           setStatus("Success! Redirecting...");
           router.replace("/today");
           return;
         }
 
         // No session found
+        clearTimeout(forceRedirectTimeout);
         setError(
           "Unable to establish session. Your browser's privacy settings may be blocking authentication. Please try logging in with email and password."
         );
+        setTimeout(() => router.replace("/login"), 3000);
       } catch (err) {
         console.error("Unexpected error in callback:", err);
+        clearTimeout(forceRedirectTimeout);
         setError("An unexpected error occurred. Please try again.");
+        setTimeout(() => router.replace("/login"), 2000);
       }
     };
 
     if (router.isReady) {
       void handleCallback();
     }
+
+    return () => {
+      clearTimeout(forceRedirectTimeout);
+    };
   }, [router.isReady, router.query, router]);
 
   return (
@@ -110,4 +133,3 @@ const AuthCallbackPage: NextPage = () => {
 };
 
 export default AuthCallbackPage;
- 

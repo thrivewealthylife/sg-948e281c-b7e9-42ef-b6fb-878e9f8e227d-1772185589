@@ -1,4 +1,3 @@
-
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { Session, User } from "@supabase/supabase-js";
 import { useRouter } from "next/router";
@@ -30,7 +29,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 // Helper function to load profile with timeout
-const loadProfileWithTimeout = async (userId: string, timeoutMs: number = 8000): Promise<Profile | null> => {
+const loadProfileWithTimeout = async (userId: string, timeoutMs: number = 3000): Promise<Profile | null> => {
   return Promise.race([
     profileService.getOrCreateProfile(userId),
     new Promise<null>((resolve) => 
@@ -70,11 +69,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const initialise = async () => {
     setIsLoading(true);
     
-    // Set a hard timeout for the entire initialization process
+    // Set a hard timeout for the entire initialization process - reduced to 5 seconds
     const initTimeout = setTimeout(() => {
-      console.warn("[AuthContext] Initialization timed out after 10 seconds, proceeding anyway");
+      console.warn("[AuthContext] Initialization timed out after 5 seconds, proceeding anyway");
       setIsLoading(false);
-    }, 10000);
+    }, 5000);
     
     try {
       console.log("[AuthContext] Initializing auth...");
@@ -86,9 +85,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession(currentSession);
         setUser(currentSession.user);
         
-        // Load profile with timeout - don't block on failure
-        const userProfile = await loadProfile(currentSession.user.id);
-        setProfile(userProfile);
+        // CRITICAL: Set loading to false immediately, load profile in background
+        setIsLoading(false);
+        
+        // Load profile asynchronously without blocking
+        loadProfile(currentSession.user.id).then(userProfile => {
+          setProfile(userProfile);
+        }).catch(err => {
+          console.error("[AuthContext] Background profile load failed:", err);
+        });
         
         console.log("[AuthContext] Initialization complete");
       } else {
@@ -104,6 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null);
     } finally {
       clearTimeout(initTimeout);
+      // Only set loading to false if we haven't already
       setIsLoading(false);
     }
   };
