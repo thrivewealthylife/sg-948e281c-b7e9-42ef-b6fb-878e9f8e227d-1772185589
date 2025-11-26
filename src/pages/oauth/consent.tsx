@@ -8,15 +8,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
+import { User } from "@supabase/supabase-js";
 
 interface OAuthParams {
-  client_id?: string | null;
-  redirect_uri?: string | null;
-  response_type?: string | null;
-  scope?: string | null;
-  state?: string | null;
-  code_challenge?: string | null;
-  code_challenge_method?: string | null;
+  client_id?: string;
+  redirect_uri?: string;
+  response_type?: string;
+  scope?: string;
+  state?: string;
+  code_challenge?: string;
+  code_challenge_method?: string;
 }
 
 interface ClientApp {
@@ -26,6 +27,7 @@ interface ClientApp {
   website?: string;
 }
 
+// Helper to safely extract a single string from a query parameter
 const getQueryParam = (param: string | string[] | undefined): string | undefined => {
   return Array.isArray(param) ? param[0] : param;
 };
@@ -35,20 +37,18 @@ export default function OAuthConsent() {
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [oauthParams, setOauthParams] = useState<OAuthParams>({});
   const [clientApp, setClientApp] = useState<ClientApp | null>(null);
 
   useEffect(() => {
     const initializeOAuthFlow = async () => {
       try {
-        // Check if user is authenticated
         const { data: { user: currentUser }, error: userError } = await supabase.auth.getUser();
 
         if (userError || !currentUser) {
-          // Store OAuth params in session storage to restore after login
-          if (router.query) {
-            sessionStorage.setItem("oauth_params", JSON.stringify(router.query));
+          if (router.asPath.includes("?")) {
+            sessionStorage.setItem("oauth_params", router.asPath.split("?")[1]);
           }
           router.push("/login?redirect=/oauth/consent");
           return;
@@ -56,30 +56,25 @@ export default function OAuthConsent() {
 
         setUser(currentUser);
 
-        // Extract OAuth parameters from URL
         const params: OAuthParams = {
-          client_id: router.query.client_id ?? null,
-          redirect_uri: router.query.redirect_uri ?? null,
-          response_type: router.query.response_type ?? null,
-          scope: router.query.scope ?? null,
-          state: router.query.state ?? null,
-          code_challenge: router.query.code_challenge ?? null,
-          code_challenge_method: router.query.code_challenge_method ?? null,
+          client_id: getQueryParam(router.query.client_id),
+          redirect_uri: getQueryParam(router.query.redirect_uri),
+          response_type: getQueryParam(router.query.response_type),
+          scope: getQueryParam(router.query.scope),
+          state: getQueryParam(router.query.state),
+          code_challenge: getQueryParam(router.query.code_challenge),
+          code_challenge_method: getQueryParam(router.query.code_challenge_method),
         };
 
         setOauthParams(params);
 
-        // Validate required parameters
         if (!params.client_id || !params.redirect_uri || !params.response_type) {
           setError("Invalid OAuth request: Missing required parameters");
           setLoading(false);
           return;
         }
 
-        // Fetch client application details (this would typically come from your database)
-        // For now, we'll use mock data or fetch from Supabase
-        await fetchClientAppDetails(params.client_id);
-
+        await fetchClientAppDetails(params.client_id, params.redirect_uri);
         setLoading(false);
       } catch (err) {
         console.error("Error initializing OAuth flow:", err);
@@ -89,14 +84,19 @@ export default function OAuthConsent() {
     };
 
     if (router.isReady) {
-      initializeOAuthFlow();
+      // Check for restored params from session storage after login
+      const restoredParams = sessionStorage.getItem("oauth_params");
+      if (restoredParams && !router.asPath.includes("?")) {
+        sessionStorage.removeItem("oauth_params");
+        router.replace(`/oauth/consent?${restoredParams}`);
+      } else {
+        initializeOAuthFlow();
+      }
     }
-  }, [router.isReady, router.query]);
+  }, [router]);
 
-  const fetchClientAppDetails = async (clientId: string) => {
+  const fetchClientAppDetails = async (clientId: string, redirectUri?: string) => {
     try {
-      // Try to fetch client details from Supabase
-      // If no table exists, we'll use default/fallback info
       const { data, error } = await supabase
         .from("oauth_clients")
         .select("name, description, icon_url, website_url")
@@ -111,20 +111,18 @@ export default function OAuthConsent() {
           website: data.website_url,
         });
       } else {
-        // Fallback to generic client info
         setClientApp({
           name: "Third-Party Application",
           description: "This application is requesting access to your Thrive Wealthy Life account.",
-          website: oauthParams.redirect_uri,
+          website: redirectUri,
         });
       }
     } catch (err) {
       console.error("Error fetching client details:", err);
-      // Use fallback
       setClientApp({
         name: "Third-Party Application",
         description: "This application is requesting access to your Thrive Wealthy Life account.",
-        website: oauthParams.redirect_uri,
+        website: redirectUri,
       });
     }
   };
@@ -139,13 +137,7 @@ export default function OAuthConsent() {
     setError(null);
 
     try {
-      // Generate authorization code
-      // In a production environment, this would be handled by Supabase's OAuth server
-      // For now, we'll redirect with the necessary parameters
-
       const authorizationCode = generateAuthorizationCode();
-
-      // Build redirect URL with authorization code
       const redirectUrl = new URL(oauthParams.redirect_uri);
       redirectUrl.searchParams.set("code", authorizationCode);
       
@@ -153,7 +145,6 @@ export default function OAuthConsent() {
         redirectUrl.searchParams.set("state", oauthParams.state);
       }
 
-      // Store authorization grant in database for later token exchange
       await storeAuthorizationGrant({
         code: authorizationCode,
         user_id: user.id,
@@ -165,7 +156,6 @@ export default function OAuthConsent() {
         expires_at: new Date(Date.now() + 10 * 60 * 1000), // 10 minutes
       });
 
-      // Redirect to client application with authorization code
       window.location.href = redirectUrl.toString();
     } catch (err) {
       console.error("Error approving OAuth request:", err);
@@ -180,7 +170,6 @@ export default function OAuthConsent() {
       return;
     }
 
-    // Redirect back to client with error
     const redirectUrl = new URL(oauthParams.redirect_uri);
     redirectUrl.searchParams.set("error", "access_denied");
     redirectUrl.searchParams.set("error_description", "User denied authorization");
@@ -199,28 +188,23 @@ export default function OAuthConsent() {
   };
 
   const storeAuthorizationGrant = async (grant: any) => {
-    try {
-      const { error } = await supabase
-        .from("oauth_authorization_codes")
-        .insert({
-          code: grant.code,
-          user_id: grant.user_id,
-          client_id: grant.client_id,
-          redirect_uri: grant.redirect_uri,
-          scope: grant.scope,
-          code_challenge: grant.code_challenge,
-          code_challenge_method: grant.code_challenge_method,
-          expires_at: grant.expires_at.toISOString(),
-          used: false,
-        });
+    const { error } = await supabase
+      .from("oauth_authorization_codes")
+      .insert({
+        code: grant.code,
+        user_id: grant.user_id,
+        client_id: grant.client_id,
+        redirect_uri: grant.redirect_uri,
+        scope: grant.scope,
+        code_challenge: grant.code_challenge,
+        code_challenge_method: grant.code_challenge_method,
+        expires_at: grant.expires_at.toISOString(),
+        used: false,
+      });
 
-      if (error) {
-        console.error("Error storing authorization grant:", error);
-        throw error;
-      }
-    } catch (err) {
-      console.error("Failed to store authorization grant:", err);
-      throw err;
+    if (error) {
+      console.error("Error storing authorization grant:", error);
+      throw new Error("Failed to store authorization grant in the database.");
     }
   };
 
@@ -240,7 +224,7 @@ export default function OAuthConsent() {
       "habits:write": "Manage your habits on your behalf",
     };
 
-    return descriptions[scope] || scope;
+    return descriptions[scope] || `Access permission for ${scope}`;
   };
 
   if (loading) {
@@ -292,7 +276,7 @@ export default function OAuthConsent() {
           <div className="text-center space-y-2">
             <CardTitle className="text-2xl">Authorization Request</CardTitle>
             <CardDescription>
-              <span className="font-semibold">{clientApp?.name || "An application"}</span> would like to access your Thrive Wealthy Life account
+              <span className="font-semibold">{clientApp?.name || "An application"}</span> would like to access your Thrive Wealthy Life account.
             </CardDescription>
           </div>
 
@@ -300,7 +284,7 @@ export default function OAuthConsent() {
             <div className="flex justify-center">
               <img 
                 src={clientApp.icon} 
-                alt={clientApp.name}
+                alt={clientApp.name || "Client App"}
                 className="w-12 h-12 rounded-lg object-cover"
               />
             </div>
@@ -308,7 +292,6 @@ export default function OAuthConsent() {
         </CardHeader>
 
         <CardContent className="space-y-6">
-          {/* Application Info */}
           <div className="bg-muted/50 rounded-lg p-4 space-y-2">
             <div className="flex items-start justify-between">
               <div className="space-y-1">
@@ -330,7 +313,6 @@ export default function OAuthConsent() {
 
           <Separator />
 
-          {/* Permissions Requested */}
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold">Permissions Requested</h3>
@@ -342,7 +324,7 @@ export default function OAuthConsent() {
                 <div key={index} className="flex items-start space-x-3 p-3 rounded-lg bg-muted/30">
                   <CheckCircle2 className="h-5 w-5 text-green-500 flex-shrink-0 mt-0.5" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium capitalize">{scope.replace(":", " - ")}</p>
+                    <p className="text-sm font-medium capitalize">{scope.replace(/[:_]/g, " ")}</p>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       {getScopeDescription(scope)}
                     </p>
@@ -354,13 +336,11 @@ export default function OAuthConsent() {
 
           <Separator />
 
-          {/* User Info */}
           <div className="bg-muted/30 rounded-lg p-3">
             <p className="text-xs text-muted-foreground mb-1">Authorizing as:</p>
             <p className="text-sm font-medium">{user?.email}</p>
           </div>
 
-          {/* Security Notice */}
           <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-3">
             <p className="text-xs text-blue-600 dark:text-blue-400">
               🔒 <span className="font-semibold">Security Notice:</span> Only authorize applications you trust. 
@@ -368,7 +348,6 @@ export default function OAuthConsent() {
             </p>
           </div>
 
-          {/* Action Buttons */}
           <div className="flex flex-col gap-3 pt-2">
             <Button 
               onClick={handleApprove}
@@ -377,15 +356,9 @@ export default function OAuthConsent() {
               size="lg"
             >
               {processing ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Authorizing...
-                </>
+                <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Authorizing...</>
               ) : (
-                <>
-                  <ShieldCheck className="mr-2 h-4 w-4" />
-                  Authorize Application
-                </>
+                <><ShieldCheck className="mr-2 h-4 w-4" />Authorize Application</>
               )}
             </Button>
             
@@ -400,7 +373,6 @@ export default function OAuthConsent() {
             </Button>
           </div>
 
-          {/* Additional Info */}
           <p className="text-xs text-center text-muted-foreground">
             By authorizing, you allow this application to access the requested information. 
             Learn more about <Link href="/privacy" className="text-blue-500 hover:underline">how we protect your data</Link>.
