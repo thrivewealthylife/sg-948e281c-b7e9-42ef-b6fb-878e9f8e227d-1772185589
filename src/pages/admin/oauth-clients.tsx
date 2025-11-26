@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import AppLayout from "@/components/AppLayout";
+import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,11 +20,11 @@ interface OAuthClient {
   client_id: string;
   client_secret: string;
   name: string;
-  description: string;
+  description: string | null;
   redirect_uris: string[];
-  allowed_scopes: string[];
-  icon_url?: string;
-  website_url?: string;
+  allowed_scopes: string[] | null;
+  icon_url: string | null;
+  website_url: string | null;
   is_active: boolean;
   created_at: string;
 }
@@ -68,7 +68,16 @@ export default function OAuthClientsPage() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      setClients(data || []);
+      
+      const clientsData = data?.map(client => ({
+        ...client,
+        description: client.description ?? null,
+        allowed_scopes: client.allowed_scopes ?? [],
+        icon_url: client.icon_url ?? null,
+        website_url: client.website_url ?? null,
+      })) || [];
+
+      setClients(clientsData as OAuthClient[]);
     } catch (error) {
       console.error("Error loading OAuth clients:", error);
       toast({
@@ -353,7 +362,7 @@ export default function OAuthClientsPage() {
                             {client.is_active ? "Active" : "Inactive"}
                           </Badge>
                         </CardTitle>
-                        <CardDescription>{client.description}</CardDescription>
+                        <CardDescription>{client.description ?? "No description provided."}</CardDescription>
                       </div>
                     </div>
                     <Button
@@ -423,7 +432,7 @@ export default function OAuthClientsPage() {
                   <div>
                     <Label className="text-xs text-muted-foreground">Redirect URIs</Label>
                     <div className="mt-1 space-y-1">
-                      {client.redirect_uris.map((uri, index) => (
+                      {(client.redirect_uris || []).map((uri, index) => (
                         <div key={index} className="flex items-center gap-2">
                           <code className="flex-1 px-3 py-2 bg-muted rounded text-sm font-mono">
                             {uri}
@@ -436,7 +445,7 @@ export default function OAuthClientsPage() {
                   <div>
                     <Label className="text-xs text-muted-foreground">Allowed Scopes</Label>
                     <div className="flex flex-wrap gap-2 mt-1">
-                      {client.allowed_scopes.map((scope, index) => (
+                      {(client.allowed_scopes || []).map((scope, index) => (
                         <Badge key={index} variant="secondary">
                           {scope}
                         </Badge>
