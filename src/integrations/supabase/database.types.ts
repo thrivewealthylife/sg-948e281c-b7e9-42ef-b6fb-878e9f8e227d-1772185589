@@ -877,6 +877,39 @@ export type Database = {
           },
         ]
       }
+      data_deletion_requests: {
+        Row: {
+          completed_at: string | null
+          confirmation_code: string
+          created_at: string | null
+          facebook_user_id: string
+          id: string
+          requested_at: string | null
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          confirmation_code: string
+          created_at?: string | null
+          facebook_user_id: string
+          id?: string
+          requested_at?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          confirmation_code?: string
+          created_at?: string | null
+          facebook_user_id?: string
+          id?: string
+          requested_at?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       digital_deliveries: {
         Row: {
           access_granted: boolean | null
