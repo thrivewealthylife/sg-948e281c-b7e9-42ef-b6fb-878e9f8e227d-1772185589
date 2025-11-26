@@ -21,6 +21,12 @@ const https = require('https');
 // ============================================
 
 const PRODUCTION_URL = 'https://thrivewealthylife.com/api/webhooks/facebook-data-deletion';
+// ⚠️  IMPORTANT: Get your real App Secret from Facebook Developer Console
+// 1. Go to: https://developers.facebook.com/apps/
+// 2. Select your app
+// 3. Go to Settings → Basic
+// 4. Find "App Secret" and click "Show"
+// 5. Copy and paste it below (replace 'your_facebook_app_secret_here')
 const FACEBOOK_APP_SECRET = 'your_facebook_app_secret_here'; // REPLACE WITH YOUR REAL APP SECRET
 const TEST_FACEBOOK_USER_ID = 'test_user_12345';
 
