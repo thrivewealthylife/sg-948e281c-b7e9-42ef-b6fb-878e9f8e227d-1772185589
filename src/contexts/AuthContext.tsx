@@ -135,7 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             const redirectParam =
               url.searchParams.get("redirect") ??
               sessionStorage.getItem("redirectAfterLogin") ??
-              "/today";
+              "/";
             sessionStorage.removeItem("redirectAfterLogin");
             router.push(redirectParam);
           }

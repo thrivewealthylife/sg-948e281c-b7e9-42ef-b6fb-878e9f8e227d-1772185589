@@ -13,7 +13,7 @@ const AuthCallbackPage: NextPage = () => {
     // Aggressive timeout: if not redirected within 5 seconds, force navigation
     const forceRedirectTimeout = setTimeout(() => {
       console.warn("[AuthCallback] Forcing redirect after 5 second timeout");
-      router.replace("/today");
+      router.replace("/");
     }, 5000);
 
     const handleCallback = async () => {
@@ -54,7 +54,7 @@ const AuthCallbackPage: NextPage = () => {
           if (exchangeData.session) {
             clearTimeout(forceRedirectTimeout);
             setStatus("Success! Redirecting...");
-            router.replace("/today");
+            router.replace("/");
             return;
           }
         }
@@ -76,7 +76,7 @@ const AuthCallbackPage: NextPage = () => {
         if (session) {
           clearTimeout(forceRedirectTimeout);
           setStatus("Success! Redirecting...");
-          router.replace("/today");
+          router.replace("/");
           return;
         }
 
