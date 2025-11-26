@@ -71,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const { data: subscription } = authService.onAuthStateChange(
+    const subscription = authService.onAuthStateChange(
       async (event, currentSession) => {
         try {
           if (event === "SIGNED_IN" && currentSession?.user) {
@@ -81,9 +81,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setProfile(userProfile);
 
             const url = new URL(window.location.href);
-            const redirectParam = url.searchParams.get("redirect")
-              ?? sessionStorage.getItem("redirectAfterLogin")
-              ?? "/today";
+            const redirectParam =
+              url.searchParams.get("redirect") ??
+              sessionStorage.getItem("redirectAfterLogin") ??
+              "/today";
             sessionStorage.removeItem("redirectAfterLogin");
             router.push(redirectParam);
           }

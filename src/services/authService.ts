@@ -197,12 +197,12 @@ export const authService = {
     }
   },
 
-  // Return full object so callers can destructure { data: { subscription } }
+  // Return subscription so caller can unsubscribe directly
   onAuthStateChange(callback: (event: string, session: Session | null) => void) {
-    const result = supabase.auth.onAuthStateChange((event, payload) => {
+    const { data } = supabase.auth.onAuthStateChange((event, payload) => {
       callback(event, payload?.session ?? null);
     });
-    return result;
+    return data.subscription;
   },
 
   async signInWithGoogle(): Promise<{ error: AuthError | null }> {
