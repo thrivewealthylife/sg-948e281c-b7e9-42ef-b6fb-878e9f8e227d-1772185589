@@ -1,22 +1,36 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/router";
+import { Mail, Lock, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
-import { Mail, Lock, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { authService } from "@/services/authService";
 
 export default function LoginPage() {
+  const router = useRouter();
+  const { login, signInWithGoogle, signInWithFacebook, isLoading } = useAuth();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [resetMessage, setResetMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
-  const { login, signInWithGoogle, signInWithFacebook } = useAuth();
+
+  useEffect(() => {
+    // If there is a redirect param, preserve it in sessionStorage for after OAuth
+    if (typeof window !== "undefined") {
+      const redirect = typeof router.query.redirect === "string" ? router.query.redirect : "";
+      if (redirect) {
+        sessionStorage.setItem("redirectAfterLogin", redirect);
+      }
+    }
+  }, [router.query.redirect]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,20 +40,16 @@ export default function LoginPage() {
 
     try {
       await login(email, password);
-      // AuthContext will handle the redirect
-    } catch (error: any) {
-      console.error("Login error:", error);
-
-      if (error.message?.includes("storage") || error.message?.includes("localStorage")) {
-        setError("Browser storage is blocked. Please disable tracking prevention or ad blockers for this site and try again.");
-      } else if (error.message?.includes("Invalid login credentials")) {
+      // onAuthStateChange will handle redirect
+    } catch (err: any) {
+      const message = err?.message ?? "Failed to sign in. Please try again.";
+      if (message.toLowerCase().includes("invalid email or password")) {
         setError("Invalid email or password. Please check your credentials.");
-      } else if (error.message?.includes("Email not confirmed")) {
+      } else if (message.toLowerCase().includes("confirm your email")) {
         setError("Please confirm your email address before signing in. Check your inbox for the confirmation link.");
       } else {
-        setError(error.message || "Failed to sign in. Please try again.");
+        setError(message);
       }
-
       setIsSubmitting(false);
     }
   };
@@ -49,7 +59,6 @@ export default function LoginPage() {
     setResetMessage("");
 
     const trimmedEmail = email.trim();
-
     if (!trimmedEmail) {
       setError("Please enter your email address first, then click “Forgot password?”.");
       return;
@@ -58,7 +67,6 @@ export default function LoginPage() {
     setIsResetting(true);
     try {
       const { error: resetError } = await authService.resetPassword(trimmedEmail);
-
       if (resetError) {
         setError(resetError.message || "Unable to start password reset. Please try again.");
       } else {
@@ -79,15 +87,17 @@ export default function LoginPage() {
     try {
       if (provider === "google") {
         await signInWithGoogle();
-      } else if (provider === "facebook") {
+      } else {
         await signInWithFacebook();
       }
-      // OAuth redirect will handle navigation
+      // Supabase will redirect away
     } catch (err: any) {
-      setError(err.message || "Social login failed. Please try again.");
+      setError(err?.message || "Social login failed. Please try again.");
       setIsSubmitting(false);
     }
   };
+
+  const disabled = isSubmitting || isResetting || isLoading;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-950 flex flex-col">
@@ -135,7 +145,7 @@ export default function LoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    disabled={isSubmitting || isResetting}
+                    disabled={disabled}
                     className="h-11 sm:h-12 bg-white/5 border-white/10 text-white placeholder:text-white/40 focus:border-white/30 focus:bg-white/10 text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
                   />
                 </div>
@@ -153,13 +163,13 @@ export default function LoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      disabled={isSubmitting || isResetting}
+                      disabled={disabled}
                       className="h-11 sm:h-12 bg-white/5 border-white/10 text-white placeholder:text-white/40 focus:border-white/30 focus:bg-white/10 pr-12 text-sm sm:text-base disabled:opacity-50 disabled:cursor-not-allowed"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      disabled={isSubmitting || isResetting}
+                      disabled={disabled}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/70 transition-colors disabled:opacity-50"
                     >
                       {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -170,7 +180,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={handleResetPassword}
-                      disabled={isSubmitting || isResetting}
+                      disabled={disabled}
                       className="text-xs sm:text-sm text-white/70 hover:text-white underline-offset-2 hover:underline transition-colors disabled:opacity-50"
                     >
                       {isResetting ? "Sending reset link..." : "Forgot password?"}
@@ -181,7 +191,7 @@ export default function LoginPage() {
                 <Button
                   type="submit"
                   className="w-full h-11 sm:h-12 bg-white hover:bg-white/90 text-slate-900 shadow-lg text-sm sm:text-base font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                  disabled={isSubmitting || isResetting}
+                  disabled={disabled}
                 >
                   {isSubmitting ? (
                     <>
@@ -231,8 +241,9 @@ export default function LoginPage() {
                   variant="outline"
                   className="h-11 sm:h-12 bg-white/5 border-white/10 text-white hover:bg-white/10 hover:text-white hover:border-white/20 transition-all text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   onClick={() => handleSocialLogin("google")}
-                  disabled={isSubmitting || isResetting}
+                  disabled={disabled}
                 >
+                  {/* Google icon */}
                   <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-1 sm:mr-2" viewBox="0 0 24 24">
                     <path
                       fill="currentColor"
@@ -258,8 +269,9 @@ export default function LoginPage() {
                   variant="outline"
                   className="h-11 sm:h-12 bg-white/5 border-white/10 text-white hover:bg-white/10 hover:text-white hover:border-white/20 transition-all text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   onClick={() => handleSocialLogin("facebook")}
-                  disabled={isSubmitting || isResetting}
+                  disabled={disabled}
                 >
+                  {/* Facebook icon */}
                   <svg className="w-4 h-4 sm:w-5 sm:h-5 mr-1 sm:mr-2" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
                   </svg>
