@@ -197,12 +197,12 @@ export const authService = {
     }
   },
 
-  // Fixed typing: event string and possibly-null session payload
+  // Return full object so callers can destructure { data: { subscription } }
   onAuthStateChange(callback: (event: string, session: Session | null) => void) {
-    const { data } = supabase.auth.onAuthStateChange((event, payload) => {
+    const result = supabase.auth.onAuthStateChange((event, payload) => {
       callback(event, payload?.session ?? null);
     });
-    return data;
+    return result;
   },
 
   async signInWithGoogle(): Promise<{ error: AuthError | null }> {

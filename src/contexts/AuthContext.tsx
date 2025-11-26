@@ -71,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    const { data: { subscription } } = authService.onAuthStateChange(
+    const { data: subscription } = authService.onAuthStateChange(
       async (event, currentSession) => {
         try {
           if (event === "SIGNED_IN" && currentSession?.user) {
@@ -81,9 +81,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setProfile(userProfile);
 
             const url = new URL(window.location.href);
-            const redirectParam = url.searchParams.get("redirect");
-            const redirectPath = redirectParam || "/today";
-            router.push(redirectPath);
+            const redirectParam = url.searchParams.get("redirect")
+              ?? sessionStorage.getItem("redirectAfterLogin")
+              ?? "/today";
+            sessionStorage.removeItem("redirectAfterLogin");
+            router.push(redirectParam);
           }
 
           if (event === "SIGNED_OUT") {
@@ -91,8 +93,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setUser(null);
             setProfile(null);
             const url = new URL(window.location.href);
-            const redirectParam = url.searchParams.get("redirect");
-            router.push(redirectParam || "/welcome");
+            const redirectParam = url.searchParams.get("redirect") || "/welcome";
+            router.push(redirectParam);
           }
 
           if (event === "TOKEN_REFRESHED" && currentSession) {
@@ -119,7 +121,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error) {
         throw new Error(error.message);
       }
-      // Redirect handled in onAuthStateChange
     } finally {
       setIsLoading(false);
     }
@@ -158,7 +159,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error) {
         throw new Error(error.message);
       }
-      // Redirect handled in onAuthStateChange
     } finally {
       setIsLoading(false);
     }
