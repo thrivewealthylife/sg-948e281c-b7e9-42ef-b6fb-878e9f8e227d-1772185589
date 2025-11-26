@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,12 +10,41 @@ export default function AuthCallback() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
-  const [status, setStatus] = useState<string>("Completing sign in...");
+  const [status, setStatus] = useState<string>("Processing callback...");
 
   useEffect(() => {
-    const handleAuthCallback = async () => {
+    const handleCallback = async () => {
       try {
-        setStatus("Establishing secure connection...");
+        // Check if this is an OAuth authorization callback
+        const { code, state, redirect_uri } = router.query;
+        
+        if (code && typeof code === "string" && state && typeof state === "string") {
+          // This is an OAuth authorization callback from the consent page
+          setStatus("Completing OAuth authorization...");
+          
+          // Validate that we have a redirect_uri
+          if (!redirect_uri || typeof redirect_uri !== "string") {
+            setError("Invalid OAuth callback: missing redirect_uri");
+            return;
+          }
+
+          // Build the redirect URL with the authorization code and state
+          const redirectUrl = new URL(redirect_uri);
+          redirectUrl.searchParams.set("code", code);
+          redirectUrl.searchParams.set("state", state);
+
+          setStatus("Authorization successful! Redirecting to application...");
+          
+          // Redirect to the third-party application
+          setTimeout(() => {
+            window.location.href = redirectUrl.toString();
+          }, 1000);
+          
+          return;
+        }
+
+        // If not an OAuth callback, handle as regular Supabase Auth callback
+        setStatus("Completing sign in...");
         
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
@@ -65,13 +95,16 @@ export default function AuthCallback() {
           setError("Unable to establish session after multiple attempts. Your browser's privacy settings (tracking prevention) may be blocking authentication. Please try logging in with email and password instead.");
         }
       } catch (err) {
-        console.error("Unexpected error in auth callback:", err);
-        setError("An unexpected error occurred. Please try logging in again.");
+        console.error("Unexpected error in callback:", err);
+        setError("An unexpected error occurred. Please try again.");
       }
     };
 
-    handleAuthCallback();
-  }, [router, retryCount]);
+    // Only run when router is ready
+    if (router.isReady) {
+      handleCallback();
+    }
+  }, [router, router.isReady, retryCount]);
 
   if (error) {
     return (
@@ -83,7 +116,7 @@ export default function AuthCallback() {
             </div>
           </div>
           <div>
-            <h1 className="text-2xl font-semibold mb-2">Authentication Issue</h1>
+            <h1 className="text-2xl font-semibold mb-2">Callback Error</h1>
             <p className="text-white/70 text-sm">{error}</p>
           </div>
           <div className="bg-white/5 border border-white/10 rounded-lg p-4 text-left space-y-2">
@@ -124,7 +157,7 @@ export default function AuthCallback() {
         )}
         <div className="text-center space-y-2">
           <h1 className="text-2xl font-semibold">{status}</h1>
-          <p className="text-white/70 text-sm">Please wait while we securely authenticate your account.</p>
+          <p className="text-white/70 text-sm">Please wait while we process your request.</p>
           {retryCount > 0 && (
             <p className="text-white/50 text-xs">Retrying... ({retryCount}/3)</p>
           )}
