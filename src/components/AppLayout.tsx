@@ -3,6 +3,7 @@ import type React from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
+import { Sidebar } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { 
@@ -64,9 +65,12 @@ import { profileService } from "@/services/profileService";
 import { NoemNativeWidget } from "@/components/NoemNativeWidget";
 import { Footer } from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
+import { Loader2, AlertTriangle, RefreshCw } from "lucide-react";
+import { NoemChatWidget } from "@/components/NoemChatWidget";
+import { useI18n } from "@/contexts/I18nContext";
 
 interface AppLayoutProps {
-  children: ReactNode;
+  children: React.ReactNode;
   hideTopMenu?: boolean;
   headerBorderless?: boolean;
   fullBleed?: boolean;
@@ -122,6 +126,35 @@ const secondaryNavLinks = [
 export function AppLayout({ children, hideTopMenu = false, headerBorderless = false, fullBleed = false, noBottomSafeArea = false }: AppLayoutProps) {
   const router = useRouter();
   const { user, profile, logout, isLoading } = useAuth();
+  const { lang, dir } = useI18n();
+  const [showWidget, setShowWidget] = useState(false);
+  const [loadingTimedOut, setLoadingTimedOut] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const widgetEnabled =
+        localStorage.getItem("noem-widget-enabled") === null ||
+        localStorage.getItem("noem-widget-enabled") === "true";
+      setShowWidget(widgetEnabled);
+    }
+  }, []);
+
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (isLoading) {
+      timer = setTimeout(() => {
+        setLoadingTimedOut(true);
+      }, 10000); // 10 second timeout
+    } else {
+      setLoadingTimedOut(false);
+    }
+    return () => clearTimeout(timer);
+  }, [isLoading]);
+
+  const handleRetry = () => {
+    setLoadingTimedOut(false);
+    // checkUser(); // This function should re-trigger the profile loading
+  };
 
   const [isNavigating, setIsNavigating] = useState(false);
   const [activeRoute, setActiveRoute] = useState(router.pathname);
@@ -291,27 +324,26 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        {!hideTopMenu && (
-          <header className="sticky top-0 z-50 w-full border-b bg-background">
-            <div className="container flex h-16 items-center justify-between px-4">
-              <div className="flex items-center gap-4">
-                <div className="w-9 h-9 rounded-full bg-muted animate-pulse"></div>
-                <div className="hidden md:block w-32 h-6 bg-muted animate-pulse rounded"></div>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-10 h-10 rounded-lg bg-muted animate-pulse"></div>
-                <div className="w-10 h-10 rounded-lg bg-muted animate-pulse"></div>
-              </div>
-            </div>
-          </header>
+      <div
+        className="min-h-screen w-full flex flex-col items-center justify-center bg-background text-foreground"
+        dir={dir}
+      >
+        {loadingTimedOut ? (
+           <div className="text-center p-4">
+             <AlertTriangle className="mx-auto h-12 w-12 text-destructive" />
+             <h2 className="mt-4 text-xl font-semibold">Loading is taking longer than expected</h2>
+             <p className="mt-2 text-muted-foreground">There might be a connection issue. Please try again.</p>
+             <Button onClick={handleRetry} className="mt-6">
+               <RefreshCw className="mr-2 h-4 w-4" />
+               Try Again
+             </Button>
+           </div>
+        ) : (
+          <>
+            <Loader2 className="h-10 w-10 animate-spin text-brand-primary" />
+            <p className="mt-4 text-muted-foreground">Loading your profile...</p>
+          </>
         )}
-        <main className="container mx-auto max-w-7xl flex items-center justify-center min-h-[calc(100vh-4rem)]">
-          <div className="text-center space-y-4">
-            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary animate-pulse mx-auto"></div>
-            <p className="text-sm text-muted-foreground">Loading your profile...</p>
-          </div>
-        </main>
       </div>
     );
   }

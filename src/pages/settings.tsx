@@ -253,15 +253,15 @@ export default function SettingsPage() {
 
     setIsUpdatingProfile(true);
     try {
-      const { error } = await profileService.updateProfile(user.id, {
-        full_name: profileForm.full_name
+      const updatedProfile = await profileService.updateProfile(user.id, {
+        full_name: profileForm.full_name,
       });
 
-      if (error) {
+      if (!updatedProfile) {
         toast({
           title: "Error",
-          description: error,
-          variant: "destructive"
+          description: "Failed to update profile. Please try again.",
+          variant: "destructive",
         });
         return;
       }
@@ -269,7 +269,7 @@ export default function SettingsPage() {
       await checkUser();
       toast({
         title: "Success",
-        description: "Your profile has been updated successfully"
+        description: "Your profile has been updated successfully",
       });
     } catch (error) {
       toast({
