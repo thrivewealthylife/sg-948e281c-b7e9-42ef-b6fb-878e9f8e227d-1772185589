@@ -1566,7 +1566,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                             )}
                           </ul>
                           <p className="mt-3 font-medium">
-                            → Go to your <a href="/profile" className="underline text-red-700 dark:text-red-400">Profile page</a> and click the "Force Refresh" button to sync your profile.
+                            → Go to your <Link href="/profile" className="underline text-red-700 dark:text-red-400">Profile page</Link> and click the "Force Refresh" button to sync your profile.
                           </p>
                         </AlertDescription>
                       </Alert>
