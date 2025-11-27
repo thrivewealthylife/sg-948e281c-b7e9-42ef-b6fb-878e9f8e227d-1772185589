@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 
 // Define Json type locally to fix compilation error
@@ -21,6 +22,16 @@ export interface TTSPreferences {
   speed: number;
   pitch?: number;
   volume?: number;
+}
+
+export interface TTSOptions {
+  provider?: TTSProvider;
+  voiceId?: string;
+  modelId?: string;
+  stability?: number;
+  similarityBoost?: number;
+  style?: number;
+  useSpeakerBoost?: boolean;
 }
 
 type Usage = "general" | "meditation" | "affirmation";
@@ -96,51 +107,51 @@ class HybridTTSService {
     let cleaned = text;
 
     // Remove markdown bold/italic markers (**text**, *text*, __text__, _text_)
-    cleaned = cleaned.replace(/\*\*([^*]+)\*\*/g, '$1');
-    cleaned = cleaned.replace(/\*([^*]+)\*/g, '$1');
-    cleaned = cleaned.replace(/__([^_]+)__/g, '$1');
-    cleaned = cleaned.replace(/_([^_]+)_/g, '$1');
+    cleaned = cleaned.replace(/\*\*([^*]+)\*\*/g, "$1");
+    cleaned = cleaned.replace(/\*([^*]+)\*/g, "$1");
+    cleaned = cleaned.replace(/__([^_]+)__/g, "$1");
+    cleaned = cleaned.replace(/_([^_]+)_/g, "$1");
 
     // Remove markdown headers (# ## ### etc.)
-    cleaned = cleaned.replace(/^#{1,6}\s+/gm, '');
+    cleaned = cleaned.replace(/^#{1,6}\s+/gm, "");
 
     // Remove markdown lists markers (- * + at start of line)
-    cleaned = cleaned.replace(/^[\-\*\+]\s+/gm, '');
+    cleaned = cleaned.replace(/^[\-\*\+]\s+/gm, "");
 
     // Remove numbered list markers (1. 2. 3. etc.)
-    cleaned = cleaned.replace(/^\d+\.\s+/gm, '');
+    cleaned = cleaned.replace(/^\d+\.\s+/gm, "");
 
     // Replace ellipsis (...) with a comma for natural pause
-    cleaned = cleaned.replace(/\.{3,}/g, ', ');
+    cleaned = cleaned.replace(/\.{3,}/g, ", ");
 
     // Remove extra dots (.. but not .)
-    cleaned = cleaned.replace(/\.{2}/g, '.');
+    cleaned = cleaned.replace(/\.{2}/g, ".");
 
     // Remove multiple dashes (-- or ---) 
-    cleaned = cleaned.replace(/\-{2,}/g, ' ');
+    cleaned = cleaned.replace(/\-{2,}/g, " ");
 
     // Remove brackets and parentheses with stage directions like [pause], (breathe), etc.
-    cleaned = cleaned.replace(/\[(.*?)\]/g, '');
-    cleaned = cleaned.replace(/\((.*?)\)/g, '');
+    cleaned = cleaned.replace(/\[(.*?)\]/g, "");
+    cleaned = cleaned.replace(/\((.*?)\)/g, "");
 
     // Remove timestamps or markers like [00:30] or (2 minutes)
-    cleaned = cleaned.replace(/\[\d+:\d+\]/g, '');
+    cleaned = cleaned.replace(/\[\d+:\d+\]/g, "");
 
     // Clean up quotation marks (keep the content, remove excess quotes)
-    cleaned = cleaned.replace(/"{2,}/g, '"');
+    cleaned = cleaned.replace(/"{2,}/g, "\"");
     cleaned = cleaned.replace(/'{2,}/g, "'");
 
     // Remove URLs
-    cleaned = cleaned.replace(/https?:\/\/[^\s]+/g, '');
+    cleaned = cleaned.replace(/https?:\/\/[^\s]+/g, "");
 
     // Replace multiple spaces with single space
-    cleaned = cleaned.replace(/\s{2,}/g, ' ');
+    cleaned = cleaned.replace(/\s{2,}/g, " ");
 
     // Remove leading/trailing whitespace
     cleaned = cleaned.trim();
 
     // Replace multiple line breaks with single line break
-    cleaned = cleaned.replace(/\n{3,}/g, '\n\n');
+    cleaned = cleaned.replace(/\n{3,}/g, "\n\n");
 
     return cleaned;
   }
@@ -350,6 +361,70 @@ class HybridTTSService {
     // Clear queue
     this.audioQueue = [];
     this.isPlaying = false;
+  }
+  
+  private getPreferredProvider(): TTSProvider {
+    // This is a placeholder. In a real app, you'd get this from user preferences.
+    return "browser";
+  }
+
+  private getDefaultVoice(provider: TTSProvider): string {
+    if (provider === 'elevenlabs') {
+        return this.getDefaultElevenLabsVoiceForGender('female');
+    }
+    return this.getDefaultVoiceForGender('female');
+  }
+
+  private async generateAudioUrl(text: string, options: Required<TTSOptions>): Promise<string> {
+    const { provider, voiceId, modelId, ...restOptions } = options;
+
+    let apiUrl = "";
+    let body: any = {};
+    const headers: any = { "Content-Type": "application/json" };
+
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token;
+    if(token) {
+        headers["Authorization"] = `Bearer ${token}`;
+    }
+
+    if (provider === 'openai' || provider === 'openai-hd') {
+        apiUrl = "/api/openai/tts";
+        body = {
+            text,
+            voice: voiceId,
+            model: provider === 'openai-hd' ? 'tts-1-hd' : 'tts-1',
+        };
+    } else if (provider === 'elevenlabs') {
+        apiUrl = "/api/elevenlabs/tts";
+        body = {
+            text,
+            voice_id: voiceId,
+            model_id: modelId,
+            voice_settings: {
+                stability: restOptions.stability,
+                similarity_boost: restOptions.similarityBoost,
+                style: restOptions.style,
+                use_speaker_boost: restOptions.useSpeakerBoost,
+            }
+        };
+    } else {
+        throw new Error(`Unsupported TTS provider: ${provider}`);
+    }
+
+    const response = await fetch(apiUrl, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(`Failed to generate audio from ${provider}: ${errorData.error || response.statusText}`);
+    }
+
+    const audioBlob = await response.blob();
+    return URL.createObjectURL(audioBlob);
   }
 
   async speak(text: string, options: TTSOptions = {}): Promise<void> {
