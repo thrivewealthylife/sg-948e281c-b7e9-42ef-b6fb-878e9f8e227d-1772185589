@@ -24,6 +24,7 @@ interface AuthContextType {
   signInWithGoogle: () => Promise<void>;
   signInWithFacebook: () => Promise<void>;
   checkUser: () => Promise<void>;
+  forceRefreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -275,6 +276,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const checkUser = async () => {
     if (!user) return;
     console.log("[Auth] Forcing profile refresh...");
+    
+    // Clear current profile first
+    setProfile(null);
+    
+    // Wait a moment to ensure state is cleared
+    await new Promise(resolve => setTimeout(resolve, 100));
+    
+    // Fetch fresh profile data
     await loadProfile(user.id, user.email || "");
   };
 
@@ -301,6 +310,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     signInWithGoogle,
     signInWithFacebook,
     checkUser,
+    forceRefreshProfile: checkUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
