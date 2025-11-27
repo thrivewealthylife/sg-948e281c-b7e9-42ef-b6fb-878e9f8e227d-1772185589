@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -13,6 +14,7 @@ import {
   Calendar,
   Infinity as InfinityIcon,
   Loader2,
+  AlertCircle,
 } from "lucide-react";
 import { Price } from "@/components/Price";
 import { billingService } from "@/services/billingService";
@@ -21,6 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "next/router";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 // Static plan configuration – no Supabase table required
 const STATIC_PLANS = {
@@ -64,6 +67,7 @@ export default function PricingPage() {
   const [couponCode, setCouponCode] = useState<string>("");
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
   const [applyingCoupon, setApplyingCoupon] = useState<boolean>(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   const preselectedPlan = useMemo(() => {
     const plan = typeof router.query.plan === "string" ? router.query.plan : null;
@@ -106,14 +110,22 @@ export default function PricingPage() {
     }
 
     setApplyingCoupon(true);
+    setCheckoutError(null);
+
     try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
+
       const res = await fetch("/api/billing/validate-coupon", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ couponCode: code }),
+        signal: controller.signal,
       });
+
+      clearTimeout(timeoutId);
 
       const data = (await res.json().catch(() => ({}))) as ValidateCouponResponse;
 
@@ -124,6 +136,7 @@ export default function PricingPage() {
             : !res.ok
             ? "Failed to validate coupon."
             : (data as ValidateCouponError).error || "Invalid coupon.";
+        
         toast({
           title: "Coupon not applied",
           description: message,
@@ -138,13 +151,22 @@ export default function PricingPage() {
         title: "Coupon applied",
         description: `Coupon "${code}" will be applied at checkout.`,
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error("[ApplyCoupon] Error:", error);
-      toast({
-        title: "Coupon error",
-        description: "Could not validate coupon. Please try again.",
-        variant: "destructive",
-      });
+      
+      if (error.name === "AbortError") {
+        toast({
+          title: "Coupon validation timeout",
+          description: "Please try again or proceed without a coupon.",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Coupon error",
+          description: "Could not validate coupon. Please try again or proceed without it.",
+          variant: "destructive",
+        });
+      }
       setAppliedCoupon(null);
     } finally {
       setApplyingCoupon(false);
@@ -162,12 +184,14 @@ export default function PricingPage() {
         return;
       }
 
+      setCheckoutError(null);
       const trimmedCoupon = couponCode.trim();
 
+      // Only enforce coupon application if user typed a coupon
       if (trimmedCoupon && trimmedCoupon !== appliedCoupon) {
         toast({
           title: "Apply your coupon first",
-          description: "Click the Apply button next to the coupon field before continuing.",
+          description: "Click the Apply button next to the coupon field, or clear it to proceed without a coupon.",
           variant: "destructive",
         });
         return;
@@ -184,12 +208,13 @@ export default function PricingPage() {
             : priceIds.lifetime;
 
         if (!priceId) {
+          setCheckoutError("This plan is not configured yet. Please contact support.");
           toast({
             title: "Billing not configured",
-            description:
-              "This plan is not configured yet. Please set the Stripe Price ID in your Admin/Billing settings.",
+            description: "This plan is not configured yet. Please set the Stripe Price ID in your Admin/Billing settings.",
             variant: "destructive",
           });
+          setStarting(null);
           return;
         }
 
@@ -198,16 +223,31 @@ export default function PricingPage() {
           coupon: appliedCoupon || "none",
         });
 
-        const result = await billingService.startCheckout({
+        // Add timeout to prevent indefinite hanging
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+        const checkoutPromise = billingService.startCheckout({
           priceId,
           couponCode: appliedCoupon || undefined,
         });
 
+        const result = await Promise.race([
+          checkoutPromise,
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error("Checkout timeout")), 15000)
+          ),
+        ]);
+
+        clearTimeout(timeoutId);
+
         if (!result.ok || !result.url) {
           console.error("[Checkout] Failed:", result);
+          const errorMsg = result.error || "Unable to start checkout. Please try again.";
+          setCheckoutError(errorMsg);
           toast({
             title: "Checkout failed",
-            description: result.error || "Unable to start checkout. Please try again.",
+            description: errorMsg,
             variant: "destructive",
           });
           setStarting(null);
@@ -215,12 +255,29 @@ export default function PricingPage() {
         }
 
         console.log("[Checkout] Redirecting to:", result.url);
-        window.location.href = result.url;
-      } catch (error) {
+        
+        // Give user feedback before redirect
+        toast({
+          title: "Redirecting to Stripe",
+          description: "Please wait while we redirect you to secure checkout...",
+        });
+
+        // Small delay to ensure toast shows
+        setTimeout(() => {
+          window.location.href = result.url!;
+        }, 500);
+      } catch (error: any) {
         console.error("[Checkout] Error:", error);
+        
+        let errorMsg = "An unexpected error occurred. Please try again.";
+        if (error.message === "Checkout timeout") {
+          errorMsg = "Checkout request timed out. Please check your internet connection and try again.";
+        }
+        
+        setCheckoutError(errorMsg);
         toast({
           title: "Checkout error",
-          description: "An unexpected error occurred. Please try again.",
+          description: errorMsg,
           variant: "destructive",
         });
         setStarting(null);
@@ -305,6 +362,14 @@ export default function PricingPage() {
         </div>
 
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-10 sm:-mt-14 relative z-10 pb-16">
+          {/* Global error alert */}
+          {checkoutError && (
+            <Alert variant="destructive" className="max-w-2xl mx-auto mb-6">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>{checkoutError}</AlertDescription>
+            </Alert>
+          )}
+
           {/* Coupon input */}
           <div className="max-w-md mx-auto mb-8">
             <label className="block text-sm font-medium mb-1 text-foreground">
@@ -319,6 +384,7 @@ export default function PricingPage() {
                   if (appliedCoupon && e.target.value.trim() !== appliedCoupon) {
                     setAppliedCoupon(null);
                   }
+                  setCheckoutError(null);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && couponCode.trim()) {
@@ -326,12 +392,13 @@ export default function PricingPage() {
                     handleApplyCoupon();
                   }
                 }}
+                disabled={starting !== null}
                 className="flex-1"
               />
               <Button
                 type="button"
                 onClick={handleApplyCoupon}
-                disabled={applyingCoupon || !couponCode.trim()}
+                disabled={applyingCoupon || !couponCode.trim() || starting !== null}
                 variant={appliedCoupon ? "outline" : "default"}
               >
                 {applyingCoupon ? (
@@ -351,9 +418,9 @@ export default function PricingPage() {
                 Enter a coupon code and click Apply, or proceed without one.
               </p>
             )}
-            {couponCode.trim() && !appliedCoupon && (
+            {couponCode.trim() && !appliedCoupon && !applyingCoupon && (
               <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
-                Click <span className="font-semibold">Apply</span> to validate your coupon before checkout.
+                Click <span className="font-semibold">Apply</span> to validate your coupon, or clear it to continue without.
               </p>
             )}
             {appliedCoupon && (
@@ -401,8 +468,17 @@ export default function PricingPage() {
                   onClick={() => startCheckout("monthly")}
                   disabled={starting !== null}
                 >
-                  {starting === "monthly" ? "Redirecting..." : "Get Monthly"}
-                  <ArrowRight className="w-4 h-4" />
+                  {starting === "monthly" ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      Get Monthly
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
                 </Button>
               </CardContent>
             </Card>
@@ -450,8 +526,17 @@ export default function PricingPage() {
                   onClick={() => startCheckout("yearly")}
                   disabled={starting !== null}
                 >
-                  {starting === "yearly" ? "Redirecting..." : "Get Yearly"}
-                  <ArrowRight className="w-4 h-4" />
+                  {starting === "yearly" ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      Get Yearly
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
                 </Button>
               </CardContent>
             </Card>
@@ -492,8 +577,17 @@ export default function PricingPage() {
                   onClick={() => startCheckout("lifetime")}
                   disabled={starting !== null}
                 >
-                  {starting === "lifetime" ? "Redirecting..." : "Get Lifetime"}
-                  <ArrowRight className="w-4 h-4" />
+                  {starting === "lifetime" ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    <>
+                      Get Lifetime
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
                 </Button>
               </CardContent>
             </Card>
@@ -506,7 +600,7 @@ export default function PricingPage() {
                 <div>
                   <p className="font-medium">30-day satisfaction promise</p>
                   <p className="text-sm text-muted-foreground">
-                    If it’s not a fit, cancel your subscription anytime.
+                    If it's not a fit, cancel your subscription anytime.
                   </p>
                 </div>
               </CardContent>
