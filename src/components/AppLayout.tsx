@@ -32,7 +32,8 @@ import {
   X,
   Sunrise,
   Zap,
-  Target
+  Target,
+  RefreshCw
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -123,19 +124,16 @@ const secondaryNavLinks = [
 
 export function AppLayout({ children, hideTopMenu = false, headerBorderless = false, fullBleed = false, noBottomSafeArea = false }: AppLayoutProps) {
   const router = useRouter();
-  const { user, profile, logout, isLoading } = useAuth();
+  const { user, profile, logout, isLoading, checkUser } = useAuth();
   const { lang, dir } = useI18n();
   const [loadingTimedOut, setLoadingTimedOut] = useState(false);
   const [profileLoaded, setProfileLoaded] = useState(false);
+  const [isRefreshingProfile, setIsRefreshingProfile] = useState(false);
 
   // CRITICAL FIX: Only set profileLoaded when we have complete profile data including plan
   useEffect(() => {
     if (profile?.plan) {
-      // Add small delay to prevent flash when data loads quickly
-      const timer = setTimeout(() => {
-        setProfileLoaded(true);
-      }, 100);
-      return () => clearTimeout(timer);
+      setProfileLoaded(true);
     } else {
       setProfileLoaded(false);
     }
@@ -158,6 +156,27 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   const handleRetry = () => {
     setLoadingTimedOut(false);
     // No hard reload; let auth context retry naturally
+  };
+
+  const handleRefreshProfile = async () => {
+    if (!user || isRefreshingProfile) return;
+    
+    setIsRefreshingProfile(true);
+    try {
+      await checkUser();
+      toast({
+        title: "Profile updated",
+        description: "Your plan information has been refreshed"
+      });
+    } catch (error) {
+      toast({
+        title: "Refresh failed",
+        description: "Could not refresh profile. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setTimeout(() => setIsRefreshingProfile(false), 1000);
+    }
   };
 
   const [isNavigating, setIsNavigating] = useState(false);
@@ -602,13 +621,28 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-64">
                     <div className="px-3 py-2 space-y-1">
-                      <p className="text-sm font-semibold text-foreground">{profile?.full_name || user?.email?.split('@')[0] || "User"}</p>
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-semibold text-foreground">{profile?.full_name || user?.email?.split('@')[0] || "User"}</p>
+                        <button
+                          onClick={handleRefreshProfile}
+                          disabled={isRefreshingProfile}
+                          className="p-1 hover:bg-muted rounded-md transition-colors"
+                          title="Refresh profile"
+                        >
+                          <RefreshCw className={cn("w-3 h-3 text-muted-foreground", isRefreshingProfile && "animate-spin")} />
+                        </button>
+                      </div>
                       <p className="text-xs text-muted-foreground">{user?.email || "Loading..."}</p>
                       {/* CRITICAL FIX: Only show badge when profile has loaded with plan data */}
-                      {profileLoaded && profile?.plan && (
+                      {profileLoaded && profile?.plan ? (
                         <Badge variant="outline" className="mt-2 gap-1">
                           {profile.plan !== "free" && <Crown className="w-3 h-3" />}
                           <span className="capitalize">{profile.plan} Plan</span>
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="mt-2 gap-1">
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          <span className="text-xs">Loading plan...</span>
                         </Badge>
                       )}
                     </div>
@@ -720,7 +754,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                       active && "fill-brand-primary/20 stroke-[2.5]"
                     )} />
                     {active && (
-                      <div className="absolute inset-0 bg-brand-primary/20 blur-xl rounded-full animate-pulse" />
+                      <div className="absolute inset-0 bg-brand-primary rounded-full animate-ping opacity-20" />
                     )}
                   </div>
                   <span className={cn(

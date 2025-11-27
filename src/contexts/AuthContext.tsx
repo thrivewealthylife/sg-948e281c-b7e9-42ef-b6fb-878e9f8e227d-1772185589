@@ -34,10 +34,14 @@ const getCachedProfile = (userId: string): Profile | null => {
     const cached = localStorage.getItem(`twl-profile-${userId}`);
     if (cached) {
       const parsed = JSON.parse(cached);
-      // Check if cache is less than 5 minutes old
-      if (Date.now() - parsed.timestamp < 5 * 60 * 1000) {
+      // CRITICAL: Reduce cache to 1 minute to prevent stale data
+      if (Date.now() - parsed.timestamp < 60 * 1000) {
         console.log("[AuthContext] Using cached profile");
         return parsed.profile;
+      } else {
+        console.log("[AuthContext] Cached profile expired, will fetch fresh");
+        // Clear expired cache
+        localStorage.removeItem(`twl-profile-${userId}`);
       }
     }
   } catch (error) {
@@ -102,17 +106,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const router = useRouter();
 
-  const loadProfile = async (userId: string): Promise<void> => {
+  const loadProfile = async (userId: string, forceRefresh: boolean = false): Promise<void> => {
     try {
-      console.log("[AuthContext] Loading profile for user:", userId);
+      console.log("[AuthContext] Loading profile for user:", userId, "forceRefresh:", forceRefresh);
       
-      // Try to load from cache first for instant display
-      const cached = getCachedProfile(userId);
-      if (cached) {
-        setProfile(cached);
+      // CRITICAL: If forceRefresh, skip cache entirely
+      if (!forceRefresh) {
+        const cached = getCachedProfile(userId);
+        if (cached) {
+          setProfile(cached);
+        }
+      } else {
+        console.log("[AuthContext] Force refresh - clearing cache");
+        try {
+          localStorage.removeItem(`twl-profile-${userId}`);
+        } catch {}
       }
       
-      // Then fetch fresh data in background
+      // Always fetch fresh data
       const fullProfile = await loadProfileWithRetry(userId);
       
       if (fullProfile) {
@@ -121,9 +132,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setCachedProfile(userId, fullProfile);
       } else {
         console.warn("[AuthContext] Profile loading failed after retries");
-        // Keep cached profile if fresh load fails
-        if (!cached) {
-          console.error("[AuthContext] No cached profile available");
+        // Only keep cached profile if fresh load fails AND we're not forcing refresh
+        if (!forceRefresh) {
+          const cached = getCachedProfile(userId);
+          if (!cached) {
+            console.error("[AuthContext] No cached profile available");
+          }
         }
       }
     } catch (error) {
@@ -147,17 +161,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSession(currentSession);
         setUser(currentSession.user);
         
-        // Try cached profile first for instant display
+        // CRITICAL: Try cached profile first for instant display
         const cached = getCachedProfile(currentSession.user.id);
         if (cached) {
           setProfile(cached);
         }
         
-        // CRITICAL FIX: Unblock UI IMMEDIATELY - profile loads in true background
+        // CRITICAL: Unblock UI IMMEDIATELY
         setIsLoading(false);
         
-        // Load profile completely async - NO blocking, NO waiting
-        loadProfile(currentSession.user.id).catch(err => {
+        // CRITICAL: Force refresh profile on app load to get latest plan data
+        loadProfile(currentSession.user.id, true).catch(err => {
           console.error("[AuthContext] Background profile load failed:", err);
         });
         
@@ -181,6 +195,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     initialise();
   }, []);
+
+  // CRITICAL: Add visibility change handler to refresh profile when tab becomes active
+  useEffect(() => {
+    if (typeof window === "undefined" || !user) return;
+
+    const handleVisibilityChange = () => {
+      if (!document.hidden && user?.id) {
+        console.log("[AuthContext] Tab became visible, refreshing profile...");
+        loadProfile(user.id, true).catch(err => {
+          console.error("[AuthContext] Profile refresh on visibility change failed:", err);
+        });
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [user?.id]);
 
   // CRITICAL: Re-validate session on route changes to catch expiration
   useEffect(() => {
@@ -356,8 +390,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const checkUser = async () => {
     if (!user) return;
-    console.log("[AuthContext] Refreshing profile data...");
-    await loadProfile(user.id);
+    console.log("[AuthContext] Force refreshing profile data...");
+    // CRITICAL: Always force refresh when explicitly requested
+    await loadProfile(user.id, true);
   };
 
   const isAuthenticated = Boolean(user && session);
