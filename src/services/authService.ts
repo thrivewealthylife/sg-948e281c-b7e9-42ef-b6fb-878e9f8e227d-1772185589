@@ -43,11 +43,11 @@ const getURL = () => {
 };
 
 export const authService = {
-  // CRITICAL: Increase cache to 5 minutes to reduce API calls
+  // CRITICAL: Reduce cache to 30 seconds for fresher session data
   sessionCache: {
     data: null as Session | null,
     timestamp: 0,
-    ttl: 300000, // 5 minutes (increased from 30 seconds)
+    ttl: 30000, // 30 seconds (reduced from 5 minutes)
   },
 
   async getCurrentUser(): Promise<User | null> {

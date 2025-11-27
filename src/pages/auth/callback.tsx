@@ -36,11 +36,11 @@ const AuthCallbackPage: NextPage = () => {
       return;
     }
 
-    // Aggressive timeout: if not redirected within 5 seconds, force navigation
+    // Aggressive timeout: if not redirected within 3 seconds, force navigation
     const forceRedirectTimeout = setTimeout(() => {
-      console.warn("[AuthCallback] Forcing redirect after 5 second timeout");
+      console.warn("[AuthCallback] Forcing redirect after 3 second timeout");
       router.replace("/");
-    }, 5000);
+    }, 3000);
 
     const handleCallback = async () => {
       try {
