@@ -629,8 +629,8 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                         </button>
                       </div>
                       <p className="text-xs text-muted-foreground">{user?.email || "Loading..."}</p>
-                      {/* CRITICAL FIX: Show plan immediately when profile exists */}
-                      {hasProfileData ? (
+                      {/* CRITICAL FIX: Check for profile directly to satisfy TypeScript */}
+                      {profile ? (
                         <Badge variant="outline" className="mt-2 gap-1">
                           {(profile.plan && profile.plan !== "free") && <Crown className="w-3 h-3" />}
                           <span className="capitalize">{profile.plan || "free"} Plan</span>

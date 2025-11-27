@@ -109,7 +109,6 @@ export default function HomePage() {
   
   const displayGreeting = greeting || "Welcome";
   const today = nowStr;
-  // CRITICAL FIX: Safe name extraction with fallback
   const userName = profile?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "Friend";
 
   useEffect(() => {
@@ -438,7 +437,11 @@ export default function HomePage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-foreground">
-              {displayGreeting}, {userName}! ✨
+              {displayGreeting}, {profile ? (
+                <>{userName}! ✨</>
+              ) : (
+                <Skeleton className="h-8 w-32 inline-block" />
+              )}
             </h1>
             <p className="text-muted-foreground mt-1">{today}</p>
             {hadLoadError && (

@@ -1231,23 +1231,26 @@ export default function SettingsPage() {
               <CardHeader>
                 <div className="space-y-2">
                   <CardTitle>Current Plan</CardTitle>
-                  {/* CRITICAL FIX: Always show plan when profile exists */}
-                  {profile?.plan ? (
+                  {isAuthLoading || !profile ? (
+                    <Badge variant="outline" className="gap-1">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span className="text-xs">Loading...</span>
+                    </Badge>
+                  ) : (
                     <Badge className="bg-gradient-to-r from-brand-primary to-brand-secondary text-white gap-1">
                       {profile.plan !== "free" && <Crown className="w-3 h-3" />}
                       <span className="capitalize">{profile.plan}</span>
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline" className="gap-1">
-                      <Loader2 className="w-3 h-3 animate-spin" />
-                      <span className="text-xs">Loading plan...</span>
                     </Badge>
                   )}
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                {/* CRITICAL FIX: Show content when profile exists */}
-                {profile?.plan ? (
+                {isAuthLoading || !profile ? (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Loading your plan information...
+                  </div>
+                ) : (
                   profile.plan === "free" ? (
                     <>
                       <p className="text-sm text-muted-foreground">
@@ -1264,11 +1267,6 @@ export default function SettingsPage() {
                       You have access to all {profile.plan} features. Thank you for supporting Thrive Wealthy Life!
                     </p>
                   )
-                ) : (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Loading your plan information...
-                  </div>
                 )}
               </CardContent>
             </Card>

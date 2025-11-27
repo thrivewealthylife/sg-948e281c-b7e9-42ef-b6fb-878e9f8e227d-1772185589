@@ -128,7 +128,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       if (fullProfile) {
         console.log("[AuthContext] Profile loaded successfully:", fullProfile.plan);
-        // CRITICAL FIX: Ensure plan defaults to 'free' if missing
         const profileWithPlan = {
           ...fullProfile,
           plan: fullProfile.plan || 'free'
@@ -137,12 +136,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setCachedProfile(userId, profileWithPlan);
       } else {
         console.warn("[AuthContext] Profile loading failed after retries");
-        // CRITICAL FIX: Set a minimal profile with free plan if loading fails
-        const fallbackProfile = getCachedProfile(userId);
+        const fallbackProfile = getCachedProfile(userId) || profile; // Use existing state as fallback
         if (fallbackProfile) {
           setProfile(fallbackProfile);
         } else {
-          // Set absolute minimum profile to unblock UI
           setProfile({
             id: userId,
             full_name: null,
@@ -157,8 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     } catch (error) {
       console.error("[AuthContext] loadProfile error:", error);
-      // CRITICAL FIX: Set fallback profile on error
-      const fallbackProfile = getCachedProfile(userId);
+      const fallbackProfile = getCachedProfile(userId) || profile; // Use existing state as fallback
       if (fallbackProfile) {
         setProfile(fallbackProfile);
       } else {
