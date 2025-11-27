@@ -1333,8 +1333,22 @@ export default function SettingsPage() {
                             : `bg-gradient-to-r ${plan.color} hover:opacity-90 text-white shadow-lg`
                         }`}
                         disabled={!profile || profile.plan === plan.id || plan.disabled}
+                        onClick={() => {
+                          if (!profile || profile.plan === plan.id || plan.disabled) return;
+                          if (plan.id === "premium") {
+                            router.push("/pricing?plan=premium");
+                          } else if (plan.id === "lifetime") {
+                            router.push("/pricing?plan=lifetime");
+                          } else {
+                            router.push("/pricing");
+                          }
+                        }}
                       >
-                        {!profile ? "Loading..." : profile.plan === plan.id ? "Current Plan" : plan.buttonText}
+                        {!profile
+                          ? "Loading..."
+                          : profile.plan === plan.id
+                          ? "Current Plan"
+                          : plan.buttonText}
                       </Button>
                     </CardContent>
                   </Card>

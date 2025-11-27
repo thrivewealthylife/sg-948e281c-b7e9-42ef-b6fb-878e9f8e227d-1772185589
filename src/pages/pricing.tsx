@@ -1,26 +1,41 @@
+
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Check, ArrowRight, ShieldCheck, Sparkles, CreditCard, Crown, Calendar, Infinity as InfinityIcon } from "lucide-react";
+import {
+  Check,
+  ArrowRight,
+  ShieldCheck,
+  Sparkles,
+  CreditCard,
+  Crown,
+  Calendar,
+  Infinity as InfinityIcon,
+} from "lucide-react";
 import { Price } from "@/components/Price";
 import { billingService } from "@/services/billingService";
 import { pricingService } from "@/services/pricingService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
+import { Input } from "@/components/ui/input";
+import { useRouter } from "next/router";
 
-// Pull full plan rows so we have price + billing_interval available
-type PlanRow = Awaited<ReturnType<typeof pricingService.getActivePlans>> extends (infer R)[] ? R : never;
+type PlanRow = Awaited<ReturnType<typeof pricingService.getActivePlans>> extends (infer R)[]
+  ? R
+  : never;
 
 export default function PricingPage() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const router = useRouter();
   const [plans, setPlans] = useState<PlanRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState<"monthly" | "yearly" | "lifetime" | null>(null);
   const [openingPortal, setOpeningPortal] = useState(false);
+  const [couponCode, setCouponCode] = useState<string>("");
 
   useEffect(() => {
     let mounted = true;
@@ -35,20 +50,50 @@ export default function PricingPage() {
       }
     };
     load();
-    return () => { mounted = false; };
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  // Identify plans by type/interval
+  const preselectedPlan = useMemo(() => {
+    const plan = typeof router.query.plan === "string" ? router.query.plan : null;
+    if (plan === "premium-monthly") return "monthly";
+    if (plan === "premium-yearly") return "yearly";
+    if (plan === "premium") return "yearly";
+    if (plan === "lifetime") return "lifetime";
+    return null;
+  }, [router.query.plan]) as "monthly" | "yearly" | "lifetime" | null;
+
+  useEffect(() => {
+    if (preselectedPlan) {
+      const elId = `plan-${preselectedPlan}`;
+      const el = document.getElementById(elId);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }
+  }, [preselectedPlan]);
+
   const monthlyPlan = useMemo(
-    () => plans.find(p => p.plan_type === "premium" && (p.billing_interval || "").toLowerCase().includes("month")) || null,
+    () =>
+      plans.find(
+        (p) =>
+          p.plan_type === "premium" &&
+          (p.billing_interval || "").toLowerCase().includes("month")
+      ) || null,
     [plans]
   );
   const yearlyPlan = useMemo(
-    () => plans.find(p => p.plan_type === "premium" && (p.billing_interval || "").toLowerCase().includes("year")) || null,
+    () =>
+      plans.find(
+        (p) =>
+          p.plan_type === "premium" &&
+          (p.billing_interval || "").toLowerCase().includes("year")
+      ) || null,
     [plans]
   );
   const lifetimePlan = useMemo(
-    () => plans.find(p => p.plan_type === "lifetime"),
+    () => plans.find((p) => p.plan_type === "lifetime") || null,
     [plans]
   );
 
@@ -59,45 +104,63 @@ export default function PricingPage() {
     return { monthly, yearly, lifetime };
   }, [monthlyPlan, yearlyPlan, lifetimePlan]);
 
-  const startCheckout = useCallback(async (which: "monthly" | "yearly" | "lifetime") => {
-    if (!user) {
-      toast({ title: "Sign in required", description: "Please sign in to continue to checkout.", variant: "destructive" });
-      return;
-    }
-    try {
-      setStarting(which);
-      const priceId =
-        which === "monthly" ? priceIds.monthly :
-        which === "yearly" ? priceIds.yearly :
-        priceIds.lifetime;
-
-      if (!priceId) {
+  const startCheckout = useCallback(
+    async (which: "monthly" | "yearly" | "lifetime") => {
+      if (!user) {
         toast({
-          title: "Billing not configured",
-          description: "This plan is not configured yet. Please set the Stripe Price ID in your Admin/Billing settings.",
-          variant: "destructive"
+          title: "Sign in required",
+          description: "Please sign in to continue to checkout.",
+          variant: "destructive",
         });
         return;
       }
+      try {
+        setStarting(which);
+        const priceId =
+          which === "monthly"
+            ? priceIds.monthly
+            : which === "yearly"
+            ? priceIds.yearly
+            : priceIds.lifetime;
 
-      const result = await billingService.startCheckout({ priceId });
-      if (!result.ok || !result.url) {
-        toast({
-          title: "Checkout failed",
-          description: result.error || "Unable to start checkout. Please try again.",
-          variant: "destructive"
+        if (!priceId) {
+          toast({
+            title: "Billing not configured",
+            description:
+              "This plan is not configured yet. Please set the Stripe Price ID in your Admin/Billing settings.",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        const result = await billingService.startCheckout({
+          priceId,
+          couponCode: couponCode.trim() || undefined,
         });
-        return;
+
+        if (!result.ok || !result.url) {
+          toast({
+            title: "Checkout failed",
+            description: result.error || "Unable to start checkout. Please try again.",
+            variant: "destructive",
+          });
+          return;
+        }
+        window.location.href = result.url;
+      } finally {
+        setStarting(null);
       }
-      window.location.href = result.url;
-    } finally {
-      setStarting(null);
-    }
-  }, [user, toast, priceIds]);
+    },
+    [user, toast, priceIds, couponCode]
+  );
 
   const openPortal = useCallback(async () => {
     if (!user) {
-      toast({ title: "Sign in required", description: "Please sign in to manage billing.", variant: "destructive" });
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to manage billing.",
+        variant: "destructive",
+      });
       return;
     }
     try {
@@ -107,7 +170,7 @@ export default function PricingPage() {
         toast({
           title: "Portal unavailable",
           description: result.error || "Unable to open billing portal.",
-          variant: "destructive"
+          variant: "destructive",
         });
         return;
       }
@@ -151,19 +214,51 @@ export default function PricingPage() {
           </div>
 
           <div className="absolute bottom-0 left-0 right-0">
-            <svg viewBox="0 0 1440 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto">
-              <path d="M0 100L60 90C120 80 240 60 360 50C480 40 600 40 720 45C840 50 960 60 1080 65C1200 70 1320 70 1380 70L1440 70V100H1380C1320 100 1200 100 1080 100C960 100 840 100 720 100C600 100 480 100 360 100C240 100 120 100 60 100H0Z" fill="currentColor" className="text-background"/>
+            <svg
+              viewBox="0 0 1440 100"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              className="w-full h-auto"
+            >
+              <path
+                d="M0 100L60 90C120 80 240 60 360 50C480 40 600 40 720 45C840 50 960 60 1080 65C1200 70 1320 70 1380 70L1440 70V100H1380C1320 100 1200 100 1080 100C960 100 840 100 720 100C600 100 480 100 360 100C240 100 120 100 60 100H0Z"
+                fill="currentColor"
+                className="text-background"
+              />
             </svg>
           </div>
         </div>
 
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-10 sm:-mt-14 relative z-10 pb-16">
+          {/* Coupon input */}
+          <div className="max-w-md mx-auto mb-8">
+            <label className="block text-sm font-medium mb-1 text-foreground">
+              Coupon code (optional)
+            </label>
+            <div className="flex gap-2">
+              <Input
+                placeholder="Enter coupon"
+                value={couponCode}
+                onChange={(e) => setCouponCode(e.target.value)}
+                className="flex-1"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              If you have a coupon or promo code, enter it here. It will be applied at checkout.
+            </p>
+          </div>
+
           <div className="grid gap-6 md:gap-8 grid-cols-1 md:grid-cols-3 mt-16 sm:mt-20 md:mt-24">
             {/* Monthly */}
-            <Card className="border-2 hover:shadow-2xl transition-all group">
+            <Card
+              id="plan-monthly"
+              className="border-2 hover:shadow-2xl transition-all group"
+            >
               <CardHeader>
                 <div className="flex items-center justify-between">
-                  <Badge variant="secondary" className="gap-1.5"><Calendar className="w-3.5 h-3.5" /> Monthly</Badge>
+                  <Badge variant="secondary" className="gap-1.5">
+                    <Calendar className="w-3.5 h-3.5" /> Monthly
+                  </Badge>
                 </div>
                 <CardTitle className="text-2xl">Starter Focus</CardTitle>
                 <CardDescription>Flexible access, billed monthly</CardDescription>
@@ -176,9 +271,15 @@ export default function PricingPage() {
                   <span className="text-muted-foreground mb-1">/month</span>
                 </div>
                 <ul className="space-y-2 text-sm">
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> Core libraries & daily rituals</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> Personalized recommendations</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> Progress tracking</li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-green-600" /> Core libraries & daily rituals
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-green-600" /> Personalized recommendations
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-green-600" /> Progress tracking
+                  </li>
                 </ul>
                 <Button
                   className="w-full gap-2"
@@ -192,13 +293,20 @@ export default function PricingPage() {
             </Card>
 
             {/* Yearly */}
-            <Card className="border-2 border-brand-primary/40 shadow-xl ring-1 ring-brand-primary/20 relative overflow-visible">
+            <Card
+              id="plan-yearly"
+              className="border-2 border-brand-primary/40 shadow-xl ring-1 ring-brand-primary/20 relative overflow-visible"
+            >
               <div className="absolute -top-3 right-4">
-                <Badge className="bg-green-600 hover:bg-green-700 text-white shadow-lg">Save vs. monthly</Badge>
+                <Badge className="bg-green-600 hover:bg-green-700 text-white shadow-lg">
+                  Save vs. monthly
+                </Badge>
               </div>
               <CardHeader>
                 <div className="flex items-center justify-between">
-                  <Badge variant="secondary" className="gap-1.5"><Calendar className="w-3.5 h-3.5" /> Yearly</Badge>
+                  <Badge variant="secondary" className="gap-1.5">
+                    <Calendar className="w-3.5 h-3.5" /> Yearly
+                  </Badge>
                   <Badge className="bg-brand-primary text-white">Most Popular</Badge>
                 </div>
                 <CardTitle className="text-2xl">Deep Transformation</CardTitle>
@@ -212,9 +320,15 @@ export default function PricingPage() {
                   <span className="text-muted-foreground mb-1">/year</span>
                 </div>
                 <ul className="space-y-2 text-sm">
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> Everything in Monthly</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> Priority updates and content drops</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> Exclusive seasonal programs</li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-green-600" /> Everything in Monthly
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-green-600" /> Priority updates and content drops
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-green-600" /> Exclusive seasonal programs
+                  </li>
                 </ul>
                 <Button
                   className="w-full gap-2 bg-gradient-to-r from-brand-primary to-brand-secondary text-white"
@@ -228,10 +342,15 @@ export default function PricingPage() {
             </Card>
 
             {/* Lifetime */}
-            <Card className="border-2 hover:shadow-2xl transition-all group">
+            <Card
+              id="plan-lifetime"
+              className="border-2 hover:shadow-2xl transition-all group"
+            >
               <CardHeader>
                 <div className="flex items-center justify-between">
-                  <Badge variant="secondary" className="gap-1.5"><InfinityIcon className="w-3.5 h-3.5" /> Lifetime</Badge>
+                  <Badge variant="secondary" className="gap-1.5">
+                    <InfinityIcon className="w-3.5 h-3.5" /> Lifetime
+                  </Badge>
                 </div>
                 <CardTitle className="text-2xl">Lifetime Access</CardTitle>
                 <CardDescription>One-time payment, future updates included</CardDescription>
@@ -241,12 +360,17 @@ export default function PricingPage() {
                   <span className="text-4xl font-extrabold tracking-tight">
                     <PriceOrNotice amount={lifetimePlan?.price as number | undefined} />
                   </span>
-                  <span className="text-muted-foreground mb-1">one-time</span>
                 </div>
                 <ul className="space-y-2 text-sm">
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> All current & future content</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> No recurring fees</li>
-                  <li className="flex items-center gap-2"><Check className="w-4 h-4 text-green-600" /> Best long-term value</li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-green-600" /> All current & future content
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-green-600" /> No recurring fees
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Check className="w-4 h-4 text-green-600" /> Best long-term value
+                  </li>
                 </ul>
                 <Button
                   className="w-full gap-2"
@@ -266,7 +390,9 @@ export default function PricingPage() {
                 <ShieldCheck className="w-6 h-6 text-green-600" />
                 <div>
                   <p className="font-medium">30-day satisfaction promise</p>
-                  <p className="text-sm text-muted-foreground">If it’s not a fit, cancel your subscription anytime.</p>
+                  <p className="text-sm text-muted-foreground">
+                    If it’s not a fit, cancel your subscription anytime.
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -276,10 +402,17 @@ export default function PricingPage() {
                   <CreditCard className="w-6 h-6 text-brand-primary" />
                   <div>
                     <p className="font-medium">Already a customer?</p>
-                    <p className="text-sm text-muted-foreground">Manage payment method, invoices, and plan.</p>
+                    <p className="text-sm text-muted-foreground">
+                      Manage payment method, invoices, and plan.
+                    </p>
                   </div>
                 </div>
-                <Button variant="outline" className="gap-2" onClick={openPortal} disabled={openingPortal}>
+                <Button
+                  variant="outline"
+                  className="gap-2"
+                  onClick={openPortal}
+                  disabled={openingPortal}
+                >
                   {openingPortal ? "Opening..." : "Manage billing"}
                 </Button>
               </CardContent>
@@ -295,7 +428,9 @@ export default function PricingPage() {
           {!user && (
             <div className="mt-6 text-center">
               <Link href="/login">
-                <Button variant="ghost" className="text-sm">Sign in to purchase</Button>
+                <Button variant="ghost" className="text-sm">
+                  Sign in to purchase
+                </Button>
               </Link>
             </div>
           )}
@@ -304,3 +439,4 @@ export default function PricingPage() {
     </AppLayout>
   );
 }
+  
