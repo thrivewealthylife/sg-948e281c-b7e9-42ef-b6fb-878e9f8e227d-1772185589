@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Mic, MicOff, ArrowUp, Loader2, Sparkles, Moon, Heart, Eye } from "lucide-react";
 import { VoiceVisualizer } from "@/components/chat/VoiceVisualizer";
+import { useEffect, useRef } from "react";
 
 interface ChatComposerProps {
   input: string;
@@ -30,6 +31,41 @@ export function ChatComposer({
   compact = false,
   micLevel = 0,
 }: ChatComposerProps) {
+  const ttsPlayingRef = useRef(false);
+  const shouldResumeListeningRef = useRef(false);
+
+  // Monitor TTS playback state to prevent voice loop
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const handleTTSStart = () => {
+      ttsPlayingRef.current = true;
+      // If currently listening, stop and remember to resume after TTS
+      if (listening) {
+        shouldResumeListeningRef.current = true;
+        toggleListening(); // Stop listening while AI is speaking
+      }
+    };
+
+    const handleTTSEnd = () => {
+      ttsPlayingRef.current = false;
+      // Resume listening after TTS finishes if voice chat is enabled
+      if (shouldResumeListeningRef.current && ttsEnabled) {
+        shouldResumeListeningRef.current = false;
+        toggleListening(); // Resume listening after AI finishes speaking
+      }
+    };
+
+    // Listen for TTS events (these should be dispatched by your TTS service)
+    window.addEventListener("tts:start", handleTTSStart);
+    window.addEventListener("tts:end", handleTTSEnd);
+
+    return () => {
+      window.removeEventListener("tts:start", handleTTSStart);
+      window.removeEventListener("tts:end", handleTTSEnd);
+    };
+  }, [listening, ttsEnabled, toggleListening]);
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !isLoading) {
       e.preventDefault();
@@ -39,8 +75,19 @@ export function ChatComposer({
 
   const handleVoiceChatToggle = () => {
     const newListeningState = !listening;
+    
+    // Don't allow enabling listening while TTS is playing
+    if (newListeningState && ttsPlayingRef.current) {
+      return; // Prevent turning on mic while AI is speaking
+    }
+    
     toggleListening();
     setTtsEnabled(newListeningState);
+    
+    // Reset resume flag when manually toggling
+    if (!newListeningState) {
+      shouldResumeListeningRef.current = false;
+    }
   };
 
   return (

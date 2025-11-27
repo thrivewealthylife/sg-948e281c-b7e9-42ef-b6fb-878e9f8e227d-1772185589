@@ -352,45 +352,63 @@ class HybridTTSService {
     this.isPlaying = false;
   }
 
-  async speak(text: string, preferences?: Partial<TTSPreferences>, usage: Usage = "general") {
-    if (!this.browserTtsService) {
-      await this.initialize();
-    }
-
-    const defaultPreferences: TTSPreferences = {
-      provider: "browser",
-      voiceGender: "female",
-      speed: 1.0,
-      volume: 1.0
+  async speak(text: string, options: TTSOptions = {}): Promise<void> {
+    const finalOptions: Required<TTSOptions> = {
+      provider: options.provider || this.getPreferredProvider(),
+      voiceId: options.voiceId || this.getDefaultVoice(options.provider || this.getPreferredProvider()),
+      modelId: options.modelId || "eleven_turbo_v2_5",
+      stability: options.stability ?? 0.5,
+      similarityBoost: options.similarityBoost ?? 0.75,
+      style: options.style ?? 0.0,
+      useSpeakerBoost: options.useSpeakerBoost ?? true,
     };
 
-    const finalPreferences = { ...defaultPreferences, ...preferences };
-
-    // CRITICAL FIX: Split long text into chunks to prevent voice cutting
-    const chunks = this.chunkText(text, 200);
-    
-    console.log(`[TTS] Speaking ${chunks.length} chunks of text`);
-
-    if (finalPreferences.provider === "browser") {
-      // For browser TTS, speak each chunk with a small delay between chunks
-      for (let i = 0; i < chunks.length; i++) {
-        await this.speakWithBrowser(chunks[i], finalPreferences);
-        // Small delay between chunks for natural flow (only if not last chunk)
-        if (i < chunks.length - 1) {
-          await new Promise(resolve => setTimeout(resolve, 100));
-        }
-      }
-    } else if (finalPreferences.provider === "elevenlabs") {
-      // For ElevenLabs, queue all chunks
-      for (const chunk of chunks) {
-        await this.speakWithElevenLabs(chunk, finalPreferences, usage);
-      }
-    } else {
-      // For OpenAI, queue all chunks
-      for (const chunk of chunks) {
-        await this.speakWithOpenAI(chunk, finalPreferences, usage);
-      }
+    if (!text?.trim()) {
+      console.warn("[HybridTTS] Empty text provided");
+      return;
     }
+
+    try {
+      // Dispatch TTS start event
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("tts:start"));
+      }
+
+      const audioUrl = await this.generateAudioUrl(text, finalOptions);
+      await this.playAudio(audioUrl);
+      
+      // Dispatch TTS end event after audio finishes
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("tts:end"));
+      }
+    } catch (error) {
+      console.error("[HybridTTS] Speak error:", error);
+      // Ensure TTS end event is dispatched even on error
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("tts:end"));
+      }
+      throw error;
+    }
+  },
+
+  async playAudio(audioUrl: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const audio = new Audio(audioUrl);
+      
+      audio.onended = () => {
+        resolve();
+      };
+      
+      audio.onerror = (error) => {
+        console.error("[HybridTTS] Audio playback error:", error);
+        reject(new Error("Audio playback failed"));
+      };
+      
+      audio.play().catch((error) => {
+        console.error("[HybridTTS] Audio play() error:", error);
+        reject(error);
+      });
+    });
   }
 
   private speakWithBrowser(text: string, preferences: TTSPreferences) {
