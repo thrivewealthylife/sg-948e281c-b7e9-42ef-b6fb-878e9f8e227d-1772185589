@@ -113,7 +113,7 @@ export default function AffirmationsPage() {
     if (!item?.audio_url && item?.content) {
       try {
         hybridTtsService.stop();
-        hybridTtsService.speak(item.content, ttsPrefs ?? undefined, "affirmation");
+        hybridTtsService.speak(item.content, ttsPrefs, "affirmation");
       } catch (e) {
         console.warn("[Affirmations] TTS speak failed", e);
       }

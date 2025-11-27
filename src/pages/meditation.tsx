@@ -136,7 +136,7 @@ export default function MeditationPage() {
     if (!item?.audio_url && text) {
       try {
         hybridTtsService.stop();
-        hybridTtsService.speak(text, ttsPrefs ?? undefined, "meditation");
+        hybridTtsService.speak(text, ttsPrefs, "meditation");
       } catch (e) {
         console.warn("[Meditation] TTS speak failed", e);
       }

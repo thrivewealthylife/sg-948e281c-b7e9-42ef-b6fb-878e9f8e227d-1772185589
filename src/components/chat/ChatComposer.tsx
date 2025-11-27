@@ -11,8 +11,6 @@ interface ChatComposerProps {
   isLoading: boolean;
   listening: boolean;
   toggleListening: () => void;
-  ttsEnabled: boolean;
-  setTtsEnabled: (v: boolean) => void;
   onQuickExercise?: (prompt: string) => void;
   compact?: boolean;
   micLevel?: number;
@@ -25,8 +23,6 @@ export function ChatComposer({
   isLoading,
   listening,
   toggleListening,
-  ttsEnabled,
-  setTtsEnabled,
   onQuickExercise,
   compact = false,
   micLevel = 0,
@@ -49,8 +45,8 @@ export function ChatComposer({
 
     const handleTTSEnd = () => {
       ttsPlayingRef.current = false;
-      // Resume listening after TTS finishes if voice chat is enabled
-      if (shouldResumeListeningRef.current && ttsEnabled) {
+      // Resume listening after TTS finishes if voice chat was active
+      if (shouldResumeListeningRef.current) {
         shouldResumeListeningRef.current = false;
         toggleListening(); // Resume listening after AI finishes speaking
       }
@@ -64,7 +60,7 @@ export function ChatComposer({
       window.removeEventListener("tts:start", handleTTSStart);
       window.removeEventListener("tts:end", handleTTSEnd);
     };
-  }, [listening, ttsEnabled, toggleListening]);
+  }, [listening, toggleListening]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !isLoading) {
@@ -82,7 +78,6 @@ export function ChatComposer({
     }
     
     toggleListening();
-    setTtsEnabled(newListeningState);
     
     // Reset resume flag when manually toggling
     if (!newListeningState) {

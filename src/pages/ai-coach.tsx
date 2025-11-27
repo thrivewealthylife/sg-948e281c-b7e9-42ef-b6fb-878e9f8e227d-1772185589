@@ -32,7 +32,6 @@ export default function AICoachPage() {
 
   const [input, setInput] = useState("");
   const [listening, setListening] = useState(false);
-  const [ttsEnabled, setTtsEnabled] = useState(false);
   const [isDrawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
@@ -281,8 +280,6 @@ export default function AICoachPage() {
           isLoading={isLoading}
           listening={listening}
           toggleListening={() => setListening((l) => !l)}
-          ttsEnabled={ttsEnabled}
-          setTtsEnabled={setTtsEnabled}
           onQuickExercise={handleQuickExercise}
         />
       </div>
