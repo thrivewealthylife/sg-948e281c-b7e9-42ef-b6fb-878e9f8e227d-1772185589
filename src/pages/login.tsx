@@ -190,7 +190,7 @@ export default function LoginPage() {
 
                 <Button
                   type="submit"
-                  className="w-full h-11 sm:h-12 bg-white hover:bg-white/90 text-slate-900 shadow-lg text-sm sm:text-base font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="max-w-sm mx-auto w-full h-11 sm:h-12 bg-white hover:bg-white/90 text-slate-900 shadow-lg text-sm sm:text-base font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                   disabled={disabled}
                 >
                   {isSubmitting ? (
@@ -235,7 +235,7 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 sm:gap-3">
+              <div className="grid grid-cols-2 gap-2 sm:gap-3 max-w-sm mx-auto">
                 <Button
                   type="button"
                   variant="outline"
