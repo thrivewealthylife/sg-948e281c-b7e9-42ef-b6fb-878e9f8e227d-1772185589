@@ -24,6 +24,8 @@ export function ChatComposer({
   isLoading,
   listening,
   toggleListening,
+  ttsEnabled,
+  setTtsEnabled,
   onQuickExercise,
   compact = false,
   micLevel = 0,
@@ -33,6 +35,12 @@ export function ChatComposer({
       e.preventDefault();
       onSend();
     }
+  };
+
+  const handleVoiceChatToggle = () => {
+    const newListeningState = !listening;
+    toggleListening();
+    setTtsEnabled(newListeningState);
   };
 
   return (
@@ -75,7 +83,7 @@ export function ChatComposer({
           </Button>
         </div>
 
-        {/* Row 2: Exercise buttons (left) + Start listening button (right) - with more top spacing */}
+        {/* Row 2: Exercise buttons (left) + Voice chat button (right) - with more top spacing */}
         <div className="flex items-center justify-between gap-3 mt-6">
           {/* Left side: Four exercise icon buttons with labels */}
           <div className="flex items-center gap-2">
@@ -148,24 +156,24 @@ export function ChatComposer({
             )}
           </div>
 
-          {/* Right side: Start listening button */}
+          {/* Right side: Voice chat button - enables both listening AND audio responses */}
           <Button
             type="button"
             variant={listening ? "secondary" : "ghost"}
-            onClick={toggleListening}
+            onClick={handleVoiceChatToggle}
             disabled={isLoading}
             className={`relative flex-shrink-0 h-10 px-4 rounded-full gap-2 ${
               listening
                 ? "bg-emerald-500/10 border border-emerald-500/40 text-emerald-700 ring-2 ring-emerald-500/20"
                 : "hover:bg-muted"
             }`}
-            title={listening ? "Stop listening" : "Start listening"}
-            aria-label={listening ? "Stop listening" : "Start listening"}
+            title={listening ? "Stop voice chat" : "Start voice chat"}
+            aria-label={listening ? "Stop voice chat (speaking & hearing)" : "Start voice chat (speaking & hearing)"}
             aria-pressed={listening}
           >
             {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
             <span className="text-sm font-medium">
-              {listening ? "Stop listening" : "Start listening"}
+              {listening ? "Stop voice chat" : "Voice chat"}
             </span>
             {listening && (
               <span

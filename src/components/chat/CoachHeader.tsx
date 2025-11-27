@@ -7,8 +7,6 @@ export interface CoachHeaderProps {
   title?: string;
   statusText?: string;
   progressHint?: string;
-  ttsEnabled?: boolean;
-  onToggleAudio?: () => void;
   onHistory?: () => void;
   onClear?: () => void;
   onClose?: () => void;
@@ -19,8 +17,6 @@ export function CoachHeader({
   title = "TWL AI",
   statusText = "Ready",
   progressHint,
-  ttsEnabled = false,
-  onToggleAudio,
   onHistory,
   onClear,
   onClose,
@@ -61,16 +57,6 @@ export function CoachHeader({
             <Clock className="w-4 h-4" />
           </Button>
           <Separator orientation="vertical" className="h-6 mx-1" />
-          <Button
-            variant="ghost"
-            size="icon"
-            title={ttsEnabled ? "Disable Audio Mode" : "Enable Audio Mode"}
-            aria-label="Toggle audio mode"
-            className="rounded-full h-8 w-8"
-            onClick={onToggleAudio}
-          >
-            {ttsEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-          </Button>
           <Button
             variant="ghost"
             size="icon"

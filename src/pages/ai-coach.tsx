@@ -225,8 +225,6 @@ export default function AICoachPage() {
         <div className="max-w-4xl mx-auto">
           <CoachHeader
             title="TWL AI Coach"
-            ttsEnabled={ttsEnabled}
-            onToggleAudio={() => setTtsEnabled((v) => !v)}
             onHistory={() => setDrawerOpen(true)}
             onClear={handleClearThread}
             onClose={handleClose}
