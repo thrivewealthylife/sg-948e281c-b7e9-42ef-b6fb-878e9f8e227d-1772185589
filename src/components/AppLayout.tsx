@@ -129,18 +129,11 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   const { user, profile, logout, isLoading, checkUser } = useAuth();
   const { lang, dir } = useI18n();
   const [loadingTimedOut, setLoadingTimedOut] = useState(false);
-  const [profileLoaded, setProfileLoaded] = useState(false);
   const [isRefreshingProfile, setIsRefreshingProfile] = useState(false);
   const { toast } = useToast();
 
-  // CRITICAL FIX: Only set profileLoaded when we have complete profile data including plan
-  useEffect(() => {
-    if (profile?.plan) {
-      setProfileLoaded(true);
-    } else {
-      setProfileLoaded(false);
-    }
-  }, [profile?.plan]);
+  // CRITICAL FIX: Simplified profile loading check - just need user and profile object
+  const hasProfileData = Boolean(user && profile);
 
   useEffect(() => {
     let timer: NodeJS.Timeout | null = null;
@@ -636,16 +629,16 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                         </button>
                       </div>
                       <p className="text-xs text-muted-foreground">{user?.email || "Loading..."}</p>
-                      {/* CRITICAL FIX: Only show badge when profile has loaded with plan data */}
-                      {profileLoaded && profile?.plan ? (
+                      {/* CRITICAL FIX: Show plan immediately when profile exists */}
+                      {hasProfileData ? (
                         <Badge variant="outline" className="mt-2 gap-1">
-                          {profile.plan !== "free" && <Crown className="w-3 h-3" />}
-                          <span className="capitalize">{profile.plan} Plan</span>
+                          {(profile.plan && profile.plan !== "free") && <Crown className="w-3 h-3" />}
+                          <span className="capitalize">{profile.plan || "free"} Plan</span>
                         </Badge>
                       ) : (
                         <Badge variant="outline" className="mt-2 gap-1">
                           <Loader2 className="w-3 h-3 animate-spin" />
-                          <span className="text-xs">Loading plan...</span>
+                          <span className="text-xs">Loading...</span>
                         </Badge>
                       )}
                     </div>

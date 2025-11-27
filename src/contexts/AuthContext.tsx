@@ -128,20 +128,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       if (fullProfile) {
         console.log("[AuthContext] Profile loaded successfully:", fullProfile.plan);
-        setProfile(fullProfile);
-        setCachedProfile(userId, fullProfile);
+        // CRITICAL FIX: Ensure plan defaults to 'free' if missing
+        const profileWithPlan = {
+          ...fullProfile,
+          plan: fullProfile.plan || 'free'
+        };
+        setProfile(profileWithPlan);
+        setCachedProfile(userId, profileWithPlan);
       } else {
         console.warn("[AuthContext] Profile loading failed after retries");
-        // Only keep cached profile if fresh load fails AND we're not forcing refresh
-        if (!forceRefresh) {
-          const cached = getCachedProfile(userId);
-          if (!cached) {
-            console.error("[AuthContext] No cached profile available");
-          }
+        // CRITICAL FIX: Set a minimal profile with free plan if loading fails
+        const fallbackProfile = getCachedProfile(userId);
+        if (fallbackProfile) {
+          setProfile(fallbackProfile);
+        } else {
+          // Set absolute minimum profile to unblock UI
+          setProfile({
+            id: userId,
+            full_name: null,
+            avatar_url: null,
+            plan: 'free',
+            role: 'user',
+            metadata: {},
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          } as Profile);
         }
       }
     } catch (error) {
       console.error("[AuthContext] loadProfile error:", error);
+      // CRITICAL FIX: Set fallback profile on error
+      const fallbackProfile = getCachedProfile(userId);
+      if (fallbackProfile) {
+        setProfile(fallbackProfile);
+      } else {
+        setProfile({
+          id: userId,
+          full_name: null,
+          avatar_url: null,
+          plan: 'free',
+          role: 'user',
+          metadata: {},
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        } as Profile);
+      }
     }
   };
 
