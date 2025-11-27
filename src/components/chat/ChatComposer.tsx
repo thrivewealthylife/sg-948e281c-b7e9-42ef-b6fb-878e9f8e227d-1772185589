@@ -53,7 +53,7 @@ export function ChatComposer({
                   ? "Listening… speak now"
                   : isLoading
                     ? "Waiting for response..."
-                    : "Tell Softgen what to do, @ to mention specific files to edit"
+                    : "Ask me anything about your Thrive Wealthy Life journey..."
               }
               className="min-h-[52px] max-h-40 resize-none bg-muted/50 border-muted rounded-2xl text-base leading-relaxed overflow-y-auto px-4 py-3 pr-14"
               disabled={isLoading}
