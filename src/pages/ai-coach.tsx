@@ -259,7 +259,7 @@ export default function AICoachPage() {
       )}
 
       {/* Message list with top padding for header clearance and bottom padding for composer + nav */}
-      <div className="flex-1 overflow-hidden pt-4 pb-[280px]">
+      <div className="flex-1 overflow-hidden pt-4 pb-[260px]">
         <div className="h-full max-w-4xl mx-auto">
           <MessageList messages={displayMessages} isLoading={isLoading} />
         </div>

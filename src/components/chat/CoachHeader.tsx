@@ -25,7 +25,7 @@ export function CoachHeader({
   className = ""
 }: CoachHeaderProps) {
   return (
-    <div className={`py-2 bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/60 ${className}`}>
+    <div className={`py-3 mt-2 bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/60 ${className}`}>
       <div className="flex items-center justify-between gap-3 px-4">
         <div className="flex items-center gap-3">
           <div className="relative">
