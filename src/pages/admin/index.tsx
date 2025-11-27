@@ -234,60 +234,41 @@ export default function AdminDashboard() {
     return ["admin", "owner", "superadmin"].includes(r);
   };
 
-  // CRITICAL: Fixed authorization check with proper async handling
+  // CRITICAL: Fixed authorization check with proper async handling and retry logic
   useEffect(() => {
     const checkAuthorization = async () => {
+      console.log("[Admin] Authorization check started", {
+        authLoading,
+        hasUser: !!user,
+        hasProfile: !!profile,
+        profileRole: profile?.role,
+        isCheckingAuth
+      });
+
       // Wait for initial auth loading
       if (authLoading) {
-        console.log("[Admin] Auth still loading...");
+        console.log("[Admin] Waiting for auth to finish loading...");
         return;
       }
 
       // If no user, redirect to login
       if (!user) {
-        console.log("[Admin] No user, redirecting to login");
+        console.log("[Admin] No user found, redirecting to login");
         router.replace("/login?redirect=/admin");
         return;
       }
 
-      // If we have user but no profile yet, force a refresh and wait
-      if (!profile) {
-        console.log("[Admin] Profile not loaded, forcing refresh...");
-        setIsCheckingAuth(true);
-        
-        try {
-          // Force profile refresh and wait for it
-          await checkUser();
-          
-          // Give it a moment to propagate
-          await new Promise(resolve => setTimeout(resolve, 500));
-          
-          // If still no profile after refresh, something is wrong
-          if (!profile) {
-            console.error("[Admin] Profile still not available after refresh");
-            setShowAccessDenied(true);
-            setIsAuthorized(false);
-            setIsCheckingAuth(false);
-            return;
-          }
-        } catch (error) {
-          console.error("[Admin] Error refreshing profile:", error);
-          setShowAccessDenied(true);
-          setIsAuthorized(false);
-          setIsCheckingAuth(false);
-          return;
-        }
-      }
-
-      // Now we definitely have a profile, check authorization
+      // If we have user and profile, check authorization immediately
       if (profile) {
         const hasAdminAccess = isAdminRole(profile.role);
-        console.log("[Admin] Authorization check:", {
+        console.log("[Admin] Profile available, checking access:", {
           email: profile.email,
           role: profile.role,
           hasAdminAccess
         });
 
+        setIsCheckingAuth(false);
+        
         if (hasAdminAccess) {
           setIsAuthorized(true);
           setShowAccessDenied(false);
@@ -295,12 +276,32 @@ export default function AdminDashboard() {
           setIsAuthorized(false);
           setShowAccessDenied(true);
         }
-        setIsCheckingAuth(false);
+        return;
+      }
+
+      // If we have user but no profile, we need to load it
+      if (!profile && user) {
+        console.log("[Admin] Profile not loaded, attempting to load...");
+        setIsCheckingAuth(true);
+
+        try {
+          // Force profile refresh
+          await checkUser();
+          
+          // Profile should now be loading in the background
+          // The next render cycle will catch it with the profile check above
+          console.log("[Admin] Profile refresh triggered, waiting for next render...");
+        } catch (error) {
+          console.error("[Admin] Error refreshing profile:", error);
+          setShowAccessDenied(true);
+          setIsAuthorized(false);
+          setIsCheckingAuth(false);
+        }
       }
     };
 
     checkAuthorization();
-  }, [authLoading, user, profile, router, checkUser]);
+  }, [authLoading, user, profile, router, checkUser, isCheckingAuth]);
 
   // Load data when authorized
   useEffect(() => {
