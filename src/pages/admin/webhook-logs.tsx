@@ -4,7 +4,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { noemWebhookService, WebhookLog, WebhookConfig } from "@/services/noemWebhookService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/router";
 import { CheckCircle, XCircle, ArrowLeft, ExternalLink, ShieldAlert } from "lucide-react";
@@ -14,6 +13,33 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { WebhookConfig } from "@/components/admin/WebhookForm";
+import { supabase } from "@/integrations/supabase/client";
+
+// Local type definition to remove dependency on noemWebhookService
+export interface WebhookLog {
+    id: string;
+    webhook_id: string | null;
+    user_id: string;
+    status_code: number;
+    execution_time_ms: number;
+    request_payload: any;
+    response_payload: any;
+    success: boolean;
+    error_message: string | null;
+    created_at: string;
+}
+
+const mockWebhookService = {
+    async getUserWebhookLogs(userId: string, limit: number): Promise<WebhookLog[]> {
+      console.warn("Mock Webhook Service: getUserWebhookLogs called. Returning empty array.");
+      return [];
+    },
+    async getWebhooks(): Promise<WebhookConfig[]> {
+      console.warn("Mock Webhook Service: getWebhooks called. Returning empty array.");
+      return [];
+    }
+  };
 
 export default function WebhookLogsPage() {
   const { user, profile, isLoading: authIsLoading } = useAuth();
@@ -41,9 +67,10 @@ export default function WebhookLogsPage() {
     if (!user) return;
     try {
       setIsLoading(true);
+      // Use mock service since Noem is deprecated
       const [logsData, webhooksData] = await Promise.all([
-        noemWebhookService.getUserWebhookLogs(user.id, 100),
-        noemWebhookService.getWebhooks(),
+        mockWebhookService.getUserWebhookLogs(user.id, 100),
+        mockWebhookService.getWebhooks(),
       ]);
       setLogs(logsData);
       setWebhooks(webhooksData);
@@ -128,7 +155,7 @@ export default function WebhookLogsPage() {
             <ArrowLeft className="mr-2 h-4 w-4" /> Back to Webhooks
           </Button>
           <h1 className="text-4xl font-bold text-foreground mb-2">Webhook Execution Logs</h1>
-          <p className="text-muted-foreground">View detailed logs of all webhook executions</p>
+          <p className="text-muted-foreground">View detailed logs of all webhook executions (Noem feature disabled)</p>
         </div>
 
         <Card>
@@ -139,7 +166,7 @@ export default function WebhookLogsPage() {
           <CardContent>
             {logs.length === 0 ? (
               <div className="text-center py-12">
-                <p className="text-muted-foreground">No webhook executions yet</p>
+                <p className="text-muted-foreground">No webhook executions found. This feature is currently disabled as it relied on the Noem.AI service.</p>
               </div>
             ) : (
               <div className="space-y-2">

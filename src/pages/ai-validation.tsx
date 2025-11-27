@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
-import { noemAiService, UserContext, ChatMessage } from "@/services/noemAiService";
+import { openAiService, UserContext, ChatMessage } from "@/services/openAiService";
 import { aiCoachingService } from "@/services/aiCoachingService";
 import { userGoalsService } from "@/services/userGoalsService";
 import { progressService } from "@/services/progressService";
@@ -69,12 +69,11 @@ export default function AIValidationPage() {
     const startTime = Date.now();
 
     try {
-      // Test basic connectivity
-      const response = await fetch(noemAiService.config.baseUrl + "/health", {
-        method: "GET",
-        headers: {
-          "Authorization": `Bearer ${process.env.NEXT_PUBLIC_NOEM_AI_API_KEY}`
-        }
+      // Test basic connectivity to OpenAI via our proxy
+      const response = await fetch("/api/openai/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [{role: "user", content: "hello"}], max_tokens: 5, stream: false })
       });
 
       const latency = Date.now() - startTime;
@@ -162,18 +161,14 @@ export default function AIValidationPage() {
     updateCheck("api_config", "pending", "Checking API configuration...");
     await new Promise(resolve => setTimeout(resolve, 500));
     
-    const apiKey = process.env.NEXT_PUBLIC_NOEM_AI_API_KEY;
-    const agentId = process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID;
+    const apiKey = process.env.NEXT_PUBLIC_OPENAI_API_KEY;
     
-    if (!apiKey || apiKey === "" || apiKey === "your-noem-ai-api-key-here") {
-      updateCheck("api_config", "error", "Noem AI API Key not configured", 
-        "Add NEXT_PUBLIC_NOEM_AI_API_KEY to your environment variables");
-    } else if (!agentId || agentId === "" || agentId === "your-agent-id-here") {
-      updateCheck("api_config", "error", "Noem AI Agent ID not configured", 
-        "Add NEXT_PUBLIC_NOEM_AI_AGENT_ID to your environment variables");
+    if (!apiKey || apiKey === "" || apiKey === "your-openai-api-key-here") {
+      updateCheck("api_config", "error", "OpenAI API Key not configured", 
+        "Add NEXT_PUBLIC_OPENAI_API_KEY to your environment variables");
     } else {
       updateCheck("api_config", "success", "API credentials configured", 
-        `API Key: ${apiKey.substring(0, 8)}..., Agent ID: ${agentId.substring(0, 8)}...`);
+        `API Key: ${apiKey.substring(0, 8)}...`);
     }
 
     // Check 5: User Context Loading
@@ -207,7 +202,7 @@ export default function AIValidationPage() {
     updateCheck("service_config", "pending", "Checking service configuration...");
     await new Promise(resolve => setTimeout(resolve, 500));
     
-    const config = noemAiService.config;
+    const config = openAiService.config;
     updateCheck("service_config", "success", "Service configured", 
       `Base URL: ${config.baseUrl}`);
 
@@ -230,7 +225,7 @@ export default function AIValidationPage() {
     try {
       updateCheck("ai_test", "pending", "Sending test message to AI...");
       
-      const response = await noemAiService.sendMessage(
+      const response = await openAiService.sendMessage(
         testMessage,
         userContext,
         conversationHistory
@@ -293,7 +288,7 @@ export default function AIValidationPage() {
     for (const scenario of testScenarios) {
       try {
         const startTime = Date.now();
-        const response = await noemAiService.sendMessage(scenario, userContext, []);
+        const response = await openAiService.sendMessage(scenario, userContext, []);
         const latency = Date.now() - startTime;
         
         totalLatency += latency;
@@ -367,7 +362,7 @@ export default function AIValidationPage() {
               AI Validation Dashboard
             </h1>
             <p className="text-lg text-muted-foreground max-w-2xl">
-              Comprehensive testing and diagnostics for your Noem AI coaching integration
+              Comprehensive testing and diagnostics for your OpenAI coaching integration
             </p>
           </div>
 
@@ -625,10 +620,10 @@ export default function AIValidationPage() {
                     <div className="p-3 rounded-lg bg-muted/50">
                       <h4 className="font-semibold mb-2 flex items-center gap-2">
                         <Key className="w-4 h-4" />
-                        Step 1: Get Noem AI Credentials
+                        Step 1: Get OpenAI Credentials
                       </h4>
                       <p className="text-muted-foreground">
-                        Sign up at Noem AI and obtain your API Key and Agent ID from the dashboard.
+                        Sign up at OpenAI and obtain your API Key from the dashboard.
                       </p>
                     </div>
 
@@ -641,9 +636,7 @@ export default function AIValidationPage() {
                         Add these to your .env.local file:
                       </p>
                       <code className="block p-2 bg-background rounded text-xs">
-                        NEXT_PUBLIC_NOEM_AI_API_KEY=your-api-key-here<br />
-                        NEXT_PUBLIC_NOEM_AI_AGENT_ID=your-agent-id-here<br />
-                        NEXT_PUBLIC_NOEM_AI_BASE_URL=https://api.noem.ai/v1
+                        NEXT_PUBLIC_OPENAI_API_KEY=your-api-key-here<br />
                       </code>
                     </div>
 
@@ -674,23 +667,15 @@ export default function AIValidationPage() {
                     <div className="flex justify-between p-2 bg-muted/50 rounded">
                       <span className="text-muted-foreground">API Key:</span>
                       <span className="text-foreground">
-                        {process.env.NEXT_PUBLIC_NOEM_AI_API_KEY 
-                          ? `${process.env.NEXT_PUBLIC_NOEM_AI_API_KEY.substring(0, 12)}...` 
-                          : "Not set"}
-                      </span>
-                    </div>
-                    <div className="flex justify-between p-2 bg-muted/50 rounded">
-                      <span className="text-muted-foreground">Agent ID:</span>
-                      <span className="text-foreground">
-                        {process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID 
-                          ? `${process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID.substring(0, 12)}...` 
+                        {process.env.NEXT_PUBLIC_OPENAI_API_KEY 
+                          ? `${process.env.NEXT_PUBLIC_OPENAI_API_KEY.substring(0, 12)}...` 
                           : "Not set"}
                       </span>
                     </div>
                     <div className="flex justify-between p-2 bg-muted/50 rounded">
                       <span className="text-muted-foreground">Base URL:</span>
                       <span className="text-foreground">
-                        {process.env.NEXT_PUBLIC_NOEM_AI_BASE_URL || "https://api.noem.ai/v1"}
+                        /api/openai
                       </span>
                     </div>
                   </div>

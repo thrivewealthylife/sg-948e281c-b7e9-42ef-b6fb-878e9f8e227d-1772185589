@@ -4,8 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { WebhookForm } from "@/components/admin/WebhookForm";
-import { noemWebhookService, WebhookConfig, WebhookLog } from "@/services/noemWebhookService";
+import { WebhookForm, WebhookConfig } from "@/components/admin/WebhookForm";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/router";
 import { Plus, ExternalLink, Trash2, Edit2, Activity, CheckCircle, XCircle, Info, ShieldAlert } from "lucide-react";
@@ -26,6 +25,30 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { WebhookLog } from "./webhook-logs";
+
+// Mock service since Noem is deprecated
+const mockWebhookService = {
+  async getWebhooks(): Promise<WebhookConfig[]> {
+    console.warn("Mock Webhook Service: getWebhooks called. Returning empty array.");
+    return [];
+  },
+  async getUserWebhookLogs(userId: string, limit: number): Promise<WebhookLog[]> {
+    console.warn("Mock Webhook Service: getUserWebhookLogs called. Returning empty array.");
+    return [];
+  },
+  async createWebhook(data: any): Promise<any> {
+    console.warn("Mock Webhook Service: createWebhook called. No operation performed.");
+    return data;
+  },
+  async updateWebhook(id: string, data: any): Promise<any> {
+    console.warn("Mock Webhook Service: updateWebhook called. No operation performed.");
+    return { id, ...data };
+  },
+  async deleteWebhook(id: string): Promise<void> {
+    console.warn("Mock Webhook Service: deleteWebhook called. No operation performed.");
+  }
+};
 
 export default function WebhooksAdminPage() {
   const { user, profile, isLoading: authIsLoading } = useAuth();
@@ -65,7 +88,7 @@ export default function WebhooksAdminPage() {
 
   const loadWebhooks = async () => {
     try {
-      const data = await noemWebhookService.getWebhooks();
+      const data = await mockWebhookService.getWebhooks();
       setWebhooks(data);
     } catch (error) {
       console.error("Error loading webhooks:", error);
@@ -75,7 +98,7 @@ export default function WebhooksAdminPage() {
   const loadLogs = async () => {
     if (!user) return;
     try {
-      const data = await noemWebhookService.getUserWebhookLogs(user.id, 20);
+      const data = await mockWebhookService.getUserWebhookLogs(user.id, 20);
       setLogs(data);
     } catch (error) {
       console.error("Error loading logs:", error);
@@ -96,7 +119,7 @@ export default function WebhooksAdminPage() {
     if (!deletingWebhook?.id) return;
 
     try {
-      await noemWebhookService.deleteWebhook(deletingWebhook.id);
+      await mockWebhookService.deleteWebhook(deletingWebhook.id);
       await loadWebhooks();
       setDeletingWebhook(null);
     } catch (error) {
@@ -113,9 +136,9 @@ export default function WebhooksAdminPage() {
       };
 
       if (editingWebhook?.id) {
-        await noemWebhookService.updateWebhook(editingWebhook.id, webhookData);
+        await mockWebhookService.updateWebhook(editingWebhook.id, webhookData);
       } else {
-        await noemWebhookService.createWebhook(webhookData);
+        await mockWebhookService.createWebhook(webhookData);
       }
 
       await loadWebhooks();
@@ -173,12 +196,12 @@ export default function WebhooksAdminPage() {
         <div className="mb-8">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h1 className="text-4xl font-bold text-foreground mb-2">Noem.AI Webhooks</h1>
+              <h1 className="text-4xl font-bold text-foreground mb-2">Webhooks</h1>
               <p className="text-muted-foreground">
-                Configure REST API actions for your AI Coach to call external endpoints
+                This feature is currently disabled as it relied on the Noem.AI service.
               </p>
             </div>
-            <Button onClick={handleCreateWebhook} className="bg-gradient-to-r from-brand-primary to-brand-secondary">
+            <Button onClick={handleCreateWebhook} disabled className="bg-gradient-to-r from-brand-primary to-brand-secondary">
               <Plus className="mr-2 h-4 w-4" /> New Webhook
             </Button>
           </div>
@@ -187,16 +210,7 @@ export default function WebhooksAdminPage() {
           <Alert>
             <Info className="h-4 w-4" />
             <AlertDescription>
-              Webhooks allow your AI Coach to interact with external APIs. Configure endpoints that match the{" "}
-              <a
-                href="https://noem.ai/help/rest-api/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-brand-primary hover:underline inline-flex items-center gap-1"
-              >
-                Noem.AI REST API specification
-                <ExternalLink className="h-3 w-3" />
-              </a>
+              The Webhook feature allowed the AI Coach to call external APIs. It has been temporarily disabled following the removal of the Noem.AI integration.
             </AlertDescription>
           </Alert>
         </div>
@@ -209,7 +223,7 @@ export default function WebhooksAdminPage() {
                 <Activity className="h-12 w-12 text-muted-foreground mb-4" />
                 <h3 className="text-xl font-semibold mb-2">No webhooks configured</h3>
                 <p className="text-muted-foreground mb-4">Create your first webhook to get started</p>
-                <Button onClick={handleCreateWebhook} variant="outline">
+                <Button onClick={handleCreateWebhook} variant="outline" disabled>
                   <Plus className="mr-2 h-4 w-4" /> Create Webhook
                 </Button>
               </CardContent>

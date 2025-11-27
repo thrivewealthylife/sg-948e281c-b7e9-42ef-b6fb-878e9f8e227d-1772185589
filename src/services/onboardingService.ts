@@ -1,4 +1,5 @@
-import { noemAiService, UserContext } from "./noemAiService";
+import { openAiService, UserContext } from "./openAiService";
+import { supabase } from "@/integrations/supabase/client";
 
 export interface OnboardingConversation {
   messages: { role: "assistant" | "user"; content: string }[];
@@ -13,7 +14,7 @@ export interface OnboardingConversation {
 
 export const onboardingService = {
   async initializeOnboarding(userContext: UserContext): Promise<OnboardingConversation> {
-    const initialMessage = await noemAiService.sendMessage(
+    const initialMessage = await openAiService.sendMessage(
       "You are TWL AI, a personal transformation coach for the Thrive Wealthy Life program. Start an onboarding conversation by warmly welcoming the user and asking what area of their life they'd like to focus on first. The six pillars are: Master Your Mind (mindset), Energy Mastery, Emotional Liberation, Belief Transformation, Vibrational Alignment, and Manifestation Mastery. Keep your response warm, encouraging, and brief (2-3 sentences).",
       userContext,
       []
@@ -43,7 +44,7 @@ export const onboardingService = {
 
     const contextPrompt = this.buildContextPrompt(conversation.currentStep, conversation.extractedData);
     
-    const aiResponse = await noemAiService.sendMessage(
+    const aiResponse = await openAiService.sendMessage(
       `${contextPrompt}\n\nUser's response: ${userMessage}\n\nRespond warmly and guide them to the next step. Keep it brief and conversational.`,
       userContext,
       updatedMessages

@@ -1,4 +1,3 @@
-
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -8,8 +7,28 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { WebhookConfig } from "@/services/noemWebhookService";
 import { X, Plus } from "lucide-react";
+
+// Local definition to remove dependency on noemWebhookService
+export interface WebhookConfig {
+    id: string;
+    name: string;
+    description: string;
+    endpoint_url: string;
+    method: "POST" | "GET" | "PUT" | "DELETE";
+    headers: Record<string, string>;
+    data_properties: Array<{
+      name: string;
+      type: "String" | "Number" | "Boolean" | "Array" | "Object";
+      description: string;
+      required: boolean;
+    }>;
+    is_active: boolean;
+    hide_function_log: boolean;
+    user_id: string;
+    created_at: string;
+    updated_at: string;
+  }
 
 const dataPropertySchema = z.object({
   name: z.string().min(1, "Name is required"),
