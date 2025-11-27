@@ -1,15 +1,16 @@
 
 -- ============================================================================
--- MIGRATE TWL AI CONTENT - PRODUCTION READY
+-- MIGRATE TWL AI CONTENT - PRODUCTION READY (CONFLICT-SAFE)
 -- ============================================================================
+-- ✅ Handles existing data gracefully
+-- ✅ Updates existing records instead of failing
 -- ✅ Schema verified against actual database
--- ✅ All column names match exactly
--- ✅ All foreign keys validated
 -- ============================================================================
 
 -- ============================================================================
 -- STEP 1: PILLARS (Core Foundation)
 -- ============================================================================
+-- Using name as the conflict key since it has a unique constraint
 INSERT INTO pillars (
   id, 
   name, 
@@ -81,11 +82,12 @@ VALUES
     10,
     NOW()
   )
-ON CONFLICT (id) DO UPDATE SET
-  name = EXCLUDED.name,
+ON CONFLICT (name) DO UPDATE SET
+  slug = EXCLUDED.slug,
   description = EXCLUDED.description,
   icon = EXCLUDED.icon,
-  order_index = EXCLUDED.order_index;
+  order_index = EXCLUDED.order_index,
+  total_levels = EXCLUDED.total_levels;
 
 -- Verify pillars
 SELECT 'STEP 1 COMPLETE - Pillars:' as status, COUNT(*) as count FROM pillars;
@@ -181,6 +183,10 @@ VALUES
 ON CONFLICT (id) DO UPDATE SET
   title = EXCLUDED.title,
   description = EXCLUDED.description,
+  cover_image = EXCLUDED.cover_image,
+  total_duration_minutes = EXCLUDED.total_duration_minutes,
+  order_index = EXCLUDED.order_index,
+  is_published = EXCLUDED.is_published,
   updated_at = NOW();
 
 -- Verify courses
@@ -270,6 +276,10 @@ VALUES
 ON CONFLICT (id) DO UPDATE SET
   title = EXCLUDED.title,
   content = EXCLUDED.content,
+  category = EXCLUDED.category,
+  pillar_id = EXCLUDED.pillar_id,
+  is_active = EXCLUDED.is_active,
+  display_order = EXCLUDED.display_order,
   updated_at = NOW();
 
 -- Verify affirmations
@@ -331,6 +341,10 @@ VALUES
   )
 ON CONFLICT (id) DO UPDATE SET
   prompt = EXCLUDED.prompt,
+  category = EXCLUDED.category,
+  pillar_id = EXCLUDED.pillar_id,
+  is_active = EXCLUDED.is_active,
+  display_order = EXCLUDED.display_order,
   updated_at = NOW();
 
 -- Verify gratitude prompts
@@ -391,6 +405,11 @@ VALUES
 ON CONFLICT (id) DO UPDATE SET
   title = EXCLUDED.title,
   description = EXCLUDED.description,
+  duration = EXCLUDED.duration,
+  category = EXCLUDED.category,
+  pillar_id = EXCLUDED.pillar_id,
+  is_active = EXCLUDED.is_active,
+  display_order = EXCLUDED.display_order,
   updated_at = NOW();
 
 -- Verify meditations
@@ -429,7 +448,9 @@ VALUES
 ON CONFLICT (code) DO UPDATE SET
   discount_value = EXCLUDED.discount_value,
   is_active = EXCLUDED.is_active,
+  valid_from = EXCLUDED.valid_from,
   expires_at = EXCLUDED.expires_at,
+  max_uses = EXCLUDED.max_uses,
   updated_at = NOW();
 
 -- Verify coupon
@@ -484,9 +505,9 @@ ORDER BY order_index;
 -- EXPECTED RESULTS:
 -- ============================================================================
 -- ✅ Pillars: 6 records
--- ✅ Courses: 6 records
--- ✅ Affirmations: 6 records
--- ✅ Gratitude: 4 records
--- ✅ Meditations: 3 records
--- ✅ Coupons: 1 active (LAUNCH100 - 100% off)
+-- ✅ Courses: 6 records (NEW - courses linked to pillars)
+-- ✅ Affirmations: 6 records (NEW - affirmations with categories)
+-- ✅ Gratitude: 4 records (NEW - gratitude prompts)
+-- ✅ Meditations: 3 records (NEW - meditation library)
+-- ✅ Coupons: 1 active (LAUNCH100 - 100% off for 30 days)
 -- ============================================================================
