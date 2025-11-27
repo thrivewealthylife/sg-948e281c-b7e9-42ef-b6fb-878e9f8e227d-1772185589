@@ -36,32 +36,40 @@ const AuthCallbackPage: NextPage = () => {
       return;
     }
 
-    // Aggressive timeout: if not redirected within 3 seconds, force navigation
+    // IMPROVED: Extend timeout to 5 seconds and redirect to login (not homepage) on timeout
     const forceRedirectTimeout = setTimeout(() => {
-      console.warn("[AuthCallback] Forcing redirect after 3 second timeout");
-      router.replace("/");
-    }, 3000);
+      console.warn("[AuthCallback] OAuth callback timed out after 5 seconds - redirecting to login");
+      setError("Authentication timed out. Please try signing in again.");
+      router.replace("/login");
+    }, 5000);
 
     const handleCallback = async () => {
       try {
-        const { code, error: queryError } = router.query as {
+        const { code, error: queryError, error_description } = router.query as {
           code?: string;
           error?: string;
+          error_description?: string;
         };
 
+        // IMPROVED: Better error handling for OAuth errors
         if (queryError) {
+          console.error("[AuthCallback] OAuth error:", queryError, error_description);
           clearTimeout(forceRedirectTimeout);
-          setError(
-            typeof queryError === "string"
-              ? queryError
-              : "Authentication failed. Please try again."
-          );
-          // Redirect to login after 2 seconds
-          setTimeout(() => router.replace("/login"), 2000);
+          
+          let errorMessage = "Authentication failed. Please try again.";
+          if (typeof error_description === "string") {
+            errorMessage = error_description;
+          } else if (typeof queryError === "string") {
+            errorMessage = queryError;
+          }
+          
+          setError(errorMessage);
+          setTimeout(() => router.replace("/login"), 3000);
           return;
         }
 
         if (code && typeof code === "string") {
+          console.log("[AuthCallback] Exchanging authorization code...");
           setStatus("Exchanging authorization code...");
 
           const {
@@ -70,53 +78,89 @@ const AuthCallbackPage: NextPage = () => {
           } = await supabase.auth.exchangeCodeForSession(code);
 
           if (exchangeError) {
-            console.error("exchangeCodeForSession error:", exchangeError);
+            console.error("[AuthCallback] exchangeCodeForSession error:", exchangeError);
             clearTimeout(forceRedirectTimeout);
-            setError(exchangeError.message);
-            setTimeout(() => router.replace("/login"), 2000);
+            setError(`Sign in failed: ${exchangeError.message}`);
+            setTimeout(() => router.replace("/login"), 3000);
             return;
           }
 
-          if (exchangeData.session) {
+          // IMPROVED: Validate session was actually created
+          if (!exchangeData.session) {
+            console.error("[AuthCallback] No session returned after code exchange");
+            clearTimeout(forceRedirectTimeout);
+            setError("Failed to create session. Please try signing in again.");
+            setTimeout(() => router.replace("/login"), 3000);
+            return;
+          }
+
+          // IMPROVED: Double-check session is valid before redirecting
+          if (exchangeData.session && exchangeData.session.user) {
+            console.log("[AuthCallback] Session created successfully for user:", exchangeData.session.user.id);
             clearTimeout(forceRedirectTimeout);
             setStatus("Success! Redirecting...");
-            router.replace("/");
+            
+            // Check for redirect parameter in sessionStorage
+            const redirectPath = typeof window !== "undefined" 
+              ? sessionStorage.getItem("redirectAfterLogin") 
+              : null;
+            
+            if (redirectPath) {
+              sessionStorage.removeItem("redirectAfterLogin");
+              router.replace(redirectPath);
+            } else {
+              router.replace("/");
+            }
             return;
           }
         }
 
-        // Check for existing session
+        // IMPROVED: More thorough session check
+        console.log("[AuthCallback] Checking for existing session...");
         const {
           data: { session },
           error: sessionError,
         } = await supabase.auth.getSession();
 
         if (sessionError) {
-          console.error("Session error:", sessionError);
+          console.error("[AuthCallback] Session check error:", sessionError);
           clearTimeout(forceRedirectTimeout);
           setError("Failed to establish session. Please try signing in again.");
-          setTimeout(() => router.replace("/login"), 2000);
+          setTimeout(() => router.replace("/login"), 3000);
           return;
         }
 
-        if (session) {
+        if (session && session.user) {
+          console.log("[AuthCallback] Existing session found for user:", session.user.id);
           clearTimeout(forceRedirectTimeout);
           setStatus("Success! Redirecting...");
-          router.replace("/");
+          
+          // Check for redirect parameter
+          const redirectPath = typeof window !== "undefined" 
+            ? sessionStorage.getItem("redirectAfterLogin") 
+            : null;
+          
+          if (redirectPath) {
+            sessionStorage.removeItem("redirectAfterLogin");
+            router.replace(redirectPath);
+          } else {
+            router.replace("/");
+          }
           return;
         }
 
-        // No session found
+        // IMPROVED: No valid session found - redirect to login instead of homepage
+        console.warn("[AuthCallback] No valid session found - redirecting to login");
         clearTimeout(forceRedirectTimeout);
         setError(
           "Unable to establish session. Your browser's privacy settings may be blocking authentication. Please try logging in with email and password."
         );
         setTimeout(() => router.replace("/login"), 3000);
       } catch (err) {
-        console.error("Unexpected error in callback:", err);
+        console.error("[AuthCallback] Unexpected error in callback:", err);
         clearTimeout(forceRedirectTimeout);
         setError("An unexpected error occurred. Please try again.");
-        setTimeout(() => router.replace("/login"), 2000);
+        setTimeout(() => router.replace("/login"), 3000);
       }
     };
 
