@@ -78,12 +78,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           crm_lead_id: null,
           email_bounce_reason: null,
           email_bounced: false,
+          email_unsubscribed: false,
+          email_unsubscribed_at: null,
           language: "en",
+          last_email_engagement: null,
           last_ip: null,
           last_login_at: null,
           mfa_enabled: false,
           mfa_verified: false,
+          phone: null,
           phone_number: null,
+          tts_preferences: {},
         } as Profile);
       }
     } catch (error) {
@@ -105,12 +110,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         crm_lead_id: null,
         email_bounce_reason: null,
         email_bounced: false,
+        email_unsubscribed: false,
+        email_unsubscribed_at: null,
         language: "en",
+        last_email_engagement: null,
         last_ip: null,
         last_login_at: null,
         mfa_enabled: false,
         mfa_verified: false,
+        phone: null,
         phone_number: null,
+        tts_preferences: {},
       } as Profile);
     }
   };
