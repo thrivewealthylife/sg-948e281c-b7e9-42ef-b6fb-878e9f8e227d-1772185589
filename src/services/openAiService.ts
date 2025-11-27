@@ -173,126 +173,166 @@ export const openAiService = {
       customPrompt?: string;
     }
   ): Promise<OpenAIResponse> {
-    try {
-      const selectedModel = options?.model || this.config.model;
+    const maxRetries = 2;
+    let lastError: Error | null = null;
 
-      if (!process.env.NEXT_PUBLIC_OPENAI_API_KEY) {
-        return {
-          message: "OpenAI integration is not configured. Please add your OpenAI API key in the settings.",
-          metadata: { error: "missing_credentials" }
-        };
-      }
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const selectedModel = options?.model || this.config.model;
 
-      // Detect conversation intent for adaptive coaching
-      const intent = detectConversationIntent(message, conversationHistory);
-      
-      // Compile dynamic system prompt
-      const systemPrompt = compileDynamicPrompt(
-        userContext,
-        intent,
-        options?.pillarSlug,
-        options?.customPrompt
-      );
-
-      // Prepare messages for OpenAI
-      const messages: Array<{ role: string; content: string }> = [
-        { role: "system", content: systemPrompt }
-      ];
-
-      // Add conversation history (last 10 messages for context)
-      const recentHistory = conversationHistory.slice(-10);
-      messages.push(...recentHistory.map(msg => ({
-        role: msg.role,
-        content: msg.content
-      })));
-
-      // Add current user message
-      messages.push({
-        role: "user",
-        content: message
-      });
-
-      console.log(`[openAiService] Intent detected: ${intent.type} (${intent.confidence})`);
-
-      const response = await fetch(`${this.config.baseUrl}/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          messages,
-          model: selectedModel,
-          temperature: options?.temperature || 0.7,
-          max_tokens: options?.maxTokens || 1000,
-          user: userContext.userId,
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: "Unknown error" }));
-        console.error("[openAiService] API error:", response.status, errorData);
-
-        let userMessage = "I'm experiencing technical difficulties. Please try again in a moment.";
-        
-        if (response.status === 429) {
-          userMessage = "I'm receiving a lot of requests right now. Please wait a moment and try again.";
-        } else if (response.status === 401) {
-          userMessage = "OpenAI API authentication failed. Please check your API key configuration.";
-        } else if (response.status === 500 || response.status === 502 || response.status === 503) {
-          userMessage = "The AI service is temporarily unavailable. Please try again in a few moments.";
+        if (!process.env.NEXT_PUBLIC_OPENAI_API_KEY) {
+          return {
+            message: "OpenAI integration is not configured. Please add your OpenAI API key in the settings.",
+            metadata: { error: "missing_credentials" }
+          };
         }
 
-        return {
-          message: userMessage,
-          metadata: { 
-            error: "api_error", 
-            status: response.status,
-            details: errorData.error 
+        const intent = detectConversationIntent(message, conversationHistory);
+        const systemPrompt = compileDynamicPrompt(
+          userContext,
+          intent,
+          options?.pillarSlug,
+          options?.customPrompt
+        );
+
+        const messages: Array<{ role: string; content: string }> = [
+          { role: "system", content: systemPrompt }
+        ];
+
+        const recentHistory = conversationHistory.slice(-10);
+        messages.push(...recentHistory.map(msg => ({
+          role: msg.role,
+          content: msg.content
+        })));
+
+        messages.push({
+          role: "user",
+          content: message
+        });
+
+        if (attempt > 0) {
+          console.log(`[openAiService] Retry attempt ${attempt}/${maxRetries}`);
+          await new Promise(resolve => setTimeout(resolve, Math.pow(2, attempt) * 1000));
+        }
+
+        console.log(`[openAiService] Intent: ${intent.type} (confidence: ${intent.confidence})`);
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 25000);
+
+        const response = await fetch(`${this.config.baseUrl}/chat`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            messages,
+            model: selectedModel,
+            temperature: options?.temperature || 0.7,
+            max_tokens: options?.maxTokens || 800,
+            user: userContext.userId,
+          }),
+          signal: controller.signal,
+        });
+
+        clearTimeout(timeoutId);
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({ error: "Unknown error" }));
+          console.error("[openAiService] API error:", response.status, errorData);
+
+          if (response.status === 429 && attempt < maxRetries) {
+            lastError = new Error("Rate limit exceeded");
+            continue;
           }
-        };
-      }
 
-      const data = await response.json();
-      console.log("[openAiService] Received response from OpenAI");
+          if (response.status >= 500 && attempt < maxRetries) {
+            lastError = new Error("Server error");
+            continue;
+          }
 
-      // Log interaction for analytics
-      await this.logInteraction(
-        userContext.userId, 
-        message, 
-        data.message, 
-        "openai", 
-        selectedModel,
-        { intent: intent.type, confidence: intent.confidence }
-      );
+          let userMessage = "I'm experiencing technical difficulties. Please try again in a moment.";
+          
+          if (response.status === 429) {
+            userMessage = "I'm receiving a lot of requests right now. Please wait a moment and try again.";
+          } else if (response.status === 401) {
+            userMessage = "OpenAI API authentication failed. Please check your API key configuration.";
+          } else if (response.status === 500 || response.status === 502 || response.status === 503) {
+            userMessage = "The AI service is temporarily unavailable. Please try again in a few moments.";
+          }
 
-      return {
-        message: data.message || "I'm here to support you on your journey.",
-        sessionId: data.id,
-        metadata: {
-          provider: "openai",
-          model: selectedModel,
-          intent: intent.type,
-          confidence: intent.confidence
-        },
-        model: selectedModel,
-        usage: data.usage
-      };
-    } catch (error) {
-      console.error("[openAiService] Error communicating with OpenAI:", error);
-      
-      const isNetworkError = error instanceof TypeError && error.message.includes("fetch");
-      const userMessage = isNetworkError
-        ? "Unable to connect to the AI service. Please check your internet connection and try again."
-        : "I'm experiencing technical difficulties. Please try again in a moment.";
-
-      return {
-        message: userMessage,
-        metadata: { 
-          error: "api_error", 
-          details: error instanceof Error ? error.message : "Unknown error" 
+          return {
+            message: userMessage,
+            metadata: { 
+              error: "api_error", 
+              status: response.status,
+              details: errorData.error,
+              attempt: attempt + 1
+            }
+          };
         }
-      };
+
+        const data = await response.json();
+        console.log("[openAiService] Response received successfully");
+
+        await this.logInteraction(
+          userContext.userId, 
+          message, 
+          data.message, 
+          "openai", 
+          selectedModel,
+          { intent: intent.type, confidence: intent.confidence, attempt: attempt + 1 }
+        );
+
+        return {
+          message: data.message || "I'm here to support you on your journey.",
+          sessionId: data.id,
+          metadata: {
+            provider: "openai",
+            model: selectedModel,
+            intent: intent.type,
+            confidence: intent.confidence,
+            attempt: attempt + 1
+          },
+          model: selectedModel,
+          usage: data.usage
+        };
+      } catch (error) {
+        console.error(`[openAiService] Attempt ${attempt + 1} failed:`, error);
+        lastError = error instanceof Error ? error : new Error("Unknown error");
+        
+        if (attempt === maxRetries) {
+          const isNetworkError = error instanceof TypeError && error.message.includes("fetch");
+          const isAbortError = error instanceof Error && error.name === "AbortError";
+          
+          let userMessage = "I'm experiencing technical difficulties. Please try again in a moment.";
+          
+          if (isNetworkError) {
+            userMessage = "Unable to connect to the AI service. Please check your internet connection and try again.";
+          } else if (isAbortError) {
+            userMessage = "The request took too long. Please try again with a shorter message or wait a moment.";
+          }
+
+          return {
+            message: userMessage,
+            metadata: { 
+              error: "api_error", 
+              details: lastError.message,
+              attempts: maxRetries + 1
+            }
+          };
+        }
+      }
     }
+
+    return {
+      message: "I'm experiencing technical difficulties after multiple attempts. Please try again in a moment.",
+      metadata: { 
+        error: "max_retries_exceeded", 
+        details: lastError?.message,
+        attempts: maxRetries + 1
+      }
+    };
   },
 
   buildSystemPrompt(userContext: UserContext): string {
