@@ -389,7 +389,7 @@ class HybridTTSService {
       }
       throw error;
     }
-  },
+  }
 
   async playAudio(audioUrl: string): Promise<void> {
     return new Promise((resolve, reject) => {
