@@ -235,26 +235,35 @@ export default function AdminDashboard() {
 
   // Authorization check
   useEffect(() => {
-    if (authLoading) return;
+    // If auth is still loading, wait.
+    if (authLoading) {
+      return;
+    }
 
+    // If there's no user, they should be redirected. Let other logic handle it.
     if (!user) {
-      router.replace("/login");
+      router.replace("/login?redirect=/admin");
       return;
     }
 
+    // If we have a user but no profile yet, it's loading.
     if (!profile) {
-      checkUser();
+      console.log("[Admin] Profile not loaded yet. Waiting...");
+      // The loader condition below will handle showing the loading spinner.
       return;
     }
 
+    // Once we have a profile, perform the authorization check.
     if (isAdminRole(profile.role)) {
+      console.log("[Admin] Access granted. Role:", profile.role);
       setIsAuthorized(true);
       setShowAccessDenied(false);
     } else {
+      console.log("[Admin] Access denied. Role:", profile.role);
       setIsAuthorized(false);
       setShowAccessDenied(true);
     }
-  }, [authLoading, user, profile, router, checkUser]);
+  }, [authLoading, user, profile, router]);
 
   // Load data when authorized
   useEffect(() => {

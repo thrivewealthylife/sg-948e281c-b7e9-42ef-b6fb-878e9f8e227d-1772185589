@@ -214,32 +214,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [router]);
 
-  // Authorization check
-  useEffect(() => {
-    if (authLoading) return;
-
-    if (!user) {
-      router.replace("/login");
-      return;
-    }
-
-    // CRITICAL FIX: Wait for profile to load before checking authorization
-    if (!profile) {
-      console.log("[Auth] Waiting for profile to load before authorization check...");
-      return;
-    }
-
-    if (isAdminRole(profile.role)) {
-      console.log("[Auth] Admin access granted for role:", profile.role);
-      setIsAuthorized(true);
-      setShowAccessDenied(false);
-    } else {
-      console.log("[Auth] Admin access denied for role:", profile.role);
-      setIsAuthorized(false);
-      setShowAccessDenied(true);
-    }
-  }, [authLoading, user, profile, router]);
-
   // Auth operations
   const login = async (email: string, password: string) => {
     setIsLoading(true);

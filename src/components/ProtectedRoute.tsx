@@ -25,7 +25,6 @@ export function ProtectedRoute({ children, requiredPlan }: ProtectedRouteProps) 
         isLoading,
         hasUser: !!user,
         hasProfile: !!profile,
-        hasSession: !!session,
         requiredPlan,
       });
 
@@ -35,47 +34,28 @@ export function ProtectedRoute({ children, requiredPlan }: ProtectedRouteProps) 
         return;
       }
 
-      // If not authenticated, we're done checking
+      // If not authenticated, redirect will happen. Stop checking access.
       if (!isAuthenticated) {
-        console.log("[ProtectedRoute] Not authenticated");
+        console.log("[ProtectedRoute] Not authenticated, access check stopped.");
         setIsCheckingAccess(false);
         return;
       }
 
-      // CRITICAL FIX: If we need to check plan access but profile isn't loaded yet, wait for it
+      // If a plan is required, but we don't have the profile data yet, wait.
       if (requiredPlan && !profile) {
-        console.log("[ProtectedRoute] Profile not loaded yet, refreshing...");
-        
-        // Give profile 2 seconds to load
-        const timeout = setTimeout(() => {
-          console.warn("[ProtectedRoute] Profile load timeout, proceeding with access check");
-          setIsCheckingAccess(false);
-          
-          // If still no profile after timeout, deny access to premium content
-          if (requiredPlan && requiredPlan !== "free") {
-            setAccessDenied(true);
-          }
-        }, 2000);
-
-        try {
-          await checkUser();
-          clearTimeout(timeout);
-          console.log("[ProtectedRoute] Profile refreshed successfully");
-        } catch (error) {
-          console.error("[ProtectedRoute] Profile refresh failed:", error);
-          clearTimeout(timeout);
-        }
+        console.log("[ProtectedRoute] Profile not loaded yet, waiting...");
+        return;
       }
 
-      // Perform access check
-      if (requiredPlan) {
+      // Perform access check only when we have the required data
+      if (requiredPlan && profile) {
         const hasRequiredAccess = hasAccess(requiredPlan);
         console.log("[ProtectedRoute] Access check result:", {
           requiredPlan,
           hasRequiredAccess,
-          userPlan: profile?.plan,
+          userPlan: profile.plan,
         });
-        
+
         if (!hasRequiredAccess) {
           setAccessDenied(true);
         } else {
@@ -87,10 +67,10 @@ export function ProtectedRoute({ children, requiredPlan }: ProtectedRouteProps) 
     };
 
     verifyAccess();
-  }, [isAuthenticated, isLoading, user, profile, session, requiredPlan, checkUser, hasAccess]);
+  }, [isAuthenticated, isLoading, profile, requiredPlan, hasAccess]);
 
   // Show loading state while checking
-  if (isLoading || isCheckingAccess) {
+  if (isLoading || (requiredPlan && !profile && isAuthenticated)) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-amber-50 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 flex items-center justify-center">
         <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm">
