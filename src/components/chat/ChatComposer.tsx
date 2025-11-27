@@ -1,7 +1,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Mic, MicOff, Send, Volume2, VolumeX, Loader2 } from "lucide-react";
+import { Mic, MicOff, Send, Loader2 } from "lucide-react";
 import { VoiceVisualizer } from "@/components/chat/VoiceVisualizer";
 
 interface ChatComposerProps {
@@ -24,8 +24,6 @@ export function ChatComposer({
   isLoading,
   listening,
   toggleListening,
-  ttsEnabled,
-  setTtsEnabled,
   compact = false,
   micLevel = 0,
 }: ChatComposerProps) {
@@ -38,23 +36,27 @@ export function ChatComposer({
 
   return (
     <div
-      className={`${compact ? "p-2" : "border-t p-4"} bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/60`}
+      className="p-4 bg-background"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div className={`flex flex-col gap-2 ${compact ? "max-w-2xl" : "max-w-4xl"} mx-auto`}>
-        <div className="flex gap-2 items-end rounded-2xl border border-emerald-500/15 bg-gradient-to-br from-background/70 to-muted/30 shadow-sm px-2 py-2">
+      <div className="max-w-4xl mx-auto">
+        <div className="flex gap-3 items-end">
           <Button
             type="button"
-            variant={listening ? "secondary" : "outline"}
+            variant={listening ? "secondary" : "ghost"}
             onClick={toggleListening}
             disabled={isLoading}
             size="icon"
-            className={`relative flex-shrink-0 ${compact ? "h-10 w-10" : "h-11 w-11"} ${listening ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-700 ring-2 ring-emerald-500/20" : ""}`}
+            className={`relative flex-shrink-0 h-12 w-12 rounded-full ${
+              listening
+                ? "bg-emerald-500/10 border border-emerald-500/40 text-emerald-700 ring-2 ring-emerald-500/20"
+                : "hover:bg-muted"
+            }`}
             title={listening ? "Stop listening" : "Start listening"}
             aria-label={listening ? "Stop listening" : "Start listening"}
             aria-pressed={listening}
           >
-            {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+            {listening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
             {listening && (
               <span
                 className="pointer-events-none absolute inset-0 rounded-full animate-ping"
@@ -64,7 +66,7 @@ export function ChatComposer({
             )}
           </Button>
 
-          <div className="flex-1 relative">
+          <div className="flex-1">
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -76,25 +78,16 @@ export function ChatComposer({
                     ? "Waiting for response..."
                     : "Share what you need support with today..."
               }
-              className={`${compact ? "min-h-[44px] text-sm" : "min-h-[52px] text-base"} max-h-32 resize-none bg-muted/50 border-muted pr-12 rounded-2xl leading-relaxed overflow-y-auto`}
+              className="min-h-[52px] max-h-40 resize-none bg-muted/50 border-muted rounded-2xl text-base leading-relaxed overflow-y-auto px-4 py-3"
               disabled={isLoading}
             />
-            <button
-              type="button"
-              onClick={() => setTtsEnabled(!ttsEnabled)}
-              className={`absolute ${compact ? "right-1.5 bottom-1.5 h-7 w-7" : "right-2 bottom-2 h-8 w-8"} rounded-full flex items-center justify-center border border-border text-muted-foreground bg-background/40 hover:text-foreground hover:bg-muted/60 transition-colors`}
-              title={ttsEnabled ? "Disable voice responses" : "Enable voice responses"}
-              aria-label={ttsEnabled ? "Disable voice responses" : "Enable voice responses"}
-            >
-              {ttsEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-            </button>
           </div>
 
           <Button
             onClick={onSend}
             disabled={!input.trim() || isLoading}
             size="icon"
-            className={`flex-shrink-0 ${compact ? "h-11 w-11" : "h-12 w-12"} bg-gradient-to-r from-emerald-600 to-blue-600 hover:opacity-90 text-white disabled:opacity-50`}
+            className="flex-shrink-0 h-12 w-12 rounded-full bg-gradient-to-r from-emerald-600 to-blue-600 hover:opacity-90 text-white disabled:opacity-50 shadow-lg"
             aria-label="Send message"
           >
             {isLoading ? (
@@ -104,11 +97,11 @@ export function ChatComposer({
             )}
           </Button>
         </div>
+
         {listening && (
-          <VoiceVisualizer active className={`${compact ? "mt-0.5" : "mt-0"} w-full`} inputLevel={micLevel} />
+          <VoiceVisualizer active className="mt-2 w-full" inputLevel={micLevel} />
         )}
       </div>
     </div>
   );
 }
-  

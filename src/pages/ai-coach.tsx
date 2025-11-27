@@ -1,6 +1,5 @@
 
 import { useState, useEffect, useCallback } from "react";
-import { AppLayout } from "@/components/AppLayout";
 import { CoachHeader } from "@/components/chat/CoachHeader";
 import { MessageList, ChatMessage as UIMessage } from "@/components/chat/MessageList";
 import { ChatComposer } from "@/components/chat/ChatComposer";
@@ -203,63 +202,61 @@ export default function AICoachPage() {
 
   if (initialLoading) {
     return (
-      <AppLayout>
-        <div className="flex flex-col items-center justify-center h-[calc(100vh-200px)] gap-4">
-          <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
-          <p className="text-sm text-muted-foreground">Initializing your AI coach...</p>
-        </div>
-      </AppLayout>
+      <div className="flex flex-col items-center justify-center h-screen gap-4 bg-background">
+        <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
+        <p className="text-sm text-muted-foreground">Initializing your AI coach...</p>
+      </div>
     );
   }
 
   const displayMessages = messages.filter((m) => m.role !== "system") as UIMessage[];
 
   return (
-    <AppLayout>
-      <div className="flex flex-col h-[calc(100vh-5rem)]">
-        <CoachHeader
-          title="TWL AI Coach"
-          ttsEnabled={ttsEnabled}
-          onToggleAudio={() => setTtsEnabled((v) => !v)}
-          onHistory={() => setDrawerOpen(true)}
-          onClear={handleClearThread}
-        />
+    <div className="flex flex-col h-screen bg-background">
+      <CoachHeader
+        title="TWL AI Coach"
+        ttsEnabled={ttsEnabled}
+        onToggleAudio={() => setTtsEnabled((v) => !v)}
+        onHistory={() => setDrawerOpen(true)}
+        onClear={handleClearThread}
+      />
 
-        {connectionError && (
-          <div className="px-4 py-2">
-            <Alert variant="destructive" className="border-red-500/50">
-              <Wifi className="h-4 w-4" />
-              <AlertDescription className="flex items-center justify-between">
-                <span className="text-sm">{connectionError}</span>
-                <button
-                  onClick={retryConnection}
-                  className="ml-4 flex items-center gap-2 text-sm underline hover:no-underline"
-                >
-                  <RefreshCw className="h-3 w-3" />
-                  Retry
-                </button>
-              </AlertDescription>
-            </Alert>
-          </div>
-        )}
+      {connectionError && (
+        <div className="px-4 py-2">
+          <Alert variant="destructive" className="border-red-500/50">
+            <Wifi className="h-4 w-4" />
+            <AlertDescription className="flex items-center justify-between">
+              <span className="text-sm">{connectionError}</span>
+              <button
+                onClick={retryConnection}
+                className="ml-4 flex items-center gap-2 text-sm underline hover:no-underline"
+              >
+                <RefreshCw className="h-3 w-3" />
+                Retry
+              </button>
+            </AlertDescription>
+          </Alert>
+        </div>
+      )}
 
-        {showSlowWarning && !connectionError && (
-          <div className="px-4 py-2">
-            <Alert
-              variant="default"
-              className="border-yellow-500/50 bg-yellow-50 dark:bg-yellow-950/20"
-            >
-              <AlertCircle className="h-4 w-4 text-yellow-600" />
-              <AlertDescription className="text-sm text-yellow-800 dark:text-yellow-200">
-                The AI is taking longer than usual ({loadingDuration}s). This might be due to high
-                server load. Your request is still processing...
-              </AlertDescription>
-            </Alert>
-          </div>
-        )}
+      {showSlowWarning && !connectionError && (
+        <div className="px-4 py-2">
+          <Alert
+            variant="default"
+            className="border-yellow-500/50 bg-yellow-50 dark:bg-yellow-950/20"
+          >
+            <AlertCircle className="h-4 w-4 text-yellow-600" />
+            <AlertDescription className="text-sm text-yellow-800 dark:text-yellow-200">
+              The AI is taking longer than usual ({loadingDuration}s). This might be due to high
+              server load. Your request is still processing...
+            </AlertDescription>
+          </Alert>
+        </div>
+      )}
 
-        <MessageList messages={displayMessages} isLoading={isLoading} />
+      <MessageList messages={displayMessages} isLoading={isLoading} />
 
+      <div className="border-t bg-background">
         <ChatComposer
           input={input}
           setInput={setInput}
@@ -271,90 +268,100 @@ export default function AICoachPage() {
           setTtsEnabled={setTtsEnabled}
         />
 
-        <div className="border-t bg-background/95">
-          <div className="max-w-4xl mx-auto px-4 py-3 flex flex-wrap gap-3 justify-between">
-            <div className="flex flex-wrap gap-2">
+        <div className="border-t bg-muted/30 backdrop-blur-sm">
+          <div className="max-w-4xl mx-auto px-4 py-3">
+            <div className="grid grid-cols-4 gap-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
-                className="rounded-2xl gap-2"
+                className="flex flex-col items-center gap-1.5 h-auto py-2.5 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors"
                 onClick={() =>
                   handleQuickExercise(
                     "Share a powerful affirmation for my Thrive Wealthy Life journey and how to embody it today."
                   )
                 }
               >
-                <Sparkles className="w-4 h-4 text-emerald-500" />
-                <span className="text-xs font-medium">Affirmation</span>
+                <Sparkles className="w-5 h-5 text-emerald-500" />
+                <div className="flex flex-col items-center">
+                  <span className="text-xs font-medium">Affirmation</span>
+                  <span className="text-[10px] text-muted-foreground">Empower your mindset</span>
+                </div>
               </Button>
+
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
-                className="rounded-2xl gap-2"
+                className="flex flex-col items-center gap-1.5 h-auto py-2.5 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
                 onClick={() =>
                   handleQuickExercise(
                     "Guide me through a short grounding meditation to align my mind with abundance."
                   )
                 }
               >
-                <Moon className="w-4 h-4 text-blue-500" />
-                <span className="text-xs font-medium">Meditation</span>
+                <Moon className="w-5 h-5 text-blue-500" />
+                <div className="flex flex-col items-center">
+                  <span className="text-xs font-medium">Meditation</span>
+                  <span className="text-[10px] text-muted-foreground">Find your center</span>
+                </div>
               </Button>
+
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
-                className="rounded-2xl gap-2"
+                className="flex flex-col items-center gap-1.5 h-auto py-2.5 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
                 onClick={() =>
                   handleQuickExercise(
                     "Lead a 2-minute gratitude practice to amplify my Thrive Wealthy Life energy."
                   )
                 }
               >
-                <Heart className="w-4 h-4 text-rose-500" />
-                <span className="text-xs font-medium">Gratitude</span>
+                <Heart className="w-5 h-5 text-rose-500" />
+                <div className="flex flex-col items-center">
+                  <span className="text-xs font-medium">Gratitude</span>
+                  <span className="text-[10px] text-muted-foreground">Amplify abundance</span>
+                </div>
               </Button>
+
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
-                className="rounded-2xl gap-2"
+                className="flex flex-col items-center gap-1.5 h-auto py-2.5 hover:bg-violet-50 dark:hover:bg-violet-950/30 transition-colors"
                 onClick={() =>
                   handleQuickExercise(
                     "Guide me through a vivid visualization of my thriving, wealthy life."
                   )
                 }
               >
-                <Eye className="w-4 h-4 text-violet-500" />
-                <span className="text-xs font-medium">Visualization</span>
+                <Eye className="w-5 h-5 text-violet-500" />
+                <div className="flex flex-col items-center">
+                  <span className="text-xs font-medium">Visualization</span>
+                  <span className="text-[10px] text-muted-foreground">See your success</span>
+                </div>
               </Button>
             </div>
-            <p className="text-[11px] text-muted-foreground max-w-xs">
-              Tap an exercise to instantly shift your state and reconnect with your Thrive Wealthy
-              Life vision.
-            </p>
           </div>
         </div>
-
-        <ChatSettingsDrawer
-          open={isDrawerOpen}
-          onOpenChange={setDrawerOpen}
-          prefs={chatPrefs.prefs}
-          setModel={chatPrefs.setModel}
-          setCustomModelId={chatPrefs.setCustomModelId}
-          setSystemPrompt={chatPrefs.setSystemPrompt}
-          setTemperature={chatPrefs.setTemperature}
-          setMaxTokens={chatPrefs.setMaxTokens}
-          setStreamingEnabled={chatPrefs.setStreamingEnabled}
-          setHandsFreeListening={chatPrefs.setHandsFreeListening}
-          setTapSuggestions={chatPrefs.setTapSuggestions}
-          setToolbarEnabled={chatPrefs.setToolbarEnabled}
-          onReset={chatPrefs.reset}
-        />
       </div>
-    </AppLayout>
+
+      <ChatSettingsDrawer
+        open={isDrawerOpen}
+        onOpenChange={setDrawerOpen}
+        prefs={chatPrefs.prefs}
+        setModel={chatPrefs.setModel}
+        setCustomModelId={chatPrefs.setCustomModelId}
+        setSystemPrompt={chatPrefs.setSystemPrompt}
+        setTemperature={chatPrefs.setTemperature}
+        setMaxTokens={chatPrefs.setMaxTokens}
+        setStreamingEnabled={chatPrefs.setStreamingEnabled}
+        setHandsFreeListening={chatPrefs.setHandsFreeListening}
+        setTapSuggestions={chatPrefs.setTapSuggestions}
+        setToolbarEnabled={chatPrefs.setToolbarEnabled}
+        onReset={chatPrefs.reset}
+      />
+    </div>
   );
 }
-  
