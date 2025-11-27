@@ -170,7 +170,7 @@ export default function HomePage() {
         ),
       ]);
 
-      // Process results safely
+      // Process results safely with detailed error logging
       const goals = goalsResult.status === "fulfilled" ? goalsResult.value : null;
       const streak = streakResult.status === "fulfilled" ? streakResult.value : 0;
       const personalizationData = personalizationResult.status === "fulfilled" ? personalizationResult.value : null;
@@ -181,6 +181,38 @@ export default function HomePage() {
       const gratitudeData = allGratitude.status === "fulfilled" ? allGratitude.value : [];
       const shortsData = allShorts.status === "fulfilled" ? allShorts.value : [];
       const pillarsData = pillars.status === "fulfilled" ? pillars.value : [];
+
+      // Log any failed promises for debugging
+      if (goalsResult.status === "rejected") {
+        console.error("[HomePage] Failed to load user goals:", goalsResult.reason);
+      }
+      if (streakResult.status === "rejected") {
+        console.error("[HomePage] Failed to load streak:", streakResult.reason);
+      }
+      if (personalizationResult.status === "rejected") {
+        console.error("[HomePage] Failed to load personalization:", personalizationResult.reason);
+      }
+      if (progressResult.status === "rejected") {
+        console.error("[HomePage] Failed to load progress:", progressResult.reason);
+      }
+      if (allMeditations.status === "rejected") {
+        console.error("[HomePage] Failed to load meditations:", allMeditations.reason);
+      }
+      if (allQuickFixes.status === "rejected") {
+        console.error("[HomePage] Failed to load quick fixes:", allQuickFixes.reason);
+      }
+      if (allAffirmations.status === "rejected") {
+        console.error("[HomePage] Failed to load affirmations:", allAffirmations.reason);
+      }
+      if (allGratitude.status === "rejected") {
+        console.error("[HomePage] Failed to load gratitude:", allGratitude.reason);
+      }
+      if (allShorts.status === "rejected") {
+        console.error("[HomePage] Failed to load shorts:", allShorts.reason);
+      }
+      if (pillars.status === "rejected") {
+        console.error("[HomePage] Failed to load pillars:", pillars.reason);
+      }
 
       setUserGoals(goals);
       setCurrentStreak(streak);
@@ -236,12 +268,33 @@ export default function HomePage() {
       const shortsShuffled = personalizationService.shuffleWithSeed(shortsData, seed);
       setDailyShorts(shortsShuffled.slice(0, 3));
     } catch (error) {
-      console.error("Error loading today's data:", error);
-      toast({
-        title: "Loading Error",
-        description: "Some content failed to load. Please refresh the page.",
-        variant: "destructive"
-      });
+      console.error("[HomePage] Critical error loading today's data:", error);
+      
+      // Check if it's a Supabase connection error
+      if (error && typeof error === "object" && "message" in error) {
+        const errorMessage = (error as Error).message.toLowerCase();
+        if (errorMessage.includes("requested path is invalid") || 
+            errorMessage.includes("network") ||
+            errorMessage.includes("fetch")) {
+          toast({
+            title: "Connection Error",
+            description: "Unable to connect to the server. Please check your internet connection and refresh the page.",
+            variant: "destructive"
+          });
+        } else {
+          toast({
+            title: "Loading Error",
+            description: "Some content failed to load. Please refresh the page.",
+            variant: "destructive"
+          });
+        }
+      } else {
+        toast({
+          title: "Loading Error",
+          description: "Some content failed to load. Please refresh the page.",
+          variant: "destructive"
+        });
+      }
     } finally {
       setIsLoading(false);
     }
@@ -484,7 +537,11 @@ export default function HomePage() {
             <CardContent className="p-8">
               <div className="flex flex-col md:flex-row items-center gap-6">
                 <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center shadow-xl text-4xl">
-                  {primaryPillar.icon}
+                  {typeof primaryPillar.icon === "string" ? (
+                    <span>{primaryPillar.icon}</span>
+                  ) : (
+                    primaryPillar.icon
+                  )}
                 </div>
                 <div className="flex-1 text-center md:text-left space-y-2">
                   <Badge variant="secondary" className="bg-brand-primary/20 text-brand-primary mb-2">
