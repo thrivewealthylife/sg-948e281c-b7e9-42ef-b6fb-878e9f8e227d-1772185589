@@ -47,8 +47,13 @@ interface PricingPlan {
   id: string;
   plan_type: string;
   billing_interval: string;
-  amount_usd: number;
+  price: number;
   stripe_price_id: string | null;
+  created_at?: string | null;
+  currency?: string | null;
+  features?: any;
+  is_active?: boolean | null;
+  updated_at?: string | null;
 }
 
 export default function PricingPage() {
@@ -94,7 +99,7 @@ export default function PricingPage() {
         }
 
         if (data) {
-          setPricingPlans(data);
+          setPricingPlans(data as PricingPlan[]);
           console.log("[Pricing] Loaded plans from database:", data);
         }
       } catch (error) {
@@ -131,15 +136,15 @@ export default function PricingPage() {
 
     return {
       monthly: {
-        amountUSD: monthlyPlan?.amount_usd || 29,
+        amountUSD: monthlyPlan?.price || 29,
         stripePriceId: monthlyPlan?.stripe_price_id || null,
       },
       yearly: {
-        amountUSD: yearlyPlan?.amount_usd || 199,
+        amountUSD: yearlyPlan?.price || 199,
         stripePriceId: yearlyPlan?.stripe_price_id || null,
       },
       lifetime: {
-        amountUSD: lifetimePlan?.amount_usd || 399,
+        amountUSD: lifetimePlan?.price || 399,
         stripePriceId: lifetimePlan?.stripe_price_id || null,
       },
     };
