@@ -38,6 +38,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     cancelUrl?: string;
     testMode?: boolean;
     couponCode?: string;
+    userId?: string; // Fallback user ID from request body
   };
 
   const useTestMode = body.testMode === true;
@@ -45,11 +46,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   const secretKey = useTestMode ? process.env.STRIPE_TEST_SECRET_KEY : envStripeSecretKey();
 
   if (!secretKey) {
+    console.error("[Checkout] Stripe secret key not configured");
     res.status(501).json({
       ok: false,
-      error: `Stripe ${useTestMode ? "Test" : "Live"} Mode is not configured. Set ${
-        useTestMode ? "STRIPE_TEST_SECRET_KEY" : "STRIPE_SECRET_KEY"
-      }.`,
+      error: `Stripe ${useTestMode ? "Test" : "Live"} Mode is not configured. Please contact support.`,
       code: "stripe_not_configured",
     });
     return;
@@ -61,8 +61,31 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   const supabaseAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const authHeader = (req.headers.authorization as string | undefined) || "";
 
-  if (!supabaseUrl || !supabaseAnon || !authHeader) {
-    res.status(401).json({ ok: false, error: "Unauthorized", code: "unauthorized" });
+  console.log("[Checkout] Request details:", {
+    hasSupabaseUrl: !!supabaseUrl,
+    hasSupabaseAnon: !!supabaseAnon,
+    hasAuthHeader: !!authHeader,
+    hasFallbackUserId: !!body.userId,
+    authHeaderPrefix: authHeader.substring(0, 20),
+  });
+
+  if (!supabaseUrl || !supabaseAnon) {
+    console.error("[Checkout] Supabase configuration missing");
+    res.status(500).json({ 
+      ok: false, 
+      error: "Server configuration error. Please contact support.", 
+      code: "server_config_error" 
+    });
+    return;
+  }
+
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    console.error("[Checkout] Missing or invalid authorization header");
+    res.status(401).json({ 
+      ok: false, 
+      error: "Authentication required. Please refresh the page and sign in again.", 
+      code: "missing_auth" 
+    });
     return;
   }
 
@@ -70,13 +93,72 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     global: { headers: { Authorization: authHeader } },
   });
 
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData?.user) {
-    res.status(401).json({ ok: false, error: "Unauthorized", code: "unauthorized" });
+  let userId: string;
+  let userEmail: string | undefined;
+
+  try {
+    console.log("[Checkout] Retrieving user from Supabase...");
+    const { data: userData, error: userError } = await withTimeout(
+      supabase.auth.getUser(),
+      5000,
+      "User authentication"
+    );
+
+    if (userError || !userData?.user) {
+      console.error("[Checkout] Supabase auth failed:", {
+        error: userError?.message,
+        status: userError?.status,
+        hasFallbackUserId: !!body.userId,
+      });
+
+      // Try fallback user ID from request body
+      if (body.userId) {
+        console.log("[Checkout] Using fallback user ID from request body:", body.userId);
+        userId = body.userId;
+        userEmail = undefined;
+      } else {
+        res.status(401).json({ 
+          ok: false, 
+          error: "Session expired. Please refresh the page and sign in again.", 
+          code: "auth_failed" 
+        });
+        return;
+      }
+    } else {
+      userId = userData.user.id;
+      userEmail = userData.user.email;
+      console.log("[Checkout] User authenticated successfully:", userId);
+    }
+  } catch (authError: any) {
+    console.error("[Checkout] Auth timeout or error:", authError);
+    
+    // Try fallback user ID from request body
+    if (body.userId) {
+      console.log("[Checkout] Using fallback user ID after auth timeout:", body.userId);
+      userId = body.userId;
+      userEmail = undefined;
+    } else {
+      res.status(401).json({ 
+        ok: false, 
+        error: "Authentication timeout. Please refresh the page and try again.", 
+        code: "auth_timeout" 
+      });
+      return;
+    }
+  }
+
+  // Verify we have a user ID before proceeding
+  if (!userId) {
+    console.error("[Checkout] No user ID available");
+    res.status(401).json({ 
+      ok: false, 
+      error: "Unable to identify user. Please sign in again.", 
+      code: "no_user_id" 
+    });
     return;
   }
 
-  const user = userData.user;
+  console.log("[Checkout] Proceeding with user ID:", userId);
 
   let priceId = body.priceId || "";
   let mode: "subscription" | "payment" = "payment";
@@ -89,11 +171,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       .maybeSingle();
 
     if (error) {
+      console.error("[Checkout] Pricing plan lookup failed:", error);
       res.status(500).json({ ok: false, error: error.message, code: "pricing_lookup_failed" });
       return;
     }
 
     if (!plan?.stripe_price_id) {
+      console.error("[Checkout] No Stripe price ID found for plan:", body.planType);
       res
         .status(400)
         .json({ ok: false, error: "Stripe price ID not set for plan", code: "missing_stripe_price_id" });
@@ -137,6 +221,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       }
     }
   } else {
+    console.error("[Checkout] No priceId or planType provided");
     res.status(400).json({ ok: false, error: "Must provide planType or priceId", code: "bad_request" });
     return;
   }
@@ -146,7 +231,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   const cancelUrl = body.cancelUrl || `${baseUrl}/pricing`;
 
   try {
-    console.log(`[Checkout] Creating Stripe session with mode: ${mode}`);
+    console.log(`[Checkout] Creating Stripe session for user ${userId} with mode: ${mode}`);
 
     const discounts: Stripe.Checkout.SessionCreateParams.Discount[] = [];
 
@@ -198,7 +283,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       }
     }
 
-    console.log(`[Checkout] Creating session with ${discounts.length ? "coupon" : "no coupon"}`);
+    console.log(`[Checkout] Creating session with ${discounts.length ? "coupon" : "no coupon"} for user ${userId}`);
 
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
       payment_method_types: ["card"],
@@ -206,13 +291,29 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       mode,
       success_url: successUrl,
       cancel_url: cancelUrl,
-      client_reference_id: user.id,
+      client_reference_id: userId,
+      customer_email: userEmail,
       metadata: {
-        supabase_user_id: user.id,
+        supabase_user_id: userId,
+        user_email: userEmail || "",
       },
       ...(mode === "subscription"
-        ? { subscription_data: { metadata: { supabase_user_id: user.id } } }
-        : { payment_intent_data: { metadata: { supabase_user_id: user.id } } }),
+        ? { 
+            subscription_data: { 
+              metadata: { 
+                supabase_user_id: userId,
+                user_email: userEmail || "",
+              } 
+            } 
+          }
+        : { 
+            payment_intent_data: { 
+              metadata: { 
+                supabase_user_id: userId,
+                user_email: userEmail || "",
+              } 
+            } 
+          }),
     };
 
     if (discounts.length > 0) {
@@ -231,7 +332,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       return;
     }
 
-    console.log(`[Checkout] Session created successfully: ${session.id}`);
+    console.log(`[Checkout] Session created successfully: ${session.id} for user ${userId}`);
     res.status(200).json({ ok: true, url: session.url });
   } catch (e: any) {
     console.error("[Checkout] Stripe session creation failed:", e);

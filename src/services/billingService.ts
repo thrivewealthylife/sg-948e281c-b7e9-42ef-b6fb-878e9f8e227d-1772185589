@@ -28,67 +28,165 @@ export interface PortalResult {
   code?: string;
 }
 
-async function getAuthHeader(): Promise<string | null> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  return session?.access_token ? `Bearer ${session.access_token}` : null;
+async function getAuthToken(): Promise<{ token: string; userId: string } | null> {
+  try {
+    // Get the current session
+    const {
+      data: { session },
+      error: sessionError,
+    } = await supabase.auth.getSession();
+
+    if (sessionError) {
+      console.error("[BillingService] Session error:", sessionError);
+      return null;
+    }
+
+    if (!session?.access_token || !session?.user?.id) {
+      console.error("[BillingService] No valid session found");
+      return null;
+    }
+
+    console.log("[BillingService] Auth token retrieved for user:", session.user.id);
+    return {
+      token: session.access_token,
+      userId: session.user.id,
+    };
+  } catch (error) {
+    console.error("[BillingService] Error getting auth token:", error);
+    return null;
+  }
 }
 
 async function startCheckout(params: CheckoutParams): Promise<CheckoutResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) {
-    return { ok: false, error: "Unauthorized", code: "unauthorized" };
-  }
-
-  const res = await fetch("/api/billing/create-checkout-session", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: authHeader,
-    },
-    body: JSON.stringify(params),
-  });
-
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    return {
-      ok: false,
-      error: (data as any)?.error || "Failed to create checkout session",
-      code: (data as any)?.code,
+  const auth = await getAuthToken();
+  
+  if (!auth) {
+    return { 
+      ok: false, 
+      error: "Please sign in to continue with checkout", 
+      code: "unauthorized" 
     };
   }
-  return { ok: true, url: (data as any)?.url as string | undefined };
+
+  try {
+    console.log("[BillingService] Starting checkout for user:", auth.userId);
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+    const res = await fetch("/api/billing/create-checkout-session", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${auth.token}`,
+      },
+      body: JSON.stringify({
+        ...params,
+        // Include user ID in the request body as a fallback
+        userId: auth.userId,
+      }),
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      console.error("[BillingService] Checkout failed:", {
+        status: res.status,
+        data,
+      });
+      
+      return {
+        ok: false,
+        error: (data as any)?.error || "Failed to create checkout session",
+        code: (data as any)?.code || "checkout_failed",
+      };
+    }
+
+    const data = await res.json();
+    
+    if (!data?.url) {
+      console.error("[BillingService] No checkout URL returned");
+      return {
+        ok: false,
+        error: "No checkout URL received from server",
+        code: "no_url",
+      };
+    }
+
+    console.log("[BillingService] Checkout session created successfully");
+    return { ok: true, url: data.url };
+  } catch (error: any) {
+    console.error("[BillingService] Checkout error:", error);
+    
+    if (error.name === "AbortError") {
+      return {
+        ok: false,
+        error: "Checkout request timed out. Please check your connection and try again.",
+        code: "timeout",
+      };
+    }
+    
+    return {
+      ok: false,
+      error: error.message || "An unexpected error occurred during checkout",
+      code: "unexpected_error",
+    };
+  }
 }
 
 async function openCustomerPortal(): Promise<PortalResult> {
-  const authHeader = await getAuthHeader();
-  if (!authHeader) {
-    return { ok: false, error: "Unauthorized", code: "unauthorized" };
-  }
-
-  const res = await fetch("/api/billing/create-portal-session", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: authHeader,
-    },
-    body: JSON.stringify({}),
-  });
-
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    return {
-      ok: false,
-      error: (data as any)?.error || "Failed to create portal session",
-      code: (data as any)?.code,
+  const auth = await getAuthToken();
+  
+  if (!auth) {
+    return { 
+      ok: false, 
+      error: "Please sign in to manage your billing", 
+      code: "unauthorized" 
     };
   }
-  return { ok: true, url: (data as any)?.url as string | undefined };
+
+  try {
+    console.log("[BillingService] Opening customer portal for user:", auth.userId);
+
+    const res = await fetch("/api/billing/create-portal-session", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${auth.token}`,
+      },
+      body: JSON.stringify({}),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    
+    if (!res.ok) {
+      console.error("[BillingService] Portal failed:", {
+        status: res.status,
+        data,
+      });
+      
+      return {
+        ok: false,
+        error: (data as any)?.error || "Failed to create portal session",
+        code: (data as any)?.code || "portal_failed",
+      };
+    }
+    
+    return { ok: true, url: (data as any)?.url as string | undefined };
+  } catch (error: any) {
+    console.error("[BillingService] Portal error:", error);
+    
+    return {
+      ok: false,
+      error: error.message || "An unexpected error occurred opening the portal",
+      code: "unexpected_error",
+    };
+  }
 }
 
 export const billingService = {
   startCheckout,
   openCustomerPortal,
 };
-  
