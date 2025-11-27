@@ -43,11 +43,12 @@ const getURL = () => {
 };
 
 export const authService = {
-  // CRITICAL: Reduce cache to 30 seconds for fresher session data
+  // CRITICAL FIX: Increase cache TTL to 3 minutes (from 30 seconds)
+  // This reduces excessive session validation requests
   sessionCache: {
     data: null as Session | null,
     timestamp: 0,
-    ttl: 30000, // 30 seconds (reduced from 5 minutes)
+    ttl: 180000, // 3 minutes (increased from 30 seconds)
   },
 
   async getCurrentUser(): Promise<User | null> {

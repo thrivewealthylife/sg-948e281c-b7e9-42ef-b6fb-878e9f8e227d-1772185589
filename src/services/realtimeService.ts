@@ -11,6 +11,9 @@ export interface RealtimeSubscription {
   unsubscribe: () => void;
 }
 
+// CRITICAL FIX: Global subscription registry to prevent duplicates and enable cleanup
+const activeSubscriptions = new Map<string, RealtimeChannel>();
+
 export const realtimeService = {
   /**
    * Subscribe to table changes
@@ -26,8 +29,31 @@ export const realtimeService = {
   ): RealtimeSubscription {
     const { event = "*", filter, schema = "public" } = options;
 
-    const channelName = `${table}-changes-${Date.now()}`;
-    const channel = supabase.channel(channelName);
+    // Create unique channel identifier
+    const channelKey = `${table}-${event}-${filter || "all"}-${Date.now()}`;
+    
+    // Check if similar subscription already exists (prevent duplicates)
+    const existingKey = Array.from(activeSubscriptions.keys()).find(key => 
+      key.startsWith(`${table}-${event}-${filter || "all"}`)
+    );
+    
+    if (existingKey) {
+      console.warn(`[Realtime] Duplicate subscription prevented for ${table}`);
+      const existingChannel = activeSubscriptions.get(existingKey)!;
+      return {
+        channel: existingChannel,
+        unsubscribe: () => {
+          console.log(`[Realtime] Unsubscribing from ${table}`);
+          activeSubscriptions.delete(existingKey);
+          supabase.removeChannel(existingChannel);
+        },
+      };
+    }
+
+    const channel = supabase.channel(channelKey);
+    
+    // Register in global map
+    activeSubscriptions.set(channelKey, channel);
 
     // Use separate code paths for filtered vs unfiltered subscriptions to satisfy TypeScript
     if (filter) {
@@ -45,6 +71,7 @@ export const realtimeService = {
         .subscribe((status, err) => {
           if (err) {
             console.error(`[Realtime] Subscription error for ${table}:`, err);
+            activeSubscriptions.delete(channelKey);
             return;
           }
           console.log(`[Realtime] ${table} subscription status:`, status);
@@ -63,6 +90,7 @@ export const realtimeService = {
         .subscribe((status, err) => {
           if (err) {
             console.error(`[Realtime] Subscription error for ${table}:`, err);
+            activeSubscriptions.delete(channelKey);
             return;
           }
           console.log(`[Realtime] ${table} subscription status:`, status);
@@ -73,6 +101,7 @@ export const realtimeService = {
       channel,
       unsubscribe: () => {
         console.log(`[Realtime] Unsubscribing from ${table}`);
+        activeSubscriptions.delete(channelKey);
         supabase.removeChannel(channel);
       },
     };
@@ -251,4 +280,25 @@ export const realtimeService = {
       event: "UPDATE",
     });
   },
+
+  /**
+   * Get current subscription stats for debugging
+   */
+  getSubscriptionStats() {
+    return {
+      activeCount: activeSubscriptions.size,
+      channels: Array.from(activeSubscriptions.keys())
+    };
+  },
+  
+  /**
+   * Cleanup all subscriptions (useful for logout or app cleanup)
+   */
+  cleanupAll() {
+    console.log(`[Realtime] Cleaning up ${activeSubscriptions.size} subscriptions`);
+    activeSubscriptions.forEach((channel, key) => {
+      supabase.removeChannel(channel);
+    });
+    activeSubscriptions.clear();
+  }
 };

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { CoachHeader } from "@/components/chat/CoachHeader";
 import { MessageList, ChatMessage as UIMessage } from "@/components/chat/MessageList";
 import { ChatComposer } from "@/components/chat/ChatComposer";
@@ -33,6 +33,11 @@ export default function AICoachPage() {
   const [input, setInput] = useState("");
   const [listening, setListening] = useState(false);
   const [isDrawerOpen, setDrawerOpen] = useState(false);
+  
+  // CRITICAL FIX: Request queuing and cancellation
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const messageQueueRef = useRef<string[]>([]);
+  const isProcessingRef = useRef(false);
 
   useEffect(() => {
     if (!isLoading) {
@@ -58,6 +63,22 @@ export default function AICoachPage() {
     async (message: string) => {
       if (!message.trim() || !user || !profile) return;
 
+      // CRITICAL FIX: Cancel previous request if still in flight
+      if (abortControllerRef.current) {
+        console.log("[AI Coach] Cancelling previous request");
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+      }
+
+      // Add to queue if already processing
+      if (isProcessingRef.current) {
+        console.log("[AI Coach] Request queued:", message.substring(0, 50));
+        messageQueueRef.current.push(message);
+        return;
+      }
+
+      isProcessingRef.current = true;
+
       const userMessage: AICoachMessage = {
         role: "user",
         content: message,
@@ -70,6 +91,10 @@ export default function AICoachPage() {
       setIsLoading(true);
       setShowSlowWarning(false);
       setConnectionError(null);
+
+      // Create new abort controller for this request
+      const abortController = new AbortController();
+      abortControllerRef.current = abortController;
 
       const timeout = new Promise<never>((_, reject) =>
         setTimeout(() => reject(new Error("Request timeout")), 30000)
@@ -84,6 +109,12 @@ export default function AICoachPage() {
 
         const response = await Promise.race([responsePromise, timeout]);
 
+        // Check if request was aborted
+        if (abortController.signal.aborted) {
+          console.log("[AI Coach] Request was aborted");
+          return;
+        }
+
         if (response.metadata?.error) {
           throw new Error(response.message);
         }
@@ -96,6 +127,11 @@ export default function AICoachPage() {
         setMessages((prev) => [...prev, assistantMessage]);
         setConnectionError(null);
       } catch (error) {
+        // Don't show error if request was aborted
+        if (abortController.signal.aborted) {
+          return;
+        }
+
         let errorContent =
           "I'm having trouble connecting right now. Please try again in a moment.";
         let errorDetails = "";
@@ -130,6 +166,15 @@ export default function AICoachPage() {
       } finally {
         setIsLoading(false);
         setShowSlowWarning(false);
+        abortControllerRef.current = null;
+        isProcessingRef.current = false;
+
+        // Process next message in queue
+        if (messageQueueRef.current.length > 0) {
+          const nextMessage = messageQueueRef.current.shift()!;
+          console.log("[AI Coach] Processing queued message");
+          setTimeout(() => handleSendMessage(nextMessage), 100);
+        }
       }
     },
     [messages, user, profile]

@@ -225,9 +225,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const subscription = realtimeService.subscribeToProfile(
         user.id,
         (payload) => {
-          console.log("[Auth] Realtime profile update received, refreshing profile...", payload.new);
-          // Re-fetch the profile to update the context state
-          checkUser();
+          console.log("[Auth] Realtime profile update received:", payload.new);
+          
+          // CRITICAL FIX: Update profile state directly instead of triggering full re-fetch
+          // This prevents the circular loop: update → realtime → checkUser → update → ...
+          if (payload.new) {
+            setProfile(payload.new as any);
+          }
         }
       );
 
