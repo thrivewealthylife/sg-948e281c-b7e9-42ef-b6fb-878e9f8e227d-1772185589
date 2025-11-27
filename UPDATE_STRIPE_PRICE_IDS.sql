@@ -1,51 +1,59 @@
+
 -- ============================================================================
--- UPDATE STRIPE PRICE IDs FOR PRICING PLANS
+-- UPDATE STRIPE PRICE IDs FOR THRIVE WEALTHY LIFE (CANADA - CAD)
 -- ============================================================================
 -- 
--- BEFORE RUNNING THIS SCRIPT:
--- 1. Go to https://dashboard.stripe.com/products (use your live Stripe account)
--- 2. Find your three Premium products:
---    - Premium Monthly (recurring subscription)
---    - Premium Yearly (recurring subscription)  
---    - Premium Lifetime (one-time payment)
--- 3. Click on each product and copy the PRICE ID (starts with "price_...")
---    ⚠️ IMPORTANT: Use PRICE ID (price_...), NOT PRODUCT ID (prod_...)
--- 4. Replace the placeholders below with your actual Price IDs
--- 5. Run this entire script in Supabase SQL Editor
+-- ✅ READY TO RUN - All Price IDs are filled in with your Canadian pricing
+-- 
+-- INSTRUCTIONS:
+-- 1. Copy this entire script
+-- 2. Go to https://nqrvzoprqfoowqxkxynr.supabase.co (your Supabase project)
+-- 3. Click "SQL Editor" in the left sidebar
+-- 4. Click "New query"
+-- 5. Paste this entire script
+-- 6. Click "Run" or press Cmd+Enter (Mac) / Ctrl+Enter (Windows)
+-- 7. Verify the results at the bottom
 -- ============================================================================
 
--- Update Premium Monthly Plan (billed monthly)
+-- Update Premium Monthly Plan (29 CAD/month)
 UPDATE pricing_plans
 SET 
-  stripe_price_id = 'price_YOUR_MONTHLY_PRICE_ID_HERE',  -- Replace with your monthly price ID
+  stripe_price_id = 'price_1SVhuqHvDMogflEtxt1fBZ7i',
+  price = 29,
+  currency = 'CAD',
   updated_at = NOW()
 WHERE plan_type = 'premium' 
   AND billing_interval = 'month';
 
--- Update Premium Yearly Plan (billed annually) 
+-- Update Premium Yearly Plan (199 CAD/year)
 UPDATE pricing_plans
 SET 
-  stripe_price_id = 'price_YOUR_YEARLY_PRICE_ID_HERE',  -- Replace with your yearly price ID
+  stripe_price_id = 'price_1SVhVRHvDMogflEt6y0lZvFY',
+  price = 199,
+  currency = 'CAD',
   updated_at = NOW()
 WHERE plan_type = 'premium' 
   AND billing_interval = 'year';
 
--- Update Premium Lifetime Plan (one-time payment)
+-- Update Premium Lifetime Plan (399 CAD one-time)
 UPDATE pricing_plans
 SET 
-  stripe_price_id = 'price_YOUR_LIFETIME_PRICE_ID_HERE',  -- Replace with your lifetime price ID
+  stripe_price_id = 'price_1SVhQPHvDMogflEtJmvkOtU6',
+  price = 399,
+  currency = 'CAD',
   updated_at = NOW()
 WHERE plan_type = 'premium' 
   AND billing_interval = 'one_time';
 
 -- ============================================================================
--- VERIFICATION QUERY - Shows all Premium plans and their Stripe Price IDs
+-- VERIFICATION QUERY - Shows all Premium plans with Canadian pricing
 -- ============================================================================
 SELECT 
   id,
   plan_type,
   billing_interval,
-  price as amount_usd,
+  price,
+  currency,
   stripe_price_id,
   is_active,
   updated_at
@@ -59,36 +67,63 @@ ORDER BY
   END;
 
 -- ============================================================================
--- EXPECTED RESULTS AFTER RUNNING:
+-- EXPECTED RESULTS:
 -- ============================================================================
--- You should see 3 rows with:
--- 1. Monthly plan: billing_interval = 'month', stripe_price_id = 'price_...'
--- 2. Yearly plan: billing_interval = 'year', stripe_price_id = 'price_...'
--- 3. Lifetime plan: billing_interval = 'one_time', stripe_price_id = 'price_...'
---
--- ⚠️ If any stripe_price_id is NULL or starts with 'prod_', you need to fix it!
+-- You should see 3 rows:
+-- 
+-- Row 1 - Monthly:
+--   billing_interval: month
+--   price: 29
+--   currency: CAD
+--   stripe_price_id: price_1SVhuqHvDMogflEtxt1fBZ7i
+-- 
+-- Row 2 - Yearly:
+--   billing_interval: year
+--   price: 199
+--   currency: CAD
+--   stripe_price_id: price_1SVhVRHvDMogflEt6y0lZvFY
+-- 
+-- Row 3 - Lifetime:
+--   billing_interval: one_time
+--   price: 399
+--   currency: CAD
+--   stripe_price_id: price_1SVhQPHvDMogflEtJmvkOtU6
+-- 
+-- ✅ All is_active should be TRUE
+-- ✅ All updated_at timestamps should be current
 -- ============================================================================
 
 -- ============================================================================
--- TROUBLESHOOTING
+-- NEXT STEPS AFTER RUNNING:
+-- ============================================================================
+-- 1. Verify the results above show all 3 plans with correct Price IDs
+-- 2. Go to your pricing page: https://3000-948e281c-b7e9-42ef-b6fb-878e9f8e227d.softgen.dev/pricing
+-- 3. Refresh the page (Cmd+Shift+R on Mac or Ctrl+Shift+R on Windows)
+-- 4. Verify:
+--    ✅ Monthly plan shows "29 CAD/month"
+--    ✅ Yearly plan shows "199 CAD/year"
+--    ✅ Lifetime plan shows "399 CAD"
+--    ✅ All "Get [Plan]" buttons are enabled (not disabled)
+-- 5. Test checkout by clicking one of the buttons
+-- 6. You should be redirected to Stripe Checkout with correct pricing
+-- ============================================================================
+
+-- ============================================================================
+-- TROUBLESHOOTING:
 -- ============================================================================
 -- 
--- Problem: "Plans still show 'Not configured' after updating"
--- Solution: 
---   1. Verify Price IDs start with 'price_' not 'prod_'
---   2. Refresh your pricing page (hard refresh: Ctrl+Shift+R or Cmd+Shift+R)
---   3. Check the verification query above shows the correct Price IDs
---
--- Problem: "Checkout fails with 'Invalid Price ID' error"
--- Solution:
---   1. Verify you're using LIVE mode Price IDs (not test mode)
---   2. Ensure billing_interval matches your Stripe product configuration
---   3. Check that the Price IDs are active in your Stripe Dashboard
---
--- Problem: "I don't have these products in Stripe yet"
--- Solution:
---   1. Go to https://dashboard.stripe.com/products
---   2. Click "Add product" for each plan type
---   3. Set pricing: Monthly ($29/mo), Yearly ($199/yr), Lifetime ($399 one-time)
---   4. Copy the Price IDs and update this script
+-- ❌ Problem: Buttons still say "Not configured"
+-- ✅ Solution: Hard refresh the pricing page (Cmd+Shift+R / Ctrl+Shift+R)
+-- 
+-- ❌ Problem: Checkout fails with "Invalid Price ID"
+-- ✅ Solution: 
+--    1. Verify these Price IDs exist in your Stripe Dashboard
+--    2. Go to https://dashboard.stripe.com/products
+--    3. Confirm each Price ID matches exactly
+-- 
+-- ❌ Problem: Currency shows USD instead of CAD
+-- ✅ Solution: Re-run this script to update the currency field
+-- 
+-- ❌ Problem: Coupon validation fails
+-- ✅ Solution: Make sure your Stripe coupons are set to "all currencies" or specifically "CAD"
 -- ============================================================================
