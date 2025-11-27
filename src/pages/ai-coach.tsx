@@ -136,11 +136,12 @@ export default function AICoachPage() {
   }, [messages, user, profile]);
 
   useEffect(() => {
-    if (user && profile) {
+    // FIX: Only require user, not profile, to initialize chat
+    if (user) {
       const userContext: UserContext = {
         userId: user.id,
-        userName: profile.full_name || "User",
-        primaryFocus: (profile.metadata as any)?.primary_focus || "personal growth",
+        userName: profile?.full_name || "User",
+        primaryFocus: (profile?.metadata as any)?.primary_focus || "personal growth",
       };
       
       const systemMessage = openAiService.buildSystemPrompt(userContext);
@@ -155,9 +156,11 @@ export default function AICoachPage() {
         { role: "system", content: systemMessage, timestamp: new Date().toISOString() },
         welcomeMessage,
       ]);
+      
+      // CRITICAL: Set loading to false as soon as we have a user
       setInitialLoading(false);
     }
-  }, [user, profile]);
+  }, [user, profile]); // Keep profile in deps to update userName when it loads
 
   useEffect(() => {
     if (typeof window === "undefined" || messages.length <= 1) return;
