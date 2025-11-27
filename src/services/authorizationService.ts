@@ -1,0 +1,209 @@
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+
+type UserRole = "user" | "premium" | "admin" | "owner" | "superadmin";
+type UserPlan = "free" | "premium" | "lifetime";
+
+export interface RolePermissions {
+  canAccessAdmin: boolean;
+  canManageUsers: boolean;
+  canManageRoles: boolean;
+  canManageContent: boolean;
+  canViewAnalytics: boolean;
+  canAccessPremiumFeatures: boolean;
+}
+
+/**
+ * Authorization Service
+ * Centralized role and permission management
+ */
+export const authorizationService = {
+  /**
+   * Get role hierarchy level (higher = more permissions)
+   */
+  getRoleLevel(role: string): number {
+    const levels: Record<string, number> = {
+      user: 1,
+      premium: 2,
+      admin: 3,
+      owner: 4,
+      superadmin: 5,
+    };
+    
+    const normalizedRole = (role || "user").toLowerCase().trim();
+    return levels[normalizedRole] || 0;
+  },
+
+  /**
+   * Check if user has required role level
+   */
+  hasRoleLevel(userRole: string, requiredRole: string): boolean {
+    const userLevel = this.getRoleLevel(userRole);
+    const requiredLevel = this.getRoleLevel(requiredRole);
+    return userLevel >= requiredLevel;
+  },
+
+  /**
+   * Check if user is admin (admin, owner, or superadmin)
+   */
+  isAdmin(role?: string | null): boolean {
+    if (!role) return false;
+    const normalizedRole = role.toLowerCase().trim();
+    return ["admin", "owner", "superadmin"].includes(normalizedRole);
+  },
+
+  /**
+   * Check if user has admin permissions
+   */
+  canAccessAdmin(role?: string | null): boolean {
+    return this.isAdmin(role);
+  },
+
+  /**
+   * Get permissions for a role
+   */
+  getRolePermissions(role?: string | null, plan?: string | null): RolePermissions {
+    const normalizedRole = (role || "user").toLowerCase().trim();
+    const normalizedPlan = (plan || "free").toLowerCase().trim();
+    
+    const isAdminRole = this.isAdmin(role);
+    const isPremiumPlan = ["premium", "lifetime"].includes(normalizedPlan);
+    
+    return {
+      canAccessAdmin: isAdminRole,
+      canManageUsers: ["owner", "superadmin"].includes(normalizedRole),
+      canManageRoles: normalizedRole === "superadmin",
+      canManageContent: isAdminRole,
+      canViewAnalytics: isAdminRole,
+      canAccessPremiumFeatures: isPremiumPlan || isAdminRole,
+    };
+  },
+
+  /**
+   * Validate user has required permissions
+   */
+  async validatePermission(
+    userId: string,
+    permission: keyof RolePermissions
+  ): Promise<{ allowed: boolean; error?: string }> {
+    try {
+      const { data: profile, error } = await supabase
+        .from("profiles")
+        .select("role, plan")
+        .eq("id", userId)
+        .single();
+
+      if (error || !profile) {
+        return { allowed: false, error: "Profile not found" };
+      }
+
+      const permissions = this.getRolePermissions(profile.role, profile.plan);
+      
+      if (!permissions[permission]) {
+        return { 
+          allowed: false, 
+          error: `Permission denied: ${permission} requires higher role` 
+        };
+      }
+
+      return { allowed: true };
+    } catch (error) {
+      console.error("[Authorization] Permission validation error:", error);
+      return { allowed: false, error: "Permission validation failed" };
+    }
+  },
+
+  /**
+   * Update user role (admin only)
+   */
+  async updateUserRole(
+    adminUserId: string,
+    targetUserId: string,
+    newRole: UserRole
+  ): Promise<{ success: boolean; error?: string }> {
+    try {
+      // Verify admin has permission to update roles
+      const { allowed, error: permError } = await this.validatePermission(
+        adminUserId,
+        "canManageRoles"
+      );
+
+      if (!allowed) {
+        return { success: false, error: permError || "Permission denied" };
+      }
+
+      // Update target user's role
+      const { error: updateError } = await supabase
+        .from("profiles")
+        .update({ role: newRole })
+        .eq("id", targetUserId);
+
+      if (updateError) {
+        console.error("[Authorization] Role update error:", updateError);
+        return { success: false, error: "Failed to update role" };
+      }
+
+      return { success: true };
+    } catch (error) {
+      console.error("[Authorization] Update role error:", error);
+      return { success: false, error: "Role update failed" };
+    }
+  },
+
+  /**
+   * Get all users with roles (admin only)
+   */
+  async getAllUsersWithRoles(adminUserId: string): Promise<{
+    users: Array<{
+      id: string;
+      email: string;
+      full_name: string | null;
+      role: string;
+      plan: string;
+      created_at: string;
+    }> | null;
+    error?: string;
+  }> {
+    try {
+      // Verify admin permission
+      const { allowed } = await this.validatePermission(
+        adminUserId,
+        "canManageUsers"
+      );
+
+      if (!allowed) {
+        return { users: null, error: "Permission denied" };
+      }
+
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, email, full_name, role, plan, created_at")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("[Authorization] Fetch users error:", error);
+        return { users: null, error: "Failed to fetch users" };
+      }
+
+      return { users: data };
+    } catch (error) {
+      console.error("[Authorization] Get users error:", error);
+      return { users: null, error: "Failed to retrieve users" };
+    }
+  },
+
+  /**
+   * Default role for new users
+   */
+  getDefaultRole(): UserRole {
+    return "user";
+  },
+
+  /**
+   * Validate role string
+   */
+  isValidRole(role: string): role is UserRole {
+    const validRoles: UserRole[] = ["user", "premium", "admin", "owner", "superadmin"];
+    return validRoles.includes(role as UserRole);
+  },
+};

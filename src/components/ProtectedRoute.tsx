@@ -5,17 +5,26 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { authorizationService } from "@/services/authorizationService";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
   requiredPlan?: "free" | "premium" | "lifetime";
+  requiredRole?: "user" | "premium" | "admin" | "owner" | "superadmin";
+  requireAdmin?: boolean; // Shorthand for admin/owner/superadmin
 }
 
-export function ProtectedRoute({ children, requiredPlan }: ProtectedRouteProps) {
+export function ProtectedRoute({ 
+  children, 
+  requiredPlan,
+  requiredRole,
+  requireAdmin = false 
+}: ProtectedRouteProps) {
   const { isAuthenticated, isLoading, hasAccess, checkUser, user, profile, session } = useAuth();
   const router = useRouter();
   const [isCheckingAccess, setIsCheckingAccess] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
+  const [denialReason, setDenialReason] = useState<string>("");
 
   // CRITICAL: Verify session and profile before checking access
   useEffect(() => {
@@ -26,6 +35,8 @@ export function ProtectedRoute({ children, requiredPlan }: ProtectedRouteProps) 
         hasUser: !!user,
         hasProfile: !!profile,
         requiredPlan,
+        requiredRole,
+        requireAdmin,
       });
 
       // Wait for initial auth loading to complete
@@ -41,25 +52,63 @@ export function ProtectedRoute({ children, requiredPlan }: ProtectedRouteProps) 
         return;
       }
 
-      // If a plan is required, but we don't have the profile data yet, wait.
-      if (requiredPlan && !profile) {
+      // If any protection is required, but we don't have the profile data yet, wait.
+      if ((requiredPlan || requiredRole || requireAdmin) && !profile) {
         console.log("[ProtectedRoute] Profile not loaded yet, waiting...");
         return;
       }
 
-      // Perform access check only when we have the required data
-      if (requiredPlan && profile) {
-        const hasRequiredAccess = hasAccess(requiredPlan);
+      // Perform access checks when we have the required data
+      if (profile) {
+        let hasRequiredAccess = true;
+        let reason = "";
+
+        // Check admin requirement
+        if (requireAdmin) {
+          const isAdmin = authorizationService.isAdmin(profile.role);
+          if (!isAdmin) {
+            hasRequiredAccess = false;
+            reason = "Admin access required";
+          }
+        }
+
+        // Check role requirement
+        if (hasRequiredAccess && requiredRole) {
+          const hasRole = authorizationService.hasRoleLevel(
+            profile.role || "user",
+            requiredRole
+          );
+          if (!hasRole) {
+            hasRequiredAccess = false;
+            reason = `${requiredRole} role or higher required`;
+          }
+        }
+
+        // Check plan requirement
+        if (hasRequiredAccess && requiredPlan) {
+          const hasPlan = hasAccess(requiredPlan);
+          if (!hasPlan) {
+            hasRequiredAccess = false;
+            reason = `${requiredPlan} plan or higher required`;
+          }
+        }
+
         console.log("[ProtectedRoute] Access check result:", {
           requiredPlan,
+          requiredRole,
+          requireAdmin,
           hasRequiredAccess,
+          userRole: profile.role,
           userPlan: profile.plan,
+          reason,
         });
 
         if (!hasRequiredAccess) {
           setAccessDenied(true);
+          setDenialReason(reason);
         } else {
           setAccessDenied(false);
+          setDenialReason("");
         }
       }
 
@@ -67,10 +116,10 @@ export function ProtectedRoute({ children, requiredPlan }: ProtectedRouteProps) 
     };
 
     verifyAccess();
-  }, [isAuthenticated, isLoading, profile, requiredPlan, hasAccess]);
+  }, [isAuthenticated, isLoading, profile, requiredPlan, requiredRole, requireAdmin, hasAccess]);
 
   // Show loading state while checking
-  if (isLoading || (requiredPlan && !profile && isAuthenticated)) {
+  if (isLoading || ((requiredPlan || requiredRole || requireAdmin) && !profile && isAuthenticated)) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-amber-50 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 flex items-center justify-center">
         <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm">
@@ -112,7 +161,11 @@ export function ProtectedRoute({ children, requiredPlan }: ProtectedRouteProps) 
   }
 
   if (accessDenied) {
-    console.log("[ProtectedRoute] Access denied, plan required:", requiredPlan, "user plan:", profile?.plan);
+    console.log("[ProtectedRoute] Access denied:", denialReason);
+    
+    // Different UI for admin vs premium features
+    const isAdminDenial = requireAdmin || (requiredRole && authorizationService.getRoleLevel(requiredRole) >= 3);
+    
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-amber-50 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 flex items-center justify-center p-4">
         <Card className="max-w-md w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border-brand-primary/20">
@@ -133,19 +186,23 @@ export function ProtectedRoute({ children, requiredPlan }: ProtectedRouteProps) 
               </svg>
             </div>
             <div className="space-y-1.5">
-              <p className="text-lg font-semibold text-foreground">Premium Feature</p>
+              <p className="text-lg font-semibold text-foreground">
+                {isAdminDenial ? "Admin Access Required" : "Premium Feature"}
+              </p>
               <p className="text-sm text-muted-foreground">
-                Unlock this content with a {requiredPlan} plan
+                {denialReason || "You don't have permission to access this page"}
               </p>
             </div>
             <div className="flex gap-2 justify-center pt-2">
-              <Link href="/pricing">
-                <Button size="sm" className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90">
-                  View Plans
-                </Button>
-              </Link>
+              {!isAdminDenial && (
+                <Link href="/pricing">
+                  <Button size="sm" className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90">
+                    View Plans
+                  </Button>
+                </Link>
+              )}
               <Link href="/">
-                <Button size="sm" variant="outline">Back</Button>
+                <Button size="sm" variant="outline">Back to Home</Button>
               </Link>
             </div>
           </CardContent>
