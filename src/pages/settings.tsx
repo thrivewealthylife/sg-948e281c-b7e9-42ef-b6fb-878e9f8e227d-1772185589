@@ -1231,14 +1231,26 @@ export default function SettingsPage() {
               <CardHeader>
                 <div className="space-y-2">
                   <CardTitle>Current Plan</CardTitle>
-                  <Badge className="bg-gradient-to-r from-brand-primary to-brand-secondary text-white gap-1">
-                    {profile?.plan !== "free" && <Crown className="w-3 h-3" />}
-                    <span className="capitalize">{profile?.plan || 'free'}</span>
-                  </Badge>
+                  {!profile ? (
+                    <Badge variant="outline" className="gap-1">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span className="text-xs">Loading...</span>
+                    </Badge>
+                  ) : (
+                    <Badge className="bg-gradient-to-r from-brand-primary to-brand-secondary text-white gap-1">
+                      {profile.plan !== "free" && <Crown className="w-3 h-3" />}
+                      <span className="capitalize">{profile.plan}</span>
+                    </Badge>
+                  )}
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                {profile?.plan === "free" ? (
+                {!profile ? (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Loading your plan information...
+                  </div>
+                ) : profile.plan === "free" ? (
                   <>
                     <p className="text-sm text-muted-foreground">
                       You're currently using the free plan with essential mindset tools.
@@ -1251,7 +1263,7 @@ export default function SettingsPage() {
                   </>
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    You have access to all {profile?.plan} features. Thank you for supporting Thrive Wealthy Life!
+                    You have access to all {profile.plan} features. Thank you for supporting Thrive Wealthy Life!
                   </p>
                 )}
               </CardContent>
@@ -1271,7 +1283,7 @@ export default function SettingsPage() {
                   <Card 
                     key={plan.id}
                     className={`shadow-lg hover:shadow-xl transition-all ${
-                      (profile?.plan || 'free') === plan.id ? "ring-2 ring-brand-primary" : ""
+                      profile && profile.plan === plan.id ? "ring-2 ring-brand-primary" : ""
                     }`}
                   >
                     <CardContent className="p-6 space-y-4">
@@ -1314,13 +1326,13 @@ export default function SettingsPage() {
 
                       <Button 
                         className={`w-full ${
-                          plan.disabled 
+                          plan.disabled || !profile
                             ? "bg-muted text-muted-foreground cursor-not-allowed" 
                             : `bg-gradient-to-r ${plan.color} hover:opacity-90 text-white shadow-lg`
                         }`}
-                        disabled={(profile?.plan || 'free') === plan.id || plan.disabled}
+                        disabled={!profile || profile.plan === plan.id || plan.disabled}
                       >
-                        {(profile?.plan || 'free') === plan.id ? "Current Plan" : plan.buttonText}
+                        {!profile ? "Loading..." : profile.plan === plan.id ? "Current Plan" : plan.buttonText}
                       </Button>
                     </CardContent>
                   </Card>

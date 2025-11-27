@@ -28,6 +28,36 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Helper: Load cached profile from localStorage
+const getCachedProfile = (userId: string): Profile | null => {
+  try {
+    const cached = localStorage.getItem(`twl-profile-${userId}`);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      // Check if cache is less than 5 minutes old
+      if (Date.now() - parsed.timestamp < 5 * 60 * 1000) {
+        console.log("[AuthContext] Using cached profile");
+        return parsed.profile;
+      }
+    }
+  } catch (error) {
+    console.error("[AuthContext] Failed to read cached profile:", error);
+  }
+  return null;
+};
+
+// Helper: Save profile to localStorage
+const setCachedProfile = (userId: string, profile: Profile) => {
+  try {
+    localStorage.setItem(
+      `twl-profile-${userId}`,
+      JSON.stringify({ profile, timestamp: Date.now() })
+    );
+  } catch (error) {
+    console.error("[AuthContext] Failed to cache profile:", error);
+  }
+};
+
 // Helper function to load profile with retry logic
 const loadProfileWithRetry = async (
   userId: string, 
@@ -75,13 +105,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadProfile = async (userId: string): Promise<void> => {
     try {
       console.log("[AuthContext] Loading profile for user:", userId);
+      
+      // Try to load from cache first for instant display
+      const cached = getCachedProfile(userId);
+      if (cached) {
+        setProfile(cached);
+      }
+      
+      // Then fetch fresh data in background
       const fullProfile = await loadProfileWithRetry(userId);
       
       if (fullProfile) {
         console.log("[AuthContext] Profile loaded successfully:", fullProfile.plan);
         setProfile(fullProfile);
+        setCachedProfile(userId, fullProfile);
       } else {
         console.warn("[AuthContext] Profile loading failed after retries");
+        // Keep cached profile if fresh load fails
+        if (!cached) {
+          console.error("[AuthContext] No cached profile available");
+        }
       }
     } catch (error) {
       console.error("[AuthContext] loadProfile error:", error);
@@ -103,6 +146,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         
         setSession(currentSession);
         setUser(currentSession.user);
+        
+        // Try cached profile first for instant display
+        const cached = getCachedProfile(currentSession.user.id);
+        if (cached) {
+          setProfile(cached);
+        }
         
         // CRITICAL FIX: Unblock UI IMMEDIATELY - profile loads in true background
         setIsLoading(false);
@@ -277,6 +326,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await authService.signOut();
       if (error) {
         throw new Error(error.message);
+      }
+      
+      // Clear cached profile on logout
+      if (user?.id) {
+        try {
+          localStorage.removeItem(`twl-profile-${user.id}`);
+        } catch {}
       }
     } finally {
       setIsLoading(false);
