@@ -5,38 +5,77 @@ import type { Database } from "./types";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
 const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string;
 
-// Custom storage adapter that handles tracking prevention gracefully
+// CRITICAL: Enhanced storage adapter with fallback mechanisms
 const customStorageAdapter = {
+  // In-memory fallback for when localStorage is blocked
+  memoryStorage: {} as Record<string, string>,
+  
   getItem: (key: string) => {
     try {
       if (typeof window !== "undefined") {
-        return window.localStorage.getItem(key);
+        const value = window.localStorage.getItem(key);
+        console.log(`[Storage] Retrieved key "${key}":`, value ? "found" : "not found");
+        return value;
       }
       return null;
     } catch (error) {
-      console.warn("Storage access blocked:", error);
-      return null;
+      console.warn("[Storage] LocalStorage read blocked, using memory fallback:", error);
+      return customStorageAdapter.memoryStorage[key] || null;
     }
   },
+  
   setItem: (key: string, value: string) => {
     try {
       if (typeof window !== "undefined") {
         window.localStorage.setItem(key, value);
+        console.log(`[Storage] Saved key "${key}"`);
+        
+        // Also store in memory fallback
+        customStorageAdapter.memoryStorage[key] = value;
       }
     } catch (error) {
-      console.warn("Storage write blocked:", error);
+      console.warn("[Storage] LocalStorage write blocked, using memory fallback:", error);
+      customStorageAdapter.memoryStorage[key] = value;
     }
   },
+  
   removeItem: (key: string) => {
     try {
       if (typeof window !== "undefined") {
         window.localStorage.removeItem(key);
+        console.log(`[Storage] Removed key "${key}"`);
       }
+      delete customStorageAdapter.memoryStorage[key];
     } catch (error) {
-      console.warn("Storage remove blocked:", error);
+      console.warn("[Storage] LocalStorage remove blocked:", error);
+      delete customStorageAdapter.memoryStorage[key];
     }
   },
 };
+
+// Storage health check
+const checkStorageHealth = (): boolean => {
+  if (typeof window === "undefined") return false;
+  
+  try {
+    const testKey = "__storage_test__";
+    window.localStorage.setItem(testKey, "test");
+    const retrieved = window.localStorage.getItem(testKey);
+    window.localStorage.removeItem(testKey);
+    
+    const isHealthy = retrieved === "test";
+    console.log("[Storage] Health check:", isHealthy ? "✅ PASS" : "❌ FAIL");
+    return isHealthy;
+  } catch (error) {
+    console.error("[Storage] Health check failed:", error);
+    return false;
+  }
+};
+
+// Run health check on initialization
+if (typeof window !== "undefined") {
+  checkStorageHealth();
+}
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
@@ -44,7 +83,7 @@ const customStorageAdapter = {
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
     storage: customStorageAdapter,
-    storageKey: "twl-auth", // Shorter key for faster lookups
+    storageKey: "twl-auth",
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: true,
@@ -59,10 +98,9 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
   db: {
     schema: "public",
   },
-  // CRITICAL: Optimize connection and retry settings
   realtime: {
     params: {
-      eventsPerSecond: 10, // Throttle realtime to prevent overload
+      eventsPerSecond: 10,
     },
   },
 });

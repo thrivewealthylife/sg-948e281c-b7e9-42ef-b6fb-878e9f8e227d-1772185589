@@ -78,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const fullProfile = await loadProfileWithRetry(userId);
       
       if (fullProfile) {
-        console.log("[AuthContext] Profile loaded successfully");
+        console.log("[AuthContext] Profile loaded successfully:", fullProfile.plan);
         setProfile(fullProfile);
       } else {
         console.warn("[AuthContext] Profile loading failed after retries");
@@ -95,7 +95,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const currentSession = await authService.getCurrentSession();
       
       if (currentSession?.user) {
-        console.log("[AuthContext] Session found, user authenticated");
+        console.log("[AuthContext] Session found:", {
+          userId: currentSession.user.id,
+          email: currentSession.user.email,
+          expiresAt: currentSession.expires_at,
+        });
+        
         setSession(currentSession);
         setUser(currentSession.user);
         
@@ -128,11 +133,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     initialise();
   }, []);
 
+  // CRITICAL: Re-validate session on route changes to catch expiration
+  useEffect(() => {
+    const handleRouteChange = async () => {
+      if (user && session) {
+        console.log("[AuthContext] Route changed, validating session...");
+        try {
+          const currentSession = await authService.getCurrentSession();
+          
+          if (!currentSession) {
+            console.warn("[AuthContext] Session lost during route change!");
+            setSession(null);
+            setUser(null);
+            setProfile(null);
+            router.push("/login?redirect=" + encodeURIComponent(router.asPath));
+          } else if (currentSession.user.id !== user.id) {
+            console.warn("[AuthContext] User ID mismatch, refreshing auth state");
+            setSession(currentSession);
+            setUser(currentSession.user);
+            loadProfile(currentSession.user.id);
+          }
+        } catch (error) {
+          console.error("[AuthContext] Route change session validation failed:", error);
+        }
+      }
+    };
+
+    router.events.on("routeChangeComplete", handleRouteChange);
+    return () => {
+      router.events.off("routeChangeComplete", handleRouteChange);
+    };
+  }, [user, session, router]);
+
   useEffect(() => {
     const subscription = authService.onAuthStateChange(
       async (event, currentSession) => {
         try {
-          console.log("[AuthContext] Auth state changed:", event);
+          console.log("[AuthContext] Auth state changed:", event, {
+            hasSession: !!currentSession,
+            userId: currentSession?.user?.id,
+          });
           
           if (event === "SIGNED_IN" && currentSession?.user) {
             setSession(currentSession);
@@ -165,10 +205,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
 
           if (event === "TOKEN_REFRESHED" && currentSession) {
-            console.log("[AuthContext] Token refreshed");
+            console.log("[AuthContext] Token refreshed, updating session");
             setSession(currentSession);
             if (currentSession.user) {
               setUser(currentSession.user);
+            }
+          }
+          
+          if (event === "USER_UPDATED" && currentSession) {
+            console.log("[AuthContext] User updated, refreshing profile");
+            setSession(currentSession);
+            if (currentSession.user) {
+              setUser(currentSession.user);
+              loadProfile(currentSession.user.id);
             }
           }
         } catch (error) {
