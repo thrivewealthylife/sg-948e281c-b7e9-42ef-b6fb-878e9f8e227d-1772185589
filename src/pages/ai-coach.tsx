@@ -9,7 +9,7 @@ import { openAiService } from "@/services/openAiService";
 import type { ChatMessage as ServiceMessage, UserContext } from "@/services/openAiService";
 import { useChatPreferences } from "@/hooks/useChatPreferences";
 import { useRouter } from "next/router";
-import { Loader2, AlertCircle } from "lucide-react";
+import { Loader2, AlertCircle, RefreshCw, Wifi } from "lucide-react";
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
@@ -26,6 +26,7 @@ export default function AICoachPage() {
   const [initialLoading, setInitialLoading] = useState(true);
   const [loadingDuration, setLoadingDuration] = useState(0);
   const [showSlowWarning, setShowSlowWarning] = useState(false);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
   const router = useRouter();
 
   const [input, setInput] = useState("");
@@ -68,12 +69,15 @@ export default function AICoachPage() {
     setInput("");
     setIsLoading(true);
     setShowSlowWarning(false);
+    setConnectionError(null);
 
     const timeout = new Promise<never>((_, reject) => 
       setTimeout(() => reject(new Error('Request timeout')), 30000)
     );
 
     try {
+      console.log("[AI Coach] Sending message to OpenAI...");
+      
       const responsePromise = openAiService.sendMessage(
         message,
         { userId: user.id, userName: profile.full_name || "User" },
@@ -81,6 +85,13 @@ export default function AICoachPage() {
       );
 
       const response = await Promise.race([responsePromise, timeout]);
+      
+      console.log("[AI Coach] Response received:", response);
+
+      // Check if response contains an error
+      if (response.metadata?.error) {
+        throw new Error(response.message);
+      }
 
       const assistantMessage: AICoachMessage = {
         role: "assistant",
@@ -88,14 +99,29 @@ export default function AICoachPage() {
         timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, assistantMessage]);
+      setConnectionError(null);
     } catch (error) {
-      console.error("Failed to get response from AI", error);
+      console.error("[AI Coach] Failed to get response from AI:", error);
       
       let errorContent = "I'm having trouble connecting right now. Please try again in a moment.";
+      let errorDetails = "";
       
-      if (error instanceof Error && error.message === 'Request timeout') {
-        errorContent = "The request took too long to process. This might be due to high server load. Please try again with a shorter message or wait a moment.";
+      if (error instanceof Error) {
+        if (error.message === 'Request timeout') {
+          errorContent = "The request took too long to process. This might be due to high server load.";
+          errorDetails = "Try again with a shorter message or wait a moment.";
+        } else if (error.message.includes('Network') || error.message.includes('connect')) {
+          errorContent = "Unable to connect to the AI service.";
+          errorDetails = "Please check your internet connection and try again.";
+        } else if (error.message.includes('API key') || error.message.includes('authentication')) {
+          errorContent = "There's a configuration issue with the AI service.";
+          errorDetails = "Please contact support if this persists.";
+        } else {
+          errorContent = error.message;
+        }
       }
+      
+      setConnectionError(`${errorContent} ${errorDetails}`.trim());
       
       const errorMessage: AICoachMessage = {
         role: "assistant",
@@ -150,6 +176,13 @@ export default function AICoachPage() {
   const onSend = () => {
     handleSendMessage(input);
   };
+
+  const retryConnection = () => {
+    setConnectionError(null);
+    if (input.trim()) {
+      handleSendMessage(input);
+    }
+  };
   
   if (initialLoading) {
     return (
@@ -169,7 +202,25 @@ export default function AICoachPage() {
       <div className="flex flex-col h-[calc(100vh-8rem)]">
         <CoachHeader title="TWL AI Coach" onOpenPillars={() => setDrawerOpen(true)} />
         
-        {showSlowWarning && (
+        {connectionError && (
+          <div className="px-4 py-2">
+            <Alert variant="destructive" className="border-red-500/50">
+              <Wifi className="h-4 w-4" />
+              <AlertDescription className="flex items-center justify-between">
+                <span className="text-sm">{connectionError}</span>
+                <button
+                  onClick={retryConnection}
+                  className="ml-4 flex items-center gap-2 text-sm underline hover:no-underline"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  Retry
+                </button>
+              </AlertDescription>
+            </Alert>
+          </div>
+        )}
+        
+        {showSlowWarning && !connectionError && (
           <div className="px-4 py-2">
             <Alert variant="default" className="border-yellow-500/50 bg-yellow-50 dark:bg-yellow-950/20">
               <AlertCircle className="h-4 w-4 text-yellow-600" />
