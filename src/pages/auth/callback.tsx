@@ -25,7 +25,10 @@ const AuthCallbackPage: NextPage = () => {
   const [resetSuccess, setResetSuccess] = useState(false);
 
   useEffect(() => {
-    // CRITICAL: Check if we've already processed this token to prevent re-use
+    // CRITICAL: Password reset links from Supabase contain the recovery token in the URL HASH
+    // Format: https://app.thrivewealthylife.com/auth/callback#access_token=xxx&refresh_token=xxx&type=recovery
+    
+    // Check if we've already processed this token to prevent re-use
     const tokenProcessed = sessionStorage.getItem("password_reset_token_processed");
     
     if (tokenProcessed === "true") {
@@ -35,36 +38,53 @@ const AuthCallbackPage: NextPage = () => {
       return;
     }
 
-    // CRITICAL FIX: Check for PKCE token in query parameters first (password reset flow)
-    const queryParams = new URLSearchParams(window.location.search);
-    const pkceToken = queryParams.get("token");
-    const tokenType = queryParams.get("type");
+    // Parse URL hash parameters (this is where Supabase puts recovery tokens)
+    const hashParams = new URLSearchParams(window.location.hash.substring(1));
+    const accessToken = hashParams.get("access_token");
+    const refreshToken = hashParams.get("refresh_token");
+    const type = hashParams.get("type");
+    const errorParam = hashParams.get("error");
+    const errorDescription = hashParams.get("error_description");
     
-    if (pkceToken && tokenType === "recovery") {
-      console.log("[AuthCallback] PKCE password reset token detected - using verifyOtp");
+    // Check for errors in hash first
+    if (errorParam) {
+      console.error("[AuthCallback] Hash error:", errorParam, errorDescription);
+      
+      if (errorParam.includes("expired") || errorParam.includes("invalid") || 
+          (errorDescription && (errorDescription.includes("expired") || errorDescription.includes("invalid")))) {
+        setTokenExpired(true);
+        setError("This password reset link has expired or has already been used. Please request a new password reset link.");
+      } else {
+        setError(errorDescription || errorParam || "Authentication failed. Please try again.");
+      }
+      return;
+    }
+    
+    // CRITICAL: Handle recovery type (password reset) - tokens are in hash, not query params
+    if (type === "recovery" && accessToken && refreshToken) {
+      console.log("[AuthCallback] Password reset recovery token detected in hash");
       setStatus("Verifying password reset link...");
       
-      // CRITICAL: Use verifyOtp for PKCE token exchange (correct method for password reset)
-      supabase.auth.verifyOtp({
-        token_hash: pkceToken,
-        type: "recovery"
-      }).then(({ data, error: verifyError }) => {
-        if (verifyError) {
-          console.error("[AuthCallback] verifyOtp error:", verifyError);
+      // Use setSession to establish the recovery session
+      supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      }).then(({ data, error: sessionError }) => {
+        if (sessionError) {
+          console.error("[AuthCallback] setSession error:", sessionError);
           
-          // Check if it's a token expiration error
-          if (verifyError.message.includes("expired") || verifyError.message.includes("invalid") || 
-              verifyError.message.includes("not found")) {
+          if (sessionError.message.includes("expired") || sessionError.message.includes("invalid") || 
+              sessionError.message.includes("not found")) {
             setTokenExpired(true);
             setError("This password reset link has expired or has already been used. Please request a new password reset link.");
           } else {
-            setError(verifyError.message || "Failed to verify password reset link. Please try again.");
+            setError(sessionError.message || "Failed to verify password reset link. Please try again.");
           }
           return;
         }
         
         if (data.session) {
-          console.log("[AuthCallback] PKCE session established successfully");
+          console.log("[AuthCallback] Recovery session established successfully");
           // Mark token as processed to prevent re-use on refresh
           sessionStorage.setItem("password_reset_token_processed", "true");
           setIsPasswordReset(true);
@@ -77,66 +97,7 @@ const AuthCallbackPage: NextPage = () => {
       return;
     }
 
-    // Check hash parameters for OAuth callback or alternative token format
-    const hashParams = new URLSearchParams(window.location.hash.substring(1));
-    const accessToken = hashParams.get("access_token");
-    const refreshToken = hashParams.get("refresh_token");
-    const type = hashParams.get("type");
-    
-    // CRITICAL: Check for error parameters in hash
-    const hashError = hashParams.get("error");
-    const errorDescription = hashParams.get("error_description");
-    
-    if (hashError) {
-      console.error("[AuthCallback] Hash error:", hashError, errorDescription);
-      
-      // Check if it's a token expiration error
-      if (hashError.includes("expired") || hashError.includes("invalid") || 
-          (errorDescription && (errorDescription.includes("expired") || errorDescription.includes("invalid")))) {
-        setTokenExpired(true);
-        setError("This password reset link has expired or has already been used. Please request a new password reset link.");
-      } else {
-        setError(errorDescription || hashError || "Authentication failed. Please try again.");
-      }
-      
-      return;
-    }
-    
-    // Legacy: Handle recovery type in hash (older Supabase format)
-    if (type === "recovery" && accessToken && refreshToken) {
-      console.log("[AuthCallback] Legacy recovery format detected in hash");
-      setStatus("Verifying password reset link...");
-      
-      supabase.auth.setSession({
-        access_token: accessToken,
-        refresh_token: refreshToken,
-      }).then(({ data, error: sessionError }) => {
-        if (sessionError) {
-          console.error("[AuthCallback] Legacy setSession error:", sessionError);
-          
-          if (sessionError.message.includes("expired") || sessionError.message.includes("invalid")) {
-            setTokenExpired(true);
-            setError("This password reset link has expired or has already been used. Please request a new password reset link.");
-          } else {
-            setError(sessionError.message || "Failed to verify password reset link. Please try again.");
-          }
-          return;
-        }
-        
-        if (data.session) {
-          console.log("[AuthCallback] Legacy session established successfully");
-          sessionStorage.setItem("password_reset_token_processed", "true");
-          setIsPasswordReset(true);
-          setStatus("Please enter your new password");
-        } else {
-          setError("Failed to establish session. Please request a new password reset link.");
-        }
-      });
-      
-      return;
-    }
-
-    // IMPROVED: Extend timeout to 5 seconds and redirect to login (not homepage) on timeout
+    // Handle regular OAuth callback (Google, Facebook, etc.)
     const forceRedirectTimeout = setTimeout(() => {
       console.warn("[AuthCallback] OAuth callback timed out after 5 seconds - redirecting to login");
       setError("Authentication timed out. Please try signing in again.");
@@ -151,7 +112,7 @@ const AuthCallbackPage: NextPage = () => {
           error_description?: string;
         };
 
-        // IMPROVED: Better error handling for OAuth errors
+        // Handle OAuth errors
         if (queryError) {
           console.error("[AuthCallback] OAuth error:", queryError, error_description);
           clearTimeout(forceRedirectTimeout);
@@ -168,6 +129,7 @@ const AuthCallbackPage: NextPage = () => {
           return;
         }
 
+        // Handle OAuth code exchange
         if (code && typeof code === "string") {
           console.log("[AuthCallback] Exchanging authorization code...");
           setStatus("Exchanging authorization code...");
@@ -185,7 +147,6 @@ const AuthCallbackPage: NextPage = () => {
             return;
           }
 
-          // IMPROVED: Validate session was actually created
           if (!exchangeData.session) {
             console.error("[AuthCallback] No session returned after code exchange");
             clearTimeout(forceRedirectTimeout);
@@ -194,7 +155,6 @@ const AuthCallbackPage: NextPage = () => {
             return;
           }
 
-          // IMPROVED: Double-check session is valid before redirecting
           if (exchangeData.session && exchangeData.session.user) {
             console.log("[AuthCallback] Session created successfully for user:", exchangeData.session.user.id);
             clearTimeout(forceRedirectTimeout);
@@ -215,7 +175,7 @@ const AuthCallbackPage: NextPage = () => {
           }
         }
 
-        // IMPROVED: More thorough session check
+        // Check for existing session
         console.log("[AuthCallback] Checking for existing session...");
         const {
           data: { session },
@@ -235,7 +195,6 @@ const AuthCallbackPage: NextPage = () => {
           clearTimeout(forceRedirectTimeout);
           setStatus("Success! Redirecting...");
           
-          // Check for redirect parameter
           const redirectPath = typeof window !== "undefined" 
             ? sessionStorage.getItem("redirectAfterLogin") 
             : null;
@@ -249,11 +208,11 @@ const AuthCallbackPage: NextPage = () => {
           return;
         }
 
-        // IMPROVED: No valid session found - redirect to login instead of homepage
+        // No valid session found
         console.warn("[AuthCallback] No valid session found - redirecting to login");
         clearTimeout(forceRedirectTimeout);
         setError(
-          "Unable to establish session. Your browser's privacy settings may be blocking authentication. Please try logging in with email and password."
+          "Unable to establish session. Please try logging in with email and password."
         );
         setTimeout(() => router.replace("/login"), 3000);
       } catch (err) {
@@ -264,6 +223,7 @@ const AuthCallbackPage: NextPage = () => {
       }
     };
 
+    // Only run handleCallback if not a recovery type
     if (router.isReady && type !== "recovery") {
       void handleCallback();
     }

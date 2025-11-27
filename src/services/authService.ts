@@ -219,8 +219,11 @@ export const authService = {
 
   async resetPassword(email: string): Promise<{ error: AuthError | null }> {
     try {
+      // CRITICAL: Use /auth/callback as redirect URL (must match Supabase Auth settings)
+      const redirectUrl = `${getURL()}auth/callback`;
+      
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${getURL()}auth/callback`,
+        redirectTo: redirectUrl,
       });
 
       if (error) {
