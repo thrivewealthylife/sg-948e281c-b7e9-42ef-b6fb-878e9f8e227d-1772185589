@@ -42,7 +42,7 @@ const faqCategories = [
     questions: [
       {
         question: "How does the AI Coach work?",
-        answer: "The TWL AI Coach is powered by Noem.ai and has full context of your progress, goals, and current programs. Ask it anything about your transformation journey and get personalized guidance."
+        answer: "The TWL AI Coach is powered by OpenAI's advanced language models and has full context of your progress, goals, and current programs. Ask it anything about your transformation journey and get personalized guidance."
       },
       {
         question: "Can I track multiple habits at once?",

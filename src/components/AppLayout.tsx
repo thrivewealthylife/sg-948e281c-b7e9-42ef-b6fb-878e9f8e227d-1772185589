@@ -62,11 +62,9 @@ import {
   SheetTrigger
 } from "@/components/ui/sheet";
 import { profileService } from "@/services/profileService";
-import { NoemNativeWidget } from "@/components/NoemNativeWidget";
 import { Footer } from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, AlertTriangle, RefreshCw } from "lucide-react";
-import { NoemChatWidget } from "@/components/NoemChatWidget";
 import { useI18n } from "@/contexts/I18nContext";
 
 interface AppLayoutProps {
@@ -127,17 +125,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   const router = useRouter();
   const { user, profile, logout, isLoading } = useAuth();
   const { lang, dir } = useI18n();
-  const [showWidget, setShowWidget] = useState(false);
   const [loadingTimedOut, setLoadingTimedOut] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const widgetEnabled =
-        localStorage.getItem("noem-widget-enabled") === null ||
-        localStorage.getItem("noem-widget-enabled") === "true";
-      setShowWidget(widgetEnabled);
-    }
-  }, []);
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -298,14 +286,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     };
   }, [router]);
 
-  // Noem widget injection state
-  const [noemWidgetLoaded, setNoemWidgetLoaded] = useState(false);
-
-  // Load and inject Noem widget if enabled
-  useEffect(() => {
-    // loadNoemWidget(); // Temporarily disabled to fix page loading issues.
-  }, [noemWidgetLoaded]);
-
   const isActive = (path: string) => {
     if (path === "/today") {
       return activeRoute === "/today";
@@ -353,13 +333,13 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
       className="min-h-screen bg-background app-shell"
       style={appStyle}
     >
-      <NoemNativeWidget 
+      {/* <NoemNativeWidget 
         botId={process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID}
         options={{
           disableFabButton: true,
           inputMessagePlaceHolderText: "Ask me anything..."
         }}
-      />
+      /> */}
 
       {!hideTopMenu && (
         <>
