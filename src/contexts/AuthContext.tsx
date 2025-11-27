@@ -4,6 +4,7 @@ import { useRouter } from "next/router";
 import type { Database } from "@/integrations/supabase/types";
 import { authService } from "@/services/authService";
 import { profileService } from "@/services/profileService";
+import { realtimeService } from "@/services/realtimeService";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
@@ -214,6 +215,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       subscription.unsubscribe();
     };
   }, [router]);
+
+  /**
+   * Subscribe to realtime profile updates to keep plan and role in sync
+   */
+  useEffect(() => {
+    if (user?.id) {
+      console.log(`[Auth] Subscribing to profile updates for user: ${user.id}`);
+      const subscription = realtimeService.subscribeToProfile(
+        user.id,
+        (payload) => {
+          console.log("[Auth] Realtime profile update received, refreshing profile...", payload.new);
+          // Re-fetch the profile to update the context state
+          checkUser();
+        }
+      );
+
+      // Cleanup subscription on component unmount or user change
+      return () => {
+        console.log(`[Auth] Unsubscribing from profile updates for user: ${user.id}`);
+        subscription.unsubscribe();
+      };
+    }
+  }, [user?.id]);
 
   // Auth operations
   const login = async (email: string, password: string) => {
