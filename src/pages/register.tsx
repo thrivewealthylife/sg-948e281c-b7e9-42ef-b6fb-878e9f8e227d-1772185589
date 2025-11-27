@@ -36,6 +36,7 @@ export default function RegisterPage() {
     }
 
     try {
+      console.log("[Register] Starting registration process...");
       const result = await register(email, password, name);
 
       if (!result.ok) {
@@ -48,25 +49,47 @@ export default function RegisterPage() {
         return;
       }
 
-      // CRITICAL FIX: After successful registration, ensure profile exists
-      // Wait a moment for the trigger to fire
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Check if profile was created by the trigger
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      if (user) {
-        const { data: existingProfile } = await supabase
+      console.log("[Register] Registration successful, verifying profile creation...");
+
+      // CRITICAL FIX: Ensure profile is created with retry logic
+      let profileCreated = false;
+      let retryCount = 0;
+      const maxRetries = 3;
+
+      while (!profileCreated && retryCount < maxRetries) {
+        // Wait for trigger to fire (increases with each retry)
+        await new Promise(resolve => setTimeout(resolve, 1000 * (retryCount + 1)));
+        
+        const { data: { user } } = await supabase.auth.getUser();
+        
+        if (!user) {
+          console.warn("[Register] No user found after registration");
+          break;
+        }
+
+        console.log(`[Register] Checking for profile (attempt ${retryCount + 1}/${maxRetries})...`);
+        
+        const { data: existingProfile, error: profileCheckError } = await supabase
           .from("profiles")
           .select("id")
           .eq("id", user.id)
           .maybeSingle();
         
-        // If trigger didn't create profile, create it manually
-        if (!existingProfile) {
-          console.log("[Register] Trigger didn't create profile, creating manually...");
+        if (existingProfile) {
+          console.log("[Register] ✅ Profile found - created by trigger");
+          profileCreated = true;
+          break;
+        }
+
+        if (profileCheckError) {
+          console.error("[Register] Error checking profile:", profileCheckError);
+        }
+
+        // If profile doesn't exist and this is not the last retry, try creating it manually
+        if (!existingProfile && retryCount < maxRetries - 1) {
+          console.log("[Register] Profile not found, creating manually...");
           
-          const { error: profileError } = await supabase
+          const { error: profileCreateError } = await supabase
             .from("profiles")
             .insert({
               id: user.id,
@@ -75,17 +98,36 @@ export default function RegisterPage() {
               role: "user",
               plan: "free",
               subscription_type: "free",
-              subscription_status: "active"
+              subscription_status: "active",
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString()
             });
           
-          if (profileError) {
-            console.error("[Register] Failed to create profile:", profileError);
+          if (profileCreateError) {
+            console.error("[Register] Failed to create profile:", profileCreateError);
+            // If it's a duplicate key error, the trigger might have created it between checks
+            if (profileCreateError.code === "23505") {
+              console.log("[Register] Profile already exists (duplicate key) - trigger likely created it");
+              profileCreated = true;
+              break;
+            }
           } else {
-            console.log("[Register] ✅ Profile created successfully");
+            console.log("[Register] ✅ Profile created manually");
+            profileCreated = true;
+            break;
           }
-        } else {
-          console.log("[Register] ✅ Profile already created by trigger");
         }
+
+        retryCount++;
+      }
+
+      if (!profileCreated && retryCount >= maxRetries) {
+        console.error("[Register] ❌ Failed to create profile after multiple attempts");
+        toast({
+          title: "Warning",
+          description: "Account created but profile setup incomplete. Please contact support if you experience issues.",
+          variant: "destructive"
+        });
       }
 
       setSuccess("Account created! Please check your email to verify your account.");

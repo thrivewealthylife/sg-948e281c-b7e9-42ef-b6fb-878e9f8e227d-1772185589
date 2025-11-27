@@ -158,44 +158,77 @@ const AuthCallbackPage: NextPage = () => {
           if (exchangeData.session && exchangeData.session.user) {
             console.log("[AuthCallback] Session created successfully for user:", exchangeData.session.user.id);
             
-            // CRITICAL FIX: Ensure profile exists after successful OAuth login
+            // CRITICAL FIX: Ensure profile exists with retry logic
             const userId = exchangeData.session.user.id;
             const userEmail = exchangeData.session.user.email;
             const userName = exchangeData.session.user.user_metadata?.full_name || 
                            exchangeData.session.user.user_metadata?.name ||
                            userEmail?.split("@")[0];
             
-            // Check if profile exists
-            const { data: existingProfile, error: profileCheckError } = await supabase
-              .from("profiles")
-              .select("id")
-              .eq("id", userId)
-              .maybeSingle();
-            
-            // If no profile exists, create one
-            if (!existingProfile && !profileCheckError) {
-              console.log("[AuthCallback] Profile not found, creating new profile for user:", userId);
+            let profileCreated = false;
+            let retryCount = 0;
+            const maxRetries = 3;
+
+            while (!profileCreated && retryCount < maxRetries) {
+              // Wait for trigger to fire (increases with each retry)
+              await new Promise(resolve => setTimeout(resolve, 1000 * (retryCount + 1)));
               
-              const { error: profileCreateError } = await supabase
+              console.log(`[AuthCallback] Checking for profile (attempt ${retryCount + 1}/${maxRetries})...`);
+              
+              const { data: existingProfile, error: profileCheckError } = await supabase
                 .from("profiles")
-                .insert({
-                  id: userId,
-                  email: userEmail,
-                  full_name: userName,
-                  role: "user",
-                  plan: "free",
-                  subscription_type: "free",
-                  subscription_status: "active"
-                });
+                .select("id")
+                .eq("id", userId)
+                .maybeSingle();
               
-              if (profileCreateError) {
-                console.error("[AuthCallback] Failed to create profile:", profileCreateError);
-                // Don't block login if profile creation fails - it will be retried by AuthContext
-              } else {
-                console.log("[AuthCallback] ✅ Profile created successfully for new user");
+              if (existingProfile) {
+                console.log("[AuthCallback] ✅ Profile found - created by trigger");
+                profileCreated = true;
+                break;
               }
-            } else if (existingProfile) {
-              console.log("[AuthCallback] ✅ Profile already exists for user");
+
+              if (profileCheckError) {
+                console.error("[AuthCallback] Error checking profile:", profileCheckError);
+              }
+
+              // If profile doesn't exist, try creating it manually
+              if (!existingProfile) {
+                console.log("[AuthCallback] Profile not found, creating manually...");
+                
+                const { error: profileCreateError } = await supabase
+                  .from("profiles")
+                  .insert({
+                    id: userId,
+                    email: userEmail,
+                    full_name: userName,
+                    role: "user",
+                    plan: "free",
+                    subscription_type: "free",
+                    subscription_status: "active",
+                    created_at: new Date().toISOString(),
+                    updated_at: new Date().toISOString()
+                  });
+                
+                if (profileCreateError) {
+                  console.error("[AuthCallback] Failed to create profile:", profileCreateError);
+                  // If it's a duplicate key error, the trigger might have created it between checks
+                  if (profileCreateError.code === "23505") {
+                    console.log("[AuthCallback] Profile already exists (duplicate key) - trigger likely created it");
+                    profileCreated = true;
+                    break;
+                  }
+                } else {
+                  console.log("[AuthCallback] ✅ Profile created manually");
+                  profileCreated = true;
+                  break;
+                }
+              }
+
+              retryCount++;
+            }
+
+            if (!profileCreated && retryCount >= maxRetries) {
+              console.error("[AuthCallback] ❌ Failed to create profile after multiple attempts");
             }
             
             clearTimeout(forceRedirectTimeout);
