@@ -58,22 +58,17 @@ export const profileService = {
         subscription_type: "free" as const,
         subscription_status: "active" as const,
         avatar_url: null,
-        metadata: {},
         birthday: null,
         crm_lead_id: null,
         email_bounce_reason: null,
         email_bounced: false,
         email_unsubscribed: false,
         email_unsubscribed_at: null,
-        language: "en",
         last_email_engagement: null,
-        last_ip: null,
-        last_login_at: new Date().toISOString(),
-        mfa_enabled: false,
-        mfa_verified: false,
+        metadata: {},
         phone: null,
-        phone_number: null,
         tts_preferences: {},
+        // Supabase auto-updates created_at and updated_at
       };
 
       const { data, error } = await supabase
