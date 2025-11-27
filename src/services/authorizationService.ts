@@ -156,11 +156,11 @@ export const authorizationService = {
   async getAllUsersWithRoles(adminUserId: string): Promise<{
     users: Array<{
       id: string;
-      email: string;
+      email: string | null;
       full_name: string | null;
-      role: string;
-      plan: string;
-      created_at: string;
+      role: string | null;
+      plan: string | null;
+      created_at: string | null;
     }> | null;
     error?: string;
   }> {
@@ -185,7 +185,16 @@ export const authorizationService = {
         return { users: null, error: "Failed to fetch users" };
       }
 
-      return { users: data };
+      const users = data.map(user => ({
+        id: user.id,
+        email: user.email || null,
+        full_name: user.full_name || null,
+        role: user.role || null,
+        plan: user.plan || null,
+        created_at: user.created_at || null,
+      }));
+
+      return { users };
     } catch (error) {
       console.error("[Authorization] Get users error:", error);
       return { users: null, error: "Failed to retrieve users" };
