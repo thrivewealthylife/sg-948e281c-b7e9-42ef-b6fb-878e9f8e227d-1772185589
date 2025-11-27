@@ -148,7 +148,7 @@ export default function AICoachPage() {
         />
         <ChatSettingsDrawer
             open={isDrawerOpen}
-            onClose={() => setDrawerOpen(false)}
+            onOpenChange={setDrawerOpen}
             preferences={chatPrefs.prefs}
             setModel={chatPrefs.setModel}
             setCustomModelId={chatPrefs.setCustomModelId}
