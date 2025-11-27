@@ -24,15 +24,49 @@ const AuthCallbackPage: NextPage = () => {
   const [resetSuccess, setResetSuccess] = useState(false);
 
   useEffect(() => {
-    // Check if this is a password reset flow by looking for hash parameters
+    // IMPROVED: Check both hash and query parameters for password reset detection
     const hashParams = new URLSearchParams(window.location.hash.substring(1));
-    const accessToken = hashParams.get("access_token");
-    const type = hashParams.get("type");
+    const queryParams = new URLSearchParams(window.location.search);
     
-    if (type === "recovery" && accessToken) {
-      // This is a password reset flow
-      setIsPasswordReset(true);
-      setStatus("Please enter your new password");
+    // Check hash parameters (standard Supabase format)
+    let accessToken = hashParams.get("access_token");
+    let type = hashParams.get("type");
+    
+    // Check query parameters (alternative format)
+    if (!accessToken) {
+      accessToken = queryParams.get("access_token");
+    }
+    if (!type) {
+      type = queryParams.get("type");
+    }
+    
+    // CRITICAL: Also check for error parameters in both locations
+    const hashError = hashParams.get("error");
+    const queryError = queryParams.get("error");
+    const errorDescription = hashParams.get("error_description") || queryParams.get("error_description");
+    
+    if (hashError || queryError) {
+      console.error("[AuthCallback] Password reset error:", hashError || queryError, errorDescription);
+      setError(errorDescription || hashError || queryError || "Password reset failed. Please try again.");
+      setIsPasswordReset(false);
+      setTimeout(() => router.replace("/login"), 3000);
+      return;
+    }
+    
+    if (type === "recovery") {
+      console.log("[AuthCallback] Password reset flow detected");
+      
+      if (accessToken) {
+        // User already has an access token - show password reset form
+        console.log("[AuthCallback] Access token found - showing password reset form");
+        setIsPasswordReset(true);
+        setStatus("Please enter your new password");
+      } else {
+        // No access token yet - this might be the initial redirect from Supabase
+        // Let the normal OAuth flow handle the token exchange
+        console.log("[AuthCallback] No access token yet - attempting to establish session");
+        setStatus("Verifying password reset link...");
+      }
       return;
     }
 
