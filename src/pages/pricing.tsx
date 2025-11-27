@@ -26,18 +26,32 @@ import { useRouter } from "next/router";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 // Static plan configuration – no Supabase table required
+// ⚠️ IMPORTANT: These Price IDs MUST match your Stripe account
+// To get the correct Price IDs:
+// 1. Go to https://dashboard.stripe.com/products (make sure you're in LIVE mode)
+// 2. Click on each product (Monthly, Yearly, Lifetime)
+// 3. Copy the Price ID (starts with price_) from the pricing section
+// 4. Replace the IDs below with YOUR account's Price IDs
+//
+// Current setup appears to be using Price IDs from a different Stripe account
+// Your secret key starts with: sk_live_51QNyL7...
+// But these Price IDs start with: price_1SV... (different account)
+//
 const STATIC_PLANS = {
   monthly: {
     amountUSD: 29,
-    stripePriceId: "price_1SVhuqHvDMogflEtxt1fBZ7i",
+    // TODO: Replace with YOUR Stripe account's Monthly Price ID
+    stripePriceId: "price_1SVhuqHvDMogflEtxt1fBZ7i", // ⚠️ VERIFY THIS IN YOUR STRIPE DASHBOARD
   },
   yearly: {
     amountUSD: 199,
-    stripePriceId: "price_1SVhVRHvDMogflEt6y0lZvFY",
+    // TODO: Replace with YOUR Stripe account's Yearly Price ID
+    stripePriceId: "price_1SVhVRHvDMogflEt6y0lZvFY", // ⚠️ VERIFY THIS IN YOUR STRIPE DASHBOARD
   },
   lifetime: {
     amountUSD: 399,
-    stripePriceId: "price_1SVhQPHvDMogflEtJmvkOtU6",
+    // TODO: Replace with YOUR Stripe account's Lifetime Price ID
+    stripePriceId: "price_1SVhQPHvDMogflEtJmvkOtU6", // ⚠️ VERIFY THIS IN YOUR STRIPE DASHBOARD
   },
 } as const;
 
