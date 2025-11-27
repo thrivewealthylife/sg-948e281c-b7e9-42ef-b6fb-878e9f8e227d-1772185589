@@ -147,7 +147,7 @@ export default function AICoachPage() {
           setTtsEnabled={setTtsEnabled}
         />
         <ChatSettingsDrawer
-            isOpen={isDrawerOpen}
+            open={isDrawerOpen}
             onClose={() => setDrawerOpen(false)}
             preferences={chatPrefs.prefs}
             setModel={chatPrefs.setModel}
