@@ -111,11 +111,11 @@ export default function HomePage() {
       return;
     }
 
-    // CRITICAL FIX: Wait for profile to load before loading today's data
-    // This prevents services from crashing when they try to access profile data
+    // MODIFIED: Allow rendering without profile, but show loading state
+    // This prevents complete blocking if profile load fails
     if (!profile) {
-      console.log("[HomePage] Waiting for profile to load before fetching today's data");
-      return;
+      console.log("[HomePage] Profile not yet loaded, showing skeleton UI");
+      // Don't return - continue to show skeleton/loading state
     }
 
     loadTodayData();
@@ -123,6 +123,13 @@ export default function HomePage() {
 
   const loadTodayData = async () => {
     if (!user) return;
+
+    // SAFETY: If profile is missing, show loading but don't crash
+    if (!profile) {
+      console.warn("[HomePage] Profile not available yet, showing cached data only");
+      setIsLoading(true);
+      return;
+    }
 
     try {
       // First, try to load from cache immediately (stale-while-revalidate pattern)

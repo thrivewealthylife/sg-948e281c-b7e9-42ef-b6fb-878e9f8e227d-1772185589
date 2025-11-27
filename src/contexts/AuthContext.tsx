@@ -51,7 +51,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loadProfile = async (userId: string): Promise<Profile | null> => {
     try {
       console.log("[AuthContext] Loading profile for user:", userId);
-      const fullProfile = await loadProfileWithTimeout(userId, 8000);
+      // Reduced timeout from 8000ms to 3000ms for faster failure
+      const fullProfile = await loadProfileWithTimeout(userId, 3000);
       
       if (fullProfile) {
         console.log("[AuthContext] Profile loaded successfully");
@@ -69,11 +70,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const initialise = async () => {
     setIsLoading(true);
     
-    // Set a hard timeout for the entire initialization process - reduced to 5 seconds
+    // CRITICAL: Reduce timeout to 3 seconds for faster failure
     const initTimeout = setTimeout(() => {
-      console.warn("[AuthContext] Initialization timed out after 5 seconds, proceeding anyway");
+      console.warn("[AuthContext] Initialization timed out after 3 seconds, proceeding anyway");
       setIsLoading(false);
-    }, 5000);
+    }, 3000);
     
     try {
       console.log("[AuthContext] Initializing auth...");
@@ -81,36 +82,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const currentSession = await authService.getCurrentSession();
       
       if (currentSession?.user) {
-        console.log("[AuthContext] Session found, loading user data...");
+        console.log("[AuthContext] Session found, setting user...");
         setSession(currentSession);
         setUser(currentSession.user);
         
-        // CRITICAL: Set loading to false immediately, load profile in background
+        // CRITICAL FIX: Unblock UI IMMEDIATELY - don't wait for profile
         setIsLoading(false);
+        clearTimeout(initTimeout);
         
-        // Load profile asynchronously without blocking
-        loadProfile(currentSession.user.id).then(userProfile => {
-          setProfile(userProfile);
-        }).catch(err => {
-          console.error("[AuthContext] Background profile load failed:", err);
-        });
+        // Load profile in background WITHOUT blocking
+        console.log("[AuthContext] Loading profile in background...");
+        loadProfile(currentSession.user.id)
+          .then(userProfile => {
+            if (userProfile) {
+              console.log("[AuthContext] Background profile load complete");
+              setProfile(userProfile);
+            } else {
+              console.warn("[AuthContext] Background profile load returned null");
+            }
+          })
+          .catch(err => {
+            console.error("[AuthContext] Background profile load failed:", err);
+          });
         
-        console.log("[AuthContext] Initialization complete");
+        console.log("[AuthContext] Initialization complete (profile loading in background)");
       } else {
         console.log("[AuthContext] No active session found");
         setSession(null);
         setUser(null);
         setProfile(null);
+        setIsLoading(false);
+        clearTimeout(initTimeout);
       }
     } catch (error) {
       console.error("[AuthContext] init error:", error);
       setSession(null);
       setUser(null);
       setProfile(null);
-    } finally {
-      clearTimeout(initTimeout);
-      // Only set loading to false if we haven't already
       setIsLoading(false);
+      clearTimeout(initTimeout);
     }
   };
 

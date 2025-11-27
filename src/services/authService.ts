@@ -43,11 +43,11 @@ const getURL = () => {
 };
 
 export const authService = {
-  // Cache session for 30 seconds to avoid excessive API calls
+  // CRITICAL: Increase cache to 5 minutes to reduce API calls
   sessionCache: {
     data: null as Session | null,
     timestamp: 0,
-    ttl: 30000, // 30 seconds
+    ttl: 300000, // 5 minutes (increased from 30 seconds)
   },
 
   async getCurrentUser(): Promise<User | null> {
@@ -71,13 +71,13 @@ export const authService = {
         return this.sessionCache.data;
       }
 
-      // Add timeout protection to session check
+      // CRITICAL: Reduce timeout to 2 seconds for faster failure
       const sessionPromise = supabase.auth.getSession();
       const timeoutPromise = new Promise<{ data: { session: null }; error: null }>((resolve) =>
         setTimeout(() => {
-          console.warn("[authService] Session check timed out after 3 seconds");
+          console.warn("[authService] Session check timed out after 2 seconds");
           resolve({ data: { session: null }, error: null });
-        }, 3000)
+        }, 2000)
       );
 
       const { data, error } = await Promise.race([sessionPromise, timeoutPromise]);
