@@ -152,6 +152,10 @@ export default function AdminDashboard() {
   const [showAccessDenied, setShowAccessDenied] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
+  // Profile debug state
+  const [debugProfile, setDebugProfile] = useState<any>(null);
+  const [loadingDebug, setLoadingDebug] = useState(false);
+
   // Integration state
   const [showIntegrationDialog, setShowIntegrationDialog] = useState(false);
   const [selectedIntegration, setSelectedIntegration] = useState<string | null>(null);
@@ -1264,6 +1268,26 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
     }
   };
 
+  const loadDebugProfile = async () => {
+    if (!user?.id) return;
+    
+    try {
+      setLoadingDebug(true);
+      const response = await fetch(`/api/admin/debug-profile?userId=${user.id}`);
+      const data = await response.json();
+      
+      if (response.ok) {
+        setDebugProfile(data);
+      } else {
+        console.error("Debug profile fetch failed:", data);
+      }
+    } catch (error) {
+      console.error("Error fetching debug profile:", error);
+    } finally {
+      setLoadingDebug(false);
+    }
+  };
+
   // Conditional returns must be after all hooks
   if (authLoading || isCheckingAuth) {
     return (
@@ -1403,6 +1427,163 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6">
+            {/* Profile Debug Panel - NEW */}
+            <Card className="border-2 border-amber-500/50 bg-gradient-to-br from-amber-50/80 to-orange-50/80 dark:from-amber-950/30 dark:to-orange-950/30">
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <Shield className="w-5 h-5 text-amber-600" />
+                      Profile Debug Panel
+                    </CardTitle>
+                    <CardDescription>
+                      Compare your current profile state vs. database state
+                    </CardDescription>
+                  </div>
+                  <Button
+                    onClick={loadDebugProfile}
+                    disabled={loadingDebug}
+                    variant="outline"
+                    size="sm"
+                  >
+                    {loadingDebug ? (
+                      <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Loading...</>
+                    ) : (
+                      <><RotateCcw className="w-4 h-4 mr-2" />Refresh Debug Data</>
+                    )}
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid md:grid-cols-2 gap-4">
+                  {/* Current Profile State (from AuthContext) */}
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="secondary">Current State (AuthContext)</Badge>
+                    </div>
+                    <div className="p-4 rounded-lg bg-background border-2 space-y-2">
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Email</Label>
+                        <p className="text-sm font-mono">{profile?.email || "Not loaded"}</p>
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Role</Label>
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-mono">{profile?.role || "Not loaded"}</p>
+                          {profile?.role === "admin" ? (
+                            <Badge variant="default" className="text-xs">✅ Admin</Badge>
+                          ) : (
+                            <Badge variant="destructive" className="text-xs">❌ Not Admin</Badge>
+                          )}
+                        </div>
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Plan</Label>
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm font-mono">{profile?.plan || "Not loaded"}</p>
+                          {profile?.plan === "lifetime" ? (
+                            <Badge variant="default" className="text-xs">✅ Lifetime</Badge>
+                          ) : (
+                            <Badge variant="secondary" className="text-xs">⚠️ {profile?.plan || "unknown"}</Badge>
+                          )}
+                        </div>
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Subscription Status</Label>
+                        <p className="text-sm font-mono">{profile?.subscription_status || "Not loaded"}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Database State (fresh fetch) */}
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="default">Database State (Fresh Fetch)</Badge>
+                    </div>
+                    {debugProfile ? (
+                      <div className="p-4 rounded-lg bg-background border-2 border-green-500/50 space-y-2">
+                        <div>
+                          <Label className="text-xs text-muted-foreground">Email</Label>
+                          <p className="text-sm font-mono">{debugProfile.profile?.email || "N/A"}</p>
+                        </div>
+                        <div>
+                          <Label className="text-xs text-muted-foreground">Role</Label>
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-mono">{debugProfile.profile?.role || "N/A"}</p>
+                            {debugProfile.profile?.role === "admin" ? (
+                              <Badge variant="default" className="text-xs">✅ Admin</Badge>
+                            ) : (
+                              <Badge variant="destructive" className="text-xs">❌ Not Admin</Badge>
+                            )}
+                          </div>
+                        </div>
+                        <div>
+                          <Label className="text-xs text-muted-foreground">Plan</Label>
+                          <div className="flex items-center gap-2">
+                            <p className="text-sm font-mono">{debugProfile.profile?.plan || "N/A"}</p>
+                            {debugProfile.profile?.plan === "lifetime" ? (
+                              <Badge variant="default" className="text-xs">✅ Lifetime</Badge>
+                            ) : (
+                              <Badge variant="secondary" className="text-xs">⚠️ {debugProfile.profile?.plan || "unknown"}</Badge>
+                            )}
+                          </div>
+                        </div>
+                        <div>
+                          <Label className="text-xs text-muted-foreground">Subscription Status</Label>
+                          <p className="text-sm font-mono">{debugProfile.profile?.subscription_status || "N/A"}</p>
+                        </div>
+                        <div className="pt-2 border-t">
+                          <Label className="text-xs text-muted-foreground">Fetch Timestamp</Label>
+                          <p className="text-xs font-mono text-muted-foreground">
+                            {new Date(debugProfile.timestamp).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-8 rounded-lg bg-background border-2 border-dashed flex flex-col items-center justify-center text-center space-y-2">
+                        <p className="text-sm text-muted-foreground">
+                          Click "Refresh Debug Data" to fetch current database state
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Comparison Alert */}
+                {profile && debugProfile && (
+                  <div className="space-y-2">
+                    {(profile.role !== debugProfile.profile?.role || profile.plan !== debugProfile.profile?.plan) ? (
+                      <Alert className="bg-red-50 dark:bg-red-950/20 border-red-300 dark:border-red-800">
+                        <AlertCircle className="h-4 w-4 text-red-600" />
+                        <AlertDescription className="text-sm text-red-800 dark:text-red-300">
+                          <p className="font-medium mb-2">⚠️ PROFILE STATE MISMATCH DETECTED</p>
+                          <ul className="text-xs space-y-1 list-disc list-inside">
+                            {profile.role !== debugProfile.profile?.role && (
+                              <li>Role mismatch: Frontend shows "{profile.role}", Database has "{debugProfile.profile?.role}"</li>
+                            )}
+                            {profile.plan !== debugProfile.profile?.plan && (
+                              <li>Plan mismatch: Frontend shows "{profile.plan}", Database has "{debugProfile.profile?.plan}"</li>
+                            )}
+                          </ul>
+                          <p className="mt-3 font-medium">
+                            → Go to your <a href="/profile" className="underline text-red-700 dark:text-red-400">Profile page</a> and click the "Force Refresh" button to sync your profile.
+                          </p>
+                        </AlertDescription>
+                      </Alert>
+                    ) : (
+                      <Alert className="bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
+                        <AlertCircle className="h-4 w-4 text-green-600" />
+                        <AlertDescription className="text-sm text-green-800 dark:text-green-300">
+                          <p className="font-medium">✅ Profile state is in sync!</p>
+                          <p className="text-xs mt-1">Frontend and database show matching role and plan values.</p>
+                        </AlertDescription>
+                      </Alert>
+                    )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
               <Card><CardHeader className="flex flex-row items-center justify-between pb-2"><CardTitle className="text-sm font-medium">Total Users</CardTitle><Users className="w-4 h-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{stats.totalUsers}</div></CardContent></Card>
               <Card><CardHeader className="flex flex-row items-center justify-between pb-2"><CardTitle className="text-sm font-medium">Active Users</CardTitle><Activity className="w-4 h-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{stats.activeUsers}</div></CardContent></Card>
