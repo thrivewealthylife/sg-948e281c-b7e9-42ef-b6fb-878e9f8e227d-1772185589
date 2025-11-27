@@ -35,105 +35,104 @@ const AuthCallbackPage: NextPage = () => {
       return;
     }
 
-    // Check both hash and query parameters for password reset detection
-    const hashParams = new URLSearchParams(window.location.hash.substring(1));
+    // CRITICAL FIX: Check for PKCE token in query parameters first (password reset flow)
     const queryParams = new URLSearchParams(window.location.search);
+    const pkceToken = queryParams.get("token");
+    const tokenType = queryParams.get("type");
     
-    // Check hash parameters (standard Supabase format)
-    let accessToken = hashParams.get("access_token");
-    let refreshToken = hashParams.get("refresh_token");
-    let type = hashParams.get("type");
+    if (pkceToken && tokenType === "recovery") {
+      console.log("[AuthCallback] PKCE password reset token detected - using verifyOtp");
+      setStatus("Verifying password reset link...");
+      
+      // CRITICAL: Use verifyOtp for PKCE token exchange (correct method for password reset)
+      supabase.auth.verifyOtp({
+        token_hash: pkceToken,
+        type: "recovery"
+      }).then(({ data, error: verifyError }) => {
+        if (verifyError) {
+          console.error("[AuthCallback] verifyOtp error:", verifyError);
+          
+          // Check if it's a token expiration error
+          if (verifyError.message.includes("expired") || verifyError.message.includes("invalid") || 
+              verifyError.message.includes("not found")) {
+            setTokenExpired(true);
+            setError("This password reset link has expired or has already been used. Please request a new password reset link.");
+          } else {
+            setError(verifyError.message || "Failed to verify password reset link. Please try again.");
+          }
+          return;
+        }
+        
+        if (data.session) {
+          console.log("[AuthCallback] PKCE session established successfully");
+          // Mark token as processed to prevent re-use on refresh
+          sessionStorage.setItem("password_reset_token_processed", "true");
+          setIsPasswordReset(true);
+          setStatus("Please enter your new password");
+        } else {
+          setError("Failed to establish session. Please request a new password reset link.");
+        }
+      });
+      
+      return;
+    }
+
+    // Check hash parameters for OAuth callback or alternative token format
+    const hashParams = new URLSearchParams(window.location.hash.substring(1));
+    const accessToken = hashParams.get("access_token");
+    const refreshToken = hashParams.get("refresh_token");
+    const type = hashParams.get("type");
     
-    // Check query parameters (alternative format)
-    if (!accessToken) {
-      accessToken = queryParams.get("access_token");
-    }
-    if (!refreshToken) {
-      refreshToken = queryParams.get("refresh_token");
-    }
-    if (!type) {
-      type = queryParams.get("type");
-    }
-    
-    // CRITICAL: Check for error parameters in both locations
+    // CRITICAL: Check for error parameters in hash
     const hashError = hashParams.get("error");
-    const queryError = queryParams.get("error");
-    const errorDescription = hashParams.get("error_description") || queryParams.get("error_description");
+    const errorDescription = hashParams.get("error_description");
     
-    if (hashError || queryError) {
-      const errorMsg = hashError || queryError || "";
-      console.error("[AuthCallback] Password reset error:", errorMsg, errorDescription);
+    if (hashError) {
+      console.error("[AuthCallback] Hash error:", hashError, errorDescription);
       
       // Check if it's a token expiration error
-      if (errorMsg.includes("expired") || errorMsg.includes("invalid") || 
+      if (hashError.includes("expired") || hashError.includes("invalid") || 
           (errorDescription && (errorDescription.includes("expired") || errorDescription.includes("invalid")))) {
         setTokenExpired(true);
         setError("This password reset link has expired or has already been used. Please request a new password reset link.");
       } else {
-        setError(errorDescription || errorMsg || "Password reset failed. Please try again.");
+        setError(errorDescription || hashError || "Authentication failed. Please try again.");
       }
       
-      setIsPasswordReset(false);
       return;
     }
     
-    if (type === "recovery") {
-      console.log("[AuthCallback] Password reset flow detected");
+    // Legacy: Handle recovery type in hash (older Supabase format)
+    if (type === "recovery" && accessToken && refreshToken) {
+      console.log("[AuthCallback] Legacy recovery format detected in hash");
+      setStatus("Verifying password reset link...");
       
-      if (accessToken && refreshToken) {
-        // CRITICAL: Set the session with the tokens from the URL
-        console.log("[AuthCallback] Setting session with recovery tokens");
-        setStatus("Verifying password reset link...");
-        
-        supabase.auth.setSession({
-          access_token: accessToken,
-          refresh_token: refreshToken,
-        }).then(({ data, error: sessionError }) => {
-          if (sessionError) {
-            console.error("[AuthCallback] Failed to set session:", sessionError);
-            
-            // Check if it's a token expiration error
-            if (sessionError.message.includes("expired") || sessionError.message.includes("invalid")) {
-              setTokenExpired(true);
-              setError("This password reset link has expired or has already been used. Please request a new password reset link.");
-            } else {
-              setError(sessionError.message || "Failed to verify password reset link. Please try again.");
-            }
-            return;
-          }
+      supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      }).then(({ data, error: sessionError }) => {
+        if (sessionError) {
+          console.error("[AuthCallback] Legacy setSession error:", sessionError);
           
-          if (data.session) {
-            console.log("[AuthCallback] Session established successfully");
-            // Mark token as processed to prevent re-use on refresh
-            sessionStorage.setItem("password_reset_token_processed", "true");
-            setIsPasswordReset(true);
-            setStatus("Please enter your new password");
-          } else {
-            setError("Failed to establish session. Please request a new password reset link.");
-          }
-        });
-      } else {
-        // No tokens in URL yet - this is the initial redirect from email
-        console.log("[AuthCallback] Waiting for Supabase to complete token exchange...");
-        setStatus("Verifying password reset link...");
-        
-        // Wait a moment for Supabase to add tokens to the URL hash
-        setTimeout(() => {
-          // Re-check for tokens after Supabase processes the redirect
-          const updatedHash = new URLSearchParams(window.location.hash.substring(1));
-          const newAccessToken = updatedHash.get("access_token");
-          const newRefreshToken = updatedHash.get("refresh_token");
-          
-          if (newAccessToken && newRefreshToken) {
-            // Tokens appeared - reload to process them
-            window.location.reload();
-          } else {
-            // Still no tokens - show error
+          if (sessionError.message.includes("expired") || sessionError.message.includes("invalid")) {
             setTokenExpired(true);
             setError("This password reset link has expired or has already been used. Please request a new password reset link.");
+          } else {
+            setError(sessionError.message || "Failed to verify password reset link. Please try again.");
           }
-        }, 2000);
-      }
+          return;
+        }
+        
+        if (data.session) {
+          console.log("[AuthCallback] Legacy session established successfully");
+          sessionStorage.setItem("password_reset_token_processed", "true");
+          setIsPasswordReset(true);
+          setStatus("Please enter your new password");
+        } else {
+          setError("Failed to establish session. Please request a new password reset link.");
+        }
+      });
+      
       return;
     }
 
