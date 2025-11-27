@@ -3,13 +3,39 @@ import type { NextPage } from "next";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
+import { Lock, Eye, EyeOff, CheckCircle } from "lucide-react";
 
 const AuthCallbackPage: NextPage = () => {
   const router = useRouter();
   const [status, setStatus] = useState<string>("Completing sign in...");
   const [error, setError] = useState<string | null>(null);
+  const [isPasswordReset, setIsPasswordReset] = useState(false);
+  
+  // Password reset form state
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [resetSuccess, setResetSuccess] = useState(false);
 
   useEffect(() => {
+    // Check if this is a password reset flow by looking for hash parameters
+    const hashParams = new URLSearchParams(window.location.hash.substring(1));
+    const accessToken = hashParams.get("access_token");
+    const type = hashParams.get("type");
+    
+    if (type === "recovery" && accessToken) {
+      // This is a password reset flow
+      setIsPasswordReset(true);
+      setStatus("Please enter your new password");
+      return;
+    }
+
     // Aggressive timeout: if not redirected within 5 seconds, force navigation
     const forceRedirectTimeout = setTimeout(() => {
       console.warn("[AuthCallback] Forcing redirect after 5 second timeout");
@@ -103,6 +129,200 @@ const AuthCallbackPage: NextPage = () => {
     };
   }, [router.isReady, router.query, router]);
 
+  const handlePasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    // Validation
+    if (newPassword.length < 6) {
+      setError("Password must be at least 6 characters long");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setError("Passwords do not match");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const { error: updateError } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+
+      if (updateError) {
+        console.error("Password update error:", updateError);
+        setError(updateError.message || "Failed to update password. Please try again.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      // Success!
+      setResetSuccess(true);
+      setStatus("Password updated successfully!");
+      
+      // Redirect to homepage after 2 seconds
+      setTimeout(() => {
+        router.replace("/");
+      }, 2000);
+    } catch (err: any) {
+      console.error("Unexpected error updating password:", err);
+      setError(err?.message || "An unexpected error occurred. Please try again.");
+      setIsSubmitting(false);
+    }
+  };
+
+  // Render password reset form
+  if (isPasswordReset) {
+    if (resetSuccess) {
+      return (
+        <>
+          <Head>
+            <title>Password Reset Success | Thrive Wealthy Life</title>
+          </Head>
+          <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-900 text-slate-50 px-4">
+            <Card className="w-full max-w-md bg-slate-900/90 backdrop-blur-xl shadow-2xl border-white/10">
+              <div className="p-8 text-center space-y-6">
+                <div className="flex justify-center">
+                  <div className="w-16 h-16 rounded-full bg-emerald-500/20 flex items-center justify-center">
+                    <CheckCircle className="w-8 h-8 text-emerald-400" />
+                  </div>
+                </div>
+                <div>
+                  <h2 className="text-2xl font-bold text-white mb-2">Password Updated!</h2>
+                  <p className="text-white/70">Your password has been successfully updated. Redirecting to your dashboard...</p>
+                </div>
+                <div className="flex justify-center">
+                  <div className="h-8 w-8 rounded-full border-4 border-emerald-400 border-t-transparent animate-spin" />
+                </div>
+              </div>
+            </Card>
+          </main>
+        </>
+      );
+    }
+
+    return (
+      <>
+        <Head>
+          <title>Reset Password | Thrive Wealthy Life</title>
+        </Head>
+        <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-900 text-slate-50 px-4">
+          <Card className="w-full max-w-md bg-slate-900/90 backdrop-blur-xl shadow-2xl border-white/10">
+            <div className="p-8 space-y-6">
+              <div className="text-center space-y-2">
+                <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-white/5 backdrop-blur-xl border border-white/10">
+                  <Lock className="w-6 h-6 text-white" />
+                </div>
+                <h1 className="text-2xl font-bold text-white">Reset Your Password</h1>
+                <p className="text-white/70 text-sm">Enter your new password below</p>
+              </div>
+
+              {error && (
+                <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+                  {error}
+                </div>
+              )}
+
+              <form onSubmit={handlePasswordReset} className="space-y-5">
+                <div className="space-y-2">
+                  <Label htmlFor="newPassword" className="flex items-center gap-2 text-sm font-medium text-white/90">
+                    <Lock className="w-4 h-4 text-white/70" />
+                    New Password
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="newPassword"
+                      type={showPassword ? "text" : "password"}
+                      placeholder="Enter new password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      required
+                      disabled={isSubmitting}
+                      className="h-12 bg-white/5 border-white/10 text-white placeholder:text-white/40 focus:border-white/30 focus:bg-white/10 pr-12"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      disabled={isSubmitting}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/70 transition-colors"
+                    >
+                      {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    </button>
+                  </div>
+                  <p className="text-xs text-white/50">Must be at least 6 characters</p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="confirmPassword" className="flex items-center gap-2 text-sm font-medium text-white/90">
+                    <Lock className="w-4 h-4 text-white/70" />
+                    Confirm Password
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      id="confirmPassword"
+                      type={showConfirmPassword ? "text" : "password"}
+                      placeholder="Confirm new password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      required
+                      disabled={isSubmitting}
+                      className="h-12 bg-white/5 border-white/10 text-white placeholder:text-white/40 focus:border-white/30 focus:bg-white/10 pr-12"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      disabled={isSubmitting}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-white/40 hover:text-white/70 transition-colors"
+                    >
+                      {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    </button>
+                  </div>
+                </div>
+
+                <Button
+                  type="submit"
+                  className="w-full h-12 bg-white hover:bg-white/90 text-slate-900 shadow-lg font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? (
+                    <>
+                      <svg
+                        className="animate-spin -ml-1 mr-2 h-5 w-5 text-slate-900"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        ></circle>
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        ></path>
+                      </svg>
+                      Updating Password...
+                    </>
+                  ) : (
+                    "Update Password"
+                  )}
+                </Button>
+              </form>
+            </div>
+          </Card>
+        </main>
+      </>
+    );
+  }
+
+  // Render loading/error state for regular auth callback
   return (
     <>
       <Head>
