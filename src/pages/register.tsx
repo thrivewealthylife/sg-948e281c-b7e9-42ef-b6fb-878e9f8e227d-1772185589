@@ -7,12 +7,13 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/lib/supabase";
-import { toast } from "@/sonnerie";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 export default function RegisterPage() {
   const router = useRouter();
   const { register, signInWithGoogle, signInWithFacebook, isLoading } = useAuth();
+  const { toast } = useToast();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -25,12 +26,12 @@ export default function RegisterPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setIsLoading(true);
+    setError("");
+    setIsSubmitting(true);
 
     if (password.length < 6) {
       setError("Password must be at least 6 characters.");
-      setIsLoading(false);
+      setIsSubmitting(false);
       return;
     }
 
@@ -43,7 +44,7 @@ export default function RegisterPage() {
         } else {
           setError(result.error || "Failed to create account. Please try again.");
         }
-        setIsLoading(false);
+        setIsSubmitting(false);
         return;
       }
 
@@ -87,7 +88,7 @@ export default function RegisterPage() {
         }
       }
 
-      setSuccess(true);
+      setSuccess("Account created! Please check your email to verify your account.");
       toast({
         title: "Account created!",
         description: "Please check your email to verify your account.",
@@ -100,7 +101,7 @@ export default function RegisterPage() {
       console.error("Registration error:", err);
       setError(err?.message || "Failed to create account. Please try again.");
     } finally {
-      setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
 
