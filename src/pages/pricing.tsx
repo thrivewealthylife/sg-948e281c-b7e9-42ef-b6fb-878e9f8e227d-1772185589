@@ -24,36 +24,7 @@ import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "next/router";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-
-// Static plan configuration – no Supabase table required
-// ⚠️ IMPORTANT: These Price IDs MUST match your Stripe account
-// To get the correct Price IDs:
-// 1. Go to https://dashboard.stripe.com/products (make sure you're in LIVE mode)
-// 2. Click on each product (Monthly, Yearly, Lifetime)
-// 3. Copy the Price ID (starts with price_) from the pricing section
-// 4. Replace the IDs below with YOUR account's Price IDs
-//
-// Current setup appears to be using Price IDs from a different Stripe account
-// Your secret key starts with: sk_live_51QNyL7...
-// But these Price IDs start with: price_1SV... (different account)
-//
-const STATIC_PLANS = {
-  monthly: {
-    amountUSD: 29,
-    // TODO: Replace with YOUR Stripe account's Monthly Price ID
-    stripePriceId: "price_1SVhuqHvDMogflEtxt1fBZ7i", // ⚠️ VERIFY THIS IN YOUR STRIPE DASHBOARD
-  },
-  yearly: {
-    amountUSD: 199,
-    // TODO: Replace with YOUR Stripe account's Yearly Price ID
-    stripePriceId: "price_1SVhVRHvDMogflEt6y0lZvFY", // ⚠️ VERIFY THIS IN YOUR STRIPE DASHBOARD
-  },
-  lifetime: {
-    amountUSD: 399,
-    // TODO: Replace with YOUR Stripe account's Lifetime Price ID
-    stripePriceId: "price_1SVhQPHvDMogflEtJmvkOtU6", // ⚠️ VERIFY THIS IN YOUR STRIPE DASHBOARD
-  },
-} as const;
+import { supabase } from "@/integrations/supabase/client";
 
 interface ValidateCouponSuccess {
   ok: true;
@@ -72,6 +43,14 @@ interface ValidateCouponError {
 
 type ValidateCouponResponse = ValidateCouponSuccess | ValidateCouponError;
 
+interface PricingPlan {
+  id: string;
+  plan_type: string;
+  billing_interval: string;
+  amount_usd: number;
+  stripe_price_id: string | null;
+}
+
 export default function PricingPage() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -82,6 +61,8 @@ export default function PricingPage() {
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
   const [applyingCoupon, setApplyingCoupon] = useState<boolean>(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [pricingPlans, setPricingPlans] = useState<PricingPlan[]>([]);
+  const [loadingPlans, setLoadingPlans] = useState(true);
 
   const preselectedPlan = useMemo(() => {
     const plan = typeof router.query.plan === "string" ? router.query.plan : null;
@@ -91,6 +72,40 @@ export default function PricingPage() {
     if (plan === "lifetime") return "lifetime";
     return null;
   }, [router.query.plan]) as "monthly" | "yearly" | "lifetime" | null;
+
+  // Load pricing plans from database
+  useEffect(() => {
+    const loadPricingPlans = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("pricing_plans")
+          .select("*")
+          .in("plan_type", ["premium"])
+          .order("amount_usd", { ascending: true });
+
+        if (error) {
+          console.error("[Pricing] Error loading plans:", error);
+          toast({
+            title: "Error loading pricing",
+            description: "Unable to load pricing information. Please refresh the page.",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        if (data) {
+          setPricingPlans(data);
+          console.log("[Pricing] Loaded plans from database:", data);
+        }
+      } catch (error) {
+        console.error("[Pricing] Unexpected error:", error);
+      } finally {
+        setLoadingPlans(false);
+      }
+    };
+
+    loadPricingPlans();
+  }, [toast]);
 
   useEffect(() => {
     if (preselectedPlan) {
@@ -102,15 +117,33 @@ export default function PricingPage() {
     }
   }, [preselectedPlan]);
 
-  // Directly use static Stripe price IDs
-  const priceIds = useMemo(
-    () => ({
-      monthly: STATIC_PLANS.monthly.stripePriceId,
-      yearly: STATIC_PLANS.yearly.stripePriceId,
-      lifetime: STATIC_PLANS.lifetime.stripePriceId,
-    }),
-    []
-  );
+  // Get plan details from database
+  const plans = useMemo(() => {
+    const monthlyPlan = pricingPlans.find(
+      (p) => p.plan_type === "premium" && p.billing_interval === "month"
+    );
+    const yearlyPlan = pricingPlans.find(
+      (p) => p.plan_type === "premium" && p.billing_interval === "year"
+    );
+    const lifetimePlan = pricingPlans.find(
+      (p) => p.plan_type === "premium" && p.billing_interval === "one_time"
+    );
+
+    return {
+      monthly: {
+        amountUSD: monthlyPlan?.amount_usd || 29,
+        stripePriceId: monthlyPlan?.stripe_price_id || null,
+      },
+      yearly: {
+        amountUSD: yearlyPlan?.amount_usd || 199,
+        stripePriceId: yearlyPlan?.stripe_price_id || null,
+      },
+      lifetime: {
+        amountUSD: lifetimePlan?.amount_usd || 399,
+        stripePriceId: lifetimePlan?.stripe_price_id || null,
+      },
+    };
+  }, [pricingPlans]);
 
   const handleApplyCoupon = useCallback(async () => {
     const code = couponCode.trim();
@@ -216,16 +249,16 @@ export default function PricingPage() {
       try {
         const priceId =
           which === "monthly"
-            ? priceIds.monthly
+            ? plans.monthly.stripePriceId
             : which === "yearly"
-            ? priceIds.yearly
-            : priceIds.lifetime;
+            ? plans.yearly.stripePriceId
+            : plans.lifetime.stripePriceId;
 
         if (!priceId) {
           setCheckoutError("This plan is not configured yet. Please contact support.");
           toast({
             title: "Billing not configured",
-            description: "This plan is not configured yet. Please set the Stripe Price ID in your Admin/Billing settings.",
+            description: "This plan is not configured yet. Please update the Stripe Price ID in your database pricing_plans table.",
             variant: "destructive",
           });
           setStarting(null);
@@ -235,6 +268,7 @@ export default function PricingPage() {
         console.log("[Checkout] Starting checkout with:", {
           priceId,
           coupon: appliedCoupon || "none",
+          plan: which,
         });
 
         // Add timeout to prevent indefinite hanging
@@ -297,7 +331,7 @@ export default function PricingPage() {
         setStarting(null);
       }
     },
-    [user, toast, priceIds, couponCode, appliedCoupon]
+    [user, toast, plans, couponCode, appliedCoupon]
   );
 
   const openPortal = useCallback(async () => {
@@ -332,6 +366,19 @@ export default function PricingPage() {
     }
     return <span className="text-sm text-muted-foreground">Configure in Admin</span>;
   };
+
+  if (loadingPlans) {
+    return (
+      <AppLayout>
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="text-center space-y-4">
+            <Loader2 className="w-8 h-8 animate-spin mx-auto text-brand-primary" />
+            <p className="text-muted-foreground">Loading pricing plans...</p>
+          </div>
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>
@@ -383,6 +430,27 @@ export default function PricingPage() {
               <AlertDescription>{checkoutError}</AlertDescription>
             </Alert>
           )}
+
+          {/* Database configuration notice */}
+          {!plans.monthly.stripePriceId || !plans.yearly.stripePriceId || !plans.lifetime.stripePriceId ? (
+            <Alert className="max-w-2xl mx-auto mb-6 border-amber-500 bg-amber-50 dark:bg-amber-950">
+              <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              <AlertDescription className="text-amber-800 dark:text-amber-200">
+                <strong>Admin Notice:</strong> Some plans are missing Stripe Price IDs in the database.
+                Please update the <code className="bg-amber-200 dark:bg-amber-900 px-1 rounded">pricing_plans</code> table
+                with your Stripe account's Price IDs from{" "}
+                <a
+                  href="https://dashboard.stripe.com/products"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline font-semibold"
+                >
+                  your Stripe Dashboard
+                </a>
+                .
+              </AlertDescription>
+            </Alert>
+          ) : null}
 
           {/* Coupon input */}
           <div className="max-w-md mx-auto mb-8">
@@ -462,7 +530,7 @@ export default function PricingPage() {
               <CardContent className="space-y-5">
                 <div className="flex items-end gap-1">
                   <span className="text-4xl font-extrabold tracking-tight">
-                    <PriceOrNotice amount={STATIC_PLANS.monthly.amountUSD} />
+                    <PriceOrNotice amount={plans.monthly.amountUSD} />
                   </span>
                   <span className="text-muted-foreground mb-1">/month</span>
                 </div>
@@ -480,13 +548,15 @@ export default function PricingPage() {
                 <Button
                   className="w-full gap-2"
                   onClick={() => startCheckout("monthly")}
-                  disabled={starting !== null}
+                  disabled={starting !== null || !plans.monthly.stripePriceId}
                 >
                   {starting === "monthly" ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
                       Processing...
                     </>
+                  ) : !plans.monthly.stripePriceId ? (
+                    "Not configured"
                   ) : (
                     <>
                       Get Monthly
@@ -520,7 +590,7 @@ export default function PricingPage() {
               <CardContent className="space-y-5">
                 <div className="flex items-end gap-1">
                   <span className="text-4xl font-extrabold tracking-tight">
-                    <PriceOrNotice amount={STATIC_PLANS.yearly.amountUSD} />
+                    <PriceOrNotice amount={plans.yearly.amountUSD} />
                   </span>
                   <span className="text-muted-foreground mb-1">/year</span>
                 </div>
@@ -538,13 +608,15 @@ export default function PricingPage() {
                 <Button
                   className="w-full gap-2 bg-gradient-to-r from-brand-primary to-brand-secondary text-white"
                   onClick={() => startCheckout("yearly")}
-                  disabled={starting !== null}
+                  disabled={starting !== null || !plans.yearly.stripePriceId}
                 >
                   {starting === "yearly" ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
                       Processing...
                     </>
+                  ) : !plans.yearly.stripePriceId ? (
+                    "Not configured"
                   ) : (
                     <>
                       Get Yearly
@@ -572,7 +644,7 @@ export default function PricingPage() {
               <CardContent className="space-y-5">
                 <div className="flex items-end gap-1">
                   <span className="text-4xl font-extrabold tracking-tight">
-                    <PriceOrNotice amount={STATIC_PLANS.lifetime.amountUSD} />
+                    <PriceOrNotice amount={plans.lifetime.amountUSD} />
                   </span>
                 </div>
                 <ul className="space-y-2 text-sm">
@@ -589,13 +661,15 @@ export default function PricingPage() {
                 <Button
                   className="w-full gap-2"
                   onClick={() => startCheckout("lifetime")}
-                  disabled={starting !== null}
+                  disabled={starting !== null || !plans.lifetime.stripePriceId}
                 >
                   {starting === "lifetime" ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
                       Processing...
                     </>
+                  ) : !plans.lifetime.stripePriceId ? (
+                    "Not configured"
                   ) : (
                     <>
                       Get Lifetime
