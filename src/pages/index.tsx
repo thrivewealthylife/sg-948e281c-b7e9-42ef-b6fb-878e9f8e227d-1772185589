@@ -58,8 +58,18 @@ type UserGoal = Database["public"]["Tables"]["user_goals"]["Row"];
 type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
 
 const ImmersiveMediaPlayer = dynamic(
-  () => import("@/components/ImmersiveMediaPlayer").then(m => m.ImmersiveMediaPlayer),
-  { ssr: false }
+  () => import("@/components/ImmersiveMediaPlayer").then(m => {
+    // FIX: Handle both default and named exports
+    return m.ImmersiveMediaPlayer ? { default: m.ImmersiveMediaPlayer } : m;
+  }),
+  { 
+    ssr: false,
+    loading: () => (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/95">
+        <Loader2 className="w-12 h-12 animate-spin text-white" />
+      </div>
+    )
+  }
 );
 
 export default function HomePage() {
@@ -103,8 +113,15 @@ export default function HomePage() {
       return;
     }
 
+    // CRITICAL FIX: Wait for profile to load before loading today's data
+    // This prevents services from crashing when they try to access profile data
+    if (!profile) {
+      console.log("[HomePage] Waiting for profile to load before fetching today's data");
+      return;
+    }
+
     loadTodayData();
-  }, [user, router]);
+  }, [user, profile, router]);
 
   const loadTodayData = async () => {
     if (!user) return;
@@ -182,6 +199,14 @@ export default function HomePage() {
       const shortsData = allShorts.status === "fulfilled" ? allShorts.value : [];
       const pillarsData = pillars.status === "fulfilled" ? pillars.value : [];
 
+      // FIX: Ensure all data is actually an array before using array methods
+      const safeMeditations = Array.isArray(meditationsData) ? meditationsData : [];
+      const safeQuickFixes = Array.isArray(quickFixesData) ? quickFixesData : [];
+      const safeAffirmations = Array.isArray(affirmationsData) ? affirmationsData : [];
+      const safeGratitude = Array.isArray(gratitudeData) ? gratitudeData : [];
+      const safeShorts = Array.isArray(shortsData) ? shortsData : [];
+      const safePillars = Array.isArray(pillarsData) ? pillarsData : [];
+
       // Log any failed promises for debugging
       if (goalsResult.status === "rejected") {
         console.error("[HomePage] Failed to load user goals:", goalsResult.reason);
@@ -219,40 +244,47 @@ export default function HomePage() {
       setPillarProgress(progressData);
 
       if (goals?.primary_focus_pillar_id && pillarsData.length > 0) {
-        const pillar = pillarsData.find(p => p.id === goals.primary_focus_pillar_id);
+        // FIX: Convert both to strings for safe comparison (primary_focus_pillar_id may be string or number)
+        const pillar = pillarsData.find(p => String(p.id) === String(goals.primary_focus_pillar_id));
         setPrimaryPillar(pillar || null);
       }
 
       const personalizedMeditations = personalizationService.personalizeContent(
-        meditationsData,
+        safeMeditations,
         personalizationData
       );
       
       setTodaysMeditations(personalizedMeditations.slice(0, 3));
-      setQuickResetTools(quickFixesData.slice(0, 3));
+      setQuickResetTools(safeQuickFixes.slice(0, 3));
 
       const recommendations: any[] = [];
       const seed = personalizationService.getDailyRotationSeed();
       
-      if (affirmationsData.length > 0) {
+      if (safeAffirmations.length > 0) {
         const personalizedAffirmations = personalizationService.personalizeContent(
-          affirmationsData,
+          safeAffirmations,
           personalizationData
         );
-        recommendations.push({
-          ...personalizedAffirmations[0],
-          type: "Affirmation",
-          href: "/affirmations"
-        });
+        // FIX: Only add if personalizedAffirmations has items
+        if (personalizedAffirmations.length > 0) {
+          recommendations.push({
+            ...personalizedAffirmations[0],
+            type: "Affirmation",
+            href: "/affirmations"
+          });
+        }
       }
 
-      if (gratitudeData.length > 0) {
-        const shuffledGratitude = personalizationService.shuffleWithSeed(gratitudeData, seed);
-        recommendations.push({
-          ...shuffledGratitude[0],
-          type: "Gratitude",
-          href: "/gratitude"
-        });
+      if (safeGratitude.length > 0) {
+        const shuffledGratitude = personalizationService.shuffleWithSeed(safeGratitude, seed);
+        // FIX: Only add if shuffledGratitude has items
+        if (shuffledGratitude.length > 0) {
+          recommendations.push({
+            ...shuffledGratitude[0],
+            type: "Gratitude",
+            href: "/gratitude"
+          });
+        }
       }
 
       if (personalizedMeditations.length > 1) {
@@ -265,7 +297,7 @@ export default function HomePage() {
 
       setAiRecommendations(recommendations);
 
-      const shortsShuffled = personalizationService.shuffleWithSeed(shortsData, seed);
+      const shortsShuffled = personalizationService.shuffleWithSeed(safeShorts, seed);
       setDailyShorts(shortsShuffled.slice(0, 3));
     } catch (error) {
       console.error("[HomePage] Critical error loading today's data:", error);
@@ -301,6 +333,16 @@ export default function HomePage() {
   };
 
   const handleOpenPlayer = (content: any, type: string) => {
+    // FIX: Validate content has at least one media URL before opening player
+    if (!content.video_url && !content.audio_url && !content.message && !content.content && !content.prompt) {
+      toast({
+        title: "Media not available",
+        description: "This content doesn't have any media to play",
+        variant: "destructive"
+      });
+      return;
+    }
+
     let contentArray: any[] = [];
     let contentIndex = 0;
 
@@ -330,8 +372,16 @@ export default function HomePage() {
 
     setPlayerContentArray(contentArray);
     setPlayerIndex(contentIndex >= 0 ? contentIndex : 0);
-    setPlayerContent({ ...content, type });
-    setShowPlayer(true);
+    
+    // FIX: Set content with type BEFORE setting showPlayer to true
+    // This prevents hydration mismatch where player renders before type is available
+    const contentWithType = { ...content, type };
+    setPlayerContent(contentWithType);
+    
+    // Use setTimeout to ensure state updates are processed
+    setTimeout(() => {
+      setShowPlayer(true);
+    }, 0);
   };
 
   useEffect(() => {
@@ -945,14 +995,14 @@ export default function HomePage() {
         )}
       </div>
 
-      {showPlayer && playerContent && (
+      {showPlayer && playerContent && playerContent.type && (
         <ImmersiveMediaPlayer
           title={playerContent.title || playerContent.message || playerContent.content || playerContent.prompt || "Practice"}
           subtitle={`PLAYING FROM ${playerContent.type?.toUpperCase() || "LIBRARY"}`}
           category={playerContent.category || "Wellness"}
           coverImage={playerContent.image_url}
-          audioUrl={playerContent.audio_url}
-          videoUrl={playerContent.video_url}
+          audioUrl={playerContent.audio_url || undefined}
+          videoUrl={playerContent.video_url || undefined}
           isFavorited={supportsFavorite ? currentIsFavorited : false}
           onFavoriteToggle={supportsFavorite ? handlePlayerFavoriteToggle : undefined}
           onClose={handleClosePlayer}
