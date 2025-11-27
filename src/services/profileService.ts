@@ -14,7 +14,67 @@ export type Preferences = {
   };
 };
 
+// CACHE CONFIGURATION
+const PROFILE_CACHE_KEY = "twl_profile_cache";
+const PROFILE_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
+interface CachedProfile {
+  profile: UserProfile;
+  timestamp: number;
+}
+
 export const profileService = {
+  /**
+   * Get cached profile from localStorage (instant load)
+   */
+  getCachedProfile(userId: string): UserProfile | null {
+    try {
+      const cached = localStorage.getItem(`${PROFILE_CACHE_KEY}_${userId}`);
+      if (!cached) return null;
+      
+      const parsed: CachedProfile = JSON.parse(cached);
+      const age = Date.now() - parsed.timestamp;
+      
+      // Return cached profile even if stale (we'll refresh in background)
+      if (age < PROFILE_CACHE_TTL * 2) { // Allow 10 min stale cache
+        console.log("[profileService] 📦 Using cached profile (age:", Math.round(age / 1000), "seconds)");
+        return parsed.profile;
+      }
+      
+      return null;
+    } catch (error) {
+      console.error("[profileService] Error reading cache:", error);
+      return null;
+    }
+  },
+
+  /**
+   * Cache profile to localStorage for instant next load
+   */
+  cacheProfile(profile: UserProfile): void {
+    try {
+      const cached: CachedProfile = {
+        profile,
+        timestamp: Date.now()
+      };
+      localStorage.setItem(`${PROFILE_CACHE_KEY}_${profile.id}`, JSON.stringify(cached));
+      console.log("[profileService] 💾 Profile cached for instant loading");
+    } catch (error) {
+      console.error("[profileService] Error caching profile:", error);
+    }
+  },
+
+  /**
+   * Clear cached profile
+   */
+  clearCachedProfile(userId: string): void {
+    try {
+      localStorage.removeItem(`${PROFILE_CACHE_KEY}_${userId}`);
+    } catch (error) {
+      console.error("[profileService] Error clearing cache:", error);
+    }
+  },
+
   /**
    * NUCLEAR OPTION: Fetch profile with absolutely no caching
    * Uses a random query parameter to prevent ANY caching
@@ -50,6 +110,9 @@ export const profileService = {
         plan: data.plan,
         randomParam
       });
+
+      // Cache the fresh profile
+      this.cacheProfile(data);
 
       return data;
     } catch (error) {
@@ -89,6 +152,9 @@ export const profileService = {
         plan: data.plan,
         timestamp
       });
+
+      // Cache the profile for next load
+      this.cacheProfile(data);
 
       return data;
     } catch (error) {

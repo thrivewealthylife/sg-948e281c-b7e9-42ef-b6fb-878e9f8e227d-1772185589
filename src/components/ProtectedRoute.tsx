@@ -20,106 +20,63 @@ export function ProtectedRoute({
   requiredRole,
   requireAdmin = false 
 }: ProtectedRouteProps) {
-  const { isAuthenticated, isLoading, hasAccess, checkUser, user, profile, session } = useAuth();
+  const { isAuthenticated, isLoading, hasAccess, user, profile } = useAuth();
   const router = useRouter();
   const [isCheckingAccess, setIsCheckingAccess] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
   const [denialReason, setDenialReason] = useState<string>("");
 
-  // CRITICAL: Verify session and profile before checking access
+  // OPTIMIZED: Only check access when auth state stabilizes or profile changes
   useEffect(() => {
     const verifyAccess = async () => {
-      console.log("[ProtectedRoute] Verifying access...", {
-        isAuthenticated,
-        isLoading,
-        hasUser: !!user,
-        hasProfile: !!profile,
-        requiredPlan,
-        requiredRole,
-        requireAdmin,
-      });
-
-      // Wait for initial auth loading to complete
+      // Still loading initial auth - show loader
       if (isLoading) {
-        console.log("[ProtectedRoute] Still loading auth state...");
         return;
       }
 
-      // If not authenticated, redirect will happen. Stop checking access.
+      // Not authenticated - will show login prompt
       if (!isAuthenticated) {
-        console.log("[ProtectedRoute] Not authenticated, access check stopped.");
         setIsCheckingAccess(false);
         return;
       }
 
-      // If any protection is required, but we don't have the profile data yet, wait.
-      if ((requiredPlan || requiredRole || requireAdmin) && !profile) {
-        console.log("[ProtectedRoute] Profile not loaded yet, waiting...");
+      // Authenticated but no protection needed - grant access immediately
+      if (!requiredPlan && !requiredRole && !requireAdmin) {
+        setIsCheckingAccess(false);
+        setAccessDenied(false);
         return;
       }
 
-      // Perform access checks when we have the required data
-      if (profile) {
-        let hasRequiredAccess = true;
-        let reason = "";
-
-        // Check admin requirement
-        if (requireAdmin) {
-          const isAdmin = authorizationService.isAdmin(profile.role);
-          if (!isAdmin) {
-            hasRequiredAccess = false;
-            reason = "Admin access required";
-          }
-        }
-
-        // Check role requirement
-        if (hasRequiredAccess && requiredRole) {
-          const hasRole = authorizationService.hasRoleLevel(
-            profile.role || "user",
-            requiredRole
-          );
-          if (!hasRole) {
-            hasRequiredAccess = false;
-            reason = `${requiredRole} role or higher required`;
-          }
-        }
-
-        // Check plan requirement
-        if (hasRequiredAccess && requiredPlan) {
-          const hasPlan = hasAccess(requiredPlan);
-          if (!hasPlan) {
-            hasRequiredAccess = false;
-            reason = `${requiredPlan} plan or higher required`;
-          }
-        }
-
-        console.log("[ProtectedRoute] Access check result:", {
-          requiredPlan,
-          requiredRole,
-          requireAdmin,
-          hasRequiredAccess,
-          userRole: profile.role,
-          userPlan: profile.plan,
-          reason,
-        });
-
-        if (!hasRequiredAccess) {
-          setAccessDenied(true);
-          setDenialReason(reason);
-        } else {
-          setAccessDenied(false);
-          setDenialReason("");
-        }
+      // Need profile for protected routes
+      if (!profile) {
+        return; // Still waiting for profile
       }
 
+      // FAST PATH: Perform all access checks in one pass
+      let hasRequiredAccess = true;
+      let reason = "";
+
+      if (requireAdmin && !authorizationService.isAdmin(profile.role)) {
+        hasRequiredAccess = false;
+        reason = "Admin access required";
+      } else if (requiredRole && !authorizationService.hasRoleLevel(profile.role || "user", requiredRole)) {
+        hasRequiredAccess = false;
+        reason = `${requiredRole} role or higher required`;
+      } else if (requiredPlan && !hasAccess(requiredPlan)) {
+        hasRequiredAccess = false;
+        reason = `${requiredPlan} plan or higher required`;
+      }
+
+      setAccessDenied(!hasRequiredAccess);
+      setDenialReason(reason);
       setIsCheckingAccess(false);
     };
 
     verifyAccess();
-  }, [isAuthenticated, isLoading, profile, requiredPlan, requiredRole, requireAdmin, hasAccess]);
+  }, [isAuthenticated, isLoading, profile?.id, profile?.role, profile?.plan, requiredPlan, requiredRole, requireAdmin, hasAccess]);
 
-  // Show loading state while checking
-  if (isLoading || ((requiredPlan || requiredRole || requireAdmin) && !profile && isAuthenticated)) {
+  // OPTIMIZED: Simplified loading state
+  if (isLoading || (isCheckingAccess && isAuthenticated)) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-amber-50 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 flex items-center justify-center">
         <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm">

@@ -40,19 +40,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
 
   /**
-   * Load user profile - simple and direct with AGGRESSIVE CACHE CLEARING
+   * Load user profile - OPTIMIZED with instant cache + background refresh
    */
-  const loadProfile = async (userId: string, userEmail: string): Promise<void> => {
+  const loadProfile = async (userId: string, userEmail: string, useCache = true): Promise<void> => {
     try {
       console.log("[Auth] Loading profile for user:", userId);
       
-      // CRITICAL: Clear any cached profile state first
-      setProfile(null);
+      // STEP 1: Try instant cache load (no network delay)
+      if (useCache) {
+        const cachedProfile = profileService.getCachedProfile(userId);
+        if (cachedProfile) {
+          console.log("[Auth] ⚡ Instant cache hit! Setting profile immediately");
+          setProfile(cachedProfile);
+          
+          // Continue to refresh in background (don't await)
+          profileService.getProfile(userId).then(freshProfile => {
+            if (freshProfile && JSON.stringify(freshProfile) !== JSON.stringify(cachedProfile)) {
+              console.log("[Auth] 🔄 Background refresh: profile updated");
+              setProfile(freshProfile);
+            }
+          }).catch(err => {
+            console.error("[Auth] Background refresh failed:", err);
+          });
+          
+          // Exit early - we already have usable data
+          return;
+        }
+      }
       
-      // Force a small delay to ensure cache clear processes
-      await new Promise(resolve => setTimeout(resolve, 50));
-      
-      // Try to get existing profile with fresh query
+      // STEP 2: No cache - fetch fresh (only on first load)
+      console.log("[Auth] No cache, fetching fresh profile...");
       let userProfile = await profileService.getProfile(userId);
       
       // If no profile exists, create one
@@ -67,8 +84,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           name: userProfile.full_name,
           role: userProfile.role,
           plan: userProfile.plan,
-          subscription_type: userProfile.subscription_type,
-          subscription_status: userProfile.subscription_status
         });
         setProfile(userProfile);
       } else {
@@ -126,26 +141,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   /**
-   * Initialize auth state on mount
+   * Initialize auth state on mount - OPTIMIZED for speed
    */
   const initialize = async () => {
-    console.log("[Auth] Initializing...");
+    console.log("[Auth] 🚀 Fast initialization starting...");
     
     try {
       const currentSession = await authService.getCurrentSession();
       
       if (currentSession?.user) {
-        console.log("[Auth] Session found, setting user");
+        console.log("[Auth] ✅ Session found");
         setSession(currentSession);
         setUser(currentSession.user);
         
-        // Unblock UI immediately
+        // CRITICAL: Unblock UI IMMEDIATELY
         setIsLoading(false);
         
-        // Load profile in background
-        loadProfile(currentSession.user.id, currentSession.user.email || "").catch(err => {
-          console.error("[Auth] Background profile load failed:", err);
-        });
+        // Load profile with cache (instant if available)
+        await loadProfile(currentSession.user.id, currentSession.user.email || "", true);
       } else {
         console.log("[Auth] No active session");
         setSession(null);
@@ -180,8 +193,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setSession(currentSession);
             setUser(currentSession.user);
             
-            // Load profile
-            await loadProfile(currentSession.user.id, currentSession.user.email || "");
+            // Load profile (will use cache if available)
+            await loadProfile(currentSession.user.id, currentSession.user.email || "", true);
 
             // Redirect after login
             const url = new URL(window.location.href);
@@ -198,6 +211,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setSession(null);
             setUser(null);
             setProfile(null);
+            
+            // Clear cached profile on logout
+            if (user?.id) {
+              profileService.clearCachedProfile(user.id);
+            }
+            
             const url = new URL(window.location.href);
             const redirectParam = url.searchParams.get("redirect") || "/welcome";
             router.push(redirectParam);
@@ -213,7 +232,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (event === "USER_UPDATED" && currentSession?.user) {
             setSession(currentSession);
             setUser(currentSession.user);
-            await loadProfile(currentSession.user.id, currentSession.user.email || "");
+            // Force fresh fetch on user update
+            await loadProfile(currentSession.user.id, currentSession.user.email || "", false);
           }
         } catch (error) {
           console.error("[Auth] State change error:", error);
@@ -224,7 +244,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       subscription.unsubscribe();
     };
-  }, [router]);
+  }, [router, user?.id]);
 
   /**
    * Subscribe to realtime profile updates to keep plan and role in sync
@@ -317,69 +337,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     
-    console.log("[Auth] 🔄 FORCE REFRESH - Using nuclear fresh fetch");
+    console.log("[Auth] 🔄 FORCE REFRESH - Bypassing cache");
     
-    // Step 1: Clear current profile immediately
-    setProfile(null);
+    // Clear cache first
+    profileService.clearCachedProfile(user.id);
     
-    // Step 2: Force a delay to ensure React processes the state change
-    await new Promise(resolve => setTimeout(resolve, 100));
+    // Force fresh load (no cache)
+    await loadProfile(user.id, user.email || "", false);
     
-    // Step 3: Use the FRESH fetch method that bypasses all caching
-    try {
-      console.log("[Auth] Fetching with getProfileFresh (cache bypass)...");
-      const freshProfile = await profileService.getProfileFresh(user.id);
-      
-      if (!freshProfile) {
-        console.error("[Auth] ❌ Failed to fetch fresh profile data");
-        
-        // Try one more time with regular getProfile as fallback
-        console.log("[Auth] Trying fallback getProfile...");
-        const fallbackProfile = await profileService.getProfile(user.id);
-        
-        if (!fallbackProfile) {
-          toast({
-            title: "Refresh failed",
-            description: "Could not load your latest profile data. Please try logging out and back in.",
-            variant: "destructive"
-          });
-          return;
-        }
-        
-        setProfile(fallbackProfile);
-        toast({
-          title: "Profile refreshed (fallback)",
-          description: `Loaded via fallback: ${fallbackProfile.plan} plan, ${fallbackProfile.role} role`,
-          duration: 5000,
-        });
-        return;
-      }
-      
-      console.log("[Auth] ✅ Fresh profile loaded:", {
-        email: freshProfile.email,
-        name: freshProfile.full_name,
-        role: freshProfile.role,
-        plan: freshProfile.plan,
-        subscription_type: freshProfile.subscription_type,
-        subscription_status: freshProfile.subscription_status
-      });
-      
-      // Step 4: Set the fresh profile
-      setProfile(freshProfile);
-      
-      toast({
-        title: "Profile refreshed! ✅",
-        description: `Loaded your latest data: ${freshProfile.plan} plan, ${freshProfile.role} role`,
-        duration: 5000,
-      });
-    } catch (error) {
-      console.error("[Auth] Error refreshing profile:", error);
-      toast({
-        title: "Refresh error",
-        description: error instanceof Error ? error.message : "An error occurred while refreshing your profile.",
-        variant: "destructive"
-      });
-    }
+    toast({
+      title: "Profile refreshed! ✅",
+      description: "Your latest data has been loaded.",
+      duration: 3000,
+    });
   };
 
   const isAuthenticated = Boolean(user && session);
