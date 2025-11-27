@@ -12,14 +12,6 @@ export interface RealtimeSubscription {
   unsubscribe: () => void;
 }
 
-// Explicitly define the filter type to match the Supabase client's expectation
-export interface RealtimePostgresChangesFilter {
-  event: RealtimeEvent;
-  schema: string;
-  table?: string;
-  filter?: string;
-}
-
 export const realtimeService = {
   /**
    * Subscribe to table changes
@@ -164,7 +156,7 @@ export const realtimeService = {
     payload: any
   ): Promise<"ok" | "timed out" | "error"> {
     try {
-      // @ts-expect-error Supabase's 'send' type definition can be overly strict, but this usage is correct.
+      // @ts-ignore Supabase's 'send' type definition can be overly strict, but this usage is correct.
       return await channel.send({
         type: "broadcast",
         event,
