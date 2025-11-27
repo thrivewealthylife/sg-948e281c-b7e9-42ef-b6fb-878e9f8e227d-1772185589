@@ -98,6 +98,7 @@ export default function HomePage() {
 
   const [nowStr, setNowStr] = useState<string>("");
   const [greeting, setGreeting] = useState<string>("");
+  const [hadLoadError, setHadLoadError] = useState(false);
   
   useEffect(() => {
     const d = new Date();
@@ -115,12 +116,24 @@ export default function HomePage() {
       return;
     }
 
-    // Allow rendering without profile
-    if (!profile) {
-      console.log("[HomePage] Profile not yet loaded, showing skeleton UI");
+    // Bootstrap from cache immediately so UI appears fast
+    if (user) {
+      const cachedGoals = cache.get<UserGoal | null>(cacheKeys.userGoals(user.id));
+      const cachedStreak = cache.get<number>(cacheKeys.userStreak(user.id));
+      const cachedPillarProgress = cache.get<PillarProgress[]>(cacheKeys.pillarProgress(user.id));
+
+      if (cachedGoals !== undefined) setUserGoals(cachedGoals ?? null);
+      if (cachedStreak !== undefined) setCurrentStreak(cachedStreak ?? 0);
+      if (cachedPillarProgress !== undefined) setPillarProgress(cachedPillarProgress ?? []);
+
+      // If we had any cached values, we can show page while refreshing in background
+      if (cachedGoals || cachedStreak || (cachedPillarProgress && cachedPillarProgress.length > 0)) {
+        setIsLoading(false);
+      }
     }
 
-    loadTodayData();
+    // Fire-and-forget load; do not block render on slow network
+    void loadTodayData();
   }, [user, profile, router]);
 
   const loadTodayData = async () => {
@@ -138,26 +151,38 @@ export default function HomePage() {
       return;
     }
 
-    // Safety check
+    // Safety check: do not block if profile not ready yet
     if (!profile) {
-      console.warn("[HomePage] Profile not available yet, showing cached data only");
-      setIsLoading(true);
+      console.warn("[HomePage] Profile not available yet, will retry later");
       return;
     }
 
     try {
       setIsLoading(true);
       
-      const { data: sessionData } = await supabase.auth.getSession();
-      if (!sessionData.session) {
-        throw new Error("No active session");
+      // Add explicit timeout so we never hang indefinitely
+      const sessionPromise = supabase.auth.getSession();
+      const timeoutPromise = new Promise<{ data: { session: null }; error: null }>((resolve) =>
+        setTimeout(() => {
+          console.warn("[HomePage] Session fetch timed out");
+          resolve({ data: { session: null }, error: null });
+        }, 3000)
+      );
+
+      const { data: sessionData } = await Promise.race([sessionPromise, timeoutPromise]);
+
+      if (!sessionData?.session) {
+        console.warn("[HomePage] No active session - skipping heavy homepage load");
+        setHadLoadError(true);
+        setIsLoading(false);
+        return;
       }
 
       // Create the request and store it for deduplication
-      homepageDataRequest = supabase.functions.invoke('get-homepage-data', {
+      homepageDataRequest = supabase.functions.invoke("get-homepage-data", {
         headers: {
-          Authorization: `Bearer ${sessionData.session.access_token}`
-        }
+          Authorization: `Bearer ${sessionData.session.access_token}`,
+        },
       });
 
       const response = await homepageDataRequest;
@@ -170,20 +195,24 @@ export default function HomePage() {
       }
 
       if (!response.data?.success) {
-        throw new Error(response.data?.error || 'Failed to load homepage data');
+        throw new Error(response.data?.error || "Failed to load homepage data");
       }
 
       updateStateFromResponse(response);
-
+      setHadLoadError(false);
     } catch (error) {
       console.error("[HomePage] Critical error loading today's data:", error);
       homepageDataRequest = null; // Clear on error
+      setHadLoadError(true);
       
-      toast({
-        title: "Loading Error",
-        description: "Some content failed to load. Please refresh the page.",
-        variant: "destructive"
-      });
+      // Only show a toast if we have no data at all; avoid nagging if cached content is visible
+      if (!userGoals && pillarProgress.length === 0 && todaysMeditations.length === 0) {
+        toast({
+          title: "Loading issue",
+          description: "Some content could not be refreshed. Showing your last known data.",
+          variant: "destructive",
+        });
+      }
     } finally {
       setIsLoading(false);
     }
@@ -410,6 +439,11 @@ export default function HomePage() {
               {displayGreeting}, {profile?.full_name?.split(" ")[0]}! ✨
             </h1>
             <p className="text-muted-foreground mt-1">{today}</p>
+            {hadLoadError && (
+              <p className="mt-1 text-xs text-red-500">
+                Some live data could not be refreshed. You may be seeing slightly older information.
+              </p>
+            )}
           </div>
           <div className="flex items-center gap-3">
             <Badge variant="outline" className="gap-2 px-4 py-2">

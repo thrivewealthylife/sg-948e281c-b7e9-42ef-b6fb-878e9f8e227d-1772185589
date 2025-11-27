@@ -142,14 +142,14 @@ if (typeof window !== "undefined") {
     }
   });
 
-  // Proactive session refresh every 5 minutes when page is visible
+  // Proactive session refresh every 10 minutes when page is visible
   setInterval(() => {
     if (!document.hidden && isOnline) {
       supabase.auth.getSession().catch((error) => {
         console.warn("Periodic session refresh failed:", error);
       });
     }
-  }, 5 * 60 * 1000); // 5 minutes
+  }, 10 * 60 * 1000); // 10 minutes
 }
 
 // Enhanced error recovery wrapper

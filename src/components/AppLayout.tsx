@@ -128,20 +128,22 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   const [loadingTimedOut, setLoadingTimedOut] = useState(false);
 
   useEffect(() => {
-    let timer: NodeJS.Timeout;
+    let timer: NodeJS.Timeout | null = null;
     if (isLoading) {
       timer = setTimeout(() => {
         setLoadingTimedOut(true);
-      }, 10000); // 10 second timeout
+      }, 8000);
     } else {
       setLoadingTimedOut(false);
     }
-    return () => clearTimeout(timer);
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
   }, [isLoading]);
 
   const handleRetry = () => {
     setLoadingTimedOut(false);
-    // checkUser(); // This function should re-trigger the profile loading
+    // No hard reload; let auth context retry naturally
   };
 
   const [isNavigating, setIsNavigating] = useState(false);
@@ -302,7 +304,9 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     return {} as React.CSSProperties;
   }, []);
 
-  if (isLoading) {
+  // Instead of blocking the entire UI indefinitely, only show full-screen loader
+  // during the very first load when there is no user yet.
+  if (isLoading && !user && !profile) {
     return (
       <div
         className="min-h-screen w-full flex flex-col items-center justify-center bg-background text-foreground"
@@ -312,10 +316,10 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
            <div className="text-center p-4">
              <AlertTriangle className="mx-auto h-12 w-12 text-destructive" />
              <h2 className="mt-4 text-xl font-semibold">Loading is taking longer than expected</h2>
-             <p className="mt-2 text-muted-foreground">There might be a connection issue. Please try again.</p>
+             <p className="mt-2 text-muted-foreground">There might be a connection issue. You can refresh the page or try again shortly.</p>
              <Button onClick={handleRetry} className="mt-6">
                <RefreshCw className="mr-2 h-4 w-4" />
-               Try Again
+               Dismiss
              </Button>
            </div>
         ) : (
@@ -350,6 +354,12 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                     <h2 className="text-base font-bold leading-none">Thrive Wealthy Life</h2>
                     <p className="text-xs text-muted-foreground">Transform Your Mindset</p>
                   </div>
+                  {isLoading && user && (
+                    <p className="ml-4 text-[11px] text-muted-foreground hidden md:inline-flex items-center gap-1">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      Syncing latest data...
+                    </p>
+                  )}
                 </Link>
               </div>
 
