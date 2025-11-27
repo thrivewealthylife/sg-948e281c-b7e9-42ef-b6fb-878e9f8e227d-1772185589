@@ -5,21 +5,18 @@ import type { Database } from "./types";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
 const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string;
 
-// CRITICAL: Enhanced storage adapter with fallback mechanisms
+// Simple storage adapter with fallback
 const customStorageAdapter = {
-  // In-memory fallback for when localStorage is blocked
   memoryStorage: {} as Record<string, string>,
   
   getItem: (key: string) => {
     try {
       if (typeof window !== "undefined") {
-        const value = window.localStorage.getItem(key);
-        console.log(`[Storage] Retrieved key "${key}":`, value ? "found" : "not found");
-        return value;
+        return window.localStorage.getItem(key);
       }
       return null;
     } catch (error) {
-      console.warn("[Storage] LocalStorage read blocked, using memory fallback:", error);
+      console.warn("[Storage] LocalStorage read failed, using memory:", error);
       return customStorageAdapter.memoryStorage[key] || null;
     }
   },
@@ -28,13 +25,10 @@ const customStorageAdapter = {
     try {
       if (typeof window !== "undefined") {
         window.localStorage.setItem(key, value);
-        console.log(`[Storage] Saved key "${key}"`);
-        
-        // Also store in memory fallback
         customStorageAdapter.memoryStorage[key] = value;
       }
     } catch (error) {
-      console.warn("[Storage] LocalStorage write blocked, using memory fallback:", error);
+      console.warn("[Storage] LocalStorage write failed, using memory:", error);
       customStorageAdapter.memoryStorage[key] = value;
     }
   },
@@ -43,42 +37,14 @@ const customStorageAdapter = {
     try {
       if (typeof window !== "undefined") {
         window.localStorage.removeItem(key);
-        console.log(`[Storage] Removed key "${key}"`);
       }
       delete customStorageAdapter.memoryStorage[key];
     } catch (error) {
-      console.warn("[Storage] LocalStorage remove blocked:", error);
+      console.warn("[Storage] LocalStorage remove failed:", error);
       delete customStorageAdapter.memoryStorage[key];
     }
   },
 };
-
-// Storage health check
-const checkStorageHealth = (): boolean => {
-  if (typeof window === "undefined") return false;
-  
-  try {
-    const testKey = "__storage_test__";
-    window.localStorage.setItem(testKey, "test");
-    const retrieved = window.localStorage.getItem(testKey);
-    window.localStorage.removeItem(testKey);
-    
-    const isHealthy = retrieved === "test";
-    console.log("[Storage] Health check:", isHealthy ? "✅ PASS" : "❌ FAIL");
-    return isHealthy;
-  } catch (error) {
-    console.error("[Storage] Health check failed:", error);
-    return false;
-  }
-};
-
-// Run health check on initialization
-if (typeof window !== "undefined") {
-  checkStorageHealth();
-}
-
-// Import the supabase client like this:
-// import { supabase } from "@/integrations/supabase/client";
 
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
   auth: {
@@ -105,54 +71,22 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
   },
 });
 
-// Add connection health monitoring
+// Monitor online/offline status
 let isOnline = typeof window !== "undefined" ? window.navigator.onLine : true;
-let reconnectAttempts = 0;
-const MAX_RECONNECT_ATTEMPTS = 3;
 
 if (typeof window !== "undefined") {
-  // Monitor online/offline status
   window.addEventListener("online", () => {
-    console.log("Network connection restored");
+    console.log("[Supabase] Network connection restored");
     isOnline = true;
-    reconnectAttempts = 0;
-    
-    // Refresh session when coming back online
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        supabase.auth.setSession({
-          access_token: session.access_token,
-          refresh_token: session.refresh_token,
-        });
-      }
-    });
   });
 
   window.addEventListener("offline", () => {
-    console.warn("Network connection lost");
+    console.warn("[Supabase] Network connection lost");
     isOnline = false;
   });
-
-  // Add visibility change handler to refresh session when tab becomes active
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && isOnline) {
-      supabase.auth.getSession().catch((error) => {
-        console.warn("Failed to refresh session on visibility change:", error);
-      });
-    }
-  });
-
-  // Proactive session refresh every 10 minutes when page is visible
-  setInterval(() => {
-    if (!document.hidden && isOnline) {
-      supabase.auth.getSession().catch((error) => {
-        console.warn("Periodic session refresh failed:", error);
-      });
-    }
-  }, 10 * 60 * 1000); // 10 minutes
 }
 
-// Enhanced error recovery wrapper
+// Retry wrapper for failed operations
 export async function withRetry<T>(
   operation: () => Promise<T>,
   maxRetries: number = 2,
@@ -166,7 +100,7 @@ export async function withRetry<T>(
     } catch (error) {
       lastError = error as Error;
       
-      // Don't retry auth errors or client errors
+      // Don't retry auth errors
       if (
         error instanceof Error &&
         (error.message.includes("JWT") ||
@@ -183,7 +117,7 @@ export async function withRetry<T>(
       }
       
       if (attempt < maxRetries) {
-        console.warn(`Retry attempt ${attempt + 1}/${maxRetries} after error:`, error);
+        console.warn(`[Supabase] Retry attempt ${attempt + 1}/${maxRetries}`);
         await new Promise(resolve => setTimeout(resolve, delayMs * Math.pow(2, attempt)));
       }
     }
@@ -192,7 +126,7 @@ export async function withRetry<T>(
   throw lastError || new Error("Operation failed after retries");
 }
 
-// Export connection status getter
-export function getConnectionStatus(): { isOnline: boolean; reconnectAttempts: number } {
-  return { isOnline, reconnectAttempts };
+// Export connection status
+export function getConnectionStatus(): { isOnline: boolean } {
+  return { isOnline };
 }

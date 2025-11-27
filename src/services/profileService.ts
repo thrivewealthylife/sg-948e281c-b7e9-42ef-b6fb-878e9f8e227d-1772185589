@@ -15,62 +15,47 @@ export type Preferences = {
 };
 
 export const profileService = {
-  // CRITICAL: Simple, fast profile fetch - no caching, no complexity
-  async getOrCreateProfile(userId: string): Promise<UserProfile | null> {
+  /**
+   * Simple profile fetch - ONE query, no retries, no caching
+   * Returns profile data or null if not found
+   */
+  async getProfile(userId: string): Promise<UserProfile | null> {
     try {
-      console.log("[profileService] Fetching profile for:", userId);
-      
-      // Simple query - just get the profile
-      const { data: profile, error } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
-        .select("*")
+        .select("id, email, full_name, avatar_url, plan, role, metadata, created_at, updated_at")
         .eq("id", userId)
-        .single();
+        .maybeSingle();
 
       if (error) {
-        // If profile doesn't exist, create it
-        if (error.code === "PGRST116") {
-          console.log("[profileService] Profile not found, creating...");
-          return await this.createProfile(userId);
-        }
-        
-        console.error("[profileService] Error fetching profile:", error);
+        console.error("[profileService] Database error:", error);
         return null;
       }
 
-      console.log("[profileService] Profile loaded:", {
-        email: profile.email,
-        name: profile.full_name,
-        role: profile.role,
-        plan: profile.plan
-      });
+      if (!data) {
+        console.warn("[profileService] No profile found for user:", userId);
+        return null;
+      }
 
-      return profile;
+      return data;
     } catch (error) {
       console.error("[profileService] Unexpected error:", error);
       return null;
     }
   },
 
-  // Create new profile for first-time users
-  async createProfile(userId: string): Promise<UserProfile | null> {
+  /**
+   * Create a new profile for first-time users
+   */
+  async createProfile(userId: string, email: string, fullName?: string): Promise<UserProfile | null> {
     try {
-      // Get user data from auth
-      const { data: { user }, error: userError } = await supabase.auth.getUser();
-
-      if (userError || !user || user.id !== userId) {
-        console.error("[profileService] Cannot create profile - auth issue");
-        return null;
-      }
-
-      // Create profile with defaults
       const newProfile = {
-        id: user.id,
-        email: user.email,
-        full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || "User",
+        id: userId,
+        email,
+        full_name: fullName || email.split("@")[0] || "User",
         plan: "free" as const,
         role: "user" as const,
-        avatar_url: user.user_metadata?.avatar_url || null,
+        avatar_url: null,
         metadata: {}
       };
 
@@ -81,14 +66,10 @@ export const profileService = {
         .single();
 
       if (error) {
-        // Race condition - profile was created by another request
+        // Handle race condition - profile created by another request
         if (error.code === "23505") {
-          const { data: existing } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("id", userId)
-            .single();
-          return existing || null;
+          console.log("[profileService] Profile already exists, fetching...");
+          return await this.getProfile(userId);
         }
         
         console.error("[profileService] Error creating profile:", error);
@@ -103,7 +84,9 @@ export const profileService = {
     }
   },
 
-  // Update profile
+  /**
+   * Update profile fields
+   */
   async updateProfile(userId: string, updates: Partial<UserProfile>): Promise<UserProfile | null> {
     try {
       const { data, error } = await supabase
@@ -125,60 +108,54 @@ export const profileService = {
     }
   },
 
-  // Update email
+  // Email operations
   async updateEmail(newEmail: string): Promise<{ error: string | null }> {
     try {
       const { error } = await supabase.auth.updateUser({ email: newEmail });
       return { error: error ? error.message : null };
-    } catch (error) {
-      console.error("[profileService] Error updating email:", error);
-      return { error: "Failed to update email" };
+    } catch (error: any) {
+      return { error: error?.message || "Failed to update email" };
     }
   },
 
-  // Send password reset email
   async sendPasswordResetEmail(email: string): Promise<{ error: string | null }> {
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/auth/callback`,
       });
       return { error: error ? error.message : null };
-    } catch (error) {
-      console.error("[profileService] Error sending reset email:", error);
-      return { error: "Failed to send reset email" };
+    } catch (error: any) {
+      return { error: error?.message || "Failed to send reset email" };
     }
   },
 
-  // Update password
+  // Password operations
   async updatePassword(newPassword: string): Promise<{ error: string | null }> {
     try {
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       return { error: error ? error.message : null };
-    } catch (error) {
-      console.error("[profileService] Error updating password:", error);
-      return { error: "Failed to update password" };
+    } catch (error: any) {
+      return { error: error?.message || "Failed to update password" };
     }
   },
 
-  // Delete account
+  // Account deletion
   async deleteAccount(userId: string): Promise<{ error: string | null }> {
     try {
       const { error } = await supabase.from("profiles").delete().eq("id", userId);
       
       if (error) {
-        console.error("[profileService] Error deleting profile:", error);
         return { error: error.message };
       }
 
       await supabase.auth.signOut();
       return { error: null };
-    } catch (error) {
-      console.error("[profileService] Error deleting account:", error);
-      return { error: "Failed to delete account" };
+    } catch (error: any) {
+      return { error: error?.message || "Failed to delete account" };
     }
   },
 
-  // Upload avatar
+  // Avatar upload
   async uploadAvatar(userId: string, file: File): Promise<{ url: string | null; error: string | null }> {
     try {
       const fileExt = file.name.split(".").pop();
@@ -190,7 +167,6 @@ export const profileService = {
         .upload(filePath, file, { cacheControl: "3600", upsert: true });
 
       if (uploadError) {
-        console.error("[profileService] Error uploading avatar:", uploadError);
         return { url: null, error: uploadError.message };
       }
 
@@ -198,16 +174,18 @@ export const profileService = {
         .from("avatars")
         .getPublicUrl(filePath);
 
-      await supabase.from("profiles").update({ avatar_url: publicUrl }).eq("id", userId);
+      await supabase
+        .from("profiles")
+        .update({ avatar_url: publicUrl })
+        .eq("id", userId);
 
       return { url: publicUrl, error: null };
-    } catch (error) {
-      console.error("[profileService] Error uploading avatar:", error);
-      return { url: null, error: "Failed to upload avatar" };
+    } catch (error: any) {
+      return { url: null, error: error?.message || "Failed to upload avatar" };
     }
   },
 
-  // Get user preferences
+  // Preferences management
   async getPreferences(userId: string): Promise<Preferences> {
     try {
       const { data, error } = await supabase
@@ -218,16 +196,15 @@ export const profileService = {
       
       if (!data || error) return {};
       
-      const md = (data as any)?.metadata || {};
-      const prefs = (md && typeof md === "object" ? (md as any).preferences : {}) || {};
-      return (prefs ?? {}) as Preferences;
+      const metadata = (data as any)?.metadata || {};
+      const preferences = (metadata && typeof metadata === "object" ? (metadata as any).preferences : {}) || {};
+      return (preferences ?? {}) as Preferences;
     } catch (error) {
       console.error("[profileService] Error fetching preferences:", error);
       return {};
     }
   },
 
-  // Update user preferences
   async updatePreferences(userId: string, newPrefs: Preferences): Promise<{ error: string | null }> {
     try {
       const { data, error: fetchError } = await supabase
@@ -237,12 +214,11 @@ export const profileService = {
         .single();
 
       if (fetchError) {
-        console.error("[profileService] Error loading metadata:", fetchError);
         return { error: fetchError.message };
       }
 
-      const md = (data as any)?.metadata || {};
-      const currentPrefs: Preferences = (md && typeof md === "object" ? (md as any).preferences : {}) || {};
+      const metadata = (data as any)?.metadata || {};
+      const currentPrefs: Preferences = (metadata && typeof metadata === "object" ? (metadata as any).preferences : {}) || {};
 
       const merged: Preferences = {
         ...currentPrefs,
@@ -251,7 +227,7 @@ export const profileService = {
       };
 
       const newMetadata = {
-        ...(md && typeof md === "object" ? md : {}),
+        ...(metadata && typeof metadata === "object" ? metadata : {}),
         preferences: merged
       };
 
@@ -261,14 +237,12 @@ export const profileService = {
         .eq("id", userId);
 
       if (updateError) {
-        console.error("[profileService] Error updating preferences:", updateError);
         return { error: updateError.message };
       }
       
       return { error: null };
-    } catch (error) {
-      console.error("[profileService] Error updating preferences:", error);
-      return { error: "Failed to update preferences" };
+    } catch (error: any) {
+      return { error: error?.message || "Failed to update preferences" };
     }
   }
 };

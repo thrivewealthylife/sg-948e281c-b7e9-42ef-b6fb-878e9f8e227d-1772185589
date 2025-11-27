@@ -35,77 +35,92 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const router = useRouter();
 
-  // CRITICAL: Simple, fast profile loading - no caching, no retries, no complexity
-  const loadProfile = async (userId: string): Promise<void> => {
+  /**
+   * Load user profile - simple and direct
+   */
+  const loadProfile = async (userId: string, userEmail: string): Promise<void> => {
     try {
-      console.log("[AuthContext] Loading profile for:", userId);
+      console.log("[Auth] Loading profile for user:", userId);
       
-      const fullProfile = await profileService.getOrCreateProfile(userId);
+      // Try to get existing profile
+      let userProfile = await profileService.getProfile(userId);
       
-      if (fullProfile) {
-        console.log("[AuthContext] Profile loaded successfully");
-        setProfile(fullProfile);
+      // If no profile exists, create one
+      if (!userProfile) {
+        console.log("[Auth] Profile not found, creating new profile...");
+        userProfile = await profileService.createProfile(userId, userEmail);
+      }
+      
+      if (userProfile) {
+        console.log("[Auth] Profile loaded:", {
+          email: userProfile.email,
+          name: userProfile.full_name,
+          role: userProfile.role,
+          plan: userProfile.plan
+        });
+        setProfile(userProfile);
       } else {
-        console.warn("[AuthContext] Profile loading failed");
-        // Set minimal fallback profile so UI doesn't break
+        console.error("[Auth] Failed to load or create profile");
+        // Set minimal fallback so app doesn't break
         setProfile({
           id: userId,
-          full_name: null,
-          email: null,
+          email: userEmail,
+          full_name: userEmail.split("@")[0],
           avatar_url: null,
-          plan: 'free',
-          role: 'user',
+          plan: "free",
+          role: "user",
           metadata: {},
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
-        } as Profile);
+        });
       }
     } catch (error) {
-      console.error("[AuthContext] loadProfile error:", error);
-      // Set minimal fallback profile
+      console.error("[Auth] Error loading profile:", error);
+      // Set fallback profile
       setProfile({
         id: userId,
-        full_name: null,
-        email: null,
+        email: userEmail,
+        full_name: userEmail.split("@")[0],
         avatar_url: null,
-        plan: 'free',
-        role: 'user',
+        plan: "free",
+        role: "user",
         metadata: {},
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
-      } as Profile);
+      });
     }
   };
 
-  // Initialize auth state on mount
-  const initialise = async () => {
-    console.log("[AuthContext] Initializing auth...");
+  /**
+   * Initialize auth state on mount
+   */
+  const initialize = async () => {
+    console.log("[Auth] Initializing...");
     
     try {
       const currentSession = await authService.getCurrentSession();
       
       if (currentSession?.user) {
-        console.log("[AuthContext] Session found");
-        
+        console.log("[Auth] Session found, setting user");
         setSession(currentSession);
         setUser(currentSession.user);
         
-        // CRITICAL: Unblock UI immediately
+        // Unblock UI immediately
         setIsLoading(false);
         
-        // Load profile in background - don't block UI
-        loadProfile(currentSession.user.id).catch(err => {
-          console.error("[AuthContext] Background profile load failed:", err);
+        // Load profile in background
+        loadProfile(currentSession.user.id, currentSession.user.email || "").catch(err => {
+          console.error("[Auth] Background profile load failed:", err);
         });
       } else {
-        console.log("[AuthContext] No active session");
+        console.log("[Auth] No active session");
         setSession(null);
         setUser(null);
         setProfile(null);
         setIsLoading(false);
       }
     } catch (error) {
-      console.error("[AuthContext] init error:", error);
+      console.error("[Auth] Initialization error:", error);
       setSession(null);
       setUser(null);
       setProfile(null);
@@ -113,46 +128,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  // Initialize on mount
   useEffect(() => {
-    initialise();
+    initialize();
   }, []);
 
-  // Refresh profile when tab becomes visible
-  useEffect(() => {
-    if (typeof window === "undefined" || !user) return;
-
-    const handleVisibilityChange = () => {
-      if (!document.hidden && user?.id) {
-        console.log("[AuthContext] Tab visible, refreshing profile...");
-        loadProfile(user.id).catch(err => {
-          console.error("[AuthContext] Visibility refresh failed:", err);
-        });
-      }
-    };
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
-    return () => {
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    };
-  }, [user?.id]);
-
-  // Monitor auth state changes
+  /**
+   * Monitor auth state changes
+   */
   useEffect(() => {
     const subscription = authService.onAuthStateChange(
       async (event, currentSession) => {
         try {
-          console.log("[AuthContext] Auth state changed:", event);
+          console.log("[Auth] State changed:", event);
           
           if (event === "SIGNED_IN" && currentSession?.user) {
             setSession(currentSession);
             setUser(currentSession.user);
             
-            // Load profile in background
-            loadProfile(currentSession.user.id).catch(err => {
-              console.error("[AuthContext] Profile load failed:", err);
-            });
+            // Load profile
+            await loadProfile(currentSession.user.id, currentSession.user.email || "");
 
+            // Redirect after login
             const url = new URL(window.location.href);
             const redirectParam =
               url.searchParams.get("redirect") ??
@@ -179,15 +176,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
           }
           
-          if (event === "USER_UPDATED" && currentSession) {
+          if (event === "USER_UPDATED" && currentSession?.user) {
             setSession(currentSession);
-            if (currentSession.user) {
-              setUser(currentSession.user);
-              loadProfile(currentSession.user.id);
-            }
+            setUser(currentSession.user);
+            await loadProfile(currentSession.user.id, currentSession.user.email || "");
           }
         } catch (error) {
-          console.error("[AuthContext] onAuthStateChange error:", error);
+          console.error("[Auth] State change error:", error);
         }
       }
     );
@@ -197,6 +192,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [router]);
 
+  // Auth operations
   const login = async (email: string, password: string) => {
     setIsLoading(true);
     try {
@@ -251,11 +247,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithGoogle = () => signInWithProvider("google");
   const signInWithFacebook = () => signInWithProvider("facebook");
 
-  // Force refresh profile data
+  /**
+   * Force refresh profile data
+   */
   const checkUser = async () => {
     if (!user) return;
-    console.log("[AuthContext] Force refreshing profile...");
-    await loadProfile(user.id);
+    console.log("[Auth] Forcing profile refresh...");
+    await loadProfile(user.id, user.email || "");
   };
 
   const isAuthenticated = Boolean(user && session);
