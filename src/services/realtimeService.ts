@@ -12,9 +12,9 @@ export const realtimeService = {
   /**
    * Subscribe to table changes
    */
-  subscribeToTable<T extends { [key: string]: any } = { [key: string]: any }>(
+  subscribeToTable(
     table: string,
-    callback: (payload: RealtimePostgresChangesPayload<T>) => void,
+    callback: (payload: RealtimePostgresChangesPayload<{ [key: string]: any }>) => void,
     options: {
       event?: RealtimeEvent;
       filter?: string;
@@ -35,7 +35,7 @@ export const realtimeService = {
           table,
           filter,
         },
-        callback as (payload: RealtimePostgresChangesPayload<{ [key: string]: any }>) => void
+        callback
       )
       .subscribe((status, err) => {
         if (err) {
@@ -57,10 +57,10 @@ export const realtimeService = {
   /**
    * Subscribe to user-specific table changes
    */
-  subscribeToUserTable<T extends { [key: string]: any } = { [key: string]: any }>(
+  subscribeToUserTable(
     table: string,
     userId: string,
-    callback: (payload: RealtimePostgresChangesPayload<T>) => void,
+    callback: (payload: RealtimePostgresChangesPayload<{ [key: string]: any }>) => void,
     options: {
       event?: RealtimeEvent;
     } = {}
@@ -152,7 +152,7 @@ export const realtimeService = {
     payload: any
   ): Promise<"ok" | "timed out" | "error"> {
     try {
-      // @ts-ignore Supabase send type is weird, this works.
+      // @ts-expect-error Supabase's 'send' type definition can be overly strict, but this usage is correct.
       return await channel.send({
         type: "broadcast",
         event,
