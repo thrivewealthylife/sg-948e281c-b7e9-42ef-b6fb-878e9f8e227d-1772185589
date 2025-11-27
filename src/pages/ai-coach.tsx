@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback } from "react";
 import { CoachHeader } from "@/components/chat/CoachHeader";
 import { MessageList, ChatMessage as UIMessage } from "@/components/chat/MessageList";
@@ -213,7 +212,7 @@ export default function AICoachPage() {
 
   return (
     <div className="flex flex-col h-screen bg-background">
-      {/* Constrain header to same width as composer */}
+      {/* Constrained header to same width as composer */}
       <div className="w-full bg-background border-b">
         <div className="max-w-4xl mx-auto">
           <CoachHeader
@@ -259,14 +258,15 @@ export default function AICoachPage() {
         </div>
       )}
 
-      {/* Message list with same width constraint */}
-      <div className="flex-1 overflow-hidden">
+      {/* Message list with top padding for header clearance and bottom padding for composer + nav */}
+      <div className="flex-1 overflow-hidden pt-4 pb-[calc(200px+env(safe-area-inset-bottom,0px))]">
         <div className="h-full max-w-4xl mx-auto">
           <MessageList messages={displayMessages} isLoading={isLoading} />
         </div>
       </div>
 
-      <div className="border-t bg-background">
+      {/* ChatComposer fixed at bottom, above the app navigation */}
+      <div className="fixed bottom-[calc(80px+env(safe-area-inset-bottom,0px))] left-0 right-0 border-t bg-background lg:bottom-0">
         <ChatComposer
           input={input}
           setInput={setInput}
