@@ -31,9 +31,10 @@ export const realtimeService = {
 
     // Use separate code paths for filtered vs unfiltered subscriptions to satisfy TypeScript
     if (filter) {
+      // @ts-expect-error - Supabase types are funky with overloads
       channel
         .on(
-          "postgres_changes" as "postgres_changes",
+          "postgres_changes",
           {
             event,
             schema,
@@ -50,9 +51,10 @@ export const realtimeService = {
           console.log(`[Realtime] ${table} subscription status:`, status);
         });
     } else {
+      // @ts-expect-error - Supabase types are funky with overloads
       channel
         .on(
-          "postgres_changes" as "postgres_changes",
+          "postgres_changes",
           {
             event,
             schema,
