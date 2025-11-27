@@ -68,7 +68,8 @@ export default function LessonDetailPage() {
   const [journalEntry, setJournalEntry] = useState("");
   const [savingJournal, setSavingJournal] = useState(false);
 
-  const isFreeUser = !profile?.role || profile.role === "free" || profile.role === "user";
+  // Correctly determine if the user is on a free plan
+  const isFreeUser = profile?.plan === "free";
 
   // Load lesson data and course modules
   useEffect(() => {

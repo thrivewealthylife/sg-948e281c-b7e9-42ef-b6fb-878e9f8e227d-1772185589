@@ -2922,7 +2922,7 @@ export type Database = {
           metadata: Json | null
           phone: string | null
           plan: string | null
-          role: string | null
+          role: Database["public"]["Enums"]["user_role"]
           subscription_status: string | null
           subscription_type: string | null
           tts_preferences: Json | null
@@ -2944,7 +2944,7 @@ export type Database = {
           metadata?: Json | null
           phone?: string | null
           plan?: string | null
-          role?: string | null
+          role?: Database["public"]["Enums"]["user_role"]
           subscription_status?: string | null
           subscription_type?: string | null
           tts_preferences?: Json | null
@@ -2966,7 +2966,7 @@ export type Database = {
           metadata?: Json | null
           phone?: string | null
           plan?: string | null
-          role?: string | null
+          role?: Database["public"]["Enums"]["user_role"]
           subscription_status?: string | null
           subscription_type?: string | null
           tts_preferences?: Json | null
@@ -3248,6 +3248,51 @@ export type Database = {
             columns: ["quiz_id"]
             isOneToOne: false
             referencedRelation: "lesson_quizzes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      role_change_audit: {
+        Row: {
+          changed_by: string
+          created_at: string | null
+          id: string
+          new_role: Database["public"]["Enums"]["user_role"]
+          old_role: Database["public"]["Enums"]["user_role"] | null
+          reason: string | null
+          user_id: string
+        }
+        Insert: {
+          changed_by: string
+          created_at?: string | null
+          id?: string
+          new_role: Database["public"]["Enums"]["user_role"]
+          old_role?: Database["public"]["Enums"]["user_role"] | null
+          reason?: string | null
+          user_id: string
+        }
+        Update: {
+          changed_by?: string
+          created_at?: string | null
+          id?: string
+          new_role?: Database["public"]["Enums"]["user_role"]
+          old_role?: Database["public"]["Enums"]["user_role"] | null
+          reason?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_change_audit_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "role_change_audit_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -4112,16 +4157,25 @@ export type Database = {
     }
     Functions: {
       cleanup_expired_oauth_data: { Args: never; Returns: undefined }
+      has_role_level: {
+        Args: {
+          required_role: Database["public"]["Enums"]["user_role"]
+          user_id: string
+        }
+        Returns: boolean
+      }
       increment_coupon_usage: {
         Args: { coupon_id_arg: string }
         Returns: undefined
       }
-      is_admin: { Args: never; Returns: boolean }
+      is_admin:
+        | { Args: { user_id: string }; Returns: boolean }
+        | { Args: never; Returns: boolean }
       reset_daily_tokens: { Args: never; Returns: undefined }
       reset_monthly_tokens: { Args: never; Returns: undefined }
     }
     Enums: {
-      [_ in never]: never
+      user_role: "user" | "premium" | "admin" | "owner" | "superadmin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -4248,6 +4302,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      user_role: ["user", "premium", "admin", "owner", "superadmin"],
+    },
   },
 } as const
