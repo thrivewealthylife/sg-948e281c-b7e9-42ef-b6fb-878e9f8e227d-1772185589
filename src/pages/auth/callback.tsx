@@ -157,6 +157,47 @@ const AuthCallbackPage: NextPage = () => {
 
           if (exchangeData.session && exchangeData.session.user) {
             console.log("[AuthCallback] Session created successfully for user:", exchangeData.session.user.id);
+            
+            // CRITICAL FIX: Ensure profile exists after successful OAuth login
+            const userId = exchangeData.session.user.id;
+            const userEmail = exchangeData.session.user.email;
+            const userName = exchangeData.session.user.user_metadata?.full_name || 
+                           exchangeData.session.user.user_metadata?.name ||
+                           userEmail?.split("@")[0];
+            
+            // Check if profile exists
+            const { data: existingProfile, error: profileCheckError } = await supabase
+              .from("profiles")
+              .select("id")
+              .eq("id", userId)
+              .maybeSingle();
+            
+            // If no profile exists, create one
+            if (!existingProfile && !profileCheckError) {
+              console.log("[AuthCallback] Profile not found, creating new profile for user:", userId);
+              
+              const { error: profileCreateError } = await supabase
+                .from("profiles")
+                .insert({
+                  id: userId,
+                  email: userEmail,
+                  full_name: userName,
+                  role: "user",
+                  plan: "free",
+                  subscription_type: "free",
+                  subscription_status: "active"
+                });
+              
+              if (profileCreateError) {
+                console.error("[AuthCallback] Failed to create profile:", profileCreateError);
+                // Don't block login if profile creation fails - it will be retried by AuthContext
+              } else {
+                console.log("[AuthCallback] ✅ Profile created successfully for new user");
+              }
+            } else if (existingProfile) {
+              console.log("[AuthCallback] ✅ Profile already exists for user");
+            }
+            
             clearTimeout(forceRedirectTimeout);
             setStatus("Success! Redirecting...");
             

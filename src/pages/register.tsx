@@ -7,6 +7,8 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/lib/supabase";
+import { toast } from "@/sonnerie";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -21,43 +23,84 @@ export default function RegisterPage() {
   const [success, setSuccess] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
-    setSuccess("");
+    setError(null);
+    setIsLoading(true);
 
     if (password.length < 6) {
       setError("Password must be at least 6 characters.");
+      setIsLoading(false);
       return;
     }
-
-    setIsSubmitting(true);
 
     try {
       const result = await register(email, password, name);
 
-      if (result.ok) {
-        const message =
-          result.code === "email_confirmation_required"
-            ? "Registration successful! Please check your email to confirm your account."
-            : "Account created! Please check your email to confirm your account before signing in.";
-        setSuccess(message);
-
-        setTimeout(() => {
-          router.push("/login");
-        }, 3000);
-      } else {
+      if (!result.ok) {
         if (result.code === "email_already_exists") {
           setError("This email is already registered. Please sign in or use a different email.");
         } else {
           setError(result.error || "Failed to create account. Please try again.");
         }
+        setIsLoading(false);
+        return;
       }
+
+      // CRITICAL FIX: After successful registration, ensure profile exists
+      // Wait a moment for the trigger to fire
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      // Check if profile was created by the trigger
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (user) {
+        const { data: existingProfile } = await supabase
+          .from("profiles")
+          .select("id")
+          .eq("id", user.id)
+          .maybeSingle();
+        
+        // If trigger didn't create profile, create it manually
+        if (!existingProfile) {
+          console.log("[Register] Trigger didn't create profile, creating manually...");
+          
+          const { error: profileError } = await supabase
+            .from("profiles")
+            .insert({
+              id: user.id,
+              email: email,
+              full_name: name,
+              role: "user",
+              plan: "free",
+              subscription_type: "free",
+              subscription_status: "active"
+            });
+          
+          if (profileError) {
+            console.error("[Register] Failed to create profile:", profileError);
+          } else {
+            console.log("[Register] ✅ Profile created successfully");
+          }
+        } else {
+          console.log("[Register] ✅ Profile already created by trigger");
+        }
+      }
+
+      setSuccess(true);
+      toast({
+        title: "Account created!",
+        description: "Please check your email to verify your account.",
+      });
+
+      setTimeout(() => {
+        router.push("/login");
+      }, 3000);
     } catch (err: any) {
       console.error("Registration error:", err);
       setError(err?.message || "Failed to create account. Please try again.");
     } finally {
-      setIsSubmitting(false);
+      setIsLoading(false);
     }
   };
 
@@ -100,7 +143,7 @@ export default function RegisterPage() {
 
           <Card className="bg-card backdrop-blur-xl shadow-2xl">
             <div className="p-6 sm:p-8 space-y-5 sm:space-y-6">
-              <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
+              <form onSubmit={handleRegister} className="space-y-4 sm:space-y-5">
                 {error && (
                   <div className="p-3 sm:p-4 rounded-xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-xs sm:text-sm leading-relaxed">
                     {error}
