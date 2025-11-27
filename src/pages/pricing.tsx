@@ -86,7 +86,7 @@ export default function PricingPage() {
           .from("pricing_plans")
           .select("*")
           .in("plan_type", ["premium"])
-          .order("amount_usd", { ascending: true });
+          .order("price", { ascending: true });
 
         if (error) {
           console.error("[Pricing] Error loading plans:", error);
