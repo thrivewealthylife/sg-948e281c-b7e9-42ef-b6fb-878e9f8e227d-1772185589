@@ -10,6 +10,8 @@ import { Loader2, AlertCircle, RefreshCw, Wifi, Sparkles, Moon, Heart, Eye } fro
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { motion, AnimatePresence } from "framer-motion";
+import { ChevronDown, Maximize2 } from "lucide-react";
 
 export type AICoachMessage = Omit<UIMessage, "role"> & {
   role: ServiceMessage["role"];
@@ -30,6 +32,9 @@ export default function AICoachPage() {
   const [listening, setListening] = useState(false);
   const [ttsEnabled, setTtsEnabled] = useState(false);
   const [isDrawerOpen, setDrawerOpen] = useState(false);
+  
+  // NEW: State for minimizing chat window
+  const [isChatMinimized, setIsChatMinimized] = useState(false);
 
   useEffect(() => {
     if (!isLoading) {
@@ -213,19 +218,29 @@ export default function AICoachPage() {
   return (
     <div className="flex flex-col h-screen bg-background">
       {/* Constrained header to same width as composer */}
-      <div className="w-full bg-background border-b">
-        <div className="max-w-4xl mx-auto">
-          <CoachHeader
-            title="TWL AI Coach"
-            ttsEnabled={ttsEnabled}
-            onToggleAudio={() => setTtsEnabled((v) => !v)}
-            onHistory={() => setDrawerOpen(true)}
-            onClear={handleClearThread}
-          />
-        </div>
-      </div>
+      <AnimatePresence mode="wait">
+        {!isChatMinimized && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.2 }}
+            className="w-full bg-background border-b"
+          >
+            <div className="max-w-4xl mx-auto">
+              <CoachHeader
+                title="TWL AI Coach"
+                ttsEnabled={ttsEnabled}
+                onToggleAudio={() => setTtsEnabled((v) => !v)}
+                onHistory={() => setDrawerOpen(true)}
+                onClear={handleClearThread}
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {connectionError && (
+      {connectionError && !isChatMinimized && (
         <div className="px-4 py-2">
           <Alert variant="destructive" className="border-red-500/50">
             <Wifi className="h-4 w-4" />
@@ -243,7 +258,7 @@ export default function AICoachPage() {
         </div>
       )}
 
-      {showSlowWarning && !connectionError && (
+      {showSlowWarning && !connectionError && !isChatMinimized && (
         <div className="px-4 py-2">
           <Alert
             variant="default"
@@ -259,26 +274,84 @@ export default function AICoachPage() {
       )}
 
       {/* Message list with top padding for header clearance and bottom padding for composer + nav */}
-      <div className="flex-1 overflow-hidden pt-4 pb-[200px]">
-        <div className="h-full max-w-4xl mx-auto">
-          <MessageList messages={displayMessages} isLoading={isLoading} />
-        </div>
-      </div>
+      <AnimatePresence mode="wait">
+        {!isChatMinimized && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="flex-1 overflow-hidden pt-4 pb-[200px]"
+          >
+            <div className="h-full max-w-4xl mx-auto">
+              <MessageList messages={displayMessages} isLoading={isLoading} />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {/* ChatComposer fixed at bottom, above the app navigation on mobile, at bottom on desktop */}
-      <div className="fixed left-0 right-0 z-40 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 bottom-[calc(80px+env(safe-area-inset-bottom,0px))] lg:bottom-0">
-        <ChatComposer
-          input={input}
-          setInput={setInput}
-          onSend={onSend}
-          isLoading={isLoading}
-          listening={listening}
-          toggleListening={() => setListening((l) => !l)}
-          ttsEnabled={ttsEnabled}
-          setTtsEnabled={setTtsEnabled}
-          onQuickExercise={handleQuickExercise}
-        />
-      </div>
+      {/* ChatComposer fixed at bottom - hide when minimized on mobile */}
+      <AnimatePresence mode="wait">
+        {!isChatMinimized && (
+          <motion.div
+            initial={{ opacity: 0, y: 100 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 100 }}
+            transition={{ duration: 0.3, ease: "easeOut" }}
+            className="fixed left-0 right-0 z-40 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 bottom-[calc(80px+env(safe-area-inset-bottom,0px))] lg:bottom-0"
+          >
+            {/* Close/Minimize button - mobile only */}
+            <div className="lg:hidden absolute -top-10 right-4">
+              <Button
+                onClick={() => setIsChatMinimized(true)}
+                variant="secondary"
+                size="sm"
+                className="rounded-full shadow-lg bg-background border border-border/60 hover:bg-muted gap-2"
+                title="Minimize chat"
+              >
+                <ChevronDown className="w-4 h-4" />
+                <span className="text-xs">Close Chat</span>
+              </Button>
+            </div>
+
+            <ChatComposer
+              input={input}
+              setInput={setInput}
+              onSend={onSend}
+              isLoading={isLoading}
+              listening={listening}
+              toggleListening={() => setListening((l) => !l)}
+              ttsEnabled={ttsEnabled}
+              setTtsEnabled={setTtsEnabled}
+              onQuickExercise={handleQuickExercise}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Floating reopen button when chat is minimized - mobile only */}
+      <AnimatePresence>
+        {isChatMinimized && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.8, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.8, y: 20 }}
+            transition={{ duration: 0.3, ease: "easeOut" }}
+            className="lg:hidden fixed bottom-24 right-4 z-50"
+          >
+            <Button
+              onClick={() => setIsChatMinimized(false)}
+              size="lg"
+              className="rounded-full shadow-2xl bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white gap-2 h-14 px-6"
+              title="Open chat"
+            >
+              <Sparkles className="w-5 h-5" />
+              <span className="font-semibold">Open Chat</span>
+              <Maximize2 className="w-4 h-4" />
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <ChatSettingsDrawer
         open={isDrawerOpen}
