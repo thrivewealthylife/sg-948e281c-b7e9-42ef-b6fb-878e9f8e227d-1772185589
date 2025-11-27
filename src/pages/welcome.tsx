@@ -210,7 +210,7 @@ export default function WelcomePage() {
           <Link href="/login" className="block">
             <Button
               size="lg"
-              className="w-full h-12 bg-white hover:bg-white/90 text-slate-900 font-semibold text-base shadow-2xl rounded-2xl transition-all"
+              className="max-w-sm mx-auto w-full h-12 bg-white hover:bg-white/90 text-slate-900 font-semibold text-base shadow-2xl rounded-2xl transition-all"
             >
               Log In
             </Button>
@@ -224,7 +224,7 @@ export default function WelcomePage() {
               <Button
                 variant="outline"
                 size="lg"
-                className="w-full h-12 bg-transparent hover:bg-white/10 text-white hover:text-white border-2 border-white/20 hover:border-white/40 font-semibold text-base backdrop-blur-xl rounded-2xl transition-all"
+                className="max-w-sm mx-auto w-full h-12 bg-transparent hover:bg-white/10 text-white hover:text-white border-2 border-white/20 hover:border-white/40 font-semibold text-base backdrop-blur-xl rounded-2xl transition-all"
               >
                 Create a free account
               </Button>
