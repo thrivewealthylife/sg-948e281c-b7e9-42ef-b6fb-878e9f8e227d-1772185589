@@ -266,7 +266,7 @@ export default function AICoachPage() {
       </div>
 
       {/* ChatComposer fixed at bottom, above the app navigation on mobile, at bottom on desktop */}
-      <div className="fixed left-0 right-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 bottom-[calc(80px+env(safe-area-inset-bottom,0px))] lg:bottom-0">
+      <div className="fixed left-0 right-0 z-40 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 bottom-[calc(80px+env(safe-area-inset-bottom,0px))] lg:bottom-0">
         <ChatComposer
           input={input}
           setInput={setInput}
