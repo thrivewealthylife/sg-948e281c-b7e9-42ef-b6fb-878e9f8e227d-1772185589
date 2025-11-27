@@ -50,19 +50,6 @@ export function CoachHeader({
         </div>
 
         <div className="flex items-center gap-1.5">
-          {onClose && (
-            <Button
-              variant="ghost"
-              size="icon"
-              title="Close chat and return to home"
-              aria-label="Close chat"
-              className="rounded-full h-8 w-8"
-              onClick={onClose}
-            >
-              <X className="w-4 h-4" />
-            </Button>
-          )}
-          <Separator orientation="vertical" className="h-6 mx-1" />
           <Button
             variant="ghost"
             size="icon"
@@ -94,6 +81,19 @@ export function CoachHeader({
           >
             <Trash2 className="w-4 h-4" />
           </Button>
+          <Separator orientation="vertical" className="h-6 mx-1" />
+          {onClose && (
+            <Button
+              variant="ghost"
+              size="icon"
+              title="Close chat and return to home"
+              aria-label="Close chat"
+              className="rounded-full h-9 w-9 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 transition-colors"
+              onClick={onClose}
+            >
+              <X className="w-5 h-5" />
+            </Button>
+          )}
         </div>
       </div>
     </div>

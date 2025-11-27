@@ -75,8 +75,8 @@ export function ChatComposer({
           </Button>
         </div>
 
-        {/* Row 2: Exercise buttons (left) + Start listening button (right) */}
-        <div className="flex items-center justify-between gap-3">
+        {/* Row 2: Exercise buttons (left) + Start listening button (right) - with more top spacing */}
+        <div className="flex items-center justify-between gap-3 mt-6">
           {/* Left side: Four exercise icon buttons with labels */}
           <div className="flex items-center gap-2">
             {onQuickExercise && (
@@ -180,6 +180,13 @@ export function ChatComposer({
         {listening && (
           <VoiceVisualizer active className="w-full" inputLevel={micLevel} />
         )}
+
+        {/* Disclaimer text */}
+        <div className="text-center pt-2">
+          <p className="text-[10px] text-muted-foreground/70 leading-tight">
+            TWL AI provides general information only. Not medical, financial, therapeutic, or professional advice.
+          </p>
+        </div>
       </div>
     </div>
   );
