@@ -33,7 +33,7 @@ export const realtimeService = {
     if (filter) {
       channel
         .on(
-          "postgres_changes",
+          "postgres_changes" as "postgres_changes",
           {
             event,
             schema,
@@ -52,7 +52,7 @@ export const realtimeService = {
     } else {
       channel
         .on(
-          "postgres_changes",
+          "postgres_changes" as "postgres_changes",
           {
             event,
             schema,
@@ -176,7 +176,6 @@ export const realtimeService = {
     payload: any
   ): Promise<"ok" | "timed out" | "error"> {
     try {
-      // @ts-expect-error Supabase's 'send' type definition can be overly strict, but this usage is correct.
       return await channel.send({
         type: "broadcast",
         event,
