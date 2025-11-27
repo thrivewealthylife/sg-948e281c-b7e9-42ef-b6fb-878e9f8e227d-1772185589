@@ -2,7 +2,6 @@ import { supabase } from "@/integrations/supabase/client";
 import type {
   RealtimeChannel,
   RealtimePostgresChangesPayload,
-  RealtimePostgresChangesFilter,
 } from "@supabase/supabase-js";
 
 export type RealtimeEvent = "INSERT" | "UPDATE" | "DELETE" | "*";
@@ -30,24 +29,45 @@ export const realtimeService = {
     const channelName = `${table}-changes-${Date.now()}`;
     const channel = supabase.channel(channelName);
 
-    const channelFilter: RealtimePostgresChangesFilter<RealtimeEvent> = {
-      event,
-      schema,
-      table,
-    };
+    // Use separate code paths for filtered vs unfiltered subscriptions to satisfy TypeScript
     if (filter) {
-      channelFilter.filter = filter;
+      channel
+        .on(
+          "postgres_changes",
+          {
+            event,
+            schema,
+            table,
+            filter,
+          },
+          callback
+        )
+        .subscribe((status, err) => {
+          if (err) {
+            console.error(`[Realtime] Subscription error for ${table}:`, err);
+            return;
+          }
+          console.log(`[Realtime] ${table} subscription status:`, status);
+        });
+    } else {
+      channel
+        .on(
+          "postgres_changes",
+          {
+            event,
+            schema,
+            table,
+          },
+          callback
+        )
+        .subscribe((status, err) => {
+          if (err) {
+            console.error(`[Realtime] Subscription error for ${table}:`, err);
+            return;
+          }
+          console.log(`[Realtime] ${table} subscription status:`, status);
+        });
     }
-
-    channel
-      .on("postgres_changes", channelFilter, callback)
-      .subscribe((status, err) => {
-        if (err) {
-          console.error(`[Realtime] Subscription error for ${table}:`, err);
-          return;
-        }
-        console.log(`[Realtime] ${table} subscription status:`, status);
-      });
 
     return {
       channel,
@@ -156,7 +176,7 @@ export const realtimeService = {
     payload: any
   ): Promise<"ok" | "timed out" | "error"> {
     try {
-      // @ts-ignore Supabase's 'send' type definition can be overly strict, but this usage is correct.
+      // @ts-expect-error Supabase's 'send' type definition can be overly strict, but this usage is correct.
       return await channel.send({
         type: "broadcast",
         event,
