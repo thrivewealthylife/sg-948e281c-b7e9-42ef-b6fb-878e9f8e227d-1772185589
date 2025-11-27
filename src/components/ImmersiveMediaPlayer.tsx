@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 
-interface MediaPlayerProps {
+export interface MediaPlayerProps {
   title: string;
   subtitle?: string;
   category?: string;

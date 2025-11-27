@@ -57,18 +57,16 @@ import { cache, cacheKeys } from "@/lib/cache";
 type UserGoal = Database["public"]["Tables"]["user_goals"]["Row"];
 type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
 
+// Correctly handle named export for dynamic import
 const ImmersiveMediaPlayer = dynamic(
-  () => import("@/components/ImmersiveMediaPlayer").then(m => {
-    // FIX: Handle both default and named exports
-    return m.ImmersiveMediaPlayer ? { default: m.ImmersiveMediaPlayer } : m;
-  }),
-  { 
+  () => import("@/components/ImmersiveMediaPlayer").then((mod) => mod.ImmersiveMediaPlayer),
+  {
     ssr: false,
     loading: () => (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/95">
         <Loader2 className="w-12 h-12 animate-spin text-white" />
       </div>
-    )
+    ),
   }
 );
 
