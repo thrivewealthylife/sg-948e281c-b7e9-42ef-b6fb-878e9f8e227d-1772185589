@@ -150,6 +150,7 @@ export default function AdminDashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [showAccessDenied, setShowAccessDenied] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
   // Integration state
   const [showIntegrationDialog, setShowIntegrationDialog] = useState(false);
@@ -233,40 +234,72 @@ export default function AdminDashboard() {
     return ["admin", "owner", "superadmin"].includes(r);
   };
 
-  // Authorization check
+  // CRITICAL: Fixed authorization check with proper async handling
   useEffect(() => {
-    // If auth is still loading, wait.
-    if (authLoading) {
-      return;
-    }
+    const checkAuthorization = async () => {
+      // Wait for initial auth loading
+      if (authLoading) {
+        console.log("[Admin] Auth still loading...");
+        return;
+      }
 
-    // If there's no user, they should be redirected. Let other logic handle it.
-    if (!user) {
-      router.replace("/login?redirect=/admin");
-      return;
-    }
+      // If no user, redirect to login
+      if (!user) {
+        console.log("[Admin] No user, redirecting to login");
+        router.replace("/login?redirect=/admin");
+        return;
+      }
 
-    // If we have a user but no profile yet, it's loading.
-    if (!profile) {
-      console.log("[Admin] Profile not loaded yet. Waiting...");
-      // Force a profile refresh after a short delay
-      const timer = setTimeout(() => {
-        console.log("[Admin] Forcing profile refresh...");
-        checkUser();
-      }, 1000);
-      return () => clearTimeout(timer);
-    }
+      // If we have user but no profile yet, force a refresh and wait
+      if (!profile) {
+        console.log("[Admin] Profile not loaded, forcing refresh...");
+        setIsCheckingAuth(true);
+        
+        try {
+          // Force profile refresh and wait for it
+          await checkUser();
+          
+          // Give it a moment to propagate
+          await new Promise(resolve => setTimeout(resolve, 500));
+          
+          // If still no profile after refresh, something is wrong
+          if (!profile) {
+            console.error("[Admin] Profile still not available after refresh");
+            setShowAccessDenied(true);
+            setIsAuthorized(false);
+            setIsCheckingAuth(false);
+            return;
+          }
+        } catch (error) {
+          console.error("[Admin] Error refreshing profile:", error);
+          setShowAccessDenied(true);
+          setIsAuthorized(false);
+          setIsCheckingAuth(false);
+          return;
+        }
+      }
 
-    // Once we have a profile, perform the authorization check.
-    if (isAdminRole(profile.role)) {
-      console.log("[Admin] Access granted. Role:", profile.role);
-      setIsAuthorized(true);
-      setShowAccessDenied(false);
-    } else {
-      console.log("[Admin] Access denied. Role:", profile.role);
-      setIsAuthorized(false);
-      setShowAccessDenied(true);
-    }
+      // Now we definitely have a profile, check authorization
+      if (profile) {
+        const hasAdminAccess = isAdminRole(profile.role);
+        console.log("[Admin] Authorization check:", {
+          email: profile.email,
+          role: profile.role,
+          hasAdminAccess
+        });
+
+        if (hasAdminAccess) {
+          setIsAuthorized(true);
+          setShowAccessDenied(false);
+        } else {
+          setIsAuthorized(false);
+          setShowAccessDenied(true);
+        }
+        setIsCheckingAuth(false);
+      }
+    };
+
+    checkAuthorization();
   }, [authLoading, user, profile, router, checkUser]);
 
   // Load data when authorized
@@ -1236,12 +1269,12 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
   };
 
   // Conditional returns must be after all hooks
-  if (authLoading || (user && !profile) || (!isAuthorized && !showAccessDenied)) {
+  if (authLoading || isCheckingAuth) {
     return (
       <AppLayout>
         <div className="flex flex-col items-center justify-center h-screen">
           <Loader2 className="w-8 h-8 animate-spin text-brand-primary mb-4" />
-          <p className="text-muted-foreground">Verifying access...</p>
+          <p className="text-muted-foreground">Verifying admin access...</p>
         </div>
       </AppLayout>
     );
