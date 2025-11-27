@@ -40,13 +40,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { toast } = useToast();
 
   /**
-   * Load user profile - simple and direct
+   * Load user profile - simple and direct with AGGRESSIVE CACHE CLEARING
    */
   const loadProfile = async (userId: string, userEmail: string): Promise<void> => {
     try {
       console.log("[Auth] Loading profile for user:", userId);
       
-      // Try to get existing profile
+      // CRITICAL: Clear any cached profile state first
+      setProfile(null);
+      
+      // Force a small delay to ensure cache clear processes
+      await new Promise(resolve => setTimeout(resolve, 50));
+      
+      // Try to get existing profile with fresh query
       let userProfile = await profileService.getProfile(userId);
       
       // If no profile exists, create one
@@ -56,15 +62,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       
       if (userProfile) {
-        console.log("[Auth] Profile loaded:", {
+        console.log("[Auth] ✅ Profile loaded successfully:", {
           email: userProfile.email,
           name: userProfile.full_name,
           role: userProfile.role,
-          plan: userProfile.plan
+          plan: userProfile.plan,
+          subscription_type: userProfile.subscription_type,
+          subscription_status: userProfile.subscription_status
         });
         setProfile(userProfile);
       } else {
-        console.error("[Auth] Failed to load or create profile");
+        console.error("[Auth] ❌ Failed to load or create profile");
         // Set minimal fallback so app doesn't break
         setProfile({
           id: userId,
@@ -301,33 +309,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithFacebook = () => signInWithProvider("facebook");
 
   /**
-   * Force refresh profile data
+   * Force refresh profile data - NUCLEAR OPTION
    */
   const checkUser = async () => {
-    if (!user) return;
-    console.log("[Auth] Forcing profile refresh for user:", user.id);
+    if (!user) {
+      console.warn("[Auth] No user to refresh");
+      return;
+    }
     
-    // Clear current profile to show loading state
+    console.log("[Auth] 🔄 FORCE REFRESH - Clearing all profile cache");
+    
+    // Step 1: Clear current profile immediately
     setProfile(null);
     
-    // Force a small delay to ensure the profile clear is processed
+    // Step 2: Force a delay to ensure React processes the state change
     await new Promise(resolve => setTimeout(resolve, 100));
     
-    // Fetch fresh profile data directly from the database, bypassing cache
+    // Step 3: Fetch completely fresh data
     try {
+      console.log("[Auth] Fetching fresh profile from database...");
       const freshProfile = await profileService.getProfile(user.id);
       
       if (!freshProfile) {
-        console.error("[Auth] Failed to fetch fresh profile data");
+        console.error("[Auth] ❌ Failed to fetch fresh profile data");
         toast({
           title: "Refresh failed",
-          description: "Could not load your latest profile data. Please try again.",
+          description: "Could not load your latest profile data. Please try logging out and back in.",
           variant: "destructive"
         });
         return;
       }
       
-      console.log("[Auth] Fresh profile loaded:", {
+      console.log("[Auth] ✅ Fresh profile loaded:", {
         email: freshProfile.email,
         name: freshProfile.full_name,
         role: freshProfile.role,
@@ -336,17 +349,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         subscription_status: freshProfile.subscription_status
       });
       
+      // Step 4: Set the fresh profile
       setProfile(freshProfile);
       
       toast({
-        title: "Profile refreshed",
-        description: `Loaded your latest profile data (${freshProfile.plan} plan, ${freshProfile.role} role)`,
+        title: "Profile refreshed! ✅",
+        description: `Loaded your latest data: ${freshProfile.plan} plan, ${freshProfile.role} role`,
+        duration: 5000,
       });
     } catch (error) {
       console.error("[Auth] Error refreshing profile:", error);
       toast({
         title: "Refresh error",
-        description: "An error occurred while refreshing your profile. Please try again.",
+        description: "An error occurred while refreshing your profile. Please try logging out and back in.",
         variant: "destructive"
       });
     }

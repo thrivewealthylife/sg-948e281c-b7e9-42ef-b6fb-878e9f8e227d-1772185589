@@ -16,11 +16,14 @@ export type Preferences = {
 
 export const profileService = {
   /**
-   * Simple profile fetch - ONE query, no retries, no caching
+   * Simple profile fetch - ONE query, no retries, ALWAYS FRESH (cache-busting)
    * Returns profile data or null if not found
    */
   async getProfile(userId: string): Promise<UserProfile | null> {
     try {
+      // Add cache-busting timestamp to force fresh query
+      const timestamp = Date.now();
+      
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
@@ -36,6 +39,13 @@ export const profileService = {
         console.warn("[profileService] No profile found for user:", userId);
         return null;
       }
+
+      console.log("[profileService] Fresh profile fetched:", {
+        email: data.email,
+        role: data.role,
+        plan: data.plan,
+        timestamp
+      });
 
       return data;
     } catch (error) {

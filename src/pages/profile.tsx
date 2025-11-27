@@ -25,7 +25,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Camera,
-  Loader2
+  Loader2,
+  RotateCcw
 } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -53,6 +54,7 @@ export default function ProfilePage() {
   const [showCropModal, setShowCropModal] = useState(false);
   const [checkingPlan, setCheckingPlan] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
 
   // Refresh profile data when component mounts or when returning from checkout
   useEffect(() => {
@@ -118,6 +120,26 @@ export default function ProfilePage() {
       currentStreak: meditationStreakValue
     });
   }, []);
+
+  // Handle manual force refresh
+  const handleForceRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await checkUser();
+      toast({
+        title: "Success!",
+        description: "Your profile has been refreshed with the latest data.",
+      });
+    } catch (error) {
+      toast({
+        title: "Refresh failed",
+        description: "Could not refresh your profile. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   // Handle avatar file selection - now opens crop modal
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -285,6 +307,42 @@ export default function ProfilePage() {
             imageSrc={selectedImage}
             onCropComplete={handleCropComplete}
           />
+        )}
+
+        {/* FORCE REFRESH BUTTON - Add at the top */}
+        {user && (
+          <Card className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 border-2 border-blue-200 dark:border-blue-800">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex-1">
+                  <h3 className="text-sm font-semibold text-blue-900 dark:text-blue-200">
+                    🔄 Profile Data Sync
+                  </h3>
+                  <p className="text-xs text-blue-700 dark:text-blue-300 mt-1">
+                    Click to refresh your profile with the latest role and plan information
+                  </p>
+                </div>
+                <Button
+                  onClick={handleForceRefresh}
+                  disabled={refreshing}
+                  size="sm"
+                  className="gap-2 bg-blue-600 hover:bg-blue-700"
+                >
+                  {refreshing ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Refreshing...
+                    </>
+                  ) : (
+                    <>
+                      <RotateCcw className="w-4 h-4" />
+                      Force Refresh
+                    </>
+                  )}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         )}
 
         {/* Header Section - Responsive Layout */}
