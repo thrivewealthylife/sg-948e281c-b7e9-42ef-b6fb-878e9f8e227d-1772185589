@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Clock, Trash2, Volume2, VolumeX } from "lucide-react";
+import { Clock, Trash2, Volume2, VolumeX, X } from "lucide-react";
 
 export interface CoachHeaderProps {
   title?: string;
@@ -11,6 +11,7 @@ export interface CoachHeaderProps {
   onToggleAudio?: () => void;
   onHistory?: () => void;
   onClear?: () => void;
+  onClose?: () => void;
   className?: string;
 }
 
@@ -22,6 +23,7 @@ export function CoachHeader({
   onToggleAudio,
   onHistory,
   onClear,
+  onClose,
   className = ""
 }: CoachHeaderProps) {
   return (
@@ -48,6 +50,19 @@ export function CoachHeader({
         </div>
 
         <div className="flex items-center gap-1.5">
+          {onClose && (
+            <Button
+              variant="ghost"
+              size="icon"
+              title="Close chat and return to home"
+              aria-label="Close chat"
+              className="rounded-full h-8 w-8"
+              onClick={onClose}
+            >
+              <X className="w-4 h-4" />
+            </Button>
+          )}
+          <Separator orientation="vertical" className="h-6 mx-1" />
           <Button
             variant="ghost"
             size="icon"

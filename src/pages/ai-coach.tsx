@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Maximize2 } from "lucide-react";
+import { useRouter } from "next/router";
 
 export type AICoachMessage = Omit<UIMessage, "role"> & {
   role: ServiceMessage["role"];
@@ -19,6 +20,7 @@ export type AICoachMessage = Omit<UIMessage, "role"> & {
 };
 
 export default function AICoachPage() {
+  const router = useRouter();
   const { user, profile } = useAuth();
   const chatPrefs = useChatPreferences();
   const [messages, setMessages] = useState<AICoachMessage[]>([]);
@@ -204,6 +206,10 @@ export default function AICoachPage() {
     setConnectionError(null);
   };
 
+  const handleClose = () => {
+    router.push("/today");
+  };
+
   if (initialLoading) {
     return (
       <div className="flex flex-col items-center justify-center h-screen gap-4 bg-background">
@@ -234,6 +240,7 @@ export default function AICoachPage() {
                 onToggleAudio={() => setTtsEnabled((v) => !v)}
                 onHistory={() => setDrawerOpen(true)}
                 onClear={handleClearThread}
+                onClose={handleClose}
               />
             </div>
           </motion.div>
