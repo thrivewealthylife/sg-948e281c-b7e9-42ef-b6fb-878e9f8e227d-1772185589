@@ -23,7 +23,7 @@ export const profileService = {
     try {
       const { data, error } = await supabase
         .from("profiles")
-        .select("*")
+        .select(`*,_cacheBust:${new Date().getTime()}`)
         .eq("id", userId)
         .maybeSingle();
 

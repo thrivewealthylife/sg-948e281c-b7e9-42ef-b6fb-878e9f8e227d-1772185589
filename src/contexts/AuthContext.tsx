@@ -5,7 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { authService } from "@/services/authService";
 import { profileService } from "@/services/profileService";
 import { realtimeService } from "@/services/realtimeService";
-import { toast } from "@/components/ui/use-toast";
+import { useToast } from "@/hooks/use-toast";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
@@ -37,6 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const router = useRouter();
+  const { toast } = useToast();
 
   /**
    * Load user profile - simple and direct
