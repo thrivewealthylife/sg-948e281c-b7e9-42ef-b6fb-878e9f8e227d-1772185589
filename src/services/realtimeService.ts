@@ -13,7 +13,7 @@ export const realtimeService = {
   /**
    * Subscribe to table changes
    */
-  subscribeToTable<T = any>(
+  subscribeToTable<T extends { [key: string]: any }>(
     table: string,
     callback: (payload: RealtimePostgresChangesPayload<T>) => void,
     options: {
@@ -27,7 +27,7 @@ export const realtimeService = {
     const channelName = `${table}-changes-${Date.now()}`;
     const channel = supabase.channel(channelName);
 
-    let subscription = channel.on(
+    channel.on(
       "postgres_changes",
       {
         event,
@@ -36,9 +36,11 @@ export const realtimeService = {
         filter,
       },
       callback
-    );
-
-    subscription.subscribe((status) => {
+    ).subscribe((status, err) => {
+      if (err) {
+        console.error(`[Realtime] Subscription error for ${table}:`, err);
+        return;
+      }
       console.log(`[Realtime] ${table} subscription status:`, status);
     });
 
@@ -54,7 +56,7 @@ export const realtimeService = {
   /**
    * Subscribe to user-specific table changes
    */
-  subscribeToUserTable<T = any>(
+  subscribeToUserTable<T extends { [key: string]: any }>(
     table: string,
     userId: string,
     callback: (payload: RealtimePostgresChangesPayload<T>) => void,
@@ -147,7 +149,7 @@ export const realtimeService = {
     channel: RealtimeChannel,
     event: string,
     payload: any
-  ): Promise<"ok" | "timed out" | "rate limited"> {
+  ): Promise<"ok" | "timed out" | "rate limited" | "error"> {
     return channel.send({
       type: "broadcast",
       event,

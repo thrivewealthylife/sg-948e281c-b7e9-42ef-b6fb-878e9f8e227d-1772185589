@@ -1,5 +1,5 @@
-
 import { supabase } from "@/integrations/supabase/client";
+import { Json } from "@/integrations/supabase/types";
 
 export interface BackupData {
   profile: any;
@@ -70,7 +70,7 @@ export const dataPersistenceService = {
         .from("user_backups")
         .insert({
           user_id: userId,
-          data: backupData,
+          data: backupData as unknown as Json,
           size: JSON.stringify(backupData).length,
           provider: "supabase",
         });
@@ -133,7 +133,7 @@ export const dataPersistenceService = {
         return { data: null, error };
       }
 
-      return { data: data.data as BackupData, error: null };
+      return { data: data.data as unknown as BackupData, error: null };
     } catch (e: any) {
       console.error("[Persistence] Unexpected get backup error:", e);
       return { data: null, error: e };
