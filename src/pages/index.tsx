@@ -53,6 +53,7 @@ import { shortsLibraryService, ShortItem } from "@/services/contentLibraryServic
 import { ConciergePanel } from "@/components/ConciergePanel";
 import { Progress } from "@/components/ui/progress";
 import { cache, cacheKeys } from "@/lib/cache";
+import { supabase } from "@/integrations/supabase/client";
 
 type UserGoal = Database["public"]["Tables"]["user_goals"]["Row"];
 type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
@@ -132,206 +133,64 @@ export default function HomePage() {
     }
 
     try {
-      // First, try to load from cache immediately (stale-while-revalidate pattern)
-      const cachedGoals = cache.get<UserGoal>(cacheKeys.userGoals(user.id));
-      const cachedStreak = cache.get<number>(cacheKeys.userStreak(user.id));
-      const cachedProgress = cache.get<PillarProgress[]>(cacheKeys.pillarProgress(user.id));
+      // CRITICAL: Use Edge Function for sub-2-second load time
+      // Single API call instead of 10+ separate calls
+      setIsLoading(true);
       
-      if (cachedGoals || cachedStreak || cachedProgress) {
-        // Show cached data immediately
-        if (cachedGoals) setUserGoals(cachedGoals);
-        if (cachedStreak) setCurrentStreak(cachedStreak);
-        if (cachedProgress) setPillarProgress(cachedProgress);
-        setIsLoading(false);
-      } else {
-        setIsLoading(true);
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session) {
+        throw new Error("No active session");
       }
 
-      // Fetch fresh data in parallel with caching
-      const [
-        goalsResult,
-        streakResult,
-        personalizationResult,
-        progressResult,
-        allMeditations,
-        allQuickFixes,
-        allAffirmations,
-        allGratitude,
-        allShorts,
-        pillars
-      ] = await Promise.allSettled([
-        cache.getOrFetch(cacheKeys.userGoals(user.id), () => 
-          userGoalsService.getUserGoals(user.id), { ttl: 5 * 60 * 1000 }
-        ),
-        cache.getOrFetch(cacheKeys.userStreak(user.id), () => 
-          progressService.calculateStreak(user.id), { ttl: 5 * 60 * 1000 }
-        ),
-        cache.getOrFetch(cacheKeys.personalization(user.id), () => 
-          personalizationService.getDailyPersonalizedContent(user.id), { ttl: 30 * 60 * 1000 }
-        ),
-        cache.getOrFetch(cacheKeys.pillarProgress(user.id), () => 
-          pillarsService.getPillarProgress(user.id), { ttl: 5 * 60 * 1000 }
-        ),
-        cache.getOrFetch(cacheKeys.meditations(), () => 
-          meditationLibraryService.getAll(), { ttl: 30 * 60 * 1000 }
-        ),
-        cache.getOrFetch(cacheKeys.quickFixes(), () => 
-          quickFixLibraryService.getAll(), { ttl: 30 * 60 * 1000 }
-        ),
-        cache.getOrFetch(cacheKeys.affirmations(), () => 
-          affirmationLibraryService.getAll(), { ttl: 30 * 60 * 1000 }
-        ),
-        cache.getOrFetch(cacheKeys.gratitude(), () => 
-          gratitudeLibraryService.getAll(), { ttl: 30 * 60 * 1000 }
-        ),
-        cache.getOrFetch(cacheKeys.shorts(), () => 
-          shortsLibraryService.getAll(), { ttl: 30 * 60 * 1000 }
-        ),
-        cache.getOrFetch(cacheKeys.pillars(), () => 
-          pillarsService.getAllPillars(), { ttl: 60 * 60 * 1000 }
-        ),
-      ]);
+      const response = await supabase.functions.invoke('get-homepage-data', {
+        headers: {
+          Authorization: `Bearer ${sessionData.session.access_token}`
+        }
+      });
 
-      // Process results safely with detailed error logging
-      const goals = goalsResult.status === "fulfilled" ? goalsResult.value : null;
-      const streak = streakResult.status === "fulfilled" ? streakResult.value : 0;
-      const personalizationData = personalizationResult.status === "fulfilled" ? personalizationResult.value : null;
-      const progressData = progressResult.status === "fulfilled" ? progressResult.value : [];
-      const meditationsData = allMeditations.status === "fulfilled" ? allMeditations.value : [];
-      const quickFixesData = allQuickFixes.status === "fulfilled" ? allQuickFixes.value : [];
-      const affirmationsData = allAffirmations.status === "fulfilled" ? allAffirmations.value : [];
-      const gratitudeData = allGratitude.status === "fulfilled" ? allGratitude.value : [];
-      const shortsData = allShorts.status === "fulfilled" ? allShorts.value : [];
-      const pillarsData = pillars.status === "fulfilled" ? pillars.value : [];
-
-      // FIX: Ensure all data is actually an array before using array methods
-      const safeMeditations = Array.isArray(meditationsData) ? meditationsData : [];
-      const safeQuickFixes = Array.isArray(quickFixesData) ? quickFixesData : [];
-      const safeAffirmations = Array.isArray(affirmationsData) ? affirmationsData : [];
-      const safeGratitude = Array.isArray(gratitudeData) ? gratitudeData : [];
-      const safeShorts = Array.isArray(shortsData) ? shortsData : [];
-      const safePillars = Array.isArray(pillarsData) ? pillarsData : [];
-
-      // Log any failed promises for debugging
-      if (goalsResult.status === "rejected") {
-        console.error("[HomePage] Failed to load user goals:", goalsResult.reason);
-      }
-      if (streakResult.status === "rejected") {
-        console.error("[HomePage] Failed to load streak:", streakResult.reason);
-      }
-      if (personalizationResult.status === "rejected") {
-        console.error("[HomePage] Failed to load personalization:", personalizationResult.reason);
-      }
-      if (progressResult.status === "rejected") {
-        console.error("[HomePage] Failed to load progress:", progressResult.reason);
-      }
-      if (allMeditations.status === "rejected") {
-        console.error("[HomePage] Failed to load meditations:", allMeditations.reason);
-      }
-      if (allQuickFixes.status === "rejected") {
-        console.error("[HomePage] Failed to load quick fixes:", allQuickFixes.reason);
-      }
-      if (allAffirmations.status === "rejected") {
-        console.error("[HomePage] Failed to load affirmations:", allAffirmations.reason);
-      }
-      if (allGratitude.status === "rejected") {
-        console.error("[HomePage] Failed to load gratitude:", allGratitude.reason);
-      }
-      if (allShorts.status === "rejected") {
-        console.error("[HomePage] Failed to load shorts:", allShorts.reason);
-      }
-      if (pillars.status === "rejected") {
-        console.error("[HomePage] Failed to load pillars:", pillars.reason);
+      if (response.error) {
+        throw response.error;
       }
 
+      if (!response.data?.success) {
+        throw new Error(response.data?.error || 'Failed to load homepage data');
+      }
+
+      // Unpack all data from single response
+      const {
+        userGoals: goals,
+        primaryPillar: pillar,
+        currentStreak: streak,
+        pillarProgress: progress,
+        todaysMeditations: meditations,
+        quickResetTools: quickFixes,
+        aiRecommendations: recommendations,
+        dailyShorts: shorts
+      } = response.data.data;
+
+      // Update all state at once
       setUserGoals(goals);
+      setPrimaryPillar(pillar);
       setCurrentStreak(streak);
-      setPillarProgress(progressData);
-
-      if (goals?.primary_focus_pillar_id && pillarsData.length > 0) {
-        // FIX: Convert both to strings for safe comparison (primary_focus_pillar_id may be string or number)
-        const pillar = pillarsData.find(p => String(p.id) === String(goals.primary_focus_pillar_id));
-        setPrimaryPillar(pillar || null);
-      }
-
-      const personalizedMeditations = personalizationService.personalizeContent(
-        safeMeditations,
-        personalizationData
-      );
-      
-      setTodaysMeditations(personalizedMeditations.slice(0, 3));
-      setQuickResetTools(safeQuickFixes.slice(0, 3));
-
-      const recommendations: any[] = [];
-      const seed = personalizationService.getDailyRotationSeed();
-      
-      if (safeAffirmations.length > 0) {
-        const personalizedAffirmations = personalizationService.personalizeContent(
-          safeAffirmations,
-          personalizationData
-        );
-        // FIX: Only add if personalizedAffirmations has items
-        if (personalizedAffirmations.length > 0) {
-          recommendations.push({
-            ...personalizedAffirmations[0],
-            type: "Affirmation",
-            href: "/affirmations"
-          });
-        }
-      }
-
-      if (safeGratitude.length > 0) {
-        const shuffledGratitude = personalizationService.shuffleWithSeed(safeGratitude, seed);
-        // FIX: Only add if shuffledGratitude has items
-        if (shuffledGratitude.length > 0) {
-          recommendations.push({
-            ...shuffledGratitude[0],
-            type: "Gratitude",
-            href: "/gratitude"
-          });
-        }
-      }
-
-      if (personalizedMeditations.length > 1) {
-        recommendations.push({
-          ...personalizedMeditations[1],
-          type: "Meditation",
-          href: "/meditation"
-        });
-      }
-
+      setPillarProgress(progress);
+      setTodaysMeditations(meditations);
+      setQuickResetTools(quickFixes);
       setAiRecommendations(recommendations);
+      setDailyShorts(shorts);
 
-      const shortsShuffled = personalizationService.shuffleWithSeed(safeShorts, seed);
-      setDailyShorts(shortsShuffled.slice(0, 3));
+      // Cache the data
+      cache.set(cacheKeys.userGoals(user.id), goals, 5 * 60 * 1000);
+      cache.set(cacheKeys.userStreak(user.id), streak, 5 * 60 * 1000);
+      cache.set(cacheKeys.pillarProgress(user.id), progress, 5 * 60 * 1000);
+
     } catch (error) {
       console.error("[HomePage] Critical error loading today's data:", error);
       
-      // Check if it's a Supabase connection error
-      if (error && typeof error === "object" && "message" in error) {
-        const errorMessage = (error as Error).message.toLowerCase();
-        if (errorMessage.includes("requested path is invalid") || 
-            errorMessage.includes("network") ||
-            errorMessage.includes("fetch")) {
-          toast({
-            title: "Connection Error",
-            description: "Unable to connect to the server. Please check your internet connection and refresh the page.",
-            variant: "destructive"
-          });
-        } else {
-          toast({
-            title: "Loading Error",
-            description: "Some content failed to load. Please refresh the page.",
-            variant: "destructive"
-          });
-        }
-      } else {
-        toast({
-          title: "Loading Error",
-          description: "Some content failed to load. Please refresh the page.",
-          variant: "destructive"
-        });
-      }
+      toast({
+        title: "Loading Error",
+        description: "Some content failed to load. Please refresh the page.",
+        variant: "destructive"
+      });
     } finally {
       setIsLoading(false);
     }
