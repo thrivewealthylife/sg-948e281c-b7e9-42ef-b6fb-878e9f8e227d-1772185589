@@ -61,17 +61,17 @@ export const authService = {
 
   async getCurrentSession(): Promise<Session | null> {
     try {
-      // Return cached session if still valid
       const now = Date.now();
+
+      // 1) If we have a cached session and it's still within TTL, always return it
       if (
         this.sessionCache.data &&
         now - this.sessionCache.timestamp < this.sessionCache.ttl
       ) {
-        console.log("[authService] Returning cached session");
         return this.sessionCache.data;
       }
 
-      // CRITICAL: Reduce timeout to 2 seconds for faster failure
+      // 2) Try to fetch a fresh session, but with a short timeout
       const sessionPromise = supabase.auth.getSession();
       const timeoutPromise = new Promise<{ data: { session: null }; error: null }>((resolve) =>
         setTimeout(() => {
@@ -82,18 +82,43 @@ export const authService = {
 
       const { data, error } = await Promise.race([sessionPromise, timeoutPromise]);
 
+      // 3) If Supabase returned an error, log it but DO NOT immediately log the user out.
       if (error) {
         console.error("[authService] getCurrentSession error:", error);
+
+        // If we have a previously valid session, keep using it
+        if (this.sessionCache.data) {
+          console.warn("[authService] Using last known session after error");
+          return this.sessionCache.data;
+        }
+
         return null;
       }
 
-      // Update cache
-      this.sessionCache.data = data.session;
-      this.sessionCache.timestamp = now;
+      // 4) If we got a real session, update cache
+      if (data.session) {
+        this.sessionCache.data = data.session;
+        this.sessionCache.timestamp = now;
+        return data.session;
+      }
 
-      return data.session;
+      // 5) No session was returned. Before we drop to null, see if we had a previous one.
+      if (this.sessionCache.data) {
+        console.warn("[authService] No session from Supabase, but using last known session");
+        return this.sessionCache.data;
+      }
+
+      // Truly no session at all
+      return null;
     } catch (error) {
       console.error("[authService] getCurrentSession exception:", error);
+
+      // On unexpected exceptions, also keep the last known session if we have one
+      if (this.sessionCache.data) {
+        console.warn("[authService] Using last known session after exception");
+        return this.sessionCache.data;
+      }
+
       return null;
     }
   },
