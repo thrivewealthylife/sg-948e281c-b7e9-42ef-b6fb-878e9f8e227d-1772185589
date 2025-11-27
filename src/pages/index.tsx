@@ -900,22 +900,24 @@ export default function HomePage() {
         </div>
 
         {profile?.plan === "free" && (
-          <Card className="border-2 border-brand-primary/30 bg-gradient-to-br from-brand-primary/5 to-brand-secondary/5 shadow-xl">
-            <CardContent className="p-8">
-              <div className="flex flex-col md:flex-row items-center gap-6">
-                <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center shadow-xl">
-                  <Crown className="w-10 h-10 text-white" />
-                </div>
-                <div className="flex-1 text-center md:text-left space-y-2">
-                  <h3 className="text-2xl font-bold text-foreground">Unlock Premium Features</h3>
-                  <p className="text-muted-foreground">
-                    Access unlimited meditations, personalized AI coaching, advanced visualizations, and exclusive content designed for your transformation journey.
-                  </p>
+          <Card className="overflow-hidden border-2 border-brand-primary/20 bg-gradient-to-r from-brand-primary/5 via-transparent to-brand-secondary/5">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between gap-6">
+                <div className="flex items-center gap-4 flex-1">
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center flex-shrink-0">
+                    <Crown className="w-6 h-6 text-white" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <h3 className="text-base font-semibold text-foreground">Unlock Premium</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Unlimited access to all features and exclusive content
+                    </p>
+                  </div>
                 </div>
                 <Link href="/settings">
-                  <Button size="lg" className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-lg min-w-[160px]">
-                    Upgrade Now
-                    <ArrowRight className="w-4 h-4 ml-2" />
+                  <Button size="sm" className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-md whitespace-nowrap">
+                    Upgrade
+                    <ArrowRight className="w-4 h-4 ml-1.5" />
                   </Button>
                 </Link>
               </div>

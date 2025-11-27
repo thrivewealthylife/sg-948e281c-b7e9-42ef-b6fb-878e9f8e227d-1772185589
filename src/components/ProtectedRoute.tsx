@@ -134,12 +134,12 @@ export function ProtectedRoute({ children, requiredPlan }: ProtectedRouteProps) 
   if (accessDenied) {
     console.log("[ProtectedRoute] Access denied, plan required:", requiredPlan, "user plan:", profile?.plan);
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-amber-50 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 flex items-center justify-center">
-        <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm">
-          <CardContent className="p-8 flex flex-col items-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-amber-50 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 flex items-center justify-center p-4">
+        <Card className="max-w-md w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border-brand-primary/20">
+          <CardContent className="p-6 text-center space-y-4">
+            <div className="inline-flex w-12 h-12 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary items-center justify-center">
               <svg
-                className="w-8 h-8 text-amber-600"
+                className="w-6 h-6 text-white"
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -152,20 +152,20 @@ export function ProtectedRoute({ children, requiredPlan }: ProtectedRouteProps) 
                 />
               </svg>
             </div>
-            <div className="text-center space-y-2">
-              <p className="text-slate-800 dark:text-slate-200 font-semibold text-lg">Premium Content</p>
-              <p className="text-slate-600 dark:text-slate-400 text-sm max-w-md">
-                This feature requires a {requiredPlan} plan. Upgrade your account to unlock this content and many more premium features.
+            <div className="space-y-1.5">
+              <p className="text-lg font-semibold text-foreground">Premium Feature</p>
+              <p className="text-sm text-muted-foreground">
+                Unlock this content with a {requiredPlan} plan
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex gap-2 justify-center pt-2">
               <Link href="/pricing">
-                <Button className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700">
+                <Button size="sm" className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90">
                   View Plans
                 </Button>
               </Link>
               <Link href="/">
-                <Button variant="outline">Back to Home</Button>
+                <Button size="sm" variant="outline">Back</Button>
               </Link>
             </div>
           </CardContent>

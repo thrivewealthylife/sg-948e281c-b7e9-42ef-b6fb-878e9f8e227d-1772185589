@@ -398,23 +398,23 @@ export default function LessonDetailPage() {
               {/* Get Access Button for Free Users */}
               {isFreeUser && (
                 <div className="mt-4">
-                  <Card className="bg-gradient-to-r from-brand-primary/10 via-brand-secondary/10 to-brand-primary/10 border-brand-primary/20">
-                    <CardContent className="p-4 flex items-center justify-between gap-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-brand-primary/20 flex items-center justify-center">
-                          <Lock className="w-5 h-5 text-brand-primary" />
+                  <Card className="overflow-hidden border border-brand-primary/20 bg-gradient-to-r from-brand-primary/5 via-transparent to-brand-secondary/5">
+                    <CardContent className="p-3 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center flex-shrink-0">
+                          <Lock className="w-4 h-4 text-white" />
                         </div>
-                        <div>
-                          <p className="font-semibold text-sm">Unlock Full Access</p>
-                          <p className="text-xs text-muted-foreground">
-                            Get unlimited access to all courses and premium features
+                        <div className="min-w-0">
+                          <p className="font-medium text-sm">Premium Course</p>
+                          <p className="text-xs text-muted-foreground truncate">
+                            Unlock full access to all courses
                           </p>
                         </div>
                       </div>
                       <Link href="/pricing">
-                        <Button className="gap-2 whitespace-nowrap">
-                          <Sparkles className="w-4 h-4" />
-                          Upgrade Now
+                        <Button size="sm" className="gap-1.5 whitespace-nowrap flex-shrink-0">
+                          <Sparkles className="w-3.5 h-3.5" />
+                          Upgrade
                         </Button>
                       </Link>
                     </CardContent>
