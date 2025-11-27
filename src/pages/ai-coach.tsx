@@ -213,13 +213,18 @@ export default function AICoachPage() {
 
   return (
     <div className="flex flex-col h-screen bg-background">
-      <CoachHeader
-        title="TWL AI Coach"
-        ttsEnabled={ttsEnabled}
-        onToggleAudio={() => setTtsEnabled((v) => !v)}
-        onHistory={() => setDrawerOpen(true)}
-        onClear={handleClearThread}
-      />
+      {/* Constrain header to same width as composer */}
+      <div className="w-full bg-background border-b">
+        <div className="max-w-4xl mx-auto">
+          <CoachHeader
+            title="TWL AI Coach"
+            ttsEnabled={ttsEnabled}
+            onToggleAudio={() => setTtsEnabled((v) => !v)}
+            onHistory={() => setDrawerOpen(true)}
+            onClear={handleClearThread}
+          />
+        </div>
+      </div>
 
       {connectionError && (
         <div className="px-4 py-2">
@@ -254,7 +259,12 @@ export default function AICoachPage() {
         </div>
       )}
 
-      <MessageList messages={displayMessages} isLoading={isLoading} />
+      {/* Message list with same width constraint */}
+      <div className="flex-1 overflow-hidden">
+        <div className="h-full max-w-4xl mx-auto">
+          <MessageList messages={displayMessages} isLoading={isLoading} />
+        </div>
+      </div>
 
       <div className="border-t bg-background">
         <ChatComposer
