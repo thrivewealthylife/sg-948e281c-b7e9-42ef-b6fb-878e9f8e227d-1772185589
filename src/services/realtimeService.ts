@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import type { RealtimeChannel, RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 
@@ -13,7 +12,7 @@ export const realtimeService = {
   /**
    * Subscribe to table changes
    */
-  subscribeToTable<T extends { [key: string]: any }>(
+  subscribeToTable<T = any>(
     table: string,
     callback: (payload: RealtimePostgresChangesPayload<T>) => void,
     options: {
@@ -27,22 +26,24 @@ export const realtimeService = {
     const channelName = `${table}-changes-${Date.now()}`;
     const channel = supabase.channel(channelName);
 
-    channel.on(
-      "postgres_changes",
-      {
-        event,
-        schema,
-        table,
-        filter,
-      },
-      callback
-    ).subscribe((status, err) => {
-      if (err) {
-        console.error(`[Realtime] Subscription error for ${table}:`, err);
-        return;
-      }
-      console.log(`[Realtime] ${table} subscription status:`, status);
-    });
+    channel
+      .on(
+        "postgres_changes",
+        {
+          event,
+          schema,
+          table,
+          filter,
+        },
+        callback as (payload: RealtimePostgresChangesPayload<{ [key: string]: any; }>) => void
+      )
+      .subscribe((status, err) => {
+        if (err) {
+          console.error(`[Realtime] Subscription error for ${table}:`, err);
+          return;
+        }
+        console.log(`[Realtime] ${table} subscription status:`, status);
+      });
 
     return {
       channel,
@@ -56,7 +57,7 @@ export const realtimeService = {
   /**
    * Subscribe to user-specific table changes
    */
-  subscribeToUserTable<T extends { [key: string]: any }>(
+  subscribeToUserTable<T = any>(
     table: string,
     userId: string,
     callback: (payload: RealtimePostgresChangesPayload<T>) => void,
@@ -149,7 +150,7 @@ export const realtimeService = {
     channel: RealtimeChannel,
     event: string,
     payload: any
-  ): Promise<"ok" | "timed out" | "rate limited" | "error"> {
+  ): Promise<"ok" | "timed out" | "error"> {
     return channel.send({
       type: "broadcast",
       event,
