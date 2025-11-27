@@ -5,6 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { authService } from "@/services/authService";
 import { profileService } from "@/services/profileService";
 import { realtimeService } from "@/services/realtimeService";
+import { toast } from "@/components/ui/use-toast";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
@@ -303,16 +304,51 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   const checkUser = async () => {
     if (!user) return;
-    console.log("[Auth] Forcing profile refresh...");
+    console.log("[Auth] Forcing profile refresh for user:", user.id);
     
-    // Clear current profile first
+    // Clear current profile to show loading state
     setProfile(null);
     
-    // Wait a moment to ensure state is cleared
+    // Force a small delay to ensure the profile clear is processed
     await new Promise(resolve => setTimeout(resolve, 100));
     
-    // Fetch fresh profile data
-    await loadProfile(user.id, user.email || "");
+    // Fetch fresh profile data directly from the database, bypassing cache
+    try {
+      const freshProfile = await profileService.getProfile(user.id);
+      
+      if (!freshProfile) {
+        console.error("[Auth] Failed to fetch fresh profile data");
+        toast({
+          title: "Refresh failed",
+          description: "Could not load your latest profile data. Please try again.",
+          variant: "destructive"
+        });
+        return;
+      }
+      
+      console.log("[Auth] Fresh profile loaded:", {
+        email: freshProfile.email,
+        name: freshProfile.full_name,
+        role: freshProfile.role,
+        plan: freshProfile.plan,
+        subscription_type: freshProfile.subscription_type,
+        subscription_status: freshProfile.subscription_status
+      });
+      
+      setProfile(freshProfile);
+      
+      toast({
+        title: "Profile refreshed",
+        description: `Loaded your latest profile data (${freshProfile.plan} plan, ${freshProfile.role} role)`,
+      });
+    } catch (error) {
+      console.error("[Auth] Error refreshing profile:", error);
+      toast({
+        title: "Refresh error",
+        description: "An error occurred while refreshing your profile. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
 
   const isAuthenticated = Boolean(user && session);
