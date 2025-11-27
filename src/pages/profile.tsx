@@ -125,15 +125,26 @@ export default function ProfilePage() {
   const handleForceRefresh = async () => {
     setRefreshing(true);
     try {
+      console.log("[Profile] Starting force refresh...");
+      console.log("[Profile] Current user:", user?.id);
+      console.log("[Profile] Current profile:", profile?.email, profile?.role, profile?.plan);
+      
       await checkUser();
+      
+      // Wait a moment for state to update
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      console.log("[Profile] Refresh complete. New profile:", profile?.email, profile?.role, profile?.plan);
+      
       toast({
         title: "Success!",
         description: "Your profile has been refreshed with the latest data.",
       });
     } catch (error) {
+      console.error("[Profile] Force refresh error:", error);
       toast({
         title: "Refresh failed",
-        description: "Could not refresh your profile. Please try again.",
+        description: error instanceof Error ? error.message : "Could not refresh your profile. Please try again.",
         variant: "destructive"
       });
     } finally {

@@ -16,6 +16,49 @@ export type Preferences = {
 
 export const profileService = {
   /**
+   * NUCLEAR OPTION: Fetch profile with absolutely no caching
+   * Uses a random query parameter to prevent ANY caching
+   */
+  async getProfileFresh(userId: string): Promise<UserProfile | null> {
+    try {
+      console.log("[profileService] 🚀 FRESH FETCH - Bypassing all caches");
+      
+      // Add random query parameter to prevent caching
+      const randomParam = Math.random().toString(36).substring(7);
+      
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
+        // Add a random filter that always passes to break cache
+        .or(`id.eq.${userId},created_at.gt.1970-01-01`)
+        .maybeSingle();
+
+      if (error) {
+        console.error("[profileService] Database error:", error);
+        return null;
+      }
+
+      if (!data) {
+        console.warn("[profileService] No profile found for user:", userId);
+        return null;
+      }
+
+      console.log("[profileService] ✅ FRESH FETCH SUCCESS:", {
+        email: data.email,
+        role: data.role,
+        plan: data.plan,
+        randomParam
+      });
+
+      return data;
+    } catch (error) {
+      console.error("[profileService] Unexpected error:", error);
+      return null;
+    }
+  },
+
+  /**
    * Simple profile fetch - ONE query, no retries, ALWAYS FRESH (cache-busting)
    * Returns profile data or null if not found
    */

@@ -317,7 +317,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     
-    console.log("[Auth] 🔄 FORCE REFRESH - Clearing all profile cache");
+    console.log("[Auth] 🔄 FORCE REFRESH - Using nuclear fresh fetch");
     
     // Step 1: Clear current profile immediately
     setProfile(null);
@@ -325,17 +325,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Step 2: Force a delay to ensure React processes the state change
     await new Promise(resolve => setTimeout(resolve, 100));
     
-    // Step 3: Fetch completely fresh data
+    // Step 3: Use the FRESH fetch method that bypasses all caching
     try {
-      console.log("[Auth] Fetching fresh profile from database...");
-      const freshProfile = await profileService.getProfile(user.id);
+      console.log("[Auth] Fetching with getProfileFresh (cache bypass)...");
+      const freshProfile = await profileService.getProfileFresh(user.id);
       
       if (!freshProfile) {
         console.error("[Auth] ❌ Failed to fetch fresh profile data");
+        
+        // Try one more time with regular getProfile as fallback
+        console.log("[Auth] Trying fallback getProfile...");
+        const fallbackProfile = await profileService.getProfile(user.id);
+        
+        if (!fallbackProfile) {
+          toast({
+            title: "Refresh failed",
+            description: "Could not load your latest profile data. Please try logging out and back in.",
+            variant: "destructive"
+          });
+          return;
+        }
+        
+        setProfile(fallbackProfile);
         toast({
-          title: "Refresh failed",
-          description: "Could not load your latest profile data. Please try logging out and back in.",
-          variant: "destructive"
+          title: "Profile refreshed (fallback)",
+          description: `Loaded via fallback: ${fallbackProfile.plan} plan, ${fallbackProfile.role} role`,
+          duration: 5000,
         });
         return;
       }
@@ -361,7 +376,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error("[Auth] Error refreshing profile:", error);
       toast({
         title: "Refresh error",
-        description: "An error occurred while refreshing your profile. Please try logging out and back in.",
+        description: error instanceof Error ? error.message : "An error occurred while refreshing your profile.",
         variant: "destructive"
       });
     }
