@@ -169,7 +169,7 @@ export default function AdminDashboard() {
   const [isStartingAnnual, setIsStartingAnnual] = useState(false);
   const [isStartingLifetime, setIsStartingLifetime] = useState(false);
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
-  const [hasStripeCustomer, setHasStripeCustomer] = useState(false);
+  const [hasStripeCustomer, setHasStripeCustomer, setHasStripeCustomer] = useState(false);
 
   // Stripe configuration state
   const [isSavingStripeConfig, setIsSavingStripeConfig] = useState(false);
@@ -227,12 +227,6 @@ export default function AdminDashboard() {
     topUsers: Array<{ email: string; tokensToday: number; tokensMonth: number; plan: string }>;
   }>({ totalTokensToday: 0, totalTokensMonth: 0, topUsers: [] });
 
-  // Noem widget state
-  const [noemSnippet, setNoemSnippet] = useState("");
-  const [noemEnabled, setNoemEnabled] = useState(false);
-  const [isSavingNoem, setIsSavingNoem] = useState(false);
-  const [isLoadingNoem, setIsLoadingNoem] = useState(true);
-
   // Accept admin-like roles
   const isAdminRole = (role?: string | null) => {
     const r = (role || "").toString().trim().toLowerCase();
@@ -266,38 +260,6 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (isAuthorized && !showAccessDenied) {
       loadDashboardData();
-    }
-  }, [isAuthorized, showAccessDenied]);
-
-  // Load Noem configuration
-  useEffect(() => {
-    const loadNoemConfig = async () => {
-      try {
-        setIsLoadingNoem(true);
-        const { data, error } = await supabase
-          .from("site_settings")
-          .select("*")
-          .eq("key", "noem_widget_config")
-          .single();
-
-        if (error && error.code !== "PGRST116") {
-          throw error;
-        }
-
-        if (data?.value) {
-          const config = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
-          setNoemSnippet(config.snippet || "");
-          setNoemEnabled(config.enabled || false);
-        }
-      } catch (error) {
-        console.error("Error loading Noem config:", error);
-      } finally {
-        setIsLoadingNoem(false);
-      }
-    };
-
-    if (isAuthorized && !showAccessDenied) {
-      loadNoemConfig();
     }
   }, [isAuthorized, showAccessDenied]);
 
@@ -1124,46 +1086,6 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
       });
     } finally {
       setIsSavingStripeMode(false);
-    }
-  };
-
-  const handleSaveNoemConfig = async () => {
-    try {
-      setIsSavingNoem(true);
-
-      const config = {
-        snippet: noemSnippet,
-        enabled: noemEnabled,
-        updated_at: new Date().toISOString()
-      };
-
-      const { error } = await supabase
-        .from("site_settings")
-        .upsert({
-          key: "noem_widget_config",
-          value: config,
-          updated_at: new Date().toISOString()
-        }, {
-          onConflict: "key"
-        });
-
-      if (error) throw error;
-
-      toast({
-        title: "Noem Configuration Saved",
-        description: noemEnabled 
-          ? "Noem widget is now active on all pages" 
-          : "Noem widget has been disabled",
-      });
-    } catch (error) {
-      console.error("Error saving Noem config:", error);
-      toast({
-        title: "Error",
-        description: "Failed to save Noem configuration",
-        variant: "destructive"
-      });
-    } finally {
-      setIsSavingNoem(false);
     }
   };
 
@@ -2174,94 +2096,6 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
           <TabsContent value="integrations" className="space-y-6">
             {/* Integration Cards Grid - 2 columns on desktop */}
             <div className="grid md:grid-cols-2 gap-6">
-              {/* Noem Integration Card - Expandable */}
-              <Card 
-                className="border-2 border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20 cursor-pointer hover:shadow-lg transition-all"
-                onClick={() => setSelectedIntegration(selectedIntegration === "noem" ? null : "noem")}
-              >
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <MessageSquare className="w-6 h-6 text-blue-600 dark:text-blue-400" />
-                      <div>
-                        <CardTitle>Noem AI Widget Integration</CardTitle>
-                        <CardDescription>AI-powered chat widget for your site</CardDescription>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant={noemEnabled ? "default" : "secondary"}>
-                        {noemEnabled ? "Active" : "Disabled"}
-                      </Badge>
-                      {selectedIntegration === "noem" ? (
-                        <X className="w-5 h-5 text-muted-foreground" />
-                      ) : (
-                        <Settings className="w-5 h-5 text-muted-foreground" />
-                      )}
-                    </div>
-                  </div>
-                </CardHeader>
-                
-                {selectedIntegration === "noem" && (
-                  <CardContent className="space-y-6" onClick={(e) => e.stopPropagation()}>
-                    {/* Instructions */}
-                    <div className="p-4 rounded-lg bg-blue-100 dark:bg-blue-900/30 border border-blue-300 dark:border-blue-700 space-y-2">
-                      <p className="text-sm font-medium text-blue-900 dark:text-blue-200">
-                        🚀 Quick Setup (3 Steps)
-                      </p>
-                      <ol className="text-xs text-blue-800 dark:text-blue-300 space-y-1 list-decimal list-inside">
-                        <li>Copy your Noem widget snippet from the Noem dashboard</li>
-                        <li>Paste it in the box below</li>
-                        <li>Toggle "Enable" and click "Save Configuration"</li>
-                      </ol>
-                    </div>
-
-                    {/* Enable Toggle */}
-                    <div className="flex items-center justify-between p-4 rounded-lg bg-background border-2">
-                      <div className="space-y-1">
-                        <Label className="text-base font-semibold">Enable Noem Widget</Label>
-                        <p className="text-sm text-muted-foreground">
-                          Show widget on all pages when enabled
-                        </p>
-                      </div>
-                      <Switch
-                        checked={noemEnabled}
-                        onCheckedChange={setNoemEnabled}
-                        disabled={isLoadingNoem || isSavingNoem}
-                        className="scale-125"
-                      />
-                    </div>
-
-                    {/* Snippet Code Input */}
-                    <div className="space-y-2">
-                      <Label htmlFor="noem-snippet" className="text-base font-semibold">
-                        Noem Widget Code
-                      </Label>
-                      <Textarea
-                        id="noem-snippet"
-                        value={noemSnippet}
-                        onChange={(e) => setNoemSnippet(e.target.value)}
-                        placeholder="<script>&#10;  (function() {&#10;    var script = document.createElement('script');&#10;    script.src = 'https://cdn.noem.ai/widget.js';&#10;    script.setAttribute('data-agent-id', 'your-agent-id');&#10;    document.head.appendChild(script);&#10;  })();&#10;</script>"
-                        className="font-mono text-xs h-48 resize-none"
-                        disabled={isLoadingNoem || isSavingNoem}
-                      />
-                    </div>
-
-                    {/* Save Button */}
-                    <Button
-                      onClick={handleSaveNoemConfig}
-                      disabled={isSavingNoem || isLoadingNoem || !noemSnippet}
-                      className="w-full gap-2"
-                    >
-                      {isSavingNoem ? (
-                        <><Loader2 className="w-4 h-4 animate-spin" />Saving...</>
-                      ) : (
-                        <><Save className="w-4 h-4" />Save Configuration</>
-                      )}
-                    </Button>
-                  </CardContent>
-                )}
-              </Card>
-
               {/* SMTP Integration Card */}
               <Card 
                 className="border-2 border-teal-200 dark:border-teal-800 bg-gradient-to-br from-teal-50 to-cyan-50 dark:from-teal-950/20 dark:to-cyan-950/20 cursor-pointer hover:shadow-lg transition-all"

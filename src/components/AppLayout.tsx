@@ -333,13 +333,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
       className="min-h-screen bg-background app-shell"
       style={appStyle}
     >
-      {/* <NoemNativeWidget 
-        botId={process.env.NEXT_PUBLIC_NOEM_AI_AGENT_ID}
-        options={{
-          disableFabButton: true,
-          inputMessagePlaceHolderText: "Ask me anything..."
-        }}
-      /> */}
+      {/* Remove all Noem widget references */}
 
       {!hideTopMenu && (
         <>
