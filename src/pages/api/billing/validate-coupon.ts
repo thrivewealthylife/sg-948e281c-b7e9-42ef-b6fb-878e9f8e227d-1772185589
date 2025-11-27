@@ -59,18 +59,28 @@ export default async function handler(
   });
 
   try {
-    const promoList = await stripe.promotionCodes.list(
+    console.log(`[ValidateCoupon] Validating coupon: ${couponCode.trim()}`);
+
+    const promoListPromise = stripe.promotionCodes.list(
       {
         code: couponCode.trim(),
         active: true,
         limit: 1,
       },
-      { timeout: 5000 }
+      { timeout: 8000 }
     );
+
+    const promoList = await Promise.race([
+      promoListPromise,
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("Stripe API timeout")), 10000)
+      ),
+    ]);
 
     const promo = promoList.data[0];
 
     if (!promo?.id || !promo.coupon) {
+      console.log(`[ValidateCoupon] Invalid coupon: ${couponCode.trim()}`);
       res.status(400).json({
         ok: false,
         error: "Invalid or inactive coupon code.",
@@ -80,6 +90,7 @@ export default async function handler(
     }
 
     const coupon = promo.coupon;
+    console.log(`[ValidateCoupon] Valid coupon found: ${promo.id}`);
 
     if (coupon.percent_off != null) {
       res.status(200).json({
@@ -114,13 +125,32 @@ export default async function handler(
       currency: null,
     });
   } catch (error: any) {
-    console.error("[ValidateCoupon] Stripe error:", error);
+    console.error("[ValidateCoupon] Error details:", {
+      message: error?.message,
+      type: error?.type,
+      code: error?.code,
+      statusCode: error?.statusCode,
+    });
+
+    let errorMessage = "Unable to validate coupon code at this time.";
+    let errorCode = "coupon_lookup_failed";
+
+    if (error?.message === "Stripe API timeout") {
+      errorMessage = "Coupon validation timed out. Please try again.";
+      errorCode = "timeout";
+    } else if (error?.type === "StripeInvalidRequestError") {
+      errorMessage = "Invalid coupon code format.";
+      errorCode = "invalid_format";
+    } else if (error?.statusCode === 401 || error?.statusCode === 403) {
+      errorMessage = "Stripe authentication error. Please contact support.";
+      errorCode = "stripe_auth_error";
+    }
+
     res.status(400).json({
       ok: false,
-      error:
-        "Unable to validate coupon code at this time. Please try again or proceed without it.",
-      code: "coupon_lookup_failed",
+      error: errorMessage,
+      code: errorCode,
     });
   }
 }
-  
+ 

@@ -138,7 +138,8 @@ export default function PricingPage() {
         title: "Coupon applied",
         description: `Coupon "${code}" will be applied at checkout.`,
       });
-    } catch {
+    } catch (error) {
+      console.error("[ApplyCoupon] Error:", error);
       toast({
         title: "Coupon error",
         description: "Could not validate coupon. Please try again.",
@@ -161,17 +162,20 @@ export default function PricingPage() {
         return;
       }
 
-      if (couponCode.trim() && couponCode.trim() !== appliedCoupon) {
+      const trimmedCoupon = couponCode.trim();
+
+      if (trimmedCoupon && trimmedCoupon !== appliedCoupon) {
         toast({
           title: "Apply your coupon first",
-          description: "Tap the Apply button next to the coupon field before continuing.",
+          description: "Click the Apply button next to the coupon field before continuing.",
           variant: "destructive",
         });
         return;
       }
 
+      setStarting(which);
+
       try {
-        setStarting(which);
         const priceId =
           which === "monthly"
             ? priceIds.monthly
@@ -189,21 +193,36 @@ export default function PricingPage() {
           return;
         }
 
+        console.log("[Checkout] Starting checkout with:", {
+          priceId,
+          coupon: appliedCoupon || "none",
+        });
+
         const result = await billingService.startCheckout({
           priceId,
           couponCode: appliedCoupon || undefined,
         });
 
         if (!result.ok || !result.url) {
+          console.error("[Checkout] Failed:", result);
           toast({
             title: "Checkout failed",
             description: result.error || "Unable to start checkout. Please try again.",
             variant: "destructive",
           });
+          setStarting(null);
           return;
         }
+
+        console.log("[Checkout] Redirecting to:", result.url);
         window.location.href = result.url;
-      } finally {
+      } catch (error) {
+        console.error("[Checkout] Error:", error);
+        toast({
+          title: "Checkout error",
+          description: "An unexpected error occurred. Please try again.",
+          variant: "destructive",
+        });
         setStarting(null);
       }
     },
@@ -297,7 +316,15 @@ export default function PricingPage() {
                 value={couponCode}
                 onChange={(e) => {
                   setCouponCode(e.target.value);
-                  setAppliedCoupon(null);
+                  if (appliedCoupon && e.target.value.trim() !== appliedCoupon) {
+                    setAppliedCoupon(null);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && couponCode.trim()) {
+                    e.preventDefault();
+                    handleApplyCoupon();
+                  }
                 }}
                 className="flex-1"
               />
@@ -313,18 +340,25 @@ export default function PricingPage() {
                     Applying
                   </>
                 ) : appliedCoupon ? (
-                  "Applied"
+                  "Applied ✓"
                 ) : (
                   "Apply"
                 )}
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Add your coupon, tap <span className="font-semibold">Apply</span>, then choose a plan below.
-            </p>
+            {!appliedCoupon && !couponCode.trim() && (
+              <p className="text-xs text-muted-foreground mt-1">
+                Enter a coupon code and click Apply, or proceed without one.
+              </p>
+            )}
+            {couponCode.trim() && !appliedCoupon && (
+              <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
+                Click <span className="font-semibold">Apply</span> to validate your coupon before checkout.
+              </p>
+            )}
             {appliedCoupon && (
               <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">
-                Coupon <span className="font-mono font-semibold">{appliedCoupon}</span> will be applied at checkout.
+                ✓ Coupon <span className="font-mono font-semibold">{appliedCoupon}</span> will be applied at checkout.
               </p>
             )}
           </div>
@@ -520,4 +554,3 @@ export default function PricingPage() {
     </AppLayout>
   );
 }
- 
