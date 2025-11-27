@@ -128,12 +128,18 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   const [loadingTimedOut, setLoadingTimedOut] = useState(false);
   const [profileLoaded, setProfileLoaded] = useState(false);
 
-  // Track when profile has actually loaded
+  // CRITICAL FIX: Only set profileLoaded when we have complete profile data including plan
   useEffect(() => {
-    if (profile) {
-      setProfileLoaded(true);
+    if (profile?.plan) {
+      // Add small delay to prevent flash when data loads quickly
+      const timer = setTimeout(() => {
+        setProfileLoaded(true);
+      }, 100);
+      return () => clearTimeout(timer);
+    } else {
+      setProfileLoaded(false);
     }
-  }, [profile]);
+  }, [profile?.plan]);
 
   useEffect(() => {
     let timer: NodeJS.Timeout | null = null;
@@ -598,16 +604,11 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                     <div className="px-3 py-2 space-y-1">
                       <p className="text-sm font-semibold text-foreground">{profile?.full_name || user?.email?.split('@')[0] || "User"}</p>
                       <p className="text-xs text-muted-foreground">{user?.email || "Loading..."}</p>
-                      {/* FIX: Only show plan badge when profile has loaded */}
-                      {!profileLoaded ? (
+                      {/* CRITICAL FIX: Only show badge when profile has loaded with plan data */}
+                      {profileLoaded && profile?.plan && (
                         <Badge variant="outline" className="mt-2 gap-1">
-                          <Loader2 className="w-3 h-3 animate-spin" />
-                          <span className="text-xs">Loading plan...</span>
-                        </Badge>
-                      ) : (
-                        <Badge variant="outline" className="mt-2 gap-1">
-                          {profile?.plan !== "free" && <Crown className="w-3 h-3" />}
-                          <span className="capitalize">{profile?.plan || "free"} Plan</span>
+                          {profile.plan !== "free" && <Crown className="w-3 h-3" />}
+                          <span className="capitalize">{profile.plan} Plan</span>
                         </Badge>
                       )}
                     </div>
