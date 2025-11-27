@@ -72,7 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           metadata: {},
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString()
-        });
+        } as Profile);
       }
     } catch (error) {
       console.error("[Auth] Error loading profile:", error);
@@ -87,7 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         metadata: {},
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
-      });
+      } as Profile);
     }
   };
 

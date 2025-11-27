@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useMemo } from "react";
 import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,38 +17,13 @@ import {
 "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
-import { profileService } from "@/services/profileService";
 
 export default function ThankYouPage() {
   const router = useRouter();
-  const { user } = useAuth();
-  const [userProfile, setUserProfile] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let mounted = true;
-    const loadProfile = async () => {
-      if (!user) {
-        setLoading(false);
-        return;
-      }
-      try {
-        const profile = await profileService.getOrCreateProfile(user.id);
-        if (mounted) {
-          setUserProfile(profile);
-        }
-      } catch (error) {
-        console.error("Error loading profile:", error);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    };
-    loadProfile();
-    return () => {mounted = false;};
-  }, [user]);
+  const { user, profile, isLoading: isAuthLoading } = useAuth();
 
   const planDetails = useMemo(() => {
-    const plan = userProfile?.plan;
+    const plan = profile?.plan;
     if (plan === "premium") {
       return {
         name: "Premium Membership",
@@ -67,7 +42,7 @@ export default function ThankYouPage() {
       };
     }
     return null;
-  }, [userProfile?.plan]);
+  }, [profile?.plan]);
 
   const nextSteps = [
   {
@@ -108,7 +83,7 @@ export default function ThankYouPage() {
   }];
 
 
-  if (!user) {
+  if (!user && !isAuthLoading) {
     return (
       <AppLayout>
         <div className="min-h-screen flex items-center justify-center px-4">
@@ -122,17 +97,15 @@ export default function ThankYouPage() {
           </Card>
         </div>
       </AppLayout>);
-
   }
 
-  if (loading) {
+  if (isAuthLoading || !profile) {
     return (
       <AppLayout>
         <div className="min-h-screen flex items-center justify-center">
           <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand-primary"></div>
         </div>
       </AppLayout>);
-
   }
 
   return (

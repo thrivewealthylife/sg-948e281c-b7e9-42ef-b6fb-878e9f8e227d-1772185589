@@ -56,7 +56,17 @@ export const profileService = {
         plan: "free" as const,
         role: "user" as const,
         avatar_url: null,
-        metadata: {}
+        metadata: {},
+        birthday: null,
+        crm_lead_id: null,
+        email_bounce_reason: null,
+        email_bounced: null,
+        language: "en",
+        last_ip: null,
+        last_login_at: new Date().toISOString(),
+        mfa_enabled: false,
+        mfa_verified: false,
+        phone_number: null,
       };
 
       const { data, error } = await supabase
