@@ -49,15 +49,21 @@ export const profileService = {
    */
   async createProfile(userId: string, email: string, fullName?: string): Promise<UserProfile | null> {
     try {
+      console.log("[Profile Service] Creating new profile for user:", userId);
+      
+      // Create complete profile object with ALL required fields
       const newProfile = {
         id: userId,
         email,
         full_name: fullName || email.split("@")[0] || "User",
+        avatar_url: null,
         plan: "free" as const,
         role: "user" as const,
         subscription_type: "free" as const,
         subscription_status: "active" as const,
-        avatar_url: null,
+        metadata: {},
+        
+        // Additional required fields with sensible defaults
         birthday: null,
         crm_lead_id: null,
         email_bounce_reason: null,
@@ -65,10 +71,11 @@ export const profileService = {
         email_unsubscribed: false,
         email_unsubscribed_at: null,
         last_email_engagement: null,
-        metadata: {},
         phone: null,
         tts_preferences: {},
-        // Supabase auto-updates created_at and updated_at
+        
+        // Timestamps are auto-managed by Supabase
+        // created_at and updated_at will be set automatically
       };
 
       const { data, error } = await supabase
@@ -78,20 +85,14 @@ export const profileService = {
         .single();
 
       if (error) {
-        // Handle race condition - profile created by another request
-        if (error.code === "23505") {
-          console.log("[profileService] Profile already exists, fetching...");
-          return await this.getProfile(userId);
-        }
-        
-        console.error("[profileService] Error creating profile:", error);
-        return null;
+        console.error("[Profile Service] Error creating profile:", error);
+        throw error;
       }
 
-      console.log("[profileService] Profile created successfully");
-      return data;
+      console.log("[Profile Service] Profile created successfully:", data);
+      return data as UserProfile;
     } catch (error) {
-      console.error("[profileService] Unexpected error creating profile:", error);
+      console.error("[Profile Service] Failed to create profile:", error);
       return null;
     }
   },
