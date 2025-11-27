@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -17,16 +16,27 @@ import {
 } from "lucide-react";
 import { Price } from "@/components/Price";
 import { billingService } from "@/services/billingService";
-import { pricingService } from "@/services/pricingService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import { useRouter } from "next/router";
 
-type PlanRow = Awaited<ReturnType<typeof pricingService.getActivePlans>> extends (infer R)[]
-  ? R
-  : never;
+// Static plan configuration – no Supabase table required
+const STATIC_PLANS = {
+  monthly: {
+    amountUSD: 29,
+    stripePriceId: "price_1SVhuqHvDMogflEtxt1fBZ7i",
+  },
+  yearly: {
+    amountUSD: 199,
+    stripePriceId: "price_1SVhVRHvDMogflEt6y0lZvFY",
+  },
+  lifetime: {
+    amountUSD: 399,
+    stripePriceId: "price_1SVhQPHvDMogflEtJmvkOtU6",
+  },
+} as const;
 
 interface ValidateCouponSuccess {
   ok: true;
@@ -49,31 +59,11 @@ export default function PricingPage() {
   const { user } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
-  const [plans, setPlans] = useState<PlanRow[]>([]);
-  const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState<"monthly" | "yearly" | "lifetime" | null>(null);
   const [openingPortal, setOpeningPortal] = useState(false);
   const [couponCode, setCouponCode] = useState<string>("");
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
   const [applyingCoupon, setApplyingCoupon] = useState<boolean>(false);
-
-  useEffect(() => {
-    let mounted = true;
-    const load = async () => {
-      try {
-        setLoading(true);
-        const active = await pricingService.getActivePlans();
-        if (mounted) setPlans(active);
-      } catch {
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    };
-    load();
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   const preselectedPlan = useMemo(() => {
     const plan = typeof router.query.plan === "string" ? router.query.plan : null;
@@ -94,35 +84,15 @@ export default function PricingPage() {
     }
   }, [preselectedPlan]);
 
-  const monthlyPlan = useMemo(
-    () =>
-      plans.find(
-        (p) =>
-          p.plan_type === "premium" &&
-          (p.billing_interval || "").toLowerCase().includes("month")
-      ) || null,
-    [plans]
+  // Directly use static Stripe price IDs
+  const priceIds = useMemo(
+    () => ({
+      monthly: STATIC_PLANS.monthly.stripePriceId,
+      yearly: STATIC_PLANS.yearly.stripePriceId,
+      lifetime: STATIC_PLANS.lifetime.stripePriceId,
+    }),
+    []
   );
-  const yearlyPlan = useMemo(
-    () =>
-      plans.find(
-        (p) =>
-          p.plan_type === "premium" &&
-          (p.billing_interval || "").toLowerCase().includes("year")
-      ) || null,
-    [plans]
-  );
-  const lifetimePlan = useMemo(
-    () => plans.find((p) => p.plan_type === "lifetime") || null,
-    [plans]
-  );
-
-  const priceIds = useMemo(() => {
-    const monthly = monthlyPlan?.stripe_price_id ?? null;
-    const yearly = yearlyPlan?.stripe_price_id ?? null;
-    const lifetime = lifetimePlan?.stripe_price_id ?? null;
-    return { monthly, yearly, lifetime };
-  }, [monthlyPlan, yearlyPlan, lifetimePlan]);
 
   const handleApplyCoupon = useCallback(async () => {
     const code = couponCode.trim();
@@ -377,7 +347,7 @@ export default function PricingPage() {
               <CardContent className="space-y-5">
                 <div className="flex items-end gap-1">
                   <span className="text-4xl font-extrabold tracking-tight">
-                    <PriceOrNotice amount={monthlyPlan?.price as number | undefined} />
+                    <PriceOrNotice amount={STATIC_PLANS.monthly.amountUSD} />
                   </span>
                   <span className="text-muted-foreground mb-1">/month</span>
                 </div>
@@ -426,7 +396,7 @@ export default function PricingPage() {
               <CardContent className="space-y-5">
                 <div className="flex items-end gap-1">
                   <span className="text-4xl font-extrabold tracking-tight">
-                    <PriceOrNotice amount={yearlyPlan?.price as number | undefined} />
+                    <PriceOrNotice amount={STATIC_PLANS.yearly.amountUSD} />
                   </span>
                   <span className="text-muted-foreground mb-1">/year</span>
                 </div>
@@ -469,7 +439,7 @@ export default function PricingPage() {
               <CardContent className="space-y-5">
                 <div className="flex items-end gap-1">
                   <span className="text-4xl font-extrabold tracking-tight">
-                    <PriceOrNotice amount={lifetimePlan?.price as number | undefined} />
+                    <PriceOrNotice amount={STATIC_PLANS.lifetime.amountUSD} />
                   </span>
                 </div>
                 <ul className="space-y-2 text-sm">
@@ -550,4 +520,4 @@ export default function PricingPage() {
     </AppLayout>
   );
 }
-  
+ 
