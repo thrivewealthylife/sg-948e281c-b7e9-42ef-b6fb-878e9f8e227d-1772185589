@@ -34,7 +34,7 @@ import { profileService } from "@/services/profileService";
 import { useToast } from "@/hooks/use-toast";
 
 export default function ProfilePage() {
-  const { user, profile, checkUser } = useAuth();
+  const { user, profile, checkUser, isLoading: isAuthLoading } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const [stats, setStats] = useState({
@@ -258,13 +258,15 @@ export default function ProfilePage() {
 
   // Dynamic plan display with proper capitalization and icon
   const getPlanDisplay = () => {
-    const plan = profile?.plan || 'free';
+    // FIX: Ensure we have a plan before trying to display it.
+    if (!profile?.plan) return 'Member';
+    const plan = profile.plan;
     const planNames = {
       free: 'Free',
       premium: 'Premium',
       lifetime: 'Lifetime'
     };
-    return planNames[plan as keyof typeof planNames] || 'Free';
+    return planNames[plan as keyof typeof planNames] || 'Member';
   };
 
   const isPremiumOrHigher = profile?.plan !== 'free' && profile?.plan;
@@ -352,10 +354,17 @@ export default function ProfilePage() {
               
               {/* Badges - Responsive Stacking */}
               <div className="flex flex-wrap items-center gap-2 mt-3">
-                <Badge variant="outline" className="gap-1.5 px-2.5 py-1 text-xs sm:text-sm whitespace-nowrap">
-                  {isPremiumOrHigher && <Crown className="w-3 h-3 sm:w-3.5 sm:h-3.5" />}
-                  <span className="capitalize font-medium">{getPlanDisplay()} Member</span>
-                </Badge>
+                {isAuthLoading || !profile ? (
+                   <Badge variant="outline" className="gap-1.5 px-2.5 py-1 text-xs sm:text-sm whitespace-nowrap">
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span className="font-medium">Loading...</span>
+                   </Badge>
+                ) : (
+                  <Badge variant="outline" className="gap-1.5 px-2.5 py-1 text-xs sm:text-sm whitespace-nowrap">
+                    {isPremiumOrHigher && <Crown className="w-3 h-3 sm:w-3.5 sm:h-3.5" />}
+                    <span className="capitalize font-medium">{getPlanDisplay()}</span>
+                  </Badge>
+                )}
                 <Badge variant="outline" className="gap-1.5 px-2.5 py-1 text-xs sm:text-sm whitespace-nowrap">
                   <Flame className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-orange-500" />
                   <span className="font-medium">{stats.currentStreak} Day Streak</span>

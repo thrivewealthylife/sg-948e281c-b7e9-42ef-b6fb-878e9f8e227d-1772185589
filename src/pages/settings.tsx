@@ -59,7 +59,7 @@ import { Price } from "@/components/Price";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 
 export default function SettingsPage() {
-  const { user, profile, checkUser, logout } = useAuth();
+  const { user, profile, checkUser, logout, isLoading: isAuthLoading } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const { lang, setLang } = useI18n();
@@ -1231,7 +1231,7 @@ export default function SettingsPage() {
               <CardHeader>
                 <div className="space-y-2">
                   <CardTitle>Current Plan</CardTitle>
-                  {!profile ? (
+                  {isAuthLoading || !profile?.plan ? (
                     <Badge variant="outline" className="gap-1">
                       <Loader2 className="w-3 h-3 animate-spin" />
                       <span className="text-xs">Loading...</span>
@@ -1245,7 +1245,7 @@ export default function SettingsPage() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                {!profile ? (
+                {isAuthLoading || !profile?.plan ? (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Loader2 className="w-4 h-4 animate-spin" />
                     Loading your plan information...

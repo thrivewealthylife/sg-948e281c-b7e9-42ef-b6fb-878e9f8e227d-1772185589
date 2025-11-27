@@ -33,6 +33,8 @@ import {
   Sunrise,
   Zap,
   Target,
+  Loader2,
+  AlertTriangle,
   RefreshCw
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -65,8 +67,8 @@ import {
 import { profileService } from "@/services/profileService";
 import { Footer } from "@/components/Footer";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, AlertTriangle, RefreshCw } from "lucide-react";
 import { useI18n } from "@/contexts/I18nContext";
+import { useToast } from "@/hooks/use-toast";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -129,6 +131,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   const [loadingTimedOut, setLoadingTimedOut] = useState(false);
   const [profileLoaded, setProfileLoaded] = useState(false);
   const [isRefreshingProfile, setIsRefreshingProfile] = useState(false);
+  const { toast } = useToast();
 
   // CRITICAL FIX: Only set profileLoaded when we have complete profile data including plan
   useEffect(() => {
