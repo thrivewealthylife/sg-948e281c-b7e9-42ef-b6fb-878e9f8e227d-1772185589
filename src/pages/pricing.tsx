@@ -13,6 +13,7 @@ import {
   Crown,
   Calendar,
   Infinity as InfinityIcon,
+  Loader2,
 } from "lucide-react";
 import { Price } from "@/components/Price";
 import { billingService } from "@/services/billingService";
@@ -27,6 +28,23 @@ type PlanRow = Awaited<ReturnType<typeof pricingService.getActivePlans>> extends
   ? R
   : never;
 
+interface ValidateCouponSuccess {
+  ok: true;
+  code: string;
+  type: "percent" | "amount";
+  percentOff?: number | null;
+  amountOff?: number | null;
+  currency?: string | null;
+}
+
+interface ValidateCouponError {
+  ok: false;
+  error: string;
+  code?: string;
+}
+
+type ValidateCouponResponse = ValidateCouponSuccess | ValidateCouponError;
+
 export default function PricingPage() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -36,6 +54,8 @@ export default function PricingPage() {
   const [starting, setStarting] = useState<"monthly" | "yearly" | "lifetime" | null>(null);
   const [openingPortal, setOpeningPortal] = useState(false);
   const [couponCode, setCouponCode] = useState<string>("");
+  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  const [applyingCoupon, setApplyingCoupon] = useState<boolean>(false);
 
   useEffect(() => {
     let mounted = true;
@@ -104,6 +124,62 @@ export default function PricingPage() {
     return { monthly, yearly, lifetime };
   }, [monthlyPlan, yearlyPlan, lifetimePlan]);
 
+  const handleApplyCoupon = useCallback(async () => {
+    const code = couponCode.trim();
+    if (!code) {
+      toast({
+        title: "Enter a coupon",
+        description: "Please type a coupon code before applying.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setApplyingCoupon(true);
+    try {
+      const res = await fetch("/api/billing/validate-coupon", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ couponCode: code }),
+      });
+
+      const data = (await res.json().catch(() => ({}))) as ValidateCouponResponse;
+
+      if (!res.ok || !data.ok) {
+        const message =
+          !res.ok && "error" in data
+            ? data.error
+            : !res.ok
+            ? "Failed to validate coupon."
+            : (data as ValidateCouponError).error || "Invalid coupon.";
+        toast({
+          title: "Coupon not applied",
+          description: message,
+          variant: "destructive",
+        });
+        setAppliedCoupon(null);
+        return;
+      }
+
+      setAppliedCoupon(code);
+      toast({
+        title: "Coupon applied",
+        description: `Coupon "${code}" will be applied at checkout.`,
+      });
+    } catch {
+      toast({
+        title: "Coupon error",
+        description: "Could not validate coupon. Please try again.",
+        variant: "destructive",
+      });
+      setAppliedCoupon(null);
+    } finally {
+      setApplyingCoupon(false);
+    }
+  }, [couponCode, toast]);
+
   const startCheckout = useCallback(
     async (which: "monthly" | "yearly" | "lifetime") => {
       if (!user) {
@@ -114,6 +190,16 @@ export default function PricingPage() {
         });
         return;
       }
+
+      if (couponCode.trim() && couponCode.trim() !== appliedCoupon) {
+        toast({
+          title: "Apply your coupon first",
+          description: "Tap the Apply button next to the coupon field before continuing.",
+          variant: "destructive",
+        });
+        return;
+      }
+
       try {
         setStarting(which);
         const priceId =
@@ -135,7 +221,7 @@ export default function PricingPage() {
 
         const result = await billingService.startCheckout({
           priceId,
-          couponCode: couponCode.trim() || undefined,
+          couponCode: appliedCoupon || undefined,
         });
 
         if (!result.ok || !result.url) {
@@ -151,7 +237,7 @@ export default function PricingPage() {
         setStarting(null);
       }
     },
-    [user, toast, priceIds, couponCode]
+    [user, toast, priceIds, couponCode, appliedCoupon]
   );
 
   const openPortal = useCallback(async () => {
@@ -239,13 +325,38 @@ export default function PricingPage() {
               <Input
                 placeholder="Enter coupon"
                 value={couponCode}
-                onChange={(e) => setCouponCode(e.target.value)}
+                onChange={(e) => {
+                  setCouponCode(e.target.value);
+                  setAppliedCoupon(null);
+                }}
                 className="flex-1"
               />
+              <Button
+                type="button"
+                onClick={handleApplyCoupon}
+                disabled={applyingCoupon || !couponCode.trim()}
+                variant={appliedCoupon ? "outline" : "default"}
+              >
+                {applyingCoupon ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Applying
+                  </>
+                ) : appliedCoupon ? (
+                  "Applied"
+                ) : (
+                  "Apply"
+                )}
+              </Button>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              If you have a coupon or promo code, enter it here. It will be applied at checkout.
+              Add your coupon, tap <span className="font-semibold">Apply</span>, then choose a plan below.
             </p>
+            {appliedCoupon && (
+              <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">
+                Coupon <span className="font-mono font-semibold">{appliedCoupon}</span> will be applied at checkout.
+              </p>
+            )}
           </div>
 
           <div className="grid gap-6 md:gap-8 grid-cols-1 md:grid-cols-3 mt-16 sm:mt-20 md:mt-24">
