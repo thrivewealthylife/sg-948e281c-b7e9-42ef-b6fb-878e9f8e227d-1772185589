@@ -1,20 +1,20 @@
+
 import { useState, useEffect, useCallback } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { CoachHeader } from "@/components/chat/CoachHeader";
 import { MessageList, ChatMessage as UIMessage } from "@/components/chat/MessageList";
 import { ChatComposer } from "@/components/chat/ChatComposer";
-import { PillarPracticeStrips } from "@/components/chat/PillarPracticeStrips";
 import { useAuth } from "@/contexts/AuthContext";
 import { openAiService } from "@/services/openAiService";
 import type { ChatMessage as ServiceMessage, UserContext } from "@/services/openAiService";
 import { useChatPreferences } from "@/hooks/useChatPreferences";
-import { useRouter } from "next/router";
-import { Loader2, AlertCircle, RefreshCw, Wifi } from "lucide-react";
+import { Loader2, AlertCircle, RefreshCw, Wifi, Sparkles, Moon, Heart, Eye } from "lucide-react";
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 
-export type AICoachMessage = Omit<UIMessage, 'role'> & {
-  role: ServiceMessage['role'];
+export type AICoachMessage = Omit<UIMessage, "role"> & {
+  role: ServiceMessage["role"];
   timestamp?: string;
 };
 
@@ -27,14 +27,12 @@ export default function AICoachPage() {
   const [loadingDuration, setLoadingDuration] = useState(0);
   const [showSlowWarning, setShowSlowWarning] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
-  const router = useRouter();
 
   const [input, setInput] = useState("");
   const [listening, setListening] = useState(false);
   const [ttsEnabled, setTtsEnabled] = useState(false);
   const [isDrawerOpen, setDrawerOpen] = useState(false);
 
-  // Track loading duration
   useEffect(() => {
     if (!isLoading) {
       setLoadingDuration(0);
@@ -46,7 +44,7 @@ export default function AICoachPage() {
     const interval = setInterval(() => {
       const duration = Math.floor((Date.now() - startTime) / 1000);
       setLoadingDuration(duration);
-      
+
       if (duration >= 10) {
         setShowSlowWarning(true);
       }
@@ -55,112 +53,111 @@ export default function AICoachPage() {
     return () => clearInterval(interval);
   }, [isLoading]);
 
-  const handleSendMessage = useCallback(async (message: string) => {
-    if (!message.trim() || !user || !profile) return;
+  const handleSendMessage = useCallback(
+    async (message: string) => {
+      if (!message.trim() || !user || !profile) return;
 
-    const userMessage: AICoachMessage = {
-      role: "user",
-      content: message,
-      timestamp: new Date().toISOString(),
-    };
+      const userMessage: AICoachMessage = {
+        role: "user",
+        content: message,
+        timestamp: new Date().toISOString(),
+      };
 
-    const newMessages: AICoachMessage[] = [...messages, userMessage];
-    setMessages(newMessages);
-    setInput("");
-    setIsLoading(true);
-    setShowSlowWarning(false);
-    setConnectionError(null);
+      const newMessages: AICoachMessage[] = [...messages, userMessage];
+      setMessages(newMessages);
+      setInput("");
+      setIsLoading(true);
+      setShowSlowWarning(false);
+      setConnectionError(null);
 
-    const timeout = new Promise<never>((_, reject) => 
-      setTimeout(() => reject(new Error('Request timeout')), 30000)
-    );
-
-    try {
-      console.log("[AI Coach] Sending message to OpenAI...");
-      
-      const responsePromise = openAiService.sendMessage(
-        message,
-        { userId: user.id, userName: profile.full_name || "User" },
-        newMessages as ServiceMessage[]
+      const timeout = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("Request timeout")), 30000)
       );
 
-      const response = await Promise.race([responsePromise, timeout]);
-      
-      console.log("[AI Coach] Response received:", response);
+      try {
+        const responsePromise = openAiService.sendMessage(
+          message,
+          { userId: user.id, userName: profile.full_name || "User" },
+          newMessages as ServiceMessage[]
+        );
 
-      // Check if response contains an error
-      if (response.metadata?.error) {
-        throw new Error(response.message);
-      }
+        const response = await Promise.race([responsePromise, timeout]);
 
-      const assistantMessage: AICoachMessage = {
-        role: "assistant",
-        content: response.message,
-        timestamp: new Date().toISOString(),
-      };
-      setMessages((prev) => [...prev, assistantMessage]);
-      setConnectionError(null);
-    } catch (error) {
-      console.error("[AI Coach] Failed to get response from AI:", error);
-      
-      let errorContent = "I'm having trouble connecting right now. Please try again in a moment.";
-      let errorDetails = "";
-      
-      if (error instanceof Error) {
-        if (error.message === 'Request timeout') {
-          errorContent = "The request took too long to process. This might be due to high server load.";
-          errorDetails = "Try again with a shorter message or wait a moment.";
-        } else if (error.message.includes('Network') || error.message.includes('connect')) {
-          errorContent = "Unable to connect to the AI service.";
-          errorDetails = "Please check your internet connection and try again.";
-        } else if (error.message.includes('API key') || error.message.includes('authentication')) {
-          errorContent = "There's a configuration issue with the AI service.";
-          errorDetails = "Please contact support if this persists.";
-        } else {
-          errorContent = error.message;
+        if (response.metadata?.error) {
+          throw new Error(response.message);
         }
+
+        const assistantMessage: AICoachMessage = {
+          role: "assistant",
+          content: response.message,
+          timestamp: new Date().toISOString(),
+        };
+        setMessages((prev) => [...prev, assistantMessage]);
+        setConnectionError(null);
+      } catch (error) {
+        let errorContent =
+          "I'm having trouble connecting right now. Please try again in a moment.";
+        let errorDetails = "";
+
+        if (error instanceof Error) {
+          if (error.message === "Request timeout") {
+            errorContent =
+              "The request took too long to process. This might be due to high server load.";
+            errorDetails = "Try again with a shorter message or wait a moment.";
+          } else if (error.message.includes("Network") || error.message.includes("connect")) {
+            errorContent = "Unable to connect to the AI service.";
+            errorDetails = "Please check your internet connection and try again.";
+          } else if (
+            error.message.includes("API key") ||
+            error.message.includes("authentication")
+          ) {
+            errorContent = "There's a configuration issue with the AI service.";
+            errorDetails = "Please contact support if this persists.";
+          } else {
+            errorContent = error.message;
+          }
+        }
+
+        setConnectionError(`${errorContent} ${errorDetails}`.trim());
+
+        const errorMessage: AICoachMessage = {
+          role: "assistant",
+          content: errorContent,
+          timestamp: new Date().toISOString(),
+        };
+        setMessages((prev) => [...prev, errorMessage]);
+      } finally {
+        setIsLoading(false);
+        setShowSlowWarning(false);
       }
-      
-      setConnectionError(`${errorContent} ${errorDetails}`.trim());
-      
-      const errorMessage: AICoachMessage = {
-        role: "assistant",
-        content: errorContent,
-        timestamp: new Date().toISOString(),
-      };
-      setMessages((prev) => [...prev, errorMessage]);
-    } finally {
-      setIsLoading(false);
-      setShowSlowWarning(false);
-    }
-  }, [messages, user, profile]);
+    },
+    [messages, user, profile]
+  );
 
   useEffect(() => {
-    // FIX: Only require user, not profile, to initialize chat
     if (user) {
       const userContext: UserContext = {
         userId: user.id,
         userName: profile?.full_name || "User",
         primaryFocus: (profile?.metadata as any)?.primary_focus || "personal growth",
       };
-      
+
       const systemMessage = openAiService.buildSystemPrompt(userContext);
-      
+
       const welcomeMessage: AICoachMessage = {
         role: "assistant",
         content: `Hi ${userContext.userName}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
         timestamp: new Date().toISOString(),
       };
-      
+
       setMessages([
         { role: "system", content: systemMessage, timestamp: new Date().toISOString() },
         welcomeMessage,
       ]);
-      
-      // CRITICAL: Set loading to false as soon as we have a user
+
       setInitialLoading(false);
     }
-  }, [user, profile]); // Keep profile in deps to update userName when it loads
+  }, [user, profile]);
 
   useEffect(() => {
     if (typeof window === "undefined" || messages.length <= 1) return;
@@ -173,7 +170,9 @@ export default function AICoachPage() {
         }
         window.sessionStorage.removeItem("twl-ai-handoff");
       }
-    } catch {}
+    } catch {
+      // ignore
+    }
   }, [messages.length, handleSendMessage]);
 
   const onSend = () => {
@@ -186,7 +185,22 @@ export default function AICoachPage() {
       handleSendMessage(input);
     }
   };
-  
+
+  const handleQuickExercise = (prompt: string) => {
+    handleSendMessage(prompt);
+  };
+
+  const handleClearThread = () => {
+    if (!user) return;
+    setMessages((prev) =>
+      prev.filter((m) => m.role === "system").length
+        ? prev.filter((m) => m.role === "system")
+        : []
+    );
+    setInput("");
+    setConnectionError(null);
+  };
+
   if (initialLoading) {
     return (
       <AppLayout>
@@ -198,13 +212,19 @@ export default function AICoachPage() {
     );
   }
 
-  const displayMessages = messages.filter(m => m.role !== 'system') as UIMessage[];
+  const displayMessages = messages.filter((m) => m.role !== "system") as UIMessage[];
 
   return (
     <AppLayout>
-      <div className="flex flex-col h-[calc(100vh-8rem)]">
-        <CoachHeader title="TWL AI Coach" onOpenPillars={() => setDrawerOpen(true)} />
-        
+      <div className="flex flex-col h-[calc(100vh-5rem)]">
+        <CoachHeader
+          title="TWL AI Coach"
+          ttsEnabled={ttsEnabled}
+          onToggleAudio={() => setTtsEnabled((v) => !v)}
+          onHistory={() => setDrawerOpen(true)}
+          onClear={handleClearThread}
+        />
+
         {connectionError && (
           <div className="px-4 py-2">
             <Alert variant="destructive" className="border-red-500/50">
@@ -222,30 +242,102 @@ export default function AICoachPage() {
             </Alert>
           </div>
         )}
-        
+
         {showSlowWarning && !connectionError && (
           <div className="px-4 py-2">
-            <Alert variant="default" className="border-yellow-500/50 bg-yellow-50 dark:bg-yellow-950/20">
+            <Alert
+              variant="default"
+              className="border-yellow-500/50 bg-yellow-50 dark:bg-yellow-950/20"
+            >
               <AlertCircle className="h-4 w-4 text-yellow-600" />
               <AlertDescription className="text-sm text-yellow-800 dark:text-yellow-200">
-                The AI is taking longer than usual ({loadingDuration}s). This might be due to high server load. Your request is still processing...
+                The AI is taking longer than usual ({loadingDuration}s). This might be due to high
+                server load. Your request is still processing...
               </AlertDescription>
             </Alert>
           </div>
         )}
-        
-        <PillarPracticeStrips onSelectPrompt={(prompt) => handleSendMessage(prompt)} />
+
         <MessageList messages={displayMessages} isLoading={isLoading} />
+
         <ChatComposer
           input={input}
           setInput={setInput}
           onSend={onSend}
           isLoading={isLoading}
           listening={listening}
-          toggleListening={() => setListening(l => !l)}
+          toggleListening={() => setListening((l) => !l)}
           ttsEnabled={ttsEnabled}
           setTtsEnabled={setTtsEnabled}
         />
+
+        <div className="border-t bg-background/95">
+          <div className="max-w-4xl mx-auto px-4 py-3 flex flex-wrap gap-3 justify-between">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-2xl gap-2"
+                onClick={() =>
+                  handleQuickExercise(
+                    "Share a powerful affirmation for my Thrive Wealthy Life journey and how to embody it today."
+                  )
+                }
+              >
+                <Sparkles className="w-4 h-4 text-emerald-500" />
+                <span className="text-xs font-medium">Affirmation</span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-2xl gap-2"
+                onClick={() =>
+                  handleQuickExercise(
+                    "Guide me through a short grounding meditation to align my mind with abundance."
+                  )
+                }
+              >
+                <Moon className="w-4 h-4 text-blue-500" />
+                <span className="text-xs font-medium">Meditation</span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-2xl gap-2"
+                onClick={() =>
+                  handleQuickExercise(
+                    "Lead a 2-minute gratitude practice to amplify my Thrive Wealthy Life energy."
+                  )
+                }
+              >
+                <Heart className="w-4 h-4 text-rose-500" />
+                <span className="text-xs font-medium">Gratitude</span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="rounded-2xl gap-2"
+                onClick={() =>
+                  handleQuickExercise(
+                    "Guide me through a vivid visualization of my thriving, wealthy life."
+                  )
+                }
+              >
+                <Eye className="w-4 h-4 text-violet-500" />
+                <span className="text-xs font-medium">Visualization</span>
+              </Button>
+            </div>
+            <p className="text-[11px] text-muted-foreground max-w-xs">
+              Tap an exercise to instantly shift your state and reconnect with your Thrive Wealthy
+              Life vision.
+            </p>
+          </div>
+        </div>
+
         <ChatSettingsDrawer
           open={isDrawerOpen}
           onOpenChange={setDrawerOpen}
@@ -265,3 +357,4 @@ export default function AICoachPage() {
     </AppLayout>
   );
 }
+  

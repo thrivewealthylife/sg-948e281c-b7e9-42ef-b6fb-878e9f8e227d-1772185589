@@ -1,8 +1,7 @@
-
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Clock, Trash2, Volume2, VolumeX, PanelsTopLeft, Sparkles } from "lucide-react";
+import { Clock, Trash2, Volume2, VolumeX } from "lucide-react";
 
 export interface CoachHeaderProps {
   title?: string;
@@ -12,8 +11,6 @@ export interface CoachHeaderProps {
   onToggleAudio?: () => void;
   onHistory?: () => void;
   onClear?: () => void;
-  onOpenPillars?: () => void;
-  onOpenPractices?: () => void;
   className?: string;
 }
 
@@ -25,8 +22,6 @@ export function CoachHeader({
   onToggleAudio,
   onHistory,
   onClear,
-  onOpenPillars,
-  onOpenPractices,
   className = ""
 }: CoachHeaderProps) {
   return (
@@ -63,26 +58,6 @@ export function CoachHeader({
           >
             <Clock className="w-4 h-4" />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            title="Pillars"
-            aria-label="Open pillars"
-            className="rounded-full h-8 w-8"
-            onClick={onOpenPillars}
-          >
-            <PanelsTopLeft className="w-4 h-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            title="Practices"
-            aria-label="Open practices"
-            className="rounded-full h-8 w-8"
-            onClick={onOpenPractices}
-          >
-            <Sparkles className="w-4 h-4" />
-          </Button>
           <Separator orientation="vertical" className="h-6 mx-1" />
           <Button
             variant="ghost"
@@ -109,4 +84,4 @@ export function CoachHeader({
     </div>
   );
 }
-  
+ 
