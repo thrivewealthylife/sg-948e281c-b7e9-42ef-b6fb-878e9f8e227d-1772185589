@@ -1,5 +1,9 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { RealtimeChannel, RealtimePostgresChangesPayload } from "@supabase/supabase-js";
+import type {
+  RealtimeChannel,
+  RealtimePostgresChangesPayload,
+  RealtimePostgresChangesFilter,
+} from "@supabase/supabase-js";
 
 export type RealtimeEvent = "INSERT" | "UPDATE" | "DELETE" | "*";
 
@@ -34,17 +38,17 @@ export const realtimeService = {
     const channelName = `${table}-changes-${Date.now()}`;
     const channel = supabase.channel(channelName);
 
+    const channelFilter: RealtimePostgresChangesFilter<RealtimeEvent> = {
+      event,
+      schema,
+      table,
+    };
+    if (filter) {
+      channelFilter.filter = filter;
+    }
+
     channel
-      .on(
-        "postgres_changes",
-        {
-          event,
-          schema,
-          table,
-          filter,
-        } as RealtimePostgresChangesFilter, // Cast to the explicit type to resolve overload ambiguity
-        callback
-      )
+      .on("postgres_changes", channelFilter, callback)
       .subscribe((status, err) => {
         if (err) {
           console.error(`[Realtime] Subscription error for ${table}:`, err);
@@ -160,7 +164,7 @@ export const realtimeService = {
     payload: any
   ): Promise<"ok" | "timed out" | "error"> {
     try {
-      // @ts-ignore Supabase's 'send' type definition can be overly strict, but this usage is correct.
+      // @ts-expect-error Supabase's 'send' type definition can be overly strict, but this usage is correct.
       return await channel.send({
         type: "broadcast",
         event,
