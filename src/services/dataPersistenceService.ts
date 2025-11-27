@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export interface BackupData {
+  [key: string]: any;
   profile: any;
   habits: any[];
   gratitude_entries: any[];
@@ -132,7 +133,7 @@ export const dataPersistenceService = {
         return { data: null, error };
       }
 
-      return { data: data.data as BackupData, error: null };
+      return { data: data.data as unknown as BackupData, error: null };
     } catch (e: any) {
       console.error("[Persistence] Unexpected get backup error:", e);
       return { data: null, error: e };
