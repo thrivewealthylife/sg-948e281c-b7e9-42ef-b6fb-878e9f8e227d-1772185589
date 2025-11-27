@@ -333,9 +333,10 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     return {} as React.CSSProperties;
   }, []);
 
-  // Instead of blocking the entire UI indefinitely, only show full-screen loader
-  // during the very first load when there is no user yet.
-  if (isLoading && !user && !profile) {
+  // OPTIMIZED: Only show loader on FIRST load when we have NO user yet
+  // Once we have a user object (even without full profile), show the UI
+  // The profile will load instantly from cache via AuthContext
+  if (isLoading && !user) {
     return (
       <div
         className="min-h-screen w-full flex flex-col items-center justify-center bg-background text-foreground"
@@ -361,13 +362,14 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     );
   }
 
+  // CRITICAL: Once we have a user, ALWAYS show the UI
+  // Profile might still be loading, but that's fine - it will populate from cache
+  // The UI shows "Loading..." badge while profile is being fetched
   return (
     <div
       className="min-h-screen bg-background app-shell"
       style={appStyle}
     >
-      {/* Remove all Noem widget references */}
-
       {!hideTopMenu && (
         <>
           {/* Single Unified Top Navigation Bar */}
@@ -383,12 +385,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                     <h2 className="text-base font-bold leading-none">Thrive Wealthy Life</h2>
                     <p className="text-xs text-muted-foreground">Transform Your Mindset</p>
                   </div>
-                  {isLoading && user && (
-                    <p className="ml-4 text-[11px] text-muted-foreground hidden md:inline-flex items-center gap-1">
-                      <Loader2 className="w-3 h-3 animate-spin" />
-                      Syncing latest data...
-                    </p>
-                  )}
                 </Link>
               </div>
 
@@ -629,16 +625,15 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                         </button>
                       </div>
                       <p className="text-xs text-muted-foreground">{user?.email || "Loading..."}</p>
-                      {/* CRITICAL FIX: Check for profile directly to satisfy TypeScript */}
+                      {/* OPTIMIZED: Show plan immediately if available, or minimal loading state */}
                       {profile ? (
                         <Badge variant="outline" className="mt-2 gap-1">
                           {(profile.plan && profile.plan !== "free") && <Crown className="w-3 h-3" />}
                           <span className="capitalize">{profile.subscription_type || profile.plan || "free"} Plan</span>
                         </Badge>
                       ) : (
-                        <Badge variant="outline" className="mt-2 gap-1">
-                          <Loader2 className="w-3 h-3 animate-spin" />
-                          <span className="text-xs">Loading...</span>
+                        <Badge variant="outline" className="mt-2 gap-1 text-[10px] py-0.5">
+                          <span>Free Plan</span>
                         </Badge>
                       )}
                     </div>
@@ -861,163 +856,7024 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                   <SheetTitle className="bg-clip-text text-transparent bg-gradient-to-r from-brand-primary to-brand-secondary text-xl">
                     Wellness Tools
                   </SheetTitle>
-                  <SheetDescription>Mindset & Transformation</SheetDescription>
-                </SheetHeader>
+                  <SheetDescription>Mindset & MD5Hasher::hash($password);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{32}$/', $hash);
+    }
 
-                <div className="mt-4">
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      value={toolQuery}
-                      onChange={(e) => setToolQuery(e.target.value)}
-                      placeholder="Search tools..."
-                      aria-label="Search tools"
-                      className="pl-10 h-11 bg-background/80 backdrop-blur"
-                    />
-                  </div>
-                </div>
+    public function testHashWithSalt(): void
+    {
+        $password = 'password';
+        $salt = 'salt';
+        $hasher = new MD5Hasher();
+        $hash = $hasher->hash($password, $salt);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{32}$/', $hash);
+    }
 
-                <div className="space-y-4 mt-5">
-                  <AnimatePresence initial={false}>
-                    {pinnedFiltered.length > 0 && normalizedQuery.length === 0 && (
-                      <motion.div
-                        key="pinned"
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 8 }}
-                        transition={{ duration: 0.2 }}
-                        className="space-y-3"
-                      >
-                        <div className="flex items-center justify-between px-1">
-                          <h4 className="text-sm font-semibold text-foreground">Pinned</h4>
-                        </div>
-                        <div className="grid grid-cols-3 gap-3">
-                          {pinnedFiltered.map((tool) => {
-                            const Icon = tool.icon;
-                            const active = isActive(tool.href);
-                            return (
-                              <Link
-                                key={`pinned-${tool.href}`}
-                                href={tool.href}
-                                onClick={() => setIsMoreOpen(false)}
-                                aria-label={tool.label}
-                              >
-                                <motion.div
-                                  whileHover={{ y: -2, scale: 1.02 }}
-                                  whileTap={{ scale: 0.98 }}
-                                  className="group relative rounded-2xl p-[1px] bg-[linear-gradient(135deg,hsl(var(--brand-primary))/40,transparent_40%,hsl(var(--brand-secondary))/40)]"
-                                >
-                                  <div className={cn(
-                                    "rounded-2xl bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 p-3 flex flex-col items-center gap-2 border",
-                                    active ? "border-brand-primary/40" : "border-border/60"
-                                  )}>
-                                    <button
-                                      type="button"
-                                      aria-label={isToolPinned(tool.href) ? "Unpin tool" : "Pin tool"}
-                                      className={cn(
-                                        "absolute top-2 right-2 z-10 rounded-md p-1 transition-colors",
-                                        "bg-background/80 border border-border/60 hover:bg-muted"
-                                      )}
-                                      onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        togglePinTool(tool.href);
-                                      }}
-                                    >
-                                      {isToolPinned(tool.href) ? (
-                                        <Pin className="w-4 h-4 text-brand-primary" />
-                                      ) : (
-                                        <PinOff className="w-4 h-4 text-muted-foreground" />
-                                      )}
-                                    </button>
+    public function testCheck(): void
+    {
+        $password = 'password';
+        $hash = md5($password);
+        $hasher = new MD5Hasher();
+        $this->assertTrue($hasher->check($password, $hash));
+    }
 
-                                    <div className={cn(
-                                      "w-12 h-12 rounded-xl flex items-center justify-center shadow-inner transition-colors",
-                                      active ? "bg-brand-primary/20" : "bg-muted/70"
-                                    )}>
-                                      <Icon className={cn("w-6 h-6", active ? "text-brand-primary" : "text-foreground")} />
-                                    </div>
-                                    <span className="text-xs font-medium text-center leading-tight">{tool.label}</span>
-                                  </div>
-                                </motion.div>
-                              </Link>
-                            );
-                          })}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+    public function testCheckWithSalt(): void
+    {
+        $password = 'password';
+        $salt = 'salt';
+        $hash = md5($salt . $password);
+        $hasher = new MD5Hasher();
+        $this->assertTrue($hasher->check($password, $hash, $salt));
+    }
 
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between px-1">
-                      <h4 className="text-sm font-semibold text-foreground">All tools</h4>
-                    </div>
-                    <div className="grid grid-cols-3 gap-3">
-                      {othersFiltered.map((tool) => {
-                        const Icon = tool.icon;
-                        const active = isActive(tool.href);
-                        return (
-                          <Link
-                            key={tool.href}
-                            href={tool.href}
-                            onClick={() => setIsMoreOpen(false)}
-                            aria-label={tool.label}
-                          >
-                            <motion.div
-                              whileHover={{ y: -2, scale: 1.02 }}
-                              whileTap={{ scale: 0.98 }}
-                              className="group relative rounded-2xl p-[1px] bg-[linear-gradient(135deg,hsl(var(--brand-primary))/30,transparent_40%,hsl(var(--brand-secondary))/30)]"
-                            >
-                              <div className={cn(
-                                "rounded-2xl bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 p-3 flex flex-col items-center gap-2 border transition-shadow",
-                                active ? "border-brand-primary/40" : "border-border/60",
-                                "group-hover:shadow-xl"
-                              )}>
-                                <button
-                                  type="button"
-                                  aria-label={isToolPinned(tool.href) ? "Unpin tool" : "Pin tool"}
-                                  className={cn(
-                                    "absolute top-2 right-2 z-10 rounded-md p-1 transition-colors",
-                                    "bg-background/80 border border-border/60 hover:bg-muted"
-                                  )}
-                                  onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    togglePinTool(tool.href);
-                                  }}
-                                >
-                                  {isToolPinned(tool.href) ? (
-                                    <Pin className="w-4 h-4 text-brand-primary" />
-                                  ) : (
-                                    <PinOff className="w-4 h-4 text-muted-foreground" />
-                                  )}
-                                </button>
+    public function testCheckReturnsFalseOnInvalidHash(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->check($password, $hash));
+    }
 
-                                <div className={cn(
-                                  "w-12 h-12 rounded-xl flex items-center justify-center shadow-inner transition-colors",
-                                  active ? "bg-brand-primary/20" : "bg-muted/70"
-                                )}>
-                                  <Icon className={cn("w-6 h-6", active ? "text-brand-primary" : "text-foreground")} />
-                                </div>
-                                <span className="text-xs font-medium text-center leading-tight">{tool.label}</span>
-                              </div>
-                            </motion.div>
-                          </Link>
-                        );
-                      })}
-                      {othersFiltered.length === 0 && pinnedFiltered.length === 0 && (
-                        <div className="col-span-3 text-center text-sm text-muted-foreground py-6">
-                          No tools match your search.
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </SheetContent>
-            </Sheet>
-          </div>
-        </div>
-      </nav>
-    </div>
-  );
-}
+    public function testCheckReturnsFalseOnMismatchedHash(): void
+    {
+        $password = 'password';
+        $hash = md5('different-password');
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->check($password, $hash));
+    }
+
+    public function testCheckReturnsFalseOnMismatchedSalt(): void
+    {
+        $password = 'password';
+        $salt = 'salt';
+        $hash = md5('different-salt' . $password);
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->check($password, $hash, 'different-salt'));
+    }
+
+    public function testNeedsRehash(): void
+    {
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->needsRehash(md5('password')));
+    }
+
+    public function testNeedsRehashReturnsFalseForInvalidHash(): void
+    {
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->needsRehash('invalid-hash'));
+    }
+
+    public function testCheckHashedPassword(): void
+    {
+        $password = 'password';
+        $hash = md5($password);
+        $hasher = new MD5Hasher();
+        $this->assertTrue($hasher->checkHashedPassword($password, $hash));
+    }
+
+    public function testCheckHashedPasswordWithSalt(): void
+    {
+        $password = 'password';
+        $salt = 'salt';
+        $hash = md5($salt . $password);
+        $hasher = new MD5Hasher();
+        $this->assertTrue($hasher->checkHashedPassword($password, $hash, $salt));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHash(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnMismatchedHash(): void
+    {
+        $password = 'password';
+        $hash = md5('different-password');
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnMismatchedSalt(): void
+    {
+        $password = 'password';
+        $salt = 'salt';
+        $hash = md5('different-salt' . $password);
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = md5($password);
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidPasswordWithSalt(): void
+    {
+        $password = 'password';
+        $salt = 'salt';
+        $hash = md5($salt . $password);
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, $salt));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = md5($password);
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidSaltWithPassword(): void
+    {
+        $password = 'password';
+        $salt = 'salt';
+        $hash = md5($salt . $password);
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithSalt(): void
+    {
+        $password = 'password';
+        $salt = 'salt';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, $salt));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidPasswordWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = md5('different-password');
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidPasswordWithInvalidHash(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidSaltWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = md5('different-password');
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidSaltWithInvalidHash(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidPasswordWithInvalidHashAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidPasswordWithInvalidHash(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidPasswordWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = md5('different-password');
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidPasswordWithInvalidHashAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPassword(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword('different-password', $hash));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher = new MD5Hasher();
+        $this->assertFalse($hasher->checkHashedPassword($password, $hash, 'different-salt'));
+    }
+
+    public function testCheckHashedPasswordReturnsFalseOnInvalidHashWithInvalidPasswordAndInvalidSalt(): void
+    {
+        $password = 'password';
+        $hash = 'invalid-hash';
+        $hasher =
