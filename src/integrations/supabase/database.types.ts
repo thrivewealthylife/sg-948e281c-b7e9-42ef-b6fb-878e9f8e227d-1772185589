@@ -2923,6 +2923,8 @@ export type Database = {
           phone: string | null
           plan: string | null
           role: string | null
+          subscription_status: string | null
+          subscription_type: string | null
           tts_preferences: Json | null
           updated_at: string | null
         }
@@ -2943,6 +2945,8 @@ export type Database = {
           phone?: string | null
           plan?: string | null
           role?: string | null
+          subscription_status?: string | null
+          subscription_type?: string | null
           tts_preferences?: Json | null
           updated_at?: string | null
         }
@@ -2963,6 +2967,8 @@ export type Database = {
           phone?: string | null
           plan?: string | null
           role?: string | null
+          subscription_status?: string | null
+          subscription_type?: string | null
           tts_preferences?: Json | null
           updated_at?: string | null
         }

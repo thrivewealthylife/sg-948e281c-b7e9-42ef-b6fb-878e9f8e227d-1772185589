@@ -69,9 +69,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           avatar_url: null,
           plan: "free",
           role: "user",
+          subscription_type: "free",
+          subscription_status: "inactive",
           metadata: {},
           created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
+          birthday: null,
+          crm_lead_id: null,
+          email_bounce_reason: null,
+          email_bounced: false,
+          language: "en",
+          last_ip: null,
+          last_login_at: null,
+          mfa_enabled: false,
+          mfa_verified: false,
+          phone_number: null,
         } as Profile);
       }
     } catch (error) {
@@ -84,9 +96,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         avatar_url: null,
         plan: "free",
         role: "user",
+        subscription_type: "free",
+        subscription_status: "inactive",
         metadata: {},
         created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
+        updated_at: new Date().toISOString(),
+        birthday: null,
+        crm_lead_id: null,
+        email_bounce_reason: null,
+        email_bounced: false,
+        language: "en",
+        last_ip: null,
+        last_login_at: null,
+        mfa_enabled: false,
+        mfa_verified: false,
+        phone_number: null,
       } as Profile);
     }
   };

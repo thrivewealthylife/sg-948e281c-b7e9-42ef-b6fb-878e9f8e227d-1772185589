@@ -633,7 +633,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                       {profile ? (
                         <Badge variant="outline" className="mt-2 gap-1">
                           {(profile.plan && profile.plan !== "free") && <Crown className="w-3 h-3" />}
-                          <span className="capitalize">{profile.plan || "free"} Plan</span>
+                          <span className="capitalize">{profile.subscription_type || profile.plan || "free"} Plan</span>
                         </Badge>
                       ) : (
                         <Badge variant="outline" className="mt-2 gap-1">

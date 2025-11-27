@@ -23,7 +23,7 @@ export const profileService = {
     try {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, email, full_name, avatar_url, plan, role, metadata, created_at, updated_at")
+        .select("id, email, full_name, avatar_url, plan, role, metadata, created_at, updated_at, subscription_type, subscription_status")
         .eq("id", userId)
         .maybeSingle();
 
@@ -55,6 +55,8 @@ export const profileService = {
         full_name: fullName || email.split("@")[0] || "User",
         plan: "free" as const,
         role: "user" as const,
+        subscription_type: "free" as const,
+        subscription_status: "active" as const,
         avatar_url: null,
         metadata: {},
         birthday: null,
