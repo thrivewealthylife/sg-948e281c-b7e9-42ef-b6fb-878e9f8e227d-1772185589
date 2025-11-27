@@ -266,85 +266,8 @@ export default function AICoachPage() {
           toggleListening={() => setListening((l) => !l)}
           ttsEnabled={ttsEnabled}
           setTtsEnabled={setTtsEnabled}
+          onQuickExercise={handleQuickExercise}
         />
-
-        <div className="border-t bg-muted/30 backdrop-blur-sm">
-          <div className="max-w-4xl mx-auto px-4 py-3">
-            <div className="grid grid-cols-4 gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="flex flex-col items-center gap-1.5 h-auto py-2.5 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors"
-                onClick={() =>
-                  handleQuickExercise(
-                    "Share a powerful affirmation for my Thrive Wealthy Life journey and how to embody it today."
-                  )
-                }
-              >
-                <Sparkles className="w-5 h-5 text-emerald-500" />
-                <div className="flex flex-col items-center">
-                  <span className="text-xs font-medium">Affirmation</span>
-                  <span className="text-[10px] text-muted-foreground">Empower your mindset</span>
-                </div>
-              </Button>
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="flex flex-col items-center gap-1.5 h-auto py-2.5 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
-                onClick={() =>
-                  handleQuickExercise(
-                    "Guide me through a short grounding meditation to align my mind with abundance."
-                  )
-                }
-              >
-                <Moon className="w-5 h-5 text-blue-500" />
-                <div className="flex flex-col items-center">
-                  <span className="text-xs font-medium">Meditation</span>
-                  <span className="text-[10px] text-muted-foreground">Find your center</span>
-                </div>
-              </Button>
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="flex flex-col items-center gap-1.5 h-auto py-2.5 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
-                onClick={() =>
-                  handleQuickExercise(
-                    "Lead a 2-minute gratitude practice to amplify my Thrive Wealthy Life energy."
-                  )
-                }
-              >
-                <Heart className="w-5 h-5 text-rose-500" />
-                <div className="flex flex-col items-center">
-                  <span className="text-xs font-medium">Gratitude</span>
-                  <span className="text-[10px] text-muted-foreground">Amplify abundance</span>
-                </div>
-              </Button>
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="flex flex-col items-center gap-1.5 h-auto py-2.5 hover:bg-violet-50 dark:hover:bg-violet-950/30 transition-colors"
-                onClick={() =>
-                  handleQuickExercise(
-                    "Guide me through a vivid visualization of my thriving, wealthy life."
-                  )
-                }
-              >
-                <Eye className="w-5 h-5 text-violet-500" />
-                <div className="flex flex-col items-center">
-                  <span className="text-xs font-medium">Visualization</span>
-                  <span className="text-[10px] text-muted-foreground">See your success</span>
-                </div>
-              </Button>
-            </div>
-          </div>
-        </div>
       </div>
 
       <ChatSettingsDrawer

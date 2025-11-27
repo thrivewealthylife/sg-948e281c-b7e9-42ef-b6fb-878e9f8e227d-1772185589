@@ -1,7 +1,6 @@
-
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Mic, MicOff, Send, Loader2 } from "lucide-react";
+import { Mic, MicOff, ArrowUp, Loader2, Sparkles, Moon, Heart, Eye } from "lucide-react";
 import { VoiceVisualizer } from "@/components/chat/VoiceVisualizer";
 
 interface ChatComposerProps {
@@ -13,6 +12,7 @@ interface ChatComposerProps {
   toggleListening: () => void;
   ttsEnabled: boolean;
   setTtsEnabled: (v: boolean) => void;
+  onQuickExercise?: (prompt: string) => void;
   compact?: boolean;
   micLevel?: number;
 }
@@ -24,6 +24,7 @@ export function ChatComposer({
   isLoading,
   listening,
   toggleListening,
+  onQuickExercise,
   compact = false,
   micLevel = 0,
 }: ChatComposerProps) {
@@ -36,37 +37,13 @@ export function ChatComposer({
 
   return (
     <div
-      className="p-4 bg-background"
+      className="p-4 bg-background space-y-3"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div className="max-w-4xl mx-auto">
+      <div className="max-w-4xl mx-auto space-y-3">
+        {/* Row 1: Text input + Send button */}
         <div className="flex gap-3 items-end">
-          <Button
-            type="button"
-            variant={listening ? "secondary" : "ghost"}
-            onClick={toggleListening}
-            disabled={isLoading}
-            size="icon"
-            className={`relative flex-shrink-0 h-12 w-12 rounded-full ${
-              listening
-                ? "bg-emerald-500/10 border border-emerald-500/40 text-emerald-700 ring-2 ring-emerald-500/20"
-                : "hover:bg-muted"
-            }`}
-            title={listening ? "Stop listening" : "Start listening"}
-            aria-label={listening ? "Stop listening" : "Start listening"}
-            aria-pressed={listening}
-          >
-            {listening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
-            {listening && (
-              <span
-                className="pointer-events-none absolute inset-0 rounded-full animate-ping"
-                style={{ boxShadow: "0 0 0 2px rgba(16,185,129,0.35)" }}
-                aria-hidden
-              />
-            )}
-          </Button>
-
-          <div className="flex-1">
+          <div className="flex-1 relative">
             <Textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -76,9 +53,9 @@ export function ChatComposer({
                   ? "Listening… speak now"
                   : isLoading
                     ? "Waiting for response..."
-                    : "Share what you need support with today..."
+                    : "Tell Softgen what to do, @ to mention specific files to edit"
               }
-              className="min-h-[52px] max-h-40 resize-none bg-muted/50 border-muted rounded-2xl text-base leading-relaxed overflow-y-auto px-4 py-3"
+              className="min-h-[52px] max-h-40 resize-none bg-muted/50 border-muted rounded-2xl text-base leading-relaxed overflow-y-auto px-4 py-3 pr-14"
               disabled={isLoading}
             />
           </div>
@@ -93,13 +70,115 @@ export function ChatComposer({
             {isLoading ? (
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
-              <Send className="w-5 h-5" />
+              <ArrowUp className="w-5 h-5" />
+            )}
+          </Button>
+        </div>
+
+        {/* Row 2: Exercise buttons (left) + Start listening button (right) */}
+        <div className="flex items-center justify-between gap-3">
+          {/* Left side: Four exercise icon buttons with labels */}
+          <div className="flex items-center gap-2">
+            {onQuickExercise && (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-auto flex flex-col items-center gap-1 px-2 py-2 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors"
+                  onClick={() =>
+                    onQuickExercise(
+                      "Share a powerful affirmation for my Thrive Wealthy Life journey and how to embody it today."
+                    )
+                  }
+                  title="Affirmation"
+                  aria-label="Get affirmation exercise"
+                >
+                  <Sparkles className="w-5 h-5 text-emerald-500" />
+                  <span className="text-[10px] font-medium text-muted-foreground">Affirm</span>
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-auto flex flex-col items-center gap-1 px-2 py-2 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
+                  onClick={() =>
+                    onQuickExercise(
+                      "Guide me through a short grounding meditation to align my mind with abundance."
+                    )
+                  }
+                  title="Meditation"
+                  aria-label="Get meditation exercise"
+                >
+                  <Moon className="w-5 h-5 text-blue-500" />
+                  <span className="text-[10px] font-medium text-muted-foreground">Meditate</span>
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-auto flex flex-col items-center gap-1 px-2 py-2 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+                  onClick={() =>
+                    onQuickExercise(
+                      "Lead a 2-minute gratitude practice to amplify my Thrive Wealthy Life energy."
+                    )
+                  }
+                  title="Gratitude"
+                  aria-label="Get gratitude exercise"
+                >
+                  <Heart className="w-5 h-5 text-rose-500" />
+                  <span className="text-[10px] font-medium text-muted-foreground">Gratitude</span>
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-auto flex flex-col items-center gap-1 px-2 py-2 rounded-xl hover:bg-violet-50 dark:hover:bg-violet-950/30 transition-colors"
+                  onClick={() =>
+                    onQuickExercise(
+                      "Guide me through a vivid visualization of my thriving, wealthy life."
+                    )
+                  }
+                  title="Visualization"
+                  aria-label="Get visualization exercise"
+                >
+                  <Eye className="w-5 h-5 text-violet-500" />
+                  <span className="text-[10px] font-medium text-muted-foreground">Visualize</span>
+                </Button>
+              </>
+            )}
+          </div>
+
+          {/* Right side: Start listening button */}
+          <Button
+            type="button"
+            variant={listening ? "secondary" : "ghost"}
+            onClick={toggleListening}
+            disabled={isLoading}
+            className={`relative flex-shrink-0 h-10 px-4 rounded-full gap-2 ${
+              listening
+                ? "bg-emerald-500/10 border border-emerald-500/40 text-emerald-700 ring-2 ring-emerald-500/20"
+                : "hover:bg-muted"
+            }`}
+            title={listening ? "Stop listening" : "Start listening"}
+            aria-label={listening ? "Stop listening" : "Start listening"}
+            aria-pressed={listening}
+          >
+            {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+            <span className="text-sm font-medium">
+              {listening ? "Stop listening" : "Start listening"}
+            </span>
+            {listening && (
+              <span
+                className="pointer-events-none absolute inset-0 rounded-full animate-ping"
+                style={{ boxShadow: "0 0 0 2px rgba(16,185,129,0.35)" }}
+                aria-hidden
+              />
             )}
           </Button>
         </div>
 
         {listening && (
-          <VoiceVisualizer active className="mt-2 w-full" inputLevel={micLevel} />
+          <VoiceVisualizer active className="w-full" inputLevel={micLevel} />
         )}
       </div>
     </div>
