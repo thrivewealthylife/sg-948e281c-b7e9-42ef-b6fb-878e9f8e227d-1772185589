@@ -17,11 +17,11 @@ function getBaseUrl(req: NextApiRequest): string {
   return url.replace(/\/$/, "");
 }
 
-async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, operationName: string): Promise<T> {
   return Promise.race([
     promise,
     new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new Error("Request timeout")), timeoutMs)
+      setTimeout(() => reject(new Error(`${operationName} timeout after ${timeoutMs}ms`)), timeoutMs)
     ),
   ]);
 }
@@ -106,7 +106,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     try {
       console.log(`[Checkout] Retrieving price from Stripe: ${priceId}`);
 
-      const stripePrice = await withTimeout(stripe.prices.retrieve(priceId), 5000);
+      const stripePrice = await withTimeout(
+        stripe.prices.retrieve(priceId),
+        5000,
+        "Price retrieval"
+      );
 
       mode = stripePrice.type === "recurring" ? "subscription" : "payment";
 
@@ -114,7 +118,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     } catch (priceError: any) {
       console.error("[Checkout] Stripe price lookup failed:", priceError);
 
-      if (priceError.message === "Request timeout") {
+      if (priceError.message?.includes("timeout")) {
         console.warn("[Checkout] Stripe API timeout - using fallback mode detection");
 
         mode =
@@ -138,29 +142,37 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
   }
 
   const baseUrl = getBaseUrl(req);
-  const successUrl = body.successUrl || `${baseUrl}/settings?billing=success`;
-  const cancelUrl = body.cancelUrl || `${baseUrl}/settings?billing=cancel`;
+  const successUrl = body.successUrl || `${baseUrl}/thank-you`;
+  const cancelUrl = body.cancelUrl || `${baseUrl}/pricing`;
 
   try {
     console.log(`[Checkout] Creating Stripe session with mode: ${mode}`);
 
     const discounts: Stripe.Checkout.SessionCreateParams.Discount[] = [];
 
-    if (body.couponCode) {
+    if (body.couponCode?.trim()) {
       try {
-        const promoList = await stripe.promotionCodes.list(
-          {
-            code: body.couponCode,
-            active: true,
-            limit: 1,
-          },
-          { timeout: 5000 }
+        console.log(`[Checkout] Validating coupon: ${body.couponCode}`);
+
+        const promoList = await withTimeout(
+          stripe.promotionCodes.list(
+            {
+              code: body.couponCode.trim(),
+              active: true,
+              limit: 1,
+            },
+            { timeout: 5000 }
+          ),
+          8000,
+          "Coupon validation"
         );
 
         const promo = promoList.data[0];
         if (promo?.id) {
+          console.log(`[Checkout] Valid coupon found: ${promo.id}`);
           discounts.push({ promotion_code: promo.id });
         } else {
+          console.warn(`[Checkout] Invalid coupon code: ${body.couponCode}`);
           return res.status(400).json({
             ok: false,
             error: "Invalid or inactive coupon code.",
@@ -169,6 +181,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         }
       } catch (couponError: any) {
         console.error("[Checkout] Coupon lookup failed:", couponError);
+
+        if (couponError.message?.includes("timeout")) {
+          return res.status(408).json({
+            ok: false,
+            error: "Coupon validation timed out. Please try again or proceed without coupon.",
+            code: "coupon_timeout",
+          });
+        }
+
         return res.status(400).json({
           ok: false,
           error: "Unable to validate coupon code. Please try again or remove it.",
@@ -177,23 +198,35 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       }
     }
 
-    const session = await stripe.checkout.sessions.create({
+    console.log(`[Checkout] Creating session with ${discounts.length ? "coupon" : "no coupon"}`);
+
+    const sessionParams: Stripe.Checkout.SessionCreateParams = {
       payment_method_types: ["card"],
       line_items: [{ price: priceId, quantity: 1 }],
       mode,
-      success_url: successUrl || `${baseUrl}/thank-you?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: cancelUrl || `${baseUrl}/pricing`,
+      success_url: successUrl,
+      cancel_url: cancelUrl,
       client_reference_id: user.id,
       metadata: {
         supabase_user_id: user.id,
       },
-      discounts: discounts.length ? discounts : undefined,
       ...(mode === "subscription"
         ? { subscription_data: { metadata: { supabase_user_id: user.id } } }
         : { payment_intent_data: { metadata: { supabase_user_id: user.id } } }),
-    });
+    };
+
+    if (discounts.length > 0) {
+      sessionParams.discounts = discounts;
+    }
+
+    const session = await withTimeout(
+      stripe.checkout.sessions.create(sessionParams),
+      10000,
+      "Session creation"
+    );
 
     if (!session.url) {
+      console.error("[Checkout] No URL returned from Stripe");
       res.status(500).json({ ok: false, error: "No checkout URL returned", code: "stripe_error" });
       return;
     }
@@ -205,16 +238,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     let errorMessage = e?.message || "Stripe error";
     let errorCode = "stripe_error";
+    let statusCode = 500;
 
-    if (errorMessage.includes("No such price") || errorMessage.includes("prod_")) {
+    if (errorMessage.includes("timeout")) {
+      errorMessage = "Checkout request timed out. Please try again.";
+      errorCode = "timeout";
+      statusCode = 408;
+    } else if (errorMessage.includes("No such price") || errorMessage.includes("prod_")) {
       errorMessage = `Invalid Stripe Price ID: '${priceId}'. This appears to be a Product ID (prod_...) instead of a Price ID (price_...). Please update your Stripe Price ID in the Admin Dashboard → Billing tab with the correct Price ID from your Stripe Dashboard.`;
       errorCode = "invalid_price_id";
+      statusCode = 400;
     } else if (errorMessage.includes("payment") && errorMessage.includes("recurring")) {
       errorMessage = "Payment configuration error. Please try again or contact support.";
       errorCode = "mode_mismatch";
+      statusCode = 400;
     }
 
-    res.status(500).json({ ok: false, error: errorMessage, code: errorCode });
+    res.status(statusCode).json({ ok: false, error: errorMessage, code: errorCode });
   }
 }
-  
