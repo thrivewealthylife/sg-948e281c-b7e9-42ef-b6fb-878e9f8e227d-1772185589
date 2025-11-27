@@ -249,8 +249,12 @@ export default function AdminDashboard() {
     // If we have a user but no profile yet, it's loading.
     if (!profile) {
       console.log("[Admin] Profile not loaded yet. Waiting...");
-      // The loader condition below will handle showing the loading spinner.
-      return;
+      // Force a profile refresh after a short delay
+      const timer = setTimeout(() => {
+        console.log("[Admin] Forcing profile refresh...");
+        checkUser();
+      }, 1000);
+      return () => clearTimeout(timer);
     }
 
     // Once we have a profile, perform the authorization check.
@@ -263,7 +267,7 @@ export default function AdminDashboard() {
       setIsAuthorized(false);
       setShowAccessDenied(true);
     }
-  }, [authLoading, user, profile, router]);
+  }, [authLoading, user, profile, router, checkUser]);
 
   // Load data when authorized
   useEffect(() => {
