@@ -23,7 +23,7 @@ export const profileService = {
     try {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, email, full_name, avatar_url, plan, role, metadata, created_at, updated_at, subscription_type, subscription_status")
+        .select("*")
         .eq("id", userId)
         .maybeSingle();
 
