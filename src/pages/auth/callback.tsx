@@ -14,6 +14,7 @@ const AuthCallbackPage: NextPage = () => {
   const [status, setStatus] = useState<string>("Completing sign in...");
   const [error, setError] = useState<string | null>(null);
   const [isPasswordReset, setIsPasswordReset] = useState(false);
+  const [tokenExpired, setTokenExpired] = useState(false);
   
   // Password reset form state
   const [newPassword, setNewPassword] = useState("");
@@ -24,48 +25,114 @@ const AuthCallbackPage: NextPage = () => {
   const [resetSuccess, setResetSuccess] = useState(false);
 
   useEffect(() => {
-    // IMPROVED: Check both hash and query parameters for password reset detection
+    // CRITICAL: Check if we've already processed this token to prevent re-use
+    const tokenProcessed = sessionStorage.getItem("password_reset_token_processed");
+    
+    if (tokenProcessed === "true") {
+      console.log("[AuthCallback] Token already processed - showing password reset form");
+      setIsPasswordReset(true);
+      setStatus("Please enter your new password");
+      return;
+    }
+
+    // Check both hash and query parameters for password reset detection
     const hashParams = new URLSearchParams(window.location.hash.substring(1));
     const queryParams = new URLSearchParams(window.location.search);
     
     // Check hash parameters (standard Supabase format)
     let accessToken = hashParams.get("access_token");
+    let refreshToken = hashParams.get("refresh_token");
     let type = hashParams.get("type");
     
     // Check query parameters (alternative format)
     if (!accessToken) {
       accessToken = queryParams.get("access_token");
     }
+    if (!refreshToken) {
+      refreshToken = queryParams.get("refresh_token");
+    }
     if (!type) {
       type = queryParams.get("type");
     }
     
-    // CRITICAL: Also check for error parameters in both locations
+    // CRITICAL: Check for error parameters in both locations
     const hashError = hashParams.get("error");
     const queryError = queryParams.get("error");
     const errorDescription = hashParams.get("error_description") || queryParams.get("error_description");
     
     if (hashError || queryError) {
-      console.error("[AuthCallback] Password reset error:", hashError || queryError, errorDescription);
-      setError(errorDescription || hashError || queryError || "Password reset failed. Please try again.");
+      const errorMsg = hashError || queryError || "";
+      console.error("[AuthCallback] Password reset error:", errorMsg, errorDescription);
+      
+      // Check if it's a token expiration error
+      if (errorMsg.includes("expired") || errorMsg.includes("invalid") || 
+          (errorDescription && (errorDescription.includes("expired") || errorDescription.includes("invalid")))) {
+        setTokenExpired(true);
+        setError("This password reset link has expired or has already been used. Please request a new password reset link.");
+      } else {
+        setError(errorDescription || errorMsg || "Password reset failed. Please try again.");
+      }
+      
       setIsPasswordReset(false);
-      setTimeout(() => router.replace("/login"), 3000);
       return;
     }
     
     if (type === "recovery") {
       console.log("[AuthCallback] Password reset flow detected");
       
-      if (accessToken) {
-        // User already has an access token - show password reset form
-        console.log("[AuthCallback] Access token found - showing password reset form");
-        setIsPasswordReset(true);
-        setStatus("Please enter your new password");
-      } else {
-        // No access token yet - this might be the initial redirect from Supabase
-        // Let the normal OAuth flow handle the token exchange
-        console.log("[AuthCallback] No access token yet - attempting to establish session");
+      if (accessToken && refreshToken) {
+        // CRITICAL: Set the session with the tokens from the URL
+        console.log("[AuthCallback] Setting session with recovery tokens");
         setStatus("Verifying password reset link...");
+        
+        supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        }).then(({ data, error: sessionError }) => {
+          if (sessionError) {
+            console.error("[AuthCallback] Failed to set session:", sessionError);
+            
+            // Check if it's a token expiration error
+            if (sessionError.message.includes("expired") || sessionError.message.includes("invalid")) {
+              setTokenExpired(true);
+              setError("This password reset link has expired or has already been used. Please request a new password reset link.");
+            } else {
+              setError(sessionError.message || "Failed to verify password reset link. Please try again.");
+            }
+            return;
+          }
+          
+          if (data.session) {
+            console.log("[AuthCallback] Session established successfully");
+            // Mark token as processed to prevent re-use on refresh
+            sessionStorage.setItem("password_reset_token_processed", "true");
+            setIsPasswordReset(true);
+            setStatus("Please enter your new password");
+          } else {
+            setError("Failed to establish session. Please request a new password reset link.");
+          }
+        });
+      } else {
+        // No tokens in URL yet - this is the initial redirect from email
+        console.log("[AuthCallback] Waiting for Supabase to complete token exchange...");
+        setStatus("Verifying password reset link...");
+        
+        // Wait a moment for Supabase to add tokens to the URL hash
+        setTimeout(() => {
+          // Re-check for tokens after Supabase processes the redirect
+          const updatedHash = new URLSearchParams(window.location.hash.substring(1));
+          const newAccessToken = updatedHash.get("access_token");
+          const newRefreshToken = updatedHash.get("refresh_token");
+          
+          if (newAccessToken && newRefreshToken) {
+            // Tokens appeared - reload to process them
+            window.location.reload();
+          } else {
+            // Still no tokens - show error
+            setTokenExpired(true);
+            setError("This password reset link has expired or has already been used. Please request a new password reset link.");
+          }
+        }, 2000);
       }
       return;
     }
@@ -198,7 +265,7 @@ const AuthCallbackPage: NextPage = () => {
       }
     };
 
-    if (router.isReady) {
+    if (router.isReady && type !== "recovery") {
       void handleCallback();
     }
 
@@ -236,7 +303,8 @@ const AuthCallbackPage: NextPage = () => {
         return;
       }
 
-      // Success!
+      // Success! Clear the processed token flag
+      sessionStorage.removeItem("password_reset_token_processed");
       setResetSuccess(true);
       setStatus("Password updated successfully!");
       
@@ -250,6 +318,40 @@ const AuthCallbackPage: NextPage = () => {
       setIsSubmitting(false);
     }
   };
+
+  // Render expired token error with option to request new link
+  if (tokenExpired) {
+    return (
+      <>
+        <Head>
+          <title>Password Reset Link Expired | Thrive Wealthy Life</title>
+        </Head>
+        <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-900 text-slate-50 px-4">
+          <Card className="w-full max-w-md bg-slate-900/90 backdrop-blur-xl shadow-2xl border-white/10">
+            <div className="p-8 text-center space-y-6">
+              <div className="flex justify-center">
+                <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center">
+                  <Lock className="w-8 h-8 text-red-400" />
+                </div>
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold text-white mb-2">Link Expired</h2>
+                <p className="text-white/70 text-sm leading-relaxed">
+                  {error || "This password reset link has expired or has already been used. Password reset links can only be used once and expire after 1 hour."}
+                </p>
+              </div>
+              <Button
+                onClick={() => router.push("/login")}
+                className="w-full h-12 bg-white hover:bg-white/90 text-slate-900 shadow-lg font-semibold transition-all"
+              >
+                Request New Reset Link
+              </Button>
+            </div>
+          </Card>
+        </main>
+      </>
+    );
+  }
 
   // Render password reset form
   if (isPasswordReset) {
