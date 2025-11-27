@@ -468,6 +468,8 @@ class HybridTTSService {
     const { text, preferences, usage } = this.audioQueue.shift()!;
 
     try {
+      if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:start"));
+      
       const selectedVoice = this.getVoiceForUsage("openai", preferences, usage);
       const model = preferences.provider === "openai-hd" ? "tts-1-hd" : "tts-1";
 
@@ -501,6 +503,7 @@ class HybridTTSService {
       this.currentAudio.onended = () => {
         URL.revokeObjectURL(audioUrl);
         this.currentAudio = null;
+        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:end"));
         this.playNextOpenAI();
       };
 
@@ -508,12 +511,14 @@ class HybridTTSService {
         URL.revokeObjectURL(audioUrl);
         this.currentAudio = null;
         console.error("Error playing OpenAI TTS audio");
+        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:end"));
         this.playNextOpenAI();
       };
 
       await this.currentAudio.play();
     } catch (error) {
       console.error("Error with OpenAI TTS:", error);
+      if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:end"));
       this.playNextOpenAI();
     }
   }
@@ -528,6 +533,8 @@ class HybridTTSService {
     const { text, preferences, usage } = this.audioQueue.shift()!;
 
     try {
+      if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:start"));
+
       const selectedVoiceId = this.getVoiceForUsage("elevenlabs", preferences, usage);
 
       const { data: { session } } = await supabase.auth.getSession();
@@ -572,6 +579,7 @@ class HybridTTSService {
       this.currentAudio.onended = () => {
         URL.revokeObjectURL(audioUrl);
         this.currentAudio = null;
+        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:end"));
         this.playNextElevenLabs();
       };
 
@@ -579,12 +587,14 @@ class HybridTTSService {
         URL.revokeObjectURL(audioUrl);
         this.currentAudio = null;
         console.error("Error playing ElevenLabs TTS audio");
+        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:end"));
         this.playNextElevenLabs();
       };
 
       await this.currentAudio.play();
     } catch (error) {
       console.error("Error with ElevenLabs TTS:", error);
+      if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:end"));
       this.playNextElevenLabs();
     }
   }
