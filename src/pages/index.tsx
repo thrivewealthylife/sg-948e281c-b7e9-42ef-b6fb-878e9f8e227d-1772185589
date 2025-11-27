@@ -58,6 +58,9 @@ import { supabase } from "@/integrations/supabase/client";
 type UserGoal = Database["public"]["Tables"]["user_goals"]["Row"];
 type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
 
+// Request deduplication - prevent multiple concurrent requests
+let homepageDataRequest: Promise<any> | null = null;
+
 // Correctly handle named export for dynamic import
 const ImmersiveMediaPlayer = dynamic(
   () => import("@/components/ImmersiveMediaPlayer").then((mod) => mod.ImmersiveMediaPlayer),
@@ -112,11 +115,9 @@ export default function HomePage() {
       return;
     }
 
-    // MODIFIED: Allow rendering without profile, but show loading state
-    // This prevents complete blocking if profile load fails
+    // Allow rendering without profile
     if (!profile) {
       console.log("[HomePage] Profile not yet loaded, showing skeleton UI");
-      // Don't return - continue to show skeleton/loading state
     }
 
     loadTodayData();
@@ -125,7 +126,19 @@ export default function HomePage() {
   const loadTodayData = async () => {
     if (!user) return;
 
-    // SAFETY: If profile is missing, show loading but don't crash
+    // OPTIMIZATION: Deduplication - reuse in-flight request
+    if (homepageDataRequest) {
+      console.log("[HomePage] Reusing in-flight request");
+      try {
+        const response = await homepageDataRequest;
+        updateStateFromResponse(response);
+      } catch (error) {
+        console.error("[HomePage] Error from deduplicated request:", error);
+      }
+      return;
+    }
+
+    // Safety check
     if (!profile) {
       console.warn("[HomePage] Profile not available yet, showing cached data only");
       setIsLoading(true);
@@ -133,8 +146,6 @@ export default function HomePage() {
     }
 
     try {
-      // CRITICAL: Use Edge Function for sub-2-second load time
-      // Single API call instead of 10+ separate calls
       setIsLoading(true);
       
       const { data: sessionData } = await supabase.auth.getSession();
@@ -142,11 +153,17 @@ export default function HomePage() {
         throw new Error("No active session");
       }
 
-      const response = await supabase.functions.invoke('get-homepage-data', {
+      // Create the request and store it for deduplication
+      homepageDataRequest = supabase.functions.invoke('get-homepage-data', {
         headers: {
           Authorization: `Bearer ${sessionData.session.access_token}`
         }
       });
+
+      const response = await homepageDataRequest;
+
+      // Clear the request after completion
+      homepageDataRequest = null;
 
       if (response.error) {
         throw response.error;
@@ -156,35 +173,11 @@ export default function HomePage() {
         throw new Error(response.data?.error || 'Failed to load homepage data');
       }
 
-      // Unpack all data from single response
-      const {
-        userGoals: goals,
-        primaryPillar: pillar,
-        currentStreak: streak,
-        pillarProgress: progress,
-        todaysMeditations: meditations,
-        quickResetTools: quickFixes,
-        aiRecommendations: recommendations,
-        dailyShorts: shorts
-      } = response.data.data;
-
-      // Update all state at once
-      setUserGoals(goals);
-      setPrimaryPillar(pillar);
-      setCurrentStreak(streak);
-      setPillarProgress(progress);
-      setTodaysMeditations(meditations);
-      setQuickResetTools(quickFixes);
-      setAiRecommendations(recommendations);
-      setDailyShorts(shorts);
-
-      // Cache the data
-      cache.set(cacheKeys.userGoals(user.id), goals, 5 * 60 * 1000);
-      cache.set(cacheKeys.userStreak(user.id), streak, 5 * 60 * 1000);
-      cache.set(cacheKeys.pillarProgress(user.id), progress, 5 * 60 * 1000);
+      updateStateFromResponse(response);
 
     } catch (error) {
       console.error("[HomePage] Critical error loading today's data:", error);
+      homepageDataRequest = null; // Clear on error
       
       toast({
         title: "Loading Error",
@@ -193,6 +186,39 @@ export default function HomePage() {
       });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // Helper function to update state from API response
+  const updateStateFromResponse = (response: any) => {
+    if (!response.data?.data) return;
+
+    const {
+      userGoals: goals,
+      primaryPillar: pillar,
+      currentStreak: streak,
+      pillarProgress: progress,
+      todaysMeditations: meditations,
+      quickResetTools: quickFixes,
+      aiRecommendations: recommendations,
+      dailyShorts: shorts
+    } = response.data.data;
+
+    // Update all state at once
+    setUserGoals(goals);
+    setPrimaryPillar(pillar);
+    setCurrentStreak(streak);
+    setPillarProgress(progress);
+    setTodaysMeditations(meditations);
+    setQuickResetTools(quickFixes);
+    setAiRecommendations(recommendations);
+    setDailyShorts(shorts);
+
+    // Cache the data
+    if (user) {
+      cache.set(cacheKeys.userGoals(user.id), goals, 5 * 60 * 1000);
+      cache.set(cacheKeys.userStreak(user.id), streak, 5 * 60 * 1000);
+      cache.set(cacheKeys.pillarProgress(user.id), progress, 5 * 60 * 1000);
     }
   };
 
