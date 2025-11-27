@@ -149,7 +149,7 @@ export default function AICoachPage() {
         <ChatSettingsDrawer
             open={isDrawerOpen}
             onOpenChange={setDrawerOpen}
-            preferences={chatPrefs.prefs}
+            prefs={chatPrefs.prefs}
             setModel={chatPrefs.setModel}
             setCustomModelId={chatPrefs.setCustomModelId}
             setSystemPrompt={chatPrefs.setSystemPrompt}
