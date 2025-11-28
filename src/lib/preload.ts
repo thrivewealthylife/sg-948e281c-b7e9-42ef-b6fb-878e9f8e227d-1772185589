@@ -8,7 +8,7 @@ export const preloadService = {
       try {
         const { profileService } = await import("@/services/profileService");
         preloadPromises.push(
-          profileService.getUserProfile(userId).catch(() => null)
+          profileService.getProfile(userId).catch(() => null)
         );
       } catch {
         // Ignore import errors
