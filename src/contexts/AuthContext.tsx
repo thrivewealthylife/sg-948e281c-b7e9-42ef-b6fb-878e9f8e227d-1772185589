@@ -1,13 +1,18 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import { Session, User } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
 import { useRouter } from "next/router";
 import type { Database } from "@/integrations/supabase/types";
 import { authService } from "@/services/authService";
 import { profileService } from "@/services/profileService";
 import { realtimeService } from "@/services/realtimeService";
 import { useToast } from "@/hooks/use-toast";
+import { preloadService } from "@/lib/preload";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
+
+const AUTH_BROADCAST_CHANNEL = "twl-auth-sync";
+const NETWORK_CHECK_INTERVAL = 30000;
 
 interface AuthContextType {
   user: User | null;
@@ -36,8 +41,82 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isOnline, setIsOnline] = useState(true);
+  const [authChannel, setAuthChannel] = useState<BroadcastChannel | null>(null);
   const router = useRouter();
   const { toast } = useToast();
+
+  // Cross-tab auth synchronization
+  useEffect(() => {
+    if (typeof window === "undefined" || !("BroadcastChannel" in window)) return;
+    
+    const channel = new BroadcastChannel(AUTH_BROADCAST_CHANNEL);
+    setAuthChannel(channel);
+
+    channel.onmessage = (event) => {
+      const { type, payload } = event.data;
+      
+      if (type === "AUTH_STATE_CHANGE") {
+        if (payload.event === "SIGNED_OUT") {
+          setUser(null);
+          setProfile(null);
+          profileService.clearCache();
+          sessionStorage.removeItem("session-valid-until");
+        } else if (payload.event === "SIGNED_IN" && payload.session) {
+          void checkUser();
+        }
+      } else if (type === "PROFILE_UPDATE") {
+        setProfile(payload.profile);
+      }
+    };
+
+    return () => {
+      channel.close();
+    };
+  }, []);
+
+  // Broadcast auth changes to other tabs
+  const broadcastAuthChange = (type: string, payload: unknown) => {
+    if (authChannel) {
+      authChannel.postMessage({ type, payload });
+    }
+  };
+
+  // Network status monitoring
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      void checkUser();
+    };
+    
+    const handleOffline = () => {
+      setIsOnline(false);
+    };
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    setIsOnline(navigator.onLine);
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
+  // Subscription status monitoring via URL params
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("session_id");
+    const success = params.get("success");
+    
+    if (sessionId || success === "true") {
+      const timer = setTimeout(() => {
+        void checkUser();
+      }, 2000);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [router.asPath]);
 
   /**
    * Load user profile - OPTIMIZED with instant cache + background refresh
@@ -273,6 +352,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [user?.id]);
 
+  useEffect(() => {
+    if (user?.id && profile) {
+      void preloadService.preloadCriticalData(user.id);
+    }
+  }, [user?.id, profile?.id]);
+
   // Auth operations
   const login = async (email: string, password: string) => {
     setIsLoading(true);
@@ -307,12 +392,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
-    setIsLoading(true);
     try {
-      const { error } = await authService.signOut();
-      if (error) throw new Error(error.message);
-    } finally {
-      setIsLoading(false);
+      await supabase.auth.signOut();
+      setUser(null);
+      setProfile(null);
+      profileService.clearCache();
+      sessionStorage.removeItem("session-valid-until");
+      
+      broadcastAuthChange("AUTH_STATE_CHANGE", {
+        event: "SIGNED_OUT",
+        session: null
+      });
+    } catch (error) {
+      console.error("Logout error:", error);
     }
   };
 
@@ -352,6 +444,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  // Enhanced checkUser with network awareness
+  const enhancedCheckUser = async () => {
+    if (!isOnline) {
+      return;
+    }
+    await checkUser();
+  };
+
   const isAuthenticated = Boolean(user && session);
 
   const hasAccess = (requiredPlan: "free" | "premium" | "lifetime" = "free") => {
@@ -374,8 +474,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logout,
     signInWithGoogle,
     signInWithFacebook,
-    checkUser,
+    checkUser: enhancedCheckUser,
     forceRefreshProfile: checkUser,
+    isOnline,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

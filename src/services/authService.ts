@@ -1,6 +1,9 @@
 import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
+const MAX_RETRIES = 3;
+const INITIAL_RETRY_DELAY = 1000;
+
 export interface AuthError {
   message: string;
   code?: string;
@@ -120,6 +123,61 @@ export const authService = {
         return this.sessionCache.data;
       }
 
+      return null;
+    }
+  },
+
+  async getCurrentSessionWithRetry(retries = 0): Promise<Session | null> {
+    try {
+      const { data: { session }, error } = await supabase.auth.getSession();
+      
+      if (error) {
+        if (retries < MAX_RETRIES) {
+          const delay = INITIAL_RETRY_DELAY * Math.pow(2, retries);
+          await new Promise(resolve => setTimeout(resolve, delay));
+          return this.getCurrentSessionWithRetry(retries + 1);
+        }
+        throw error;
+      }
+      
+      return session;
+    } catch (error) {
+      console.error("Session retrieval failed after retries:", error);
+      return null;
+    }
+  },
+
+  async validateAndRefreshSession(): Promise<Session | null> {
+    try {
+      const { data: { session }, error } = await supabase.auth.getSession();
+      
+      if (error || !session) {
+        return null;
+      }
+
+      const expiresAt = session.expires_at;
+      if (!expiresAt) return session;
+
+      const expiresAtMs = expiresAt * 1000;
+      const now = Date.now();
+      const timeUntilExpiry = expiresAtMs - now;
+      const REFRESH_THRESHOLD = 5 * 60 * 1000;
+
+      if (timeUntilExpiry < REFRESH_THRESHOLD) {
+        const { data: { session: refreshedSession }, error: refreshError } = 
+          await supabase.auth.refreshSession();
+        
+        if (refreshError || !refreshedSession) {
+          console.error("Session refresh failed:", refreshError);
+          return null;
+        }
+        
+        return refreshedSession;
+      }
+
+      return session;
+    } catch (error) {
+      console.error("Session validation error:", error);
       return null;
     }
   },

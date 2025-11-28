@@ -136,6 +136,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           console.error("Error calling process-checkout-order Edge Function:", edgeFnError);
           // Log but don't fail the webhook - order can be created manually if needed
         }
+
+        if (userId) {
+          try {
+            const { profileService } = await import("@/services/profileService");
+            profileService.clearCache();
+          } catch (error) {
+            console.error("Failed to clear profile cache:", error);
+          }
+        }
         break;
       }
       case "customer.subscription.created":
@@ -147,6 +156,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           const planType = await mapPriceToPlan(price);
           if (planType) {
             await setUserPlan(userId, planType);
+          }
+        }
+
+        const userId = subscription.metadata?.userId;
+        if (userId) {
+          try {
+            const { profileService } = await import("@/services/profileService");
+            profileService.clearCache();
+          } catch (error) {
+            console.error("Failed to clear profile cache:", error);
           }
         }
         break;

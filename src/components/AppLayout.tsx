@@ -34,7 +34,8 @@ import {
   Target,
   Loader2,
   AlertTriangle,
-  RefreshCw
+  RefreshCw,
+  WifiOff
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -61,6 +62,7 @@ import { profileService } from "@/services/profileService";
 import { Footer } from "@/components/Footer";
 import { useI18n } from "@/contexts/I18nContext";
 import { useToast } from "@/hooks/use-toast";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -107,7 +109,7 @@ const secondaryNavLinks = [
 
 export function AppLayout({ children, hideTopMenu = false, headerBorderless = false, fullBleed = false, noBottomSafeArea = false }: AppLayoutProps) {
   const router = useRouter();
-  const { user, profile, logout, isLoading, checkUser } = useAuth();
+  const { user, profile, logout, isLoading, checkUser, isOnline } = useAuth();
   const { lang, dir } = useI18n();
   const [loadingTimedOut, setLoadingTimedOut] = useState(false);
   const [isRefreshingProfile, setIsRefreshingProfile] = useState(false);
@@ -314,6 +316,14 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
 
   return (
     <div className="min-h-screen bg-background app-shell">
+      {!isOnline && (
+        <Alert variant="destructive" className="fixed top-16 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-2rem)] max-w-md rounded-lg shadow-lg">
+          <WifiOff className="h-4 w-4" />
+          <AlertDescription className="ml-2">
+            You're offline. Some features may be limited.
+          </AlertDescription>
+        </Alert>
+      )}
       {!hideTopMenu && (
         <header className={cn("sticky top-0 z-50 w-full bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60", !headerBorderless && "border-b")}>
           <div className="container flex h-16 items-center justify-between px-4">
