@@ -140,7 +140,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         if (userId) {
           try {
             const { profileService } = await import("@/services/profileService");
-            profileService.clearCache();
+            profileService.clearCachedProfile(userId);
+            console.log(`[Stripe Webhook] Profile cache cleared for user: ${userId} after checkout completion`);
           } catch (error) {
             console.error("Failed to clear profile cache:", error);
           }
@@ -150,7 +151,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       case "customer.subscription.created":
       case "customer.subscription.updated": {
         const subscription = event.data.object as Stripe.Subscription;
-        const userId = (subscription.metadata?.supabase_user_id as string | undefined) || "";
+        const userId = (subscription.metadata?.supabase_user_id as string | undefined) || (subscription.metadata?.userId as string | undefined) || "";
         const price = subscription.items?.data?.[0]?.price?.id as string | undefined;
         if (userId && price) {
           const planType = await mapPriceToPlan(price);
@@ -159,11 +160,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           }
         }
 
-        const userId = subscription.metadata?.userId;
         if (userId) {
           try {
             const { profileService } = await import("@/services/profileService");
-            profileService.clearCache();
+            profileService.clearCachedProfile(userId);
+            console.log(`[Stripe Webhook] Profile cache cleared for user: ${userId} after subscription update`);
           } catch (error) {
             console.error("Failed to clear profile cache:", error);
           }
