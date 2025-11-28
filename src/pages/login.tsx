@@ -39,7 +39,12 @@ export default function LoginPage() {
     setIsSubmitting(true);
 
     try {
+      // OPTIMIZED: Login with minimal blocking
       await login(email, password);
+      
+      // Show immediate success feedback while redirect happens
+      setResetMessage("✅ Login successful! Redirecting...");
+      
       // onAuthStateChange will handle redirect
     } catch (err: any) {
       const message = err?.message ?? "Failed to sign in. Please try again.";

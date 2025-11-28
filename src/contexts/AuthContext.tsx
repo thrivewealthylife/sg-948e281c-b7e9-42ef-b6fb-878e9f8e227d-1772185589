@@ -272,7 +272,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /**
-   * Monitor auth state changes
+   * Monitor auth state changes - OPTIMIZED to skip unnecessary work on logout
    */
   useEffect(() => {
     const subscription = authService.onAuthStateChange(
@@ -280,14 +280,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           console.log("[Auth] State changed:", event);
           
+          // CRITICAL: Skip all processing on SIGNED_OUT - state is already cleared
+          if (event === "SIGNED_OUT") {
+            console.log("[Auth] ⚡ Fast logout - state already cleared");
+            return;
+          }
+          
           if (event === "SIGNED_IN" && currentSession?.user) {
             setSession(currentSession);
             setUser(currentSession.user);
             
-            // Load profile (will use cache if available)
-            await loadProfile(currentSession.user.id, currentSession.user.email || "", true);
+            // OPTIMIZED: Load profile asynchronously without blocking
+            loadProfile(currentSession.user.id, currentSession.user.email || "", true).catch(err => {
+              console.error("[Auth] Profile load failed (non-blocking):", err);
+            });
 
-            // Redirect after login
+            // Redirect after login (don't wait for profile)
             const url = new URL(window.location.href);
             const redirectParam =
               url.searchParams.get("redirect") ??
@@ -295,21 +303,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               "/";
             sessionStorage.removeItem("redirectAfterLogin");
             
-            router.push(redirectParam);
-          }
-
-          if (event === "SIGNED_OUT") {
-            setSession(null);
-            setUser(null);
-            setProfile(null);
-            
-            // Clear cached profile on logout
-            if (user?.id) {
-              profileService.clearCachedProfile(user.id);
-            }
-            
-            const url = new URL(window.location.href);
-            const redirectParam = url.searchParams.get("redirect") || "/welcome";
             router.push(redirectParam);
           }
 
@@ -323,8 +316,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (event === "USER_UPDATED" && currentSession?.user) {
             setSession(currentSession);
             setUser(currentSession.user);
-            // Force fresh fetch on user update
-            await loadProfile(currentSession.user.id, currentSession.user.email || "", false);
+            // Force fresh fetch on user update (non-blocking)
+            loadProfile(currentSession.user.id, currentSession.user.email || "", false).catch(err => {
+              console.error("[Auth] Profile update failed (non-blocking):", err);
+            });
           }
         } catch (error) {
           console.error("[Auth] State change error:", error);
@@ -335,7 +330,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       subscription.unsubscribe();
     };
-  }, [router, user?.id]);
+  }, [router]);
 
   /**
    * Subscribe to realtime profile updates to keep plan and role in sync
@@ -390,6 +385,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { error } = await authService.signIn(email, password);
       if (error) throw new Error(error.message);
+      // Don't set loading to false - let auth state change handle it
     } catch (error) {
       setIsLoading(false);
       throw error;
@@ -417,20 +413,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  // OPTIMIZED: Instant logout with optimistic UI updates
   const logout = async () => {
     try {
-      await supabase.auth.signOut();
+      console.log("[Auth] 🚀 Fast logout initiated");
+      
+      // STEP 1: Immediately clear UI state (optimistic update)
+      const userId = user?.id;
       setUser(null);
       setProfile(null);
+      setSession(null);
+      
+      // STEP 2: Clear caches synchronously
+      if (userId) {
+        profileService.clearCachedProfile(userId);
+      }
       profileService.clearCache();
       sessionStorage.removeItem("session-valid-until");
       
+      // STEP 3: Broadcast immediately to other tabs
       broadcastAuthChange("AUTH_STATE_CHANGE", {
         event: "SIGNED_OUT",
         session: null
       });
+      
+      // STEP 4: Redirect immediately (don't wait for Supabase)
+      router.push("/welcome");
+      
+      // STEP 5: Background cleanup (fire and forget)
+      authService.signOutFast().catch(err => {
+        console.error("[Auth] Background signOut error (non-blocking):", err);
+      });
+      
+      console.log("[Auth] ✅ Instant logout complete");
     } catch (error) {
-      console.error("Logout error:", error);
+      console.error("[Auth] Logout error:", error);
+      // Even on error, ensure we clear state and redirect
+      setUser(null);
+      setProfile(null);
+      setSession(null);
+      router.push("/welcome");
     }
   };
 

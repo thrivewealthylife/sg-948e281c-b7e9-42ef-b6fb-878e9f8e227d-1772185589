@@ -301,6 +301,18 @@ export const authService = {
     return supabase.auth.signOut();
   },
 
+  // OPTIMIZED: Instant sign out with no-wait option
+  async signOutFast() {
+    // Clear cache immediately
+    this.sessionCache.data = null;
+    this.sessionCache.timestamp = 0;
+    
+    // Fire and forget - don't wait for Supabase response
+    supabase.auth.signOut().catch(err => {
+      console.error("[Auth] Background signOut error (non-blocking):", err);
+    });
+  },
+
   async resetPassword(email: string): Promise<{ error: AuthError | null }> {
     try {
       // CRITICAL: Use /auth/callback as redirect URL (must match Supabase Auth settings)
