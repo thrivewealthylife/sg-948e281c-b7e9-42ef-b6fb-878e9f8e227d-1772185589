@@ -32,6 +32,7 @@ interface AuthContextType {
   signInWithFacebook: () => Promise<void>;
   checkUser: () => Promise<void>;
   forceRefreshProfile: () => Promise<void>;
+  isOnline: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
