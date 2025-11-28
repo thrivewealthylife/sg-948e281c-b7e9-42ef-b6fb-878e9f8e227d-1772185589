@@ -11,7 +11,7 @@ interface ProtectedRouteProps {
   children: React.ReactNode;
   requiredPlan?: "free" | "premium" | "lifetime";
   requiredRole?: "user" | "premium" | "admin" | "owner" | "superadmin";
-  requireAdmin?: boolean; // Shorthand for admin/owner/superadmin
+  requireAdmin?: boolean;
 }
 
 export function ProtectedRoute({ 
@@ -33,43 +33,39 @@ export function ProtectedRoute({
     return currentUserLevel >= requiredUserLevel;
   };
 
-  // OPTIMIZED: Only check access when auth state stabilizes or profile changes
   useEffect(() => {
     const verifyAccess = async () => {
-      // Still loading initial auth - show loader
       if (loading) {
         return;
       }
 
-      // Not authenticated - will show login prompt
       if (!isAuthenticated) {
         setIsCheckingAccess(false);
         return;
       }
 
-      // Authenticated but no protection needed - grant access immediately
       if (!requiredPlan && !requiredRole && !requireAdmin) {
         setIsCheckingAccess(false);
         setAccessDenied(false);
         return;
       }
 
-      // Need profile for protected routes
       if (!profile) {
-        return; // Still waiting for profile
+        return;
       }
 
-      // FAST PATH: Perform all access checks in one pass
+      const normalizedRole: string | undefined = profile.role === null ? undefined : profile.role || undefined;
+
       let hasRequiredAccess = true;
       let reason = "";
 
-      if (requireAdmin && !authorizationService.isAdmin(profile.role === null ? undefined : profile.role)) {
+      if (requireAdmin && !authorizationService.isAdmin(normalizedRole)) {
         hasRequiredAccess = false;
         reason = "Admin access required";
-      } else if (requiredRole && !authorizationService.hasRoleLevel(profile.role || "user", requiredRole)) {
+      } else if (requiredRole && !authorizationService.hasRoleLevel(normalizedRole || "user", requiredRole)) {
         hasRequiredAccess = false;
         reason = `${requiredRole} role or higher required`;
-      } else if (requiredPlan && !hasPlanAccess(profile?.plan, requiredPlan)) {
+      } else if (requiredPlan && !hasPlanAccess(profile.plan, requiredPlan)) {
         hasRequiredAccess = false;
         reason = `${requiredPlan} plan or higher required`;
       }
@@ -82,7 +78,6 @@ export function ProtectedRoute({
     verifyAccess();
   }, [isAuthenticated, loading, profile?.id, profile?.role, profile?.plan, requiredPlan, requiredRole, requireAdmin]);
 
-  // OPTIMIZED: Simplified loading state
   if (loading || (isCheckingAccess && isAuthenticated)) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-amber-50 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 flex items-center justify-center">
@@ -99,7 +94,6 @@ export function ProtectedRoute({
   }
 
   if (!isAuthenticated) {
-    console.log("[ProtectedRoute] Redirecting to login, current path:", router.asPath);
     const redirect = encodeURIComponent(router.asPath || "/");
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-amber-50 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 flex items-center justify-center">
@@ -125,11 +119,11 @@ export function ProtectedRoute({
   }
 
   if (accessDenied) {
-    console.log("[ProtectedRoute] Access denied:", denialReason);
-    
-    // Different UI for admin vs premium features
-    const isAdminDenial = requireAdmin || (requiredRole && authorizationService.getRoleLevel(requiredRole) >= 3);
-    
+    const normalizedRole: string | undefined = profile?.role === null ? undefined : profile?.role || undefined;
+    const isAdminDenial =
+      requireAdmin ||
+      (requiredRole && authorizationService.getRoleLevel(requiredRole) >= 3);
+
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-amber-50 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 flex items-center justify-center p-4">
         <Card className="max-w-md w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border-brand-primary/20">
@@ -175,6 +169,5 @@ export function ProtectedRoute({
     );
   }
 
-  console.log("[ProtectedRoute] Access granted, rendering children");
   return <>{children}</>;
 }
