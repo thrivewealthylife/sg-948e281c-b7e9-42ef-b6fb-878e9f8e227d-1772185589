@@ -120,14 +120,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [router.asPath]);
 
   /**
-   * Load user profile - OPTIMIZED with instant cache + background refresh
+   * Load user profile - OPTIMIZED with instant cache + aggressive refresh
    */
-  const loadProfile = async (userId: string, userEmail: string, useCache = true): Promise<void> => {
+  const loadProfile = async (userId: string, userEmail: string, forceFresh = false): Promise<void> => {
     try {
-      console.log("[Auth] Loading profile for user:", userId);
+      console.log("[Auth] Loading profile for user:", userId, "forceFresh:", forceFresh);
       
-      // STEP 1: Try instant cache load (no network delay)
-      if (useCache) {
+      // STEP 1: If not forcing fresh, try instant cache load (no network delay)
+      if (!forceFresh) {
         const cachedProfile = profileService.getCachedProfile(userId);
         if (cachedProfile) {
           console.log("[Auth] ⚡ Instant cache hit! Setting profile immediately");
@@ -138,6 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (freshProfile && JSON.stringify(freshProfile) !== JSON.stringify(cachedProfile)) {
               console.log("[Auth] 🔄 Background refresh: profile updated");
               setProfile(freshProfile);
+              broadcastAuthChange("PROFILE_UPDATE", { profile: freshProfile });
             }
           }).catch(err => {
             console.error("[Auth] Background refresh failed:", err);
@@ -148,27 +149,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
       
-      // STEP 2: No cache - fetch fresh (only on first load)
-      console.log("[Auth] No cache, fetching fresh profile...");
-      let userProfile = await profileService.getProfile(userId);
+      // STEP 2: Force fresh database fetch (no cache)
+      console.log("[Auth] Forcing fresh database fetch...");
+      const userProfile = forceFresh 
+        ? await profileService.getProfileFresh(userId)
+        : await profileService.getProfile(userId);
       
       // If no profile exists, create one
       if (!userProfile) {
         console.log("[Auth] Profile not found, creating new profile...");
-        userProfile = await profileService.createProfile(userId, userEmail);
-      }
-      
-      if (userProfile) {
-        console.log("[Auth] ✅ Profile loaded successfully:", {
-          email: userProfile.email,
-          name: userProfile.full_name,
-          role: userProfile.role,
-          plan: userProfile.plan,
-        });
-        setProfile(userProfile);
-      } else {
-        console.error("[Auth] ❌ Failed to load or create profile");
-        // Set minimal fallback so app doesn't break
+        const newProfile = await profileService.createProfile(userId, userEmail);
+        
+        if (newProfile) {
+          console.log("[Auth] ✅ New profile created successfully");
+          setProfile(newProfile);
+          broadcastAuthChange("PROFILE_UPDATE", { profile: newProfile });
+          return;
+        }
+        
+        console.error("[Auth] ❌ Failed to create profile");
+        // Set minimal fallback
         setProfile({
           id: userId,
           email: userEmail,
@@ -191,7 +191,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           phone: null,
           tts_preferences: {},
         } as Profile);
+        return;
       }
+      
+      console.log("[Auth] ✅ Profile loaded successfully:", {
+        email: userProfile.email,
+        name: userProfile.full_name,
+        role: userProfile.role,
+        plan: userProfile.plan,
+      });
+      setProfile(userProfile);
+      broadcastAuthChange("PROFILE_UPDATE", { profile: userProfile });
+      
     } catch (error) {
       console.error("[Auth] Error loading profile:", error);
       // Set fallback profile
@@ -335,17 +346,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const subscription = realtimeService.subscribeToProfile(
         user.id,
         (payload) => {
-          console.log("[Auth] Realtime profile update received:", payload.new);
+          console.log("[Auth] 🔄 Realtime profile update received:", payload.new);
           
-          // CRITICAL FIX: Update profile state directly instead of triggering full re-fetch
-          // This prevents the circular loop: update → realtime → checkUser → update → ...
+          // Update profile state directly with fresh data
           if (payload.new) {
-            setProfile(payload.new as any);
+            const freshProfile = payload.new as Profile;
+            setProfile(freshProfile);
+            
+            // Update cache with fresh data
+            profileService.cacheProfile(freshProfile);
+            
+            // Broadcast to other tabs
+            broadcastAuthChange("PROFILE_UPDATE", { profile: freshProfile });
+            
+            // Show toast notification for plan changes
+            if (payload.old && (payload.old as any).plan !== freshProfile.plan) {
+              toast({
+                title: "Plan Updated! 🎉",
+                description: `Your plan has been upgraded to ${freshProfile.plan}`,
+                duration: 5000,
+              });
+            }
           }
         }
       );
 
-      // Cleanup subscription on component unmount or user change
       return () => {
         console.log(`[Auth] Unsubscribing from profile updates for user: ${user.id}`);
         subscription.unsubscribe();
@@ -422,7 +447,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithFacebook = () => signInWithProvider("facebook");
 
   /**
-   * Force refresh profile data - NUCLEAR OPTION
+   * Force refresh profile data - NUCLEAR OPTION with aggressive fresh fetch
    */
   const checkUser = async () => {
     if (!user) {
@@ -430,17 +455,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     
-    console.log("[Auth] 🔄 FORCE REFRESH - Bypassing cache");
+    console.log("[Auth] 🔄 FORCE REFRESH - Bypassing all caches");
     
     // Clear cache first
     profileService.clearCachedProfile(user.id);
     
-    // Force fresh load (no cache)
-    await loadProfile(user.id, user.email || "", false);
+    // Force aggressive fresh load (no cache, uses .single() instead of .maybeSingle())
+    await loadProfile(user.id, user.email || "", true);
     
     toast({
       title: "Profile refreshed! ✅",
-      description: "Your latest data has been loaded.",
+      description: "Your latest plan and settings have been loaded.",
       duration: 3000,
     });
   };

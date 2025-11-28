@@ -99,12 +99,27 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         // Update user plan in Supabase
         const { error: updateError } = await admin
           .from("profiles")
-          .update({ plan })
+          .update({ 
+            plan,
+            subscription_status: "active",
+            updated_at: new Date().toISOString() // Force timestamp update
+          })
           .eq("id", userId);
 
         if (updateError) {
           console.error("[Stripe] Error updating user plan:", updateError);
           return res.status(500).json({ ok: false, error: "Failed to update user plan" });
+        }
+
+        // CRITICAL: Clear cache to force fresh fetch on next load
+        if (userId) {
+          try {
+            const { profileService } = await import("@/services/profileService");
+            profileService.clearCachedProfile(userId);
+            console.log(`[Stripe Webhook] ✅ Profile cache cleared for user: ${userId} after checkout`);
+          } catch (error) {
+            console.error("Failed to clear profile cache:", error);
+          }
         }
 
         // Get user profile for email confirmation
@@ -136,16 +151,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           console.error("Error calling process-checkout-order Edge Function:", edgeFnError);
           // Log but don't fail the webhook - order can be created manually if needed
         }
-
-        if (userId) {
-          try {
-            const { profileService } = await import("@/services/profileService");
-            profileService.clearCachedProfile(userId);
-            console.log(`[Stripe Webhook] Profile cache cleared for user: ${userId} after checkout completion`);
-          } catch (error) {
-            console.error("Failed to clear profile cache:", error);
-          }
-        }
         break;
       }
       case "customer.subscription.created":
@@ -156,15 +161,24 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         if (userId && price) {
           const planType = await mapPriceToPlan(price);
           if (planType) {
-            await setUserPlan(userId, planType);
+            // Update plan with timestamp
+            await admin
+              .from("profiles")
+              .update({ 
+                plan: planType,
+                subscription_status: subscription.status as any,
+                updated_at: new Date().toISOString() // Force timestamp update
+              })
+              .eq("id", userId);
           }
         }
 
+        // CRITICAL: Clear cache to force fresh fetch
         if (userId) {
           try {
             const { profileService } = await import("@/services/profileService");
             profileService.clearCachedProfile(userId);
-            console.log(`[Stripe Webhook] Profile cache cleared for user: ${userId} after subscription update`);
+            console.log(`[Stripe Webhook] ✅ Profile cache cleared for user: ${userId} after subscription update`);
           } catch (error) {
             console.error("Failed to clear profile cache:", error);
           }

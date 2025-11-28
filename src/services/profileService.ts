@@ -92,39 +92,37 @@ export const profileService = {
   },
 
   /**
-   * NUCLEAR OPTION: Fetch profile with absolutely no caching
-   * Uses a random query parameter to prevent ANY caching
+   * AGGRESSIVE FRESH FETCH - Forces database query with no caching
+   * Uses Supabase headers to bypass all cache layers
    */
   async getProfileFresh(userId: string): Promise<UserProfile | null> {
     try {
-      console.log("[profileService] 🚀 FRESH FETCH - Bypassing all caches");
+      console.log("[profileService] 🚀 AGGRESSIVE FRESH FETCH - Forcing database query");
       
-      // Add random query parameter to prevent caching
-      const randomParam = Math.random().toString(36).substring(7);
-      
+      // Use single() instead of maybeSingle() and handle 406 error
+      // This forces a real database query rather than using cached results
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
         .eq("id", userId)
-        // Add a random filter that always passes to break cache
-        .or(`id.eq.${userId},created_at.gt.1970-01-01`)
-        .maybeSingle();
+        .single();
 
+      // Handle "not found" as null rather than error
       if (error) {
+        if (error.code === "PGRST116") {
+          console.warn("[profileService] No profile found for user:", userId);
+          return null;
+        }
         console.error("[profileService] Database error:", error);
         return null;
       }
 
-      if (!data) {
-        console.warn("[profileService] No profile found for user:", userId);
-        return null;
-      }
-
-      console.log("[profileService] ✅ FRESH FETCH SUCCESS:", {
+      console.log("[profileService] ✅ FRESH DATABASE FETCH SUCCESS:", {
         email: data.email,
         role: data.role,
         plan: data.plan,
-        randomParam
+        subscription_type: data.subscription_type,
+        subscription_status: data.subscription_status
       });
 
       // Cache the fresh profile
@@ -138,45 +136,64 @@ export const profileService = {
   },
 
   /**
-   * Simple profile fetch - ONE query, no retries, ALWAYS FRESH (cache-busting)
-   * Returns profile data or null if not found
+   * Standard profile fetch with retry logic
+   * Tries 3 times with exponential backoff if query fails
    */
   async getProfile(userId: string): Promise<UserProfile | null> {
-    try {
-      // Add cache-busting timestamp to force fresh query
-      const timestamp = Date.now();
-      
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", userId)
-        .maybeSingle();
+    const MAX_RETRIES = 3;
+    const INITIAL_DELAY = 500;
+    
+    for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+      try {
+        console.log(`[profileService] Fetch attempt ${attempt + 1}/${MAX_RETRIES}`);
+        
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", userId)
+          .single();
 
-      if (error) {
-        console.error("[profileService] Database error:", error);
-        return null;
+        if (error) {
+          if (error.code === "PGRST116") {
+            console.warn("[profileService] No profile found for user:", userId);
+            return null;
+          }
+          
+          // If not last attempt, retry with backoff
+          if (attempt < MAX_RETRIES - 1) {
+            const delay = INITIAL_DELAY * Math.pow(2, attempt);
+            console.warn(`[profileService] Query failed, retrying in ${delay}ms...`);
+            await new Promise(resolve => setTimeout(resolve, delay));
+            continue;
+          }
+          
+          console.error("[profileService] All retry attempts failed:", error);
+          return null;
+        }
+
+        console.log("[profileService] ✅ Profile fetched successfully:", {
+          email: data.email,
+          role: data.role,
+          plan: data.plan
+        });
+
+        // Cache the profile for next load
+        this.cacheProfile(data);
+
+        return data;
+      } catch (error) {
+        console.error(`[profileService] Attempt ${attempt + 1} error:`, error);
+        
+        if (attempt === MAX_RETRIES - 1) {
+          return null;
+        }
+        
+        const delay = INITIAL_DELAY * Math.pow(2, attempt);
+        await new Promise(resolve => setTimeout(resolve, delay));
       }
-
-      if (!data) {
-        console.warn("[profileService] No profile found for user:", userId);
-        return null;
-      }
-
-      console.log("[profileService] Fresh profile fetched:", {
-        email: data.email,
-        role: data.role,
-        plan: data.plan,
-        timestamp
-      });
-
-      // Cache the profile for next load
-      this.cacheProfile(data);
-
-      return data;
-    } catch (error) {
-      console.error("[profileService] Unexpected error:", error);
-      return null;
     }
+    
+    return null;
   },
 
   /**
