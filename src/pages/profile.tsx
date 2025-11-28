@@ -35,7 +35,7 @@ import { profileService } from "@/services/profileService";
 import { useToast } from "@/hooks/use-toast";
 
 export default function ProfilePage() {
-  const { user, profile, checkUser, isLoading: isAuthLoading } = useAuth();
+  const { user, profile, refreshProfile, loading: isAuthLoading } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const [stats, setStats] = useState({
@@ -72,7 +72,7 @@ export default function ProfilePage() {
         
         // Retry logic - webhook might take a few seconds to process
         const checkPlanWithRetry = async (attempt: number = 0) => {
-          await checkUser();
+          await refreshProfile();
           
           // Wait a moment for state to update
           setTimeout(() => {
@@ -95,7 +95,7 @@ export default function ProfilePage() {
         checkPlanWithRetry();
       } else {
         // Regular profile refresh to ensure we have latest data
-        checkUser();
+        refreshProfile();
       }
     }
   }, [user?.id]);
@@ -129,7 +129,7 @@ export default function ProfilePage() {
       console.log("[Profile] Current user:", user?.id);
       console.log("[Profile] Current profile:", profile?.email, profile?.role, profile?.plan);
       
-      await checkUser();
+      await refreshProfile();
       
       // Wait a moment for state to update
       await new Promise(resolve => setTimeout(resolve, 500));
@@ -215,7 +215,7 @@ export default function ProfilePage() {
         });
         
         // Refresh profile to get updated avatar
-        await checkUser();
+        await refreshProfile();
       }
     } catch (error) {
       console.error("Avatar upload error:", error);
