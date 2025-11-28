@@ -1,4 +1,3 @@
-
 import { createContext, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import {
@@ -18,6 +17,7 @@ import type { Database } from "@/integrations/supabase/types";
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
 interface AuthContextType {
+  session: Session | null;
   user: User | null;
   profile: Profile | null;
   loading: boolean;
@@ -102,6 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const contextValue: AuthContextType = {
+    session: state.session,
     user: state.user,
     profile: state.profile,
     loading: state.loading,

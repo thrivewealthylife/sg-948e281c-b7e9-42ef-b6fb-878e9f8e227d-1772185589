@@ -143,7 +143,7 @@ const colorPresets = [
 
 export default function AdminDashboard() {
   const router = useRouter();
-  const { user, profile, session, isLoading: authLoading, checkUser } = useAuth();
+  const { user, profile, session, loading: authLoading, refreshProfile } = useAuth();
   const { toast } = useToast();
   const MASTER_ADMIN_EMAIL_CLIENT = (envPublicMasterAdminEmail() || "maf@thrivewealthylife.com").toLowerCase();
   const [activeTab, setActiveTab] = useState("overview");
@@ -270,7 +270,7 @@ export default function AdminDashboard() {
       const timer = setTimeout(async () => {
         console.log("[Admin] Profile still not loaded, forcing refresh...");
         try {
-          await checkUser();
+          await refreshProfile();
           // After refresh, profile should load on next render
         } catch (error) {
           console.error("[Admin] Error refreshing profile:", error);
@@ -300,7 +300,7 @@ export default function AdminDashboard() {
     } else {
       console.log("[Admin] ✅ Access granted - loading dashboard data");
     }
-  }, [authLoading, user, profile, router, checkUser]);
+  }, [authLoading, user, profile, router, refreshProfile]);
 
   // Load data when authorized
   useEffect(() => {

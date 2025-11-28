@@ -3,13 +3,13 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useRouter } from "next/router";
 
 export function useAuthSync() {
-  const { user, isLoading, checkUser } = useAuth();
+  const { user, loading, refreshProfile } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
     const syncOnVisibilityChange = () => {
       if (document.visibilityState === "visible" && user) {
-        void checkUser();
+        void refreshProfile();
       }
     };
 
@@ -18,7 +18,7 @@ export function useAuthSync() {
     return () => {
       document.removeEventListener("visibilitychange", syncOnVisibilityChange);
     };
-  }, [user, checkUser]);
+  }, [user, refreshProfile]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -26,8 +26,8 @@ export function useAuthSync() {
                        params.get("session_id") !== null ||
                        params.get("success") === "true";
 
-    if (shouldSync && user && !isLoading) {
-      void checkUser();
+    if (shouldSync && user && !loading) {
+      void refreshProfile();
       
       const url = new URL(window.location.href);
       url.searchParams.delete("refresh_auth");
@@ -35,5 +35,5 @@ export function useAuthSync() {
       url.searchParams.delete("success");
       window.history.replaceState({}, "", url.toString());
     }
-  }, [router.asPath, user, isLoading, checkUser]);
+  }, [router.asPath, user, loading, refreshProfile]);
 }

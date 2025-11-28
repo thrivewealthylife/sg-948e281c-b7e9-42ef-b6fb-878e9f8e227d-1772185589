@@ -20,17 +20,24 @@ export function ProtectedRoute({
   requiredRole,
   requireAdmin = false 
 }: ProtectedRouteProps) {
-  const { isAuthenticated, isLoading, hasAccess, user, profile } = useAuth();
+  const { isAuthenticated, loading, user, profile } = useAuth();
   const router = useRouter();
   const [isCheckingAccess, setIsCheckingAccess] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
   const [denialReason, setDenialReason] = useState<string>("");
 
+  const hasPlanAccess = (currentPlan: string | undefined, requiredPlan: string): boolean => {
+    const planHierarchy = { free: 0, premium: 1, lifetime: 2 };
+    const currentUserLevel = planHierarchy[currentPlan as keyof typeof planHierarchy] ?? -1;
+    const requiredUserLevel = planHierarchy[requiredPlan as keyof typeof planHierarchy] ?? -1;
+    return currentUserLevel >= requiredUserLevel;
+  };
+
   // OPTIMIZED: Only check access when auth state stabilizes or profile changes
   useEffect(() => {
     const verifyAccess = async () => {
       // Still loading initial auth - show loader
-      if (isLoading) {
+      if (loading) {
         return;
       }
 
@@ -62,7 +69,7 @@ export function ProtectedRoute({
       } else if (requiredRole && !authorizationService.hasRoleLevel(profile.role || "user", requiredRole)) {
         hasRequiredAccess = false;
         reason = `${requiredRole} role or higher required`;
-      } else if (requiredPlan && !hasAccess(requiredPlan)) {
+      } else if (requiredPlan && !hasPlanAccess(profile?.plan, requiredPlan)) {
         hasRequiredAccess = false;
         reason = `${requiredPlan} plan or higher required`;
       }
@@ -73,10 +80,10 @@ export function ProtectedRoute({
     };
 
     verifyAccess();
-  }, [isAuthenticated, isLoading, profile?.id, profile?.role, profile?.plan, requiredPlan, requiredRole, requireAdmin, hasAccess]);
+  }, [isAuthenticated, loading, profile?.id, profile?.role, profile?.plan, requiredPlan, requiredRole, requireAdmin]);
 
   // OPTIMIZED: Simplified loading state
-  if (isLoading || (isCheckingAccess && isAuthenticated)) {
+  if (loading || (isCheckingAccess && isAuthenticated)) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-amber-50 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 flex items-center justify-center">
         <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm">

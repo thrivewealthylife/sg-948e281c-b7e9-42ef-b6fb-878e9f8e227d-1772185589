@@ -470,7 +470,7 @@ function SortableLesson({
 }
 
 function CourseBuilderPage() {
-  const { user, profile, isLoading, isAuthenticated } = useAuth();
+  const { user, profile, loading: authLoading, isAuthenticated } = useAuth();
   const { toast } = useToast();
   const router = useRouter();
   
@@ -671,14 +671,14 @@ function CourseBuilderPage() {
 
     const initializePage = async () => {
       console.log('[CourseBuilder] Initialization started', {
-        isLoading,
+        isLoading: authLoading,
         isAuthenticated,
         hasProfile: !!profile,
         role: profile?.role,
         initialized
       });
 
-      if (isLoading) {
+      if (authLoading) {
         console.log('[CourseBuilder] Auth still loading...');
         return;
       }
@@ -753,7 +753,7 @@ function CourseBuilderPage() {
       mounted = false;
       if (timeoutId) clearTimeout(timeoutId);
     };
-  }, [isLoading, isAuthenticated, profile, initialized, router, toast]);
+  }, [authLoading, isAuthenticated, profile, initialized, router, toast]);
 
   const loadData = async () => {
     try {

@@ -109,7 +109,7 @@ const secondaryNavLinks = [
 
 export function AppLayout({ children, hideTopMenu = false, headerBorderless = false, fullBleed = false, noBottomSafeArea = false }: AppLayoutProps) {
   const router = useRouter();
-  const { user, profile, logout, isLoading, checkUser, isOnline } = useAuth();
+  const { user, profile, logout, loading, refreshProfile, isOnline } = useAuth();
   const { lang, dir } = useI18n();
   const [loadingTimedOut, setLoadingTimedOut] = useState(false);
   const [isRefreshingProfile, setIsRefreshingProfile] = useState(false);
@@ -117,7 +117,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
 
   useEffect(() => {
     let timer: NodeJS.Timeout | null = null;
-    if (isLoading && !user) {
+    if (loading && !user) {
       timer = setTimeout(() => {
         setLoadingTimedOut(true);
       }, 8000);
@@ -127,11 +127,11 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     return () => {
       if (timer) clearTimeout(timer);
     };
-  }, [isLoading, user]);
+  }, [loading, user]);
 
   const handleRetry = () => {
     setLoadingTimedOut(false);
-    checkUser();
+    refreshProfile();
   };
 
   const handleRefreshProfile = async () => {
@@ -139,7 +139,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     
     setIsRefreshingProfile(true);
     try {
-      await checkUser();
+      await refreshProfile();
       toast({
         title: "Profile updated",
         description: "Your plan information has been refreshed"
@@ -291,7 +291,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     router.push("/welcome");
   };
 
-  if (isLoading && !user) {
+  if (loading && !user) {
     return (
       <div className="min-h-screen w-full flex flex-col items-center justify-center bg-background text-foreground" dir={dir}>
         {loadingTimedOut ? (

@@ -48,7 +48,7 @@
     );
 
     export default function AdminHealthCheckPage() {
-      const { user, profile, session, isLoading } = useAuth();
+      const { user, profile, session, loading: authLoading } = useAuth();
       const { toast } = useToast();
       const [loading, setLoading] = useState(false);
       const [result, setResult] = useState<HealthOk | HealthErr | null>(null);
@@ -100,7 +100,7 @@ NEXT_PUBLIC_MASTER_ADMIN_EMAIL=${publicEmail}`;
         }
       }, [user, profile?.role]);
 
-      if (isLoading || (user && !profile)) {
+      if (authLoading || (user && !profile)) {
         return (
           <AppLayout>
             <div className="flex flex-col items-center justify-center h-screen">

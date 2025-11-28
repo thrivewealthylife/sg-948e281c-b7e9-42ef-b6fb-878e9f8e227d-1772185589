@@ -1,4 +1,3 @@
-
 import { createContext, useContext, useEffect, useState } from "react";
 import {
   initialize,
@@ -17,6 +16,7 @@ import type { Database } from "@/integrations/supabase/types";
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
 interface UniversalAuthContextType {
+  session: Session | null;
   user: User | null;
   profile: Profile | null;
   loading: boolean;
@@ -42,6 +42,7 @@ export function UniversalAuthProvider({ children }: { children: React.ReactNode 
   }, []);
 
   const contextValue: UniversalAuthContextType = {
+    session: state.session,
     user: state.user,
     profile: state.profile,
     loading: state.loading,
