@@ -51,11 +51,11 @@ const mockWebhookService = {
 };
 
 export default function WebhooksAdminPage() {
-  const { user, profile, isLoading: authIsLoading } = useAuth();
+  const { user, profile, loading: authIsLoading } = useAuth();
   const router = useRouter();
   const [webhooks, setWebhooks] = useState<WebhookConfig[]>([]);
   const [logs, setLogs] = useState<WebhookLog[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [loading, setIsLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingWebhook, setEditingWebhook] = useState<WebhookConfig | null>(null);
   const [deletingWebhook, setDeletingWebhook] = useState<WebhookConfig | null>(null);
@@ -185,7 +185,7 @@ export default function WebhooksAdminPage() {
     return <AppLayout>{renderAccessDenied()}</AppLayout>;
   }
 
-  if (isLoading) {
+  if (loading) {
     return <AppLayout>{renderLoading()}</AppLayout>;
   }
 

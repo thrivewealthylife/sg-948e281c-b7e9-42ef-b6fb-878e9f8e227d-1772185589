@@ -59,10 +59,10 @@ import { Price } from "@/components/Price";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 
 export default function SettingsPage() {
-  const { user, profile, checkUser, logout, isLoading: isAuthLoading } = useAuth();
+  const { user, profile, refreshProfile, logout, loading: isAuthLoading } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
-  const { lang, setLang } = useI18n();
+  const { lang, setLang } = useI1n();
   const [activeTab, setActiveTab] = useState<string>("profile");
   useEffect(() => {
     const tab = typeof router.query.tab === "string" ? router.query.tab : null;
@@ -266,7 +266,7 @@ export default function SettingsPage() {
         return;
       }
 
-      await checkUser();
+      await refreshProfile();
       toast({
         title: "Success",
         description: "Your profile has been updated successfully",

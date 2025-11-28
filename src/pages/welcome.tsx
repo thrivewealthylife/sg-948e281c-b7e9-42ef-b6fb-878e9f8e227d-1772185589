@@ -45,7 +45,7 @@ const pillars = [
 
 export default function WelcomePage() {
   const router = useRouter();
-  const { isAuthenticated, profile, isLoading } = useAuth();
+  const { isAuthenticated, profile, loading } = useAuth();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
@@ -76,7 +76,7 @@ export default function WelcomePage() {
     // 1. We're done loading
     // 2. User is authenticated
     // 3. We haven't already redirected
-    if (!isLoading && isAuthenticated) {
+    if (!loading && isAuthenticated) {
       hasRedirected.current = true;
       
       // Small delay to ensure auth state is stable
@@ -90,7 +90,7 @@ export default function WelcomePage() {
       
       return () => clearTimeout(redirectTimer);
     }
-  }, [isAuthenticated, profile, isLoading, router]);
+  }, [isAuthenticated, profile, loading, router]);
 
   const currentPillar = pillars[currentSlide];
   const Icon = currentPillar.icon;
@@ -121,7 +121,7 @@ export default function WelcomePage() {
   };
 
   // Show loading state while checking authentication
-  if (isLoading) {
+  if (loading) {
     return (
       <div className="relative h-screen overflow-hidden bg-black flex items-center justify-center">
         <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-indigo-950 to-purple-950 opacity-90">

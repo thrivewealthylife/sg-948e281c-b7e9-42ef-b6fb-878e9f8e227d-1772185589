@@ -11,7 +11,7 @@ import {
   isAuthenticated as uamIsAuthenticated,
   getAuthState,
 } from "@/lib/universal-auth";
-import type { User } from "@supabase/supabase-js";
+import type { User, Session } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];

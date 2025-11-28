@@ -42,7 +42,7 @@ const mockWebhookService = {
   };
 
 export default function WebhookLogsPage() {
-  const { user, profile, isLoading: authIsLoading } = useAuth();
+  const { user, profile, loading: authIsLoading } = useAuth();
   const router = useRouter();
   const [logs, setLogs] = useState<WebhookLog[]>([]);
   const [webhooks, setWebhooks] = useState<WebhookConfig[]>([]);

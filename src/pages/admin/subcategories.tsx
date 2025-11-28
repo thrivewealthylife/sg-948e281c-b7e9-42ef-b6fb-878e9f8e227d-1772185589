@@ -30,7 +30,7 @@ import {
 
 export default function AdminSubcategoriesPage() {
   const router = useRouter();
-  const { profile, isLoading, isAuthenticated } = useAuth();
+  const { profile, loading, isAuthenticated } = useAuth();
   const { toast } = useToast();
 
   const [isBusy, setIsBusy] = useState(false);
@@ -49,39 +49,39 @@ export default function AdminSubcategoriesPage() {
 
   // ENHANCED: Track when auth check is complete
   useEffect(() => {
-    if (!isLoading && isAuthenticated) {
+    if (!loading && isAuthenticated) {
       // Wait a moment for profile to be fully available
       const timer = setTimeout(() => {
         setAuthInitialized(true);
       }, 100);
       return () => clearTimeout(timer);
     }
-  }, [isLoading, isAuthenticated]);
+  }, [loading, isAuthenticated]);
 
   // ENHANCED: Debug logging
   useEffect(() => {
     console.log("[Subcategories] Auth state:", {
-      isLoading,
+      isLoading: loading,
       isAuthenticated,
       hasProfile: !!profile,
       role: profile?.role,
       isAdmin,
       authInitialized
     });
-  }, [isLoading, isAuthenticated, profile, isAdmin, authInitialized]);
+  }, [loading, isAuthenticated, profile, isAdmin, authInitialized]);
 
   // ENHANCED: Redirect if not authenticated after loading completes
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
+    if (!loading && !isAuthenticated) {
       router.push("/login");
     }
-  }, [isLoading, isAuthenticated, router]);
+  }, [loading, isAuthenticated, router]);
 
   useEffect(() => {
-    if (!isLoading && !isAdmin) {
+    if (!loading && !isAdmin) {
       // Soft guard; page shows restricted card below
     }
-  }, [isLoading, isAdmin]);
+  }, [loading, isAdmin]);
 
   useEffect(() => {
     let mounted = true;
@@ -223,7 +223,7 @@ export default function AdminSubcategoriesPage() {
   };
 
   // ENHANCED: Show loading state until auth is fully initialized
-  if (isLoading || !authInitialized) {
+  if (loading || !authInitialized) {
     return (
       <AppLayout>
         <div className="p-6 space-y-6">

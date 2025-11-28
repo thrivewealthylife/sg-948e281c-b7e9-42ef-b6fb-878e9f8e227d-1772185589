@@ -20,7 +20,7 @@ import { useAuth } from "@/contexts/AuthContext";
 
 export default function ThankYouPage() {
   const router = useRouter();
-  const { user, profile, isLoading: isAuthLoading } = useAuth();
+  const { user, profile, loading: isAuthLoading } = useAuth();
 
   const planDetails = useMemo(() => {
     const plan = profile?.plan;
