@@ -76,6 +76,22 @@ export const profileService = {
   },
 
   /**
+   * Clears all user profile caches. Used for cross-tab logout.
+   */
+  clearCache(): void {
+    try {
+      Object.keys(localStorage).forEach(key => {
+        if (key.startsWith(PROFILE_CACHE_KEY)) {
+          localStorage.removeItem(key);
+        }
+      });
+      console.log("[profileService] 🧹 All profile caches cleared");
+    } catch (error) {
+      console.error("[profileService] Error clearing all profile caches:", error);
+    }
+  },
+
+  /**
    * NUCLEAR OPTION: Fetch profile with absolutely no caching
    * Uses a random query parameter to prevent ANY caching
    */
