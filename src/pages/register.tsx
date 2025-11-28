@@ -1,4 +1,3 @@
-
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
@@ -13,7 +12,7 @@ import { Loader2, Mail } from "lucide-react";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { loginWithGoogle } = useAuth();
+  const { loginWithGoogle, signUpWithEmail } = useAuth();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,27 +25,19 @@ export default function RegisterPage() {
     setLoading(true);
 
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            full_name: fullName,
-          },
-        },
-      });
+      const { error } = await signUpWithEmail(email, password, fullName);
 
       if (error) {
         setError(error.message);
-        setLoading(false);
-        return;
-      }
-
-      if (data.user) {
+      } else {
+        // On successful sign-up, Supabase sends a confirmation email.
+        // The user is effectively logged in, so we can redirect to the callback
+        // which will wait for the profile and then go to the welcome page.
         router.push("/auth/callback");
       }
     } catch (err) {
       setError("An unexpected error occurred. Please try again.");
+    } finally {
       setLoading(false);
     }
   }

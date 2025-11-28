@@ -63,7 +63,7 @@ export function ProtectedRoute({
       let hasRequiredAccess = true;
       let reason = "";
 
-      if (requireAdmin && !authorizationService.isAdmin(profile.role ?? undefined)) {
+      if (requireAdmin && !authorizationService.isAdmin(profile.role || undefined)) {
         hasRequiredAccess = false;
         reason = "Admin access required";
       } else if (requiredRole && !authorizationService.hasRoleLevel(profile.role || "user", requiredRole)) {

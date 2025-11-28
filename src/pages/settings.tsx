@@ -62,7 +62,7 @@ export default function SettingsPage() {
   const { user, profile, refreshProfile, logout, loading: isAuthLoading } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
-  const { lang, setLang } = useI1n();
+  const { lang, setLang } = useI18n();
   const [activeTab, setActiveTab] = useState<string>("profile");
   useEffect(() => {
     const tab = typeof router.query.tab === "string" ? router.query.tab : null;

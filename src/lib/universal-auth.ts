@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -82,6 +81,42 @@ export async function loginWithEmail(
     return { error: null };
   } catch (error) {
     console.error("Email login error:", error);
+    return { error: error as Error };
+  }
+}
+
+export async function signUpWithEmail(
+  email: string,
+  password: string,
+  fullName: string
+): Promise<{ error: Error | null }> {
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: fullName,
+        },
+      },
+    });
+
+    if (error) throw error;
+    
+    // After sign up, the user is automatically signed in, so we update the auth state
+    if (data.session && data.user) {
+      sessionCache = { session: data.session, timestamp: Date.now() };
+      updateAuthState({
+        user: data.user,
+        session: data.session,
+        loading: false,
+      });
+      // The profile will be created by a DB trigger and fetched by the callback page
+    }
+
+    return { error: null };
+  } catch (error) {
+    console.error("Email sign up error:", error);
     return { error: error as Error };
   }
 }

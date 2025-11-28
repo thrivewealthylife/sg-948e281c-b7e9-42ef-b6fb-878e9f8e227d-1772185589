@@ -10,6 +10,7 @@ import {
   getProfile,
   isAuthenticated as uamIsAuthenticated,
   getAuthState,
+  signUpWithEmail as uamSignUpWithEmail,
 } from "@/lib/universal-auth";
 import type { User, Session } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -25,6 +26,7 @@ interface AuthContextType {
   isOnline: boolean;
   loginWithGoogle: () => Promise<{ error: Error | null }>;
   loginWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signUpWithEmail: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -110,6 +112,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     isOnline,
     loginWithGoogle,
     loginWithEmail: uamLoginWithEmail,
+    signUpWithEmail: uamSignUpWithEmail,
     logout: handleLogout,
     refreshProfile,
   };
