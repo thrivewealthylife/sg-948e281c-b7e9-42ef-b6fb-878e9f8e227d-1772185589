@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { getSession, fetchProfile } from "@/lib/universal-auth";
@@ -5,102 +6,126 @@ import { Loader2 } from "lucide-react";
 
 export default function AuthCallback() {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<string>("Completing sign in...");
+  const [status, setStatus] = useState<"loading" | "error">("loading");
+  const [errorMessage, setErrorMessage] = useState<string>("");
 
   useEffect(() => {
-    handleCallback();
-  }, []);
+    let mounted = true;
+    let retryCount = 0;
+    const MAX_RETRIES = 5;
+    const RETRY_DELAY = 1000;
 
-  async function handleCallback() {
-    try {
-      setStatus("Verifying authentication...");
+    async function handleCallback() {
+      try {
+        // Wait for the OAuth flow to complete
+        await new Promise(resolve => setTimeout(resolve, 500));
 
-      // 1. Read the Supabase session with timeout protection
-      const sessionPromise = getSession();
-      const timeoutPromise = new Promise<null>((resolve) =>
-        setTimeout(() => {
-          console.warn("[Callback] Session fetch timed out");
-          resolve(null);
-        }, 5000)
-      );
+        // Get the session
+        const session = await getSession();
 
-      const session = await Promise.race([sessionPromise, timeoutPromise]);
+        if (!session?.user) {
+          if (retryCount < MAX_RETRIES) {
+            retryCount++;
+            console.log(`Retry ${retryCount}/${MAX_RETRIES}: Session not ready yet`);
+            setTimeout(handleCallback, RETRY_DELAY);
+            return;
+          }
 
-      if (!session) {
-        setError("Authentication failed. Please try again.");
-        setTimeout(() => router.push("/login"), 2000);
-        return;
-      }
-
-      setStatus("Loading your profile...");
-
-      // 2. Wait for profile creation with exponential backoff
-      const maxAttempts = 8; // Reduced from 10 for faster feedback
-      let profile = null;
-      let delay = 300; // Start with 300ms
-
-      for (let i = 0; i < maxAttempts; i++) {
-        profile = await fetchProfile();
-        
-        if (profile) {
-          break; // Profile found, exit loop
+          if (mounted) {
+            setStatus("error");
+            setErrorMessage("Authentication failed. Please try again.");
+          }
+          return;
         }
+
+        console.log("Session established:", session.user.id);
+
+        // Try to fetch profile with retries
+        let profile = null;
+        let profileRetries = 0;
+        const MAX_PROFILE_RETRIES = 3;
+
+        while (!profile && profileRetries < MAX_PROFILE_RETRIES) {
+          profile = await fetchProfile();
+          
+          if (!profile) {
+            profileRetries++;
+            console.log(`Profile retry ${profileRetries}/${MAX_PROFILE_RETRIES}`);
+            await new Promise(resolve => setTimeout(resolve, 1000));
+          }
+        }
+
+        if (!mounted) return;
+
+        // Check onboarding status
+        const needsOnboarding = !profile?.onboarding_completed;
+
+        if (needsOnboarding) {
+          console.log("Redirecting to onboarding");
+          router.replace("/onboarding");
+        } else {
+          console.log("Redirecting to welcome");
+          router.replace("/welcome");
+        }
+
+      } catch (error) {
+        console.error("Callback error:", error);
         
-        // Exponential backoff: 300ms, 600ms, 1200ms, etc.
-        await new Promise((resolve) => setTimeout(resolve, delay));
-        delay = Math.min(delay * 2, 2000); // Cap at 2 seconds
-      }
+        if (retryCount < MAX_RETRIES) {
+          retryCount++;
+          console.log(`Retry ${retryCount}/${MAX_RETRIES} after error`);
+          setTimeout(handleCallback, RETRY_DELAY);
+          return;
+        }
 
-      // 3. Determine redirect based on onboarding status
-      if (!profile) {
-        // Profile creation timed out - redirect to onboarding anyway
-        console.warn("[Callback] Profile fetch timed out, redirecting to onboarding");
-        router.push("/onboarding");
-        return;
+        if (mounted) {
+          setStatus("error");
+          setErrorMessage("An error occurred during authentication. Please try again.");
+        }
       }
-
-      setStatus("Redirecting...");
-
-      // Check if user needs onboarding
-      if (!profile.full_name || !profile.plan) {
-        router.push("/onboarding");
-      } else {
-        // User is fully onboarded, go to main app
-        router.push("/today");
-      }
-    } catch (err) {
-      console.error("Auth callback error:", err);
-      setError("Authentication failed. Please try again.");
-      setTimeout(() => router.push("/login"), 2000);
     }
-  }
 
-  // Show error state
-  if (error) {
+    handleCallback();
+
+    return () => {
+      mounted = false;
+    };
+  }, [router]);
+
+  if (status === "error") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-white to-blue-50">
-        <div className="text-center space-y-4 px-4">
-          <div className="text-red-600 text-lg font-semibold">{error}</div>
-          <div className="text-gray-600 text-sm">Redirecting to login...</div>
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-red-50 via-white to-orange-50">
+        <div className="text-center max-w-md px-4">
+          <div className="mx-auto w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4">
+            <svg className="w-8 h-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Authentication Error</h2>
+          <p className="text-gray-600 mb-6">{errorMessage}</p>
+          <button
+            onClick={() => router.push("/login")}
+            className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-cyan-600 text-white rounded-lg font-semibold hover:from-indigo-700 hover:to-cyan-700 transition-all"
+          >
+            Return to Login
+          </button>
         </div>
       </div>
     );
   }
 
-  // Show loading state with status
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-white to-blue-50">
-      <div className="text-center space-y-6 px-4">
-        <div className="relative">
-          <Loader2 className="h-16 w-16 animate-spin text-purple-600 mx-auto" />
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="h-12 w-12 rounded-full bg-purple-100 animate-pulse" />
-          </div>
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-cyan-50">
+      <div className="text-center">
+        <div className="mx-auto w-16 h-16 bg-gradient-to-br from-indigo-500 to-cyan-500 rounded-2xl flex items-center justify-center shadow-lg mb-6 animate-pulse">
+          <Loader2 className="h-8 w-8 text-white animate-spin" />
         </div>
-        <div className="space-y-2">
-          <div className="text-gray-900 text-lg font-semibold">{status}</div>
-          <div className="text-gray-600 text-sm">This will only take a moment</div>
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">Completing Sign In</h2>
+        <p className="text-gray-600">Please wait while we set up your account...</p>
+        <div className="mt-8 flex items-center justify-center space-x-2">
+          <div className="w-2 h-2 bg-indigo-600 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+          <div className="w-2 h-2 bg-indigo-600 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+          <div className="w-2 h-2 bg-indigo-600 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
         </div>
       </div>
     </div>

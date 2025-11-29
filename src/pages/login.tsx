@@ -1,25 +1,28 @@
+
 import { useState, FormEvent, useEffect } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/contexts/UniversalAuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, Mail } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { loginWithEmail, loginWithGoogle, isAuthenticated, loading: authLoading } = useAuth();
+  const { loginWithEmail, loginWithGoogle, isAuthenticated, loading: authLoading } = useUniversalAuth();
+  
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
+  const [emailSubmitting, setEmailSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const redirectPath = typeof router.query.redirect === "string" ? router.query.redirect : "/welcome";
 
+  // Redirect if already authenticated
   useEffect(() => {
     if (!authLoading && isAuthenticated) {
       router.replace(redirectPath);
@@ -29,72 +32,92 @@ export default function LoginPage() {
   async function handleEmailLogin(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    setSubmitting(true);
+    setEmailSubmitting(true);
 
     try {
       const { error } = await loginWithEmail(email, password);
       
       if (error) {
-        setError(error.message);
-        setSubmitting(false);
+        setError(error.message || "Invalid email or password");
+        setEmailSubmitting(false);
       } else {
-        // Don't set submitting to false - let the redirect happen
+        // Success - redirect handled by auth context
         router.push(redirectPath);
       }
     } catch (err) {
       setError("An unexpected error occurred. Please try again.");
-      setSubmitting(false);
+      setEmailSubmitting(false);
     }
   }
 
   async function handleGoogleLogin() {
     setError(null);
-    setGoogleLoading(true);
+    setGoogleSubmitting(true);
 
     try {
       const { error } = await loginWithGoogle();
       
       if (error) {
-        setError(error.message);
-        setGoogleLoading(false);
+        setError(error.message || "Google sign-in failed");
+        setGoogleSubmitting(false);
       }
-      // Don't set loading to false on success - OAuth redirect will handle it
-      // The loading state provides immediate visual feedback
+      // Success - OAuth redirect will happen automatically
     } catch (err) {
       setError("An unexpected error occurred. Please try again.");
-      setGoogleLoading(false);
+      setGoogleSubmitting(false);
     }
   }
 
+  const isBusy = emailSubmitting || googleSubmitting || authLoading;
+
+  // Show loading state while checking auth
+  if (authLoading && !isBusy) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-cyan-50">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto text-indigo-600" />
+          <p className="mt-4 text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-white to-blue-50 p-4">
-      <Card className="w-full max-w-md shadow-xl">
-        <CardHeader className="space-y-1 pb-6">
-          <CardTitle className="text-3xl font-bold text-center bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-cyan-50 p-4">
+      <Card className="w-full max-w-md shadow-2xl border-0 bg-white/80 backdrop-blur-sm">
+        <CardHeader className="space-y-3 pb-8 pt-8">
+          <div className="mx-auto w-16 h-16 bg-gradient-to-br from-indigo-500 to-cyan-500 rounded-2xl flex items-center justify-center shadow-lg">
+            <svg className="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <CardTitle className="text-3xl font-bold text-center bg-gradient-to-r from-indigo-600 to-cyan-600 bg-clip-text text-transparent">
             Welcome Back
           </CardTitle>
-          <CardDescription className="text-center text-base">
-            Sign in to your Thrive Wealthy Life account
+          <CardDescription className="text-center text-base text-gray-600">
+            Sign in to continue your journey
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-5">
+        
+        <CardContent className="space-y-6 pb-8">
           {error && (
-            <Alert variant="destructive" className="animate-in fade-in slide-in-from-top-2 duration-300">
-              <AlertDescription>{error}</AlertDescription>
+            <Alert variant="destructive" className="animate-in fade-in slide-in-from-top-2 duration-300 border-red-200 bg-red-50">
+              <AlertDescription className="text-red-800">{error}</AlertDescription>
             </Alert>
           )}
 
+          {/* Google Sign In Button */}
           <Button
             type="button"
             variant="outline"
-            className="w-full h-12 text-base font-semibold border-2 hover:border-purple-300 hover:bg-purple-50 transition-all duration-200 active:scale-[0.98]"
+            className="w-full h-12 text-base font-semibold border-2 hover:border-indigo-300 hover:bg-indigo-50 transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
             onClick={handleGoogleLogin}
-            disabled={googleLoading || submitting || authLoading}
+            disabled={isBusy}
           >
-            {googleLoading ? (
+            {googleSubmitting ? (
               <>
                 <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                Connecting to Google...
+                Connecting...
               </>
             ) : (
               <>
@@ -109,18 +132,20 @@ export default function LoginPage() {
             )}
           </Button>
 
+          {/* Divider */}
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
               <span className="w-full border-t border-gray-300" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-white px-3 text-gray-500 font-medium">Or continue with email</span>
+              <span className="bg-white px-4 text-gray-500 font-medium tracking-wide">Or sign in with email</span>
             </div>
           </div>
 
-          <form onSubmit={handleEmailLogin} className="space-y-4">
+          {/* Email Login Form */}
+          <form onSubmit={handleEmailLogin} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-sm font-medium">Email</Label>
+              <Label htmlFor="email" className="text-sm font-semibold text-gray-700">Email Address</Label>
               <Input
                 id="email"
                 type="email"
@@ -128,13 +153,13 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                disabled={submitting || googleLoading}
-                className="h-11"
+                disabled={isBusy}
+                className="h-11 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password" className="text-sm font-medium">Password</Label>
+              <Label htmlFor="password" className="text-sm font-semibold text-gray-700">Password</Label>
               <Input
                 id="password"
                 type="password"
@@ -142,17 +167,17 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                disabled={submitting || googleLoading}
-                className="h-11"
+                disabled={isBusy}
+                className="h-11 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
               />
             </div>
 
             <Button 
               type="submit" 
-              className="w-full h-12 text-base font-semibold bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 transition-all duration-200 active:scale-[0.98]" 
-              disabled={submitting || googleLoading}
+              className="w-full h-12 text-base font-semibold bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-700 hover:to-cyan-700 transition-all duration-200 active:scale-[0.98] shadow-lg disabled:opacity-50 disabled:cursor-not-allowed" 
+              disabled={isBusy}
             >
-              {submitting ? (
+              {emailSubmitting ? (
                 <>
                   <Loader2 className="h-5 w-5 animate-spin mr-2" />
                   Signing in...
@@ -163,10 +188,14 @@ export default function LoginPage() {
             </Button>
           </form>
 
+          {/* Register Link */}
           <div className="text-center text-sm pt-2">
             <span className="text-gray-600">Don&apos;t have an account? </span>
-            <Link href="/register" className="text-purple-600 hover:text-purple-700 hover:underline font-semibold transition-colors">
-              Sign up
+            <Link 
+              href="/register" 
+              className="text-indigo-600 hover:text-indigo-700 hover:underline font-semibold transition-colors"
+            >
+              Create one now
             </Link>
           </div>
         </CardContent>
