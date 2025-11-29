@@ -22,8 +22,6 @@ export function isAdminRole(role: string | null | undefined): boolean {
 interface AuthorizationService {
   getRoleLevel(role: string): number;
   hasRoleLevel(userRole: string, requiredRole: string): boolean;
-  isAdmin(role?: string | null): boolean;
-  canAccessAdmin(role?: string | null): boolean;
   getRolePermissions(role?: string | null, plan?: string | null): RolePermissions;
   validatePermission(
     userId: string,
@@ -79,20 +77,6 @@ export const authorizationService: AuthorizationService = {
     const userLevel = this.getRoleLevel(userRole);
     const requiredLevel = this.getRoleLevel(requiredRole);
     return userLevel >= requiredLevel;
-  },
-
-  /**
-   * Check if user is admin (admin, owner, or superadmin)
-   */
-  isAdmin(role?: string | null): boolean {
-    return isAdminRole(role);
-  },
-
-  /**
-   * Check if user has admin permissions
-   */
-  canAccessAdmin(role?: string | null): boolean {
-    return isAdminRole(role);
   },
 
   /**
