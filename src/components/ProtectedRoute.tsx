@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { authorizationService } from "@/services/authorizationService";
+import { authorizationService, isAdminRole } from "@/services/authorizationService";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -57,11 +57,10 @@ export function ProtectedRoute({
       let hasRequiredAccess = true;
       let reason = "";
 
-      // Normalize role once: convert null to undefined and make type explicit
-      const userRole: string | undefined = profile.role ?? undefined;
-      const normalizedRole = (userRole || "user").toLowerCase().trim();
+      const role = profile.role;
+      const normalizedRole = (role || "user").toLowerCase().trim();
 
-      if (requireAdmin && !authorizationService.isAdmin(userRole)) {
+      if (requireAdmin && !isAdminRole(role)) {
         hasRequiredAccess = false;
         reason = "Admin access required";
       } else if (

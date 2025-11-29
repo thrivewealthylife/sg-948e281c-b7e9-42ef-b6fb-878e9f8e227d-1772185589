@@ -13,6 +13,12 @@ export interface RolePermissions {
   canAccessPremiumFeatures: boolean;
 }
 
+export function isAdminRole(role: string | null | undefined): boolean {
+  if (!role) return false;
+  const normalizedRole = role.toLowerCase().trim();
+  return ["admin", "owner", "superadmin"].includes(normalizedRole);
+}
+
 interface AuthorizationService {
   getRoleLevel(role: string): number;
   hasRoleLevel(userRole: string, requiredRole: string): boolean;
@@ -77,19 +83,16 @@ export const authorizationService: AuthorizationService = {
 
   /**
    * Check if user is admin (admin, owner, or superadmin)
-   * Accepts string | null | undefined and normalizes internally.
    */
   isAdmin(role?: string | null): boolean {
-    if (!role) return false;
-    const normalizedRole = role.toLowerCase().trim();
-    return ["admin", "owner", "superadmin"].includes(normalizedRole);
+    return isAdminRole(role);
   },
 
   /**
    * Check if user has admin permissions
    */
   canAccessAdmin(role?: string | null): boolean {
-    return this.isAdmin(role);
+    return isAdminRole(role);
   },
 
   /**
@@ -99,16 +102,16 @@ export const authorizationService: AuthorizationService = {
     const normalizedRole = (role || "user").toLowerCase().trim();
     const normalizedPlan = (plan || "free").toLowerCase().trim();
     
-    const isAdminRole = this.isAdmin(role);
+    const admin = isAdminRole(role);
     const isPremiumPlan = ["premium", "lifetime"].includes(normalizedPlan);
     
     return {
-      canAccessAdmin: isAdminRole,
+      canAccessAdmin: admin,
       canManageUsers: ["owner", "superadmin"].includes(normalizedRole),
       canManageRoles: normalizedRole === "superadmin",
-      canManageContent: isAdminRole,
-      canViewAnalytics: isAdminRole,
-      canAccessPremiumFeatures: isPremiumPlan || isAdminRole,
+      canManageContent: admin,
+      canViewAnalytics: admin,
+      canAccessPremiumFeatures: isPremiumPlan || admin,
     };
   },
 
