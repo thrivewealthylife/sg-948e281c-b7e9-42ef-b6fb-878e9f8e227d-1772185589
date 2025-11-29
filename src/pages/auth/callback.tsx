@@ -1,7 +1,5 @@
-
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import { supabase } from "@/integrations/supabase/client";
 import { fetchProfile, getSession } from "@/lib/universal-auth";
 import { Loader2 } from "lucide-react";
 
@@ -15,56 +13,54 @@ export default function AuthCallback() {
 
   async function handleCallback() {
     try {
+      // 1. Read the Supabase session
       const session = await getSession();
 
       if (!session) {
         setError("Authentication failed. Please try again.");
-        setTimeout(() => router.push("/login"), 2000);
         return;
       }
 
-      const startTime = Date.now();
-      const maxWaitTime = 5000;
+      // 2. Wait for profile creation (trigger-based)
+      // 3. Fetch the profile ONCE
+      const maxAttempts = 10; // 5 seconds total (500ms * 10)
       let profile = null;
 
-      while (!profile && Date.now() - startTime < maxWaitTime) {
+      for (let i = 0; i < maxAttempts; i++) {
         profile = await fetchProfile();
         
-        if (!profile) {
-          await new Promise((resolve) => setTimeout(resolve, 500));
+        if (profile) {
+          break; // Profile found, exit loop
         }
+        
+        // Wait 500ms before next attempt
+        await new Promise((resolve) => setTimeout(resolve, 500));
       }
 
-      if (!profile) {
-        setError("Profile creation is taking longer than expected. Redirecting...");
-      }
-
-      router.push("/welcome");
+      // 4. Save user + profile into global store (handled automatically by universal-auth)
+      
+      // 5. Redirect user to /dashboard
+      router.push("/dashboard");
     } catch (err) {
-      console.error("Callback error:", err);
+      console.error("Auth callback error:", err);
       setError("Authentication failed. Please try again.");
-      setTimeout(() => router.push("/login"), 2000);
     }
   }
 
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-white to-blue-50">
-      <div className="text-center space-y-4">
-        {error ? (
-          <>
-            <div className="text-red-600 text-lg font-medium">{error}</div>
-            <p className="text-gray-600">Redirecting to login...</p>
-          </>
-        ) : (
-          <>
-            <Loader2 className="h-12 w-12 animate-spin text-purple-600 mx-auto" />
-            <h2 className="text-xl font-semibold text-gray-800">
-              Completing authentication...
-            </h2>
-            <p className="text-gray-600">Please wait a moment</p>
-          </>
-        )}
+  // 6. If session fails → show error message
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-lg text-red-600">{error}</p>
+        </div>
       </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center">
+      <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
     </div>
   );
 }
