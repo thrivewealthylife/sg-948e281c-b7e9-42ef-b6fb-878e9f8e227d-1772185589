@@ -255,7 +255,7 @@ export default function AdminSubcategoriesPage() {
                 <p className="text-sm text-muted-foreground">
                   Current role: <Badge variant="outline">{profile?.role || 'none'}</Badge>
                 </p>
-                <Button variant="outline" onClick={() => router.push("/welcome")}>Go Home</Button>
+                <Button variant="outline" onClick={() => router.push("/login")}>Go Home</Button>
               </div>
             </CardContent>
           </Card>

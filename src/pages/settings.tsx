@@ -386,7 +386,7 @@ export default function SettingsPage() {
       });
 
       await logout();
-      router.push("/welcome");
+      router.push("/login");
     } catch (error) {
       toast({
         title: "Error",

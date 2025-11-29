@@ -289,7 +289,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
 
   const handleLogout = () => {
     logout();
-    router.push("/welcome");
+    router.push("/login");
   };
 
   if (loading && !user) {
