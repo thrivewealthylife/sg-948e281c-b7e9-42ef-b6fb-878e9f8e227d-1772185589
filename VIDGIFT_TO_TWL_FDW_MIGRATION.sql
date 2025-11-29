@@ -1,4 +1,3 @@
-
 -- =====================================================
 -- VIDGIFT TO TWL - COMPLETE FDW MIGRATION SCRIPT
 -- =====================================================
@@ -27,25 +26,24 @@ CREATE FOREIGN DATA WRAPPER IF NOT EXISTS postgres_wrapper
 -- =====================================================
 -- STEP 2: CREATE SERVER CONNECTION TO VIDGIFT
 -- =====================================================
--- IMPORTANT: Replace these placeholders with your actual VidGift credentials:
--- - [VIDGIFT_PROJECT_REF]: Your VidGift Supabase project reference ID
--- - [VIDGIFT_DB_PASSWORD]: Your VidGift database password
+-- VidGift Credentials:
+-- - Project Ref: rhvxzapoiowfspqvnkcm
+-- - Password: Benzina2712
 
 CREATE SERVER IF NOT EXISTS vidgift_server
   FOREIGN DATA WRAPPER postgres_wrapper
   OPTIONS (
-    host 'db.[VIDGIFT_PROJECT_REF].supabase.co',
+    host 'db.rhvxzapoiowfspqvnkcm.supabase.co',
     port '5432',
     dbname 'postgres'
   );
 
 -- Create user mapping with VidGift credentials
--- IMPORTANT: Replace [VIDGIFT_DB_PASSWORD] with your actual password
 CREATE USER MAPPING IF NOT EXISTS FOR postgres
   SERVER vidgift_server
   OPTIONS (
     user 'postgres',
-    password '[VIDGIFT_DB_PASSWORD]'
+    password 'Benzina2712'
   );
 
 -- =====================================================
@@ -57,7 +55,7 @@ DO $$
 BEGIN
   -- Try to execute a simple query on VidGift
   PERFORM dblink_exec(
-    'host=db.[VIDGIFT_PROJECT_REF].supabase.co port=5432 dbname=postgres user=postgres password=[VIDGIFT_DB_PASSWORD]',
+    'host=db.rhvxzapoiowfspqvnkcm.supabase.co port=5432 dbname=postgres user=postgres password=Benzina2712',
     'SELECT 1'
   );
   RAISE NOTICE 'Connection to VidGift successful!';
