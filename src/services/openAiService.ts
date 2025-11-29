@@ -180,7 +180,9 @@ for (let attempt = 0; attempt <= maxRetries; attempt++) {
   try {
     const selectedModel = options?.model || this.config.model;
 
-    if (!process.env.NEXT_PUBLIC_OPENAI_API_KEY) {
+    const apiKey = process.env.OPENAI_API_KEY || process.env.NEXT_PUBLIC_OPENAI_API_KEY;
+
+    if (!apiKey || apiKey === "sk-your-actual-openai-api-key-here") {
       return {
         message: "OpenAI integration is not configured. Please add your OpenAI API key in the settings.",
         metadata: { error: "missing_credentials" }
