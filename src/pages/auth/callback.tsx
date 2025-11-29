@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import { getSession, fetchProfile } from "@/lib/universal-auth";
+import { getSession, fetchProfile, getAuthState } from "@/lib/universal-auth";
 import { Loader2 } from "lucide-react";
 
 export default function AuthCallback() {
@@ -38,6 +38,17 @@ export default function AuthCallback() {
         }
 
         console.log("Session established:", session.user.id);
+
+        // CRITICAL: Ensure auth state is fully updated before redirecting
+        // Wait a moment for the auth state to propagate through the system
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        // Verify auth state is actually set
+        const authState = getAuthState();
+        if (!authState.user) {
+          console.warn("Auth state not set yet, waiting longer...");
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
 
         // Try to fetch profile with retries
         let profile = null;

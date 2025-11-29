@@ -165,6 +165,17 @@ export async function getSession(): Promise<Session | null> {
     if (error) throw error;
 
     sessionCache = { session: data.session, timestamp: Date.now() };
+    
+    // CRITICAL: Immediately update auth state when we fetch a new session
+    // This ensures the state is available for components checking authentication
+    if (data.session?.user && !authState.user) {
+      updateAuthState({
+        user: data.session.user,
+        session: data.session,
+        loading: false,
+      });
+    }
+    
     return data.session;
   } catch (error) {
     console.error("Get session error:", error);

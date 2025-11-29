@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
@@ -113,11 +112,31 @@ export default function HomePage() {
   const userName = profile?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "Friend";
 
   useEffect(() => {
-    if (!user) {
-      console.log("[HomePage] No user detected - redirecting to /login");
-      router.replace("/login");
-      return;
-    }
+    // CRITICAL: Add retry mechanism for OAuth callback scenarios
+    // When redirected from /auth/callback, auth state might not be immediately available
+    let authCheckAttempts = 0;
+    const MAX_AUTH_ATTEMPTS = 3;
+    
+    const checkAuth = () => {
+      if (!user) {
+        authCheckAttempts++;
+        
+        if (authCheckAttempts < MAX_AUTH_ATTEMPTS) {
+          console.log(`[HomePage] No user detected (attempt ${authCheckAttempts}/${MAX_AUTH_ATTEMPTS}), retrying...`);
+          setTimeout(checkAuth, 500);
+          return;
+        }
+        
+        console.log("[HomePage] No user detected after retries - redirecting to /login");
+        router.replace("/login");
+        return;
+      }
+      
+      // User is authenticated, proceed with data loading
+      console.log("[HomePage] User authenticated:", user.id);
+    };
+    
+    checkAuth();
 
     // Bootstrap from cache immediately so UI appears fast
     if (user) {
