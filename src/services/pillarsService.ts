@@ -30,7 +30,7 @@ export const pillarsService = {
     const { data, error } = await supabase
       .from("pillars")
       .select("*")
-      .order("id", { ascending: true });
+      .order("order_index", { ascending: true });
 
     if (error) throw error;
     return data || [];
