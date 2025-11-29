@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { courseService, type Course, type ModuleWithLessons, type CourseLesson } from "@/services/courseService";
 import { pillarsService } from "@/services/pillarsService";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useToast } from "@/hooks/use-toast";
 import { Checkbox } from "@/components/ui/checkbox";
 import { 
@@ -470,7 +470,7 @@ function SortableLesson({
 }
 
 function CourseBuilderPage() {
-  const { user, profile, loading: authLoading, isAuthenticated } = useAuth();
+  const { user, profile, loading: authLoading, isAuthenticated } = useUniversalAuth();
   const { toast } = useToast();
   const router = useRouter();
   

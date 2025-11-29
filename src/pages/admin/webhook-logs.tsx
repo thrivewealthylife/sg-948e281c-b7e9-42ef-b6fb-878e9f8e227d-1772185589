@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useRouter } from "next/router";
 import { CheckCircle, XCircle, ArrowLeft, ExternalLink, ShieldAlert } from "lucide-react";
 import {
@@ -42,7 +42,7 @@ const mockWebhookService = {
   };
 
 export default function WebhookLogsPage() {
-  const { user, profile, loading: authIsLoading } = useAuth();
+  const { user, profile, loading: authIsLoading } = useUniversalAuth();
   const router = useRouter();
   const [logs, setLogs] = useState<WebhookLog[]>([]);
   const [webhooks, setWebhooks] = useState<WebhookConfig[]>([]);

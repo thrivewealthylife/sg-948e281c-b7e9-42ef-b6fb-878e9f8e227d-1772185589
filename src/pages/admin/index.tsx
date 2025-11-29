@@ -46,7 +46,7 @@ import {
   Mail
 } from "lucide-react";
 import { useRouter } from "next/router";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import {
   meditationLibraryService,
   MeditationItem,
@@ -143,7 +143,7 @@ const colorPresets = [
 
 export default function AdminDashboard() {
   const router = useRouter();
-  const { user, profile, session, loading: authLoading, refreshProfile } = useAuth();
+  const { user, profile, session, loading: authLoading, refreshProfile } = useUniversalAuth();
   const { toast } = useToast();
   const MASTER_ADMIN_EMAIL_CLIENT = (envPublicMasterAdminEmail() || "maf@thrivewealthylife.com").toLowerCase();
   const [activeTab, setActiveTab] = useState("overview");
@@ -232,75 +232,39 @@ export default function AdminDashboard() {
     topUsers: Array<{ email: string; tokensToday: number; tokensMonth: number; plan: string }>;
   }>({ totalTokensToday: 0, totalTokensMonth: 0, topUsers: [] });
 
-  // Accept admin-like roles
-  const isAdminRole = (role?: string | null) => {
-    const r = (role || "").toString().trim().toLowerCase();
-    return ["admin", "owner", "superadmin"].includes(r);
-  };
+  // SIMPLIFIED: Direct role check using UAC profile
+  const isAdmin = profile?.role === "admin" || profile?.role === "owner" || profile?.role === "superadmin";
 
-  // SIMPLIFIED: Single-pass authorization check
+  // SIMPLIFIED: Single authorization effect
   useEffect(() => {
-    console.log("[Admin] Authorization check", {
-      authLoading,
-      hasUser: !!user,
-      hasProfile: !!profile,
-      profileRole: profile?.role,
-      profileEmail: profile?.email
-    });
-
-    // Wait for auth to finish loading
+    // Wait for auth to load
     if (authLoading) {
-      console.log("[Admin] Waiting for auth...");
       return;
     }
 
-    // If no user, redirect to login
+    // No user? Redirect to login
     if (!user) {
-      console.log("[Admin] No user, redirecting to login");
       router.replace("/login?redirect=/admin");
       return;
     }
 
-    // If we have a user but no profile yet, wait a moment for it to load
+    // User but no profile? Wait briefly then check
     if (!profile) {
-      console.log("[Admin] Profile not loaded yet, waiting...");
-      setIsCheckingAuth(true);
-      
-      // Give profile 2 seconds to load, then force refresh if needed
-      const timer = setTimeout(async () => {
-        console.log("[Admin] Profile still not loaded, forcing refresh...");
-        try {
-          await refreshProfile();
-          // After refresh, profile should load on next render
-        } catch (error) {
-          console.error("[Admin] Error refreshing profile:", error);
-          setShowAccessDenied(true);
-          setIsAuthorized(false);
-          setIsCheckingAuth(false);
-        }
-      }, 2000);
-      
+      const timer = setTimeout(() => {
+        refreshProfile();
+      }, 1000);
       return () => clearTimeout(timer);
     }
 
-    // We have both user and profile - check authorization
-    const hasAdminAccess = isAdminRole(profile.role);
-    console.log("[Admin] Authorization result:", {
-      email: profile.email,
-      role: profile.role,
-      hasAdminAccess
-    });
-
+    // We have user and profile - check authorization
     setIsCheckingAuth(false);
-    setIsAuthorized(hasAdminAccess);
-    setShowAccessDenied(!hasAdminAccess);
+    setIsAuthorized(isAdmin);
+    setShowAccessDenied(!isAdmin);
     
-    if (!hasAdminAccess) {
-      console.warn("[Admin] Access denied - user does not have admin role");
-    } else {
-      console.log("[Admin] ✅ Access granted - loading dashboard data");
+    if (isAdmin) {
+      console.log("[Admin] ✅ Access granted");
     }
-  }, [authLoading, user, profile, router, refreshProfile]);
+  }, [authLoading, user, profile, isAdmin, router, refreshProfile]);
 
   // Load data when authorized
   useEffect(() => {
@@ -1278,8 +1242,6 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
       
       if (response.ok) {
         setDebugProfile(data);
-      } else {
-        console.error("Debug profile fetch failed:", data);
       }
     } catch (error) {
       console.error("Error fetching debug profile:", error);
@@ -1434,10 +1396,10 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                   <div>
                     <CardTitle className="flex items-center gap-2">
                       <Shield className="w-5 h-5 text-amber-600" />
-                      Profile Debug Panel
+                      Auth Status Debug
                     </CardTitle>
                     <CardDescription>
-                      Compare your current profile state vs. database state
+                      Current authentication and authorization state
                     </CardDescription>
                   </div>
                   <Button
@@ -1449,18 +1411,16 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                     {loadingDebug ? (
                       <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Loading...</>
                     ) : (
-                      <><RotateCcw className="w-4 h-4 mr-2" />Refresh Debug Data</>
+                      <><RotateCcw className="w-4 h-4 mr-2" />Refresh</>
                     )}
                   </Button>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid md:grid-cols-2 gap-4">
-                  {/* Current Profile State (from AuthContext) */}
+                  {/* Current UAC State */}
                   <div className="space-y-3">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="secondary">Current State (AuthContext)</Badge>
-                    </div>
+                    <Badge variant="secondary">Universal Auth Context (UAC)</Badge>
                     <div className="p-4 rounded-lg bg-background border-2 space-y-2">
                       <div>
                         <Label className="text-xs text-muted-foreground">Email</Label>
@@ -1470,7 +1430,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                         <Label className="text-xs text-muted-foreground">Role</Label>
                         <div className="flex items-center gap-2">
                           <p className="text-sm font-mono">{profile?.role || "Not loaded"}</p>
-                          {profile?.role === "admin" ? (
+                          {isAdmin ? (
                             <Badge variant="default" className="text-xs">✅ Admin</Badge>
                           ) : (
                             <Badge variant="destructive" className="text-xs">❌ Not Admin</Badge>
@@ -1479,27 +1439,18 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                       </div>
                       <div>
                         <Label className="text-xs text-muted-foreground">Plan</Label>
-                        <div className="flex items-center gap-2">
-                          <p className="text-sm font-mono">{profile?.plan || "Not loaded"}</p>
-                          {profile?.plan === "lifetime" ? (
-                            <Badge variant="default" className="text-xs">✅ Lifetime</Badge>
-                          ) : (
-                            <Badge variant="secondary" className="text-xs">⚠️ {profile?.plan || "unknown"}</Badge>
-                          )}
-                        </div>
+                        <p className="text-sm font-mono">{profile?.plan || "Not loaded"}</p>
                       </div>
                       <div>
-                        <Label className="text-xs text-muted-foreground">Subscription Status</Label>
-                        <p className="text-sm font-mono">{profile?.subscription_status || "Not loaded"}</p>
+                        <Label className="text-xs text-muted-foreground">Loading</Label>
+                        <p className="text-sm font-mono">{authLoading ? "Yes" : "No"}</p>
                       </div>
                     </div>
                   </div>
 
-                  {/* Database State (fresh fetch) */}
+                  {/* Database State */}
                   <div className="space-y-3">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="default">Database State (Fresh Fetch)</Badge>
-                    </div>
+                    <Badge variant="default">Database (Fresh Fetch)</Badge>
                     {debugProfile ? (
                       <div className="p-4 rounded-lg bg-background border-2 border-green-500/50 space-y-2">
                         <div>
@@ -1519,21 +1470,10 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                         </div>
                         <div>
                           <Label className="text-xs text-muted-foreground">Plan</Label>
-                          <div className="flex items-center gap-2">
-                            <p className="text-sm font-mono">{debugProfile.profile?.plan || "N/A"}</p>
-                            {debugProfile.profile?.plan === "lifetime" ? (
-                              <Badge variant="default" className="text-xs">✅ Lifetime</Badge>
-                            ) : (
-                              <Badge variant="secondary" className="text-xs">⚠️ {debugProfile.profile?.plan || "unknown"}</Badge>
-                            )}
-                          </div>
-                        </div>
-                        <div>
-                          <Label className="text-xs text-muted-foreground">Subscription Status</Label>
-                          <p className="text-sm font-mono">{debugProfile.profile?.subscription_status || "N/A"}</p>
+                          <p className="text-sm font-mono">{debugProfile.profile?.plan || "N/A"}</p>
                         </div>
                         <div className="pt-2 border-t">
-                          <Label className="text-xs text-muted-foreground">Fetch Timestamp</Label>
+                          <Label className="text-xs text-muted-foreground">Fetched</Label>
                           <p className="text-xs font-mono text-muted-foreground">
                             {new Date(debugProfile.timestamp).toLocaleString()}
                           </p>
@@ -1542,7 +1482,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                     ) : (
                       <div className="p-8 rounded-lg bg-background border-2 border-dashed flex flex-col items-center justify-center text-center space-y-2">
                         <p className="text-sm text-muted-foreground">
-                          Click "Refresh Debug Data" to fetch current database state
+                          Click "Refresh" to fetch database state
                         </p>
                       </div>
                     )}
@@ -1552,30 +1492,28 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                 {/* Comparison Alert */}
                 {profile && debugProfile && (
                   <div className="space-y-2">
-                    {(profile.role !== debugProfile.profile?.role || profile.plan !== debugProfile.profile?.plan) ? (
+                    {(profile.role !== debugProfile.profile?.role) ? (
                       <Alert className="bg-red-50 dark:bg-red-950/20 border-red-300 dark:border-red-800">
                         <AlertCircle className="h-4 w-4 text-red-600" />
                         <AlertDescription className="text-sm text-red-800 dark:text-red-300">
-                          <p className="font-medium mb-2">⚠️ PROFILE STATE MISMATCH DETECTED</p>
-                          <ul className="text-xs space-y-1 list-disc list-inside">
-                            {profile.role !== debugProfile.profile?.role && (
-                              <li>Role mismatch: Frontend shows "{profile.role}", Database has "{debugProfile.profile?.role}"</li>
-                            )}
-                            {profile.plan !== debugProfile.profile?.plan && (
-                              <li>Plan mismatch: Frontend shows "{profile.plan}", Database has "{debugProfile.profile?.plan}"</li>
-                            )}
-                          </ul>
-                          <p className="mt-3 font-medium">
-                            → Go to your <Link href="/profile" className="underline text-red-700 dark:text-red-400">Profile page</Link> and click the "Force Refresh" button to sync your profile.
-                          </p>
+                          <p className="font-medium mb-2">⚠️ ROLE MISMATCH DETECTED</p>
+                          <p className="text-xs">UAC shows "{profile.role}" but database has "{debugProfile.profile?.role}"</p>
+                          <Button
+                            onClick={refreshProfile}
+                            size="sm"
+                            variant="outline"
+                            className="mt-3"
+                          >
+                            <RotateCcw className="w-3 h-3 mr-2" />
+                            Force Refresh Profile
+                          </Button>
                         </AlertDescription>
                       </Alert>
                     ) : (
                       <Alert className="bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
                         <AlertCircle className="h-4 w-4 text-green-600" />
                         <AlertDescription className="text-sm text-green-800 dark:text-green-300">
-                          <p className="font-medium">✅ Profile state is in sync!</p>
-                          <p className="text-xs mt-1">Frontend and database show matching role and plan values.</p>
+                          ✅ Profile state is synchronized!
                         </AlertDescription>
                       </Alert>
                     )}

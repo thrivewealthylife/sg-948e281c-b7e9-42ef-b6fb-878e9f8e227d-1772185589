@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { WebhookForm, WebhookConfig } from "@/components/admin/WebhookForm";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useRouter } from "next/router";
 import { Plus, ExternalLink, Trash2, Edit2, Activity, CheckCircle, XCircle, Info, ShieldAlert } from "lucide-react";
 import {
@@ -51,7 +51,7 @@ const mockWebhookService = {
 };
 
 export default function WebhooksAdminPage() {
-  const { user, profile, loading: authIsLoading } = useAuth();
+  const { user, profile, loading: authIsLoading } = useUniversalAuth();
   const router = useRouter();
   const [webhooks, setWebhooks] = useState<WebhookConfig[]>([]);
   const [logs, setLogs] = useState<WebhookLog[]>([]);

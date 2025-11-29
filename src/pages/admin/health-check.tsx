@@ -5,7 +5,7 @@
     import { Button } from "@/components/ui/button";
     import { Badge } from "@/components/ui/badge";
     import { Loader2, ShieldAlert, Activity, CheckCircle2, XCircle } from "lucide-react";
-    import { useAuth } from "@/contexts/AuthContext";
+    import { useUniversalAuth } from "@/hooks/use-universal-auth";
     import { useToast } from "@/hooks/use-toast";
     import { envPublicMasterAdminEmail } from "@/lib/env";
 
@@ -48,7 +48,7 @@
     );
 
     export default function AdminHealthCheckPage() {
-      const { user, profile, session, loading: authLoading } = useAuth();
+      const { user, profile, session, loading: authLoading } = useUniversalAuth();
       const { toast } = useToast();
       const [loading, setLoading] = useState(false);
       const [result, setResult] = useState<HealthOk | HealthErr | null>(null);

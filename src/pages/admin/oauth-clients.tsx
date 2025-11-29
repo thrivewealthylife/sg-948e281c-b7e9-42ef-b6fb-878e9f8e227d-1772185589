@@ -1,8 +1,7 @@
-
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,7 +30,7 @@ interface OAuthClient {
 
 export default function OAuthClientsPage() {
   const router = useRouter();
-  const { user, profile } = useAuth();
+  const { user, profile } = useUniversalAuth();
   const [loading, setLoading] = useState(true);
   const [clients, setClients] = useState<OAuthClient[]>([]);
   const [showAddDialog, setShowAddDialog] = useState(false);

@@ -22,6 +22,7 @@ export interface UniversalAuthContextType {
   loginWithGoogle: () => Promise<{ error: Error | null }>;
   loginWithEmail: (email: string, password: string) => Promise<{ error: Error | null }>;
   logout: () => Promise<{ error: Error | null }>;
+  refreshProfile: () => Promise<void>;
 }
 
 export const UniversalAuthContext = createContext<UniversalAuthContextType | undefined>(undefined);
@@ -48,6 +49,7 @@ export function UniversalAuthProvider({ children }: { children: React.ReactNode 
     loginWithGoogle,
     loginWithEmail,
     logout,
+    refreshProfile,
   };
 
   return (

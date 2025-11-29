@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { categoryService, type ContentCategory as Subcat } from "@/services/categoryService";
 import { MediaUploadInput } from "@/components/MediaUploadInput";
 import {
@@ -30,7 +30,7 @@ import {
 
 export default function AdminSubcategoriesPage() {
   const router = useRouter();
-  const { profile, loading, isAuthenticated } = useAuth();
+  const { profile, loading, isAuthenticated } = useUniversalAuth();
   const { toast } = useToast();
 
   const [isBusy, setIsBusy] = useState(false);

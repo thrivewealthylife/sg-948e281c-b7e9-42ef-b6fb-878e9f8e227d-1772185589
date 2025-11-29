@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { categoryService, type ContentCategory } from "@/services/categoryService";
 import { pillarsService, type Pillar } from "@/services/pillarsService";
 import {
@@ -60,7 +60,7 @@ import { ContentManager } from "@/components/admin/ContentManager";
 
 export default function ContentLibraryAdminPage() {
   const router = useRouter();
-  const { profile, loading, isAuthenticated } = useAuth();
+  const { profile, loading, isAuthenticated } = useUniversalAuth();
   const { toast } = useToast();
 
   const [isBusy, setIsBusy] = useState<boolean>(false);

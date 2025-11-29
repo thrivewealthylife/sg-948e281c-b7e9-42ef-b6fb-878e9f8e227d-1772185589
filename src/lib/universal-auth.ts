@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -218,6 +219,35 @@ export async function fetchProfile(): Promise<Profile | null> {
   } catch (error) {
     console.error("Fetch profile error:", error);
     return null;
+  }
+}
+
+export async function refreshProfile(): Promise<void> {
+  const user = authState.user;
+  if (!user) {
+    console.warn("[universal-auth] refreshProfile called without a user.");
+    return;
+  }
+
+  try {
+    const { data: profile, error } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .single();
+
+    if (error) {
+      console.error("[universal-auth] Error fetching profile on refresh:", error);
+      // Even if it fails, notify to potentially clear a stale profile
+      updateAuthState({ profile: null });
+      return;
+    }
+
+    console.log("[universal-auth] Profile refreshed, notifying listeners.");
+    updateAuthState({ profile });
+  } catch (err) {
+    console.error("[universal-auth] Unexpected error in refreshProfile:", err);
+    updateAuthState({ profile: null });
   }
 }
 
