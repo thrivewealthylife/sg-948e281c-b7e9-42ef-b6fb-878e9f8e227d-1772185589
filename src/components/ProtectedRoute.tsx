@@ -57,11 +57,11 @@ export function ProtectedRoute({
       let hasRequiredAccess = true;
       let reason = "";
 
-      // Normalize role once; userRole may be string or undefined
-      const userRole: string | undefined = profile.role ?? undefined;
-      const normalizedRole = (userRole || "user").toLowerCase().trim();
+      // Derive normalizedRole from profile.role safely
+      const normalizedRole = (profile.role || "user").toLowerCase().trim();
 
-      if (requireAdmin && !isAdminRole(userRole)) {
+      // Admin-only check uses profile.role directly; isAdminRole accepts string | null | undefined
+      if (requireAdmin && !isAdminRole(profile.role)) {
         hasRequiredAccess = false;
         reason = "Admin access required";
       } else if (
@@ -81,7 +81,16 @@ export function ProtectedRoute({
     };
 
     verifyAccess();
-  }, [isAuthenticated, loading, profile?.id, profile?.role, profile?.plan, requiredPlan, requiredRole, requireAdmin]);
+  }, [
+    isAuthenticated,
+    loading,
+    profile?.id,
+    profile?.role,
+    profile?.plan,
+    requiredPlan,
+    requiredRole,
+    requireAdmin,
+  ]);
 
   if (loading || (isCheckingAccess && isAuthenticated)) {
     return (
