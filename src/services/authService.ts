@@ -127,26 +127,8 @@ export const authService = {
     }
   },
 
-  async getCurrentSessionWithRetry(retries = 0): Promise<Session | null> {
-    try {
-      const { data: { session }, error } = await supabase.auth.getSession();
-      
-      if (error) {
-        if (retries < MAX_RETRIES) {
-          const delay = INITIAL_RETRY_DELAY * Math.pow(2, retries);
-          await new Promise(resolve => setTimeout(resolve, delay));
-          return this.getCurrentSessionWithRetry(retries + 1);
-        }
-        throw error;
-      }
-      
-      return session;
-    } catch (error) {
-      console.error("Session retrieval failed after retries:", error);
-      return null;
-    }
-  },
-
+  // DEPRECATED: Use UAC/UAM universal-auth.ts instead
+  // This method is kept for backward compatibility but should not be used
   async validateAndRefreshSession(): Promise<Session | null> {
     try {
       const { data: { session }, error } = await supabase.auth.getSession();
@@ -359,62 +341,9 @@ export const authService = {
     return data.subscription;
   },
 
-  async signInWithGoogle(): Promise<{ error: AuthError | null }> {
-    try {
-      const redirectUrl = `${getURL()}auth/callback`;
-
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo: redirectUrl,
-        },
-      });
-
-      if (error) {
-        console.error("[Auth] signInWithGoogle error:", error);
-        return { error: { message: error.message } };
-      }
-
-      return { error: null };
-    } catch (e: any) {
-      console.error("[Auth] unexpected signInWithGoogle error:", e);
-      return {
-        error: {
-          message:
-            e?.message ?? "An unexpected error occurred during Google sign in. Please try again.",
-        },
-      };
-    }
-  },
-
-  async signInWithFacebook(): Promise<{ error: AuthError | null }> {
-    try {
-      const redirectUrl = `${getURL()}auth/callback`;
-
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "facebook",
-        options: {
-          redirectTo: redirectUrl,
-        },
-      });
-
-      if (error) {
-        console.error("[Auth] signInWithFacebook error:", error);
-        return { error: { message: error.message } };
-      }
-
-      return { error: null };
-    } catch (e: any) {
-      console.error("[Auth] unexpected signInWithFacebook error:", e);
-      return {
-        error: {
-          message:
-            e?.message ??
-            "An unexpected error occurred during Facebook sign in. Please try again.",
-        },
-      };
-    }
-  },
+  // REMOVED: Duplicate OAuth implementations
+  // Use loginWithGoogle() and loginWithFacebook() from src/lib/universal-auth.ts instead
+  // These UAC/UAM methods are the canonical implementations
 
   // OAuth Client Management Methods
   async getAuthorizedClients(userId: string): Promise<OAuthClient[]> {
