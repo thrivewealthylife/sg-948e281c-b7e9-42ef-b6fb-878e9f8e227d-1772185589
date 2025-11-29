@@ -57,15 +57,15 @@ export function ProtectedRoute({
       let hasRequiredAccess = true;
       let reason = "";
 
-      // Normalize role: convert null to undefined and make the type explicit
-      const userRole: string | undefined = profile.role ?? undefined;
+      const role = profile.role;
+      const normalizedRole = (role || "user").toLowerCase().trim();
 
-      if (requireAdmin && !authorizationService.isAdmin(userRole)) {
+      if (requireAdmin && !authorizationService.isAdmin(role)) {
         hasRequiredAccess = false;
         reason = "Admin access required";
       } else if (
         requiredRole &&
-        !authorizationService.hasRoleLevel(userRole || "user", requiredRole)
+        !authorizationService.hasRoleLevel(normalizedRole, requiredRole)
       ) {
         hasRequiredAccess = false;
         reason = `${requiredRole} role or higher required`;
@@ -123,7 +123,6 @@ export function ProtectedRoute({
   }
 
   if (accessDenied) {
-    const normalizedRole = profile?.role ?? undefined;
     const isAdminDenial =
       requireAdmin ||
       (requiredRole && authorizationService.getRoleLevel(requiredRole) >= 3);
