@@ -25,24 +25,24 @@ export default async function handler(
       return res.status(400).json({ error: "Messages array is required" });
     }
 
-    // Check for API key with detailed logging
-    const apiKey = process.env.OPENAI_API_KEY || process.env.NEXT_PUBLIC_OPENAI_API_KEY;
-    
-    console.log("[OpenAI API] Configuration check:");
-    console.log("- OPENAI_API_KEY exists:", !!process.env.OPENAI_API_KEY);
-    console.log("- NEXT_PUBLIC_OPENAI_API_KEY exists:", !!process.env.NEXT_PUBLIC_OPENAI_API_KEY);
-    console.log("- Final apiKey exists:", !!apiKey);
-    console.log("- API key starts with:", apiKey?.substring(0, 10));
-    
-    if (!apiKey || apiKey === "sk-your-actual-openai-api-key-here") {
-      console.error("[OpenAI API] Missing or invalid API key");
-      return res.status(503).json({ 
-        error: "OpenAI is not configured correctly",
-        details: "API key is missing or invalid",
-        hasKey: !!apiKey,
-        keyPrefix: apiKey?.substring(0, 10)
-      });
-    }
+      // Check for API key with detailed logging
+      const apiKey = process.env.OPENAI_API_KEY || process.env.NEXT_PUBLIC_OPENAI_API_KEY;
+
+      console.log("[OpenAI API] Configuration check:");
+      console.log("- OPENAI_API_KEY exists:", !!process.env.OPENAI_API_KEY);
+      console.log("- NEXT_PUBLIC_OPENAI_API_KEY exists:", !!process.env.NEXT_PUBLIC_OPENAI_API_KEY);
+      console.log("- Final apiKey exists:", !!apiKey);
+      console.log("- API key starts with:", apiKey?.substring(0, 10));
+
+      if (!apiKey || apiKey === "sk-your-actual-openai-api-key-here") {
+          console.error("[OpenAI API] Missing or invalid API key");
+          return res.status(503).json({
+              error: "OpenAI is not configured correctly",
+              details: "API key is missing or invalid",
+              hasKey: !!apiKey,
+              keyPrefix: apiKey?.substring(0, 10)
+          });
+      }
 
     console.log(`[OpenAI API] Request for ${messages.length} messages with model ${model}`);
     console.log("[OpenAI API] First message preview:", messages[0]?.content?.substring(0, 100));
