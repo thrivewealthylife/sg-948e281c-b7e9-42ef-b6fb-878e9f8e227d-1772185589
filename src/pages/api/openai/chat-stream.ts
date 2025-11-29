@@ -36,10 +36,10 @@ export default async function handler(
       return res.status(400).json({ error: "Messages array is required" });
     }
 
-    const apiKey = process.env.OPENAI_API_KEY || process.env.NEXT_PUBLIC_OPENAI_API_KEY;
-    if (!apiKey || apiKey === "sk-your-actual-openai-api-key-here") {
-      return res.status(503).json({ error: "OpenAI is not configured" });
-    }
+      const apiKey = process.env.OPENAI_API_KEY || process.env.NEXT_PUBLIC_OPENAI_API_KEY;
+      if (!apiKey || apiKey === "sk-your-actual-openai-api-key-here") {
+          return res.status(503).json({ error: "OpenAI is not configured" });
+      }
 
     // If pillarName is provided, load grounded context
     let groundedMessages = messages;
