@@ -159,8 +159,9 @@ export default function WelcomePage() {
       setIsSubmitting(false);
       setAuthError(error.message || "Failed to sign in with Google. Please try again.");
     }
-    // Note: If successful, OAuth redirect happens automatically
-    // The callback page will handle the rest
+    // CRITICAL: OAuth redirect happens automatically to /auth/callback
+    // The callback page handles onboarding checks and redirects to /today → /
+    // Users will NEVER return to /welcome after Google sign-in
   };
 
   const handleEmailAuth = async (e: React.FormEvent) => {
