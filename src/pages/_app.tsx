@@ -1,7 +1,7 @@
 import type { AppProps } from "next/app";
 import "@/styles/globals.css";
 import { ThemeProvider } from "@/contexts/ThemeProvider";
-import { AuthProvider } from "@/contexts/AuthContext";
+import { UniversalAuthProvider } from "@/contexts/UniversalAuthContext";
 import { Toaster } from "@/components/ui/toaster";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { I18nProvider } from "@/contexts/I18nContext";
@@ -21,7 +21,7 @@ export default function MyApp({ Component, pageProps }: AppProps) {
         resetKeys={resetKeys}
       >
         <ThemeProvider>
-          <AuthProvider>
+          <UniversalAuthProvider>
             <CurrencyProvider>
               <ErrorBoundary
                 fallback={(error, reset) => <DefaultErrorFallback error={error} onReset={reset} />}
@@ -32,7 +32,7 @@ export default function MyApp({ Component, pageProps }: AppProps) {
               <Toaster />
               <SpeedInsights />
             </CurrencyProvider>
-          </AuthProvider>
+          </UniversalAuthProvider>
         </ThemeProvider>
       </ErrorBoundary>
     </I18nProvider>

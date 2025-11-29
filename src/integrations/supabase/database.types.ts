@@ -2920,6 +2920,7 @@ export type Database = {
           id: string
           last_email_engagement: string | null
           metadata: Json | null
+          onboarding_completed: boolean | null
           phone: string | null
           plan: string | null
           role: Database["public"]["Enums"]["user_role"]
@@ -2942,6 +2943,7 @@ export type Database = {
           id: string
           last_email_engagement?: string | null
           metadata?: Json | null
+          onboarding_completed?: boolean | null
           phone?: string | null
           plan?: string | null
           role?: Database["public"]["Enums"]["user_role"]
@@ -2964,6 +2966,7 @@ export type Database = {
           id?: string
           last_email_engagement?: string | null
           metadata?: Json | null
+          onboarding_completed?: boolean | null
           phone?: string | null
           plan?: string | null
           role?: Database["public"]["Enums"]["user_role"]

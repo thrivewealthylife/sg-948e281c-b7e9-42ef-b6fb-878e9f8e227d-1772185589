@@ -14,7 +14,7 @@ import {
   Sparkles,
   Loader2
 } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/contexts/UniversalAuthContext";
 import { pillarsService } from "@/services/pillarsService";
 import { userGoalsService } from "@/services/userGoalsService";
 import { progressService } from "@/services/progressService";
@@ -84,7 +84,7 @@ export default function OnboardingPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const router = useRouter();
-  const { user, profile } = useAuth();
+  const { user, profile } = useUniversalAuth();
 
   const step = onboardingSteps[currentStep];
   const progress = ((currentStep + 1) / onboardingSteps.length) * 100;
