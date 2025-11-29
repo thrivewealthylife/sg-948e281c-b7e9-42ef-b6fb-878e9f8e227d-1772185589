@@ -13,7 +13,7 @@ export function useOnlineStatus() {
       setIsOnline(false);
     }
     
-    if (typeof window !== "undefined" &amp;&amp; typeof window.navigator.onLine !== "undefined") {
+    if (typeof window !== "undefined" && typeof window.navigator.onLine !== "undefined") {
       setIsOnline(window.navigator.onLine);
     }
 
