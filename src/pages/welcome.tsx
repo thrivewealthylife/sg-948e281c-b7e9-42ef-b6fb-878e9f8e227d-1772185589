@@ -207,28 +207,26 @@ export default function WelcomePage() {
         </div>
 
         <div className="relative z-20 px-6 pb-8 space-y-3 flex flex-col items-center">
-          <Link href="/login" className="w-full max-w-sm">
-            <Button
-              size="lg"
-              className="w-full h-12 bg-white hover:bg-white/90 text-slate-900 font-semibold text-base shadow-2xl rounded-2xl transition-all"
-            >
-              Log In
-            </Button>
-          </Link>
+          <Button
+            size="lg"
+            onClick={() => router.push("/login")}
+            className="w-full max-w-sm h-12 bg-white hover:bg-white/90 text-slate-900 font-semibold text-base shadow-2xl rounded-2xl transition-all"
+          >
+            Log In
+          </Button>
 
           <div className="w-full max-w-sm space-y-2">
             <p className="text-xs font-medium text-white/70 text-center">
               New to Thrive Wealthy Life?
             </p>
-            <Link href="/register" className="block">
-              <Button
-                variant="outline"
-                size="lg"
-                className="w-full h-12 bg-transparent hover:bg-white/10 text-white hover:text-white border-2 border-white/20 hover:border-white/40 font-semibold text-base backdrop-blur-xl rounded-2xl transition-all"
-              >
-                Create a free account
-              </Button>
-            </Link>
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => router.push("/register")}
+              className="w-full h-12 bg-transparent hover:bg-white/10 text-white hover:text-white border-2 border-white/20 hover:border-white/40 font-semibold text-base backdrop-blur-xl rounded-2xl transition-all"
+            >
+              Create a free account
+            </Button>
           </div>
         </div>
       </div>
