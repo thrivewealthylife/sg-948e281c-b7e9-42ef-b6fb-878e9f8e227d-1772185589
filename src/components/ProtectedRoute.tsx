@@ -54,8 +54,8 @@ export function ProtectedRoute({
         return;
       }
 
-      // Convert null to undefined for the role
-      const normalizedRole: string | undefined = profile.role ?? undefined;
+      // FIXED: Convert null to undefined using nullish coalescing
+      const normalizedRole = profile.role ?? undefined;
 
       let hasRequiredAccess = true;
       let reason = "";
@@ -123,7 +123,7 @@ export function ProtectedRoute({
   }
 
   if (accessDenied) {
-    const normalizedRole: string | undefined = profile?.role ?? undefined;
+    const normalizedRole = profile?.role ?? undefined;
     const isAdminDenial =
       requireAdmin ||
       (requiredRole && authorizationService.getRoleLevel(requiredRole) >= 3);
