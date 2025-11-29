@@ -19,7 +19,7 @@ import {
   ArrowLeft
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useToast } from "@/hooks/use-toast";
 
 export interface MediaPlayerProps {
@@ -57,7 +57,7 @@ export function ImmersiveMediaPlayer({
   onNavigate,
   canFavorite = true
 }: MediaPlayerProps) {
-  const { user } = useAuth();
+  const { user } = useUniversalAuth();
   const { toast } = useToast();
   const audioRef = useRef<HTMLAudioElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);

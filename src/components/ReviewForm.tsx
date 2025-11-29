@@ -1,10 +1,9 @@
-
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { StarRating } from "@/components/ui/star-rating";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { affirmationReviewsService } from "@/services/affirmationReviewsService";
 import { useToast } from "@/hooks/use-toast";
 
@@ -14,7 +13,7 @@ interface ReviewFormProps {
 }
 
 export function ReviewForm({ category, onReviewSubmitted }: ReviewFormProps) {
-  const { user } = useAuth();
+  const { user } = useUniversalAuth();
   const { toast } = useToast();
   const [rating, setRating] = useState(0);
   const [reviewText, setReviewText] = useState("");

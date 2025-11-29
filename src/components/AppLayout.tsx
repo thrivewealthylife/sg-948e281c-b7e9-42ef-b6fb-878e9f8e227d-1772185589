@@ -1,9 +1,8 @@
-
 import { ReactNode, useState, useEffect, useMemo } from "react";
 import type React from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { Button } from "@/components/ui/button";
 import { 
   Home,
@@ -63,6 +62,7 @@ import { Footer } from "@/components/Footer";
 import { useI18n } from "@/contexts/I18nContext";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useOnlineStatus } from "@/hooks/use-online-status";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -109,7 +109,8 @@ const secondaryNavLinks = [
 
 export function AppLayout({ children, hideTopMenu = false, headerBorderless = false, fullBleed = false, noBottomSafeArea = false }: AppLayoutProps) {
   const router = useRouter();
-  const { user, profile, logout, loading, refreshProfile, isOnline } = useAuth();
+  const { user, profile, logout, loading, refreshProfile } = useUniversalAuth();
+  const isOnline = useOnlineStatus();
   const { lang, dir } = useI18n();
   const [loadingTimedOut, setLoadingTimedOut] = useState(false);
   const [isRefreshingProfile, setIsRefreshingProfile] = useState(false);

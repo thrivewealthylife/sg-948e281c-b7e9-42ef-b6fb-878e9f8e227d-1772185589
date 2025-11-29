@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,7 +12,7 @@ import {
   Book
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { affirmationFavoritesService } from "@/services/affirmationFavoritesService";
 import { useToast } from "@/hooks/use-toast";
 import type { AffirmationItem } from "@/services/contentLibraryService";
@@ -35,7 +34,7 @@ export function AffirmationCard({
   onNext,
   accentColor
 }: AffirmationCardProps) {
-  const { user } = useAuth();
+  const { user } = useUniversalAuth();
   const { toast } = useToast();
   const [isPlaying, setIsPlaying] = useState(false);
   const [isFavorited, setIsFavorited] = useState(false);

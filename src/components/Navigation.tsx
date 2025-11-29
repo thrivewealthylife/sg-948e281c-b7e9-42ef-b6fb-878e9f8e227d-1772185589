@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { Button } from "@/components/ui/button";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { Star, User, Settings, LogOut, Crown } from "lucide-react";
@@ -14,7 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 
 export function Navigation() {
-  const { user, profile, isAuthenticated, logout } = useAuth();
+  const { user, profile, isAuthenticated, logout } = useUniversalAuth();
 
   return (
     <header className="border-b border-border bg-card/80 backdrop-blur-xl sticky top-0 z-50">

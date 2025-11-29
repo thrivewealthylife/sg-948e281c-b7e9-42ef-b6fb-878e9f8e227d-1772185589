@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { backupService, type BackupMetadata } from "@/services/backupService";
 import { supabase } from "@/integrations/supabase/client";
 import { Cloud, Download, Upload, RefreshCw, ShieldCheck, Link2, Trash2, Loader2, Lock } from "lucide-react";
@@ -15,7 +14,7 @@ import { DropboxSection } from "@/components/backup/DropboxSection";
 import { OneDriveSection } from "@/components/backup/OneDriveSection";
 
 export function BackupRecoveryPanel() {
-  const { user } = useAuth();
+  const { user } = useUniversalAuth();
   const { toast } = useToast();
 
   const [passphrase, setPassphrase] = useState<string>("");
