@@ -13,8 +13,8 @@ export interface RolePermissions {
   canAccessPremiumFeatures: boolean;
 }
 
-// Updated: only allow string | undefined, not null, to avoid TS2345 at call sites
-export function isAdminRole(role: string | undefined): boolean {
+// Allow string | null | undefined for maximum compatibility with DB types and callers
+export function isAdminRole(role: string | null | undefined): boolean {
   if (!role) return false;
   const normalizedRole = role.toLowerCase().trim();
   return ["admin", "owner", "superadmin"].includes(normalizedRole);
@@ -87,7 +87,7 @@ export const authorizationService: AuthorizationService = {
     const normalizedRole = (role || "user").toLowerCase().trim();
     const normalizedPlan = (plan || "free").toLowerCase().trim();
     
-    const admin = isAdminRole(role ?? undefined);
+    const admin = isAdminRole(role);
     const isPremiumPlan = ["premium", "lifetime"].includes(normalizedPlan);
     
     return {

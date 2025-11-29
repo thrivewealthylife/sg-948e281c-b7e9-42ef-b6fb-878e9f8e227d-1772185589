@@ -57,12 +57,11 @@ export function ProtectedRoute({
       let hasRequiredAccess = true;
       let reason = "";
 
-      // Normalize role once and ensure it's string | undefined (no null)
+      // Normalize role once; userRole may be string or undefined
       const userRole: string | undefined = profile.role ?? undefined;
       const normalizedRole = (userRole || "user").toLowerCase().trim();
 
-      // Explicit assertion to satisfy TS and remove string | null possibility
-      if (requireAdmin && !isAdminRole(userRole as string | undefined)) {
+      if (requireAdmin && !isAdminRole(userRole)) {
         hasRequiredAccess = false;
         reason = "Admin access required";
       } else if (
