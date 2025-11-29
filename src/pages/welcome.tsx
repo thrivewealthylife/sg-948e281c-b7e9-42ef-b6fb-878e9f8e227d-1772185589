@@ -52,12 +52,11 @@ export default function WelcomePage() {
   const [showSessionExpiredMessage, setShowSessionExpiredMessage] = useState(false);
   const hasRedirected = useRef(false);
 
-  // Check for session expiration on mount
   useEffect(() => {
-    const sessionExpired = sessionStorage.getItem('sessionExpired');
-    if (sessionExpired === 'true') {
+    const sessionExpired = sessionStorage.getItem("sessionExpired");
+    if (sessionExpired === "true") {
       setShowSessionExpiredMessage(true);
-      sessionStorage.removeItem('sessionExpired');
+      sessionStorage.removeItem("sessionExpired");
       
       const timer = setTimeout(() => {
         setShowSessionExpiredMessage(false);
@@ -67,19 +66,12 @@ export default function WelcomePage() {
     }
   }, []);
 
-  // Handle authenticated user redirect with guards to prevent loops
   useEffect(() => {
-    // Prevent multiple redirects
     if (hasRedirected.current) return;
     
-    // Only redirect if:
-    // 1. We're done loading
-    // 2. User is authenticated
-    // 3. We haven't already redirected
     if (!loading && isAuthenticated) {
       hasRedirected.current = true;
       
-      // Small delay to ensure auth state is stable
       const redirectTimer = setTimeout(() => {
         if (!profile?.full_name || !profile?.plan) {
           router.replace("/onboarding");
@@ -95,7 +87,6 @@ export default function WelcomePage() {
   const currentPillar = pillars[currentSlide];
   const Icon = currentPillar.icon;
 
-  // Auto-advance slides
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % pillars.length);
@@ -120,7 +111,16 @@ export default function WelcomePage() {
     }
   };
 
-  // Show loading state while checking authentication
+  const handleLoginClick = () => {
+    console.log("[WelcomePage] Log In button clicked");
+    router.push("/login");
+  };
+
+  const handleCreateAccountClick = () => {
+    console.log("[WelcomePage] Create free account button clicked");
+    router.push("/register");
+  };
+
   if (loading) {
     return (
       <div className="relative h-screen overflow-hidden bg-black flex items-center justify-center">
@@ -150,7 +150,6 @@ export default function WelcomePage() {
       </div>
 
       <div className="relative z-10 h-full flex flex-col justify-between">
-        {/* Session Expired Alert */}
         {showSessionExpiredMessage && (
           <div className="absolute top-4 left-4 right-4 z-50 animate-in fade-in slide-in-from-top-4 duration-500">
             <Alert className="bg-amber-500/20 border-amber-500/50 backdrop-blur-xl">
@@ -208,8 +207,9 @@ export default function WelcomePage() {
 
         <div className="relative z-20 px-6 pb-8 space-y-3 flex flex-col items-center">
           <Button
+            type="button"
             size="lg"
-            onClick={() => router.push("/login")}
+            onClick={handleLoginClick}
             className="w-full max-w-sm h-12 bg-white hover:bg-white/90 text-slate-900 font-semibold text-base shadow-2xl rounded-2xl transition-all"
           >
             Log In
@@ -220,9 +220,10 @@ export default function WelcomePage() {
               New to Thrive Wealthy Life?
             </p>
             <Button
+              type="button"
               variant="outline"
               size="lg"
-              onClick={() => router.push("/register")}
+              onClick={handleCreateAccountClick}
               className="w-full h-12 bg-transparent hover:bg-white/10 text-white hover:text-white border-2 border-white/20 hover:border-white/40 font-semibold text-base backdrop-blur-xl rounded-2xl transition-all"
             >
               Create a free account
