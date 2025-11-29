@@ -19,7 +19,9 @@ export default function LoginPage() {
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const redirectPath = typeof router.query.redirect === "string" ? router.query.redirect : "/welcome";
+  // CRITICAL: Default redirect should be /today (which redirects to homepage)
+  // This matches the OAuth callback flow: /auth/callback → /today → /
+  const redirectPath = typeof router.query.redirect === "string" ? router.query.redirect : "/today";
 
   // Redirect if already authenticated
   useEffect(() => {
