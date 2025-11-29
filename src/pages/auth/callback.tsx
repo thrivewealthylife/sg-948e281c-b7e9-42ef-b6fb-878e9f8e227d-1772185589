@@ -63,7 +63,8 @@ export default function AuthCallback() {
           console.log("Redirecting to onboarding");
           router.replace("/onboarding");
         } else {
-          console.log("Redirecting to today");
+          console.log("Redirecting to today - NEVER to /welcome");
+          // CRITICAL: Always redirect to /today, never to /welcome
           router.replace("/today");
         }
 

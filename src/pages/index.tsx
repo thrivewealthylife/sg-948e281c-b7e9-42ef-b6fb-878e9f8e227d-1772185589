@@ -114,7 +114,8 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!user) {
-      router.replace("/welcome");
+      console.log("[HomePage] No user detected - redirecting to /login");
+      router.replace("/login");
       return;
     }
 

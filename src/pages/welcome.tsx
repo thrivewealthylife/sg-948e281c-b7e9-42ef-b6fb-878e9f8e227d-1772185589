@@ -76,6 +76,15 @@ export default function WelcomePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [authError, setAuthError] = useState("");
 
+  // CRITICAL: Instant redirect for authenticated users - BEFORE any content renders
+  useEffect(() => {
+    if (!authLoading && isAuthenticated) {
+      console.log("[Welcome] Authenticated user detected - redirecting to /today immediately");
+      router.replace("/today");
+    }
+  }, [isAuthenticated, authLoading, router]);
+
+  // Session expired message check
   useEffect(() => {
     const sessionExpired = sessionStorage.getItem("sessionExpired");
     if (sessionExpired === "true") {
@@ -89,13 +98,6 @@ export default function WelcomePage() {
       return () => clearTimeout(timer);
     }
   }, []);
-
-  // Redirect authenticated users to /today
-  useEffect(() => {
-    if (!authLoading && isAuthenticated) {
-      router.push("/today");
-    }
-  }, [isAuthenticated, authLoading, router]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -202,6 +204,7 @@ export default function WelcomePage() {
     setFullName("");
   };
 
+  // CRITICAL: Don't render welcome page content for authenticated users
   if (authLoading) {
     return (
       <div className="relative h-screen overflow-hidden bg-black flex items-center justify-center">
@@ -212,10 +215,15 @@ export default function WelcomePage() {
           <div className="w-16 h-16 mx-auto rounded-full bg-white/10 backdrop-blur-xl flex items-center justify-center animate-pulse">
             <Sparkles className="w-8 h-8 text-white" />
           </div>
-          <p className="text-white/70 text-sm">Loading your experience...</p>
+          <p className="text-white/70 text-sm">Loading...</p>
         </div>
       </div>
     );
+  }
+
+  // CRITICAL: If user is authenticated, show nothing while redirecting
+  if (isAuthenticated) {
+    return null;
   }
 
   return (
