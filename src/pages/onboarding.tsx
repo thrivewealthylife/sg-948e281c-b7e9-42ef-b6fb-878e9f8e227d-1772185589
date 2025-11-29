@@ -14,11 +14,11 @@ import { useRouter } from "next/router";
 
 const pillarImages: { [key: string]: string } = {
   "Master Your Mind": "/1._Master_Your_Mind.webp",
-  "Align with Opportunity": "/2._Align_with_Opportunity.webp",
+  "Energy Mastery": "/2._Align_with_Opportunity.webp",
   "Emotional Liberation": "/3._Emotional_Liberation.webp",
-  "Belief System Reprogramming": "/4._Belief_System_Reprogramming.webp",
+  "Belief Transformation": "/4._Belief_System_Reprogramming.webp",
   "Vibrational Alignment": "/5._Vibrational_Alignment.webp",
-  "Quantum Manifestation": "/6._Quantum_Manifestation.webp",
+  "Manifestation Mastery": "/6._Quantum_Manifestation.webp",
 };
 
 export default function OnboardingPage() {
