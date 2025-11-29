@@ -40,17 +40,32 @@ function updateAuthState(updates: Partial<AuthState>) {
 
 export async function loginWithGoogle(): Promise<{ error: Error | null }> {
   try {
+    // CRITICAL: Set loading state immediately to provide instant feedback
+    updateAuthState({ loading: true });
+
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
+        // Add query parameters to prevent caching issues
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'consent',
+        },
       },
     });
 
-    if (error) throw error;
+    if (error) {
+      updateAuthState({ loading: false });
+      throw error;
+    }
+
+    // OAuth redirect will happen automatically - don't set loading to false
+    // The callback page will handle the session initialization
     return { error: null };
   } catch (error) {
     console.error("Google login error:", error);
+    updateAuthState({ loading: false });
     return { error: error as Error };
   }
 }
@@ -142,7 +157,10 @@ export async function logout(): Promise<{ error: Error | null }> {
 }
 
 export async function getSession(): Promise<Session | null> {
-  if (sessionCache && Date.now() - sessionCache.timestamp < SESSION_CACHE_TTL) {
+  // OPTIMIZATION: Increase cache TTL to match authService (3 minutes)
+  const CACHE_TTL = 180000; // 3 minutes
+
+  if (sessionCache && Date.now() - sessionCache.timestamp < CACHE_TTL) {
     return sessionCache.session;
   }
 
@@ -154,7 +172,8 @@ export async function getSession(): Promise<Session | null> {
     return data.session;
   } catch (error) {
     console.error("Get session error:", error);
-    return null;
+    // Return cached session on error if available
+    return sessionCache?.session ?? null;
   }
 }
 
@@ -172,6 +191,7 @@ export async function fetchProfile(): Promise<Profile | null> {
     return null;
   }
 
+  // Return cached profile if available
   if (authState.profile) {
     return authState.profile;
   }
@@ -183,7 +203,15 @@ export async function fetchProfile(): Promise<Profile | null> {
       .eq("id", user.id)
       .single();
 
-    if (error) throw error;
+    if (error) {
+      // If profile not found, return null but don't throw
+      // This allows the callback page to handle profile creation timing
+      if (error.code === 'PGRST116') {
+        console.warn("Profile not found yet, will retry");
+        return null;
+      }
+      throw error;
+    }
 
     updateAuthState({ profile: data });
     return data;
@@ -212,6 +240,9 @@ export function isAuthenticated(): boolean {
 
 export async function initialize(): Promise<void> {
   try {
+    // OPTIMIZATION: Use optimistic loading state
+    updateAuthState({ loading: true });
+
     const session = await getSession();
 
     if (session?.user) {
@@ -221,7 +252,10 @@ export async function initialize(): Promise<void> {
         loading: false,
       });
 
-      await fetchProfile();
+      // Fetch profile asynchronously - don't block on it
+      fetchProfile().catch(err => {
+        console.error("Background profile fetch error:", err);
+      });
     } else {
       updateAuthState({
         user: null,
@@ -231,6 +265,7 @@ export async function initialize(): Promise<void> {
       });
     }
 
+    // Set up auth state listener
     supabase.auth.onAuthStateChange(async (event, session) => {
       console.log("Auth state changed:", event);
 
@@ -244,7 +279,10 @@ export async function initialize(): Promise<void> {
         });
 
         if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
-          await fetchProfile();
+          // Fetch profile asynchronously
+          fetchProfile().catch(err => {
+            console.error("Background profile fetch error:", err);
+          });
         }
       } else {
         updateAuthState({
