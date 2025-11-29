@@ -73,7 +73,7 @@ export default function WelcomePage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
-  const [authLoading, setAuthLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [authError, setAuthError] = useState("");
 
   useEffect(() => {
@@ -149,12 +149,12 @@ export default function WelcomePage() {
 
   const handleGoogleSignIn = async () => {
     setAuthError("");
-    setAuthLoading(true);
+    setIsSubmitting(true);
     
     const { error } = await loginWithGoogle();
     
     if (error) {
-      setAuthLoading(false);
+      setIsSubmitting(false);
       setAuthError(error.message || "Failed to sign in with Google. Please try again.");
     }
     // Note: If successful, OAuth redirect happens automatically
@@ -164,7 +164,7 @@ export default function WelcomePage() {
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError("");
-    setAuthLoading(true);
+    setIsSubmitting(true);
 
     try {
       if (authMode === "login") {
@@ -181,7 +181,7 @@ export default function WelcomePage() {
       }
     } catch (error: any) {
       setAuthError(error.message || "Authentication failed. Please try again.");
-      setAuthLoading(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -319,10 +319,10 @@ export default function WelcomePage() {
             type="button"
             size="lg"
             onClick={handleGoogleSignIn}
-            disabled={authLoading}
+            disabled={isSubmitting}
             className={`w-full h-12 sm:h-14 bg-white hover:bg-white/90 text-gray-900 font-semibold text-sm sm:text-base shadow-2xl rounded-xl sm:rounded-2xl transition-all transform hover:scale-105 active:scale-95 flex items-center justify-center gap-3`}
           >
-            {authLoading ? (
+            {isSubmitting ? (
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
               <>
@@ -465,10 +465,10 @@ export default function WelcomePage() {
               <Button
                 type="submit"
                 size="lg"
-                disabled={authLoading}
+                disabled={isSubmitting}
                 className={`w-full h-12 bg-gradient-to-r ${currentSlideData.gradient} hover:opacity-90 text-white font-semibold shadow-lg`}
               >
-                {authLoading ? (
+                {isSubmitting ? (
                   <>
                     <Loader2 className="w-5 h-5 mr-2 animate-spin" />
                     {authMode === "login" ? "Signing in..." : "Creating account..."}
