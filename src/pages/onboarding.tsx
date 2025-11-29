@@ -89,6 +89,16 @@ export default function OnboardingPage() {
   const step = onboardingSteps[currentStep];
   const progress = ((currentStep + 1) / onboardingSteps.length) * 100;
 
+  const handleLoginClick = () => {
+    console.log("[OnboardingPage] Log In button clicked");
+    router.push("/login");
+  };
+
+  const handleCreateAccountClick = () => {
+    console.log("[OnboardingPage] Create free account button clicked");
+    router.push("/register");
+  };
+
   useEffect(() => {
     if (!user) {
       router.push("/login");
@@ -379,48 +389,86 @@ export default function OnboardingPage() {
           </div>
         </Card>
 
-        <div className="flex items-center justify-between gap-4">
-          {currentStep > 0 && (
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={handleBack}
-              className="flex-1"
-              disabled={isSaving}
-            >
-              Back
-            </Button>
-          )}
-          <Button
-            size="lg"
-            onClick={handleNext}
-            disabled={!canProceed() || isSaving}
-            className={`bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-lg ${
-              currentStep === 0 ? "w-full" : "flex-1"
-            }`}
-          >
-            {isSaving ? (
-              <>
-                <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              <>
-                {currentStep === onboardingSteps.length - 1 ? "Start Your Journey" : "Continue"}
-                <ChevronRight className="w-5 h-5 ml-2" />
-              </>
+        {/* Replace the bottom section with new auth CTAs */}
+        <div className="space-y-4">
+          {/* Primary auth actions */}
+          <div className="flex items-center justify-between gap-4">
+            {currentStep > 0 && (
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={handleBack}
+                className="flex-1"
+                disabled={isSaving}
+              >
+                Back
+              </Button>
             )}
-          </Button>
+            <Button
+              size="lg"
+              onClick={handleNext}
+              disabled={!canProceed() || isSaving}
+              className={`bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-lg ${
+                currentStep === 0 ? "w-full" : "flex-1"
+              }`}
+            >
+              {isSaving ? (
+                <>
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  {currentStep === onboardingSteps.length - 1 ? "Start Your Journey" : "Continue"}
+                  <ChevronRight className="w-5 h-5 ml-2" />
+                </>
+              )}
+            </Button>
+          </div>
+
+          {/* Conditional auth CTAs - only show on welcome screen */}
+          {step.content === "welcome" && (
+            <div className="space-y-3 pt-4 border-t border-border/50">
+              <div className="text-center">
+                <p className="text-sm text-muted-foreground mb-3">
+                  Already have an account or want to create one?
+                </p>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  onClick={handleLoginClick}
+                  className="w-full"
+                >
+                  Log In
+                </Button>
+                
+                <Button
+                  type="button"
+                  size="lg"
+                  onClick={handleCreateAccountClick}
+                  className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white"
+                >
+                  Create Account
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
+        {/* Skip button - less prominent */}
         <div className="text-center">
           <Button
             variant="ghost"
+            size="sm"
             onClick={handleSkip}
             disabled={isSaving}
-            className="text-muted-foreground hover:text-foreground"
+            className="text-xs text-muted-foreground/70 hover:text-foreground"
           >
-            Skip for now - Explore the app first
+            Skip for now
           </Button>
         </div>
       </div>
