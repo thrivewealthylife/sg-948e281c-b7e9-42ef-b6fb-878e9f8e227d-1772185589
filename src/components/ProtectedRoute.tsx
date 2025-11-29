@@ -1,10 +1,11 @@
+
 import { useRouter } from "next/router";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
 import { authorizationService, isAdminRole } from "@/services/authorizationService";
 
 interface ProtectedRouteProps {
@@ -14,92 +15,92 @@ interface ProtectedRouteProps {
   requireAdmin?: boolean;
 }
 
-export function ProtectedRoute({ 
-  children, 
-  requiredPlan,
-  requiredRole,
-  requireAdmin = false 
-}: ProtectedRouteProps) {
-  const { isAuthenticated, loading, user, profile } = useAuth();
-  const router = useRouter();
-  const [isCheckingAccess, setIsCheckingAccess] = useState(true);
-  const [accessDenied, setAccessDenied] = useState(false);
-  const [denialReason, setDenialReason] = useState<string>("");
+type PlanKey = "free" | "premium" | "lifetime";
 
-  const hasPlanAccess = (currentPlan: string | undefined, requiredPlan: string): boolean => {
-    const planHierarchy = { free: 0, premium: 1, lifetime: 2 };
-    const currentUserLevel = planHierarchy[currentPlan as keyof typeof planHierarchy] ?? -1;
-    const requiredUserLevel = planHierarchy[requiredPlan as keyof typeof planHierarchy] ?? -1;
-    return currentUserLevel >= requiredUserLevel;
-  };
+const PLAN_LEVELS: Record<PlanKey, number> = {
+  free: 0,
+  premium: 1,
+  lifetime: 2,
+};
+
+function hasPlanAccess(currentPlan: string | null | undefined, requiredPlan: PlanKey): boolean {
+  if (!currentPlan) {
+    return false;
+  }
+  const normalized = currentPlan.toLowerCase().trim() as PlanKey;
+  const currentLevel = PLAN_LEVELS[normalized] ?? -1;
+  const requiredLevel = PLAN_LEVELS[requiredPlan];
+  return currentLevel >= requiredLevel;
+}
+
+export function ProtectedRoute(props: ProtectedRouteProps) {
+  const { children, requiredPlan, requiredRole, requireAdmin = false } = props;
+  const { isAuthenticated, loading, profile } = useAuth();
+  const router = useRouter();
+
+  const [checking, setChecking] = useState(true);
+  const [denied, setDenied] = useState(false);
+  const [reason, setReason] = useState<string>("");
 
   useEffect(() => {
-    const verifyAccess = async () => {
-      if (loading) {
-        return;
-      }
+    // Still loading auth state
+    if (loading) {
+      return;
+    }
 
-      if (!isAuthenticated) {
-        setIsCheckingAccess(false);
-        return;
-      }
+    // Not authenticated: we don't decide here; UI below will show login prompt
+    if (!isAuthenticated) {
+      setChecking(false);
+      setDenied(false);
+      return;
+    }
 
-      if (!requiredPlan && !requiredRole && !requireAdmin) {
-        setIsCheckingAccess(false);
-        setAccessDenied(false);
-        return;
-      }
+    // No extra requirements: always allowed
+    if (!requiredPlan && !requiredRole && !requireAdmin) {
+      setChecking(false);
+      setDenied(false);
+      return;
+    }
 
-      if (!profile) {
-        return;
-      }
+    // Authenticated but no profile yet → treat as still checking
+    if (!profile) {
+      return;
+    }
 
-      let hasRequiredAccess = true;
-      let reason = "";
+    // Start from "allowed" and fail on first violation
+    let hasAccess = true;
+    let denialReason = "";
 
-      // Derive normalizedRole from profile.role safely
-      const normalizedRole = (profile.role || "user").toLowerCase().trim();
+    const normalizedRole = (profile.role || "user").toLowerCase().trim();
 
-      // Admin-only check uses profile.role directly; isAdminRole accepts string | null | undefined
-      if (requireAdmin && !isAdminRole(profile.role)) {
-        hasRequiredAccess = false;
-        reason = "Admin access required";
-      } else if (
-        requiredRole &&
-        !authorizationService.hasRoleLevel(normalizedRole, requiredRole)
-      ) {
-        hasRequiredAccess = false;
-        reason = `${requiredRole} role or higher required`;
-      } else if (requiredPlan && !hasPlanAccess(profile.plan, requiredPlan)) {
-        hasRequiredAccess = false;
-        reason = `${requiredPlan} plan or higher required`;
-      }
+    if (requireAdmin && !isAdminRole(profile.role)) {
+      hasAccess = false;
+      denialReason = "Admin access required";
+    } else if (
+      requiredRole &&
+      !authorizationService.hasRoleLevel(normalizedRole, requiredRole)
+    ) {
+      hasAccess = false;
+      denialReason = `${requiredRole} role or higher required`;
+    } else if (requiredPlan && !hasPlanAccess(profile.plan, requiredPlan)) {
+      hasAccess = false;
+      denialReason = `${requiredPlan} plan or higher required`;
+    }
 
-      setAccessDenied(!hasRequiredAccess);
-      setDenialReason(reason);
-      setIsCheckingAccess(false);
-    };
+    setDenied(!hasAccess);
+    setReason(denialReason);
+    setChecking(false);
+  }, [isAuthenticated, loading, profile, requiredPlan, requiredRole, requireAdmin]);
 
-    verifyAccess();
-  }, [
-    isAuthenticated,
-    loading,
-    profile?.id,
-    profile?.role,
-    profile?.plan,
-    requiredPlan,
-    requiredRole,
-    requireAdmin,
-  ]);
-
-  if (loading || (isCheckingAccess && isAuthenticated)) {
+  // Global loading or access check in progress
+  if (loading || (checking && isAuthenticated)) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-amber-50 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 flex items-center justify-center">
         <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm">
           <CardContent className="p-8 flex flex-col items-center gap-4">
             <Loader2 className="w-8 h-8 animate-spin text-amber-600" />
             <p className="text-slate-600 dark:text-slate-400">
-              {isCheckingAccess ? "Verifying access..." : "Loading..."}
+              {checking ? "Verifying access..." : "Loading..."}
             </p>
           </CardContent>
         </Card>
@@ -107,6 +108,7 @@ export function ProtectedRoute({
     );
   }
 
+  // Not authenticated → show login prompt with redirect back
   if (!isAuthenticated) {
     const redirect = encodeURIComponent(router.asPath || "/");
     return (
@@ -115,8 +117,12 @@ export function ProtectedRoute({
           <CardContent className="p-8 flex flex-col items-center gap-4">
             <Loader2 className="w-8 h-8 text-amber-600" />
             <div className="text-center space-y-2">
-              <p className="text-slate-800 dark:text-slate-200 font-semibold">Sign in required</p>
-              <p className="text-slate-600 dark:text-slate-400 text-sm">Please log in to access this page.</p>
+              <p className="text-slate-800 dark:text-slate-200 font-semibold">
+                Sign in required
+              </p>
+              <p className="text-slate-600 dark:text-slate-400 text-sm">
+                Please log in to access this page.
+              </p>
             </div>
             <div className="flex gap-2">
               <Link href={`/login?redirect=${redirect}`}>
@@ -132,7 +138,8 @@ export function ProtectedRoute({
     );
   }
 
-  if (accessDenied) {
+  // Authenticated but blocked by role/plan requirements
+  if (denied) {
     const isAdminDenial =
       requireAdmin ||
       (requiredRole && authorizationService.getRoleLevel(requiredRole) >= 3);
@@ -161,19 +168,24 @@ export function ProtectedRoute({
                 {isAdminDenial ? "Admin Access Required" : "Premium Feature"}
               </p>
               <p className="text-sm text-muted-foreground">
-                {denialReason || "You don't have permission to access this page"}
+                {reason || "You don't have permission to access this page"}
               </p>
             </div>
             <div className="flex gap-2 justify-center pt-2">
               {!isAdminDenial && (
                 <Link href="/pricing">
-                  <Button size="sm" className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90">
+                  <Button
+                    size="sm"
+                    className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90"
+                  >
                     View Plans
                   </Button>
                 </Link>
               )}
               <Link href="/">
-                <Button size="sm" variant="outline">Back to Home</Button>
+                <Button size="sm" variant="outline">
+                  Back to Home
+                </Button>
               </Link>
             </div>
           </CardContent>
@@ -182,5 +194,7 @@ export function ProtectedRoute({
     );
   }
 
+  // All good → render page content
   return <>{children}</>;
 }
+  
