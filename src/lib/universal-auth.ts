@@ -48,11 +48,6 @@ export async function loginWithGoogle(): Promise<{ error: Error | null }> {
       provider: "google",
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
-        // Add query parameters to prevent caching issues
-        queryParams: {
-          access_type: 'offline',
-          prompt: 'consent',
-        },
       },
     });
 
