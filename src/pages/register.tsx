@@ -32,7 +32,7 @@ export default function RegisterPage() {
   // Redirect if already authenticated
   useEffect(() => {
     if (!authLoading && isAuthenticated) {
-      router.replace("/welcome");
+      router.replace("/auth/callback");
     }
   }, [authLoading, isAuthenticated, router]);
 
