@@ -24,8 +24,9 @@ import {
   Loader2
 } from "lucide-react";
 import { userGoalsService } from "@/services/userGoalsService";
+import { type UserGoal } from "@/services/userGoalsService";
 import { progressService } from "@/services/progressService";
-import { pillarsService, PillarProgress } from "@/services/pillarsService";
+import { pillarsService, PillarProgress, type Pillar } from "@/services/pillarsService";
 import { personalizationService } from "@/services/personalizationService";
 import {
   meditationLibraryService,

@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
-type UserGoal = Database["public"]["Tables"]["user_goals"]["Row"];
+export type UserGoal = Database["public"]["Tables"]["user_goals"]["Row"];
 type UserGoalInsert = Database["public"]["Tables"]["user_goals"]["Insert"];
 type UserGoalUpdate = Database["public"]["Tables"]["user_goals"]["Update"];
 
