@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { openAiService, ChatMessage, UserContext } from "./openAiService";
 import { pillarAgentService } from "./pillarAgentService";
@@ -435,18 +434,45 @@ class UnifiedAIBrain {
     try {
       const { data: profile } = await supabase
         .from("profiles")
-        .select("full_name, primary_focus, goals, current_streak, preferences")
+        .select("full_name, metadata")
         .eq("id", userId)
+        .single();
+        
+      const { data: goalsData } = await supabase
+        .from("user_goals")
+        .select("goals, coaching_tone, primary_focus_pillar_id")
+        .eq("user_id", userId)
+        .single();
+
+      const { data: progressData } = await supabase
+        .from("user_progress")
+        .select("streak_count")
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false })
+        .limit(1)
         .single();
 
       if (!profile) return undefined;
 
+      let primaryFocusPillarName;
+      if (goalsData?.primary_focus_pillar_id) {
+          const { data: pillar } = await supabase
+              .from("pillars")
+              .select("name")
+              .eq("id", goalsData.primary_focus_pillar_id)
+              .single();
+          primaryFocusPillarName = pillar?.name;
+      }
+
       return {
         name: profile.full_name || "there",
-        primaryFocus: profile.primary_focus || undefined,
-        goals: Array.isArray(profile.goals) ? profile.goals : undefined,
-        currentStreak: profile.current_streak || 0,
-        preferences: (profile.preferences as Record<string, unknown>) || undefined
+        primaryFocus: primaryFocusPillarName || undefined,
+        goals: Array.isArray(goalsData?.goals) ? goalsData.goals : undefined,
+        currentStreak: progressData?.streak_count || 0,
+        preferences: {
+            ...(profile.metadata as Record<string, unknown> || {}),
+            coachingTone: goalsData?.coaching_tone,
+        }
       };
     } catch (error) {
       console.error("[AIBrain] Error loading user profile:", error);
