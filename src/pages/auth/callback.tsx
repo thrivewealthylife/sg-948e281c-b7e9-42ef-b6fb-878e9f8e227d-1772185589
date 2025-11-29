@@ -39,8 +39,8 @@ export default function AuthCallback() {
 
       // 4. Save user + profile into global store (handled automatically by universal-auth)
       
-      // 5. Redirect user to /dashboard
-      router.push("/dashboard");
+      // 5. Redirect user to the new welcome page (primary post-login landing)
+      router.push("/welcome");
     } catch (err) {
       console.error("Auth callback error:", err);
       setError("Authentication failed. Please try again.");
