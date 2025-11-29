@@ -1,10 +1,9 @@
-
 import { supabase } from "@/integrations/supabase/client";
 
 /**
  * VECTOR INTELLIGENCE SERVICE
  * 
- * Semantic search and context retrieval using embeddings.
+ * Semantic search and context retrieval.
  * Provides intelligent content discovery and relevance ranking.
  * 
  * Features:
@@ -137,10 +136,10 @@ class VectorIntelligenceService {
 
       // Simple keyword-based relevance scoring
       const results: VectorSearchResult[] = lessons.map(lesson => {
-        const module = Array.isArray(lesson.course_modules) ? lesson.course_modules[0] : lesson.course_modules;
-        const course = module && Array.isArray((module as any).courses) 
-          ? (module as any).courses[0] 
-          : (module as any)?.courses;
+        const courseModule = Array.isArray(lesson.course_modules) ? lesson.course_modules[0] : lesson.course_modules;
+        const course = courseModule && Array.isArray((courseModule as any).courses) 
+          ? (courseModule as any).courses[0] 
+          : (courseModule as any)?.courses;
         const pillar = course && Array.isArray((course as any).pillars)
           ? (course as any).pillars[0]
           : (course as any)?.pillars;
@@ -157,7 +156,7 @@ class VectorIntelligenceService {
           pillarName: pillar?.name,
           courseName: course?.title,
           metadata: {
-            moduleName: module?.title
+            moduleName: courseModule?.title
           }
         };
       });
@@ -178,9 +177,8 @@ class VectorIntelligenceService {
   ): Promise<VectorSearchResult[]> {
     try {
       const { data: meditations } = await supabase
-        .from("content_library")
-        .select("id, title, description, tags, pillar_tags")
-        .eq("type", "meditation")
+        .from("meditation_library")
+        .select("id, title, description, category")
         .limit(options?.limit || this.DEFAULT_LIMIT);
 
       if (!meditations) return [];
@@ -196,8 +194,7 @@ class VectorIntelligenceService {
           contentType: "meditation" as const,
           relevanceScore,
           metadata: {
-            tags: med.tags,
-            pillarTags: med.pillar_tags
+            category: med.category
           }
         };
       }).filter(r => r.relevanceScore > 0);
@@ -216,24 +213,25 @@ class VectorIntelligenceService {
   ): Promise<VectorSearchResult[]> {
     try {
       const { data: affirmations } = await supabase
-        .from("content_library")
-        .select("id, title, description, content_data")
-        .eq("type", "affirmation")
+        .from("affirmation_library")
+        .select("id, title, content, category")
         .limit(options?.limit || this.DEFAULT_LIMIT);
 
       if (!affirmations) return [];
 
       return affirmations.map(aff => {
-        const text = (aff.content_data as any)?.text || "";
-        const contentText = `${aff.title} ${aff.description || ""} ${text}`.toLowerCase();
+        const contentText = `${aff.title} ${aff.content || ""}`.toLowerCase();
         const relevanceScore = this.calculateKeywordRelevance(contentText, query);
 
         return {
           id: aff.id,
           title: aff.title || "Untitled Affirmation",
-          content: text || aff.description || "",
+          content: aff.content || "",
           contentType: "affirmation" as const,
-          relevanceScore
+          relevanceScore,
+          metadata: {
+            category: aff.category
+          }
         };
       }).filter(r => r.relevanceScore > 0);
     } catch (error) {
@@ -251,9 +249,8 @@ class VectorIntelligenceService {
   ): Promise<VectorSearchResult[]> {
     try {
       const { data: practices } = await supabase
-        .from("content_library")
-        .select("id, title, description, type, tags")
-        .in("type", ["visualization", "innercise", "practice"])
+        .from("visualization_library")
+        .select("id, title, description, category")
         .limit(options?.limit || this.DEFAULT_LIMIT);
 
       if (!practices) return [];
@@ -269,8 +266,7 @@ class VectorIntelligenceService {
           contentType: "practice" as const,
           relevanceScore,
           metadata: {
-            type: practice.type,
-            tags: practice.tags
+            category: practice.category,
           }
         };
       }).filter(r => r.relevanceScore > 0);
@@ -321,46 +317,35 @@ class VectorIntelligenceService {
     try {
       // Get reference content
       let referenceContent = "";
-      let referencePillar: string | undefined;
-
+      
       if (contentType === "course_lesson") {
         const { data: lesson } = await supabase
           .from("course_lessons")
-          .select(`
-            title,
-            content,
-            description,
-            course_modules!inner(
-              courses!inner(
-                pillars(name)
-              )
-            )
-          `)
+          .select("title, content, description")
           .eq("id", referenceId)
           .single();
 
         if (lesson) {
           referenceContent = `${lesson.title} ${lesson.description || ""} ${lesson.content || ""}`;
-          const module = Array.isArray(lesson.course_modules) ? lesson.course_modules[0] : lesson.course_modules;
-          const course = module && Array.isArray((module as any).courses) 
-            ? (module as any).courses[0] 
-            : (module as any)?.courses;
-          const pillar = course && Array.isArray((course as any).pillars)
-            ? (course as any).pillars[0]
-            : (course as any)?.pillars;
-          referencePillar = pillar?.name;
+        }
+      } else if (contentType === "affirmation") {
+         const { data: content } = await supabase
+          .from("affirmation_library")
+          .select("title, content")
+          .eq("id", referenceId)
+          .single();
+         if (content) {
+          referenceContent = `${content.title} ${content.content || ""}`;
         }
       } else {
         const { data: content } = await supabase
-          .from("content_library")
-          .select("title, description, content_data")
+          .from("meditation_library")
+          .select("title, description")
           .eq("id", referenceId)
           .single();
 
         if (content) {
-          referenceContent = `${content.title} ${content.description || ""} ${
-            (content.content_data as any)?.text || ""
-          }`;
+          referenceContent = `${content.title} ${content.description || ""}`;
         }
       }
 
