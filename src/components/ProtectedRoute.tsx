@@ -54,18 +54,18 @@ export function ProtectedRoute({
         return;
       }
 
-      // Convert null to undefined to match expected type signature
-      const normalizedRole: string | undefined = profile.role === null ? undefined : profile.role;
-
       let hasRequiredAccess = true;
       let reason = "";
 
-      if (requireAdmin && !authorizationService.isAdmin(normalizedRole)) {
+      // Convert null to undefined explicitly for role checks
+      const userRole = profile.role ?? undefined;
+
+      if (requireAdmin && !authorizationService.isAdmin(userRole)) {
         hasRequiredAccess = false;
         reason = "Admin access required";
       } else if (
         requiredRole &&
-        !authorizationService.hasRoleLevel(normalizedRole || "user", requiredRole)
+        !authorizationService.hasRoleLevel(userRole || "user", requiredRole)
       ) {
         hasRequiredAccess = false;
         reason = `${requiredRole} role or higher required`;
