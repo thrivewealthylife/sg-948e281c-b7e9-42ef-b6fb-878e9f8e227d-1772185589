@@ -220,6 +220,24 @@ export const authService = {
     }
   },
 
+  async signInWithGoogle(redirectTo?: string) {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${getURL()}${redirectTo?.startsWith("/") ? redirectTo.substring(1) : redirectTo || ""}`,
+        queryParams: {
+          access_type: "offline",
+          prompt: "consent",
+        },
+      },
+    });
+
+    if (error) {
+      console.error("[Auth] Google sign-in error:", error);
+      throw error;
+    }
+  },
+
   async signIn(
     email: string,
     password: string

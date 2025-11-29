@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { motion } from "framer-motion";
+import { motion, type Variants } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { pillarsService } from "@/services/pillarsService";
 import type { Pillar } from "@/services/pillarsService";
@@ -101,7 +101,7 @@ export default function OnboardingPage() {
         pillarsService.getAllPillars().then(setPillars);
     }, []);
 
-    const containerVariants = {
+    const containerVariants: Variants = {
         hidden: { opacity: 0 },
         visible: {
             opacity: 1,
@@ -111,7 +111,7 @@ export default function OnboardingPage() {
         },
     };
 
-    const itemVariants = {
+    const itemVariants: Variants = {
         hidden: { y: 20, opacity: 0 },
         visible: {
             y: 0,
