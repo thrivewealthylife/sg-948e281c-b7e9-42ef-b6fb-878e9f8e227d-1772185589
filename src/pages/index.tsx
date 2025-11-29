@@ -54,9 +54,7 @@ import { ConciergePanel } from "@/components/ConciergePanel";
 import { Progress } from "@/components/ui/progress";
 import { cache, cacheKeys } from "@/lib/cache";
 import { supabase } from "@/integrations/supabase/client";
-
-type UserGoal = Database["public"]["Tables"]["user_goals"]["Row"];
-type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
+import type { User } from "@supabase/supabase-js";
 
 // Request deduplication - prevent multiple concurrent requests
 let homepageDataRequest: Promise<any> | null = null;
