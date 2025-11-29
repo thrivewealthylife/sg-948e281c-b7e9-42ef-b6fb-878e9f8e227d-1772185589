@@ -1,6 +1,7 @@
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -75,7 +76,7 @@ const ImmersiveMediaPlayer = dynamic(
 );
 
 export default function HomePage() {
-  const { user, profile } = useAuth();
+  const { user, profile } = useUniversalAuth();
   const router = useRouter();
   const { toast } = useToast();
   
