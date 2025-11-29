@@ -114,7 +114,7 @@ class VectorIntelligenceService {
     options?: { pillarSlug?: string; limit?: number }
   ): Promise<VectorSearchResult[]> {
     try {
-      let lessonsQuery = supabase
+      const lessonsQuery = supabase
         .from("course_lessons")
         .select(`
           id,
