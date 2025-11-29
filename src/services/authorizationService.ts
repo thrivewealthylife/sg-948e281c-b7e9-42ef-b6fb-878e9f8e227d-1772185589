@@ -13,11 +13,43 @@ export interface RolePermissions {
   canAccessPremiumFeatures: boolean;
 }
 
+interface AuthorizationService {
+  getRoleLevel(role: string): number;
+  hasRoleLevel(userRole: string, requiredRole: string): boolean;
+  isAdmin(role?: string | null): boolean;
+  canAccessAdmin(role?: string | null): boolean;
+  getRolePermissions(role?: string | null, plan?: string | null): RolePermissions;
+  validatePermission(
+    userId: string,
+    permission: keyof RolePermissions
+  ): Promise<{ allowed: boolean; error?: string }>;
+  updateUserRole(
+    adminUserId: string,
+    targetUserId: string,
+    newRole: UserRole
+  ): Promise<{ success: boolean; error?: string }>;
+  getAllUsersWithRoles(
+    adminUserId: string
+  ): Promise<{
+    users: Array<{
+      id: string;
+      email: string | null;
+      full_name: string | null;
+      role: string | null;
+      plan: string | null;
+      created_at: string | null;
+    }> | null;
+    error?: string;
+  }>;
+  getDefaultRole(): UserRole;
+  isValidRole(role: string): role is UserRole;
+}
+
 /**
  * Authorization Service
  * Centralized role and permission management
  */
-export const authorizationService = {
+export const authorizationService: AuthorizationService = {
   /**
    * Get role hierarchy level (higher = more permissions)
    */
