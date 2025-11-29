@@ -45,12 +45,11 @@ const pillars = [
 
 export default function WelcomePage() {
   const router = useRouter();
-  const { isAuthenticated, profile, loading } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
   const [showSessionExpiredMessage, setShowSessionExpiredMessage] = useState(false);
-  const hasRedirected = useRef(false);
 
   useEffect(() => {
     const sessionExpired = sessionStorage.getItem("sessionExpired");
@@ -65,24 +64,6 @@ export default function WelcomePage() {
       return () => clearTimeout(timer);
     }
   }, []);
-
-  useEffect(() => {
-    if (hasRedirected.current) return;
-    
-    if (!loading && isAuthenticated) {
-      hasRedirected.current = true;
-      
-      const redirectTimer = setTimeout(() => {
-        if (!profile?.full_name || !profile?.plan) {
-          router.replace("/onboarding");
-        } else {
-          router.replace("/today");
-        }
-      }, 100);
-      
-      return () => clearTimeout(redirectTimer);
-    }
-  }, [isAuthenticated, profile, loading, router]);
 
   const currentPillar = pillars[currentSlide];
   const Icon = currentPillar.icon;
@@ -112,15 +93,14 @@ export default function WelcomePage() {
   };
 
   const handleLoginClick = () => {
-    console.log("[WelcomePage] Log In button clicked");
     router.push("/login");
   };
 
   const handleCreateAccountClick = () => {
-    console.log("[WelcomePage] Create free account button clicked");
     router.push("/register");
   };
 
+  // Show loading state only during initial auth check
   if (loading) {
     return (
       <div className="relative h-screen overflow-hidden bg-black flex items-center justify-center">

@@ -15,6 +15,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const redirectPath = typeof router.query.redirect === "string" ? router.query.redirect : "/welcome";
@@ -35,34 +36,34 @@ export default function LoginPage() {
       
       if (error) {
         setError(error.message);
+        setSubmitting(false);
       } else {
+        // Don't set submitting to false - let the redirect happen
         router.push(redirectPath);
       }
     } catch (err) {
       setError("An unexpected error occurred. Please try again.");
-    } finally {
       setSubmitting(false);
     }
   }
 
   async function handleGoogleLogin() {
     setError(null);
-    setSubmitting(true);
+    setGoogleLoading(true);
 
     try {
       const { error } = await loginWithGoogle();
       
       if (error) {
         setError(error.message);
-        setSubmitting(false);
+        setGoogleLoading(false);
       }
+      // Don't set loading to false on success - OAuth redirect will handle it
     } catch (err) {
       setError("An unexpected error occurred. Please try again.");
-      setSubmitting(false);
+      setGoogleLoading(false);
     }
   }
-
-  const isBusy = authLoading || submitting;
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-white to-blue-50 p-4">
@@ -83,16 +84,21 @@ export default function LoginPage() {
           <Button
             type="button"
             variant="outline"
-            className="w-full"
+            className="w-full h-11 text-base"
             onClick={handleGoogleLogin}
-            disabled={isBusy}
+            disabled={googleLoading || submitting || authLoading}
           >
-            {isBusy ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
+            {googleLoading ? (
+              <>
+                <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                Connecting to Google...
+              </>
             ) : (
-              <Mail className="h-4 w-4 mr-2" />
+              <>
+                <Mail className="h-5 w-5 mr-2" />
+                Continue with Google
+              </>
             )}
-            Continue with Google
           </Button>
 
           <div className="relative">
@@ -114,7 +120,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                disabled={isBusy}
+                disabled={submitting || googleLoading}
               />
             </div>
 
@@ -127,14 +133,18 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                disabled={isBusy}
+                disabled={submitting || googleLoading}
               />
             </div>
 
-            <Button type="submit" className="w-full" disabled={isBusy}>
-              {isBusy ? (
+            <Button 
+              type="submit" 
+              className="w-full h-11 text-base" 
+              disabled={submitting || googleLoading}
+            >
+              {submitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  <Loader2 className="h-5 w-5 animate-spin mr-2" />
                   Signing in...
                 </>
               ) : (

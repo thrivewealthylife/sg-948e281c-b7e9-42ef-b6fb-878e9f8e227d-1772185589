@@ -18,11 +18,12 @@ export default function AuthCallback() {
 
       if (!session) {
         setError("Authentication failed. Please try again.");
+        setTimeout(() => router.push("/login"), 2000);
         return;
       }
 
       // 2. Wait for profile creation (trigger-based)
-      // 3. Fetch the profile ONCE
+      // 3. Fetch the profile with retries
       const maxAttempts = 10; // 5 seconds total (500ms * 10)
       let profile = null;
 
@@ -37,30 +38,40 @@ export default function AuthCallback() {
         await new Promise((resolve) => setTimeout(resolve, 500));
       }
 
-      // 4. Save user + profile into global store (handled automatically by universal-auth)
-      
-      // 5. Redirect user to the new welcome page (primary post-login landing)
-      router.push("/welcome");
+      // 4. Determine redirect based on onboarding status
+      if (!profile?.full_name || !profile?.plan) {
+        // User needs onboarding
+        router.push("/onboarding");
+      } else {
+        // User is fully onboarded, go to main app
+        router.push("/today");
+      }
     } catch (err) {
       console.error("Auth callback error:", err);
       setError("Authentication failed. Please try again.");
+      setTimeout(() => router.push("/login"), 2000);
     }
   }
 
-  // 6. If session fails → show error message
+  // Show error state
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-lg text-red-600">{error}</p>
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-white to-blue-50">
+        <div className="text-center space-y-4">
+          <div className="text-red-600 text-lg font-semibold">{error}</div>
+          <div className="text-gray-600 text-sm">Redirecting to login...</div>
         </div>
       </div>
     );
   }
 
+  // Show loading state
   return (
-    <div className="min-h-screen flex items-center justify-center">
-      <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-white to-blue-50">
+      <div className="text-center space-y-4">
+        <Loader2 className="h-12 w-12 animate-spin text-purple-600 mx-auto" />
+        <div className="text-gray-600 text-sm">Completing sign in...</div>
+      </div>
     </div>
   );
 }
