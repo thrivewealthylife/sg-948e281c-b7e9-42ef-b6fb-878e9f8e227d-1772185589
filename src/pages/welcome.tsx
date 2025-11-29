@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -155,7 +154,7 @@ export default function WelcomePage() {
 
   return (
     <div 
-      className="relative h-screen overflow-hidden bg-black"
+      className="relative min-h-screen overflow-hidden bg-black"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
@@ -192,49 +191,49 @@ export default function WelcomePage() {
         </div>
       )}
 
-      {/* Main content container */}
-      <div className="relative z-10 h-full flex flex-col justify-between px-6 py-8">
+      {/* Main content container - FIXED LAYOUT */}
+      <div className="relative z-10 h-screen flex flex-col justify-between px-6 pt-6 pb-8 safe-area-inset-bottom">
         
-        {/* Top section - Logo/Brand */}
-        <div className="text-center animate-in fade-in slide-in-from-top duration-700">
-          <h1 className="text-2xl font-bold text-white mb-1">
+        {/* Top section - Logo/Brand - MORE COMPACT */}
+        <div className="text-center animate-in fade-in slide-in-from-top duration-700 flex-shrink-0">
+          <h1 className="text-xl sm:text-2xl font-bold text-white mb-0.5">
             Thrive Wealthy Life
           </h1>
-          <p className="text-sm text-white/60">
+          <p className="text-xs sm:text-sm text-white/60">
             Transform Your Mindset, Transform Your Wealth
           </p>
         </div>
 
-        {/* Middle section - Pillar content */}
-        <div className="flex-1 flex flex-col items-center justify-center space-y-8 animate-in fade-in zoom-in duration-700">
+        {/* Middle section - Pillar content - FLEXIBLE WITH MAX HEIGHT */}
+        <div className="flex-1 flex flex-col items-center justify-center space-y-4 sm:space-y-6 animate-in fade-in zoom-in duration-700 overflow-y-auto py-4">
           
-          {/* Icon with animated gradient border */}
-          <div className="relative">
-            <div className={`absolute -inset-4 bg-gradient-to-r ${currentSlideData.gradient} rounded-full opacity-30 blur-xl animate-pulse`}></div>
-            <div className="relative w-24 h-24 rounded-full bg-white/10 backdrop-blur-xl flex items-center justify-center border-2 border-white/20 shadow-2xl">
-              <Icon className="w-12 h-12 text-white" />
+          {/* Icon with animated gradient border - SMALLER */}
+          <div className="relative flex-shrink-0">
+            <div className={`absolute -inset-3 bg-gradient-to-r ${currentSlideData.gradient} rounded-full opacity-30 blur-xl animate-pulse`}></div>
+            <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white/10 backdrop-blur-xl flex items-center justify-center border-2 border-white/20 shadow-2xl">
+              <Icon className="w-10 h-10 sm:w-12 sm:h-12 text-white" />
             </div>
           </div>
 
-          {/* Pillar subtitle badge */}
-          <div className="inline-flex items-center px-4 py-2 rounded-full bg-white/10 backdrop-blur-xl border border-white/20">
-            <span className="text-xs font-semibold text-white tracking-wide uppercase">
+          {/* Pillar subtitle badge - SMALLER */}
+          <div className="inline-flex items-center px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 flex-shrink-0">
+            <span className="text-[10px] sm:text-xs font-semibold text-white tracking-wide uppercase">
               {currentSlideData.subtitle}
             </span>
           </div>
 
-          {/* Title */}
-          <h2 className="text-3xl md:text-4xl font-bold text-white text-center leading-tight max-w-md">
+          {/* Title - RESPONSIVE SIZE */}
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white text-center leading-tight max-w-md px-2 flex-shrink-0">
             {currentSlideData.title}
           </h2>
 
-          {/* Description */}
-          <p className="text-base md:text-lg text-white/80 text-center leading-relaxed max-w-lg px-4">
+          {/* Description - RESPONSIVE SIZE */}
+          <p className="text-sm sm:text-base md:text-lg text-white/80 text-center leading-relaxed max-w-lg px-4 flex-shrink-0">
             {currentSlideData.description}
           </p>
 
-          {/* Progress dots */}
-          <div className="flex items-center justify-center gap-2 pt-4">
+          {/* Progress dots - SMALLER */}
+          <div className="flex items-center justify-center gap-1.5 sm:gap-2 pt-2 sm:pt-4 flex-shrink-0">
             {onboardingSlides.map((slide, index) => (
               <button
                 key={slide.id}
@@ -243,10 +242,10 @@ export default function WelcomePage() {
                   setCurrentSlide(index);
                   setTimeout(() => setIsTransitioning(false), 500);
                 }}
-                className={`h-2 rounded-full transition-all duration-500 ${
+                className={`h-1.5 sm:h-2 rounded-full transition-all duration-500 ${
                   index === currentSlide
-                    ? "w-8 bg-white shadow-lg"
-                    : "w-2 bg-white/30 hover:bg-white/50"
+                    ? "w-6 sm:w-8 bg-white shadow-lg"
+                    : "w-1.5 sm:w-2 bg-white/30 hover:bg-white/50"
                 }`}
                 aria-label={`Go to slide ${index + 1}`}
               />
@@ -254,25 +253,25 @@ export default function WelcomePage() {
           </div>
         </div>
 
-        {/* Bottom section - CTA buttons */}
-        <div className="space-y-4 animate-in fade-in slide-in-from-bottom duration-700 delay-300">
+        {/* Bottom section - CTA buttons - FIXED HEIGHT WITH PROPER SPACING */}
+        <div className="space-y-3 sm:space-y-4 animate-in fade-in slide-in-from-bottom duration-700 delay-300 flex-shrink-0">
           
-          {/* Primary CTA - Login */}
+          {/* Primary CTA - Login - TOUCH-FRIENDLY SIZE */}
           <Button
             type="button"
             size="lg"
             onClick={handleLoginClick}
-            className={`w-full h-14 bg-gradient-to-r ${currentSlideData.gradient} hover:opacity-90 text-white font-semibold text-base shadow-2xl rounded-2xl transition-all transform hover:scale-105 active:scale-95`}
+            className={`w-full h-12 sm:h-14 bg-gradient-to-r ${currentSlideData.gradient} hover:opacity-90 text-white font-semibold text-sm sm:text-base shadow-2xl rounded-xl sm:rounded-2xl transition-all transform hover:scale-105 active:scale-95`}
           >
             Log In
-            <ChevronRight className="ml-2 w-5 h-5" />
+            <ChevronRight className="ml-2 w-4 h-4 sm:w-5 sm:h-5" />
           </Button>
 
-          {/* Secondary section - Create account */}
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
+          {/* Secondary section - Create account - COMPACT */}
+          <div className="space-y-2 sm:space-y-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               <div className="flex-1 h-px bg-white/20"></div>
-              <span className="text-xs font-medium text-white/60 uppercase tracking-wide">
+              <span className="text-[10px] sm:text-xs font-medium text-white/60 uppercase tracking-wide">
                 New User?
               </span>
               <div className="flex-1 h-px bg-white/20"></div>
@@ -283,14 +282,14 @@ export default function WelcomePage() {
               variant="outline"
               size="lg"
               onClick={handleCreateAccountClick}
-              className="w-full h-14 bg-white/10 hover:bg-white/20 text-white border-2 border-white/30 hover:border-white/50 font-semibold text-base backdrop-blur-xl rounded-2xl transition-all transform hover:scale-105 active:scale-95"
+              className="w-full h-12 sm:h-14 bg-white/10 hover:bg-white/20 text-white border-2 border-white/30 hover:border-white/50 font-semibold text-sm sm:text-base backdrop-blur-xl rounded-xl sm:rounded-2xl transition-all transform hover:scale-105 active:scale-95"
             >
               Create a free account
             </Button>
           </div>
 
-          {/* Privacy note */}
-          <p className="text-xs text-center text-white/50 px-4 leading-relaxed">
+          {/* Privacy note - SMALLER TEXT */}
+          <p className="text-[10px] sm:text-xs text-center text-white/50 px-2 sm:px-4 leading-relaxed">
             By continuing, you agree to our Terms of Service and Privacy Policy
           </p>
         </div>
