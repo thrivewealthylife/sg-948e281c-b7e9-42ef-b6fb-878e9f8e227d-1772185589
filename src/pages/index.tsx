@@ -112,51 +112,24 @@ export default function HomePage() {
   const userName = profile?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "Friend";
 
   useEffect(() => {
-    // CRITICAL: Improved retry mechanism for OAuth callback scenarios
-    // When redirected from /auth/callback, auth state might not be immediately available
-    let authCheckAttempts = 0;
-    const MAX_AUTH_ATTEMPTS = 5; // Increased from 3 to 5
     let authCheckTimer: NodeJS.Timeout | null = null;
-    
-    const checkAuth = () => {
-      if (!user) {
-        authCheckAttempts++;
-        
-        if (authCheckAttempts < MAX_AUTH_ATTEMPTS) {
-          console.log(`[HomePage] Auth check attempt ${authCheckAttempts}/${MAX_AUTH_ATTEMPTS}`);
-          authCheckTimer = setTimeout(checkAuth, 800); // Increased delay from 500ms to 800ms
-          return;
-        }
-        
-        console.log("[HomePage] No user detected after ${MAX_AUTH_ATTEMPTS} attempts - redirecting to /login");
-        router.replace("/login");
-        return;
-      }
-      
+
+    const onUserAuthenticated = (authenticatedUser: User) => {
       // User is authenticated, proceed with data loading
-      console.log("[HomePage] User authenticated:", user.id);
+      console.log("[HomePage] User authenticated:", authenticatedUser.id);
       
       // Clear any pending timer
       if (authCheckTimer) {
         clearTimeout(authCheckTimer);
         authCheckTimer = null;
       }
-    };
-    
-    checkAuth();
 
-    // Cleanup function
-    return () => {
-      if (authCheckTimer) {
-        clearTimeout(authCheckTimer);
-      }
-    };
+      // --- Start Data Loading and Cache Bootstrap ---
 
-    // Bootstrap from cache immediately so UI appears fast
-    if (user) {
-      const cachedGoals = cache.get<UserGoal | null>(cacheKeys.userGoals(user.id));
-      const cachedStreak = cache.get<number>(cacheKeys.userStreak(user.id));
-      const cachedPillarProgress = cache.get<PillarProgress[] | undefined>(cacheKeys.pillarProgress(user.id));
+      // Bootstrap from cache immediately so UI appears fast
+      const cachedGoals = cache.get<UserGoal | null>(cacheKeys.userGoals(authenticatedUser.id));
+      const cachedStreak = cache.get<number>(cacheKeys.userStreak(authenticatedUser.id));
+      const cachedPillarProgress = cache.get<PillarProgress[] | undefined>(cacheKeys.pillarProgress(authenticatedUser.id));
 
       if (cachedGoals !== undefined) setUserGoals(cachedGoals ?? null);
       if (cachedStreak !== undefined) setCurrentStreak(cachedStreak ?? 0);
@@ -166,10 +139,45 @@ export default function HomePage() {
       if (cachedGoals || cachedStreak || (cachedPillarProgress && cachedPillarProgress.length > 0)) {
         setIsLoading(false);
       }
-    }
 
-    // Fire-and-forget load; do not block render on slow network
-    void loadTodayData();
+      // Fire-and-forget load; do not block render on slow network
+      void loadTodayData();
+    };
+
+    const checkAuth = () => {
+      if (user) {
+        onUserAuthenticated(user);
+        return;
+      }
+      
+      let authCheckAttempts = 0;
+      const MAX_AUTH_ATTEMPTS = 5;
+
+      const attempt = () => {
+        if (user) { // Check user again in case it updated
+          onUserAuthenticated(user);
+          return;
+        }
+
+        authCheckAttempts++;
+        if (authCheckAttempts < MAX_AUTH_ATTEMPTS) {
+          console.log(`[HomePage] Auth check attempt ${authCheckAttempts}/${MAX_AUTH_ATTEMPTS}`);
+          authCheckTimer = setTimeout(attempt, 800);
+        } else {
+          console.log(`[HomePage] No user detected after ${MAX_AUTH_ATTEMPTS} attempts - redirecting to /login`);
+          router.replace("/login");
+        }
+      };
+      attempt();
+    };
+
+    checkAuth();
+
+    return () => {
+      if (authCheckTimer) {
+        clearTimeout(authCheckTimer);
+      }
+    };
   }, [user, profile, router]);
 
   const loadTodayData = async () => {
