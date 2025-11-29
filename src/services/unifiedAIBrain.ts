@@ -1,0 +1,681 @@
+
+import { supabase } from "@/integrations/supabase/client";
+import { openAiService, ChatMessage, UserContext } from "./openAiService";
+import { pillarAgentService } from "./pillarAgentService";
+import { getCourseContextForPillar, buildGroundingSystemPrompt } from "./aiGroundingService";
+import { masterAgentService } from "./masterAgentService";
+
+/**
+ * UNIFIED AI BRAIN FOR TWL AI COACHING
+ * 
+ * Single intelligent core that handles ALL coaching tasks through one endpoint.
+ * Features:
+ * - Automatic task detection and routing
+ * - Shared memory layer across all interactions
+ * - Context-aware responses with course grounding
+ * - Specialized handlers for each coaching domain
+ * - Persistent conversation history
+ */
+
+export type CoachingTask = 
+  | "meditation"
+  | "affirmation"
+  | "journaling"
+  | "innercise"
+  | "pillar_guidance"
+  | "wealth_alignment"
+  | "visualization"
+  | "general_chat"
+  | "course_question"
+  | "practice_recommendation";
+
+export interface TaskDetectionResult {
+  task: CoachingTask;
+  confidence: number;
+  pillarSlug?: string;
+  requiresGrounding: boolean;
+  reasoning: string;
+}
+
+export interface MemoryContext {
+  userId: string;
+  sessionId: string;
+  conversationHistory: ChatMessage[];
+  userProfile?: {
+    name: string;
+    primaryFocus?: string;
+    goals?: string[];
+    currentStreak?: number;
+    recentPractices?: string[];
+    preferences?: Record<string, unknown>;
+  };
+  pillarContext?: {
+    pillarId: string;
+    pillarName: string;
+    pillarSlug: string;
+    agentConfig?: any;
+  };
+  taskHistory: {
+    task: CoachingTask;
+    timestamp: string;
+    success: boolean;
+  }[];
+}
+
+export interface AIBrainResponse {
+  message: string;
+  task: CoachingTask;
+  confidence: number;
+  sources?: string[];
+  suggestedActions?: string[];
+  nextSteps?: string[];
+  metadata?: Record<string, unknown>;
+}
+
+class UnifiedAIBrain {
+  private memoryCache: Map<string, MemoryContext> = new Map();
+
+  /**
+   * MAIN ENTRY POINT: Intelligent routing and response generation
+   */
+  async processMessage(
+    message: string,
+    userId: string,
+    options?: {
+      sessionId?: string;
+      pillarSlug?: string;
+      forceTask?: CoachingTask;
+      temperature?: number;
+      useStreaming?: boolean;
+      onChunk?: (chunk: string) => void;
+    }
+  ): Promise<AIBrainResponse> {
+    try {
+      // 1. Load or create memory context
+      const memoryContext = await this.getMemoryContext(userId, options?.sessionId, options?.pillarSlug);
+
+      // 2. Detect task type (or use forced task)
+      const taskDetection = options?.forceTask 
+        ? { task: options.forceTask, confidence: 1.0, requiresGrounding: false, reasoning: "Forced task" }
+        : await this.detectTask(message, memoryContext);
+
+      console.log(`[AIBrain] Task detected: ${taskDetection.task} (confidence: ${taskDetection.confidence})`);
+
+      // 3. Route to specialized handler
+      const response = await this.routeToHandler(
+        message,
+        memoryContext,
+        taskDetection,
+        {
+          temperature: options?.temperature,
+          useStreaming: options?.useStreaming,
+          onChunk: options?.onChunk
+        }
+      );
+
+      // 4. Update memory with interaction
+      await this.updateMemory(memoryContext, message, response.message, taskDetection.task);
+
+      // 5. Log interaction
+      await this.logInteraction(userId, message, response, taskDetection);
+
+      return response;
+    } catch (error) {
+      console.error("[AIBrain] Error processing message:", error);
+      return {
+        message: "I'm experiencing technical difficulties. Please try again in a moment.",
+        task: "general_chat",
+        confidence: 0,
+        metadata: { error: error instanceof Error ? error.message : "Unknown error" }
+      };
+    }
+  }
+
+  /**
+   * TASK DETECTION: Intelligent routing based on message content and context
+   */
+  private async detectTask(
+    message: string,
+    memoryContext: MemoryContext
+  ): Promise<TaskDetectionResult> {
+    const lower = message.toLowerCase();
+    const words = lower.split(/\s+/);
+
+    // Check for explicit task keywords
+    const taskPatterns: Record<CoachingTask, RegExp[]> = {
+      meditation: [
+        /\b(meditat|mindful|breath|calm|center|ground|present)\w*\b/i,
+        /\b(meditation|meditate|breathing exercise)\b/i
+      ],
+      affirmation: [
+        /\b(affirm|affirmation|mantra|declaration|statement)\w*\b/i,
+        /\b(positive thinking|self-talk|belief)\b/i
+      ],
+      journaling: [
+        /\b(journal|write|reflect|diary|entry|record)\w*\b/i,
+        /\b(thoughts|feelings|experience|insights?)\b/i
+      ],
+      innercise: [
+        /\b(innercise|exercise|practice|technique|tool)\w*\b/i,
+        /\b(mental training|brain training)\b/i
+      ],
+      pillar_guidance: [
+        /\b(pillar|program|course|curriculum|lesson)\w*\b/i,
+        /\b(master\s+your\s+mind|align\s+with\s+opportunity)\b/i
+      ],
+      wealth_alignment: [
+        /\b(wealth|money|abundance|prosperity|financial)\w*\b/i,
+        /\b(attract|manifest|align)\b/i
+      ],
+      visualization: [
+        /\b(visualiz|imagine|picture|see yourself|envision)\w*\b/i,
+        /\b(mental imagery|vision)\b/i
+      ],
+      course_question: [
+        /\b(what is|explain|teach|lesson|according to)\b/i,
+        /\b(in (the|this) (program|course|curriculum))\b/i
+      ],
+      practice_recommendation: [
+        /\b(recommend|suggest|what should|give me|show me)\b/i,
+        /\b(practice|exercise|technique)\b/i
+      ],
+      general_chat: []
+    };
+
+    // Score each task
+    const scores: Record<CoachingTask, number> = {
+      meditation: 0,
+      affirmation: 0,
+      journaling: 0,
+      innercise: 0,
+      pillar_guidance: 0,
+      wealth_alignment: 0,
+      visualization: 0,
+      course_question: 0,
+      practice_recommendation: 0,
+      general_chat: 0
+    };
+
+    for (const [task, patterns] of Object.entries(taskPatterns)) {
+      for (const pattern of patterns) {
+        if (pattern.test(lower)) {
+          scores[task as CoachingTask] += 1;
+        }
+      }
+    }
+
+    // Boost score if pillar context is active
+    if (memoryContext.pillarContext) {
+      scores.pillar_guidance += 0.5;
+      scores.course_question += 0.5;
+    }
+
+    // Boost based on recent task history
+    const recentTasks = memoryContext.taskHistory.slice(-3);
+    for (const historyItem of recentTasks) {
+      scores[historyItem.task] += 0.3;
+    }
+
+    // Find highest scoring task
+    const entries = Object.entries(scores) as [CoachingTask, number][];
+    entries.sort((a, b) => b[1] - a[1]);
+    const [topTask, topScore] = entries[0];
+
+    // Determine if grounding is needed
+    const requiresGrounding = 
+      topTask === "course_question" ||
+      topTask === "pillar_guidance" ||
+      (topScore > 0 && memoryContext.pillarContext !== undefined);
+
+    const reasoning = `Detected "${topTask}" with score ${topScore.toFixed(2)}. ${
+      requiresGrounding ? "Course grounding enabled." : "Using general coaching."
+    }`;
+
+    return {
+      task: topTask === "general_chat" && topScore === 0 ? "general_chat" : topTask,
+      confidence: Math.min(topScore / 2, 1.0),
+      pillarSlug: memoryContext.pillarContext?.pillarSlug,
+      requiresGrounding,
+      reasoning
+    };
+  }
+
+  /**
+   * ROUTING: Direct to specialized handler based on task type
+   */
+  private async routeToHandler(
+    message: string,
+    memoryContext: MemoryContext,
+    taskDetection: TaskDetectionResult,
+    options?: {
+      temperature?: number;
+      useStreaming?: boolean;
+      onChunk?: (chunk: string) => void;
+    }
+  ): Promise<AIBrainResponse> {
+    const { task, pillarSlug, requiresGrounding } = taskDetection;
+
+    // Build user context
+    const userContext: UserContext = {
+      userId: memoryContext.userId,
+      userName: memoryContext.userProfile?.name || "there",
+      primaryFocus: memoryContext.userProfile?.primaryFocus,
+      goals: memoryContext.userProfile?.goals,
+      currentStreak: memoryContext.userProfile?.currentStreak,
+      coachingTone: (memoryContext.userProfile?.preferences as any)?.coachingTone
+    };
+
+    // Get conversation history
+    const conversationHistory = memoryContext.conversationHistory;
+
+    let systemPrompt = "";
+    let groundingSources: string[] = [];
+
+    // Task-specific prompt construction with optional grounding
+    if (requiresGrounding && pillarSlug) {
+      // Use pillar-specific agent with course grounding
+      const groundingResult = await getCourseContextForPillar(pillarSlug, message, {
+        maxLessons: 6,
+        enforceGrounding: task === "course_question"
+      });
+
+      if (groundingResult.shouldUseGrounding && groundingResult.contextText) {
+        const pillarName = memoryContext.pillarContext?.pillarName || "Unknown Pillar";
+        systemPrompt = buildGroundingSystemPrompt(
+          pillarName,
+          groundingResult.contextText,
+          groundingResult.sources,
+          { allowGeneralCoaching: true }
+        );
+        groundingSources = groundingResult.sources.map(s => 
+          [s.pillar, s.course, s.module, s.lesson].filter(Boolean).join(" → ")
+        );
+      } else {
+        // Fallback to pillar agent without grounding
+        const agentConfig = await pillarAgentService.getAgentForPillar(
+          memoryContext.pillarContext?.pillarId || pillarSlug
+        );
+        if (agentConfig) {
+          systemPrompt = await pillarAgentService.buildGroundedSystemPrompt(
+            agentConfig,
+            userContext.userName,
+            memoryContext.pillarContext?.pillarId || ""
+          );
+        }
+      }
+    }
+
+    // Task-specific enhancements
+    const taskEnhancements: Record<CoachingTask, string> = {
+      meditation: "\n\nFocus on providing a calming, centering meditation practice. Include breathing instructions and guidance for relaxation.",
+      affirmation: "\n\nProvide powerful, personalized affirmations. Make them present-tense, positive, and emotionally resonant.",
+      journaling: "\n\nOffer thoughtful journaling prompts that encourage deep reflection and self-discovery.",
+      innercise: "\n\nGuide them through a specific mental exercise or technique. Be clear and step-by-step.",
+      pillar_guidance: "\n\nReference specific pillar concepts and practices. Connect their journey to program principles.",
+      wealth_alignment: "\n\nFocus on abundance mindset, financial beliefs, and attracting prosperity. Be empowering and practical.",
+      visualization: "\n\nCreate a vivid, immersive visualization experience. Use sensory details and guide them through the process.",
+      course_question: "\n\nAnswer based on course content. Cite specific lessons or modules when relevant.",
+      practice_recommendation: "\n\nSuggest specific practices from the content library. Match recommendations to their needs and context.",
+      general_chat: ""
+    };
+
+    if (!systemPrompt) {
+      // Use master agent configuration or default
+      const masterSections = await masterAgentService.getMasterAgentSections();
+      if (masterSections.length > 0) {
+        systemPrompt = masterAgentService.buildSystemPrompt(
+          masterSections,
+          userContext.userName,
+          taskEnhancements[task]
+        );
+      } else {
+        systemPrompt = masterAgentService.getDefaultPrompt(
+          userContext.userName,
+          taskEnhancements[task]
+        );
+      }
+    } else {
+      systemPrompt += taskEnhancements[task];
+    }
+
+    // Call OpenAI with streaming if requested
+    let aiResponse: string;
+    
+    if (options?.useStreaming && options.onChunk) {
+      aiResponse = "";
+      await openAiService.sendMessageStream(
+        message,
+        userContext,
+        conversationHistory,
+        (chunk) => {
+          aiResponse += chunk;
+          options.onChunk!(chunk);
+        },
+        {
+          temperature: options.temperature,
+          customPrompt: systemPrompt
+        }
+      );
+    } else {
+      const response = await openAiService.sendMessage(
+        message,
+        userContext,
+        conversationHistory,
+        {
+          temperature: options?.temperature,
+          customPrompt: systemPrompt
+        }
+      );
+      aiResponse = response.message;
+    }
+
+    // Generate suggested actions based on task
+    const suggestedActions = this.generateSuggestedActions(task, memoryContext);
+    const nextSteps = this.generateNextSteps(task, memoryContext);
+
+    return {
+      message: aiResponse,
+      task,
+      confidence: taskDetection.confidence,
+      sources: groundingSources.length > 0 ? groundingSources : undefined,
+      suggestedActions,
+      nextSteps,
+      metadata: {
+        pillarSlug,
+        requiresGrounding,
+        reasoning: taskDetection.reasoning
+      }
+    };
+  }
+
+  /**
+   * MEMORY MANAGEMENT: Load and persist conversation context
+   */
+  private async getMemoryContext(
+    userId: string,
+    sessionId?: string,
+    pillarSlug?: string
+  ): Promise<MemoryContext> {
+    const cacheKey = `${userId}-${sessionId || "default"}`;
+
+    // Check cache first
+    if (this.memoryCache.has(cacheKey)) {
+      const cached = this.memoryCache.get(cacheKey)!;
+      // Update pillar context if provided
+      if (pillarSlug && (!cached.pillarContext || cached.pillarContext.pillarSlug !== pillarSlug)) {
+        cached.pillarContext = await this.loadPillarContext(pillarSlug);
+      }
+      return cached;
+    }
+
+    // Load from database
+    const [userProfile, conversationHistory, taskHistory, pillarContext] = await Promise.all([
+      this.loadUserProfile(userId),
+      this.loadConversationHistory(userId, sessionId),
+      this.loadTaskHistory(userId),
+      pillarSlug ? this.loadPillarContext(pillarSlug) : Promise.resolve(undefined)
+    ]);
+
+    const memoryContext: MemoryContext = {
+      userId,
+      sessionId: sessionId || `session-${Date.now()}`,
+      conversationHistory,
+      userProfile,
+      pillarContext,
+      taskHistory
+    };
+
+    // Cache for quick access
+    this.memoryCache.set(cacheKey, memoryContext);
+
+    return memoryContext;
+  }
+
+  private async loadUserProfile(userId: string) {
+    try {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name, primary_focus, goals, current_streak, preferences")
+        .eq("id", userId)
+        .single();
+
+      if (!profile) return undefined;
+
+      return {
+        name: profile.full_name || "there",
+        primaryFocus: profile.primary_focus || undefined,
+        goals: Array.isArray(profile.goals) ? profile.goals : undefined,
+        currentStreak: profile.current_streak || 0,
+        preferences: (profile.preferences as Record<string, unknown>) || undefined
+      };
+    } catch (error) {
+      console.error("[AIBrain] Error loading user profile:", error);
+      return undefined;
+    }
+  }
+
+  private async loadConversationHistory(
+    userId: string,
+    sessionId?: string
+  ): Promise<ChatMessage[]> {
+    try {
+      const query = supabase
+        .from("ai_coaching_sessions")
+        .select("user_message, ai_response, session_date")
+        .eq("user_id", userId)
+        .order("session_date", { ascending: false })
+        .limit(20);
+
+      if (sessionId) {
+        query.eq("metadata->>sessionId", sessionId);
+      }
+
+      const { data } = await query;
+
+      const conversations: ChatMessage[] = [];
+      data?.reverse().forEach((session) => {
+        conversations.push(
+          {
+            role: "user",
+            content: session.user_message || "",
+            timestamp: session.session_date || new Date().toISOString()
+          },
+          {
+            role: "assistant",
+            content: session.ai_response || "",
+            timestamp: session.session_date || new Date().toISOString()
+          }
+        );
+      });
+
+      return conversations.slice(-10);
+    } catch (error) {
+      console.error("[AIBrain] Error loading conversation history:", error);
+      return [];
+    }
+  }
+
+  private async loadTaskHistory(userId: string) {
+    try {
+      const { data } = await supabase
+        .from("ai_coaching_sessions")
+        .select("metadata, session_date")
+        .eq("user_id", userId)
+        .order("session_date", { ascending: false })
+        .limit(10);
+
+      return (data || [])
+        .filter(d => (d.metadata as any)?.task)
+        .map(d => ({
+          task: (d.metadata as any).task as CoachingTask,
+          timestamp: d.session_date || new Date().toISOString(),
+          success: true
+        }));
+    } catch (error) {
+      console.error("[AIBrain] Error loading task history:", error);
+      return [];
+    }
+  }
+
+  private async loadPillarContext(pillarSlug: string) {
+    try {
+      const { data: pillar } = await supabase
+        .from("pillars")
+        .select("id, name, slug")
+        .eq("slug", pillarSlug)
+        .single();
+
+      if (!pillar) return undefined;
+
+      const agentConfig = await pillarAgentService.getAgentForPillar(pillar.id);
+
+      return {
+        pillarId: pillar.id,
+        pillarName: pillar.name || pillar.slug,
+        pillarSlug: pillar.slug,
+        agentConfig
+      };
+    } catch (error) {
+      console.error("[AIBrain] Error loading pillar context:", error);
+      return undefined;
+    }
+  }
+
+  private async updateMemory(
+    memoryContext: MemoryContext,
+    userMessage: string,
+    aiResponse: string,
+    task: CoachingTask
+  ) {
+    // Update conversation history
+    memoryContext.conversationHistory.push(
+      {
+        role: "user",
+        content: userMessage,
+        timestamp: new Date().toISOString()
+      },
+      {
+        role: "assistant",
+        content: aiResponse,
+        timestamp: new Date().toISOString()
+      }
+    );
+
+    // Keep only last 10 exchanges
+    if (memoryContext.conversationHistory.length > 20) {
+      memoryContext.conversationHistory = memoryContext.conversationHistory.slice(-20);
+    }
+
+    // Update task history
+    memoryContext.taskHistory.push({
+      task,
+      timestamp: new Date().toISOString(),
+      success: true
+    });
+
+    // Keep only last 10 tasks
+    if (memoryContext.taskHistory.length > 10) {
+      memoryContext.taskHistory = memoryContext.taskHistory.slice(-10);
+    }
+
+    // Update cache
+    const cacheKey = `${memoryContext.userId}-${memoryContext.sessionId}`;
+    this.memoryCache.set(cacheKey, memoryContext);
+  }
+
+  private async logInteraction(
+    userId: string,
+    userMessage: string,
+    response: AIBrainResponse,
+    taskDetection: TaskDetectionResult
+  ) {
+    try {
+      await supabase.from("ai_coaching_sessions").insert({
+        user_id: userId,
+        user_message: userMessage,
+        ai_response: response.message,
+        session_date: new Date().toISOString(),
+        metadata: {
+          task: taskDetection.task,
+          confidence: taskDetection.confidence,
+          requiresGrounding: taskDetection.requiresGrounding,
+          reasoning: taskDetection.reasoning,
+          sources: response.sources,
+          pillarSlug: taskDetection.pillarSlug
+        }
+      });
+    } catch (error) {
+      console.error("[AIBrain] Error logging interaction:", error);
+    }
+  }
+
+  private generateSuggestedActions(
+    task: CoachingTask,
+    memoryContext: MemoryContext
+  ): string[] {
+    const actionMap: Record<CoachingTask, string[]> = {
+      meditation: ["Start a 5-minute meditation", "Try breathing exercise", "Practice mindfulness"],
+      affirmation: ["Create daily affirmations", "Record voice affirmation", "Share affirmation"],
+      journaling: ["Start journal entry", "Review past entries", "Set journaling goal"],
+      innercise: ["Try new innercise", "Review innercise library", "Track progress"],
+      pillar_guidance: ["Explore pillar content", "Take next lesson", "Review progress"],
+      wealth_alignment: ["Set financial goal", "Practice abundance meditation", "Review wealth beliefs"],
+      visualization: ["Start visualization", "Create vision board", "Record visualization"],
+      course_question: ["Continue learning", "Take quiz", "Practice lesson"],
+      practice_recommendation: ["Start recommended practice", "Save to favorites", "Schedule practice"],
+      general_chat: ["Explore practices", "Set daily goal", "Check progress"]
+    };
+
+    return actionMap[task] || actionMap.general_chat;
+  }
+
+  private generateNextSteps(
+    task: CoachingTask,
+    memoryContext: MemoryContext
+  ): string[] {
+    const steps = [
+      "Continue the conversation",
+      "Try a related practice",
+      "Review your progress"
+    ];
+
+    if (memoryContext.pillarContext) {
+      steps.push(`Explore ${memoryContext.pillarContext.pillarName} content`);
+    }
+
+    if (memoryContext.userProfile?.currentStreak && memoryContext.userProfile.currentStreak > 0) {
+      steps.push("Maintain your streak!");
+    }
+
+    return steps;
+  }
+
+  /**
+   * Clear memory cache for user (useful after logout or session end)
+   */
+  clearMemoryCache(userId: string, sessionId?: string) {
+    if (sessionId) {
+      this.memoryCache.delete(`${userId}-${sessionId}`);
+    } else {
+      // Clear all sessions for user
+      for (const key of this.memoryCache.keys()) {
+        if (key.startsWith(userId)) {
+          this.memoryCache.delete(key);
+        }
+      }
+    }
+  }
+
+  /**
+   * Get memory statistics for monitoring
+   */
+  getMemoryStats() {
+    return {
+      cachedSessions: this.memoryCache.size,
+      cacheKeys: Array.from(this.memoryCache.keys())
+    };
+  }
+}
+
+// Export singleton instance
+export const unifiedAIBrain = new UnifiedAIBrain();
