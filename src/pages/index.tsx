@@ -156,7 +156,7 @@ export default function HomePage() {
     if (user) {
       const cachedGoals = cache.get<UserGoal | null>(cacheKeys.userGoals(user.id));
       const cachedStreak = cache.get<number>(cacheKeys.userStreak(user.id));
-      const cachedPillarProgress = cache.get<PillarProgress[]>(cacheKeys.pillarProgress(user.id));
+      const cachedPillarProgress = cache.get<PillarProgress[] | undefined>(cacheKeys.pillarProgress(user.id));
 
       if (cachedGoals !== undefined) setUserGoals(cachedGoals ?? null);
       if (cachedStreak !== undefined) setCurrentStreak(cachedStreak ?? 0);
@@ -173,7 +173,8 @@ export default function HomePage() {
   }, [user, profile, router]);
 
   const loadTodayData = async () => {
-    if (!user) return;
+    // FIX: Guard against running if user is not available
+    if (!user || !profile) return;
 
     // OPTIMIZATION: Deduplication - reuse in-flight request
     if (homepageDataRequest) {
