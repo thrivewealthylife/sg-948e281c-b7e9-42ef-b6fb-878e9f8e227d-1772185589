@@ -355,26 +355,28 @@ export default function WelcomePage() {
           </div>
 
           {/* Email Auth Buttons */}
-          <div className="grid grid-cols-2 gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              onClick={() => openAuthModal("login")}
-              className="h-12 sm:h-14 bg-white/10 hover:bg-white/20 text-white border-2 border-white/30 hover:border-white/50 font-semibold text-sm sm:text-base backdrop-blur-xl rounded-xl sm:rounded-2xl transition-all transform hover:scale-105 active:scale-95"
-            >
-              Log In
-            </Button>
-            
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              onClick={() => openAuthModal("signup")}
-              className="h-12 sm:h-14 bg-white/10 hover:bg-white/20 text-white border-2 border-white/30 hover:border-white/50 font-semibold text-sm sm:text-base backdrop-blur-xl rounded-xl sm:rounded-2xl transition-all transform hover:scale-105 active:scale-95"
-            >
-              Sign Up
-            </Button>
+          <div className="max-w-md mx-auto">
+            <div className="grid grid-cols-2 gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                onClick={() => openAuthModal("login")}
+                className="h-12 sm:h-14 bg-white/10 hover:bg-white/20 text-white border-2 border-white/30 hover:border-white/50 font-semibold text-sm sm:text-base backdrop-blur-xl rounded-xl sm:rounded-2xl transition-all transform hover:scale-105 active:scale-95"
+              >
+                Log In
+              </Button>
+              
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                onClick={() => openAuthModal("signup")}
+                className="h-12 sm:h-14 bg-white/10 hover:bg-white/20 text-white border-2 border-white/30 hover:border-white/50 font-semibold text-sm sm:text-base backdrop-blur-xl rounded-xl sm:rounded-2xl transition-all transform hover:scale-105 active:scale-95"
+              >
+                Sign Up
+              </Button>
+            </div>
           </div>
 
           {/* Privacy note */}
