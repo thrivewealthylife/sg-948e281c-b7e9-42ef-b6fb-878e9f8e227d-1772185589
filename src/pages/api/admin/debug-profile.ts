@@ -1,72 +1,58 @@
 
-import { NextApiRequest, NextApiResponse } from "next";
-import { supabase } from "@/integrations/supabase/client";
+import type { NextApiRequest, NextApiResponse } from "next";
+import { createClient } from "@supabase/supabase-js";
 
-/**
- * Debug endpoint to show raw profile data from database
- * Helps diagnose profile caching issues
- */
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
+
+  if (!supabaseUrl || !serviceKey) {
+    return res.status(500).json({ error: "Missing Supabase configuration" });
+  }
+
+  const userId = req.query.userId as string;
+  if (!userId) {
+    return res.status(400).json({ error: "Missing userId parameter" });
+  }
+
   try {
-    const { userId } = req.query;
+    // Create admin client with service role key to bypass RLS
+    const adminClient = createClient(supabaseUrl, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false }
+    });
 
-    if (!userId || typeof userId !== "string") {
-      return res.status(400).json({ error: "Valid userId query parameter required" });
-    }
-
-    // Fetch profile directly from database with timestamp to prevent caching
-    const timestamp = Date.now();
-    const { data: profile, error } = await supabase
+    // Fetch profile directly from database
+    const { data: profile, error } = await adminClient
       .from("profiles")
       .select("*")
       .eq("id", userId)
       .single();
 
     if (error) {
-      console.error("[Debug API] Database error:", error);
       return res.status(500).json({ 
         error: error.message,
-        timestamp,
-        source: "database_error"
+        code: error.code 
       });
     }
 
     if (!profile) {
-      return res.status(404).json({ 
-        error: "Profile not found",
-        timestamp,
-        source: "not_found"
-      });
+      return res.status(404).json({ error: "Profile not found" });
     }
 
-    // Return full profile data for debugging
-    return res.status(200).json({ 
-      success: true,
-      timestamp,
-      source: "database",
-      profile: {
-        id: profile.id,
-        email: profile.email,
-        full_name: profile.full_name,
-        role: profile.role,
-        plan: profile.plan,
-        subscription_type: profile.subscription_type,
-        subscription_status: profile.subscription_status,
-        created_at: profile.created_at,
-        updated_at: profile.updated_at,
-      },
-      message: "Direct database fetch successful"
+    // Return profile data with timestamp
+    return res.status(200).json({
+      profile,
+      timestamp: new Date().toISOString(),
+      source: "database_direct_query"
     });
-  } catch (error: any) {
-    console.error("[Debug API] Unexpected error:", error);
+  } catch (error) {
+    console.error("Debug profile error:", error);
     return res.status(500).json({ 
-      error: error.message || "Unexpected error",
-      timestamp: Date.now(),
-      source: "exception"
+      error: error instanceof Error ? error.message : "Unknown error" 
     });
   }
 }
