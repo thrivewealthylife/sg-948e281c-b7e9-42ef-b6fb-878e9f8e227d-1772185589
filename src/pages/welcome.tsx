@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 
 const pillars = [
   {
@@ -45,7 +45,7 @@ const pillars = [
 
 export default function WelcomePage() {
   const router = useRouter();
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading } = useUniversalAuth();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);

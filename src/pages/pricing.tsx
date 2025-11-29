@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { Price } from "@/components/Price";
 import { billingService } from "@/services/billingService";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
@@ -57,7 +57,7 @@ interface PricingPlan {
 }
 
 export default function PricingPage() {
-  const { user } = useAuth();
+  const { user } = useUniversalAuth();
   const { toast } = useToast();
   const router = useRouter();
   const [starting, setStarting] = useState<"monthly" | "yearly" | "lifetime" | null>(null);

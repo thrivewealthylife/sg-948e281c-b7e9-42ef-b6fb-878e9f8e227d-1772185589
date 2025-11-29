@@ -24,7 +24,7 @@ import {
   meditationLibraryService,
   MeditationItem
 } from "@/services/contentLibraryService";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { meditationFavoritesService } from "@/services/meditationFavoritesService";
@@ -34,7 +34,7 @@ import { hybridTtsService, type TTSPreferences } from "@/services/hybridTtsServi
 
 export default function MeditationPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user } = useUniversalAuth();
   const { toast } = useToast();
   const [meditations, setMeditations] = useState<MeditationItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);

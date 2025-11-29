@@ -27,7 +27,7 @@ import {
   AffirmationItem
 } from "@/services/contentLibraryService";
 import { affirmationFavoritesService } from "@/services/affirmationFavoritesService";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -36,7 +36,7 @@ import { hybridTtsService, type TTSPreferences } from "@/services/hybridTtsServi
 
 export default function AffirmationsPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user } = useUniversalAuth();
   const { toast } = useToast();
   const [affirmations, setAffirmations] = useState<AffirmationItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);

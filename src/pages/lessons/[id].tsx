@@ -11,7 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { Label } from "@/components/ui/label";
 import { courseService, type CourseLessonWithProgress, type ModuleWithLessons } from "@/services/courseService";
 import { practiceContentService, type PracticeContent } from "@/services/practiceContentService";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useToast } from "@/hooks/use-toast";
 import dynamic from "next/dynamic";
 import { affirmationFavoritesService } from "@/services/affirmationFavoritesService";
@@ -44,7 +44,7 @@ const ImmersiveMediaPlayer = dynamic(
 export default function LessonDetailPage() {
   const router = useRouter();
   const lessonId = typeof router.query.id === "string" ? router.query.id : "";
-  const { user, profile } = useAuth();
+  const { user, profile } = useUniversalAuth();
   const { toast } = useToast();
   
   const [loading, setLoading] = useState(true);

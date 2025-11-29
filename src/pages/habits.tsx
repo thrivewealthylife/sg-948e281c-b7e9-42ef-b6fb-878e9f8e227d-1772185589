@@ -52,7 +52,7 @@ import {
   ChevronRight
 } from "lucide-react";
 import { useRouter } from "next/router";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { habitsService } from "@/services/habitsService";
 import type { Database } from "@/integrations/supabase/types";
 import { useToast } from "@/hooks/use-toast";
@@ -198,7 +198,7 @@ const TRENDING_HABITS: Record<string, Array<{ name: string; description: string;
 
 export default function HabitsPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user } = useUniversalAuth();
   const { toast } = useToast();
   
   const [habits, setHabits] = useState<HabitWithStatus[]>([]);

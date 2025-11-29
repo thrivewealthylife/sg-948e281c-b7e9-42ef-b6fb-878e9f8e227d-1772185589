@@ -57,7 +57,7 @@ import {
   GratitudeItem
 } from "@/services/contentLibraryService";
 import { gratitudeJournalService } from "@/services/gratitudeJournalService";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { gratitudeFavoritesService } from "@/services/gratitudeFavoritesService";
@@ -76,7 +76,7 @@ const MOODS = [
 
 export default function GratitudePage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user } = useUniversalAuth();
   const { toast } = useToast();
 
   // Prompt library state

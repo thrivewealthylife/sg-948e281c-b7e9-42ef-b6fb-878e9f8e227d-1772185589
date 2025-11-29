@@ -17,7 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 import { affirmationFavoritesService } from "@/services/affirmationFavoritesService";
 import { gratitudeFavoritesService } from "@/services/gratitudeFavoritesService";
 import { meditationFavoritesService } from "@/services/meditationFavoritesService";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 
 const ImmersiveMediaPlayer = dynamic(
   () => import("@/components/ImmersiveMediaPlayer").then(m => m.ImmersiveMediaPlayer),
@@ -85,7 +85,7 @@ export default function PillarDetailPage() {
   const router = useRouter();
   const slug = typeof router.query.slug === "string" ? router.query.slug : "";
   const includeDrafts = router.query.preview === "1" || router.query.preview === "true";
-  const { user } = useAuth();
+  const { user } = useUniversalAuth();
   const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);

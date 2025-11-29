@@ -29,13 +29,13 @@ import {
   RotateCcw
 } from "lucide-react";
 import Link from "next/link";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useRouter } from "next/router";
 import { profileService } from "@/services/profileService";
 import { useToast } from "@/hooks/use-toast";
 
 export default function ProfilePage() {
-  const { user, profile, refreshProfile, loading: isAuthLoading } = useAuth();
+  const { user, profile, refreshProfile, loading: isAuthLoading } = useUniversalAuth();
   const router = useRouter();
   const { toast } = useToast();
   const [stats, setStats] = useState({

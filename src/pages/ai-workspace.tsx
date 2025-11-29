@@ -15,7 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { useRouter } from "next/router";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import {
   Settings,
   Sparkles,
@@ -58,7 +58,7 @@ interface AIConfig {
 
 export default function AIWorkspacePage() {
   const router = useRouter();
-  const { user, profile } = useAuth();
+  const { user, profile } = useUniversalAuth();
   const isAdmin = profile?.role === "admin";
   const [activeTab, setActiveTab] = useState("overview");
   const [config, setConfig] = useState<AIConfig>({
@@ -1671,7 +1671,7 @@ export default function AIWorkspacePage() {
 
                 {duplicateTargetPillarId && agents.find(a => a.pillar_id === duplicateTargetPillarId) && (
                   <Alert className="bg-yellow-500/10 border-yellow-500/20">
-                    <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                    <AlertTriangle className="h-4 w-4" />
                     <AlertDescription className="text-yellow-700">
                       <strong>Warning:</strong> The selected pillar already has an agent configured. Continuing will replace it with this duplicated configuration.
                     </AlertDescription>

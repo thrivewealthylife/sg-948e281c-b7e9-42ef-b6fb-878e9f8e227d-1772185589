@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useRouter } from "next/router";
 import { 
   CreditCard, 
@@ -22,7 +22,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 
 export default function IntegrationTestPage() {
-  const { user, profile } = useAuth();
+  const { user, profile } = useUniversalAuth();
   const router = useRouter();
   const { toast } = useToast();
 

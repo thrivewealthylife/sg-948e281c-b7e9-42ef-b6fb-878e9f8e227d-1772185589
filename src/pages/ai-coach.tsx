@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { CoachHeader } from "@/components/chat/CoachHeader";
 import { MessageList, ChatMessage as UIMessage } from "@/components/chat/MessageList";
 import { ChatComposer } from "@/components/chat/ChatComposer";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { openAiService } from "@/services/openAiService";
 import type { ChatMessage as ServiceMessage, UserContext } from "@/services/openAiService";
 import { useChatPreferences } from "@/hooks/useChatPreferences";
@@ -21,7 +21,7 @@ export type AICoachMessage = Omit<UIMessage, "role"> & {
 
 export default function AICoachPage() {
   const router = useRouter();
-  const { user, profile } = useAuth();
+  const { user, profile } = useUniversalAuth();
   const chatPrefs = useChatPreferences();
   const [messages, setMessages] = useState<AICoachMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);

@@ -16,11 +16,11 @@ import {
   Target } from
 "lucide-react";
 import Link from "next/link";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 
 export default function ThankYouPage() {
   const router = useRouter();
-  const { user, profile, loading: isAuthLoading } = useAuth();
+  const { user, profile, loading: isAuthLoading } = useUniversalAuth();
 
   const planDetails = useMemo(() => {
     const plan = profile?.plan;

@@ -29,7 +29,7 @@ import {
   Clock,
   Image as ImageIcon,
 } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -48,7 +48,7 @@ import { DEFAULT_CARD_GRID } from "@/lib/utils";
 type TabKey = "affirmations" | "meditation" | "gratitude" | "visualization";
 
 export default function ExplorePage() {
-  const { user } = useAuth();
+  const { user } = useUniversalAuth();
   const router = useRouter();
   const pillarParam = typeof router.query.pillar === "string" ? router.query.pillar : undefined;
   const pillarMeta: Record<string, { number: number; name: string }> = {

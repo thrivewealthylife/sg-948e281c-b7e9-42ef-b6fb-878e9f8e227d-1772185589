@@ -25,7 +25,7 @@ import {
   Clock
 } from "lucide-react";
 import { useRouter } from "next/router";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { journalEntryService, JournalEntry } from "@/services/userContentService";
 import { Input } from "@/components/ui/input";
 import {
@@ -54,7 +54,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function JournalingPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user } = useUniversalAuth();
   const { toast } = useToast();
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [newEntry, setNewEntry] = useState("");

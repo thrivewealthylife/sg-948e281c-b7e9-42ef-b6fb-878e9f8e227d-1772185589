@@ -44,7 +44,7 @@ import {
   Volume2,
   Radio
 } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useRouter } from "next/router";
 import { profileService } from "@/services/profileService";
 import { useToast } from "@/hooks/use-toast";
@@ -59,7 +59,7 @@ import { Price } from "@/components/Price";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 
 export default function SettingsPage() {
-  const { user, profile, refreshProfile, logout, loading: isAuthLoading } = useAuth();
+  const { user, profile, refreshProfile, logout, loading: isAuthLoading } = useUniversalAuth();
   const router = useRouter();
   const { toast } = useToast();
   const { lang, setLang } = useI18n();

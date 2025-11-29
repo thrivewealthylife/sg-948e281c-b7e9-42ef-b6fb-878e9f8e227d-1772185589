@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { openAiService, UserContext, ChatMessage } from "@/services/openAiService";
 import { aiCoachingService } from "@/services/aiCoachingService";
 import { userGoalsService } from "@/services/userGoalsService";
@@ -37,7 +37,7 @@ interface ValidationCheck {
 }
 
 export default function AIValidationPage() {
-  const { user, profile } = useAuth();
+  const { user, profile } = useUniversalAuth();
   const [checks, setChecks] = useState<ValidationCheck[]>([]);
   const [isValidating, setIsValidating] = useState(false);
   const [testMessage, setTestMessage] = useState("Hello! Can you help me with mindset mastery?");

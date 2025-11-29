@@ -7,6 +7,7 @@ import {
   logout,
   isAuthenticated,
   getAuthState,
+  refreshProfile,
 } from "@/lib/universal-auth";
 import type { User, Session } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";

@@ -26,7 +26,7 @@ import {
   Trash2,
   Check
 } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useRouter } from "next/router";
 import { visionBoardService, PREDEFINED_CATEGORIES } from "@/services/visionBoardService";
 import { deviceAccessService } from "@/services/deviceAccessService";
@@ -42,7 +42,7 @@ interface SectionWithImages extends VisionBoardSection {
 }
 
 export default function VisionBoardPage() {
-  const { user } = useAuth();
+  const { user } = useUniversalAuth();
   const router = useRouter();
   const { toast } = useToast();
 
