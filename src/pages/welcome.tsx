@@ -322,16 +322,7 @@ export default function WelcomePage() {
         {/* Bottom section - CTA buttons */}
         <div className="space-y-3 sm:space-y-4 animate-in fade-in slide-in-from-bottom duration-700 delay-300 flex-shrink-0">
           
-          {/* Divider */}
-          <div className="flex items-center gap-3">
-            <div className="flex-1 h-px bg-white/20"></div>
-            <span className="text-[10px] sm:text-xs font-medium text-white/60 uppercase tracking-wide">
-              Or
-            </span>
-            <div className="flex-1 h-px bg-white/20"></div>
-          </div>
-
-          {/* All Auth Buttons in single container */}
+          {/* All Auth Buttons in single container with proper ordering */}
           <div className="max-w-md mx-auto space-y-3">
             {/* Google Sign In - Primary CTA */}
             <Button
@@ -355,6 +346,15 @@ export default function WelcomePage() {
                 </>
               )}
             </Button>
+
+            {/* Divider - NOW between Google and email buttons */}
+            <div className="flex items-center gap-3">
+              <div className="flex-1 h-px bg-white/20"></div>
+              <span className="text-[10px] sm:text-xs font-medium text-white/60 uppercase tracking-wide">
+                Or
+              </span>
+              <div className="flex-1 h-px bg-white/20"></div>
+            </div>
 
             {/* Email Auth Buttons */}
             <div className="grid grid-cols-2 gap-3">
