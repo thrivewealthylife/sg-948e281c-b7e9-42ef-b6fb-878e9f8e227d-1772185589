@@ -54,8 +54,8 @@ export function ProtectedRoute({
         return;
       }
 
-      // FIXED: Convert null to undefined using nullish coalescing
-      const normalizedRole = profile.role ?? undefined;
+      // Convert null to undefined to match expected type signature
+      const normalizedRole: string | undefined = profile.role === null ? undefined : profile.role;
 
       let hasRequiredAccess = true;
       let reason = "";
