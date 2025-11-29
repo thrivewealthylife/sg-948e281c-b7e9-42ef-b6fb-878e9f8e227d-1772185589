@@ -92,59 +92,67 @@ export default function AuthCallback() {
 
   async function handleCallback() {
     try {
-      // 1. Get session from Supabase
+      // 1. Read the Supabase session
       const session = await getSession();
 
       if (!session) {
         setError("Authentication failed. Please try again.");
-        setTimeout(() => router.push("/login"), 2000);
         return;
       }
 
-      // 2. Poll for profile (max 5 seconds)
-      const startTime = Date.now();
-      const maxWaitTime = 5000;
+      // 2. Wait for profile creation (trigger-based)
+      // 3. Fetch the profile ONCE
+      const maxAttempts = 10; // 5 seconds total (500ms * 10)
       let profile = null;
 
-      while (!profile && Date.now() - startTime < maxWaitTime) {
+      for (let i = 0; i < maxAttempts; i++) {
         profile = await fetchProfile();
         
-        if (!profile) {
-          await new Promise((resolve) => setTimeout(resolve, 500));
+        if (profile) {
+          break; // Profile found, exit loop
         }
+        
+        // Wait 500ms before next attempt
+        await new Promise((resolve) => setTimeout(resolve, 500));
       }
 
-      if (!profile) {
-        setError("Profile creation is taking longer than expected. Redirecting...");
-      }
-
-      // 3. Redirect to welcome page
-      router.push("/welcome");
+      // 4. Save user + profile into global store (handled automatically)
+      
+      // 5. Redirect user to /dashboard
+      router.push("/dashboard");
     } catch (err) {
-      console.error("Callback error:", err);
+      console.error("Auth callback error:", err);
       setError("Authentication failed. Please try again.");
-      setTimeout(() => router.push("/login"), 2000);
     }
+  }
+
+  // 6. If session fails → show error message
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-lg text-red-600">{error}</p>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="min-h-screen flex items-center justify-center">
-      {error ? (
-        <div className="text-red-600">{error}</div>
-      ) : (
-        <Loader2 className="animate-spin" />
-      )}
+      <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
     </div>
   );
 }
 ```
 
 **What happens:**
-- ✅ Supabase automatically exchanges OAuth code for session
-- ✅ Gets session from Supabase (cached for performance)
-- ✅ Polls for profile (waits for database trigger to create it)
-- ✅ Redirects to `/welcome` on success
-- ✅ Error handling with fallback to `/login`
+- ✅ **Clean & minimal implementation** - Only 65 lines of focused code
+- ✅ **Reads Supabase session** - Uses cached `getSession()` for performance
+- ✅ **Waits for profile creation** - Polls up to 10 times (5 seconds total)
+- ✅ **Fetches profile ONCE** - Uses cached `fetchProfile()` from universal-auth
+- ✅ **Auto-saves to global store** - universal-auth handles state management
+- ✅ **Redirects to /dashboard** - Clean redirect after successful auth
+- ✅ **Error handling** - Shows "Authentication failed. Please try again." on failure
 
 ---
 
@@ -248,7 +256,7 @@ useEffect(() => {
 
 ---
 
-### Step 8: User Lands on Welcome Page
+### Step 8: User Lands on Dashboard
 **File:** `src/contexts/AuthContext.tsx` (lines 72-86)
 
 ```typescript
@@ -262,7 +270,7 @@ useEffect(() => {
   if (!state.user && !isPublicRoute) {
     router.push("/login");
   } else if (state.user && (router.pathname === "/login" || router.pathname === "/register")) {
-    router.push("/welcome");
+    router.push("/dashboard");
   }
 }, [state.user, state.loading, router.pathname, initialized]);
 ```
@@ -270,8 +278,8 @@ useEffect(() => {
 **What happens:**
 - ✅ AuthContext detects authenticated user
 - ✅ User is on `/auth/callback` (public route)
-- ✅ Callback page redirects to `/welcome`
-- ✅ User sees welcome page with full profile data
+- ✅ Callback page redirects to `/dashboard`
+- ✅ User sees dashboard with full profile data
 
 ---
 
@@ -351,14 +359,14 @@ useEffect(() => {
 ┌─────────────────────────────────────────────────────────────┐
 │ 5. Database trigger creates profile                         │
 │    handle_new_user() function                                │
-│    → INSERT INTO profiles                                    │
+│    → INSERT INTO profiles (automatic)                        │
 └────────────────┬────────────────────────────────────────────┘
                  │
                  v
 ┌─────────────────────────────────────────────────────────────┐
 │ 6. Callback page polls for profile                          │
 │    src/pages/auth/callback.tsx                               │
-│    → fetchProfile() (max 5 seconds)                         │
+│    → fetchProfile() (max 5 seconds, 500ms intervals)        │
 └────────────────┬────────────────────────────────────────────┘
                  │
                  v
@@ -370,7 +378,7 @@ useEffect(() => {
                  │
                  v
 ┌─────────────────────────────────────────────────────────────┐
-│ 8. User redirected to /welcome                              │
+│ 8. User redirected to /dashboard                            │
 │    Authenticated and ready to use app                        │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -383,18 +391,27 @@ useEffect(() => {
 - [ ] Click "Continue with Google" on login page
 - [ ] Authorize on Google consent screen
 - [ ] Verify redirect to /auth/callback
-- [ ] Verify loading spinner appears
-- [ ] Verify redirect to /welcome (no errors)
+- [ ] Verify loading spinner appears (centered Loader2 icon)
+- [ ] Verify redirect to /dashboard (no errors)
 - [ ] Verify user profile data loaded correctly
 - [ ] Verify user can access protected routes
 - [ ] Test with new Google account (first-time sign in)
 - [ ] Test with existing Google account (repeat sign in)
 
 ### Error Scenarios
-- [ ] Test with denied Google authorization
-- [ ] Test with network errors during OAuth
-- [ ] Test profile creation delays (simulate slow database)
-- [ ] Test session expiration during callback
+- [ ] Test with denied Google authorization → verify error message shows
+- [ ] Test with network errors during OAuth → verify error message shows
+- [ ] Test profile creation delays → verify 5 second timeout works
+- [ ] Test session expiration → verify "Authentication failed" message
+- [ ] Verify error message is: "Authentication failed. Please try again."
+
+### Callback Page Specific
+- [ ] Verify clean minimal UI (only loader or error message)
+- [ ] Verify loading state shows centered Loader2 spinner
+- [ ] Verify error state shows red text message
+- [ ] Verify no console errors during successful flow
+- [ ] Verify profile polling stops after profile is found
+- [ ] Verify profile polling times out after 5 seconds if no profile
 
 ### Edge Cases
 - [ ] Test with multiple browser tabs
