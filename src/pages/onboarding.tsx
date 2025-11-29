@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -9,6 +8,9 @@ import type { Pillar } from "@/services/pillarsService";
 import { ArrowRight, Zap, CheckCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { GoogleIcon } from "@/components/ui/google-icon";
+import { authService } from "@/services/authService";
+import { useToast } from "@/hooks/use-toast";
 
 const pillarImages: { [key: string]: string } = {
   "Master Your Mind": "/1._Master_Your_Mind.webp",
@@ -19,43 +21,81 @@ const pillarImages: { [key: string]: string } = {
   "Quantum Manifestation": "/6._Quantum_Manifestation.webp",
 };
 
-const OnboardingLayout = ({ children }: { children: React.ReactNode }) => (
-    <div className="min-h-screen bg-background text-foreground">
-        <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">
-            <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
-                <Link href="/" className="font-bold text-xl flex items-center gap-2">
-                    <Image src="/TWL-Favicon.svg" alt="Thrive Wealthy Life Logo" width={28} height={28} />
-                    <span>Thrive Wealthy Life</span>
-                </Link>
-                <div className="flex items-center gap-2">
-                    <Link href="/login" passHref>
-                        <Button variant="ghost">Sign In</Button>
+const OnboardingLayout = ({ children }: { children: React.ReactNode }) => {
+    const { toast } = useToast();
+
+    const handleGoogleSignIn = async () => {
+        try {
+            await authService.signInWithGoogle("/");
+        } catch (error) {
+            console.error("Google Sign-In failed:", error);
+            toast({
+                title: "Sign-In Failed",
+                description: "Could not sign in with Google. Please try again.",
+                variant: "destructive",
+            });
+        }
+    };
+
+    return (
+        <div className="min-h-screen bg-background text-foreground">
+            <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">
+                <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
+                    <Link href="/" className="font-bold text-xl flex items-center gap-2">
+                        <Image src="/TWL-Favicon.svg" alt="Thrive Wealthy Life Logo" width={28} height={28} />
+                        <span>Thrive Wealthy Life</span>
                     </Link>
-                    <Link href="/register" passHref>
-                        <Button className="bg-brand-primary hover:bg-brand-primary/90 text-white">
-                            Get Started Free
-                            <ArrowRight className="w-4 h-4 ml-2" />
+                    <div className="hidden md:flex items-center gap-2">
+                        <Button variant="outline" onClick={handleGoogleSignIn}>
+                            <GoogleIcon className="w-4 h-4 mr-2" />
+                            Continue with Google
                         </Button>
-                    </Link>
+                        <Link href="/register" passHref>
+                            <Button className="bg-brand-primary hover:bg-brand-primary/90 text-white">Sign Up</Button>
+                        </Link>
+                        <div className="h-6 border-l mx-2"></div>
+                        <Link href="/login" passHref>
+                            <Button variant="ghost">Sign In</Button>
+                        </Link>
+                    </div>
+                    <div className="md:hidden">
+                         <Link href="/login" passHref>
+                            <Button variant="ghost">Sign In</Button>
+                        </Link>
+                    </div>
                 </div>
-            </div>
-        </header>
-        <main>{children}</main>
-        <footer className="py-12 border-t">
-            <div className="container mx-auto px-4 md:px-6 text-center text-muted-foreground">
-                <p>© {new Date().getFullYear()} Thrive Wealthy Life. All Rights Reserved.</p>
-                <div className="mt-4 flex justify-center gap-4">
-                    <Link href="/terms" className="hover:text-foreground">Terms of Service</Link>
-                    <Link href="/privacy" className="hover:text-foreground">Privacy Policy</Link>
+            </header>
+            <main>{children}</main>
+            <footer className="py-12 border-t">
+                <div className="container mx-auto px-4 md:px-6 text-center text-muted-foreground">
+                    <p>© {new Date().getFullYear()} Thrive Wealthy Life. All Rights Reserved.</p>
+                    <div className="mt-4 flex justify-center gap-4">
+                        <Link href="/terms" className="hover:text-foreground">Terms of Service</Link>
+                        <Link href="/privacy" className="hover:text-foreground">Privacy Policy</Link>
+                    </div>
                 </div>
-            </div>
-        </footer>
-    </div>
-);
+            </footer>
+        </div>
+    );
+};
 
 
 export default function OnboardingPage() {
     const [pillars, setPillars] = useState<Pillar[]>([]);
+    const { toast } = useToast();
+
+    const handleGoogleSignIn = async () => {
+        try {
+            await authService.signInWithGoogle("/");
+        } catch (error) {
+            console.error("Google Sign-In failed:", error);
+            toast({
+                title: "Sign-In Failed",
+                description: "Could not sign in with Google. Please try again.",
+                variant: "destructive",
+            });
+        }
+    };
 
     useEffect(() => {
         pillarsService.getAllPillars().then(setPillars);
@@ -99,14 +139,19 @@ export default function OnboardingPage() {
                         <p className="mt-6 max-w-2xl mx-auto text-lg md:text-xl text-muted-foreground">
                             Thrive Wealthy Life is your personal guide to mastering your mind, aligning with opportunity, and creating a life of limitless abundance.
                         </p>
-                        <div className="mt-8 flex justify-center gap-4">
-                            <Link href="/register" passHref>
-                                <Button size="lg" className="bg-brand-primary hover:bg-brand-primary/90 text-white shadow-lg">
-                                    Start for Free
-                                    <ArrowRight className="w-5 h-5 ml-2" />
-                                </Button>
-                            </Link>
+                        <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+                            <Button size="lg" className="w-full sm:w-auto bg-brand-primary hover:bg-brand-primary/90 text-white shadow-lg" onClick={() => window.location.href='/register'}>
+                                Sign Up with Email
+                                <ArrowRight className="w-5 h-5 ml-2" />
+                            </Button>
+                             <Button size="lg" variant="outline" className="w-full sm:w-auto" onClick={handleGoogleSignIn}>
+                                <GoogleIcon className="w-5 h-5 mr-3" />
+                                Continue with Google
+                            </Button>
                         </div>
+                        <p className="mt-6 text-sm text-muted-foreground">
+                            Already have an account? <Link href="/login" className="font-semibold text-brand-primary hover:underline">Sign In</Link>
+                        </p>
                     </motion.div>
                 </div>
             </section>
