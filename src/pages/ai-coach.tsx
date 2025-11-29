@@ -181,11 +181,12 @@ export default function AICoachPage() {
   );
 
   useEffect(() => {
-    if (user) {
+    // CRITICAL FIX: Wait for BOTH user AND profile to be loaded
+    if (user && profile) {
       const userContext: UserContext = {
         userId: user.id,
-        userName: profile?.full_name || "User",
-        primaryFocus: (profile?.metadata as any)?.primary_focus || "personal growth",
+        userName: profile.full_name || "User",
+        primaryFocus: (profile.metadata as any)?.primary_focus || "personal growth",
       };
 
       const systemMessage = openAiService.buildSystemPrompt(userContext);
@@ -202,6 +203,9 @@ export default function AICoachPage() {
       ]);
 
       setInitialLoading(false);
+    } else if (user && !profile) {
+      // User is authenticated but profile hasn't loaded yet - keep showing loading
+      console.log("[AI Coach] Waiting for profile to load...");
     }
   }, [user, profile]);
 
