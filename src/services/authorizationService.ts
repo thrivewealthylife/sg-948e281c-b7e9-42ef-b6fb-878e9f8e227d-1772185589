@@ -45,9 +45,9 @@ export const authorizationService = {
 
   /**
    * Check if user is admin (admin, owner, or superadmin)
-   * Accepts string | undefined; callers must normalize null to undefined.
+   * Accepts string | null | undefined and normalizes internally.
    */
-  isAdmin(role?: string): boolean {
+  isAdmin(role?: string | null): boolean {
     if (!role) return false;
     const normalizedRole = role.toLowerCase().trim();
     return ["admin", "owner", "superadmin"].includes(normalizedRole);
@@ -56,7 +56,7 @@ export const authorizationService = {
   /**
    * Check if user has admin permissions
    */
-  canAccessAdmin(role?: string): boolean {
+  canAccessAdmin(role?: string | null): boolean {
     return this.isAdmin(role);
   },
 
@@ -67,7 +67,7 @@ export const authorizationService = {
     const normalizedRole = (role || "user").toLowerCase().trim();
     const normalizedPlan = (plan || "free").toLowerCase().trim();
     
-    const isAdminRole = this.isAdmin(role ?? undefined);
+    const isAdminRole = this.isAdmin(role);
     const isPremiumPlan = ["premium", "lifetime"].includes(normalizedPlan);
     
     return {

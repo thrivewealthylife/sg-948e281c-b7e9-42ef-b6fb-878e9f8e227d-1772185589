@@ -1,5 +1,4 @@
-
-import { useState, FormEvent } from "react";
+import { useState, FormEvent, useEffect } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
@@ -12,16 +11,24 @@ import { Loader2, Mail } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { loginWithEmail, loginWithGoogle } = useAuth();
+  const { loginWithEmail, loginWithGoogle, isAuthenticated, loading: authLoading } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const redirectPath = typeof router.query.redirect === "string" ? router.query.redirect : "/welcome";
+
+  useEffect(() => {
+    if (!authLoading && isAuthenticated) {
+      router.replace(redirectPath);
+    }
+  }, [authLoading, isAuthenticated, redirectPath, router]);
 
   async function handleEmailLogin(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    setLoading(true);
+    setSubmitting(true);
 
     try {
       const { error } = await loginWithEmail(email, password);
@@ -29,31 +36,33 @@ export default function LoginPage() {
       if (error) {
         setError(error.message);
       } else {
-        router.push("/welcome");
+        router.push(redirectPath);
       }
     } catch (err) {
       setError("An unexpected error occurred. Please try again.");
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   }
 
   async function handleGoogleLogin() {
     setError(null);
-    setLoading(true);
+    setSubmitting(true);
 
     try {
       const { error } = await loginWithGoogle();
       
       if (error) {
         setError(error.message);
-        setLoading(false);
+        setSubmitting(false);
       }
     } catch (err) {
       setError("An unexpected error occurred. Please try again.");
-      setLoading(false);
+      setSubmitting(false);
     }
   }
+
+  const isBusy = authLoading || submitting;
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-purple-50 via-white to-blue-50 p-4">
@@ -76,9 +85,9 @@ export default function LoginPage() {
             variant="outline"
             className="w-full"
             onClick={handleGoogleLogin}
-            disabled={loading}
+            disabled={isBusy}
           >
-            {loading ? (
+            {isBusy ? (
               <Loader2 className="h-4 w-4 animate-spin mr-2" />
             ) : (
               <Mail className="h-4 w-4 mr-2" />
@@ -105,7 +114,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                disabled={loading}
+                disabled={isBusy}
               />
             </div>
 
@@ -118,12 +127,12 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                disabled={loading}
+                disabled={isBusy}
               />
             </div>
 
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? (
+            <Button type="submit" className="w-full" disabled={isBusy}>
+              {isBusy ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
                   Signing in...

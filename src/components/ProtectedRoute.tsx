@@ -57,8 +57,7 @@ export function ProtectedRoute({
       let hasRequiredAccess = true;
       let reason = "";
 
-      // Explicitly convert role from string | null to string | undefined
-      const userRole: string | undefined = profile.role === null ? undefined : profile.role;
+      const userRole = profile.role;
 
       if (requireAdmin && !authorizationService.isAdmin(userRole)) {
         hasRequiredAccess = false;

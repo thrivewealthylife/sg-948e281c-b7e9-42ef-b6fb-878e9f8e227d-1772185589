@@ -1,7 +1,6 @@
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,13 +15,13 @@ export default function RegisterPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleEmailRegister(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    setLoading(true);
+    setSubmitting(true);
 
     try {
       const { error } = await signUpWithEmail(email, password, fullName);
@@ -30,32 +29,29 @@ export default function RegisterPage() {
       if (error) {
         setError(error.message);
       } else {
-        // On successful sign-up, Supabase sends a confirmation email.
-        // The user is effectively logged in, so we can redirect to the callback
-        // which will wait for the profile and then go to the welcome page.
         router.push("/auth/callback");
       }
     } catch (err) {
       setError("An unexpected error occurred. Please try again.");
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   }
 
   async function handleGoogleRegister() {
     setError(null);
-    setLoading(true);
+    setSubmitting(true);
 
     try {
       const { error } = await loginWithGoogle();
       
       if (error) {
         setError(error.message);
-        setLoading(false);
+        setSubmitting(false);
       }
     } catch (err) {
       setError("An unexpected error occurred. Please try again.");
-      setLoading(false);
+      setSubmitting(false);
     }
   }
 
@@ -80,9 +76,9 @@ export default function RegisterPage() {
             variant="outline"
             className="w-full"
             onClick={handleGoogleRegister}
-            disabled={loading}
+            disabled={submitting}
           >
-            {loading ? (
+            {submitting ? (
               <Loader2 className="h-4 w-4 animate-spin mr-2" />
             ) : (
               <Mail className="h-4 w-4 mr-2" />
@@ -109,7 +105,7 @@ export default function RegisterPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
-                disabled={loading}
+                disabled={submitting}
               />
             </div>
 
@@ -122,7 +118,7 @@ export default function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                disabled={loading}
+                disabled={submitting}
               />
             </div>
 
@@ -136,13 +132,13 @@ export default function RegisterPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 minLength={6}
-                disabled={loading}
+                disabled={submitting}
               />
               <p className="text-xs text-gray-500">Minimum 6 characters</p>
             </div>
 
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? (
+            <Button type="submit" className="w-full" disabled={submitting}>
+              {submitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
                   Creating account...
