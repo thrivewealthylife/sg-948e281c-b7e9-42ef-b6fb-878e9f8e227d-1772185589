@@ -2918,6 +2918,7 @@ export type Database = {
           email_unsubscribed_at: string | null
           full_name: string | null
           id: string
+          is_super_admin: boolean | null
           last_email_engagement: string | null
           metadata: Json | null
           onboarding_completed: boolean | null
@@ -2941,6 +2942,7 @@ export type Database = {
           email_unsubscribed_at?: string | null
           full_name?: string | null
           id: string
+          is_super_admin?: boolean | null
           last_email_engagement?: string | null
           metadata?: Json | null
           onboarding_completed?: boolean | null
@@ -2964,6 +2966,7 @@ export type Database = {
           email_unsubscribed_at?: string | null
           full_name?: string | null
           id?: string
+          is_super_admin?: boolean | null
           last_email_engagement?: string | null
           metadata?: Json | null
           onboarding_completed?: boolean | null

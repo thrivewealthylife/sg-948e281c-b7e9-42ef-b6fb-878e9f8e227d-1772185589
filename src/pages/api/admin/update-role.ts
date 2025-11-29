@@ -98,7 +98,7 @@
       // Fetch target profile
       const { data: targetProfile, error: targetError } = await adminClient
         .from("profiles")
-        .select("id, email, role")
+        .select("id, email, role, is_super_admin")
         .eq("id", userId)
         .maybeSingle();
 
@@ -113,9 +113,10 @@
 
       const targetEmail = (targetProfile as any).email as string | null;
       const isMasterAdmin = (targetEmail || "").toLowerCase() === MASTER_ADMIN_EMAIL;
+      const isSuperAdmin = (targetProfile as any).is_super_admin === true;
 
-      // Require master password to change role of master admin
-      if (isMasterAdmin) {
+      // Require master password to change role of master admin OR super admin
+      if (isMasterAdmin || isSuperAdmin) {
         if (!MASTER_ADMIN_PASSWORD || !masterPassword) {
           res.status(403).json({ ok: false, error: "Master password required", code: "master_password_required" });
           return;
@@ -124,6 +125,16 @@
           res.status(403).json({ ok: false, error: "Invalid master password", code: "invalid_master_password" });
           return;
         }
+      }
+
+      // Prevent demoting super admin to non-admin role
+      if (isSuperAdmin && newRole !== "admin") {
+        res.status(403).json({ 
+          ok: false, 
+          error: "Cannot demote super admin. Super admins must remain as admin.", 
+          code: "cannot_demote_super_admin" 
+        });
+        return;
       }
 
       // Perform update
