@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { getSession, fetchProfile } from "@/lib/universal-auth";
@@ -64,8 +63,8 @@ export default function AuthCallback() {
           console.log("Redirecting to onboarding");
           router.replace("/onboarding");
         } else {
-          console.log("Redirecting to welcome");
-          router.replace("/welcome");
+          console.log("Redirecting to today");
+          router.replace("/today");
         }
 
       } catch (error) {
