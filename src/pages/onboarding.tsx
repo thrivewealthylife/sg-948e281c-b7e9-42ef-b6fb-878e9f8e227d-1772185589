@@ -14,7 +14,7 @@ import {
   Sparkles,
   Loader2
 } from "lucide-react";
-import { useUniversalAuth } from "@/contexts/UniversalAuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { pillarsService } from "@/services/pillarsService";
 import { userGoalsService } from "@/services/userGoalsService";
 import { progressService } from "@/services/progressService";

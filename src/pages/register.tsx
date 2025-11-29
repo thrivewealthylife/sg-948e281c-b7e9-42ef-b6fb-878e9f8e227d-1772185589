@@ -1,8 +1,7 @@
-
 import { useState, FormEvent, useEffect } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
-import { useUniversalAuth } from "@/contexts/UniversalAuthContext";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { signUpWithEmail } from "@/lib/universal-auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

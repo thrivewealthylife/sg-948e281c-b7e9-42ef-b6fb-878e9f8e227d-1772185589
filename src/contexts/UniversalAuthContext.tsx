@@ -5,8 +5,6 @@ import {
   loginWithGoogle,
   loginWithEmail,
   logout,
-  getUser,
-  getProfile,
   isAuthenticated,
   getAuthState,
 } from "@/lib/universal-auth";
@@ -15,7 +13,7 @@ import type { Database } from "@/integrations/supabase/types";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
-interface UniversalAuthContextType {
+export interface UniversalAuthContextType {
   session: Session | null;
   user: User | null;
   profile: Profile | null;
@@ -26,7 +24,7 @@ interface UniversalAuthContextType {
   logout: () => Promise<{ error: Error | null }>;
 }
 
-const UniversalAuthContext = createContext<UniversalAuthContextType | undefined>(undefined);
+export const UniversalAuthContext = createContext<UniversalAuthContextType | undefined>(undefined);
 
 export function UniversalAuthProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState(() => getAuthState());
@@ -57,12 +55,4 @@ export function UniversalAuthProvider({ children }: { children: React.ReactNode 
       {children}
     </UniversalAuthContext.Provider>
   );
-}
-
-export function useUniversalAuth() {
-  const context = useContext(UniversalAuthContext);
-  if (!context) {
-    throw new Error("useUniversalAuth must be used within UniversalAuthProvider");
-  }
-  return context;
 }
