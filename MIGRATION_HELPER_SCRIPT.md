@@ -1,273 +1,318 @@
-# VidGift → TWL Migration Helper Script
+# 🔧 Migration Helper Commands
 
-## 🎯 Goal
-Migrate all 80 tables from VidGift to Thrive Wealthy Life efficiently and safely.
+Quick reference commands for common migration tasks.
 
----
+## 📊 Pre-Migration Verification
 
-## 📋 Pre-Migration Checklist
-
-- [ ] **Backup TWL database** (in case you need to rollback)
-- [ ] **List all 80 tables** in VidGift project
-- [ ] **Verify VidGift connection details** (project ref, password)
-- [ ] **Verify TWL connection details** (project ref, password)
-- [ ] **Estimate total data size** (check row counts)
-- [ ] **Schedule maintenance window** (if needed for production)
-
----
-
-## 🚀 Recommended Migration Method
-
-### **Method 1: Supabase Dashboard (Easiest - Best for <10GB)**
-
-#### Step 1: Create Backup in VidGift
-1. Go to VidGift Supabase Dashboard
-2. Navigate to **Database → Backups**
-3. Click **"Create Manual Backup"**
-4. Wait for backup to complete (may take 10-30 minutes)
-5. Click **"Download Backup"** and save the `.sql` file
-
-#### Step 2: Restore to TWL
-1. Go to TWL Supabase Dashboard
-2. Navigate to **Database → SQL Editor**
-3. Click **"New Query"**
-4. Paste the contents of your backup `.sql` file
-5. Click **"Run"** (this may take several minutes)
-6. Wait for completion message
-
----
-
-### **Method 2: pg_dump via Terminal (Most Reliable - Best for >10GB)**
-
-#### Step 1: Get Connection Strings
-**VidGift Connection String:**
-```
-postgresql://postgres:[VIDGIFT_PASSWORD]@db.[VIDGIFT_PROJECT_REF].supabase.co:5432/postgres
-```
-
-**TWL Connection String:**
-```
-postgresql://postgres:[TWL_PASSWORD]@db.[TWL_PROJECT_REF].supabase.co:5432/postgres
-```
-
-#### Step 2: Export from VidGift
-```bash
-# Full database dump
-pg_dump "postgresql://postgres:[VIDGIFT_PASSWORD]@db.[VIDGIFT_PROJECT_REF].supabase.co:5432/postgres" \
-  --clean \
-  --if-exists \
-  --schema=public \
-  > vidgift_full_backup.sql
-
-# Or data-only (if tables already exist in TWL)
-pg_dump "postgresql://postgres:[VIDGIFT_PASSWORD]@db.[VIDGIFT_PROJECT_REF].supabase.co:5432/postgres" \
-  --data-only \
-  --schema=public \
-  > vidgift_data_only.sql
-```
-
-#### Step 3: Import to TWL
-```bash
-# Full import (structure + data)
-psql "postgresql://postgres:[TWL_PASSWORD]@db.[TWL_PROJECT_REF].supabase.co:5432/postgres" \
-  < vidgift_full_backup.sql
-
-# Or data-only import
-psql "postgresql://postgres:[TWL_PASSWORD]@db.[TWL_PROJECT_REF].supabase.co:5432/postgres" \
-  < vidgift_data_only.sql
-```
-
----
-
-### **Method 3: Supabase CLI (Most Professional)**
-
-#### Step 1: Install Supabase CLI
-```bash
-npm install -g supabase
-```
-
-#### Step 2: Authenticate
-```bash
-supabase login
-```
-
-#### Step 3: Export from VidGift
-```bash
-# Link to VidGift project
-supabase link --project-ref [VIDGIFT_PROJECT_REF]
-
-# Dump database
-supabase db dump --data-only -f vidgift_data.sql
-
-# Or full dump (structure + data)
-supabase db dump -f vidgift_full.sql
-```
-
-#### Step 4: Import to TWL
-```bash
-# Link to TWL project
-supabase link --project-ref rhvxzapoiowfspqvnkcm
-
-# Apply migration
-supabase db push vidgift_full.sql
-
-# Or use psql
-psql "postgresql://postgres:[TWL_PASSWORD]@db.rhvxzapoiowfspqvnkcm.supabase.co:5432/postgres" \
-  < vidgift_full.sql
-```
-
----
-
-## 🔍 Verification Steps
-
-### 1. Count Tables
-Run in both VidGift and TWL SQL Editors:
+### Check VidGift Table Count
 ```sql
+-- Run this in VidGift SQL Editor
 SELECT COUNT(*) as total_tables
 FROM pg_tables
 WHERE schemaname = 'public';
 ```
-**Expected:** Both should show **80 tables**
 
-### 2. Compare Row Counts
-Run in both projects:
+### Get VidGift Row Counts
 ```sql
+-- Run this in VidGift SQL Editor
 SELECT 
-    tablename,
-    n_live_tup as row_count
+  tablename,
+  n_live_tup as row_count
 FROM pg_stat_user_tables
 WHERE schemaname = 'public'
 ORDER BY n_live_tup DESC;
 ```
-**Expected:** Row counts should match for each table
 
-### 3. Check Foreign Keys
+### Get VidGift Database Size
 ```sql
-SELECT COUNT(*) as total_foreign_keys
-FROM information_schema.table_constraints
-WHERE constraint_type = 'FOREIGN KEY'
-    AND table_schema = 'public';
+-- Run this in VidGift SQL Editor
+SELECT pg_size_pretty(pg_database_size('postgres')) as database_size;
 ```
 
-### 4. Verify RLS Policies
+---
+
+## 🔍 During Migration Monitoring
+
+### Check Foreign Tables Imported
 ```sql
+-- Run this in TWL after STEP 4
+SELECT COUNT(*) as foreign_tables
+FROM information_schema.tables
+WHERE table_schema = 'vidgift_import'
+  AND table_type = 'FOREIGN TABLE';
+```
+
+### Monitor Migration Progress
+```sql
+-- Run this in TWL during STEP 8
 SELECT 
-    tablename,
-    COUNT(*) as policy_count
-FROM pg_policies
+  tablename,
+  n_live_tup as rows_migrated
+FROM pg_stat_user_tables
+WHERE schemaname = 'public'
+ORDER BY last_autovacuum DESC NULLS LAST;
+```
+
+---
+
+## ✅ Post-Migration Verification
+
+### Compare Table Counts: VidGift vs TWL
+```sql
+-- Run in TWL after migration
+SELECT 
+  'TWL' as database,
+  COUNT(*) as total_tables,
+  SUM(n_live_tup) as total_rows
+FROM pg_stat_user_tables
+WHERE schemaname = 'public';
+
+-- Then compare with VidGift numbers from pre-migration check
+```
+
+### Check for Missing Primary Keys
+```sql
+-- Run in TWL after migration
+SELECT 
+  t.tablename
+FROM pg_tables t
+LEFT JOIN pg_constraint c 
+  ON c.conrelid = (t.schemaname||'.'||t.tablename)::regclass 
+  AND c.contype = 'p'
+WHERE t.schemaname = 'public'
+  AND c.conname IS NULL
+ORDER BY t.tablename;
+```
+
+### Check for Missing Indexes
+```sql
+-- Run in TWL after migration
+SELECT 
+  tablename,
+  COUNT(*) as index_count
+FROM pg_indexes
 WHERE schemaname = 'public'
 GROUP BY tablename
+ORDER BY index_count ASC;
+```
+
+### Verify RLS Enabled
+```sql
+-- Run in TWL after migration
+SELECT 
+  tablename,
+  rowsecurity as rls_enabled
+FROM pg_tables
+WHERE schemaname = 'public'
 ORDER BY tablename;
 ```
 
 ---
 
-## 🐛 Common Issues & Solutions
+## 🔧 Manual Table Migration (If Needed)
 
-### Issue 1: Foreign Key Constraint Violations
-**Solution:**
+### Migrate Single Table
 ```sql
--- Temporarily disable foreign key checks
-SET session_replication_role = 'replica';
+-- If a specific table failed, migrate it manually
+CREATE TABLE public.your_table AS 
+SELECT * FROM vidgift_import.your_table;
 
--- Run your INSERT/COPY commands here
+-- Add primary key
+ALTER TABLE public.your_table ADD PRIMARY KEY (id);
 
--- Re-enable foreign key checks
-SET session_replication_role = 'origin';
+-- Add indexes
+CREATE INDEX idx_your_table_user_id ON public.your_table(user_id);
+CREATE INDEX idx_your_table_created_at ON public.your_table(created_at);
+
+-- Enable RLS
+ALTER TABLE public.your_table ENABLE ROW LEVEL SECURITY;
+
+-- Add policy
+CREATE POLICY "your_table_select_policy" 
+ON public.your_table 
+FOR SELECT 
+USING (auth.uid() = user_id);
 ```
 
-### Issue 2: Duplicate Key Errors
-**Solution:**
+### Migrate Table with Large Data (Batched)
 ```sql
--- Truncate tables in correct order (children before parents)
-TRUNCATE TABLE child_table CASCADE;
+-- For tables with millions of rows, migrate in batches
+DO $$
+DECLARE
+  batch_size INTEGER := 10000;
+  offset_val INTEGER := 0;
+  row_count INTEGER;
+BEGIN
+  LOOP
+    EXECUTE format(
+      'INSERT INTO public.large_table 
+       SELECT * FROM vidgift_import.large_table 
+       ORDER BY id 
+       LIMIT %s OFFSET %s',
+      batch_size, offset_val
+    );
+    
+    GET DIAGNOSTICS row_count = ROW_COUNT;
+    EXIT WHEN row_count = 0;
+    
+    offset_val := offset_val + batch_size;
+    RAISE NOTICE 'Migrated % rows...', offset_val;
+    
+    -- Small delay to avoid overwhelming database
+    PERFORM pg_sleep(0.1);
+  END LOOP;
+END;
+$$;
 ```
 
-### Issue 3: Sequence Out of Sync
-**Solution:** Run after migration:
+---
+
+## 🗑️ Cleanup Commands
+
+### Remove Foreign Data Wrapper (After Success)
 ```sql
--- Reset all sequences to max ID
+-- Run in TWL after verification
+DROP SCHEMA IF EXISTS vidgift_import CASCADE;
+DROP SERVER IF EXISTS vidgift_server CASCADE;
+DROP EXTENSION IF EXISTS wrappers CASCADE;
+```
+
+### Remove Backup Schema (After 30 Days)
+```sql
+-- Run in TWL when confident migration is stable
+DROP SCHEMA IF EXISTS twl_backup_before_migration CASCADE;
+```
+
+---
+
+## 🔄 Rollback Commands (Emergency Only)
+
+### Restore from Backup Schema
+```sql
+-- If migration failed and you need to rollback
+DO $$
+DECLARE
+  table_record RECORD;
+BEGIN
+  FOR table_record IN 
+    SELECT tablename 
+    FROM pg_tables 
+    WHERE schemaname = 'twl_backup_before_migration'
+  LOOP
+    -- Drop current table
+    EXECUTE format('DROP TABLE IF EXISTS public.%I CASCADE', table_record.tablename);
+    
+    -- Restore from backup
+    EXECUTE format(
+      'CREATE TABLE public.%I AS SELECT * FROM twl_backup_before_migration.%I',
+      table_record.tablename,
+      table_record.tablename
+    );
+    
+    RAISE NOTICE 'Restored table: %', table_record.tablename;
+  END LOOP;
+END;
+$$;
+```
+
+---
+
+## 📈 Performance Optimization
+
+### Analyze Tables After Migration
+```sql
+-- Run in TWL after migration completes
+ANALYZE VERBOSE;
+```
+
+### Update Statistics
+```sql
+-- Run in TWL to improve query performance
+VACUUM ANALYZE;
+```
+
+### Rebuild Indexes
+```sql
+-- If queries are slow after migration
+REINDEX DATABASE postgres;
+```
+
+---
+
+## 🔍 Debugging Specific Issues
+
+### Check for Duplicate Keys
+```sql
+-- Find tables with duplicate IDs
 SELECT 
-    'SELECT setval(''' || 
-    pg_get_serial_sequence(table_schema || '.' || table_name, column_name) || 
-    ''', (SELECT COALESCE(MAX(' || column_name || '), 1) FROM ' || 
-    table_schema || '.' || table_name || '), true);' as reset_command
-FROM information_schema.columns
-WHERE table_schema = 'public'
-    AND column_default LIKE 'nextval%'
-ORDER BY table_name;
+  tablename,
+  COUNT(*) as duplicate_count
+FROM (
+  SELECT 
+    tablename,
+    id,
+    COUNT(*) as cnt
+  FROM pg_tables t
+  CROSS JOIN LATERAL (
+    SELECT id FROM public.tablename
+  ) AS data
+  GROUP BY tablename, id
+  HAVING COUNT(*) > 1
+) duplicates
+GROUP BY tablename;
 ```
 
-### Issue 4: UUID Extension Missing
-**Solution:**
+### Find Tables with NULL Primary Keys
 ```sql
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+-- Check for invalid data
+DO $$
+DECLARE
+  table_record RECORD;
+  null_count INTEGER;
+BEGIN
+  FOR table_record IN
+    SELECT tablename
+    FROM pg_tables
+    WHERE schemaname = 'public'
+  LOOP
+    IF EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = table_record.tablename
+        AND column_name = 'id'
+    ) THEN
+      EXECUTE format(
+        'SELECT COUNT(*) FROM public.%I WHERE id IS NULL',
+        table_record.tablename
+      ) INTO null_count;
+      
+      IF null_count > 0 THEN
+        RAISE WARNING 'Table % has % rows with NULL id', 
+          table_record.tablename, null_count;
+      END IF;
+    END IF;
+  END LOOP;
+END;
+$$;
 ```
 
 ---
 
-## 📊 Migration Timeline Estimate
+## 📞 Support Queries
 
-| Data Size | Method | Estimated Time |
-|-----------|--------|----------------|
-| < 1GB | Dashboard | 10-20 minutes |
-| 1-10GB | pg_dump | 20-60 minutes |
-| 10-50GB | pg_dump | 1-3 hours |
-| > 50GB | Supabase CLI | 3-8 hours |
-
----
-
-## ✅ Post-Migration Checklist
-
-- [ ] All 80 tables present in TWL
-- [ ] Row counts match VidGift exactly
-- [ ] Foreign keys working correctly
-- [ ] RLS policies applied
-- [ ] Sequences reset
-- [ ] Test user login/registration
-- [ ] Test pillar data loading
-- [ ] Test file uploads
-- [ ] Test payment flows
-- [ ] Verify email delivery
-- [ ] Check API integrations
-- [ ] Monitor error logs for 24 hours
-
----
-
-## 🆘 Need Help?
-
-If you encounter issues during migration:
-
-1. **Check Supabase Dashboard Logs:**
-   - Database → Logs
-   - Look for error messages
-
-2. **Run Verification Queries:**
-   - Use queries from `VIDGIFT_TO_TWL_FULL_MIGRATION.sql`
-
-3. **Rollback if Needed:**
-   - Restore TWL from your pre-migration backup
-
----
-
-## 📝 Migration Log Template
-
+### Generate Migration Report for Support
+```sql
+-- Run this to generate comprehensive report
+SELECT json_build_object(
+  'migration_date', NOW(),
+  'total_tables', (SELECT COUNT(*) FROM pg_tables WHERE schemaname = 'public'),
+  'total_rows', (SELECT SUM(n_live_tup) FROM pg_stat_user_tables WHERE schemaname = 'public'),
+  'database_size', pg_size_pretty(pg_database_size('postgres')),
+  'tables_with_rls', (SELECT COUNT(*) FROM pg_tables WHERE schemaname = 'public' AND rowsecurity = true),
+  'total_indexes', (SELECT COUNT(*) FROM pg_indexes WHERE schemaname = 'public')
+) as migration_report;
 ```
-Migration Date: [DATE]
-Migration Method: [Dashboard/pg_dump/CLI]
-VidGift Project Ref: [REF]
-TWL Project Ref: rhvxzapoiowfspqvnkcm
 
-Tables Migrated: __ / 80
-Total Rows Migrated: __________
-Migration Duration: __ hours __ minutes
+---
 
-Issues Encountered:
-- [List any issues]
-
-Resolution Steps:
-- [List solutions applied]
-
-Final Status: [SUCCESS/PARTIAL/FAILED]
-```
+**💡 Pro Tip**: Bookmark this page for quick reference during migration!
