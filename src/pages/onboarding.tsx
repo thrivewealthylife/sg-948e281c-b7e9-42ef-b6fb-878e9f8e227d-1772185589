@@ -1,16 +1,17 @@
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { motion, type Variants } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { pillarsService } from "@/services/pillarsService";
 import type { Pillar } from "@/services/pillarsService";
-import { ArrowRight, Zap, CheckCircle } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { GoogleIcon } from "@/components/ui/google-icon";
 import { authService } from "@/services/authService";
 import { useToast } from "@/hooks/use-toast";
+import { useRouter } from "next/router";
 
 const pillarImages: { [key: string]: string } = {
   "Master Your Mind": "/1._Master_Your_Mind.webp",
@@ -21,243 +22,234 @@ const pillarImages: { [key: string]: string } = {
   "Quantum Manifestation": "/6._Quantum_Manifestation.webp",
 };
 
-const OnboardingLayout = ({ children }: { children: React.ReactNode }) => {
-    const { toast } = useToast();
-
-    const handleGoogleSignIn = async () => {
-        try {
-            await authService.signInWithGoogle("/");
-        } catch (error) {
-            console.error("Google Sign-In failed:", error);
-            toast({
-                title: "Sign-In Failed",
-                description: "Could not sign in with Google. Please try again.",
-                variant: "destructive",
-            });
-        }
-    };
-
-    return (
-        <div className="min-h-screen bg-background text-foreground">
-            <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">
-                <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
-                    <Link href="/" className="font-bold text-xl flex items-center gap-2">
-                        <Image src="/TWL-Favicon.svg" alt="Thrive Wealthy Life Logo" width={28} height={28} />
-                        <span>Thrive Wealthy Life</span>
-                    </Link>
-                    <div className="hidden md:flex items-center gap-2">
-                        <Button variant="outline" onClick={handleGoogleSignIn}>
-                            <GoogleIcon className="w-4 h-4 mr-2" />
-                            Continue with Google
-                        </Button>
-                        <Link href="/register" passHref>
-                            <Button className="bg-brand-primary hover:bg-brand-primary/90 text-white">Sign Up</Button>
-                        </Link>
-                        <div className="h-6 border-l mx-2"></div>
-                        <Link href="/login" passHref>
-                            <Button variant="ghost">Sign In</Button>
-                        </Link>
-                    </div>
-                    <div className="md:hidden">
-                         <Link href="/login" passHref>
-                            <Button variant="ghost">Sign In</Button>
-                        </Link>
-                    </div>
-                </div>
-            </header>
-            <main>{children}</main>
-            <footer className="py-12 border-t">
-                <div className="container mx-auto px-4 md:px-6 text-center text-muted-foreground">
-                    <p>© {new Date().getFullYear()} Thrive Wealthy Life. All Rights Reserved.</p>
-                    <div className="mt-4 flex justify-center gap-4">
-                        <Link href="/terms" className="hover:text-foreground">Terms of Service</Link>
-                        <Link href="/privacy" className="hover:text-foreground">Privacy Policy</Link>
-                    </div>
-                </div>
-            </footer>
-        </div>
-    );
-};
-
-
 export default function OnboardingPage() {
-    const [pillars, setPillars] = useState<Pillar[]>([]);
-    const { toast } = useToast();
+  const [pillars, setPillars] = useState<Pillar[]>([]);
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [touchStart, setTouchStart] = useState<number | null>(null);
+  const [touchEnd, setTouchEnd] = useState<number | null>(null);
+  const { toast } = useToast();
+  const router = useRouter();
 
-    const handleGoogleSignIn = async () => {
-        try {
-            await authService.signInWithGoogle("/");
-        } catch (error) {
-            console.error("Google Sign-In failed:", error);
-            toast({
-                title: "Sign-In Failed",
-                description: "Could not sign in with Google. Please try again.",
-                variant: "destructive",
-            });
-        }
-    };
+  useEffect(() => {
+    pillarsService.getAllPillars().then(setPillars);
+  }, []);
 
-    useEffect(() => {
-        pillarsService.getAllPillars().then(setPillars);
-    }, []);
+  const handleGoogleSignIn = async () => {
+    try {
+      await authService.signInWithGoogle("/");
+    } catch (error) {
+      console.error("Google Sign-In failed:", error);
+      toast({
+        title: "Sign-In Failed",
+        description: "Could not sign in with Google. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
 
-    const containerVariants: Variants = {
-        hidden: { opacity: 0 },
-        visible: {
-            opacity: 1,
-            transition: {
-                staggerChildren: 0.1,
-            },
-        },
-    };
+  const minSwipeDistance = 50;
 
-    const itemVariants: Variants = {
-        hidden: { y: 20, opacity: 0 },
-        visible: {
-            y: 0,
-            opacity: 1,
-            transition: {
-                type: "spring",
-                stiffness: 100,
-            },
-        },
-    };
+  const onTouchStart = (e: React.TouchEvent) => {
+    setTouchEnd(null);
+    setTouchStart(e.targetTouches[0].clientX);
+  };
 
-    return (
-        <OnboardingLayout>
-            <section className="py-20 md:py-32 text-center bg-gradient-to-b from-background to-brand-secondary/10">
-                <div className="container mx-auto px-4 md:px-6">
-                    <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
-                        <Badge variant="outline" className="mb-4 border-brand-primary text-brand-primary backdrop-blur-sm">
-                            <Zap className="w-4 h-4 mr-2" />
-                            Start Your Journey to Abundance
-                        </Badge>
-                        <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-foreground">
-                            Unlock Your Potential. <br />
-                            Manifest Your Dream Life.
-                        </h1>
-                        <p className="mt-6 max-w-2xl mx-auto text-lg md:text-xl text-muted-foreground">
-                            Thrive Wealthy Life is your personal guide to mastering your mind, aligning with opportunity, and creating a life of limitless abundance.
-                        </p>
-                        <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-                            <Button size="lg" className="w-full sm:w-auto bg-brand-primary hover:bg-brand-primary/90 text-white shadow-lg" onClick={() => window.location.href='/register'}>
-                                Sign Up with Email
-                                <ArrowRight className="w-5 h-5 ml-2" />
-                            </Button>
-                             <Button size="lg" variant="outline" className="w-full sm:w-auto" onClick={handleGoogleSignIn}>
-                                <GoogleIcon className="w-5 h-5 mr-3" />
-                                Continue with Google
-                            </Button>
+  const onTouchMove = (e: React.TouchEvent) => {
+    setTouchEnd(e.targetTouches[0].clientX);
+  };
+
+  const onTouchEnd = () => {
+    if (!touchStart || !touchEnd) return;
+
+    const distance = touchStart - touchEnd;
+    const isLeftSwipe = distance > minSwipeDistance;
+    const isRightSwipe = distance < -minSwipeDistance;
+
+    if (isLeftSwipe && currentSlide < pillars.length - 1) {
+      setCurrentSlide(currentSlide + 1);
+    }
+    if (isRightSwipe && currentSlide > 0) {
+      setCurrentSlide(currentSlide - 1);
+    }
+  };
+
+  const nextSlide = () => {
+    if (currentSlide < pillars.length - 1) {
+      setCurrentSlide(currentSlide + 1);
+    }
+  };
+
+  const prevSlide = () => {
+    if (currentSlide > 0) {
+      setCurrentSlide(currentSlide - 1);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-gradient-to-b from-background via-brand-secondary/5 to-background overflow-hidden">
+      {/* Mobile-First Header */}
+      <div className="absolute top-0 left-0 right-0 z-10 p-4 bg-gradient-to-b from-background/95 to-transparent backdrop-blur-sm">
+        <div className="flex items-center justify-center">
+          <Image src="/TWL-Favicon.svg" alt="TWL Logo" width={32} height={32} />
+          <h1 className="ml-2 text-xl font-bold">Thrive Wealthy Life</h1>
+        </div>
+      </div>
+
+      {/* Welcome Message */}
+      <div className="pt-20 px-6 text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+        >
+          <h2 className="text-2xl md:text-3xl font-extrabold text-foreground">
+            Welcome to Your Transformation
+          </h2>
+          <p className="mt-3 text-muted-foreground text-sm md:text-base max-w-md mx-auto">
+            Discover the 6 pillars that will guide you to abundance, clarity, and a life you love.
+          </p>
+        </motion.div>
+      </div>
+
+      {/* Swipeable Pillar Cards Carousel */}
+      <div className="relative mt-8 px-4" style={{ height: "calc(100vh - 320px)" }}>
+        {pillars.length > 0 && (
+          <>
+            <div
+              className="relative h-full overflow-hidden"
+              onTouchStart={onTouchStart}
+              onTouchMove={onTouchMove}
+              onTouchEnd={onTouchEnd}
+            >
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentSlide}
+                  initial={{ opacity: 0, x: 100 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -100 }}
+                  transition={{ duration: 0.3 }}
+                  className="absolute inset-0 flex items-center justify-center"
+                >
+                  <Card className="w-full max-w-md h-full max-h-[500px] overflow-hidden shadow-2xl border-2 border-brand-primary/30">
+                    <CardContent className="p-0 h-full flex flex-col">
+                      {/* Pillar Image */}
+                      <div className="relative h-2/3 overflow-hidden">
+                        <Image
+                          src={pillarImages[pillars[currentSlide].name] || "/4._Belief_System_Reprogramming.webp"}
+                          alt={pillars[currentSlide].name}
+                          layout="fill"
+                          objectFit="cover"
+                          className="transition-transform duration-500 hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                        
+                        {/* Pillar Number Badge */}
+                        <div className="absolute top-4 left-4 bg-white/95 backdrop-blur-sm rounded-full w-10 h-10 flex items-center justify-center shadow-lg">
+                          <span className="text-brand-primary font-bold text-lg">{currentSlide + 1}</span>
                         </div>
-                        <p className="mt-6 text-sm text-muted-foreground">
-                            Already have an account? <Link href="/login" className="font-semibold text-brand-primary hover:underline">Sign In</Link>
-                        </p>
-                    </motion.div>
-                </div>
-            </section>
+                      </div>
 
-            <section className="py-20 md:py-28">
-                <div className="container mx-auto px-4 md:px-6">
-                    <div className="text-center mb-12">
-                        <h2 className="text-3xl md:text-4xl font-bold">The 6 Pillars of Transformation</h2>
-                        <p className="mt-4 max-w-xl mx-auto text-muted-foreground">
-                            Our program is built on six foundational pillars designed to create lasting change from the inside out.
+                      {/* Pillar Info */}
+                      <div className="p-6 flex-1 flex flex-col justify-center bg-background">
+                        <h3 className="text-xl md:text-2xl font-bold text-foreground mb-3">
+                          {pillars[currentSlide].name}
+                        </h3>
+                        <p className="text-muted-foreground text-sm md:text-base leading-relaxed">
+                          {pillars[currentSlide].description}
                         </p>
-                    </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              </AnimatePresence>
+            </div>
 
-                    {pillars.length > 0 ? (
-                        <motion.div
-                            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
-                            variants={containerVariants}
-                            initial="hidden"
-                            animate="visible"
-                        >
-                            {pillars.map((pillar) => (
-                                <motion.div key={pillar.id} variants={itemVariants}>
-                                    <Card className="h-full overflow-hidden group border-2 hover:border-brand-primary/50 hover:shadow-2xl transition-all duration-300">
-                                        <CardContent className="p-0 flex flex-col">
-                                            <div className="relative h-48">
-                                                <Image
-                                                    src={pillarImages[pillar.name] || "/4._Belief_System_Reprogramming.webp"}
-                                                    alt={pillar.name}
-                                                    layout="fill"
-                                                    objectFit="cover"
-                                                    className="group-hover:scale-105 transition-transform duration-500"
-                                                />
-                                                <div className="absolute inset-0 bg-black/30" />
-                                                <h3 className="absolute bottom-4 left-4 text-2xl font-bold text-white drop-shadow-md">{pillar.name}</h3>
-                                            </div>
-                                            <div className="p-6 flex-grow flex flex-col">
-                                                <p className="text-muted-foreground flex-grow">{pillar.description}</p>
-                                                <div className="mt-4">
-                                                    <Button variant="link" className="p-0 h-auto text-brand-primary">
-                                                        Learn More <ArrowRight className="w-4 h-4 ml-1" />
-                                                    </Button>
-                                                </div>
-                                            </div>
-                                        </CardContent>
-                                    </Card>
-                                </motion.div>
-                            ))}
-                        </motion.div>
-                    ) : (
-                        <p className="text-center">Loading pillars...</p>
-                    )}
-                </div>
-            </section>
-            
-            <section className="py-20 md:py-28 bg-muted/50">
-                <div className="container mx-auto px-4 md:px-6">
-                     <div className="text-center mb-12">
-                        <h2 className="text-3xl md:text-4xl font-bold">Everything You Need to Thrive</h2>
-                        <p className="mt-4 max-w-xl mx-auto text-muted-foreground">
-                            A complete toolkit for personal and financial mastery.
-                        </p>
-                    </div>
-                    <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div className="space-y-4">
-                            <div className="flex items-start gap-4">
-                                <CheckCircle className="w-6 h-6 text-green-500 mt-1 flex-shrink-0" />
-                                <div>
-                                    <h4 className="font-semibold">AI-Powered Coaching</h4>
-                                    <p className="text-muted-foreground">Personalized guidance and support on your journey.</p>
-                                </div>
-                            </div>
-                             <div className="flex items-start gap-4">
-                                <CheckCircle className="w-6 h-6 text-green-500 mt-1 flex-shrink-0" />
-                                <div>
-                                    <h4 className="font-semibold">Guided Practices</h4>
-                                    <p className="text-muted-foreground">Meditations, affirmations, visualizations, and more.</p>
-                                </div>
-                            </div>
-                        </div>
-                         <div className="space-y-4">
-                             <div className="flex items-start gap-4">
-                                <CheckCircle className="w-6 h-6 text-green-500 mt-1 flex-shrink-0" />
-                                <div>
-                                    <h4 className="font-semibold">Progress Tracking</h4>
-                                    <p className="text-muted-foreground">See your transformation unfold with detailed analytics.</p>
-                                </div>
-                            </div>
-                             <div className="flex items-start gap-4">
-                                <CheckCircle className="w-6 h-6 text-green-500 mt-1 flex-shrink-0" />
-                                <div>
-                                    <h4 className="font-semibold">Community & Support</h4>
-                                    <p className="text-muted-foreground">Connect with like-minded individuals on the same path.</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                     <div className="mt-12 text-center">
-                        <Link href="/register" passHref>
-                            <Button size="lg" className="bg-brand-primary hover:bg-brand-primary/90 text-white shadow-lg">
-                                Begin Your Transformation Now
-                                <ArrowRight className="w-5 h-5 ml-2" />
-                            </Button>
-                        </Link>
-                    </div>
-                </div>
-            </section>
-        </OnboardingLayout>
-    );
+            {/* Navigation Arrows (Desktop) */}
+            <div className="hidden md:block">
+              {currentSlide > 0 && (
+                <button
+                  onClick={prevSlide}
+                  className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/95 hover:bg-white backdrop-blur-sm rounded-full p-3 shadow-lg transition-all"
+                  aria-label="Previous pillar"
+                >
+                  <ChevronLeft className="w-6 h-6 text-brand-primary" />
+                </button>
+              )}
+              {currentSlide < pillars.length - 1 && (
+                <button
+                  onClick={nextSlide}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/95 hover:bg-white backdrop-blur-sm rounded-full p-3 shadow-lg transition-all"
+                  aria-label="Next pillar"
+                >
+                  <ChevronRight className="w-6 h-6 text-brand-primary" />
+                </button>
+              )}
+            </div>
+
+            {/* Dot Indicators */}
+            <div className="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-2">
+              {pillars.map((_, index) => (
+                <button
+                  key={index}
+                  onClick={() => setCurrentSlide(index)}
+                  className={`transition-all rounded-full ${
+                    index === currentSlide
+                      ? "w-8 h-2 bg-brand-primary"
+                      : "w-2 h-2 bg-muted-foreground/30"
+                  }`}
+                  aria-label={`Go to pillar ${index + 1}`}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Sticky Bottom Action Bar (3-Button System) */}
+      <div className="fixed bottom-0 left-0 right-0 bg-background/98 backdrop-blur-md border-t border-border p-4 shadow-2xl">
+        <div className="max-w-md mx-auto space-y-3">
+          {/* Primary CTA: Continue with Google */}
+          <Button
+            size="lg"
+            className="w-full bg-white hover:bg-gray-50 text-gray-900 border-2 border-gray-200 shadow-md"
+            onClick={handleGoogleSignIn}
+          >
+            <GoogleIcon className="w-5 h-5 mr-3" />
+            Continue with Google
+          </Button>
+
+          {/* Secondary Actions: Sign Up / Sign In */}
+          <div className="flex items-center gap-3">
+            <Button
+              size="lg"
+              className="flex-1 bg-brand-primary hover:bg-brand-primary/90 text-white shadow-md"
+              onClick={() => router.push("/register")}
+            >
+              Sign Up
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              className="flex-1 border-2"
+              onClick={() => router.push("/login")}
+            >
+              Sign In
+            </Button>
+          </div>
+
+          {/* Footer Links */}
+          <p className="text-center text-xs text-muted-foreground pt-2">
+            By continuing, you agree to our{" "}
+            <Link href="/terms" className="underline hover:text-foreground">
+              Terms
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" className="underline hover:text-foreground">
+              Privacy Policy
+            </Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
 }
