@@ -176,16 +176,16 @@ export const openAiService = {
     const maxRetries = 2;
     let lastError: Error | null = null;
 
-    for (let attempt = 0; attempt <= maxRetries; attempt++) {
-      try {
-        const selectedModel = options?.model || this.config.model;
+for (let attempt = 0; attempt <= maxRetries; attempt++) {
+  try {
+    const selectedModel = options?.model || this.config.model;
 
-        if (!process.env.NEXT_PUBLIC_OPENAI_API_KEY) {
-          return {
-            message: "OpenAI integration is not configured. Please add your OpenAI API key in the settings.",
-            metadata: { error: "missing_credentials" }
-          };
-        }
+    if (!process.env.NEXT_PUBLIC_OPENAI_API_KEY) {
+      return {
+        message: "OpenAI integration is not configured. Please add your OpenAI API key in the settings.",
+        metadata: { error: "missing_credentials" }
+      };
+    }
 
         const intent = detectConversationIntent(message, conversationHistory);
         const systemPrompt = compileDynamicPrompt(
