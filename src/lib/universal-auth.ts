@@ -168,12 +168,15 @@ export async function getSession(): Promise<Session | null> {
     
     // CRITICAL: Immediately update auth state when we fetch a new session
     // This ensures the state is available for components checking authentication
-    if (data.session?.user && !authState.user) {
+    if (data.session?.user) {
       updateAuthState({
         user: data.session.user,
         session: data.session,
         loading: false,
       });
+      
+      // Force a brief delay to ensure state propagation
+      await new Promise(resolve => setTimeout(resolve, 100));
     }
     
     return data.session;

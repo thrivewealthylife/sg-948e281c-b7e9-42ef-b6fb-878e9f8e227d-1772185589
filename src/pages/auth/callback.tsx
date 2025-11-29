@@ -67,17 +67,10 @@ export default function AuthCallback() {
 
         if (!mounted) return;
 
-        // Check onboarding status
-        const needsOnboarding = !profile?.onboarding_completed;
-
-        if (needsOnboarding) {
-          console.log("Redirecting to onboarding");
-          router.replace("/onboarding");
-        } else {
-          console.log("Redirecting to today - NEVER to /welcome");
-          // CRITICAL: Always redirect to /today, never to /welcome
-          router.replace("/today");
-        }
+        // CRITICAL FIX: No onboarding page exists, always redirect to /today
+        // The /today route will handle the redirect to homepage (/)
+        console.log("Authentication successful - redirecting to /today");
+        router.replace("/today");
 
       } catch (error) {
         console.error("Callback error:", error);

@@ -112,31 +112,45 @@ export default function HomePage() {
   const userName = profile?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "Friend";
 
   useEffect(() => {
-    // CRITICAL: Add retry mechanism for OAuth callback scenarios
+    // CRITICAL: Improved retry mechanism for OAuth callback scenarios
     // When redirected from /auth/callback, auth state might not be immediately available
     let authCheckAttempts = 0;
-    const MAX_AUTH_ATTEMPTS = 3;
+    const MAX_AUTH_ATTEMPTS = 5; // Increased from 3 to 5
+    let authCheckTimer: NodeJS.Timeout | null = null;
     
     const checkAuth = () => {
       if (!user) {
         authCheckAttempts++;
         
         if (authCheckAttempts < MAX_AUTH_ATTEMPTS) {
-          console.log(`[HomePage] No user detected (attempt ${authCheckAttempts}/${MAX_AUTH_ATTEMPTS}), retrying...`);
-          setTimeout(checkAuth, 500);
+          console.log(`[HomePage] Auth check attempt ${authCheckAttempts}/${MAX_AUTH_ATTEMPTS}`);
+          authCheckTimer = setTimeout(checkAuth, 800); // Increased delay from 500ms to 800ms
           return;
         }
         
-        console.log("[HomePage] No user detected after retries - redirecting to /login");
+        console.log("[HomePage] No user detected after ${MAX_AUTH_ATTEMPTS} attempts - redirecting to /login");
         router.replace("/login");
         return;
       }
       
       // User is authenticated, proceed with data loading
       console.log("[HomePage] User authenticated:", user.id);
+      
+      // Clear any pending timer
+      if (authCheckTimer) {
+        clearTimeout(authCheckTimer);
+        authCheckTimer = null;
+      }
     };
     
     checkAuth();
+
+    // Cleanup function
+    return () => {
+      if (authCheckTimer) {
+        clearTimeout(authCheckTimer);
+      }
+    };
 
     // Bootstrap from cache immediately so UI appears fast
     if (user) {
