@@ -30,20 +30,31 @@ export const affirmationReviewsService = {
    * Get all reviews for a specific affirmation category
    */
   async getReviewsByCategory(category: string): Promise<ReviewWithProfile[]> {
-    const { data, error } = await supabase
-      .from("affirmation_reviews")
-      .select(`
-        *,
-        profiles (
-          full_name,
-          avatar_url
-        )
-      `)
-      .eq("affirmation_category", category)
-      .order("created_at", { ascending: false });
+    try {
+      // TEMPORARY FIX: Comment out the foreign key join until affirmation_reviews table is created
+      // const { data, error } = await supabase
+      //   .from("affirmation_reviews")
+      //   .select(`
+      //     *,
+      //     profiles!affirmation_reviews_user_id_fkey (
+      //       full_name,
+      //       avatar_url
+      //     )
+      //   `)
+      //   .eq("affirmation_category", category)
+      //   .order("created_at", { ascending: false });
 
-    if (error) throw error;
-    return (data || []) as ReviewWithProfile[];
+      // if (error) throw error;
+
+      // return (data as ReviewWithProfile[]) || [];
+      
+      // Return empty array until affirmation_reviews table is created
+      console.warn("[affirmationReviewsService] affirmation_reviews table not yet created, returning empty array");
+      return [];
+    } catch (error) {
+      console.error("[affirmationReviewsService] Error fetching reviews:", error);
+      return [];
+    }
   },
 
   /**

@@ -116,13 +116,6 @@ export type Database = {
             referencedRelation: "affirmation_library"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "affirmation_favorites_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
         ]
       }
       affirmation_library: {
@@ -234,15 +227,7 @@ export type Database = {
           updated_at?: string | null
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "affirmation_reviews_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       ai_coaching_history: {
         Row: {
@@ -956,13 +941,6 @@ export type Database = {
             referencedRelation: "order_items"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "digital_deliveries_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
         ]
       }
       document_references: {
@@ -1330,13 +1308,6 @@ export type Database = {
             columns: ["gratitude_id"]
             isOneToOne: false
             referencedRelation: "gratitude_library"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "gratitude_favorites_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1897,13 +1868,6 @@ export type Database = {
             columns: ["meditation_id"]
             isOneToOne: false
             referencedRelation: "meditation_library"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "meditation_favorites_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -2592,15 +2556,7 @@ export type Database = {
           updated_at?: string | null
           user_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "orders_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       pillar_agent_sections: {
         Row: {
@@ -2923,8 +2879,10 @@ export type Database = {
           metadata: Json | null
           onboarding_completed: boolean | null
           phone: string | null
-          plan: string | null
-          role: Database["public"]["Enums"]["user_role"]
+          plan: string
+          role: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
           subscription_status: string | null
           subscription_type: string | null
           tts_preferences: Json | null
@@ -2947,8 +2905,10 @@ export type Database = {
           metadata?: Json | null
           onboarding_completed?: boolean | null
           phone?: string | null
-          plan?: string | null
-          role?: Database["public"]["Enums"]["user_role"]
+          plan?: string
+          role?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
           subscription_status?: string | null
           subscription_type?: string | null
           tts_preferences?: Json | null
@@ -2971,8 +2931,10 @@ export type Database = {
           metadata?: Json | null
           onboarding_completed?: boolean | null
           phone?: string | null
-          plan?: string | null
-          role?: Database["public"]["Enums"]["user_role"]
+          plan?: string
+          role?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
           subscription_status?: string | null
           subscription_type?: string | null
           tts_preferences?: Json | null
@@ -3286,22 +3248,7 @@ export type Database = {
           reason?: string | null
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "role_change_audit_changed_by_fkey"
-            columns: ["changed_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "role_change_audit_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       shorts_library: {
         Row: {
