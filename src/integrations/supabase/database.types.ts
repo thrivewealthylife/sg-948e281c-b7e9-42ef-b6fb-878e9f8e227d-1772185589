@@ -2792,7 +2792,7 @@ export type Database = {
         Row: {
           completed_at: string | null
           current_step_id: string
-          current_step_index: number
+          current_step_index: number | null
           id: string
           metadata: Json | null
           pipeline_id: string
@@ -2803,7 +2803,7 @@ export type Database = {
         Insert: {
           completed_at?: string | null
           current_step_id: string
-          current_step_index?: number
+          current_step_index?: number | null
           id?: string
           metadata?: Json | null
           pipeline_id: string
@@ -2814,7 +2814,7 @@ export type Database = {
         Update: {
           completed_at?: string | null
           current_step_id?: string
-          current_step_index?: number
+          current_step_index?: number | null
           id?: string
           metadata?: Json | null
           pipeline_id?: string
