@@ -98,7 +98,7 @@ export default function OnboardingPage() {
                 quality={90}
               />
               {/* Multi-layer gradient overlay for better text readability */}
-              <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
+              <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/40 to-black/80" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent" />
             </div>
           )}
@@ -108,6 +108,18 @@ export default function OnboardingPage() {
       {/* Content Container */}
       <div className="relative z-10 flex flex-col items-center justify-between h-full px-6 py-12 md:py-16">
         
+        {/* Brand Header - Top */}
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8 }}
+          className="flex-shrink-0 w-full flex justify-center"
+        >
+          <h2 className="text-3xl md:text-4xl font-bold text-white tracking-wide">
+            Thrive Wealthy Life
+          </h2>
+        </motion.div>
+
         {/* Main Content - Centered */}
         <div className="flex-1 flex flex-col items-center justify-center text-center max-w-3xl">
           <AnimatePresence mode="wait">
