@@ -45,7 +45,7 @@ function hasPlanAccess(currentPlan: string | null | undefined, requiredPlan: Pla
 
 export function ProtectedRoute({ children, requiredRole, requiresSubscription = false }: ProtectedRouteProps) {
   const router = useRouter();
-  const { user, profile, authLoading } = useUniversalAuth();
+  const { user, profile, loading: authLoading } = useUniversalAuth();
   const [accessGranted, setAccessGranted] = useState(false);
   const [checkComplete, setCheckComplete] = useState(false);
 

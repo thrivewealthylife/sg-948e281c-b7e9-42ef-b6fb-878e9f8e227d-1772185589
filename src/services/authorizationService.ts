@@ -68,7 +68,7 @@ interface AuthorizationService {
   }>;
   getDefaultRole(): UserRole;
   isValidRole(role: string): role is UserRole;
-  hasPlanAccess(userPlan: string | null | undefined, requiredPlan: string, userRole?: string | null): boolean;
+  hasPlanAccess(userId: string, requiredPlan: string): Promise<boolean>;
 }
 
 /**
@@ -277,40 +277,46 @@ export const authorizationService: AuthorizationService = {
 
   /**
    * Check if user has access to a specific plan tier
-   * CRITICAL: Admin users from whitelist bypass all plan checks
+   * CRITICAL: Super admins and whitelisted admins bypass all plan checks
    */
   async hasPlanAccess(userId: string, requiredPlan: string): Promise<boolean> {
     try {
-      // Get user's email first for super admin check
-      const { data: userData } = await supabase.auth.getUser();
+      // 🚀 SUPER ADMIN BYPASS: Get user for email check
+      const { data: authData } = await supabase.auth.getUser();
+      if (authData?.user?.email && checkSuperAdminSubscription(authData.user.email)) {
+        return true;
+      }
       
-      // 🚀 SUPER ADMIN BYPASS: Always return true
-      if (userData?.user?.email && checkSuperAdminSubscription(userData.user.email)) {
-        return true;
-      }
-
-      // Existing admin bypass logic
-      const isAdmin = adminBypassAllChecks(userId);
-      if (isAdmin) {
-        console.log(`[AuthorizationService] Admin user - plan access '${requiredPlan}' granted`);
-        return true;
-      }
-
       // If no plan required, grant access
       if (!requiredPlan) return true;
 
-      // If user has no plan, default to "free"
-      const currentPlan = userPlan || "free";
+      // Fetch profile to check admin status and plan
+      const { data: profile, error } = await supabase
+        .from("profiles")
+        .select("role, plan, email")
+        .eq("id", userId)
+        .single();
 
-      // Plan hierarchy: lifetime > premium > free
+      if (error || !profile) {
+        console.warn("[Authorization] Plan access check failed: Profile not found for user:", userId);
+        return false;
+      }
+      
+      // Whitelisted admin bypass logic
+      if (adminBypassAllChecks(profile.email, profile.role)) {
+        console.log(`[AuthorizationService] Admin user - plan access '${requiredPlan}' granted via whitelist`);
+        return true;
+      }
+      
+      const currentPlan = profile.plan || "free";
       const planHierarchy: Record<string, number> = {
         free: 0,
         premium: 1,
         lifetime: 2
       };
 
-      const userPlanLevel = planHierarchy[currentPlan] ?? 0;
-      const requiredPlanLevel = planHierarchy[requiredPlan] ?? 0;
+      const userPlanLevel = planHierarchy[currentPlan.toLowerCase()] ?? 0;
+      const requiredPlanLevel = planHierarchy[requiredPlan.toLowerCase()] ?? 0;
 
       return userPlanLevel >= requiredPlanLevel;
     } catch (error) {
