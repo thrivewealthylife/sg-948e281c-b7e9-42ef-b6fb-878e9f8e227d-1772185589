@@ -121,7 +121,7 @@ export default function PillarsPage() {
         </AnimatePresence>
         
         {/* Content Container */}
-        <div className="relative z-10 flex flex-col items-center justify-between h-full px-6 py-12 md:py-16">
+        <div className="relative z-10 flex flex-col items-center justify-between h-full px-6 py-8 md:py-12">
           
           {/* Brand Header with Logo - Top */}
           <motion.div
@@ -146,7 +146,7 @@ export default function PillarsPage() {
           </motion.div>
 
           {/* Main Content - Centered */}
-          <div className="flex-1 flex flex-col items-center justify-center text-center max-w-3xl">
+          <div className="flex-1 flex flex-col items-center justify-center text-center max-w-3xl -mt-8">
             <AnimatePresence mode="wait">
               <motion.div
                 key={`content-${currentSlide}`}
@@ -174,7 +174,7 @@ export default function PillarsPage() {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.3 }}
-            className="flex-shrink-0 w-full max-w-md space-y-6"
+            className="flex-shrink-0 w-full max-w-md space-y-6 pb-4"
           >
             {/* Dot Indicators */}
             <div className="flex items-center justify-center gap-2.5">
