@@ -5,8 +5,7 @@ import { motion, AnimatePresence, Variants } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { pillarsService } from "@/services/pillarsService";
 import type { Pillar } from "@/services/pillarsService";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { GoogleIcon } from "@/components/ui/google-icon";
 import { authService } from "@/services/authService";
 import { useToast } from "@/hooks/use-toast";
@@ -94,45 +93,19 @@ export default function OnboardingPage() {
     }
   };
 
-  // Animation variants
-  const containerVariants: Variants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.2,
-        delayChildren: 0.1,
-      },
-    },
-  };
-
-  const itemVariants: Variants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.6,
-        ease: "easeOut",
-      },
-    },
-  };
-
-  const cardVariants: Variants = {
-    enter: { opacity: 0, x: 100, scale: 0.9 },
+  const slideVariants: Variants = {
+    enter: { opacity: 0, x: 100 },
     center: {
       opacity: 1,
       x: 0,
-      scale: 1,
       transition: {
-        duration: 0.4,
-        ease: [0.25, 0.46, 0.45, 0.94],
+        duration: 0.5,
+        ease: [0.32, 0.72, 0, 1],
       },
     },
     exit: {
       opacity: 0,
       x: -100,
-      scale: 0.9,
       transition: {
         duration: 0.3,
       },
@@ -140,202 +113,177 @@ export default function OnboardingPage() {
   };
 
   return (
-    <div className="fixed inset-0 bg-gradient-to-b from-background via-brand-secondary/5 to-background overflow-hidden">
-      {/* Mobile-First Header */}
+    <div className="fixed inset-0 bg-gradient-to-br from-brand-primary/5 via-background to-brand-secondary/10 overflow-hidden">
+      {/* Logo Header */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="absolute top-0 left-0 right-0 z-10 p-4 bg-gradient-to-b from-background/95 to-transparent backdrop-blur-sm"
+        transition={{ duration: 0.6, ease: [0.32, 0.72, 0, 1] }}
+        className="absolute top-0 left-0 right-0 z-20 p-6 md:p-8"
       >
-        <div className="flex items-center justify-center">
-          <Image src="/TWL-Favicon.svg" alt="TWL Logo" width={32} height={32} />
-          <h1 className="ml-2 text-xl font-bold">Thrive Wealthy Life</h1>
+        <div className="flex items-center justify-center gap-3">
+          <Image src="/TWL-Favicon.svg" alt="TWL Logo" width={40} height={40} className="drop-shadow-lg" />
+          <h1 className="text-2xl md:text-3xl font-black tracking-tight bg-gradient-to-r from-brand-primary to-brand-secondary bg-clip-text text-transparent">
+            Thrive Wealthy Life
+          </h1>
         </div>
       </motion.div>
 
-      {/* Welcome Message */}
-      <motion.div
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
-        className="pt-20 px-6 text-center"
-      >
-        <motion.h2
-          variants={itemVariants}
-          className="text-2xl md:text-3xl font-extrabold text-foreground"
-        >
-          Welcome to Your Transformation
-        </motion.h2>
-        <motion.p
-          variants={itemVariants}
-          className="mt-3 text-muted-foreground text-sm md:text-base max-w-md mx-auto"
-        >
-          Discover the 6 pillars that will guide you to abundance, clarity, and a life you love.
-        </motion.p>
-      </motion.div>
-
-      {/* Swipeable Pillar Cards Carousel */}
-      <motion.div
-        variants={itemVariants}
-        initial="hidden"
-        animate="visible"
-        className="relative mt-8 px-4"
-        style={{ height: "calc(100vh - 320px)" }}
-      >
+      {/* Main Content Area */}
+      <div className="absolute inset-0 pt-24 pb-56 md:pb-48">
         {isLoading ? (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <Card className="w-full max-w-md h-full max-h-[500px] overflow-hidden shadow-2xl border-2 border-brand-primary/30 animate-pulse">
-              <CardContent className="p-0 h-full flex flex-col">
-                <div className="relative h-2/3 bg-muted" />
-                <div className="p-6 flex-1 flex flex-col justify-center bg-background space-y-3">
-                  <div className="h-6 bg-muted rounded w-3/4" />
-                  <div className="h-4 bg-muted rounded w-full" />
-                  <div className="h-4 bg-muted rounded w-5/6" />
-                </div>
-              </CardContent>
-            </Card>
+          <div className="h-full flex items-center justify-center">
+            <div className="relative w-full max-w-2xl mx-auto px-6 h-[70vh]">
+              <div className="absolute inset-0 bg-gradient-to-b from-muted/50 to-muted/20 rounded-3xl animate-pulse" />
+            </div>
           </div>
         ) : pillars.length > 0 ? (
-          <>
-            <div
-              className="relative h-full overflow-hidden"
-              onTouchStart={onTouchStart}
-              onTouchMove={onTouchMove}
-              onTouchEnd={onTouchEnd}
-            >
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={currentSlide}
-                  variants={cardVariants}
-                  initial="enter"
-                  animate="center"
-                  exit="exit"
-                  className="absolute inset-0 flex items-center justify-center"
-                >
-                  <Card className="w-full max-w-md h-full max-h-[500px] overflow-hidden shadow-2xl border-2 border-brand-primary/30">
-                    <CardContent className="p-0 h-full flex flex-col">
-                      {/* Pillar Image */}
-                      <div className="relative h-2/3 overflow-hidden bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20">
-                        {pillarImages[pillars[currentSlide].name] ? (
-                          <Image
-                            src={pillarImages[pillars[currentSlide].name]}
-                            alt={pillars[currentSlide].name}
-                            fill
-                            className="object-cover transition-transform duration-500 hover:scale-105"
-                            priority={currentSlide === 0}
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-6xl">
-                            ✨
-                          </div>
-                        )}
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-                        
-                        {/* Pillar Number Badge with animation */}
-                        <motion.div
-                          initial={{ scale: 0, rotate: -180 }}
-                          animate={{ scale: 1, rotate: 0 }}
-                          transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-                          className="absolute top-4 left-4 bg-white/95 backdrop-blur-sm rounded-full w-10 h-10 flex items-center justify-center shadow-lg"
-                        >
-                          <span className="text-brand-primary font-bold text-lg">{currentSlide + 1}</span>
-                        </motion.div>
+          <div
+            className="relative h-full px-4 md:px-8"
+            onTouchStart={onTouchStart}
+            onTouchMove={onTouchMove}
+            onTouchEnd={onTouchEnd}
+          >
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentSlide}
+                variants={slideVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                className="h-full flex items-center justify-center"
+              >
+                <div className="relative w-full max-w-2xl mx-auto h-[70vh] md:h-[75vh]">
+                  {/* Background Image with Overlay */}
+                  <div className="absolute inset-0 rounded-3xl overflow-hidden shadow-2xl">
+                    {pillarImages[pillars[currentSlide].name] ? (
+                      <>
+                        <Image
+                          src={pillarImages[pillars[currentSlide].name]}
+                          alt={pillars[currentSlide].name}
+                          fill
+                          className="object-cover"
+                          priority={currentSlide === 0}
+                        />
+                        {/* Gradient Overlay for Text Readability */}
+                        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
+                      </>
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-brand-primary/30 to-brand-secondary/30 flex items-center justify-center">
+                        <span className="text-9xl opacity-20">✨</span>
                       </div>
+                    )}
+                  </div>
 
-                      {/* Pillar Info */}
-                      <div className="p-6 flex-1 flex flex-col justify-center bg-background">
-                        <motion.h3
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: 0.1 }}
-                          className="text-xl md:text-2xl font-bold text-foreground mb-3"
-                        >
-                          {pillars[currentSlide].name}
-                        </motion.h3>
-                        <motion.p
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          transition={{ delay: 0.2 }}
-                          className="text-muted-foreground text-sm md:text-base leading-relaxed"
-                        >
-                          {pillars[currentSlide].description}
-                        </motion.p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              </AnimatePresence>
-            </div>
+                  {/* Pillar Number Badge */}
+                  <motion.div
+                    initial={{ scale: 0, rotate: -180 }}
+                    animate={{ scale: 1, rotate: 0 }}
+                    transition={{ delay: 0.2, type: "spring", stiffness: 260, damping: 20 }}
+                    className="absolute top-6 left-6 md:top-8 md:left-8 z-10 bg-white/95 backdrop-blur-sm rounded-full w-14 h-14 md:w-16 md:h-16 flex items-center justify-center shadow-2xl border-2 border-white/50"
+                  >
+                    <span className="text-brand-primary font-black text-2xl md:text-3xl">{currentSlide + 1}</span>
+                  </motion.div>
+
+                  {/* Text Content Overlay */}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center px-8 md:px-12 text-center z-10">
+                    <motion.h2
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.15, duration: 0.6 }}
+                      className="text-4xl md:text-6xl lg:text-7xl font-black text-white mb-6 md:mb-8 leading-tight tracking-tight drop-shadow-2xl"
+                    >
+                      {pillars[currentSlide].name}
+                    </motion.h2>
+                    <motion.p
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.3, duration: 0.6 }}
+                      className="text-lg md:text-xl lg:text-2xl text-white/95 max-w-xl leading-relaxed font-medium drop-shadow-lg"
+                    >
+                      {pillars[currentSlide].description}
+                    </motion.p>
+                  </div>
+                </div>
+              </motion.div>
+            </AnimatePresence>
 
             {/* Navigation Arrows (Desktop) */}
-            <div className="hidden md:block">
-              {currentSlide > 0 && (
-                <motion.button
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  onClick={prevSlide}
-                  className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/95 hover:bg-white backdrop-blur-sm rounded-full p-3 shadow-lg transition-all hover:scale-110"
-                  aria-label="Previous pillar"
-                >
-                  <ChevronLeft className="w-6 h-6 text-brand-primary" />
-                </motion.button>
-              )}
-              {currentSlide < pillars.length - 1 && (
-                <motion.button
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  onClick={nextSlide}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/95 hover:bg-white backdrop-blur-sm rounded-full p-3 shadow-lg transition-all hover:scale-110"
-                  aria-label="Next pillar"
-                >
-                  <ChevronRight className="w-6 h-6 text-brand-primary" />
-                </motion.button>
-              )}
-            </div>
+            {currentSlide > 0 && (
+              <motion.button
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                onClick={prevSlide}
+                className="hidden md:flex absolute left-4 lg:left-8 top-1/2 -translate-y-1/2 bg-white/95 hover:bg-white backdrop-blur-sm rounded-full w-14 h-14 items-center justify-center shadow-2xl transition-all hover:scale-110 border-2 border-white/50 z-10"
+                aria-label="Previous pillar"
+              >
+                <ChevronLeft className="w-7 h-7 text-brand-primary" />
+              </motion.button>
+            )}
+            {currentSlide < pillars.length - 1 && (
+              <motion.button
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                onClick={nextSlide}
+                className="hidden md:flex absolute right-4 lg:right-8 top-1/2 -translate-y-1/2 bg-white/95 hover:bg-white backdrop-blur-sm rounded-full w-14 h-14 items-center justify-center shadow-2xl transition-all hover:scale-110 border-2 border-white/50 z-10"
+                aria-label="Next pillar"
+              >
+                <ChevronRight className="w-7 h-7 text-brand-primary" />
+              </motion.button>
+            )}
 
-            {/* Dot Indicators with animation */}
+            {/* Dot Indicators */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-2"
+              transition={{ delay: 0.4 }}
+              className="absolute bottom-8 left-0 right-0 flex items-center justify-center gap-2.5 z-10"
             >
               {pillars.map((_, index) => (
                 <motion.button
                   key={index}
                   onClick={() => setCurrentSlide(index)}
-                  whileHover={{ scale: 1.2 }}
+                  whileHover={{ scale: 1.3 }}
                   whileTap={{ scale: 0.9 }}
-                  className={`transition-all rounded-full ${
+                  className={`transition-all duration-300 rounded-full shadow-lg ${
                     index === currentSlide
-                      ? "w-8 h-2 bg-brand-primary"
-                      : "w-2 h-2 bg-muted-foreground/30"
+                      ? "w-10 h-3 bg-white"
+                      : "w-3 h-3 bg-white/40 hover:bg-white/60"
                   }`}
                   aria-label={`Go to pillar ${index + 1}`}
                 />
               ))}
             </motion.div>
-          </>
+          </div>
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <p className="text-muted-foreground">No pillars available</p>
+          <div className="h-full flex items-center justify-center">
+            <p className="text-muted-foreground text-lg">No pillars available</p>
           </div>
         )}
-      </motion.div>
+      </div>
 
-      {/* Sticky Bottom Action Bar (3-Button System) */}
+      {/* Bottom Action Bar */}
       <motion.div
-        initial={{ opacity: 0, y: 50 }}
+        initial={{ opacity: 0, y: 100 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5, duration: 0.5 }}
-        className="fixed bottom-0 left-0 right-0 bg-background/98 backdrop-blur-md border-t border-border p-4 shadow-2xl"
+        transition={{ delay: 0.5, duration: 0.6, ease: [0.32, 0.72, 0, 1] }}
+        className="fixed bottom-0 left-0 right-0 bg-gradient-to-t from-background via-background/98 to-background/95 backdrop-blur-xl border-t border-border/50 shadow-2xl z-30"
       >
-        <div className="max-w-md mx-auto space-y-3">
+        <div className="max-w-md mx-auto px-6 py-6 space-y-4">
+          {/* Welcome Message */}
+          <div className="text-center mb-2">
+            <h3 className="text-xl md:text-2xl font-bold text-foreground mb-2">
+              Welcome to Your Transformation
+            </h3>
+            <p className="text-sm md:text-base text-muted-foreground">
+              Start your journey to abundance and clarity
+            </p>
+          </div>
+
           {/* Primary CTA: Continue with Google */}
           <Button
             size="lg"
-            className="w-full bg-white hover:bg-gray-50 text-gray-900 border-2 border-gray-200 shadow-md"
+            className="w-full h-14 bg-white hover:bg-gray-50 text-gray-900 border-2 border-gray-200 shadow-lg hover:shadow-xl transition-all text-base font-semibold"
             onClick={handleGoogleSignIn}
           >
             <GoogleIcon className="w-5 h-5 mr-3" />
@@ -346,7 +294,7 @@ export default function OnboardingPage() {
           <div className="flex items-center gap-3">
             <Button
               size="lg"
-              className="flex-1 bg-brand-primary hover:bg-brand-primary/90 text-white shadow-md"
+              className="flex-1 h-14 bg-gradient-to-r from-brand-primary to-brand-primary/90 hover:from-brand-primary/90 hover:to-brand-primary/80 text-white shadow-lg hover:shadow-xl transition-all font-semibold"
               onClick={() => router.push("/register")}
             >
               Sign Up
@@ -354,7 +302,7 @@ export default function OnboardingPage() {
             <Button
               size="lg"
               variant="outline"
-              className="flex-1 border-2"
+              className="flex-1 h-14 border-2 border-border hover:bg-accent transition-all font-semibold"
               onClick={() => router.push("/login")}
             >
               Sign In
@@ -364,11 +312,11 @@ export default function OnboardingPage() {
           {/* Footer Links */}
           <p className="text-center text-xs text-muted-foreground pt-2">
             By continuing, you agree to our{" "}
-            <Link href="/terms" className="underline hover:text-foreground">
+            <Link href="/terms" className="underline hover:text-foreground transition-colors">
               Terms
             </Link>{" "}
             and{" "}
-            <Link href="/privacy" className="underline hover:text-foreground">
+            <Link href="/privacy" className="underline hover:text-foreground transition-colors">
               Privacy Policy
             </Link>
           </p>
