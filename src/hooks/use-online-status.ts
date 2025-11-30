@@ -1,21 +1,21 @@
-
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 
 export function useOnlineStatus() {
   const [isOnline, setIsOnline] = useState(true);
 
   useEffect(() => {
-    function handleOnline() {
-      setIsOnline(true);
-    }
+    // Set initial state
+    setIsOnline(navigator.onLine);
 
-    function handleOffline() {
+    const handleOnline = () => {
+      console.log("[PWA] Connection restored");
+      setIsOnline(true);
+    };
+
+    const handleOffline = () => {
+      console.log("[PWA] Connection lost");
       setIsOnline(false);
-    }
-    
-    if (typeof window !== "undefined" && typeof window.navigator.onLine !== "undefined") {
-      setIsOnline(window.navigator.onLine);
-    }
+    };
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);

@@ -5,8 +5,57 @@ import { Toaster } from "@/components/ui/toaster";
 import { I18nProvider } from "@/contexts/I18nContext";
 import { UniversalAuthProvider } from "@/contexts/UniversalAuthContext";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
+import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
+import { useEffect } from "react";
 
 function MyApp({ Component, pageProps }: AppProps) {
+  // Register service worker
+  useEffect(() => {
+    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register("/service-worker.js", { scope: "/" })
+        .then((registration) => {
+          console.log("[PWA] Service Worker registered:", registration.scope);
+
+          // Check for updates periodically
+          setInterval(() => {
+            registration.update();
+          }, 60000); // Check every minute
+
+          // Listen for updates
+          registration.addEventListener("updatefound", () => {
+            const newWorker = registration.installing;
+            if (newWorker) {
+              newWorker.addEventListener("statechange", () => {
+                if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+                  // New service worker available, notify user
+                  console.log("[PWA] New version available!");
+                  
+                  // Optional: Show update notification to user
+                  if (confirm("A new version is available! Reload to update?")) {
+                    newWorker.postMessage({ type: "SKIP_WAITING" });
+                    window.location.reload();
+                  }
+                }
+              });
+            }
+          });
+        })
+        .catch((error) => {
+          console.error("[PWA] Service Worker registration failed:", error);
+        });
+
+      // Handle service worker updates
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!refreshing) {
+          refreshing = true;
+          window.location.reload();
+        }
+      });
+    }
+  }, []);
+
   return (
     <ThemeProvider
       attribute="class"
@@ -19,6 +68,7 @@ function MyApp({ Component, pageProps }: AppProps) {
           <UniversalAuthProvider>
             <Component {...pageProps} />
             <Toaster />
+            <PWAInstallPrompt />
           </UniversalAuthProvider>
         </CurrencyProvider>
       </I18nProvider>
