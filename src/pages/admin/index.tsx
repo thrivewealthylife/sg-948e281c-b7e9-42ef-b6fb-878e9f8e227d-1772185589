@@ -94,6 +94,11 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, AlertTriangle } from "lucide-react";
 import { Badge as BadgeComponent } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { 
+  isUserAdmin, 
+  adminBypassAllChecks, 
+  isHardcodedAdmin 
+} from "@/lib/admin-whitelist";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" | "gratitude" | "short";
@@ -154,7 +159,10 @@ export default function AdminDashboard() {
   // CRITICAL: Wait for both auth AND profile to load before checking authorization
   const isLoadingAuth = authLoading || (user && !profile);
   
-  const isAdmin = profile?.role && ["admin", "owner", "superadmin"].includes(profile.role.toLowerCase().trim());
+  // CRITICAL: Use admin whitelist for authorization - bypasses all database checks
+  const isAdmin = profile?.email 
+    ? isUserAdmin(profile.email, profile.role)
+    : profile?.role && ["admin", "owner", "superadmin"].includes(profile.role.toLowerCase().trim());
 
   // Profile debug state
   const [debugProfile, setDebugProfile] = useState<any>(null);

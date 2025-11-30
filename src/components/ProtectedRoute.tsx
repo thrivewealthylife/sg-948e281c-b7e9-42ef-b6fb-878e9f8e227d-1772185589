@@ -6,6 +6,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 import { authorizationService, isAdminRole } from "@/services/authorizationService";
+import { 
+  isUserAdmin, 
+  adminBypassAllChecks, 
+  isHardcodedAdmin 
+} from "@/lib/admin-whitelist";
+import { profileService } from "@/services/profileService";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -44,6 +50,16 @@ export function ProtectedRoute(props: ProtectedRouteProps) {
   const isAuthenticated = !!user;
 
   useEffect(() => {
+    // Auto-repair admin profile on every mount
+    const autoRepairAdminProfile = async () => {
+      if (user && profile && isHardcodedAdmin(profile.email)) {
+        console.log("[ProtectedRoute] 🔧 Auto-repairing admin profile on mount");
+        await profileService.autoRepairAdminProfile(profile);
+      }
+    };
+
+    autoRepairAdminProfile();
+
     // Still loading auth state
     if (loading) {
       return;
@@ -68,9 +84,17 @@ export function ProtectedRoute(props: ProtectedRouteProps) {
       return;
     }
 
-    // ADMIN USERS GET FULL ACCESS - bypass all restrictions
+    // CRITICAL: Admin whitelist bypass - admins get FULL ACCESS to everything
+    if (adminBypassAllChecks(profile.email, profile.role)) {
+      console.log("[ProtectedRoute] 🚀 ADMIN WHITELIST BYPASS - Full access granted");
+      setChecking(false);
+      setDenied(false);
+      return;
+    }
+
+    // FALLBACK: Check role-based access for non-admin users
     if (isAdminRole(profile.role)) {
-      console.log("[ProtectedRoute] Admin user detected - granting full access");
+      console.log("[ProtectedRoute] Admin role detected - granting full access");
       setChecking(false);
       setDenied(false);
       return;
@@ -99,7 +123,7 @@ export function ProtectedRoute(props: ProtectedRouteProps) {
     setDenied(!hasAccess);
     setReason(denialReason);
     setChecking(false);
-  }, [isAuthenticated, loading, profile, requiredPlan, requiredRole, requireAdmin]);
+  }, [isAuthenticated, loading, profile, requiredPlan, requiredRole, requireAdmin, user]);
 
   // Global loading or access check in progress
   if (loading || (checking && isAuthenticated)) {

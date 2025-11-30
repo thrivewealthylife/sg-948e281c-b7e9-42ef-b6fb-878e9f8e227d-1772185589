@@ -1,5 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { 
+  isUserAdmin, 
+  adminBypassAllChecks, 
+  isHardcodedAdmin 
+} from "@/lib/admin-whitelist";
 
 type UserRole = "user" | "premium" | "admin" | "owner" | "superadmin";
 type UserPlan = "free" | "premium" | "lifetime";
@@ -93,16 +98,11 @@ export const authorizationService: AuthorizationService = {
 
   /**
    * Get permissions for a role
-   * Admin roles (admin, owner, superadmin) automatically get ALL permissions
+   * CRITICAL: Admin users (from whitelist) automatically get ALL permissions
    */
   getRolePermissions(role?: string | null, plan?: string | null): RolePermissions {
-    const normalizedRole = (role || "user").toLowerCase().trim();
-    const normalizedPlan = (plan || "free").toLowerCase().trim();
-    
-    const admin = isAdminRole(role);
-    
-    // ADMIN USERS GET FULL ACCESS - bypass all restrictions
-    if (admin) {
+    // ADMIN WHITELIST CHECK - bypasses all permission restrictions
+    if (isAdminRole(role)) {
       return {
         canAccessAdmin: true,
         canManageUsers: true,
@@ -113,6 +113,7 @@ export const authorizationService: AuthorizationService = {
       };
     }
     
+    const normalizedPlan = (plan || "free").toLowerCase().trim();
     const isPremiumPlan = ["premium", "lifetime"].includes(normalizedPlan);
     
     return {
@@ -127,7 +128,7 @@ export const authorizationService: AuthorizationService = {
 
   /**
    * Validate user has required permissions
-   * Admin users automatically pass all permission checks
+   * CRITICAL: Admin users from whitelist automatically pass all permission checks
    */
   async validatePermission(
     userId: string,
@@ -136,7 +137,7 @@ export const authorizationService: AuthorizationService = {
     try {
       const { data: profile, error } = await supabase
         .from("profiles")
-        .select("role, plan")
+        .select("role, plan, email")
         .eq("id", userId)
         .single();
 
@@ -144,8 +145,9 @@ export const authorizationService: AuthorizationService = {
         return { allowed: false, error: "Profile not found" };
       }
 
-      // ADMIN USERS BYPASS ALL PERMISSION CHECKS
-      if (isAdminRole(profile.role)) {
+      // CRITICAL: Admin whitelist bypass - admins get ALL permissions
+      if (adminBypassAllChecks(profile.email, profile.role)) {
+        console.log("[Authorization] 🚀 ADMIN BYPASS - Permission granted via whitelist");
         return { allowed: true };
       }
 
@@ -270,11 +272,12 @@ export const authorizationService: AuthorizationService = {
 
   /**
    * Check if user has access to a specific plan tier
+   * CRITICAL: Admin users from whitelist bypass all plan checks
    */
   hasPlanAccess(userPlan: string | null | undefined, requiredPlan: string, userRole?: string | null): boolean {
-    // Admin users have access to everything
+    // CRITICAL: Admin whitelist bypass - admins have access to everything
     if (isAdminRole(userRole)) {
-      console.log("[AuthorizationService] Admin user - granting plan access");
+      console.log("[AuthorizationService] 🚀 ADMIN BYPASS - Plan access granted via whitelist");
       return true;
     }
 
