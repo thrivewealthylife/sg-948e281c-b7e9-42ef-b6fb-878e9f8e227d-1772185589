@@ -1,0 +1,81 @@
+{
+  "name": "Thrive Wealthy Life",
+  "short_name": "TWL",
+  "description": "Transform your life through holistic personal growth, mindfulness, and wealth consciousness. Your complete wellness companion for thriving in all areas of life.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#10b981",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "categories": ["lifestyle", "health", "productivity", "education"],
+  "screenshots": [
+    {
+      "src": "/Screenshot_2025-11-28_215956.png",
+      "type": "image/png",
+      "sizes": "1920x1080",
+      "form_factor": "wide"
+    },
+    {
+      "src": "/Screenshot_2025-11-28_220536.png",
+      "type": "image/png",
+      "sizes": "1080x1920",
+      "form_factor": "narrow"
+    }
+  ],
+  "icons": [
+    {
+      "src": "/TWL-Favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Today's Practice",
+      "short_name": "Today",
+      "description": "Start your daily practice",
+      "url": "/today",
+      "icons": [{ "src": "/TWL-Favicon.svg", "sizes": "96x96" }]
+    },
+    {
+      "name": "AI Coach",
+      "short_name": "Coach",
+      "description": "Chat with your AI wellness coach",
+      "url": "/ai-coach",
+      "icons": [{ "src": "/TWL-Favicon.svg", "sizes": "96x96" }]
+    },
+    {
+      "name": "Gratitude Journal",
+      "short_name": "Gratitude",
+      "description": "Write in your gratitude journal",
+      "url": "/gratitude",
+      "icons": [{ "src": "/TWL-Favicon.svg", "sizes": "96x96" }]
+    },
+    {
+      "name": "Meditation",
+      "short_name": "Meditate",
+      "description": "Start a meditation session",
+      "url": "/meditation",
+      "icons": [{ "src": "/TWL-Favicon.svg", "sizes": "96x96" }]
+    }
+  ],
+  "related_applications": [],
+  "prefer_related_applications": false,
+  "share_target": {
+    "action": "/share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}
