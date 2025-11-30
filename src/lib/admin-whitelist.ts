@@ -1,4 +1,3 @@
-
 /**
  * ADMIN WHITELIST SYSTEM - NUCLEAR OPTION
  * 
@@ -179,3 +178,8 @@ export function checkAdminAccess(user: {
     expectedPlan
   };
 }
+
+/**
+ * Export the admin whitelist for debugging and reference
+ */
+export const ADMIN_WHITELIST = HARDCODED_ADMINS;
