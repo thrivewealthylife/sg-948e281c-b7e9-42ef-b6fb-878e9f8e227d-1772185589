@@ -48,6 +48,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/router";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
+import { profileService } from "@/services/profileService";
 import {
   meditationLibraryService,
   MeditationItem,
@@ -178,7 +179,7 @@ export default function AdminDashboard() {
   const [isStartingAnnual, setIsStartingAnnual] = useState(false);
   const [isStartingLifetime, setIsStartingLifetime] = useState(false);
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
-  const [hasStripeCustomer, setHasStripeCustomer, setHasStripeCustomer] = useState(false);
+  const [hasStripeCustomer, setHasStripeCustomer] = useState(false);
 
   // Stripe configuration state
   const [isSavingStripeConfig, setIsSavingStripeConfig] = useState(false);
