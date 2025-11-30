@@ -63,7 +63,19 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
   }
 
   try {
-    console.log("[UAC] 📦 Fetching profile for:", { userId: targetUserId, email: userEmail });
+    console.log("[UAC] 📦 Fetching profile for:", { 
+      userId: targetUserId, 
+      email: userEmail,
+      isSuperAdmin: userEmail ? isSuperAdmin(userEmail) : false 
+    });
+
+    // 🚀 SUPER ADMIN FAST PATH: Bypass database for super admins
+    if (userEmail && isSuperAdmin(userEmail)) {
+      console.log("[UAC] 🚀 SUPER ADMIN DETECTED - Using override profile");
+      const superAdminProfile = getSuperAdminProfile(userEmail);
+      updateAuthState({ profile: superAdminProfile as any, loading: false });
+      return superAdminProfile as any;
+    }
 
     // Try standard UUID lookup first
     const profile = await profileService.getProfile(targetUserId);
@@ -72,7 +84,8 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
       console.log("[UAC] ✅ Profile loaded:", {
         email: profile.email,
         role: profile.role,
-        plan: profile.plan
+        plan: profile.plan,
+        isAdmin: isUserSuperAdmin({ email: profile.email })
       });
       
       updateAuthState({ profile, loading: false });

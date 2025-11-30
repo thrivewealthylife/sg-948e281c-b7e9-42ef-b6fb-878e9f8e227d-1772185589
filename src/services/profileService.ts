@@ -74,6 +74,8 @@ export const profileService = {
   /**
    * SIMPLIFIED: Get profile (tries email first, then UUID)
    * This eliminates the UUID-only dependency
+   * 
+   * CRITICAL: Admin profiles are NEVER cached and ALWAYS repaired
    */
   async getProfile(userId: string): Promise<UserProfile | null> {
     try {
@@ -87,11 +89,23 @@ export const profileService = {
         .maybeSingle();
 
       if (uuidProfile) {
-        console.log("[ProfileService] ✅ Profile found by UUID");
+        console.log("[ProfileService] ✅ Profile found by UUID", {
+          email: uuidProfile.email,
+          role: uuidProfile.role,
+          plan: uuidProfile.plan,
+          isAdmin: isAdminEmail(uuidProfile.email)
+        });
         
-        // Auto-repair admin if needed
+        // CRITICAL: Auto-repair admin SYNCHRONOUSLY before returning
+        // This prevents race conditions with stale profile data
         if (isAdminEmail(uuidProfile.email)) {
-          return await this.ensureAdminProfile(uuidProfile);
+          console.log("[ProfileService] 🚀 Admin detected - forcing synchronous repair");
+          const repairedProfile = await this.ensureAdminProfile(uuidProfile);
+          console.log("[ProfileService] ✅ Admin profile repaired and ready:", {
+            role: repairedProfile.role,
+            plan: repairedProfile.plan
+          });
+          return repairedProfile;
         }
         
         return uuidProfile;
@@ -133,22 +147,25 @@ export const profileService = {
   /**
    * SIMPLIFIED: Ensure admin profile is correct
    * This is the ONLY admin repair function needed
+   * 
+   * CRITICAL: ALWAYS repairs admin profiles, no quick-exit check
+   * This prevents race conditions where broken profiles are used before repair
    */
   async ensureAdminProfile(profile: Profile): Promise<Profile> {
     // Get expected values from admin whitelist
     const expectedRole = getAdminRoleOverride(profile.email);
     const expectedPlan = getAdminPlanOverride(profile.email);
     
-    // Quick check - if already correct, return immediately
-    if (profile.role === expectedRole && profile.plan === expectedPlan) {
-      return profile;
-    }
-
-    console.log("[ProfileService] 🔧 Repairing admin profile...", {
+    // REMOVED: Quick exit check that caused race conditions
+    // ALWAYS repair to ensure consistency
+    
+    console.log("[ProfileService] 🔧 Ensuring admin profile is correct...", {
+      email: profile.email,
       currentRole: profile.role,
       expectedRole,
       currentPlan: profile.plan,
-      expectedPlan
+      expectedPlan,
+      needsRepair: profile.role !== expectedRole || profile.plan !== expectedPlan
     });
     
     try {
@@ -159,7 +176,8 @@ export const profileService = {
           plan: expectedPlan || "lifetime",
           subscription_type: expectedPlan || "lifetime",
           subscription_status: "active",
-          is_super_admin: true
+          is_super_admin: true,
+          updated_at: new Date().toISOString() // Force timestamp update
         })
         .eq("id", profile.id)
         .select()
@@ -170,7 +188,12 @@ export const profileService = {
         return profile;
       }
 
-      console.log("[ProfileService] ✅ Admin profile repaired successfully");
+      console.log("[ProfileService] ✅ Admin profile ensured:", {
+        role: data.role,
+        plan: data.plan,
+        wasRepaired: profile.role !== data.role || profile.plan !== data.plan
+      });
+      
       return data || profile;
     } catch (error) {
       console.error("[ProfileService] ❌ Unexpected error repairing admin:", error);
