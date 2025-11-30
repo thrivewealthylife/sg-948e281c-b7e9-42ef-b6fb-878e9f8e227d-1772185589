@@ -76,99 +76,105 @@ export default function OnboardingPage() {
   const details = pillarDetails[currentPillar?.name] || Object.values(pillarDetails)[0];
 
   return (
-    <div className="fixed inset-0 overflow-hidden">
+    <div className="fixed inset-0 overflow-hidden bg-black">
+      {/* Background Image with Gradient Overlay */}
       <AnimatePresence mode="wait">
         <motion.div
           key={currentSlide}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 1.0 }}
-          className={`absolute inset-0 bg-gradient-to-t ${details.color}`}
+          initial={{ opacity: 0, scale: 1.1 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.95 }}
+          transition={{ duration: 1.2, ease: "easeInOut" }}
+          className="absolute inset-0"
         >
           {details.image && (
-             <Image
+            <div className="relative w-full h-full">
+              <Image
                 src={details.image}
                 alt={currentPillar?.name || "Onboarding"}
                 fill
-                className="object-cover object-top opacity-30"
+                className="object-cover object-center"
                 priority
+                quality={90}
               />
+              {/* Multi-layer gradient overlay for better text readability */}
+              <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent" />
+            </div>
           )}
         </motion.div>
       </AnimatePresence>
       
-      <div className="relative z-10 flex flex-col h-full text-white">
-        {/* Top Section - Brand Logo and Title */}
-        <motion.div 
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-          className="flex-shrink-0 pt-8 pb-4 text-center"
-        >
-          <div className="flex items-center justify-center gap-3 mb-2">
-            <Image src="/TWL-Favicon.svg" alt="TWL Logo" width={48} height={48} />
-            <h1 className="text-2xl font-bold tracking-tight text-white">
-              Thrive Wealthy Life
-            </h1>
-          </div>
-        </motion.div>
-
-        {/* Middle Section - Main Content */}
-        <div className="flex-1 flex flex-col items-center justify-center text-center px-6">
-          <motion.div
-            key={`content-${currentSlide}`}
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            className="max-w-md"
-          >
-            <h2 className="text-4xl md:text-5xl font-bold mb-4">
-              {currentPillar?.name || "Welcome"}
-            </h2>
-            <p className="text-lg md:text-xl text-white/90 mb-8">
-              {details.subtitle}
-            </p>
-          </motion.div>
+      {/* Content Container */}
+      <div className="relative z-10 flex flex-col items-center justify-between h-full px-6 py-12 md:py-16">
+        
+        {/* Main Content - Centered */}
+        <div className="flex-1 flex flex-col items-center justify-center text-center max-w-3xl">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`content-${currentSlide}`}
+              initial={{ opacity: 0, y: 40 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -40 }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+              className="space-y-6"
+            >
+              {/* Pillar Name - Main Title */}
+              <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold text-white leading-tight tracking-tight">
+                {currentPillar?.name || "Welcome"}
+              </h1>
+              
+              {/* Subtitle */}
+              <p className="text-xl md:text-2xl lg:text-3xl text-white/95 font-light leading-relaxed max-w-2xl mx-auto">
+                {details.subtitle}
+              </p>
+            </motion.div>
+          </AnimatePresence>
         </div>
 
-        {/* Bottom Section - Buttons and Login */}
+        {/* Bottom Section - CTA and Navigation */}
         <motion.div 
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="flex-shrink-0 px-6 pb-8 md:pb-12 text-center"
+          transition={{ duration: 0.8, delay: 0.3 }}
+          className="flex-shrink-0 w-full max-w-md space-y-8"
         >
           {/* Dot Indicators */}
-          <div className="flex items-center justify-center gap-2 mb-8">
+          <div className="flex items-center justify-center gap-3">
             {pillars.map((_, index) => (
               <button
                 key={index}
                 onClick={() => setCurrentSlide(index)}
                 className={`transition-all duration-300 rounded-full ${
                   index === currentSlide
-                    ? "w-8 h-2 bg-white"
-                    : "w-2 h-2 bg-white/50 hover:bg-white/80"
+                    ? "w-12 h-3 bg-white shadow-lg"
+                    : "w-3 h-3 bg-white/40 hover:bg-white/70"
                 }`}
                 aria-label={`Go to slide ${index + 1}`}
               />
             ))}
           </div>
 
-          <Button
-            size="lg"
-            className="w-full max-w-sm mx-auto h-14 bg-white hover:bg-gray-100 text-gray-900 font-bold text-lg shadow-xl transition-all duration-300 hover:scale-105"
-            onClick={() => router.push("/register")}
-          >
-            Get Started
-          </Button>
-          
-          <p className="mt-6 text-base text-white/90">
-            Already have an account?{" "}
-            <Link href="/login" className="font-bold underline hover:text-white transition-colors">
-              Login
-            </Link>
-          </p>
+          {/* CTA Buttons */}
+          <div className="space-y-4">
+            <Button
+              size="lg"
+              className="w-full h-16 bg-white hover:bg-white/90 text-gray-900 font-bold text-xl shadow-2xl transition-all duration-300 hover:scale-105 hover:shadow-white/20"
+              onClick={() => router.push("/register")}
+            >
+              Get Started
+            </Button>
+            
+            <p className="text-lg text-white/90 text-center">
+              Already have an account?{" "}
+              <Link 
+                href="/login" 
+                className="font-bold text-white underline decoration-2 underline-offset-4 hover:text-white/80 transition-colors"
+              >
+                Login
+              </Link>
+            </p>
+          </div>
         </motion.div>
       </div>
     </div>
