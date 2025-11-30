@@ -4154,6 +4154,19 @@ export type Database = {
     }
     Functions: {
       cleanup_expired_oauth_data: { Args: never; Returns: undefined }
+      get_profile_by_email: {
+        Args: { user_email: string }
+        Returns: {
+          avatar_url: string
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          plan: string
+          role: string
+          updated_at: string
+        }[]
+      }
       has_role_level: {
         Args: {
           required_role: Database["public"]["Enums"]["user_role"]

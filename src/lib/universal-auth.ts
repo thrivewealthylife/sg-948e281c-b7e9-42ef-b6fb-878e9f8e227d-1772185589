@@ -1,3 +1,4 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import { profileService } from "@/services/profileService";
 import type { User, Session } from "@supabase/supabase-js";
@@ -19,9 +20,6 @@ let authState: AuthState = {
   loading: true,
 };
 
-let sessionCache: { session: Session | null; timestamp: number } | null = null;
-const SESSION_CACHE_TTL = 180000; // 3 minutes
-
 const authChangeCallbacks: Array<(state: AuthState) => void> = [];
 
 function notifyAuthChange() {
@@ -39,6 +37,8 @@ function updateAuthState(updates: Partial<AuthState>) {
   console.log("[UAC] State updated:", {
     hasUser: !!authState.user,
     hasProfile: !!authState.profile,
+    email: authState.user?.email,
+    role: authState.profile?.role,
     plan: authState.profile?.plan,
     loading: authState.loading
   });
@@ -46,12 +46,11 @@ function updateAuthState(updates: Partial<AuthState>) {
 }
 
 /**
- * ENHANCED: Fetch profile with profileService integration + Admin Auto-Upgrade
- * Uses cache-first strategy for instant loading, then validates in background
- * Automatically upgrades admin users to lifetime plan
+ * SIMPLIFIED: Fetch profile (email-based lookup with UUID fallback)
  */
 export async function fetchProfile(userId?: string): Promise<Profile | null> {
   const targetUserId = userId || authState.user?.id;
+  const userEmail = authState.user?.email;
   
   if (!targetUserId) {
     console.warn("[UAC] Cannot fetch profile without userId");
@@ -59,54 +58,39 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
   }
 
   try {
-    console.log("[UAC] 📦 Fetching profile for user:", targetUserId);
+    console.log("[UAC] 📦 Fetching profile for:", { userId: targetUserId, email: userEmail });
 
-    // STEP 1: Fetch fresh from database (no cache for admins)
-    console.log("[UAC] 🔍 Fetching fresh profile from database...");
-    const freshProfile = await profileService.getProfile(targetUserId);
+    // Try standard UUID lookup first
+    const profile = await profileService.getProfile(targetUserId);
 
-    if (freshProfile) {
-      console.log("[UAC] ✅ Profile fetched from database:", {
-        plan: freshProfile.plan,
-        role: freshProfile.role,
-        subscription_type: freshProfile.subscription_type
+    if (profile) {
+      console.log("[UAC] ✅ Profile loaded:", {
+        email: profile.email,
+        role: profile.role,
+        plan: profile.plan
       });
-
-      // STEP 2: Check if admin needs plan upgrade (BLOCKING - must complete)
-      const isAdmin = freshProfile.role && ["admin", "owner", "superadmin"].includes(freshProfile.role.toLowerCase().trim());
       
-      if (isAdmin && freshProfile.plan !== "lifetime") {
-        console.log("[UAC] 🔄 Admin detected with non-lifetime plan, upgrading NOW (blocking)...");
-        
-        // Force upgrade and wait for it to complete
-        const upgraded = await profileService.ensureAdminHasLifetimePlan(
-          targetUserId, 
-          freshProfile.role, 
-          freshProfile.plan
-        );
-
-        if (upgraded) {
-          // Fetch the updated profile after upgrade
-          const updatedProfile = await profileService.forceRefreshProfile(targetUserId);
-          if (updatedProfile) {
-            console.log("[UAC] ✅ Admin plan upgraded successfully:", {
-              plan: updatedProfile.plan,
-              role: updatedProfile.role,
-              subscription_type: updatedProfile.subscription_type
-            });
-            updateAuthState({ profile: updatedProfile, loading: false });
-            return updatedProfile;
-          }
-        }
-      }
-
-      // Update state with profile (either upgraded or no upgrade needed)
-      updateAuthState({ profile: freshProfile, loading: false });
-      return freshProfile;
+      updateAuthState({ profile, loading: false });
+      return profile;
     }
 
-    // STEP 3: Profile not found
-    console.warn("[UAC] ⚠️ Profile not found for user:", targetUserId);
+    // Profile not found - try to create it if we have email
+    if (userEmail) {
+      console.log("[UAC] 📝 Profile not found, creating from email...");
+      const newProfile = await profileService.createProfile(
+        targetUserId,
+        userEmail,
+        authState.user?.user_metadata?.full_name
+      );
+      
+      if (newProfile) {
+        console.log("[UAC] ✅ Profile created successfully");
+        updateAuthState({ profile: newProfile, loading: false });
+        return newProfile;
+      }
+    }
+
+    console.warn("[UAC] ⚠️ Profile not found and cannot create");
     updateAuthState({ profile: null, loading: false });
     return null;
 
@@ -118,8 +102,7 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
 }
 
 /**
- * ENHANCED: Force refresh profile bypassing all caches
- * Use this after subscription changes or when profile update is critical
+ * SIMPLIFIED: Force refresh profile
  */
 export async function refreshProfile(): Promise<void> {
   const userId = authState.user?.id;
@@ -130,23 +113,18 @@ export async function refreshProfile(): Promise<void> {
   }
 
   try {
-    console.log("[UAC] 🔄 FORCE REFRESH - Clearing caches and fetching fresh profile");
+    console.log("[UAC] 🔄 Refreshing profile...");
     
-    // Clear all profile caches
-    profileService.clearCachedProfile(userId);
-    
-    // Force fresh fetch from database
     const freshProfile = await profileService.forceRefreshProfile(userId);
 
     if (freshProfile) {
-      console.log("[UAC] ✅ Profile force-refreshed successfully:", {
-        plan: freshProfile.plan,
+      console.log("[UAC] ✅ Profile refreshed:", {
         role: freshProfile.role,
-        subscription_type: freshProfile.subscription_type
+        plan: freshProfile.plan
       });
       updateAuthState({ profile: freshProfile });
     } else {
-      console.error("[UAC] ❌ Force refresh failed - profile not found");
+      console.error("[UAC] ❌ Refresh failed - profile not found");
       updateAuthState({ profile: null });
     }
   } catch (error) {
@@ -156,7 +134,7 @@ export async function refreshProfile(): Promise<void> {
 }
 
 /**
- * ENHANCED: Login with Google OAuth
+ * Login with Google OAuth
  */
 export async function loginWithGoogle(): Promise<{ error: Error | null }> {
   try {
@@ -183,7 +161,7 @@ export async function loginWithGoogle(): Promise<{ error: Error | null }> {
 }
 
 /**
- * ENHANCED: Login with email/password
+ * Login with email/password
  */
 export async function loginWithEmail(
   email: string,
@@ -200,14 +178,12 @@ export async function loginWithEmail(
     if (error) throw error;
 
     if (data.session && data.user) {
-      sessionCache = { session: data.session, timestamp: Date.now() };
       updateAuthState({
         user: data.user,
         session: data.session,
-        loading: false,
+        loading: true, // Keep loading until profile loads
       });
 
-      // Fetch profile (with cache integration)
       await fetchProfile(data.user.id);
     }
 
@@ -220,7 +196,7 @@ export async function loginWithEmail(
 }
 
 /**
- * ENHANCED: Sign up with email/password
+ * Sign up with email/password
  */
 export async function signUpWithEmail(
   email: string,
@@ -243,14 +219,12 @@ export async function signUpWithEmail(
     if (error) throw error;
     
     if (data.session && data.user) {
-      sessionCache = { session: data.session, timestamp: Date.now() };
       updateAuthState({
         user: data.user,
         session: data.session,
-        loading: false,
+        loading: true,
       });
       
-      // Profile will be created by DB trigger, fetch it
       await fetchProfile(data.user.id);
     }
 
@@ -263,23 +237,17 @@ export async function signUpWithEmail(
 }
 
 /**
- * ENHANCED: Logout with complete cache cleanup
+ * Logout
  */
 export async function logout(): Promise<{ error: Error | null }> {
   try {
-    console.log("[UAC] 🚪 Logging out - clearing all caches");
+    console.log("[UAC] 🚪 Logging out...");
 
-    // Clear Supabase session
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
 
-    // Clear all profile caches
     profileService.clearCache();
 
-    // Clear session cache
-    sessionCache = null;
-
-    // Reset auth state
     updateAuthState({
       user: null,
       profile: null,
@@ -296,33 +264,24 @@ export async function logout(): Promise<{ error: Error | null }> {
 }
 
 /**
- * Get current session with caching
+ * Get current session
  */
 export async function getSession(): Promise<Session | null> {
-  if (sessionCache && Date.now() - sessionCache.timestamp < SESSION_CACHE_TTL) {
-    return sessionCache.session;
-  }
-
   try {
     const { data, error } = await supabase.auth.getSession();
     if (error) throw error;
 
-    sessionCache = { session: data.session, timestamp: Date.now() };
-    
     if (data.session?.user) {
       updateAuthState({
         user: data.session.user,
         session: data.session,
-        loading: false,
       });
-      
-      await new Promise(resolve => setTimeout(resolve, 100));
     }
     
     return data.session;
   } catch (error) {
     console.error("[UAC] Get session error:", error);
-    return sessionCache?.session ?? null;
+    return null;
   }
 }
 
@@ -351,31 +310,27 @@ export function isAuthenticated(): boolean {
 }
 
 /**
- * ENHANCED: Initialize UAC with profile cache integration
- * CRITICAL: Profile must load completely before initialization completes
+ * SIMPLIFIED: Initialize UAC
  */
 export async function initialize(): Promise<void> {
   try {
-    console.log("[UAC] 🚀 Initializing Universal Auth Context...");
+    console.log("[UAC] 🚀 Initializing...");
     updateAuthState({ loading: true });
 
     const session = await getSession();
 
     if (session?.user) {
-      console.log("[UAC] ✅ Session found, loading user and profile");
+      console.log("[UAC] ✅ Session found, loading profile...");
       
       updateAuthState({
         user: session.user,
         session: session,
-        loading: true, // Keep loading true until profile loads
+        loading: true,
       });
 
-      // CRITICAL: Wait for profile to load completely before finishing initialization
       await fetchProfile(session.user.id);
       
-      // Profile is now loaded (or confirmed to not exist)
-      // fetchProfile already updated loading: false
-      console.log("[UAC] ✅ Initialization complete with profile loaded");
+      console.log("[UAC] ✅ Initialization complete");
     } else {
       console.log("[UAC] ℹ️ No session found");
       updateAuthState({
@@ -390,8 +345,6 @@ export async function initialize(): Promise<void> {
     supabase.auth.onAuthStateChange(async (event, session) => {
       console.log("[UAC] 🔔 Auth state changed:", event);
 
-      sessionCache = session ? { session, timestamp: Date.now() } : null;
-
       if (session?.user) {
         updateAuthState({
           user: session.user,
@@ -400,11 +353,9 @@ export async function initialize(): Promise<void> {
         });
 
         if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
-          // Fetch profile with cache integration
           await fetchProfile(session.user.id);
         }
       } else {
-        // Clear caches on sign out
         profileService.clearCache();
         
         updateAuthState({

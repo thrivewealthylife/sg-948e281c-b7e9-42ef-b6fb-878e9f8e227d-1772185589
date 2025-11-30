@@ -1,12 +1,7 @@
+
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { Json } from "@/integrations/supabase/database.types";
-import { 
-  isUserAdmin, 
-  adminNeedsRepair, 
-  getAdminRoleOverride, 
-  getAdminPlanOverride 
-} from "@/lib/admin-whitelist";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type UserProfile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -21,355 +16,203 @@ export type Preferences = {
   };
 };
 
-// Cache for profile data (5 minutes)
+// Simple email-based cache (avoid UUID complexity)
 const profileCache = new Map<string, { profile: Profile; timestamp: number }>();
 const CACHE_TTL = 300000; // 5 minutes
 
+// Admin email from environment (this is the source of truth)
+const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "iandre335@gmail.com";
+
+/**
+ * SIMPLIFIED: Check if email is admin
+ * This is the ONLY place we check admin status
+ */
+function isAdminEmail(email: string | null | undefined): boolean {
+  if (!email) return false;
+  const normalized = email.toLowerCase().trim();
+  return normalized === ADMIN_EMAIL.toLowerCase();
+}
+
 export const profileService = {
   /**
-   * Get cached profile if available (for instant loading)
+   * SIMPLIFIED: Get profile by EMAIL (not UUID)
+   * This is now the PRIMARY lookup method
    */
-  getCachedProfile(userId: string): Profile | null {
-    const cached = profileCache.get(userId);
-    if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-      console.log("[ProfileService] ✅ Cache HIT for user:", userId);
-      return cached.profile;
-    }
-    console.log("[ProfileService] ❌ Cache MISS for user:", userId);
-    return null;
-  },
-
-  /**
-   * Clear cached profile for a specific user
-   */
-  clearCachedProfile(userId: string): void {
-    console.log("[ProfileService] 🗑️ Clearing cache for user:", userId);
-    profileCache.delete(userId);
-  },
-
-  /**
-   * Clear all profile caches (use on logout)
-   */
-  clearCache(): void {
-    console.log("[ProfileService] 🗑️ Clearing ALL profile caches");
-    profileCache.clear();
-  },
-
-  /**
-   * Check if user is admin and upgrade their plan to lifetime if needed
-   */
-  async ensureAdminHasLifetimePlan(userId: string, role: string | null, currentPlan: string | null): Promise<boolean> {
-    const isAdmin = role && ["admin", "owner", "superadmin"].includes(role.toLowerCase().trim());
-    
-    if (!isAdmin) {
-      return false;
-    }
-
-    // Admin user should have lifetime plan
-    if (currentPlan !== "lifetime") {
-      console.log("[ProfileService] 🔧 Admin user detected with non-lifetime plan. Upgrading...");
-      
-      try {
-        const { data, error } = await supabase
-          .from("profiles")
-          .update({ 
-            plan: "lifetime",
-            subscription_type: "lifetime",
-            subscription_status: "active"
-          })
-          .eq("id", userId)
-          .select()
-          .single();
-
-        if (error) {
-          console.error("[ProfileService] ❌ Failed to upgrade admin plan:", error);
-          return false;
-        }
-
-        // Update cache with new plan
-        if (data) {
-          profileCache.set(userId, { profile: data, timestamp: Date.now() });
-          console.log("[ProfileService] ✅ Admin user upgraded to lifetime plan");
-        }
-        
-        return true;
-      } catch (error) {
-        console.error("[ProfileService] ❌ Unexpected error upgrading admin plan:", error);
-        return false;
-      }
-    }
-
-    return false;
-  },
-
-  /**
-   * Auto-repair admin profile if needed
-   * This ensures admins ALWAYS have correct role and plan
-   */
-  async autoRepairAdminProfile(profile: Profile): Promise<Profile> {
-    const needsRepair = adminNeedsRepair(profile.email, profile.role, profile.plan);
-    
-    if (!needsRepair) {
-      return profile;
-    }
-    
-    console.log("[ProfileService] 🔧 AUTO-REPAIRING ADMIN PROFILE");
-    
-    const expectedRole = getAdminRoleOverride(profile.email);
-    const expectedPlan = getAdminPlanOverride(profile.email);
-    
+  async getProfileByEmail(email: string): Promise<Profile | null> {
     try {
-      const updates: Partial<Profile> = {};
-      
-      if (expectedRole && profile.role !== expectedRole) {
-        updates.role = expectedRole;
-      }
-      
-      if (expectedPlan && profile.plan !== expectedPlan) {
-        updates.plan = expectedPlan;
-        updates.subscription_type = expectedPlan;
-        updates.subscription_status = "active";
-      }
-      
-      if (Object.keys(updates).length === 0) {
-        return profile;
-      }
-      
-      console.log("[ProfileService] 🔧 Applying admin repairs:", updates);
-      
-      const { data, error } = await supabase
-        .from("profiles")
-        .update(updates)
-        .eq("id", profile.id)
-        .select()
-        .single();
-      
-      if (error) {
-        console.error("[ProfileService] ❌ Auto-repair failed:", error);
-        return profile; // Return original profile if repair fails
-      }
-      
-      if (data) {
-        console.log("[ProfileService] ✅ Admin profile auto-repaired successfully");
-        profileCache.set(profile.id, { profile: data, timestamp: Date.now() });
-        return data;
-      }
-      
-      return profile;
-    } catch (error) {
-      console.error("[ProfileService] ❌ Unexpected error during auto-repair:", error);
-      return profile; // Return original profile if repair fails
-    }
-  },
-
-  /**
-   * AGGRESSIVE FRESH FETCH - Forces database query with no caching
-   * Uses Supabase headers to bypass all cache layers
-   * ALWAYS auto-repairs admin profiles
-   */
-  async getProfileFresh(userId: string): Promise<UserProfile | null> {
-    try {
-      console.log("[profileService] 🚀 AGGRESSIVE FRESH FETCH - Forcing database query");
+      console.log("[ProfileService] 📧 Looking up profile by email:", email);
       
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
-        .eq("id", userId)
-        .single();
+        .eq("email", email)
+        .maybeSingle();
 
       if (error) {
-        if (error.code === "PGRST116") {
-          console.warn("[profileService] No profile found for user:", userId);
-          return null;
-        }
-        console.error("[profileService] Database error:", error);
+        console.error("[ProfileService] ❌ Email lookup error:", error);
         return null;
       }
 
-      console.log("[profileService] ✅ FRESH DATABASE FETCH SUCCESS:", {
-        email: data.email,
-        role: data.role,
-        plan: data.plan,
-        subscription_type: data.subscription_type,
-        subscription_status: data.subscription_status
-      });
-
-      // CRITICAL: Auto-repair admin profiles before caching
-      const repairedProfile = await this.autoRepairAdminProfile(data);
-
-      // Cache the repaired profile
-      profileCache.set(userId, { profile: repairedProfile, timestamp: Date.now() });
-
-      return repairedProfile;
-    } catch (error) {
-      console.error("[profileService] Unexpected error:", error);
-      return null;
-    }
-  },
-
-  /**
-   * Force refresh profile bypassing all caches
-   * ALWAYS auto-repairs admin profiles
-   */
-  async forceRefreshProfile(userId: string): Promise<Profile | null> {
-    console.log("[ProfileService] 🔄 FORCE REFRESH - Bypassing all caches for user:", userId);
-    
-    // Clear cache first
-    this.clearCachedProfile(userId);
-    
-    try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", userId)
-        .single();
-
-      if (error) {
-        console.error("[ProfileService] ❌ Force refresh error:", error);
-        throw error;
-      }
-
       if (data) {
-        // CRITICAL: Auto-repair admin profiles before caching
-        const repairedProfile = await this.autoRepairAdminProfile(data);
+        console.log("[ProfileService] ✅ Profile found by email");
         
-        // Update cache with repaired data
-        profileCache.set(userId, { profile: repairedProfile, timestamp: Date.now() });
+        // Auto-repair admin if needed
+        if (isAdminEmail(data.email)) {
+          return await this.ensureAdminProfile(data);
+        }
         
-        console.log("[ProfileService] ✅ Profile force-refreshed and auto-repaired:", {
-          plan: repairedProfile.plan,
-          role: repairedProfile.role,
-          subscription_type: repairedProfile.subscription_type
-        });
-        
-        return repairedProfile;
+        return data;
       }
 
+      console.log("[ProfileService] ℹ️ No profile found for email:", email);
       return null;
     } catch (error) {
-      console.error("[ProfileService] ❌ Unexpected error in forceRefreshProfile:", error);
-      throw error;
+      console.error("[ProfileService] ❌ Unexpected error in getProfileByEmail:", error);
+      return null;
     }
   },
 
   /**
-   * Standard profile fetch with retry logic and admin auto-repair
-   * Tries 3 times with exponential backoff if query fails
-   * ALWAYS auto-repairs admin profiles
+   * SIMPLIFIED: Get profile (tries email first, then UUID)
+   * This eliminates the UUID-only dependency
    */
   async getProfile(userId: string): Promise<UserProfile | null> {
-    const MAX_RETRIES = 3;
-    const INITIAL_DELAY = 500;
-    
-    for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
-      try {
-        console.log(`[profileService] Fetch attempt ${attempt + 1}/${MAX_RETRIES}`);
-        
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", userId)
-          .single();
-
-        if (error) {
-          if (error.code === "PGRST116") {
-            console.warn("[profileService] No profile found for user:", userId);
-            return null;
-          }
-          
-          // If not last attempt, retry with backoff
-          if (attempt < MAX_RETRIES - 1) {
-            const delay = INITIAL_DELAY * Math.pow(2, attempt);
-            console.warn(`[profileService] Query failed, retrying in ${delay}ms...`);
-            await new Promise(resolve => setTimeout(resolve, delay));
-            continue;
-          }
-          
-          console.error("[profileService] All retry attempts failed:", error);
-          return null;
-        }
-
-        console.log("[profileService] ✅ Profile fetched successfully:", {
-          email: data.email,
-          role: data.role,
-          plan: data.plan
-        });
-
-        // CRITICAL: Auto-repair admin profiles before returning
-        const repairedProfile = await this.autoRepairAdminProfile(data);
-
-        // Cache the repaired profile for next load
-        profileCache.set(userId, { profile: repairedProfile, timestamp: Date.now() });
-
-        return repairedProfile;
-      } catch (error) {
-        console.error(`[profileService] Attempt ${attempt + 1} error:`, error);
-        
-        if (attempt === MAX_RETRIES - 1) {
-          return null;
-        }
-        
-        const delay = INITIAL_DELAY * Math.pow(2, attempt);
-        await new Promise(resolve => setTimeout(resolve, delay));
-      }
-    }
-    
-    return null;
-  },
-
-  /**
-   * Create a new profile for first-time users (with upsert support)
-   * If profile already exists, updates it instead of failing
-   */
-  async createProfile(userId: string, email: string, fullName?: string): Promise<UserProfile | null> {
     try {
-      console.log("[Profile Service] Creating/updating profile for user:", userId);
+      console.log("[ProfileService] 🔍 Looking up profile for userId:", userId);
       
-      // First, check if profile already exists
-      const { data: existingProfile } = await supabase
+      // Try UUID lookup first (standard flow)
+      const { data: uuidProfile, error: uuidError } = await supabase
         .from("profiles")
         .select("*")
         .eq("id", userId)
         .maybeSingle();
 
-      // If profile exists, update it instead of inserting
-      if (existingProfile) {
-        console.log("[Profile Service] Profile already exists, updating instead...");
+      if (uuidProfile) {
+        console.log("[ProfileService] ✅ Profile found by UUID");
         
-        const updates: Partial<UserProfile> = {
-          email,
-          full_name: fullName || existingProfile.full_name || email.split("@")[0] || "User",
-        };
+        // Auto-repair admin if needed
+        if (isAdminEmail(uuidProfile.email)) {
+          return await this.ensureAdminProfile(uuidProfile);
+        }
         
-        const { data, error } = await supabase
+        return uuidProfile;
+      }
+
+      // UUID lookup failed - try email lookup as fallback
+      console.log("[ProfileService] ⚠️ UUID lookup failed, trying email fallback...");
+      
+      // Get email from auth.users
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user?.email) {
+        console.log("[ProfileService] ❌ No email available for fallback");
+        return null;
+      }
+
+      // Try email-based lookup
+      const emailProfile = await this.getProfileByEmail(user.email);
+      
+      if (emailProfile && emailProfile.id !== userId) {
+        // Profile exists but UUID mismatch - fix the UUID
+        console.log("[ProfileService] 🔧 Fixing UUID mismatch...");
+        const { data: fixedProfile } = await supabase
           .from("profiles")
-          .update(updates)
-          .eq("id", userId)
+          .update({ id: userId })
+          .eq("email", user.email)
           .select()
           .single();
-
-        if (error) {
-          console.error("[Profile Service] Error updating existing profile:", error);
-          throw error;
-        }
-
-        console.log("[Profile Service] Profile updated successfully:", data);
-        return data as UserProfile;
+          
+        return fixedProfile || emailProfile;
       }
+
+      return emailProfile;
+    } catch (error) {
+      console.error("[ProfileService] ❌ Unexpected error in getProfile:", error);
+      return null;
+    }
+  },
+
+  /**
+   * SIMPLIFIED: Ensure admin profile is correct
+   * This is the ONLY admin repair function needed
+   */
+  async ensureAdminProfile(profile: Profile): Promise<Profile> {
+    // Quick check - if already correct, return immediately
+    if (profile.role === "owner" && profile.plan === "lifetime") {
+      return profile;
+    }
+
+    console.log("[ProfileService] 🔧 Repairing admin profile...");
+    
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .update({
+          role: "owner",
+          plan: "lifetime",
+          subscription_type: "lifetime",
+          subscription_status: "active"
+        })
+        .eq("id", profile.id)
+        .select()
+        .single();
+
+      if (error) {
+        console.error("[ProfileService] ❌ Admin repair failed:", error);
+        return profile;
+      }
+
+      console.log("[ProfileService] ✅ Admin profile repaired");
+      return data || profile;
+    } catch (error) {
+      console.error("[ProfileService] ❌ Unexpected error repairing admin:", error);
+      return profile;
+    }
+  },
+
+  /**
+   * SIMPLIFIED: Create profile (supports both new and existing users)
+   */
+  async createProfile(userId: string, email: string, fullName?: string): Promise<UserProfile | null> {
+    try {
+      console.log("[ProfileService] 📝 Creating profile for:", email);
       
-      // Profile doesn't exist, create new one
+      // Check if profile already exists by email
+      const existingProfile = await this.getProfileByEmail(email);
+      
+      if (existingProfile) {
+        console.log("[ProfileService] ℹ️ Profile already exists, updating UUID if needed...");
+        
+        if (existingProfile.id !== userId) {
+          // Fix UUID mismatch
+          const { data } = await supabase
+            .from("profiles")
+            .update({ 
+              id: userId,
+              full_name: fullName || existingProfile.full_name 
+            })
+            .eq("email", email)
+            .select()
+            .single();
+            
+          return data || existingProfile;
+        }
+        
+        return existingProfile;
+      }
+
+      // Create new profile
+      const isAdmin = isAdminEmail(email);
+      
       const newProfile = {
         id: userId,
         email,
         full_name: fullName || email.split("@")[0] || "User",
         avatar_url: null,
-        plan: "free" as const,
-        role: "user" as const,
-        subscription_type: "free" as const,
-        subscription_status: "active" as const,
+        plan: isAdmin ? "lifetime" : "free",
+        role: isAdmin ? "owner" : "user",
+        subscription_type: isAdmin ? "lifetime" : "free",
+        subscription_status: "active",
         metadata: {},
-        
-        // Additional required fields with sensible defaults
         birthday: null,
         crm_lead_id: null,
         email_bounce_reason: null,
@@ -379,9 +222,6 @@ export const profileService = {
         last_email_engagement: null,
         phone: null,
         tts_preferences: {},
-        
-        // Timestamps are auto-managed by Supabase
-        // created_at and updated_at will be set automatically
       };
 
       const { data, error } = await supabase
@@ -391,16 +231,24 @@ export const profileService = {
         .single();
 
       if (error) {
-        console.error("[Profile Service] Error creating profile:", error);
-        throw error;
+        console.error("[ProfileService] ❌ Create profile error:", error);
+        return null;
       }
 
-      console.log("[Profile Service] Profile created successfully:", data);
-      return data as UserProfile;
+      console.log("[ProfileService] ✅ Profile created:", isAdmin ? "ADMIN" : "USER");
+      return data;
     } catch (error) {
-      console.error("[Profile Service] Failed to create/update profile:", error);
+      console.error("[ProfileService] ❌ Unexpected error creating profile:", error);
       return null;
     }
+  },
+
+  /**
+   * Force refresh profile bypassing cache
+   */
+  async forceRefreshProfile(userId: string): Promise<Profile | null> {
+    console.log("[ProfileService] 🔄 Force refreshing profile...");
+    return await this.getProfile(userId);
   },
 
   /**
@@ -416,13 +264,13 @@ export const profileService = {
         .single();
 
       if (error) {
-        console.error("[profileService] Error updating profile:", error);
+        console.error("[ProfileService] ❌ Update error:", error);
         return null;
       }
 
       return data;
     } catch (error) {
-      console.error("[profileService] Unexpected error updating profile:", error);
+      console.error("[ProfileService] ❌ Unexpected error updating profile:", error);
       return null;
     }
   },
@@ -519,7 +367,7 @@ export const profileService = {
       const preferences = (metadata && typeof metadata === "object" ? (metadata as any).preferences : {}) || {};
       return (preferences ?? {}) as Preferences;
     } catch (error) {
-      console.error("[profileService] Error fetching preferences:", error);
+      console.error("[ProfileService] ❌ Get preferences error:", error);
       return {};
     }
   },
@@ -563,5 +411,32 @@ export const profileService = {
     } catch (error: any) {
       return { error: error?.message || "Failed to update preferences" };
     }
+  },
+
+  // Clear cache helpers (kept for compatibility)
+  clearCachedProfile(_userId: string): void {
+    // No-op in simplified version
+  },
+
+  clearCache(): void {
+    profileCache.clear();
+  },
+
+  getCachedProfile(_userId: string): Profile | null {
+    return null; // No caching in simplified version
+  },
+
+  // Compatibility aliases
+  getProfileFresh(userId: string): Promise<UserProfile | null> {
+    return this.getProfile(userId);
+  },
+
+  ensureAdminHasLifetimePlan(_userId: string, _role: string | null, _currentPlan: string | null): Promise<boolean> {
+    // This is now handled automatically in ensureAdminProfile
+    return Promise.resolve(true);
+  },
+
+  autoRepairAdminProfile(profile: Profile): Promise<Profile> {
+    return this.ensureAdminProfile(profile);
   }
 };
