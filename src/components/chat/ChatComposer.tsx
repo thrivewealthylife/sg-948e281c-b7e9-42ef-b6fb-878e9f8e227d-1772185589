@@ -88,7 +88,7 @@ export function ChatComposer({
   return (
     <div
       className="p-4 bg-background space-y-3"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      style={{ paddingBottom: "max(env(safe-area-inset-bottom), 16px)" }}
     >
       <div className="max-w-4xl mx-auto space-y-3">
         {/* Row 1: Text input + Send button */}
@@ -105,7 +105,7 @@ export function ChatComposer({
                     ? "Waiting for response..."
                     : "Ask me anything about your Thrive Wealthy Life journey..."
               }
-              className="min-h-[52px] max-h-40 resize-none bg-muted/50 border-muted rounded-2xl text-base leading-relaxed overflow-y-auto px-4 py-3 pr-14"
+              className="min-h-[52px] max-h-32 resize-none bg-muted/50 border-muted rounded-2xl text-base leading-relaxed overflow-y-auto px-4 py-3 pr-14"
               disabled={isLoading}
             />
           </div>
@@ -125,8 +125,8 @@ export function ChatComposer({
           </Button>
         </div>
 
-        {/* Row 2: Exercise buttons (left) + Voice chat button (right) - with more top spacing */}
-        <div className="flex items-center justify-between gap-3 mt-6">
+        {/* Row 2: Exercise buttons (left) + Voice chat button (right) */}
+        <div className="flex items-center justify-between gap-3">
           {/* Left side: Four exercise icon buttons with labels */}
           <div className="flex items-center gap-2">
             {onQuickExercise && (
@@ -231,9 +231,9 @@ export function ChatComposer({
           <VoiceVisualizer active className="w-full" inputLevel={micLevel} />
         )}
 
-        {/* Disclaimer text */}
-        <div className="text-center pt-2">
-          <p className="text-[10px] text-muted-foreground/70 leading-tight">
+        {/* Disclaimer text - small and at the very bottom */}
+        <div className="text-center pt-1">
+          <p className="text-[9px] sm:text-[10px] text-muted-foreground/60 leading-tight max-w-2xl mx-auto">
             TWL AI provides general information only. Not medical, financial, therapeutic, or professional advice.
           </p>
         </div>

@@ -30,7 +30,7 @@ export function MessageList({ messages, isLoading, greetingName, onQuickSelect, 
 
   return (
     <div
-      className="flex-1 overflow-y-auto p-2 sm:p-4 space-y-3 sm:space-y-4"
+      className="h-full overflow-y-auto px-2 sm:px-4 py-4 space-y-3 sm:space-y-4 scroll-smooth"
       role="log"
       aria-live="polite"
       aria-relevant="additions text"

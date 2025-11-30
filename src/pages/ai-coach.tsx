@@ -314,14 +314,14 @@ export default function AICoachPage() {
       )}
 
       {/* Message list with top padding for header clearance and bottom padding for composer + nav */}
-      <div className="flex-1 overflow-hidden pt-4 pb-[200px]">
+      <div className="flex-1 overflow-hidden pt-4 pb-32 sm:pb-40">
         <div className="h-full max-w-4xl mx-auto">
           <MessageList messages={displayMessages} isLoading={isLoading} />
         </div>
       </div>
 
       {/* ChatComposer fixed at bottom */}
-      <div className="fixed left-0 right-0 z-40 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 bottom-[calc(80px+env(safe-area-inset-bottom,0px))] lg:bottom-0">
+      <div className="fixed left-0 right-0 z-40 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 bottom-[80px] lg:bottom-0">
         <ChatComposer
           input={input}
           setInput={setInput}
