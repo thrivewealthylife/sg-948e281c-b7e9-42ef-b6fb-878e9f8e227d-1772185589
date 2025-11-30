@@ -174,18 +174,18 @@ export default function PillarsPage() {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8, delay: 0.3 }}
-            className="flex-shrink-0 w-full max-w-md space-y-8"
+            className="flex-shrink-0 w-full max-w-md space-y-6"
           >
             {/* Dot Indicators */}
-            <div className="flex items-center justify-center gap-3">
+            <div className="flex items-center justify-center gap-2.5">
               {pillars.map((_, index) => (
                 <button
                   key={index}
                   onClick={() => setCurrentSlide(index)}
                   className={`transition-all duration-300 rounded-full ${
                     index === currentSlide
-                      ? "w-12 h-3 bg-white shadow-lg"
-                      : "w-3 h-3 bg-white/40 hover:bg-white/70"
+                      ? "w-10 h-3.5 bg-white shadow-lg shadow-white/30"
+                      : "w-3.5 h-3.5 bg-white/50 hover:bg-white/80"
                   }`}
                   aria-label={`Go to slide ${index + 1}`}
                 />
@@ -197,7 +197,7 @@ export default function PillarsPage() {
               <Link href={`/pillars/${currentPillar.id}`}>
                 <Button
                   size="lg"
-                  className="w-full h-16 bg-white hover:bg-white/90 text-gray-900 font-bold text-xl shadow-2xl transition-all duration-300 hover:scale-105 hover:shadow-white/20"
+                  className="w-full h-14 bg-white hover:bg-white/90 text-gray-900 font-bold text-lg shadow-2xl transition-all duration-300 hover:scale-105 hover:shadow-white/20"
                 >
                   Explore Pillar
                 </Button>
