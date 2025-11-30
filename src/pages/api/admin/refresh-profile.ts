@@ -8,7 +8,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   try {
-    const { session } = await supabase.auth.getSession();
+    const { data: { session } } = await supabase.auth.getSession();
     if (!session?.user) {
       return res.status(401).json({ error: "Not authenticated" });
     }
@@ -16,7 +16,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     console.log("[API Refresh] Forcing profile refresh for user:", userId);
     
-    // Correctly call the forceRefreshProfile method
     const freshProfile = await profileService.forceRefreshProfile(userId);
 
     if (!freshProfile) {
