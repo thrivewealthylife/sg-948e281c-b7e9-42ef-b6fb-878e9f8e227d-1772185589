@@ -38,195 +38,119 @@ function hasPlanAccess(currentPlan: string | null | undefined, requiredPlan: Pla
   return currentLevel >= requiredLevel;
 }
 
-export function ProtectedRoute(props: ProtectedRouteProps) {
-  const { children, requiredPlan, requiredRole, requireAdmin = false } = props;
-  const { user, profile, loading } = useUniversalAuth();
+export function ProtectedRoute({ children, requiredRole, requiresSubscription = false }: ProtectedRouteProps) {
   const router = useRouter();
-
-  const [checking, setChecking] = useState(true);
-  const [denied, setDenied] = useState(false);
-  const [reason, setReason] = useState<string>("");
-
-  const isAuthenticated = !!user;
+  const { user, profile, loading } = useUniversalAuth();
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {
-    // Auto-repair admin profile on every mount
-    const autoRepairAdminProfile = async () => {
-      if (user && profile && isHardcodedAdmin(profile.email)) {
-        console.log("[ProtectedRoute] 🔧 Auto-repairing admin profile on mount");
-        await profileService.autoRepairAdminProfile(profile);
+    const checkAuth = async () => {
+      // Enhanced debugging
+      console.log("[ProtectedRoute] 🔍 Checking authorization:", {
+        path: router.pathname,
+        userEmail: user?.email,
+        profileRole: profile?.role,
+        profilePlan: profile?.plan,
+        requiredRole,
+        requiresSubscription,
+        loading
+      });
+
+      if (loading) {
+        console.log("[ProtectedRoute] ⏳ Still loading auth...");
+        return;
+      }
+
+      if (!user || !profile) {
+        console.log("[ProtectedRoute] ❌ No user or profile, redirecting to login");
+        router.push("/login");
+        return;
+      }
+
+      // CRITICAL: Admin bypass check with detailed logging
+      const isAdmin = isUserAdmin(profile.email, profile.role);
+      const bypassEnabled = adminBypassAllChecks(profile.email, profile.role);
+      
+      console.log("[ProtectedRoute] 👤 User authorization check:", {
+        email: profile.email,
+        role: profile.role,
+        plan: profile.plan,
+        isAdmin,
+        bypassEnabled,
+        isHardcoded: isHardcodedAdmin(profile.email),
+        isAdminRole: isAdminRole(profile.role)
+      });
+
+      if (bypassEnabled) {
+        console.log("[ProtectedRoute] 🚀 ADMIN BYPASS ACTIVATED - Full access granted");
+        setIsAuthorized(true);
+        setAuthLoading(false);
+        return;
+      }
+
+      // Standard authorization checks for non-admin users
+      if (requiredRole && profile.role !== requiredRole) {
+        console.log("[ProtectedRoute] ❌ Role mismatch:", {
+          required: requiredRole,
+          actual: profile.role
+        });
+        router.push("/");
+        return;
+      }
+
+      if (requiresSubscription && !profile.plan) {
+        console.log("[ProtectedRoute] ❌ No subscription plan");
+        router.push("/pricing");
+        return;
+      }
+
+      console.log("[ProtectedRoute] ✅ Authorization passed");
+      setIsAuthorized(true);
+      setAuthLoading(false);
+    };
+
+    checkAuth();
+  }, [user, profile, loading, requiredRole, requiresSubscription, router]);
+
+  // Auto-repair admin profile on mount
+  useEffect(() => {
+    if (!profile || !user) return;
+    
+    const autoRepair = async () => {
+      if (isHardcodedAdmin(profile.email)) {
+        console.log("[ProtectedRoute] 🔧 Auto-repairing admin profile...");
+        try {
+          await profileService.autoRepairAdminProfile(profile);
+          console.log("[ProtectedRoute] ✅ Admin profile repaired");
+        } catch (error) {
+          console.error("[ProtectedRoute] ❌ Auto-repair failed:", error);
+        }
       }
     };
 
-    autoRepairAdminProfile();
+    autoRepair();
+  }, [profile?.id, user?.id]);
 
-    // Still loading auth state
-    if (loading) {
-      return;
-    }
-
-    // Not authenticated: we don't decide here; UI below will show login prompt
-    if (!isAuthenticated) {
-      setChecking(false);
-      setDenied(false);
-      return;
-    }
-
-    // No extra requirements: always allowed
-    if (!requiredPlan && !requiredRole && !requireAdmin) {
-      setChecking(false);
-      setDenied(false);
-      return;
-    }
-
-    // Authenticated but no profile yet → treat as still checking
-    if (!profile) {
-      return;
-    }
-
-    // CRITICAL: Admin whitelist bypass - admins get FULL ACCESS to everything
-    if (adminBypassAllChecks(profile.email, profile.role)) {
-      console.log("[ProtectedRoute] 🚀 ADMIN WHITELIST BYPASS - Full access granted");
-      setChecking(false);
-      setDenied(false);
-      return;
-    }
-
-    // FALLBACK: Check role-based access for non-admin users
-    if (isAdminRole(profile.role)) {
-      console.log("[ProtectedRoute] Admin role detected - granting full access");
-      setChecking(false);
-      setDenied(false);
-      return;
-    }
-
-    // Start from "allowed" and fail on first violation
-    let hasAccess = true;
-    let denialReason = "";
-
-    const normalizedRole = (profile.role || "user").toLowerCase().trim();
-
-    if (requireAdmin) {
-      hasAccess = false;
-      denialReason = "Admin access required";
-    } else if (
-      requiredRole &&
-      !authorizationService.hasRoleLevel(normalizedRole, requiredRole)
-    ) {
-      hasAccess = false;
-      denialReason = `${requiredRole} role or higher required`;
-    } else if (requiredPlan && !hasPlanAccess(profile.plan, requiredPlan)) {
-      hasAccess = false;
-      denialReason = `${requiredPlan} plan or higher required`;
-    }
-
-    setDenied(!hasAccess);
-    setReason(denialReason);
-    setChecking(false);
-  }, [isAuthenticated, loading, profile, requiredPlan, requiredRole, requireAdmin, user]);
-
-  // Global loading or access check in progress
-  if (loading || (checking && isAuthenticated)) {
+  if (loading || authLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-amber-50 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 flex items-center justify-center">
-        <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm">
-          <CardContent className="p-8 flex flex-col items-center gap-4">
-            <Loader2 className="w-8 h-8 animate-spin text-amber-600" />
-            <p className="text-slate-600 dark:text-slate-400">
-              {checking ? "Verifying access..." : "Loading..."}
-            </p>
-          </CardContent>
-        </Card>
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
       </div>
     );
   }
 
-  // Not authenticated → show login prompt with redirect back
-  if (!isAuthenticated) {
-    const redirect = encodeURIComponent(router.asPath || "/");
+  if (!isAuthorized) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-amber-50 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 flex items-center justify-center">
-        <Card className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm">
-          <CardContent className="p-8 flex flex-col items-center gap-4">
-            <Loader2 className="w-8 h-8 text-amber-600" />
-            <div className="text-center space-y-2">
-              <p className="text-slate-800 dark:text-slate-200 font-semibold">
-                Sign in required
-              </p>
-              <p className="text-slate-600 dark:text-slate-400 text-sm">
-                Please log in to access this page.
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Link href={`/login?redirect=${redirect}`}>
-                <Button>Go to Login</Button>
-              </Link>
-              <Link href="/welcome">
-                <Button variant="outline">Home</Button>
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="flex flex-col items-center justify-center min-h-screen p-4">
+        <h1 className="text-2xl font-bold mb-4">Access Denied</h1>
+        <p className="text-muted-foreground mb-4">You don't have permission to access this page.</p>
+        <Link href="/" className="text-primary hover:underline">
+          Return to Home
+        </Link>
       </div>
     );
   }
 
-  // Authenticated but blocked by role/plan requirements
-  if (denied) {
-    const isAdminDenial =
-      requireAdmin ||
-      (requiredRole && authorizationService.getRoleLevel(requiredRole) >= 3);
-
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-amber-50 dark:from-slate-950 dark:via-blue-950 dark:to-slate-900 flex items-center justify-center p-4">
-        <Card className="max-w-md w-full bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border-brand-primary/20">
-          <CardContent className="p-6 text-center space-y-4">
-            <div className="inline-flex w-12 h-12 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary items-center justify-center">
-              <svg
-                className="w-6 h-6 text-white"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                />
-              </svg>
-            </div>
-            <div className="space-y-1.5">
-              <p className="text-lg font-semibold text-foreground">
-                {isAdminDenial ? "Admin Access Required" : "Premium Feature"}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {reason || "You don't have permission to access this page"}
-              </p>
-            </div>
-            <div className="flex gap-2 justify-center pt-2">
-              {!isAdminDenial && (
-                <Link href="/pricing">
-                  <Button
-                    size="sm"
-                    className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90"
-                  >
-                    View Plans
-                  </Button>
-                </Link>
-              )}
-              <Link href="/">
-                <Button size="sm" variant="outline">
-                  Back to Home
-                </Button>
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  // All good → render page content
   return <>{children}</>;
 }

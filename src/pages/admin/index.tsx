@@ -156,6 +156,19 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
   const [isLoading, setIsLoading] = useState(true);
 
+  // Enhanced admin detection logging
+  useEffect(() => {
+    console.log("[AdminDashboard] 🔍 Component mounted:", {
+      userEmail: user?.email,
+      profileRole: profile?.role,
+      profilePlan: profile?.plan,
+      isHardcodedAdmin: isHardcodedAdmin(user?.email),
+      isAdminRole: isAdminRole(profile?.role),
+      adminBypass: adminBypassAllChecks(user?.email, profile?.role),
+      loading
+    });
+  }, [user, profile, loading]);
+
   // CRITICAL: Wait for both auth AND profile to load before checking authorization
   const isLoadingAuth = authLoading || (user && !profile);
   
