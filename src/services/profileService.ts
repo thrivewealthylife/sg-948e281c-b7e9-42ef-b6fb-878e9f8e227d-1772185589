@@ -1,6 +1,12 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { Json } from "@/integrations/supabase/database.types";
+import { 
+  isUserAdmin, 
+  adminNeedsRepair, 
+  getAdminRoleOverride, 
+  getAdminPlanOverride 
+} from "@/lib/admin-whitelist";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type UserProfile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -97,22 +103,80 @@ export const profileService = {
   },
 
   /**
+   * Auto-repair admin profile if needed
+   * This ensures admins ALWAYS have correct role and plan
+   */
+  async autoRepairAdminProfile(profile: Profile): Promise<Profile> {
+    const needsRepair = adminNeedsRepair(profile.email, profile.role, profile.plan);
+    
+    if (!needsRepair) {
+      return profile;
+    }
+    
+    console.log("[ProfileService] 🔧 AUTO-REPAIRING ADMIN PROFILE");
+    
+    const expectedRole = getAdminRoleOverride(profile.email);
+    const expectedPlan = getAdminPlanOverride(profile.email);
+    
+    try {
+      const updates: Partial<Profile> = {};
+      
+      if (expectedRole && profile.role !== expectedRole) {
+        updates.role = expectedRole;
+      }
+      
+      if (expectedPlan && profile.plan !== expectedPlan) {
+        updates.plan = expectedPlan;
+        updates.subscription_type = expectedPlan;
+        updates.subscription_status = "active";
+      }
+      
+      if (Object.keys(updates).length === 0) {
+        return profile;
+      }
+      
+      console.log("[ProfileService] 🔧 Applying admin repairs:", updates);
+      
+      const { data, error } = await supabase
+        .from("profiles")
+        .update(updates)
+        .eq("id", profile.id)
+        .select()
+        .single();
+      
+      if (error) {
+        console.error("[ProfileService] ❌ Auto-repair failed:", error);
+        return profile; // Return original profile if repair fails
+      }
+      
+      if (data) {
+        console.log("[ProfileService] ✅ Admin profile auto-repaired successfully");
+        profileCache.set(profile.id, { profile: data, timestamp: Date.now() });
+        return data;
+      }
+      
+      return profile;
+    } catch (error) {
+      console.error("[ProfileService] ❌ Unexpected error during auto-repair:", error);
+      return profile; // Return original profile if repair fails
+    }
+  },
+
+  /**
    * AGGRESSIVE FRESH FETCH - Forces database query with no caching
    * Uses Supabase headers to bypass all cache layers
+   * ALWAYS auto-repairs admin profiles
    */
   async getProfileFresh(userId: string): Promise<UserProfile | null> {
     try {
       console.log("[profileService] 🚀 AGGRESSIVE FRESH FETCH - Forcing database query");
       
-      // Use single() instead of maybeSingle() and handle 406 error
-      // This forces a real database query rather than using cached results
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
         .eq("id", userId)
         .single();
 
-      // Handle "not found" as null rather than error
       if (error) {
         if (error.code === "PGRST116") {
           console.warn("[profileService] No profile found for user:", userId);
@@ -130,10 +194,13 @@ export const profileService = {
         subscription_status: data.subscription_status
       });
 
-      // Cache the fresh profile
-      profileCache.set(userId, { profile: data, timestamp: Date.now() });
+      // CRITICAL: Auto-repair admin profiles before caching
+      const repairedProfile = await this.autoRepairAdminProfile(data);
 
-      return data;
+      // Cache the repaired profile
+      profileCache.set(userId, { profile: repairedProfile, timestamp: Date.now() });
+
+      return repairedProfile;
     } catch (error) {
       console.error("[profileService] Unexpected error:", error);
       return null;
@@ -142,6 +209,7 @@ export const profileService = {
 
   /**
    * Force refresh profile bypassing all caches
+   * ALWAYS auto-repairs admin profiles
    */
   async forceRefreshProfile(userId: string): Promise<Profile | null> {
     console.log("[ProfileService] 🔄 FORCE REFRESH - Bypassing all caches for user:", userId);
@@ -162,14 +230,19 @@ export const profileService = {
       }
 
       if (data) {
-        // Update cache with fresh data
-        profileCache.set(userId, { profile: data, timestamp: Date.now() });
-        console.log("[ProfileService] ✅ Profile force-refreshed:", {
-          plan: data.plan,
-          role: data.role,
-          subscription_type: data.subscription_type
+        // CRITICAL: Auto-repair admin profiles before caching
+        const repairedProfile = await this.autoRepairAdminProfile(data);
+        
+        // Update cache with repaired data
+        profileCache.set(userId, { profile: repairedProfile, timestamp: Date.now() });
+        
+        console.log("[ProfileService] ✅ Profile force-refreshed and auto-repaired:", {
+          plan: repairedProfile.plan,
+          role: repairedProfile.role,
+          subscription_type: repairedProfile.subscription_type
         });
-        return data;
+        
+        return repairedProfile;
       }
 
       return null;
@@ -180,8 +253,9 @@ export const profileService = {
   },
 
   /**
-   * Standard profile fetch with retry logic and admin plan upgrade
+   * Standard profile fetch with retry logic and admin auto-repair
    * Tries 3 times with exponential backoff if query fails
+   * ALWAYS auto-repairs admin profiles
    */
   async getProfile(userId: string): Promise<UserProfile | null> {
     const MAX_RETRIES = 3;
@@ -221,27 +295,13 @@ export const profileService = {
           plan: data.plan
         });
 
-        // Check if admin user needs plan upgrade
-        const upgraded = await this.ensureAdminHasLifetimePlan(userId, data.role, data.plan);
-        
-        if (upgraded) {
-          // Fetch updated profile after upgrade
-          const { data: updatedData } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("id", userId)
-            .single();
-          
-          if (updatedData) {
-            profileCache.set(userId, { profile: updatedData, timestamp: Date.now() });
-            return updatedData;
-          }
-        }
+        // CRITICAL: Auto-repair admin profiles before returning
+        const repairedProfile = await this.autoRepairAdminProfile(data);
 
-        // Cache the profile for next load
-        profileCache.set(userId, { profile: data, timestamp: Date.now() });
+        // Cache the repaired profile for next load
+        profileCache.set(userId, { profile: repairedProfile, timestamp: Date.now() });
 
-        return data;
+        return repairedProfile;
       } catch (error) {
         console.error(`[profileService] Attempt ${attempt + 1} error:`, error);
         
