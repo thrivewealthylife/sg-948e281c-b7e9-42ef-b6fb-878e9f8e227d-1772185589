@@ -432,46 +432,69 @@ class UnifiedAIBrain {
 
   private async loadUserProfile(userId: string) {
     try {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("full_name, metadata")
-        .eq("id", userId)
-        .single();
-        
+      // Use profileService for consistent profile loading
+      const profile = await import("./profileService").then(m => m.profileService.getProfile(userId));
+      
+      if (!profile) {
+        console.log("[AIBrain] No profile found for user:", userId);
+        return undefined;
+      }
+
+      // Load user goals and preferences
       const { data: goalsData } = await supabase
         .from("user_goals")
         .select("goals, coaching_tone, primary_focus_pillar_id")
         .eq("user_id", userId)
-        .single();
+        .maybeSingle();
 
+      // Load progress data
       const { data: progressData } = await supabase
         .from("user_progress")
-        .select("streak_count")
+        .select("streak_count, total_sessions, last_practice_date")
         .eq("user_id", userId)
         .order("updated_at", { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
 
-      if (!profile) return undefined;
-
+      // Get pillar name if primary focus is set
       let primaryFocusPillarName;
       if (goalsData?.primary_focus_pillar_id) {
-          const { data: pillar } = await supabase
-              .from("pillars")
-              .select("name")
-              .eq("id", goalsData.primary_focus_pillar_id)
-              .single();
-          primaryFocusPillarName = pillar?.name;
+        const { data: pillar } = await supabase
+          .from("pillars")
+          .select("name, slug")
+          .eq("id", goalsData.primary_focus_pillar_id)
+          .maybeSingle();
+        primaryFocusPillarName = pillar?.name;
       }
+
+      // Load recent practices for context
+      const { data: recentPractices } = await supabase
+        .from("ai_coaching_sessions")
+        .select("metadata")
+        .eq("user_id", userId)
+        .order("session_date", { ascending: false })
+        .limit(5);
+
+      const recentPracticeTypes = recentPractices
+        ?.map(s => (s.metadata as any)?.task)
+        .filter(Boolean) || [];
 
       return {
         name: profile.full_name || "there",
         primaryFocus: primaryFocusPillarName || undefined,
         goals: Array.isArray(goalsData?.goals) ? goalsData.goals : undefined,
         currentStreak: progressData?.streak_count || 0,
+        recentPractices: recentPracticeTypes,
         preferences: {
-            ...(profile.metadata as Record<string, unknown> || {}),
-            coachingTone: goalsData?.coaching_tone,
+          coachingTone: goalsData?.coaching_tone,
+          plan: profile.plan,
+          role: profile.role,
+          isAdmin: profile.role === "admin" || profile.role === "owner",
+          // Safely extract preferences from metadata
+          ...(profile.metadata && typeof profile.metadata === "object" 
+            ? (profile.metadata as any).preferences || {}
+            : {}
+          )
         }
       };
     } catch (error) {
