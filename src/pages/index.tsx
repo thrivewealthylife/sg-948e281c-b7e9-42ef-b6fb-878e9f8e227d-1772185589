@@ -111,73 +111,49 @@ export default function HomePage() {
   const userName = profile?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "Friend";
 
   useEffect(() => {
-    let authCheckTimer: NodeJS.Timeout | null = null;
-
-    const onUserAuthenticated = (authenticatedUser: User) => {
-      // User is authenticated, proceed with data loading
-      console.log("[HomePage] User authenticated:", authenticatedUser.id);
-      
-      // Clear any pending timer
-      if (authCheckTimer) {
-        clearTimeout(authCheckTimer);
-        authCheckTimer = null;
-      }
-
-      // --- Start Data Loading and Cache Bootstrap ---
-
-      // Bootstrap from cache immediately so UI appears fast
-      const cachedGoals = cache.get<UserGoal | null>(cacheKeys.userGoals(authenticatedUser.id));
-      const cachedStreak = cache.get<number>(cacheKeys.userStreak(authenticatedUser.id));
-      const cachedPillarProgress = cache.get<PillarProgress[] | undefined>(cacheKeys.pillarProgress(authenticatedUser.id));
-
-      if (cachedGoals !== undefined) setUserGoals(cachedGoals ?? null);
-      if (cachedStreak !== undefined) setCurrentStreak(cachedStreak ?? 0);
-      if (cachedPillarProgress !== undefined) setPillarProgress(cachedPillarProgress ?? []);
-
-      // If we had any cached values, we can show page while refreshing in background
-      if (cachedGoals || cachedStreak || (cachedPillarProgress && cachedPillarProgress.length > 0)) {
-        setIsLoading(false);
-      }
-
-      // Fire-and-forget load; do not block render on slow network
-      void loadTodayData();
-    };
-
-    const checkAuth = () => {
-      if (user) {
-        onUserAuthenticated(user);
-        return;
-      }
-      
-      let authCheckAttempts = 0;
-      const MAX_AUTH_ATTEMPTS = 5;
-
-      const attempt = () => {
-        if (user) { // Check user again in case it updated
-          onUserAuthenticated(user);
+    // IMMEDIATE CHECK: If no user session, redirect to onboarding instantly
+    // This prevents the 5-second black screen for non-authenticated visitors
+    const checkAuthAndRedirect = async () => {
+      try {
+        // Quick session check - no retries, no delays
+        const { data: { session } } = await supabase.auth.getSession();
+        
+        if (!session) {
+          // No session = not authenticated → redirect immediately to onboarding
+          console.log("[HomePage] No session detected - redirecting to onboarding");
+          router.replace("/onboarding");
           return;
         }
 
-        authCheckAttempts++;
-        if (authCheckAttempts < MAX_AUTH_ATTEMPTS) {
-          console.log(`[HomePage] Auth check attempt ${authCheckAttempts}/${MAX_AUTH_ATTEMPTS}`);
-          authCheckTimer = setTimeout(attempt, 800);
-        } else {
-          console.log(`[HomePage] No user detected after ${MAX_AUTH_ATTEMPTS} attempts - redirecting to /onboarding to preview pillars`);
-          router.replace("/onboarding");
+        // If we have a session, proceed with normal authenticated user flow
+        console.log("[HomePage] Session detected - loading dashboard");
+        
+        // Bootstrap from cache immediately
+        const cachedGoals = cache.get<UserGoal | null>(cacheKeys.userGoals(session.user.id));
+        const cachedStreak = cache.get<number>(cacheKeys.userStreak(session.user.id));
+        const cachedPillarProgress = cache.get<PillarProgress[] | undefined>(cacheKeys.pillarProgress(session.user.id));
+
+        if (cachedGoals !== undefined) setUserGoals(cachedGoals ?? null);
+        if (cachedStreak !== undefined) setCurrentStreak(cachedStreak ?? 0);
+        if (cachedPillarProgress !== undefined) setPillarProgress(cachedPillarProgress ?? []);
+
+        // Show page with cached data while loading fresh data
+        if (cachedGoals || cachedStreak || (cachedPillarProgress && cachedPillarProgress.length > 0)) {
+          setIsLoading(false);
         }
-      };
-      attempt();
-    };
 
-    checkAuth();
-
-    return () => {
-      if (authCheckTimer) {
-        clearTimeout(authCheckTimer);
+        // Load fresh data in background
+        void loadTodayData();
+        
+      } catch (error) {
+        console.error("[HomePage] Session check error:", error);
+        // On error, redirect to onboarding to be safe
+        router.replace("/onboarding");
       }
     };
-  }, [user, profile, router]);
+
+    checkAuthAndRedirect();
+  }, [router]);
 
   const loadTodayData = async () => {
     // FIX: Guard against running if user is not available
