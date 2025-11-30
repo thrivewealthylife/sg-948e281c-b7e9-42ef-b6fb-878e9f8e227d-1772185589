@@ -1662,6 +1662,38 @@ export type Database = {
         }
         Relationships: []
       }
+      lesson_practice_content: {
+        Row: {
+          created_at: string | null
+          id: string
+          lesson_id: string
+          practice_id: string
+          practice_type: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          lesson_id: string
+          practice_id: string
+          practice_type: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          lesson_id?: string
+          practice_id?: string
+          practice_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_practice_content_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lesson_quizzes: {
         Row: {
           created_at: string | null
@@ -3714,6 +3746,33 @@ export type Database = {
           },
         ]
       }
+      user_practice_history: {
+        Row: {
+          id: string
+          metadata: Json | null
+          practice_id: string
+          practice_type: string
+          practiced_at: string | null
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          metadata?: Json | null
+          practice_id: string
+          practice_type: string
+          practiced_at?: string | null
+          user_id: string
+        }
+        Update: {
+          id?: string
+          metadata?: Json | null
+          practice_id?: string
+          practice_type?: string
+          practiced_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_preferences: {
         Row: {
           created_at: string | null
@@ -3749,11 +3808,13 @@ export type Database = {
           created_at: string | null
           current_level: number | null
           id: string
+          last_practice_date: string | null
           last_session_date: string | null
           longest_streak: number | null
           milestones_achieved: string[] | null
           pillar_id: string
           streak_count: number | null
+          total_sessions: number | null
           total_sessions_completed: number | null
           updated_at: string | null
           user_id: string
@@ -3762,11 +3823,13 @@ export type Database = {
           created_at?: string | null
           current_level?: number | null
           id?: string
+          last_practice_date?: string | null
           last_session_date?: string | null
           longest_streak?: number | null
           milestones_achieved?: string[] | null
           pillar_id: string
           streak_count?: number | null
+          total_sessions?: number | null
           total_sessions_completed?: number | null
           updated_at?: string | null
           user_id: string
@@ -3775,11 +3838,13 @@ export type Database = {
           created_at?: string | null
           current_level?: number | null
           id?: string
+          last_practice_date?: string | null
           last_session_date?: string | null
           longest_streak?: number | null
           milestones_achieved?: string[] | null
           pillar_id?: string
           streak_count?: number | null
+          total_sessions?: number | null
           total_sessions_completed?: number | null
           updated_at?: string | null
           user_id?: string
@@ -4179,8 +4244,8 @@ export type Database = {
         Returns: undefined
       }
       is_admin:
-        | { Args: { user_id: string }; Returns: boolean }
         | { Args: never; Returns: boolean }
+        | { Args: { user_id: string }; Returns: boolean }
       reset_daily_tokens: { Args: never; Returns: undefined }
       reset_monthly_tokens: { Args: never; Returns: undefined }
     }

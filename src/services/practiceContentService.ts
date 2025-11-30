@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 
 /**
  * PRACTICE CONTENT SERVICE
@@ -9,6 +10,11 @@ import { supabase } from "@/integrations/supabase/client";
  * - Visualizations
  * - Gratitude prompts
  */
+
+type GratitudeLibraryRow = Database["public"]["Tables"]["gratitude_library"]["Row"];
+type MeditationLibraryRow = Database["public"]["Tables"]["meditation_library"]["Row"];
+type VisualizationLibraryRow = Database["public"]["Tables"]["visualization_library"]["Row"];
+type AffirmationLibraryRow = Database["public"]["Tables"]["affirmation_library"]["Row"];
 
 export interface PracticeItem {
   id: string;
@@ -66,7 +72,6 @@ export const practiceContentService = {
    */
   async getLessonPracticeContent(lessonId: string): Promise<PracticeContent> {
     try {
-      // First, get all practice_id associations for the lesson
       const { data: associations, error } = await supabase
         .from("lesson_practice_content")
         .select("practice_id, practice_type")
@@ -92,10 +97,10 @@ export const practiceContentService = {
       ]);
 
       return {
-        meditations: (meditations || []).map(item => ({ ...item, duration_minutes: item.duration ? parseInt(item.duration) : undefined, text_content: (item as any).content || undefined, title: item.title || "Untitled" })),
-        affirmations: (affirmations || []).map(item => ({ ...item, text_content: item.content || undefined, title: item.title || "Untitled" })),
-        visualizations: (visualizations || []).map(item => ({ ...item, duration_minutes: item.duration ? parseInt(item.duration) : undefined, title: item.title || "Untitled" })),
-        gratitude: (gratitude || []).map(item => ({ ...item, prompt: item.prompt || undefined, title: item.prompt || "Untitled" })),
+        meditations: (meditations as MeditationLibraryRow[] || []).map(item => ({ ...item, duration_minutes: item.duration ? parseInt(item.duration) : undefined, title: item.title || "Untitled", description: item.description || undefined, audio_url: item.audio_url || undefined, image_url: item.image_url || undefined, pillar_id: item.pillar_id || undefined, category: item.category || undefined })),
+        affirmations: (affirmations as AffirmationLibraryRow[] || []).map(item => ({ ...item, text_content: item.content || undefined, title: item.title || "Untitled", audio_url: item.audio_url || undefined, image_url: item.image_url || undefined, pillar_id: item.pillar_id || undefined, category: item.category || undefined })),
+        visualizations: (visualizations as VisualizationLibraryRow[] || []).map(item => ({ ...item, duration_minutes: item.duration ? parseInt(item.duration) : undefined, title: item.title || "Untitled", description: item.description || undefined, audio_url: item.audio_url || undefined, video_url: item.video_url || undefined, image_url: item.image_url || undefined, pillar_id: item.pillar_id || undefined, category: item.category || undefined })),
+        gratitude: (gratitude as GratitudeLibraryRow[] || []).map(item => ({ ...item, prompt: item.prompt || undefined, title: item.prompt || "Untitled", audio_url: item.audio_url || undefined, image_url: item.image_url || undefined, pillar_id: item.pillar_id || undefined, category: item.category || undefined })),
       };
 
     } catch (error) {
@@ -110,7 +115,7 @@ export const practiceContentService = {
   async getPillarMeditations(pillarId: string): Promise<PracticeItem[]> {
     const { data, error } = await supabase
       .from("meditation_library")
-      .select("id, title, description, category, duration, audio_url, image_url")
+      .select("id, title, description, category, duration, audio_url, image_url, pillar_id")
       .eq("pillar_id", pillarId)
       .eq("is_active", true);
 
@@ -126,7 +131,8 @@ export const practiceContentService = {
       category: item.category || undefined,
       duration_minutes: item.duration ? parseInt(item.duration) : undefined,
       audio_url: item.audio_url || undefined,
-      image_url: item.image_url || undefined
+      image_url: item.image_url || undefined,
+      pillar_id: item.pillar_id || undefined,
     }));
   },
 
@@ -136,7 +142,7 @@ export const practiceContentService = {
   async getPillarAffirmations(pillarId: string): Promise<PracticeItem[]> {
     const { data, error } = await supabase
       .from("affirmation_library")
-      .select("id, title, content, category, audio_url, image_url")
+      .select("id, title, content, category, audio_url, image_url, pillar_id")
       .eq("pillar_id", pillarId)
       .eq("is_active", true);
 
@@ -151,7 +157,8 @@ export const practiceContentService = {
       text_content: item.content || undefined,
       category: item.category || undefined,
       audio_url: item.audio_url || undefined,
-      image_url: item.image_url || undefined
+      image_url: item.image_url || undefined,
+      pillar_id: item.pillar_id || undefined,
     }));
   },
 
@@ -161,7 +168,7 @@ export const practiceContentService = {
   async getPillarVisualizations(pillarId: string): Promise<PracticeItem[]> {
     const { data, error } = await supabase
       .from("visualization_library")
-      .select("id, title, description, category, duration, video_url, image_url")
+      .select("id, title, description, category, duration, audio_url, video_url, image_url, pillar_id")
       .eq("pillar_id", pillarId)
       .eq("is_active", true);
 
@@ -176,8 +183,10 @@ export const practiceContentService = {
       description: item.description || undefined,
       category: item.category || undefined,
       duration_minutes: item.duration ? parseInt(item.duration) : undefined,
+      audio_url: item.audio_url || undefined,
       video_url: item.video_url || undefined,
-      image_url: item.image_url || undefined
+      image_url: item.image_url || undefined,
+      pillar_id: item.pillar_id || undefined,
     }));
   },
 
@@ -187,7 +196,7 @@ export const practiceContentService = {
   async getPillarGratitude(pillarId: string): Promise<PracticeItem[]> {
     const { data, error } = await supabase
       .from("gratitude_library")
-      .select("id, prompt, category, audio_url, image_url")
+      .select("id, prompt, category, audio_url, image_url, pillar_id")
       .eq("pillar_id", pillarId)
       .eq("is_active", true);
 
@@ -202,7 +211,8 @@ export const practiceContentService = {
       prompt: item.prompt || undefined,
       category: item.category || undefined,
       audio_url: item.audio_url || undefined,
-      image_url: item.image_url || undefined
+      image_url: item.image_url || undefined,
+      pillar_id: item.pillar_id || undefined,
     }));
   },
 
@@ -214,7 +224,6 @@ export const practiceContentService = {
     pillarId?: string
   ): Promise<PracticeItem | null> {
     try {
-      // Get user's recent practices to avoid repetition
       const { data: recentPractices, error: historyError } = await supabase
         .from("user_practice_history")
         .select("practice_id, practice_type")
@@ -224,12 +233,10 @@ export const practiceContentService = {
       
       if (historyError) {
         console.error("[PracticeContent] Error fetching practice history:", historyError);
-        // Don't block recommendations if history fails
       }
 
       const recentIds = recentPractices?.map(p => p.practice_id) || [];
 
-      // Get user's primary focus pillar if not specified
       let targetPillarId = pillarId;
       if (!targetPillarId) {
         const { data: goals } = await supabase
@@ -241,7 +248,6 @@ export const practiceContentService = {
         targetPillarId = goals?.primary_focus_pillar_id || undefined;
       }
 
-      // Get random practice from target pillar, excluding recent ones
       if (targetPillarId) {
         const content = await this.getPillarPracticeContent(targetPillarId);
         const allPractices = [
