@@ -155,7 +155,7 @@ export default function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 disabled={isBusy}
-                className="h-11 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                className="h-11 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 placeholder:text-gray-500"
               />
             </div>
 
@@ -169,7 +169,7 @@ export default function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 disabled={isBusy}
-                className="h-11 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
+                className="h-11 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 placeholder:text-gray-500"
               />
             </div>
 
