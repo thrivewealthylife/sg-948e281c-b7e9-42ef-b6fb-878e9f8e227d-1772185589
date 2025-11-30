@@ -574,17 +574,15 @@ class PipelineFlowService {
     const completionRate = totalSessions > 0 ? (completedSessions / totalSessions) * 100 : 0;
 
     // Calculate average duration for completed sessions
-    const completedDurations = sessions.reduce((acc: number[], s) => {
-      if (s.completed_at) {
+    const completedDurations = sessions
+      .filter(s => s.completed_at)
+      .map(s => {
         const start = new Date(s.started_at).getTime();
-        const end = new Date(s.completed_at).getTime();
+        const end = new Date(s.completed_at!).getTime(); // Non-null assertion
         const duration = (end - start) / (1000 * 60); // minutes
-        if (duration > 0) {
-          acc.push(duration);
-        }
-      }
-      return acc;
-    }, []);
+        return duration;
+      })
+      .filter(duration => duration > 0);
 
     const averageDuration = completedDurations.length > 0
       ? completedDurations.reduce((a, b) => a + b, 0) / completedDurations.length
