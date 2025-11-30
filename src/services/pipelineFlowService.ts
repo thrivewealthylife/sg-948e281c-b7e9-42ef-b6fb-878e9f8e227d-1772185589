@@ -1,7 +1,7 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { unifiedAIBrain, CoachingTask } from "./unifiedAIBrain";
 import { practiceContentService } from "./practiceContentService";
+import type { Json } from "@/integrations/supabase/database.types";
 
 /**
  * AI PIPELINE FLOW SERVICE
@@ -104,7 +104,7 @@ class PipelineFlowService {
         description: pipeline.description,
         type: pipeline.type,
         pillar_id: pipeline.pillar_id,
-        steps: pipeline.steps,
+        steps: pipeline.steps as unknown as Json,
         estimated_duration_minutes: pipeline.estimated_duration_minutes,
         is_active: pipeline.is_active,
         created_by: pipeline.created_by,
@@ -113,7 +113,7 @@ class PipelineFlowService {
       .single();
 
     if (error) throw error;
-    return data as Pipeline;
+    return data as unknown as Pipeline;
   }
 
   async getPipeline(pipelineId: string): Promise<Pipeline | null> {
@@ -128,7 +128,7 @@ class PipelineFlowService {
       return null;
     }
 
-    return data as Pipeline;
+    return data as unknown as Pipeline;
   }
 
   async getAllPipelines(filters?: {
@@ -152,13 +152,13 @@ class PipelineFlowService {
       return [];
     }
 
-    return (data || []) as Pipeline[];
+    return (data || []) as unknown as Pipeline[];
   }
 
   async updatePipeline(pipelineId: string, updates: Partial<Pipeline>): Promise<Pipeline | null> {
     const { data, error } = await supabase
       .from("pipelines")
-      .update(updates)
+      .update(updates as any)
       .eq("id", pipelineId)
       .select()
       .single();
@@ -168,7 +168,7 @@ class PipelineFlowService {
       return null;
     }
 
-    return data as Pipeline;
+    return data as unknown as Pipeline;
   }
 
   async deletePipeline(pipelineId: string): Promise<boolean> {
@@ -258,7 +258,7 @@ class PipelineFlowService {
       return [];
     }
 
-    return (data || []) as PipelineSession[];
+    return (data || []) as unknown as PipelineSession[];
   }
 
   /**
@@ -589,7 +589,7 @@ class PipelineFlowService {
     // Find drop-off points
     const dropOffMap = new Map<string, number>();
     sessions
-      .filter(s => !s.completed_at)
+      .filter(s => !s.completed_at && s.current_step_id)
       .forEach(s => {
         const currentCount = dropOffMap.get(s.current_step_id) || 0;
         dropOffMap.set(s.current_step_id, currentCount + 1);
