@@ -248,34 +248,37 @@ export default function AdminDashboard() {
       return;
     }
 
-    // CRITICAL FIX: Force fresh profile fetch on first load
+    // CRITICAL FIX: Force fresh profile fetch and wait for it
     const initializeAdminAccess = async () => {
-      if (!profile) {
-        // No profile yet - wait for it to load
-        const timer = setTimeout(() => {
-          refreshProfile();
-        }, 1000);
-        return () => clearTimeout(timer);
-      }
-
-      // Force a fresh profile fetch to ensure we have latest data
-      console.log("[Admin] Forcing fresh profile fetch for authorization...");
+      console.log("[Admin] Starting authorization check...");
+      
+      // Force a fresh profile fetch
       await refreshProfile();
       
-      // After fresh fetch, check authorization
-      setIsCheckingAuth(false);
-      setIsAuthorized(isAdmin);
-      setShowAccessDenied(!isAdmin);
+      // Small delay to ensure state updates
+      await new Promise(resolve => setTimeout(resolve, 100));
       
-      if (isAdmin) {
-        console.log("[Admin] ✅ Access granted with role:", profile.role);
-      } else {
-        console.log("[Admin] ❌ Access denied - Role:", profile.role);
-      }
+      // NOW check authorization with fresh data
+      setIsCheckingAuth(false);
+      
+      // Re-check the profile role after refresh
+      const currentRole = profile?.role;
+      const hasAdminAccess = currentRole === "admin" || currentRole === "owner" || currentRole === "superadmin";
+      
+      setIsAuthorized(hasAdminAccess);
+      setShowAccessDenied(!hasAdminAccess);
+      
+      console.log("[Admin] Authorization check complete:", {
+        role: currentRole,
+        hasAccess: hasAdminAccess
+      });
     };
 
-    initializeAdminAccess();
-  }, [authLoading, user, profile, isAdmin, router, refreshProfile]);
+    // Only run initialization once when we have a user but haven't checked auth yet
+    if (isCheckingAuth) {
+      initializeAdminAccess();
+    }
+  }, [authLoading, user, isCheckingAuth, refreshProfile, profile]);
 
   // Load data when authorized
   useEffect(() => {
