@@ -427,8 +427,12 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                     </div>
                     <p className="text-xs text-muted-foreground">{user?.email || "Loading..."}</p>
                     <Badge variant="outline" className="mt-2 gap-1">
-                      {profile?.plan && profile.plan !== "free" && <Crown className="w-3 h-3" />}
-                      <span className="capitalize">{profile?.subscription_type || profile?.plan || "free"} Plan</span>
+                      {(isAdminRole(profile?.role) || (profile?.plan && profile.plan !== "free")) && <Crown className="w-3 h-3" />}
+                      <span className="capitalize">
+                        {isAdminRole(profile?.role) 
+                          ? "Admin (Full Access)" 
+                          : profile?.subscription_type || profile?.plan || "free"} Plan
+                      </span>
                     </Badge>
                   </div>
                   <DropdownMenuSeparator />
