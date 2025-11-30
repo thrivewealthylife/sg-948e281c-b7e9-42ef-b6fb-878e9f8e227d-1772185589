@@ -578,7 +578,7 @@ class PipelineFlowService {
       .filter(s => s.completed_at)
       .map(s => {
         const start = new Date(s.started_at).getTime();
-        const end = new Date(s.completed_at!).getTime();
+        const end = s.completed_at ? new Date(s.completed_at).getTime() : Date.now();
         return (end - start) / (1000 * 60); // minutes
       });
 
