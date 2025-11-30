@@ -68,13 +68,21 @@ export function ProtectedRoute(props: ProtectedRouteProps) {
       return;
     }
 
+    // ADMIN USERS GET FULL ACCESS - bypass all restrictions
+    if (isAdminRole(profile.role)) {
+      console.log("[ProtectedRoute] Admin user detected - granting full access");
+      setChecking(false);
+      setDenied(false);
+      return;
+    }
+
     // Start from "allowed" and fail on first violation
     let hasAccess = true;
     let denialReason = "";
 
     const normalizedRole = (profile.role || "user").toLowerCase().trim();
 
-    if (requireAdmin && !isAdminRole(profile.role)) {
+    if (requireAdmin) {
       hasAccess = false;
       denialReason = "Admin access required";
     } else if (

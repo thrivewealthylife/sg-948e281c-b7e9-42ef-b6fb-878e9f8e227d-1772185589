@@ -82,26 +82,41 @@ export const authorizationService: AuthorizationService = {
 
   /**
    * Get permissions for a role
+   * Admin roles (admin, owner, superadmin) automatically get ALL permissions
    */
   getRolePermissions(role?: string | null, plan?: string | null): RolePermissions {
     const normalizedRole = (role || "user").toLowerCase().trim();
     const normalizedPlan = (plan || "free").toLowerCase().trim();
     
     const admin = isAdminRole(role);
+    
+    // ADMIN USERS GET FULL ACCESS - bypass all restrictions
+    if (admin) {
+      return {
+        canAccessAdmin: true,
+        canManageUsers: true,
+        canManageRoles: true,
+        canManageContent: true,
+        canViewAnalytics: true,
+        canAccessPremiumFeatures: true,
+      };
+    }
+    
     const isPremiumPlan = ["premium", "lifetime"].includes(normalizedPlan);
     
     return {
-      canAccessAdmin: admin,
-      canManageUsers: ["owner", "superadmin"].includes(normalizedRole),
-      canManageRoles: normalizedRole === "superadmin",
-      canManageContent: admin,
-      canViewAnalytics: admin,
-      canAccessPremiumFeatures: isPremiumPlan || admin,
+      canAccessAdmin: false,
+      canManageUsers: false,
+      canManageRoles: false,
+      canManageContent: false,
+      canViewAnalytics: false,
+      canAccessPremiumFeatures: isPremiumPlan,
     };
   },
 
   /**
    * Validate user has required permissions
+   * Admin users automatically pass all permission checks
    */
   async validatePermission(
     userId: string,
@@ -116,6 +131,11 @@ export const authorizationService: AuthorizationService = {
 
       if (error || !profile) {
         return { allowed: false, error: "Profile not found" };
+      }
+
+      // ADMIN USERS BYPASS ALL PERMISSION CHECKS
+      if (isAdminRole(profile.role)) {
+        return { allowed: true };
       }
 
       const permissions = this.getRolePermissions(profile.role, profile.plan);
