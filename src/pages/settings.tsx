@@ -481,7 +481,7 @@ export default function SettingsPage() {
     }
   ];
 
-  const isAdmin = profile?.role === "admin";
+  const isAdmin = profile?.role === "admin" || profile?.role === "owner" || profile?.role === "superadmin";
 
   return (
     <AppLayout hideTopMenu>
@@ -1236,6 +1236,11 @@ export default function SettingsPage() {
                       <Loader2 className="w-3 h-3 animate-spin" />
                       <span className="text-xs">Loading...</span>
                     </Badge>
+                  ) : isAdmin ? (
+                    <Badge className="bg-gradient-to-r from-purple-600 to-pink-600 text-white gap-1">
+                      <Shield className="w-3 h-3" />
+                      <span>Admin (Full Access)</span>
+                    </Badge>
                   ) : (
                     <Badge className="bg-gradient-to-r from-brand-primary to-brand-secondary text-white gap-1">
                       {profile.plan !== "free" && <Crown className="w-3 h-3" />}
@@ -1249,6 +1254,18 @@ export default function SettingsPage() {
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Loader2 className="w-4 h-4 animate-spin" />
                     Loading your plan information...
+                  </div>
+                ) : isAdmin ? (
+                  <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground">
+                      You have administrator access with unlimited features across the entire platform.
+                    </p>
+                    <div className="p-3 rounded-lg bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20 border border-purple-200 dark:border-purple-800">
+                      <p className="text-sm text-foreground font-medium flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-purple-600" />
+                        All premium features, AI capabilities, and admin tools are available to you.
+                      </p>
+                    </div>
                   </div>
                 ) : (
                   profile.plan === "free" ? (

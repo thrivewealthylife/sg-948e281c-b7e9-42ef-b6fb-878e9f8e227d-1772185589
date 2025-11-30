@@ -43,10 +43,14 @@ export function Navigation() {
                   </div>
                   <div className="flex-1">
                     <p className="text-sm font-bold text-foreground">{profile?.full_name}</p>
-                    <Badge variant="outline" className="mt-1 gap-1">
-                      {profile?.plan !== "free" && <Crown className="w-3 h-3" />}
-                      <span className="capitalize">{profile?.plan || 'free'} Plan</span>
-                    </Badge>
+                    {profile && (
+                      <Badge variant="outline" className="text-xs gap-1">
+                        <Crown className="w-3 h-3" />
+                        {(profile.role === "admin" || profile.role === "owner" || profile.role === "superadmin") 
+                          ? "Admin"
+                          : `${profile.plan || 'free'} Plan`}
+                      </Badge>
+                    )}
                   </div>
                 </div>
               </DropdownMenuTrigger>

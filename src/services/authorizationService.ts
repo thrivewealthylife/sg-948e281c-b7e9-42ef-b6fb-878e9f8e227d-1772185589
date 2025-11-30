@@ -20,6 +20,16 @@ export function isAdminRole(role: string | null | undefined): boolean {
   return ["admin", "owner", "superadmin"].includes(normalizedRole);
 }
 
+export function hasFullAccess(role: string | null | undefined, plan: string | null | undefined): boolean {
+  // Admin roles always have full access
+  if (isAdminRole(role)) return true;
+  
+  // Lifetime plan has full access
+  if (plan === "lifetime") return true;
+  
+  return false;
+}
+
 interface AuthorizationService {
   getRoleLevel(role: string): number;
   hasRoleLevel(userRole: string, requiredRole: string): boolean;
@@ -48,6 +58,7 @@ interface AuthorizationService {
   }>;
   getDefaultRole(): UserRole;
   isValidRole(role: string): role is UserRole;
+  hasPlanAccess(userPlan: string | null | undefined, requiredPlan: string, userRole?: string | null): boolean;
 }
 
 /**
@@ -255,5 +266,34 @@ export const authorizationService: AuthorizationService = {
   isValidRole(role: string): role is UserRole {
     const validRoles: UserRole[] = ["user", "premium", "admin", "owner", "superadmin"];
     return validRoles.includes(role as UserRole);
+  },
+
+  /**
+   * Check if user has access to a specific plan tier
+   */
+  hasPlanAccess(userPlan: string | null | undefined, requiredPlan: string, userRole?: string | null): boolean {
+    // Admin users have access to everything
+    if (isAdminRole(userRole)) {
+      console.log("[AuthorizationService] Admin user - granting plan access");
+      return true;
+    }
+
+    // If no plan required, grant access
+    if (!requiredPlan) return true;
+
+    // If user has no plan, default to "free"
+    const currentPlan = userPlan || "free";
+
+    // Plan hierarchy: lifetime > premium > free
+    const planHierarchy: Record<string, number> = {
+      free: 0,
+      premium: 1,
+      lifetime: 2
+    };
+
+    const userPlanLevel = planHierarchy[currentPlan] ?? 0;
+    const requiredPlanLevel = planHierarchy[requiredPlan] ?? 0;
+
+    return userPlanLevel >= requiredPlanLevel;
   },
 };
