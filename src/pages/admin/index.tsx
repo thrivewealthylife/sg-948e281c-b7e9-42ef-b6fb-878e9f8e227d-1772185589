@@ -43,7 +43,8 @@ import {
   Webhook,
   Mic,
   RotateCcw,
-  Mail
+  Mail,
+  Crown
 } from "lucide-react";
 import { useRouter } from "next/router";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
@@ -157,6 +158,7 @@ export default function AdminDashboard() {
   // Profile debug state
   const [debugProfile, setDebugProfile] = useState<any>(null);
   const [loadingDebug, setLoadingDebug] = useState(false);
+  const [upgradingAdminPlan, setUpgradingAdminPlan] = useState(false);
 
   // Integration state
   const [showIntegrationDialog, setShowIntegrationDialog] = useState(false);
@@ -176,7 +178,7 @@ export default function AdminDashboard() {
   const [isStartingAnnual, setIsStartingAnnual] = useState(false);
   const [isStartingLifetime, setIsStartingLifetime] = useState(false);
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
-  const [hasStripeCustomer, setHasStripeCustomer] = useState(false);
+  const [hasStripeCustomer, setHasStripeCustomer, setHasStripeCustomer] = useState(false);
 
   // Stripe configuration state
   const [isSavingStripeConfig, setIsSavingStripeConfig] = useState(false);
@@ -1259,6 +1261,37 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
     }
   };
 
+  const handleUpgradeAdminPlan = async () => {
+    if (!user?.id) return;
+    
+    try {
+      setUpgradingAdminPlan(true);
+      
+      // Force upgrade admin plan
+      await profileService.ensureAdminHasLifetimePlan(user.id, profile?.role || null, profile?.plan || null);
+      
+      // Force refresh profile
+      await refreshProfile();
+      
+      // Reload debug info
+      await loadDebugProfile();
+      
+      toast({
+        title: "Admin Plan Upgraded",
+        description: "Your account has been upgraded to lifetime plan",
+      });
+    } catch (error) {
+      console.error("Error upgrading admin plan:", error);
+      toast({
+        title: "Upgrade Failed",
+        description: "Failed to upgrade admin plan. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setUpgradingAdminPlan(false);
+    }
+  };
+
   // Conditional returns must be after all hooks
   if (isLoadingAuth) {
     return (
@@ -1526,11 +1559,32 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                           </Button>
                         </AlertDescription>
                       </Alert>
+                    ) : profile.plan !== "lifetime" && isAdmin ? (
+                      <Alert className="bg-amber-50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800">
+                        <AlertTriangle className="h-4 w-4 text-amber-600" />
+                        <AlertDescription className="text-sm text-amber-800 dark:text-amber-300">
+                          <p className="font-medium mb-2">⚠️ ADMIN PLAN UPGRADE AVAILABLE</p>
+                          <p className="text-xs mb-3">As an admin, you should have a lifetime plan. Your current plan: {profile.plan}</p>
+                          <Button
+                            onClick={handleUpgradeAdminPlan}
+                            disabled={upgradingAdminPlan}
+                            size="sm"
+                            variant="outline"
+                            className="gap-2"
+                          >
+                            {upgradingAdminPlan ? (
+                              <><Loader2 className="w-3 h-3 animate-spin" />Upgrading...</>
+                            ) : (
+                              <><Crown className="w-3 h-3" />Upgrade to Lifetime</>
+                            )}
+                          </Button>
+                        </AlertDescription>
+                      </Alert>
                     ) : (
                       <Alert className="bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
                         <AlertCircle className="h-4 w-4 text-green-600" />
                         <AlertDescription className="text-sm text-green-800 dark:text-green-300">
-                          ✅ Profile state is synchronized!
+                          ✅ Profile state is synchronized! {isAdmin && "Admin lifetime plan active."}
                         </AlertDescription>
                       </Alert>
                     )}

@@ -61,38 +61,8 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
   try {
     console.log("[UAC] 📦 Fetching profile for user:", targetUserId);
 
-    // STEP 1: Try cached profile first (instant)
-    const cachedProfile = profileService.getCachedProfile(targetUserId);
-    if (cachedProfile) {
-      console.log("[UAC] ✅ Using cached profile (instant):", {
-        plan: cachedProfile.plan,
-        role: cachedProfile.role,
-        subscription_type: cachedProfile.subscription_type
-      });
-      
-      // Update state immediately with cached profile
-      updateAuthState({ profile: cachedProfile, loading: false });
-      
-      // Check if admin needs plan upgrade (in background, non-blocking)
-      profileService.ensureAdminHasLifetimePlan(targetUserId, cachedProfile.role, cachedProfile.plan)
-        .then(upgraded => {
-          if (upgraded) {
-            console.log("[UAC] 🔄 Admin plan upgraded in background, refreshing...");
-            profileService.forceRefreshProfile(targetUserId)
-              .then(freshProfile => {
-                if (freshProfile) {
-                  updateAuthState({ profile: freshProfile });
-                }
-              });
-          }
-        })
-        .catch(err => console.error("[UAC] Admin upgrade check error:", err));
-      
-      return cachedProfile;
-    }
-
-    // STEP 2: No cache, fetch from database (block until complete)
-    console.log("[UAC] 🔍 No cache, fetching from database...");
+    // STEP 1: Fetch fresh from database (no cache for admins)
+    console.log("[UAC] 🔍 Fetching fresh profile from database...");
     const freshProfile = await profileService.getProfile(targetUserId);
 
     if (freshProfile) {
@@ -102,30 +72,40 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
         subscription_type: freshProfile.subscription_type
       });
 
-      // Update state immediately
-      updateAuthState({ profile: freshProfile, loading: false });
+      // STEP 2: Check if admin needs plan upgrade (BLOCKING - must complete)
+      const isAdmin = freshProfile.role && ["admin", "owner", "superadmin"].includes(freshProfile.role.toLowerCase().trim());
+      
+      if (isAdmin && freshProfile.plan !== "lifetime") {
+        console.log("[UAC] 🔄 Admin detected with non-lifetime plan, upgrading NOW (blocking)...");
+        
+        // Force upgrade and wait for it to complete
+        const upgraded = await profileService.ensureAdminHasLifetimePlan(
+          targetUserId, 
+          freshProfile.role, 
+          freshProfile.plan
+        );
 
-      // STEP 3: Check if admin needs plan upgrade (blocking to ensure correct state)
-      const upgraded = await profileService.ensureAdminHasLifetimePlan(
-        targetUserId, 
-        freshProfile.role, 
-        freshProfile.plan
-      );
-
-      if (upgraded) {
-        console.log("[UAC] 🔄 Admin plan upgraded, fetching updated profile...");
-        // Fetch the updated profile after upgrade
-        const updatedProfile = await profileService.forceRefreshProfile(targetUserId);
-        if (updatedProfile) {
-          updateAuthState({ profile: updatedProfile, loading: false });
-          return updatedProfile;
+        if (upgraded) {
+          // Fetch the updated profile after upgrade
+          const updatedProfile = await profileService.forceRefreshProfile(targetUserId);
+          if (updatedProfile) {
+            console.log("[UAC] ✅ Admin plan upgraded successfully:", {
+              plan: updatedProfile.plan,
+              role: updatedProfile.role,
+              subscription_type: updatedProfile.subscription_type
+            });
+            updateAuthState({ profile: updatedProfile, loading: false });
+            return updatedProfile;
+          }
         }
       }
 
+      // Update state with profile (either upgraded or no upgrade needed)
+      updateAuthState({ profile: freshProfile, loading: false });
       return freshProfile;
     }
 
-    // STEP 4: Profile not found
+    // STEP 3: Profile not found
     console.warn("[UAC] ⚠️ Profile not found for user:", targetUserId);
     updateAuthState({ profile: null, loading: false });
     return null;
