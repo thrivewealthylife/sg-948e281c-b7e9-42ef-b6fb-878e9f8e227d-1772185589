@@ -163,8 +163,8 @@ export default function HomePage() {
           console.log(`[HomePage] Auth check attempt ${authCheckAttempts}/${MAX_AUTH_ATTEMPTS}`);
           authCheckTimer = setTimeout(attempt, 800);
         } else {
-          console.log(`[HomePage] No user detected after ${MAX_AUTH_ATTEMPTS} attempts - redirecting to /login`);
-          router.replace("/login");
+          console.log(`[HomePage] No user detected after ${MAX_AUTH_ATTEMPTS} attempts - redirecting to /onboarding to preview pillars`);
+          router.replace("/onboarding");
         }
       };
       attempt();
