@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/contexts/ThemeProvider";
 import { Toaster } from "@/components/ui/toaster";
 import { I18nProvider } from "@/contexts/I18nContext";
 import { UniversalAuthProvider } from "@/contexts/UniversalAuthContext";
+import { CurrencyProvider } from "@/contexts/CurrencyContext";
 
 function MyApp({ Component, pageProps }: AppProps) {
   return (
@@ -14,10 +15,12 @@ function MyApp({ Component, pageProps }: AppProps) {
       disableTransitionOnChange
     >
       <I18nProvider>
-        <UniversalAuthProvider>
-          <Component {...pageProps} />
-          <Toaster />
-        </UniversalAuthProvider>
+        <CurrencyProvider>
+          <UniversalAuthProvider>
+            <Component {...pageProps} />
+            <Toaster />
+          </UniversalAuthProvider>
+        </CurrencyProvider>
       </I18nProvider>
     </ThemeProvider>
   );
