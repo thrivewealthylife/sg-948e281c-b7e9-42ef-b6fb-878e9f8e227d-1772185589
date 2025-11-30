@@ -575,11 +575,10 @@ class PipelineFlowService {
 
     // Calculate average duration for completed sessions
     const completedDurations = sessions
-      .filter(s => s.completed_at)
+      .filter((s): s is typeof s & { completed_at: string } => s.completed_at !== null)
       .map(s => {
         const start = new Date(s.started_at).getTime();
-        // Add null check for completed_at since filter ensures it exists but TS doesn't recognize it
-        const end = s.completed_at ? new Date(s.completed_at).getTime() : Date.now();
+        const end = new Date(s.completed_at).getTime();
         return (end - start) / (1000 * 60); // minutes
       });
 
