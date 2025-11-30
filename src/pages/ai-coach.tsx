@@ -268,8 +268,8 @@ export default function AICoachPage() {
 
   return (
     <div className="flex flex-col h-screen bg-background">
-      {/* Constrained header to same width as composer */}
-      <div className="w-full bg-background border-b">
+      {/* Header */}
+      <div className="flex-shrink-0 w-full bg-background border-b">
         <div className="max-w-4xl mx-auto">
           <CoachHeader
             title="TWL AI Coach"
@@ -281,7 +281,7 @@ export default function AICoachPage() {
       </div>
 
       {connectionError && (
-        <div className="px-4 py-2">
+        <div className="flex-shrink-0 px-4 py-2">
           <Alert variant="destructive" className="border-red-500/50">
             <Wifi className="h-4 w-4" />
             <AlertDescription className="flex items-center justify-between">
@@ -299,7 +299,7 @@ export default function AICoachPage() {
       )}
 
       {showSlowWarning && !connectionError && (
-        <div className="px-4 py-2">
+        <div className="flex-shrink-0 px-4 py-2">
           <Alert
             variant="default"
             className="border-yellow-500/50 bg-yellow-50 dark:bg-yellow-950/20"
@@ -313,24 +313,35 @@ export default function AICoachPage() {
         </div>
       )}
 
-      {/* Message list with top padding for header clearance and bottom padding for composer + nav */}
-      <div className="flex-1 overflow-hidden pt-4 pb-32 sm:pb-40">
+      {/* Message list - takes all available space between header and composer */}
+      <div className="flex-1 overflow-hidden">
         <div className="h-full max-w-4xl mx-auto">
           <MessageList messages={displayMessages} isLoading={isLoading} />
         </div>
       </div>
 
-      {/* ChatComposer fixed at bottom */}
-      <div className="fixed left-0 right-0 z-40 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90 bottom-[80px] lg:bottom-0">
-        <ChatComposer
-          input={input}
-          setInput={setInput}
-          onSend={onSend}
-          isLoading={isLoading}
-          listening={listening}
-          toggleListening={() => setListening((l) => !l)}
-          onQuickExercise={handleQuickExercise}
-        />
+      {/* ChatComposer - compact, max 20vh, fixed at bottom */}
+      <div className="flex-shrink-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90">
+        <div className="max-w-4xl mx-auto">
+          <ChatComposer
+            input={input}
+            setInput={setInput}
+            onSend={onSend}
+            isLoading={isLoading}
+            listening={listening}
+            toggleListening={() => setListening((l) => !l)}
+            onQuickExercise={handleQuickExercise}
+          />
+        </div>
+      </div>
+
+      {/* Disclaimer footer - separate from composer, at very bottom */}
+      <div className="flex-shrink-0 border-t bg-background/80 backdrop-blur">
+        <div className="max-w-4xl mx-auto px-4 py-2">
+          <p className="text-[9px] sm:text-[10px] text-center text-muted-foreground/60 leading-tight">
+            TWL AI provides general information only. Not medical, financial, therapeutic, or professional advice.
+          </p>
+        </div>
       </div>
 
       <ChatSettingsDrawer
