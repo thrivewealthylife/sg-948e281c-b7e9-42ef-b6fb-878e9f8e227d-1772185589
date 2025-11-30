@@ -1,4 +1,4 @@
- 
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 export type Json =
   | string
   | number
@@ -2787,6 +2787,100 @@ export type Database = {
           total_levels?: number
         }
         Relationships: []
+      }
+      pipeline_sessions: {
+        Row: {
+          completed_at: string | null
+          current_step_id: string
+          current_step_index: number
+          id: string
+          metadata: Json | null
+          pipeline_id: string
+          started_at: string | null
+          state: Json
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          current_step_id: string
+          current_step_index?: number
+          id?: string
+          metadata?: Json | null
+          pipeline_id: string
+          started_at?: string | null
+          state?: Json
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          current_step_id?: string
+          current_step_index?: number
+          id?: string
+          metadata?: Json | null
+          pipeline_id?: string
+          started_at?: string | null
+          state?: Json
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pipeline_sessions_pipeline_id_fkey"
+            columns: ["pipeline_id"]
+            isOneToOne: false
+            referencedRelation: "pipelines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pipelines: {
+        Row: {
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          estimated_duration_minutes: number | null
+          id: string
+          is_active: boolean | null
+          name: string
+          pillar_id: string | null
+          steps: Json
+          type: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          estimated_duration_minutes?: number | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          pillar_id?: string | null
+          steps?: Json
+          type: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          estimated_duration_minutes?: number | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          pillar_id?: string | null
+          steps?: Json
+          type?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pipelines_pillar_id_fkey"
+            columns: ["pillar_id"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       pricing_config: {
         Row: {
