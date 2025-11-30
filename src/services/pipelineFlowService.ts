@@ -578,6 +578,7 @@ class PipelineFlowService {
       .filter(s => s.completed_at)
       .map(s => {
         const start = new Date(s.started_at).getTime();
+        // Add null check for completed_at since filter ensures it exists but TS doesn't recognize it
         const end = s.completed_at ? new Date(s.completed_at).getTime() : Date.now();
         return (end - start) / (1000 * 60); // minutes
       });
