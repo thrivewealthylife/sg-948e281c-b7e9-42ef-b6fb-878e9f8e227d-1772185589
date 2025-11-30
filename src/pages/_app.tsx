@@ -1,40 +1,26 @@
-import type { AppProps } from "next/app";
 import "@/styles/globals.css";
+import type { AppProps } from "next/app";
 import { ThemeProvider } from "@/contexts/ThemeProvider";
-import { UniversalAuthProvider } from "@/contexts/UniversalAuthContext";
 import { Toaster } from "@/components/ui/toaster";
-import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { I18nProvider } from "@/contexts/I18nContext";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { DefaultErrorFallback } from "@/components/ErrorFallback";
-import { useRouter } from "next/router";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { UniversalAuthProvider } from "@/contexts/UniversalAuthContext";
 
-export default function MyApp({ Component, pageProps }: AppProps) {
-  const router = useRouter();
-  const resetKeys = [router.asPath];
-
+function MyApp({ Component, pageProps }: AppProps) {
   return (
-    <I18nProvider>
-      <ErrorBoundary
-        fallback={(error, reset) => <DefaultErrorFallback error={error} onReset={reset} />}
-        resetKeys={resetKeys}
-      >
-        <ThemeProvider>
-          <UniversalAuthProvider>
-            <CurrencyProvider>
-              <ErrorBoundary
-                fallback={(error, reset) => <DefaultErrorFallback error={error} onReset={reset} />}
-                resetKeys={resetKeys}
-              >
-                <Component {...pageProps} />
-              </ErrorBoundary>
-              <Toaster />
-              <SpeedInsights />
-            </CurrencyProvider>
-          </UniversalAuthProvider>
-        </ThemeProvider>
-      </ErrorBoundary>
-    </I18nProvider>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="system"
+      enableSystem
+      disableTransitionOnChange
+    >
+      <I18nProvider>
+        <UniversalAuthProvider>
+          <Component {...pageProps} />
+          <Toaster />
+        </UniversalAuthProvider>
+      </I18nProvider>
+    </ThemeProvider>
   );
 }
+
+export default MyApp;

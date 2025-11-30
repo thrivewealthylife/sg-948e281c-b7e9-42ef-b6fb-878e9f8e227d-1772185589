@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { Json } from "@/integrations/supabase/database.types";
 
+type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type UserProfile = Database["public"]["Tables"]["profiles"]["Row"];
 
 export type Preferences = {
