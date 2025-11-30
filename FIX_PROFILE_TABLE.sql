@@ -75,7 +75,6 @@ WHERE id = '960743e0-f490-41cd-8b72-7f4f5543be40';
 INSERT INTO profiles (
     id,
     email,
-    full_name,
     plan,
     role,
     subscription_type,
@@ -85,7 +84,6 @@ INSERT INTO profiles (
 VALUES (
     '960743e0-f490-41cd-8b72-7f4f5543be40',
     'maf@thrivewealthylife.com',
-    'Mohamed Ali Ferjani',
     'free',
     'user',
     'free',
@@ -94,7 +92,6 @@ VALUES (
 )
 ON CONFLICT (id) DO UPDATE SET
     email = EXCLUDED.email,
-    full_name = EXCLUDED.full_name,
     updated_at = NOW();
 
 -- Final verification: Join profiles with auth.users
