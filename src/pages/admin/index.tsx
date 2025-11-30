@@ -235,7 +235,7 @@ export default function AdminDashboard() {
   // SIMPLIFIED: Direct role check using UAC profile
   const isAdmin = profile?.role === "admin" || profile?.role === "owner" || profile?.role === "superadmin";
 
-  // SIMPLIFIED: Single authorization effect
+  // ENHANCED: Force fresh profile on mount, then check authorization
   useEffect(() => {
     // Wait for auth to load
     if (authLoading) {
@@ -248,22 +248,33 @@ export default function AdminDashboard() {
       return;
     }
 
-    // User but no profile? Wait briefly then check
-    if (!profile) {
-      const timer = setTimeout(() => {
-        refreshProfile();
-      }, 1000);
-      return () => clearTimeout(timer);
-    }
+    // CRITICAL FIX: Force fresh profile fetch on first load
+    const initializeAdminAccess = async () => {
+      if (!profile) {
+        // No profile yet - wait for it to load
+        const timer = setTimeout(() => {
+          refreshProfile();
+        }, 1000);
+        return () => clearTimeout(timer);
+      }
 
-    // We have user and profile - check authorization
-    setIsCheckingAuth(false);
-    setIsAuthorized(isAdmin);
-    setShowAccessDenied(!isAdmin);
-    
-    if (isAdmin) {
-      console.log("[Admin] ✅ Access granted");
-    }
+      // Force a fresh profile fetch to ensure we have latest data
+      console.log("[Admin] Forcing fresh profile fetch for authorization...");
+      await refreshProfile();
+      
+      // After fresh fetch, check authorization
+      setIsCheckingAuth(false);
+      setIsAuthorized(isAdmin);
+      setShowAccessDenied(!isAdmin);
+      
+      if (isAdmin) {
+        console.log("[Admin] ✅ Access granted with role:", profile.role);
+      } else {
+        console.log("[Admin] ❌ Access denied - Role:", profile.role);
+      }
+    };
+
+    initializeAdminAccess();
   }, [authLoading, user, profile, isAdmin, router, refreshProfile]);
 
   // Load data when authorized
