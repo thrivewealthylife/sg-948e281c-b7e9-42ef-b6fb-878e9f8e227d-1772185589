@@ -3,7 +3,6 @@ import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, Sparkles, Brain, Zap, Heart, Lightbulb, Radio } from "lucide-react";
 import Image from "next/image";
-import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { Carousel, CarouselContent, CarouselItem } from "@/components/ui/carousel";
@@ -188,40 +187,26 @@ export default function PillarsPage() {
             {pillars.map((pillar, index) => (
               <CarouselItem key={pillar.id} className="basis-full">
                 {/* Background Image with Gradient Overlay */}
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={`pillar-bg-${pillar.id}-${index}`}
-                    initial={{ opacity: 0, scale: 1.1 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.95 }}
-                    transition={{ duration: 1.2, ease: "easeInOut" }}
-                    className="absolute inset-0"
-                  >
-                    <div className="relative w-full h-full">
-                      <Image
-                        src={pillar.coverImage}
-                        alt={pillar.name}
-                        fill
-                        className="object-cover object-center"
-                        priority={index < 2}
-                        quality={90}
-                      />
-                      {/* Multi-layer gradient overlay for better text readability */}
-                      <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/40 to-black/80" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent" />
-                    </div>
-                  </motion.div>
-                </AnimatePresence>
+                <div className="absolute inset-0">
+                  <div className="relative w-full h-full">
+                    <Image
+                      src={pillar.coverImage}
+                      alt={pillar.name}
+                      fill
+                      className="object-cover object-center transition-opacity duration-500"
+                      priority={index < 2}
+                      quality={90}
+                    />
+                    {/* Multi-layer gradient overlay for better text readability */}
+                    <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/40 to-black/80" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent" />
+                  </div>
+                </div>
 
                 {/* Content Container - Exact onboarding layout */}
                 <div className="relative z-10 flex flex-col items-center justify-between h-full px-6 py-12 md:py-16">
                   {/* Brand Header with Logo - Top */}
-                  <motion.div
-                    initial={{ opacity: 0, y: -20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8 }}
-                    className="flex-shrink-0 w-full flex justify-center"
-                  >
+                  <div className="flex-shrink-0 w-full flex justify-center animate-in fade-in slide-in-from-top-4 duration-700">
                     <div className="flex items-center gap-4">
                       <Image
                         src="/TWL-Favicon.svg"
@@ -235,39 +220,28 @@ export default function PillarsPage() {
                         Thrive Wealthy Life
                       </h1>
                     </div>
-                  </motion.div>
+                  </div>
 
                   {/* Main Content - Centered */}
                   <div className="flex-1 flex flex-col items-center justify-center text-center max-w-3xl">
-                    <AnimatePresence mode="wait">
-                      <motion.div
-                        key={`content-${pillar.id}-${index}`}
-                        initial={{ opacity: 0, y: 40 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -40 }}
-                        transition={{ duration: 0.8, ease: "easeOut" }}
-                        className="space-y-6"
-                      >
-                        {/* Pillar Name - Main Title */}
-                        <h2 className="text-5xl md:text-7xl lg:text-8xl font-bold text-white leading-tight tracking-tight">
-                          {pillar.name}
-                        </h2>
+                    <div
+                      key={`content-${pillar.id}-${index}`}
+                      className="space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-150"
+                    >
+                      {/* Pillar Name - Main Title */}
+                      <h2 className="text-5xl md:text-7xl lg:text-8xl font-bold text-white leading-tight tracking-tight">
+                        {pillar.name}
+                      </h2>
 
-                        {/* Subtitle */}
-                        <p className="text-xl md:text-2xl lg:text-3xl text-white/95 font-light leading-relaxed max-w-2xl mx-auto">
-                          {pillar.tagline}
-                        </p>
-                      </motion.div>
-                    </AnimatePresence>
+                      {/* Subtitle */}
+                      <p className="text-xl md:text-2xl lg:text-3xl text-white/95 font-light leading-relaxed max-w-2xl mx-auto">
+                        {pillar.tagline}
+                      </p>
+                    </div>
                   </div>
 
                   {/* Bottom Section - CTA and Navigation */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.8, delay: 0.3 }}
-                    className="flex-shrink-0 w-full max-w-md space-y-8"
-                  >
+                  <div className="flex-shrink-0 w-full max-w-md space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-700 delay-300">
                     {/* Dot Indicators */}
                     <div className="flex items-center justify-center gap-3">
                       {pillars.map((_, i) => (
@@ -295,7 +269,7 @@ export default function PillarsPage() {
                         </Button>
                       </Link>
                     </div>
-                  </motion.div>
+                  </div>
                 </div>
               </CarouselItem>
             ))}
