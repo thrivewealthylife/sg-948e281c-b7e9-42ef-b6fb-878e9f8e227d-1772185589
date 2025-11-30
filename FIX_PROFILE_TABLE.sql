@@ -1,45 +1,77 @@
--- DIAGNOSTIC QUERIES
--- Run these first to understand the current state
+-- ============================================
+-- DIAGNOSTIC: Check the actual foreign key constraint
+-- ============================================
 
--- 1. Check if your user exists in auth.users
-SELECT id, email, created_at, deleted_at
-FROM auth.users
+-- 1. Find the exact foreign key constraint details
+SELECT 
+    tc.constraint_name,
+    tc.table_schema,
+    tc.table_name,
+    kcu.column_name,
+    ccu.table_schema AS foreign_table_schema,
+    ccu.table_name AS foreign_table_name,
+    ccu.column_name AS foreign_column_name,
+    rc.delete_rule,
+    rc.update_rule
+FROM information_schema.table_constraints AS tc
+JOIN information_schema.key_column_usage AS kcu
+    ON tc.constraint_name = kcu.constraint_name
+    AND tc.table_schema = kcu.table_schema
+JOIN information_schema.constraint_column_usage AS ccu
+    ON ccu.constraint_name = tc.constraint_name
+    AND ccu.table_schema = tc.table_schema
+JOIN information_schema.referential_constraints AS rc
+    ON rc.constraint_name = tc.constraint_name
+    AND rc.constraint_schema = tc.table_schema
+WHERE tc.table_name = 'profiles' 
+    AND tc.constraint_type = 'FOREIGN KEY'
+    AND tc.constraint_name = 'profiles_id_fkey';
+
+-- 2. Check if there's a "users" table in public schema (the problem!)
+SELECT table_schema, table_name 
+FROM information_schema.tables 
+WHERE table_name = 'users';
+
+-- 3. Verify your user exists in auth.users (should return 1 row)
+SELECT id, email, created_at 
+FROM auth.users 
 WHERE id = '960743e0-f490-41cd-8b72-7f4f5543be40';
 
--- 2. Check if your profile already exists
-SELECT id, email, full_name, role, plan, created_at
-FROM profiles
+-- 4. Check if profile already exists
+SELECT id, email, created_at 
+FROM profiles 
 WHERE id = '960743e0-f490-41cd-8b72-7f4f5543be40';
 
--- 3. Check all foreign key constraints on profiles table
-SELECT
-    conname AS constraint_name,
-    conrelid::regclass AS table_name,
-    confrelid::regclass AS referenced_table,
-    a.attname AS column_name,
-    af.attname AS referenced_column
-FROM pg_constraint AS c
-JOIN pg_attribute AS a ON a.attnum = ANY(c.conkey) AND a.attrelid = c.conrelid
-JOIN pg_attribute AS af ON af.attnum = ANY(c.confkey) AND af.attrelid = c.confrelid
-WHERE c.conrelid = 'profiles'::regclass
-AND c.contype = 'f';
+-- ============================================
+-- FIX: Drop and recreate the foreign key constraint
+-- ============================================
 
--- SOLUTION 1: If profile already exists (most likely case)
--- The error happens because you're trying to INSERT when you should UPDATE
--- This is already fixed in the code, but if you need to manually update:
+-- Step 1: Drop the incorrect foreign key constraint
+ALTER TABLE profiles DROP CONSTRAINT IF EXISTS profiles_id_fkey;
 
+-- Step 2: Add the CORRECT foreign key constraint pointing to auth.users
+ALTER TABLE profiles 
+ADD CONSTRAINT profiles_id_fkey 
+FOREIGN KEY (id) 
+REFERENCES auth.users(id) 
+ON DELETE CASCADE;
+
+-- ============================================
+-- ALTERNATIVE FIX: If profile already exists, just update it
+-- ============================================
+
+-- If the profile row already exists, update it instead of trying to insert
 UPDATE profiles
 SET 
     email = 'maf@thrivewealthylife.com',
-    full_name = 'Your Name',
     updated_at = NOW()
 WHERE id = '960743e0-f490-41cd-8b72-7f4f5543be40';
 
--- SOLUTION 2: If you need to create a fresh profile
--- First delete the old one (if it exists)
-DELETE FROM profiles WHERE id = '960743e0-f490-41cd-8b72-7f4f5543be40';
+-- ============================================
+-- VERIFICATION: Confirm everything is fixed
+-- ============================================
 
--- Then insert a new one (make sure the user exists in auth.users first!)
+-- This should now work without foreign key errors
 INSERT INTO profiles (
     id,
     email,
@@ -53,7 +85,7 @@ INSERT INTO profiles (
 VALUES (
     '960743e0-f490-41cd-8b72-7f4f5543be40',
     'maf@thrivewealthylife.com',
-    'Your Name',
+    'Mohamed Ali Ferjani',
     'free',
     'user',
     'free',
@@ -65,43 +97,16 @@ ON CONFLICT (id) DO UPDATE SET
     full_name = EXCLUDED.full_name,
     updated_at = NOW();
 
--- SOLUTION 3: If the foreign key constraint is wrong
--- Check what the constraint is referencing
-SELECT 
-    tc.constraint_name,
-    tc.table_name,
-    kcu.column_name,
-    ccu.table_name AS foreign_table_name,
-    ccu.column_name AS foreign_column_name
-FROM information_schema.table_constraints AS tc
-JOIN information_schema.key_column_usage AS kcu
-    ON tc.constraint_name = kcu.constraint_name
-JOIN information_schema.constraint_column_usage AS ccu
-    ON ccu.constraint_name = tc.constraint_name
-WHERE tc.table_name = 'profiles' AND tc.constraint_type = 'FOREIGN KEY';
-
--- If the constraint is incorrectly pointing to a non-existent 'users' table
--- instead of 'auth.users', you may need to drop and recreate it:
-
--- Drop the incorrect foreign key constraint
-ALTER TABLE profiles DROP CONSTRAINT IF EXISTS profiles_id_fkey;
-
--- Add the correct foreign key constraint pointing to auth.users
-ALTER TABLE profiles 
-ADD CONSTRAINT profiles_id_fkey 
-FOREIGN KEY (id) 
-REFERENCES auth.users(id) 
-ON DELETE CASCADE;
-
--- VERIFICATION: After fixing, verify everything works
+-- Final verification: Join profiles with auth.users
 SELECT 
     p.id,
-    p.email,
+    p.email AS profile_email,
     p.full_name,
     p.role,
     p.plan,
     au.email AS auth_email,
-    au.created_at AS auth_created
+    au.created_at AS auth_created_at,
+    p.created_at AS profile_created_at
 FROM profiles p
 JOIN auth.users au ON p.id = au.id
 WHERE p.id = '960743e0-f490-41cd-8b72-7f4f5543be40';
