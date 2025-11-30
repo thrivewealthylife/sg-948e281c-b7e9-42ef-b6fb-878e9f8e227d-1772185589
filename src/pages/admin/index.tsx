@@ -744,6 +744,8 @@ export default function AdminDashboard() {
       setIsSavingPricing(true);
       const price = parseFloat(premiumPrice);
       if (isNaN(price) || price <= 0) throw new Error("Invalid price amount");
+      
+      // Save with the entered Stripe Price ID
       const saved = await pricingService.upsertPlan({
         plan_type: "premium",
         price,
@@ -752,13 +754,16 @@ export default function AdminDashboard() {
         billing_interval: "month",
         is_active: true,
       });
-      const newPrice = Number(saved?.price);
-      setPremiumPrice(Number.isFinite(newPrice) ? newPrice.toFixed(2) : String(saved?.price ?? price));
-      setPremiumStripeId(saved?.stripe_price_id ?? "");
-      await loadPricing();
+      
+      // Update state with saved values
+      if (saved) {
+        setPremiumPrice(String(saved.price));
+        setPremiumStripeId(saved.stripe_price_id || "");
+      }
+      
       toast({
         title: "Premium Monthly Updated",
-        description: `Price set to $${(Number.isFinite(newPrice) ? newPrice : price).toFixed(2)}/month`,
+        description: `Price set to $${price.toFixed(2)}/month with Stripe ID: ${premiumStripeId || 'none'}`,
       });
     } catch (error) {
       toast({
@@ -776,6 +781,8 @@ export default function AdminDashboard() {
       setIsSavingPricing(true);
       const price = parseFloat(annualPrice);
       if (isNaN(price) || price <= 0) throw new Error("Invalid price amount");
+      
+      // Save with the entered Stripe Price ID
       const saved = await pricingService.upsertPlan({
         plan_type: "premium",
         price,
@@ -784,13 +791,16 @@ export default function AdminDashboard() {
         billing_interval: "year",
         is_active: true,
       });
-      const newPrice = Number(saved?.price);
-      setAnnualPrice(Number.isFinite(newPrice) ? newPrice.toFixed(2) : String(saved?.price ?? price));
-      setAnnualStripeId(saved?.stripe_price_id ?? "");
-      await loadPricing();
+      
+      // Update state with saved values
+      if (saved) {
+        setAnnualPrice(String(saved.price));
+        setAnnualStripeId(saved.stripe_price_id || "");
+      }
+      
       toast({
         title: "Premium Annual Updated",
-        description: `Price set to $${(Number.isFinite(newPrice) ? newPrice : price).toFixed(2)}/year`,
+        description: `Price set to $${price.toFixed(2)}/year with Stripe ID: ${annualStripeId || 'none'}`,
       });
     } catch (error) {
       toast({
@@ -808,6 +818,8 @@ export default function AdminDashboard() {
       setIsSavingPricing(true);
       const price = parseFloat(lifetimePrice);
       if (isNaN(price) || price <= 0) throw new Error("Invalid price amount");
+      
+      // Save with the entered Stripe Price ID
       const saved = await pricingService.upsertPlan({
         plan_type: "lifetime",
         price,
@@ -816,13 +828,16 @@ export default function AdminDashboard() {
         billing_interval: "one_time",
         is_active: true,
       });
-      const newPrice = Number(saved?.price);
-      setLifetimePrice(Number.isFinite(newPrice) ? newPrice.toFixed(2) : String(saved?.price ?? price));
-      setLifetimeStripeId(saved?.stripe_price_id ?? "");
-      await loadPricing();
+      
+      // Update state with saved values
+      if (saved) {
+        setLifetimePrice(String(saved.price));
+        setLifetimeStripeId(saved.stripe_price_id || "");
+      }
+      
       toast({
         title: "Lifetime Plan Updated",
-        description: `Price set to $${(Number.isFinite(newPrice) ? newPrice : price).toFixed(2)} one-time`,
+        description: `Price set to $${price.toFixed(2)} one-time with Stripe ID: ${lifetimeStripeId || 'none'}`,
       });
     } catch (error) {
       toast({
