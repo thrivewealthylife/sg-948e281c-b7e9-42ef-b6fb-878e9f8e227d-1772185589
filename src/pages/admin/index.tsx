@@ -176,7 +176,7 @@ export default function AdminDashboard() {
   const [isStartingAnnual, setIsStartingAnnual] = useState(false);
   const [isStartingLifetime, setIsStartingLifetime] = useState(false);
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
-  const [hasStripeCustomer, setHasStripeCustomer, setHasStripeCustomer] = useState(false);
+  const [hasStripeCustomer, setHasStripeCustomer] = useState(false);
 
   // Stripe configuration state
   const [isSavingStripeConfig, setIsSavingStripeConfig] = useState(false);
@@ -236,8 +236,8 @@ export default function AdminDashboard() {
   
   // Simplified useEffect hooks
   useEffect(() => {
-    // Still loading auth state
-    if (authLoading) {
+    // Still loading auth state, do nothing
+    if (isLoadingAuth) {
       return;
     }
   
@@ -255,7 +255,7 @@ export default function AdminDashboard() {
   
     // User is authorized, load data
     loadDashboardData();
-  }, [authLoading, user, isAdmin, router]);
+  }, [isLoadingAuth, user, isAdmin, router]);
 
 
   const loadDashboardData = async () => {
