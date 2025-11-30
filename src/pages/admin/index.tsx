@@ -97,7 +97,8 @@ import { cn } from "@/lib/utils";
 import { 
   isUserAdmin, 
   adminBypassAllChecks, 
-  isHardcodedAdmin 
+  isHardcodedAdmin,
+  isAdminRole
 } from "@/lib/admin-whitelist";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -165,9 +166,9 @@ export default function AdminDashboard() {
       isHardcodedAdmin: isHardcodedAdmin(user?.email),
       isAdminRole: isAdminRole(profile?.role),
       adminBypass: adminBypassAllChecks(user?.email, profile?.role),
-      loading
+      loading: authLoading
     });
-  }, [user, profile, loading]);
+  }, [user, profile, authLoading]);
 
   // CRITICAL: Wait for both auth AND profile to load before checking authorization
   const isLoadingAuth = authLoading || (user && !profile);

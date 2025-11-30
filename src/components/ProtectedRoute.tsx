@@ -18,6 +18,7 @@ interface ProtectedRouteProps {
   requiredPlan?: "free" | "premium" | "lifetime";
   requiredRole?: "user" | "premium" | "admin" | "owner" | "superadmin";
   requireAdmin?: boolean;
+  requiresSubscription?: boolean;
 }
 
 type PlanKey = "free" | "premium" | "lifetime";
