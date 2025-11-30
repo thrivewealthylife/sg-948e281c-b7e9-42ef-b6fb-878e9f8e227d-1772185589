@@ -89,6 +89,50 @@ export type Database = {
         }
         Relationships: []
       }
+      admins: {
+        Row: {
+          can_impersonate: boolean | null
+          can_manage_billing: boolean | null
+          can_manage_content: boolean | null
+          created_at: string | null
+          flags: Json | null
+          id: string
+          notes: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          can_impersonate?: boolean | null
+          can_manage_billing?: boolean | null
+          can_manage_content?: boolean | null
+          created_at?: string | null
+          flags?: Json | null
+          id?: string
+          notes?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          can_impersonate?: boolean | null
+          can_manage_billing?: boolean | null
+          can_manage_content?: boolean | null
+          created_at?: string | null
+          flags?: Json | null
+          id?: string
+          notes?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       affirmation_favorites: {
         Row: {
           affirmation_id: string

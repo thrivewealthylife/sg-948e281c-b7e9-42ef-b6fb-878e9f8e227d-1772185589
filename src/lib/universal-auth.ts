@@ -64,14 +64,16 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
     // STEP 1: Try cached profile first (instant)
     const cachedProfile = profileService.getCachedProfile(targetUserId);
     if (cachedProfile) {
-      console.log("[UAC] ✅ Using cached profile:", {
+      console.log("[UAC] ✅ Using cached profile (instant):", {
         plan: cachedProfile.plan,
         role: cachedProfile.role,
         subscription_type: cachedProfile.subscription_type
       });
-      updateAuthState({ profile: cachedProfile });
       
-      // Check if admin needs plan upgrade (in background)
+      // Update state immediately with cached profile
+      updateAuthState({ profile: cachedProfile, loading: false });
+      
+      // Check if admin needs plan upgrade (in background, non-blocking)
       profileService.ensureAdminHasLifetimePlan(targetUserId, cachedProfile.role, cachedProfile.plan)
         .then(upgraded => {
           if (upgraded) {
@@ -89,18 +91,21 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
       return cachedProfile;
     }
 
-    // STEP 2: No cache, fetch from database
+    // STEP 2: No cache, fetch from database (block until complete)
     console.log("[UAC] 🔍 No cache, fetching from database...");
     const freshProfile = await profileService.getProfile(targetUserId);
 
     if (freshProfile) {
-      console.log("[UAC] ✅ Profile fetched:", {
+      console.log("[UAC] ✅ Profile fetched from database:", {
         plan: freshProfile.plan,
         role: freshProfile.role,
         subscription_type: freshProfile.subscription_type
       });
 
-      // STEP 3: Check if admin needs plan upgrade
+      // Update state immediately
+      updateAuthState({ profile: freshProfile, loading: false });
+
+      // STEP 3: Check if admin needs plan upgrade (blocking to ensure correct state)
       const upgraded = await profileService.ensureAdminHasLifetimePlan(
         targetUserId, 
         freshProfile.role, 
@@ -112,21 +117,22 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
         // Fetch the updated profile after upgrade
         const updatedProfile = await profileService.forceRefreshProfile(targetUserId);
         if (updatedProfile) {
-          updateAuthState({ profile: updatedProfile });
+          updateAuthState({ profile: updatedProfile, loading: false });
           return updatedProfile;
         }
       }
 
-      updateAuthState({ profile: freshProfile });
       return freshProfile;
     }
 
-    // STEP 4: Profile not found (user might be newly registered)
+    // STEP 4: Profile not found
     console.warn("[UAC] ⚠️ Profile not found for user:", targetUserId);
+    updateAuthState({ profile: null, loading: false });
     return null;
 
   } catch (error) {
     console.error("[UAC] ❌ Fetch profile error:", error);
+    updateAuthState({ profile: null, loading: false });
     return null;
   }
 }
@@ -366,6 +372,7 @@ export function isAuthenticated(): boolean {
 
 /**
  * ENHANCED: Initialize UAC with profile cache integration
+ * CRITICAL: Profile must load completely before initialization completes
  */
 export async function initialize(): Promise<void> {
   try {
@@ -380,11 +387,15 @@ export async function initialize(): Promise<void> {
       updateAuthState({
         user: session.user,
         session: session,
-        loading: false,
+        loading: true, // Keep loading true until profile loads
       });
 
-      // Fetch profile with cache integration (instant from cache)
+      // CRITICAL: Wait for profile to load completely before finishing initialization
       await fetchProfile(session.user.id);
+      
+      // Profile is now loaded (or confirmed to not exist)
+      // fetchProfile already updated loading: false
+      console.log("[UAC] ✅ Initialization complete with profile loaded");
     } else {
       console.log("[UAC] ℹ️ No session found");
       updateAuthState({

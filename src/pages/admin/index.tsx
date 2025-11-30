@@ -149,9 +149,10 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState("overview");
   const [isLoading, setIsLoading] = useState(true);
 
-  // SIMPLIFIED: Direct authorization check - no complex state
-  const isAdmin = !authLoading && !!user && (profile?.role === "admin" || profile?.role === "owner" || profile?.role === "superadmin");
-  const showAccessDenied = !authLoading && !!user && !isAdmin;
+  // CRITICAL: Wait for both auth AND profile to load before checking authorization
+  const isLoadingAuth = authLoading || (user && !profile);
+  
+  const isAdmin = profile?.role && ["admin", "owner", "superadmin"].includes(profile.role.toLowerCase().trim());
 
   // Profile debug state
   const [debugProfile, setDebugProfile] = useState<any>(null);
@@ -175,7 +176,7 @@ export default function AdminDashboard() {
   const [isStartingAnnual, setIsStartingAnnual] = useState(false);
   const [isStartingLifetime, setIsStartingLifetime] = useState(false);
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
-  const [hasStripeCustomer, setHasStripeCustomer] = useState(false);
+  const [hasStripeCustomer, setHasStripeCustomer, setHasStripeCustomer] = useState(false);
 
   // Stripe configuration state
   const [isSavingStripeConfig, setIsSavingStripeConfig] = useState(false);
@@ -1259,7 +1260,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
   };
 
   // Conditional returns must be after all hooks
-  if (authLoading) {
+  if (isLoadingAuth) {
     return (
       <AppLayout>
         <div className="flex flex-col items-center justify-center h-screen">
@@ -1270,7 +1271,12 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
     );
   }
 
-  if (showAccessDenied) {
+  if (!user) {
+    router.push("/login");
+    return null;
+  }
+
+  if (!isAdmin) {
     return (
       <AppLayout>
         <div className="flex flex-col items-center justify-center h-screen p-6 text-center">
