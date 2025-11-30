@@ -12,6 +12,10 @@ import {
   isHardcodedAdmin 
 } from "@/lib/admin-whitelist";
 import { profileService } from "@/services/profileService";
+import { 
+  isSuperAdmin, 
+  superAdminBypass 
+} from "@/lib/super-admin";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -41,12 +45,26 @@ function hasPlanAccess(currentPlan: string | null | undefined, requiredPlan: Pla
 
 export function ProtectedRoute({ children, requiredRole, requiresSubscription = false }: ProtectedRouteProps) {
   const router = useRouter();
-  const { user, profile, loading } = useUniversalAuth();
-  const [isAuthorized, setIsAuthorized] = useState(false);
-  const [authLoading, setAuthLoading] = useState(true);
+  const { user, profile, authLoading } = useUniversalAuth();
+  const [accessGranted, setAccessGranted] = useState(false);
+  const [checkComplete, setCheckComplete] = useState(false);
 
   useEffect(() => {
-    const checkAuth = async () => {
+    async function checkAccess() {
+      // Wait for auth to finish loading
+      if (authLoading) {
+        console.log("[ProtectedRoute] Auth still loading...");
+        return;
+      }
+
+      // 🚀 SUPER ADMIN BYPASS - Grant immediate access
+      if (user?.email && superAdminBypass(user.email)) {
+        console.log("🚀 SUPER ADMIN BYPASS - Granting full access:", user.email);
+        setAccessGranted(true);
+        setCheckComplete(true);
+        return;
+      }
+
       // Enhanced debugging
       console.log("[ProtectedRoute] 🔍 Checking authorization:", {
         path: router.pathname,
@@ -55,13 +73,8 @@ export function ProtectedRoute({ children, requiredRole, requiresSubscription = 
         profilePlan: profile?.plan,
         requiredRole,
         requiresSubscription,
-        loading
+        authLoading
       });
-
-      if (loading) {
-        console.log("[ProtectedRoute] ⏳ Still loading auth...");
-        return;
-      }
 
       if (!user || !profile) {
         console.log("[ProtectedRoute] ❌ No user or profile, redirecting to login");
@@ -85,8 +98,8 @@ export function ProtectedRoute({ children, requiredRole, requiresSubscription = 
 
       if (bypassEnabled) {
         console.log("[ProtectedRoute] 🚀 ADMIN BYPASS ACTIVATED - Full access granted");
-        setIsAuthorized(true);
-        setAuthLoading(false);
+        setAccessGranted(true);
+        setCheckComplete(true);
         return;
       }
 
@@ -107,12 +120,12 @@ export function ProtectedRoute({ children, requiredRole, requiresSubscription = 
       }
 
       console.log("[ProtectedRoute] ✅ Authorization passed");
-      setIsAuthorized(true);
-      setAuthLoading(false);
+      setAccessGranted(true);
+      setCheckComplete(true);
     };
 
-    checkAuth();
-  }, [user, profile, loading, requiredRole, requiresSubscription, router]);
+    checkAccess();
+  }, [user, profile, authLoading, requiredRole, requiresSubscription, router]);
 
   // Auto-repair admin profile on mount
   useEffect(() => {
@@ -133,7 +146,7 @@ export function ProtectedRoute({ children, requiredRole, requiresSubscription = 
     autoRepair();
   }, [profile?.id, user?.id]);
 
-  if (loading || authLoading) {
+  if (authLoading || !checkComplete) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
@@ -141,7 +154,7 @@ export function ProtectedRoute({ children, requiredRole, requiresSubscription = 
     );
   }
 
-  if (!isAuthorized) {
+  if (!accessGranted) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen p-4">
         <h1 className="text-2xl font-bold mb-4">Access Denied</h1>

@@ -1,6 +1,11 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { profileService } from "@/services/profileService";
+import { 
+  isSuperAdmin, 
+  isUserSuperAdmin, 
+  getSuperAdminProfile,
+  superAdminBypass 
+} from "@/lib/super-admin";
 import type { User, Session } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -376,4 +381,30 @@ export async function initialize(): Promise<void> {
 
 export function getAuthState(): AuthState {
   return { ...authState };
+}
+
+async function getCurrentUser() {
+  try {
+    const { data: { user }, error } = await supabase.auth.getUser();
+    
+    if (error) throw error;
+    if (!user) return null;
+
+    // 🚀 SUPER ADMIN BYPASS: Check before any database queries
+    if (isUserSuperAdmin(user)) {
+      console.log("🚀 SUPER ADMIN DETECTED - Bypassing all checks:", user.email);
+      const superAdminProfile = getSuperAdminProfile(user.email!);
+      return {
+        ...user,
+        profile: superAdminProfile
+      };
+    }
+
+    // Normal users: fetch profile from database
+    const profile = await profileService.getProfile(user.id);
+    return profile ? { ...user, profile } : user;
+  } catch (error) {
+    console.error("Error getting current user:", error);
+    return null;
+  }
 }

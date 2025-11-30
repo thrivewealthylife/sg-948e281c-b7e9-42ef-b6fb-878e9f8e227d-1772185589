@@ -5,6 +5,11 @@ import {
   adminBypassAllChecks, 
   isHardcodedAdmin 
 } from "@/lib/admin-whitelist";
+import { 
+  superAdminBypass,
+  checkSuperAdminPermission,
+  checkSuperAdminSubscription 
+} from "@/lib/super-admin";
 
 type UserRole = "user" | "premium" | "admin" | "owner" | "superadmin";
 type UserPlan = "free" | "premium" | "lifetime";
@@ -274,29 +279,43 @@ export const authorizationService: AuthorizationService = {
    * Check if user has access to a specific plan tier
    * CRITICAL: Admin users from whitelist bypass all plan checks
    */
-  hasPlanAccess(userPlan: string | null | undefined, requiredPlan: string, userRole?: string | null): boolean {
-    // CRITICAL: Admin whitelist bypass - admins have access to everything
-    if (isAdminRole(userRole)) {
-      console.log("[AuthorizationService] 🚀 ADMIN BYPASS - Plan access granted via whitelist");
-      return true;
+  async hasPlanAccess(userId: string, requiredPlan: string): Promise<boolean> {
+    try {
+      // Get user's email first for super admin check
+      const { data: userData } = await supabase.auth.getUser();
+      
+      // 🚀 SUPER ADMIN BYPASS: Always return true
+      if (userData?.user?.email && checkSuperAdminSubscription(userData.user.email)) {
+        return true;
+      }
+
+      // Existing admin bypass logic
+      const isAdmin = adminBypassAllChecks(userId);
+      if (isAdmin) {
+        console.log(`[AuthorizationService] Admin user - plan access '${requiredPlan}' granted`);
+        return true;
+      }
+
+      // If no plan required, grant access
+      if (!requiredPlan) return true;
+
+      // If user has no plan, default to "free"
+      const currentPlan = userPlan || "free";
+
+      // Plan hierarchy: lifetime > premium > free
+      const planHierarchy: Record<string, number> = {
+        free: 0,
+        premium: 1,
+        lifetime: 2
+      };
+
+      const userPlanLevel = planHierarchy[currentPlan] ?? 0;
+      const requiredPlanLevel = planHierarchy[requiredPlan] ?? 0;
+
+      return userPlanLevel >= requiredPlanLevel;
+    } catch (error) {
+      console.error("[Authorization] Plan access error:", error);
+      return false;
     }
-
-    // If no plan required, grant access
-    if (!requiredPlan) return true;
-
-    // If user has no plan, default to "free"
-    const currentPlan = userPlan || "free";
-
-    // Plan hierarchy: lifetime > premium > free
-    const planHierarchy: Record<string, number> = {
-      free: 0,
-      premium: 1,
-      lifetime: 2
-    };
-
-    const userPlanLevel = planHierarchy[currentPlan] ?? 0;
-    const requiredPlanLevel = planHierarchy[requiredPlan] ?? 0;
-
-    return userPlanLevel >= requiredPlanLevel;
   },
 };
