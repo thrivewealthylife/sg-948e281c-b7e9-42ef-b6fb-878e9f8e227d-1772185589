@@ -242,9 +242,9 @@ export default function PillarsPage() {
                       </AnimatePresence>
 
                       {/* Content Container - Floating centered text with button at bottom */}
-                      <div className="relative z-10 flex flex-col items-center justify-between h-full px-6 py-12 md:py-16">
-                        {/* Top spacer */}
-                        <div className="flex-shrink-0 h-12" />
+                      <div className="relative z-10 flex flex-col items-center justify-between h-full px-6 py-16 md:py-16">
+                        {/* Top spacer - increased for mobile menu clearance */}
+                        <div className="flex-shrink-0 h-20 md:h-12" />
 
                         {/* Main Content - Centered */}
                         <div className="flex-1 flex flex-col items-center justify-center text-center max-w-2xl">
@@ -257,30 +257,30 @@ export default function PillarsPage() {
                               transition={{ duration: 0.8, ease: "easeOut" }}
                               className="space-y-6"
                             >
-                              {/* Pillar Name - Main Title */}
-                              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight tracking-tight">
+                              {/* Pillar Name - H2 Title */}
+                              <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white leading-tight tracking-tight">
                                 {pillar.name}
-                              </h1>
+                              </h2>
                               
                               {/* Tagline - Subtitle */}
-                              <p className="text-lg md:text-xl lg:text-2xl text-white/95 font-light leading-relaxed max-w-xl mx-auto">
+                              <p className="text-base md:text-lg lg:text-xl text-white/95 font-light leading-relaxed max-w-xl mx-auto">
                                 {pillar.tagline}
                               </p>
                             </motion.div>
                           </AnimatePresence>
                         </div>
 
-                        {/* Bottom Section - CTA Button */}
+                        {/* Bottom Section - CTA Button - moved higher with reduced size */}
                         <motion.div
                           initial={{ opacity: 0, y: 30 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ duration: 0.8, delay: 0.3 }}
-                          className="flex-shrink-0 w-full max-w-md"
+                          className="flex-shrink-0 w-full max-w-sm mb-8 md:mb-4"
                         >
                           <Link href={`/pillars/${pillar.id}`} className="block">
                             <Button
                               size="lg"
-                              className="w-full h-16 bg-white hover:bg-white/90 text-gray-900 font-bold text-xl shadow-2xl transition-all duration-300 hover:scale-105 hover:shadow-white/20"
+                              className="w-full h-14 md:h-16 bg-white hover:bg-white/90 text-gray-900 font-bold text-lg md:text-xl shadow-2xl transition-all duration-300 hover:scale-105 hover:shadow-white/20"
                             >
                               Explore Pillar
                             </Button>
