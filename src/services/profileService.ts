@@ -14,81 +14,38 @@ export type Preferences = {
   };
 };
 
-// CACHE CONFIGURATION
-const PROFILE_CACHE_KEY = "twl_profile_cache";
-const PROFILE_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
-
-interface CachedProfile {
-  profile: UserProfile;
-  timestamp: number;
-}
+// Cache for profile data (5 minutes)
+const profileCache = new Map<string, { profile: Profile; timestamp: number }>();
+const CACHE_TTL = 300000; // 5 minutes
 
 export const profileService = {
   /**
-   * Get cached profile from localStorage (instant load)
+   * Get cached profile if available (for instant loading)
    */
-  getCachedProfile(userId: string): UserProfile | null {
-    try {
-      const cached = localStorage.getItem(`${PROFILE_CACHE_KEY}_${userId}`);
-      if (!cached) return null;
-      
-      const parsed: CachedProfile = JSON.parse(cached);
-      const age = Date.now() - parsed.timestamp;
-      
-      // Return cached profile even if stale (we'll refresh in background)
-      if (age < PROFILE_CACHE_TTL * 2) { // Allow 10 min stale cache
-        console.log("[profileService] 📦 Using cached profile (age:", Math.round(age / 1000), "seconds)");
-        return parsed.profile;
-      }
-      
-      return null;
-    } catch (error) {
-      console.error("[profileService] Error reading cache:", error);
-      return null;
+  getCachedProfile(userId: string): Profile | null {
+    const cached = profileCache.get(userId);
+    if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+      console.log("[ProfileService] ✅ Cache HIT for user:", userId);
+      return cached.profile;
     }
+    console.log("[ProfileService] ❌ Cache MISS for user:", userId);
+    return null;
   },
 
   /**
-   * Cache profile to localStorage for instant next load
-   */
-  cacheProfile(profile: UserProfile): void {
-    try {
-      const cached: CachedProfile = {
-        profile,
-        timestamp: Date.now()
-      };
-      localStorage.setItem(`${PROFILE_CACHE_KEY}_${profile.id}`, JSON.stringify(cached));
-      console.log("[profileService] 💾 Profile cached for instant loading");
-    } catch (error) {
-      console.error("[profileService] Error caching profile:", error);
-    }
-  },
-
-  /**
-   * Clear cached profile
+   * Clear cached profile for a specific user
    */
   clearCachedProfile(userId: string): void {
-    try {
-      localStorage.removeItem(`${PROFILE_CACHE_KEY}_${userId}`);
-    } catch (error) {
-      console.error("[profileService] Error clearing cache:", error);
-    }
+    console.log("[ProfileService] 🗑️ Clearing cache for user:", userId);
+    profileCache.delete(userId);
   },
 
   /**
-   * Clears all user profile caches. Used for cross-tab logout.
+   * Clear all profile caches (use on logout)
    */
   clearCache(): void {
-    try {
-      Object.keys(localStorage).forEach(key => {
-        if (key.startsWith(PROFILE_CACHE_KEY)) {
-          localStorage.removeItem(key);
-        }
-      });
-      console.log("[profileService] 🧹 All profile caches cleared");
-    } catch (error) {
-      console.error("[profileService] Error clearing all profile caches:", error);
-    }
+    console.log("[ProfileService] 🗑️ Clearing ALL profile caches");
+    profileCache.clear();
   },
 
   /**
@@ -126,7 +83,7 @@ export const profileService = {
       });
 
       // Cache the fresh profile
-      this.cacheProfile(data);
+      profileCache.set(userId, { profile: data, timestamp: Date.now() });
 
       return data;
     } catch (error) {
@@ -136,17 +93,15 @@ export const profileService = {
   },
 
   /**
-   * FORCE REFRESH - Clears ALL caches and fetches fresh profile from database
-   * Use this when you need to guarantee the latest data (e.g., after subscription changes)
+   * Force refresh profile bypassing all caches
    */
-  async forceRefreshProfile(userId: string): Promise<UserProfile | null> {
+  async forceRefreshProfile(userId: string): Promise<Profile | null> {
+    console.log("[ProfileService] 🔄 FORCE REFRESH - Bypassing all caches for user:", userId);
+    
+    // Clear cache first
+    this.clearCachedProfile(userId);
+    
     try {
-      console.log("[profileService] 🔄 FORCE REFRESH - Clearing all caches and fetching fresh data");
-      
-      // Step 1: Clear localStorage cache
-      this.clearCachedProfile(userId);
-      
-      // Step 2: Force fresh database query (bypasses Supabase cache)
       const { data, error } = await supabase
         .from("profiles")
         .select("*")
@@ -154,29 +109,25 @@ export const profileService = {
         .single();
 
       if (error) {
-        if (error.code === "PGRST116") {
-          console.warn("[profileService] No profile found for user:", userId);
-          return null;
-        }
-        console.error("[profileService] Database error:", error);
-        return null;
+        console.error("[ProfileService] ❌ Force refresh error:", error);
+        throw error;
       }
 
-      console.log("[profileService] ✅ FORCE REFRESH SUCCESS:", {
-        email: data.email,
-        role: data.role,
-        plan: data.plan,
-        subscription_type: data.subscription_type,
-        subscription_status: data.subscription_status
-      });
+      if (data) {
+        // Update cache with fresh data
+        profileCache.set(userId, { profile: data, timestamp: Date.now() });
+        console.log("[ProfileService] ✅ Profile force-refreshed:", {
+          plan: data.plan,
+          role: data.role,
+          subscription_type: data.subscription_type
+        });
+        return data;
+      }
 
-      // Step 3: Update cache with fresh data
-      this.cacheProfile(data);
-
-      return data;
-    } catch (error) {
-      console.error("[profileService] Unexpected error in forceRefreshProfile:", error);
       return null;
+    } catch (error) {
+      console.error("[ProfileService] ❌ Unexpected error in forceRefreshProfile:", error);
+      throw error;
     }
   },
 
@@ -223,7 +174,7 @@ export const profileService = {
         });
 
         // Cache the profile for next load
-        this.cacheProfile(data);
+        profileCache.set(userId, { profile: data, timestamp: Date.now() });
 
         return data;
       } catch (error) {
