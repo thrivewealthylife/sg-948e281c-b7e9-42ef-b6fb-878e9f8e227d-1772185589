@@ -1,7 +1,11 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { Json } from "@/integrations/supabase/database.types";
+import { 
+  isHardcodedAdmin,
+  getAdminRoleOverride,
+  getAdminPlanOverride
+} from "@/lib/admin-whitelist";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type UserProfile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -20,17 +24,12 @@ export type Preferences = {
 const profileCache = new Map<string, { profile: Profile; timestamp: number }>();
 const CACHE_TTL = 300000; // 5 minutes
 
-// Admin email from environment (this is the source of truth)
-const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL || "iandre335@gmail.com";
-
 /**
- * SIMPLIFIED: Check if email is admin
- * This is the ONLY place we check admin status
+ * SIMPLIFIED: Check if email is admin using the admin whitelist
+ * This delegates to the centralized admin whitelist system
  */
 function isAdminEmail(email: string | null | undefined): boolean {
-  if (!email) return false;
-  const normalized = email.toLowerCase().trim();
-  return normalized === ADMIN_EMAIL.toLowerCase();
+  return isHardcodedAdmin(email);
 }
 
 export const profileService = {
@@ -136,21 +135,31 @@ export const profileService = {
    * This is the ONLY admin repair function needed
    */
   async ensureAdminProfile(profile: Profile): Promise<Profile> {
+    // Get expected values from admin whitelist
+    const expectedRole = getAdminRoleOverride(profile.email);
+    const expectedPlan = getAdminPlanOverride(profile.email);
+    
     // Quick check - if already correct, return immediately
-    if (profile.role === "owner" && profile.plan === "lifetime") {
+    if (profile.role === expectedRole && profile.plan === expectedPlan) {
       return profile;
     }
 
-    console.log("[ProfileService] 🔧 Repairing admin profile...");
+    console.log("[ProfileService] 🔧 Repairing admin profile...", {
+      currentRole: profile.role,
+      expectedRole,
+      currentPlan: profile.plan,
+      expectedPlan
+    });
     
     try {
       const { data, error } = await supabase
         .from("profiles")
         .update({
-          role: "owner",
-          plan: "lifetime",
-          subscription_type: "lifetime",
-          subscription_status: "active"
+          role: expectedRole || "owner",
+          plan: expectedPlan || "lifetime",
+          subscription_type: expectedPlan || "lifetime",
+          subscription_status: "active",
+          is_super_admin: true
         })
         .eq("id", profile.id)
         .select()
@@ -161,7 +170,7 @@ export const profileService = {
         return profile;
       }
 
-      console.log("[ProfileService] ✅ Admin profile repaired");
+      console.log("[ProfileService] ✅ Admin profile repaired successfully");
       return data || profile;
     } catch (error) {
       console.error("[ProfileService] ❌ Unexpected error repairing admin:", error);
@@ -200,18 +209,21 @@ export const profileService = {
         return existingProfile;
       }
 
-      // Create new profile
+      // Create new profile - use admin whitelist to determine role/plan
       const isAdmin = isAdminEmail(email);
+      const adminRole = getAdminRoleOverride(email);
+      const adminPlan = getAdminPlanOverride(email);
       
       const newProfile = {
         id: userId,
         email,
         full_name: fullName || email.split("@")[0] || "User",
         avatar_url: null,
-        plan: isAdmin ? "lifetime" : "free",
-        role: isAdmin ? "owner" : "user",
-        subscription_type: isAdmin ? "lifetime" : "free",
+        plan: isAdmin ? (adminPlan || "lifetime") : "free",
+        role: isAdmin ? (adminRole || "owner") : "user",
+        subscription_type: isAdmin ? (adminPlan || "lifetime") : "free",
         subscription_status: "active",
+        is_super_admin: isAdmin,
         metadata: {},
         birthday: null,
         crm_lead_id: null,
