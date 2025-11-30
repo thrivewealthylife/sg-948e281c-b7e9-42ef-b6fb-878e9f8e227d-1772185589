@@ -516,7 +516,7 @@ class PipelineFlowService {
         completed_steps: session.state.completed_steps
       };
 
-      // eslint-disable-next-line no-new-func
+       
       return new Function('context', `with(context) { return ${condition}; }`)(context);
     } catch (error) {
       console.error("[Pipeline] Condition evaluation error:", error);
