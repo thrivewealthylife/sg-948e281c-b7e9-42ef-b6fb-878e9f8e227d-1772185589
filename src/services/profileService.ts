@@ -50,6 +50,53 @@ export const profileService = {
   },
 
   /**
+   * Check if user is admin and upgrade their plan to lifetime if needed
+   */
+  async ensureAdminHasLifetimePlan(userId: string, role: string | null, currentPlan: string | null): Promise<boolean> {
+    const isAdmin = role && ["admin", "owner", "superadmin"].includes(role.toLowerCase().trim());
+    
+    if (!isAdmin) {
+      return false;
+    }
+
+    // Admin user should have lifetime plan
+    if (currentPlan !== "lifetime") {
+      console.log("[ProfileService] 🔧 Admin user detected with non-lifetime plan. Upgrading...");
+      
+      try {
+        const { data, error } = await supabase
+          .from("profiles")
+          .update({ 
+            plan: "lifetime",
+            subscription_type: "lifetime",
+            subscription_status: "active"
+          })
+          .eq("id", userId)
+          .select()
+          .single();
+
+        if (error) {
+          console.error("[ProfileService] ❌ Failed to upgrade admin plan:", error);
+          return false;
+        }
+
+        // Update cache with new plan
+        if (data) {
+          profileCache.set(userId, { profile: data, timestamp: Date.now() });
+          console.log("[ProfileService] ✅ Admin user upgraded to lifetime plan");
+        }
+        
+        return true;
+      } catch (error) {
+        console.error("[ProfileService] ❌ Unexpected error upgrading admin plan:", error);
+        return false;
+      }
+    }
+
+    return false;
+  },
+
+  /**
    * AGGRESSIVE FRESH FETCH - Forces database query with no caching
    * Uses Supabase headers to bypass all cache layers
    */
@@ -133,7 +180,7 @@ export const profileService = {
   },
 
   /**
-   * Standard profile fetch with retry logic
+   * Standard profile fetch with retry logic and admin plan upgrade
    * Tries 3 times with exponential backoff if query fails
    */
   async getProfile(userId: string): Promise<UserProfile | null> {
@@ -173,6 +220,23 @@ export const profileService = {
           role: data.role,
           plan: data.plan
         });
+
+        // Check if admin user needs plan upgrade
+        const upgraded = await this.ensureAdminHasLifetimePlan(userId, data.role, data.plan);
+        
+        if (upgraded) {
+          // Fetch updated profile after upgrade
+          const { data: updatedData } = await supabase
+            .from("profiles")
+            .select("*")
+            .eq("id", userId)
+            .single();
+          
+          if (updatedData) {
+            profileCache.set(userId, { profile: updatedData, timestamp: Date.now() });
+            return updatedData;
+          }
+        }
 
         // Cache the profile for next load
         profileCache.set(userId, { profile: data, timestamp: Date.now() });
