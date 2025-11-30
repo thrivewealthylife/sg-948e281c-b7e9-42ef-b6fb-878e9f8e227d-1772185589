@@ -761,9 +761,12 @@ export default function AdminDashboard() {
         setPremiumStripeId(saved.stripe_price_id || "");
       }
       
+      // Reload pricing to ensure consistency
+      await loadPricing();
+      
       toast({
         title: "Premium Monthly Updated",
-        description: `Price set to $${price.toFixed(2)}/month with Stripe ID: ${premiumStripeId || 'none'}`,
+        description: `Price set to $${price.toFixed(2)}/month with Stripe ID: ${saved?.stripe_price_id || 'none'}`,
       });
     } catch (error) {
       toast({
@@ -798,9 +801,12 @@ export default function AdminDashboard() {
         setAnnualStripeId(saved.stripe_price_id || "");
       }
       
+      // Reload pricing to ensure consistency
+      await loadPricing();
+      
       toast({
         title: "Premium Annual Updated",
-        description: `Price set to $${price.toFixed(2)}/year with Stripe ID: ${annualStripeId || 'none'}`,
+        description: `Price set to $${price.toFixed(2)}/year with Stripe ID: ${saved?.stripe_price_id || 'none'}`,
       });
     } catch (error) {
       toast({
@@ -835,9 +841,12 @@ export default function AdminDashboard() {
         setLifetimeStripeId(saved.stripe_price_id || "");
       }
       
+      // Reload pricing to ensure consistency
+      await loadPricing();
+      
       toast({
         title: "Lifetime Plan Updated",
-        description: `Price set to $${price.toFixed(2)} one-time with Stripe ID: ${lifetimeStripeId || 'none'}`,
+        description: `Price set to $${price.toFixed(2)} one-time with Stripe ID: ${saved?.stripe_price_id || 'none'}`,
       });
     } catch (error) {
       toast({
