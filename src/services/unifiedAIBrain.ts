@@ -254,6 +254,35 @@ class UnifiedAIBrain {
   ): Promise<AIBrainResponse> {
     const { task, pillarSlug, requiresGrounding } = taskDetection;
 
+    // Handle practice recommendation directly
+    if (task === "practice_recommendation") {
+      console.log("[AIBrain] Handling practice recommendation...");
+      const { practiceContentService } = await import("./practiceContentService");
+      const recommendedPractice = await practiceContentService.getRecommendedPractice(
+        memoryContext.userId,
+        memoryContext.pillarContext?.pillarId
+      );
+
+      if (recommendedPractice) {
+        let responseMessage = `Based on your focus, I recommend this practice: **${recommendedPractice.title}**.`;
+        if (recommendedPractice.description) {
+          responseMessage += `\n\n${recommendedPractice.description}`;
+        }
+        return {
+          message: responseMessage,
+          task,
+          confidence: 1.0,
+          suggestedActions: ["Start this practice", "Tell me more about it", "Suggest something else"],
+          nextSteps: ["Try the recommended practice", "Explore other practices in this pillar"],
+          metadata: {
+            recommendedPracticeId: recommendedPractice.id,
+            recommendedPracticeTitle: recommendedPractice.title,
+            recommendedPracticeType: recommendedPractice.category
+          },
+        };
+      }
+    }
+
     // Build user context
     const userContext: UserContext = {
       userId: memoryContext.userId,

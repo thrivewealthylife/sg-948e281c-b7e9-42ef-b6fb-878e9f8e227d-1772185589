@@ -4098,6 +4098,7 @@ export type Database = {
       }
       visualization_library: {
         Row: {
+          audio_url: string | null
           category: string
           color_gradient: string | null
           created_at: string | null
@@ -4115,6 +4116,7 @@ export type Database = {
           video_url: string | null
         }
         Insert: {
+          audio_url?: string | null
           category: string
           color_gradient?: string | null
           created_at?: string | null
@@ -4132,6 +4134,7 @@ export type Database = {
           video_url?: string | null
         }
         Update: {
+          audio_url?: string | null
           category?: string
           color_gradient?: string | null
           created_at?: string | null
