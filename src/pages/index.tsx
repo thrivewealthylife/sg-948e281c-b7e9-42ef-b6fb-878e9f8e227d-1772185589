@@ -111,49 +111,36 @@ export default function HomePage() {
   const userName = profile?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "Friend";
 
   useEffect(() => {
-    // IMMEDIATE CHECK: If no user session, redirect to onboarding instantly
-    // This prevents the 5-second black screen for non-authenticated visitors
-    const checkAuthAndRedirect = async () => {
-      try {
-        // Quick session check - no retries, no delays
-        const { data: { session } } = await supabase.auth.getSession();
-        
-        if (!session) {
-          // No session = not authenticated → redirect immediately to onboarding
-          console.log("[HomePage] No session detected - redirecting to onboarding");
-          router.replace("/onboarding");
-          return;
-        }
+    // IMMEDIATE REDIRECT: If no user, go straight to onboarding
+    // This eliminates the 5-second black screen for non-authenticated visitors
+    if (user === null) {
+      console.log("[HomePage] No user detected - redirecting to onboarding immediately");
+      router.replace("/onboarding");
+      return;
+    }
 
-        // If we have a session, proceed with normal authenticated user flow
-        console.log("[HomePage] Session detected - loading dashboard");
-        
-        // Bootstrap from cache immediately
-        const cachedGoals = cache.get<UserGoal | null>(cacheKeys.userGoals(session.user.id));
-        const cachedStreak = cache.get<number>(cacheKeys.userStreak(session.user.id));
-        const cachedPillarProgress = cache.get<PillarProgress[] | undefined>(cacheKeys.pillarProgress(session.user.id));
+    // If we have a user, proceed with normal authenticated flow
+    if (user) {
+      console.log("[HomePage] Authenticated user detected - loading dashboard");
+      
+      // Bootstrap from cache immediately
+      const cachedGoals = cache.get<UserGoal | null>(cacheKeys.userGoals(user.id));
+      const cachedStreak = cache.get<number>(cacheKeys.userStreak(user.id));
+      const cachedPillarProgress = cache.get<PillarProgress[] | undefined>(cacheKeys.pillarProgress(user.id));
 
-        if (cachedGoals !== undefined) setUserGoals(cachedGoals ?? null);
-        if (cachedStreak !== undefined) setCurrentStreak(cachedStreak ?? 0);
-        if (cachedPillarProgress !== undefined) setPillarProgress(cachedPillarProgress ?? []);
+      if (cachedGoals !== undefined) setUserGoals(cachedGoals ?? null);
+      if (cachedStreak !== undefined) setCurrentStreak(cachedStreak ?? 0);
+      if (cachedPillarProgress !== undefined) setPillarProgress(cachedPillarProgress ?? []);
 
-        // Show page with cached data while loading fresh data
-        if (cachedGoals || cachedStreak || (cachedPillarProgress && cachedPillarProgress.length > 0)) {
-          setIsLoading(false);
-        }
-
-        // Load fresh data in background
-        void loadTodayData();
-        
-      } catch (error) {
-        console.error("[HomePage] Session check error:", error);
-        // On error, redirect to onboarding to be safe
-        router.replace("/onboarding");
+      // Show page with cached data while loading fresh data
+      if (cachedGoals || cachedStreak || (cachedPillarProgress && cachedPillarProgress.length > 0)) {
+        setIsLoading(false);
       }
-    };
 
-    checkAuthAndRedirect();
-  }, [router]);
+      // Load fresh data in background
+      void loadTodayData();
+    }
+  }, [user, router]);
 
   const loadTodayData = async () => {
     // FIX: Guard against running if user is not available
