@@ -136,6 +136,51 @@ export const profileService = {
   },
 
   /**
+   * FORCE REFRESH - Clears ALL caches and fetches fresh profile from database
+   * Use this when you need to guarantee the latest data (e.g., after subscription changes)
+   */
+  async forceRefreshProfile(userId: string): Promise<UserProfile | null> {
+    try {
+      console.log("[profileService] 🔄 FORCE REFRESH - Clearing all caches and fetching fresh data");
+      
+      // Step 1: Clear localStorage cache
+      this.clearCachedProfile(userId);
+      
+      // Step 2: Force fresh database query (bypasses Supabase cache)
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
+        .single();
+
+      if (error) {
+        if (error.code === "PGRST116") {
+          console.warn("[profileService] No profile found for user:", userId);
+          return null;
+        }
+        console.error("[profileService] Database error:", error);
+        return null;
+      }
+
+      console.log("[profileService] ✅ FORCE REFRESH SUCCESS:", {
+        email: data.email,
+        role: data.role,
+        plan: data.plan,
+        subscription_type: data.subscription_type,
+        subscription_status: data.subscription_status
+      });
+
+      // Step 3: Update cache with fresh data
+      this.cacheProfile(data);
+
+      return data;
+    } catch (error) {
+      console.error("[profileService] Unexpected error in forceRefreshProfile:", error);
+      return null;
+    }
+  },
+
+  /**
    * Standard profile fetch with retry logic
    * Tries 3 times with exponential backoff if query fails
    */
