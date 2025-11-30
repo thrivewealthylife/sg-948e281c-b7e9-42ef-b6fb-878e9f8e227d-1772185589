@@ -197,13 +197,46 @@ export const profileService = {
   },
 
   /**
-   * Create a new profile for first-time users
+   * Create a new profile for first-time users (with upsert support)
+   * If profile already exists, updates it instead of failing
    */
   async createProfile(userId: string, email: string, fullName?: string): Promise<UserProfile | null> {
     try {
-      console.log("[Profile Service] Creating new profile for user:", userId);
+      console.log("[Profile Service] Creating/updating profile for user:", userId);
       
-      // Create complete profile object with ALL required fields
+      // First, check if profile already exists
+      const { data: existingProfile } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", userId)
+        .maybeSingle();
+
+      // If profile exists, update it instead of inserting
+      if (existingProfile) {
+        console.log("[Profile Service] Profile already exists, updating instead...");
+        
+        const updates: Partial<UserProfile> = {
+          email,
+          full_name: fullName || existingProfile.full_name || email.split("@")[0] || "User",
+        };
+        
+        const { data, error } = await supabase
+          .from("profiles")
+          .update(updates)
+          .eq("id", userId)
+          .select()
+          .single();
+
+        if (error) {
+          console.error("[Profile Service] Error updating existing profile:", error);
+          throw error;
+        }
+
+        console.log("[Profile Service] Profile updated successfully:", data);
+        return data as UserProfile;
+      }
+      
+      // Profile doesn't exist, create new one
       const newProfile = {
         id: userId,
         email,
@@ -244,7 +277,7 @@ export const profileService = {
       console.log("[Profile Service] Profile created successfully:", data);
       return data as UserProfile;
     } catch (error) {
-      console.error("[Profile Service] Failed to create profile:", error);
+      console.error("[Profile Service] Failed to create/update profile:", error);
       return null;
     }
   },
