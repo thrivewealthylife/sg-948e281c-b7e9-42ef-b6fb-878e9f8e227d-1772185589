@@ -108,16 +108,26 @@ export default function OnboardingPage() {
       {/* Content Container */}
       <div className="relative z-10 flex flex-col items-center justify-between h-full px-6 py-12 md:py-16">
         
-        {/* Brand Header - Top */}
+        {/* Brand Header with Logo - Top */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8 }}
           className="flex-shrink-0 w-full flex justify-center"
         >
-          <h2 className="text-3xl md:text-4xl font-bold text-white tracking-wide">
-            Thrive Wealthy Life
-          </h2>
+          <div className="flex items-center gap-4">
+            <Image
+              src="/TWL-Favicon.svg"
+              alt="Thrive Wealthy Life Logo"
+              width={48}
+              height={48}
+              className="w-12 h-12 md:w-14 md:h-14"
+              priority
+            />
+            <h2 className="text-3xl md:text-4xl font-bold text-white tracking-wide">
+              Thrive Wealthy Life
+            </h2>
+          </div>
         </motion.div>
 
         {/* Main Content - Centered */}
