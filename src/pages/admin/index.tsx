@@ -143,15 +143,14 @@ const colorPresets = [
 
 export default function AdminDashboard() {
   const router = useRouter();
-  const { user, profile, session, loading: authLoading } = useUniversalAuth();
+  const { user, profile, session, loading: authLoading, refreshProfile } = useUniversalAuth();
   const { toast } = useToast();
   const MASTER_ADMIN_EMAIL_CLIENT = (envPublicMasterAdminEmail() || "maf@thrivewealthylife.com").toLowerCase();
   const [activeTab, setActiveTab] = useState("overview");
   const [isLoading, setIsLoading] = useState(true);
 
   // SIMPLIFIED: Direct authorization check - no complex state
-  const isAdmin = profile?.role === "admin" || profile?.role === "owner" || profile?.role === "superadmin";
-  const isAuthorized = !authLoading && !!user && isAdmin;
+  const isAdmin = !authLoading && !!user && (profile?.role === "admin" || profile?.role === "owner" || profile?.role === "superadmin");
   const showAccessDenied = !authLoading && !!user && !isAdmin;
 
   // Profile debug state
@@ -233,61 +232,30 @@ export default function AdminDashboard() {
     totalTokensMonth: number;
     topUsers: Array<{ email: string; tokensToday: number; tokensMonth: number; plan: string }>;
   }>({ totalTokensToday: 0, totalTokensMonth: 0, topUsers: [] });
-
-  // SIMPLIFIED: Direct role check using UAC profile
-  const isAdmin = profile?.role === "admin" || profile?.role === "owner" || profile?.role === "superadmin";
-
-  // ENHANCED: Force fresh profile on mount, then check authorization
+  
+  // Simplified useEffect hooks
   useEffect(() => {
-    // Wait for auth to load
+    // Still loading auth state
     if (authLoading) {
       return;
     }
-
+  
     // No user? Redirect to login
     if (!user) {
       router.replace("/login?redirect=/admin");
       return;
     }
-
-    // CRITICAL FIX: Force fresh profile fetch and wait for it
-    const initializeAdminAccess = async () => {
-      console.log("[Admin] Starting authorization check...");
-      
-      // Force a fresh profile fetch
-      await refreshProfile();
-      
-      // Small delay to ensure state updates
-      await new Promise(resolve => setTimeout(resolve, 100));
-      
-      // NOW check authorization with fresh data
-      setIsCheckingAuth(false);
-      
-      // Re-check the profile role after refresh
-      const currentRole = profile?.role;
-      const hasAdminAccess = currentRole === "admin" || currentRole === "owner" || currentRole === "superadmin";
-      
-      setIsAuthorized(hasAdminAccess);
-      setShowAccessDenied(!hasAdminAccess);
-      
-      console.log("[Admin] Authorization check complete:", {
-        role: currentRole,
-        hasAccess: hasAdminAccess
-      });
-    };
-
-    // Only run initialization once when we have a user but haven't checked auth yet
-    if (isCheckingAuth) {
-      initializeAdminAccess();
+  
+    // User exists, but is not an admin, we don't need to load data
+    if (!isAdmin) {
+      setIsLoading(false);
+      return;
     }
-  }, [authLoading, user, isCheckingAuth, refreshProfile, profile]);
+  
+    // User is authorized, load data
+    loadDashboardData();
+  }, [authLoading, user, isAdmin, router]);
 
-  // Load data when authorized
-  useEffect(() => {
-    if (isAuthorized && !showAccessDenied) {
-      loadDashboardData();
-    }
-  }, [isAuthorized, showAccessDenied]);
 
   const loadDashboardData = async () => {
     try {
@@ -1318,7 +1286,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
     );
   }
 
-  if (isLoading) {
+  if (isLoading && isAdmin) { // Only show dashboard loading if authorized
     return (
       <AppLayout>
         <div className="flex flex-col items-center justify-center h-screen">
