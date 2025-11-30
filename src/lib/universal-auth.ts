@@ -46,8 +46,9 @@ function updateAuthState(updates: Partial<AuthState>) {
 }
 
 /**
- * ENHANCED: Fetch profile with profileService integration
+ * ENHANCED: Fetch profile with profileService integration + Admin Auto-Upgrade
  * Uses cache-first strategy for instant loading, then validates in background
+ * Automatically upgrades admin users to lifetime plan
  */
 export async function fetchProfile(userId?: string): Promise<Profile | null> {
   const targetUserId = userId || authState.user?.id;
@@ -70,15 +71,20 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
       });
       updateAuthState({ profile: cachedProfile });
       
-      // Continue to fetch fresh in background (don't await)
-      profileService.getProfile(targetUserId)
-        .then(freshProfile => {
-          if (freshProfile && JSON.stringify(freshProfile) !== JSON.stringify(cachedProfile)) {
-            console.log("[UAC] 🔄 Background refresh found newer profile");
-            updateAuthState({ profile: freshProfile });
+      // Check if admin needs plan upgrade (in background)
+      profileService.ensureAdminHasLifetimePlan(targetUserId, cachedProfile.role, cachedProfile.plan)
+        .then(upgraded => {
+          if (upgraded) {
+            console.log("[UAC] 🔄 Admin plan upgraded in background, refreshing...");
+            profileService.forceRefreshProfile(targetUserId)
+              .then(freshProfile => {
+                if (freshProfile) {
+                  updateAuthState({ profile: freshProfile });
+                }
+              });
           }
         })
-        .catch(err => console.error("[UAC] Background refresh error:", err));
+        .catch(err => console.error("[UAC] Admin upgrade check error:", err));
       
       return cachedProfile;
     }
@@ -93,11 +99,29 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
         role: freshProfile.role,
         subscription_type: freshProfile.subscription_type
       });
+
+      // STEP 3: Check if admin needs plan upgrade
+      const upgraded = await profileService.ensureAdminHasLifetimePlan(
+        targetUserId, 
+        freshProfile.role, 
+        freshProfile.plan
+      );
+
+      if (upgraded) {
+        console.log("[UAC] 🔄 Admin plan upgraded, fetching updated profile...");
+        // Fetch the updated profile after upgrade
+        const updatedProfile = await profileService.forceRefreshProfile(targetUserId);
+        if (updatedProfile) {
+          updateAuthState({ profile: updatedProfile });
+          return updatedProfile;
+        }
+      }
+
       updateAuthState({ profile: freshProfile });
       return freshProfile;
     }
 
-    // STEP 3: Profile not found (user might be newly registered)
+    // STEP 4: Profile not found (user might be newly registered)
     console.warn("[UAC] ⚠️ Profile not found for user:", targetUserId);
     return null;
 
