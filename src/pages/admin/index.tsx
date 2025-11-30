@@ -143,14 +143,16 @@ const colorPresets = [
 
 export default function AdminDashboard() {
   const router = useRouter();
-  const { user, profile, session, loading: authLoading, refreshProfile } = useUniversalAuth();
+  const { user, profile, session, loading: authLoading } = useUniversalAuth();
   const { toast } = useToast();
   const MASTER_ADMIN_EMAIL_CLIENT = (envPublicMasterAdminEmail() || "maf@thrivewealthylife.com").toLowerCase();
   const [activeTab, setActiveTab] = useState("overview");
   const [isLoading, setIsLoading] = useState(true);
-  const [isAuthorized, setIsAuthorized] = useState(false);
-  const [showAccessDenied, setShowAccessDenied] = useState(false);
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+
+  // SIMPLIFIED: Direct authorization check - no complex state
+  const isAdmin = profile?.role === "admin" || profile?.role === "owner" || profile?.role === "superadmin";
+  const isAuthorized = !authLoading && !!user && isAdmin;
+  const showAccessDenied = !authLoading && !!user && !isAdmin;
 
   // Profile debug state
   const [debugProfile, setDebugProfile] = useState<any>(null);
@@ -1289,12 +1291,12 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
   };
 
   // Conditional returns must be after all hooks
-  if (authLoading || isCheckingAuth) {
+  if (authLoading) {
     return (
       <AppLayout>
         <div className="flex flex-col items-center justify-center h-screen">
           <Loader2 className="w-8 h-8 animate-spin text-brand-primary mb-4" />
-          <p className="text-muted-foreground">Verifying admin access...</p>
+          <p className="text-muted-foreground">Loading...</p>
         </div>
       </AppLayout>
     );
@@ -1306,6 +1308,9 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
         <div className="flex flex-col items-center justify-center h-screen p-6 text-center">
           <ShieldAlert className="w-16 h-16 text-red-500 mb-4" />
           <h2 className="text-2xl font-bold text-foreground mb-2">Access Denied</h2>
+          <p className="text-muted-foreground mb-2">
+            Current role: {profile?.role || "none"}
+          </p>
           <p className="text-muted-foreground mb-6">You need administrator privileges to access this page.</p>
           <Button onClick={() => router.push("/settings")}>Return to Settings</Button>
         </div>
@@ -1318,7 +1323,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
       <AppLayout>
         <div className="flex flex-col items-center justify-center h-screen">
           <Loader2 className="w-8 h-8 animate-spin text-brand-primary mb-4" />
-          <p className="text-muted-foreground">Loading admin dashboard...</p>
+          <p className="text-muted-foreground">Loading dashboard...</p>
         </div>
       </AppLayout>
     );
