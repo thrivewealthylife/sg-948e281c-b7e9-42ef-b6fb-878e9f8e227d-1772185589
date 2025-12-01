@@ -1,8 +1,8 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import { unifiedAIBrain, CoachingTask } from "./unifiedAIBrain";
 import { practiceContentService } from "./practiceContentService";
 import type { Json } from "@/integrations/supabase/database.types";
+import type { Database } from "@/integrations/supabase/types";
 
 export type PipelineStepType = 
   | "meditation"
@@ -53,16 +53,12 @@ export interface PipelineStep {
 export interface Pipeline {
   id: string;
   name: string;
-  description: string | null;
-  type: string;
-  pillar_id?: string | null;
+  description: string;
+  type: "daily_routine" | "transformation" | "quick_reset" | "meditation";
   steps: PipelineStep[];
-  estimated_duration_minutes: number | null;
-  is_active: boolean | null;
-  tags?: string[];
+  estimated_minutes: number;
   created_at: string;
-  updated_at?: string | null;
-  created_by?: string | null;
+  updated_at: string;
 }
 
 export interface PipelineSession {
