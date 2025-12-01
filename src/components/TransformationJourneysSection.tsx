@@ -40,7 +40,7 @@ const TRANSFORMATION_JOURNEYS: Journey[] = [
     description: "Start your day with clarity, calm, intention, and inner strength",
     duration: 15,
     icon: Sunrise,
-    gradient: "from-amber-500 via-orange-500 to-yellow-500",
+    gradient: "from-secondary via-accent to-primary",
     tags: ["Morning", "Daily"],
     recommended: "Every Morning",
     solves: ["Stress", "Confusion", "Lack of clarity", "Low motivation", "Emotional heaviness", "Lack of focus"],
@@ -53,7 +53,7 @@ const TRANSFORMATION_JOURNEYS: Journey[] = [
     description: "Shift negative emotions instantly - creates massive retention!",
     duration: 8,
     icon: Heart,
-    gradient: "from-rose-500 via-pink-500 to-red-500",
+    gradient: "from-primary via-accent to-secondary",
     tags: ["Quick", "High Impact"],
     recommended: "Anytime You Feel Stuck",
     solves: ["Anxiety", "Anger", "Sadness", "Overwhelm", "Overthinking", "Emotional blocks"],
@@ -66,7 +66,7 @@ const TRANSFORMATION_JOURNEYS: Journey[] = [
     description: "Remove mental fog and make confident decisions",
     duration: 10,
     icon: Brain,
-    gradient: "from-blue-500 via-cyan-500 to-teal-500",
+    gradient: "from-accent via-primary to-secondary",
     tags: ["Decision-Making", "Focus"],
     recommended: "When Feeling Stuck",
     solves: ["Indecision", "Procrastination", "Confusion", "Stuckness", "Overthinking", "Fear of action"],
@@ -79,7 +79,7 @@ const TRANSFORMATION_JOURNEYS: Journey[] = [
     description: "Transform your money mindset and attract abundance",
     duration: 12,
     icon: DollarSign,
-    gradient: "from-emerald-500 via-green-500 to-teal-500",
+    gradient: "from-secondary via-primary to-accent",
     tags: ["Money", "Abundance"],
     recommended: "Daily or Weekly",
     solves: ["Scarcity thinking", "Fear of money", "Money blocks", "Lack of opportunity mindset", "Lack of direction"],
@@ -92,7 +92,7 @@ const TRANSFORMATION_JOURNEYS: Journey[] = [
     description: "Release the day and sleep with deep peace",
     duration: 10,
     icon: Moon,
-    gradient: "from-indigo-500 via-purple-500 to-blue-500",
+    gradient: "from-primary via-secondary to-accent",
     tags: ["Evening", "Sleep"],
     recommended: "Every Night",
     solves: ["Stress", "Overthinking at night", "Heaviness", "Insomnia", "Unresolved thoughts"],
@@ -105,7 +105,7 @@ const TRANSFORMATION_JOURNEYS: Journey[] = [
     description: "Advanced manifestation - align with your highest vibration",
     duration: 15,
     icon: Sparkles,
-    gradient: "from-violet-500 via-purple-500 to-fuchsia-500",
+    gradient: "from-accent via-secondary to-primary",
     tags: ["Advanced", "Manifestation"],
     recommended: "For Advanced Users",
     solves: ["Limiting identity", "Weak manifestation", "Misalignment", "Low vibrational states", "Lack of belief"],
@@ -127,11 +127,11 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
         {/* Section Header */}
         <div className="space-y-3">
           <div className="flex items-center gap-3">
-            <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-purple-600 via-pink-600 to-orange-600 flex items-center justify-center shadow-lg">
+            <div className="h-12 w-12 rounded-2xl bg-brand-gradient flex items-center justify-center shadow-lg">
               <Sparkles className="h-6 w-6 text-white" />
             </div>
             <div className="flex-1">
-              <h2 className="text-3xl md:text-4xl font-black bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600 bg-clip-text text-transparent">
+              <h2 className="text-3xl md:text-4xl font-black text-brand-gradient">
                 Transformation Journeys
               </h2>
               <p className="text-sm md:text-base text-muted-foreground mt-1">
@@ -220,7 +220,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
             onClick={() => setShowAllJourneys(true)}
             variant="outline"
             size="lg"
-            className="font-bold border-2 hover:bg-gradient-to-r hover:from-purple-50 hover:to-pink-50 dark:hover:from-purple-950/30 dark:hover:to-pink-950/30 hover:border-purple-300 dark:hover:border-purple-700"
+            className="font-bold border-2 hover:bg-gradient-to-r hover:from-primary/5 hover:to-secondary/5 dark:hover:from-primary/10 dark:hover:to-secondary/10 hover:border-primary/50 dark:hover:border-primary"
           >
             <Sparkles className="h-4 w-4 mr-2" />
             View All Journeys
@@ -266,13 +266,13 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                 {/* What It Solves */}
                 <div className="space-y-3">
                   <h3 className="font-bold text-lg flex items-center gap-2">
-                    <Zap className="h-5 w-5 text-amber-600" />
+                    <Zap className="h-5 w-5 text-secondary" />
                     What This Journey Solves
                   </h3>
                   <div className="grid grid-cols-2 gap-2">
                     {selectedJourney.solves.map((item) => (
                       <div key={item} className="flex items-center gap-2 text-sm">
-                        <div className="h-1.5 w-1.5 rounded-full bg-amber-600" />
+                        <div className="h-1.5 w-1.5 rounded-full bg-secondary" />
                         <span>{item}</span>
                       </div>
                     ))}
@@ -282,7 +282,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                 {/* Journey Steps */}
                 <div className="space-y-3">
                   <h3 className="font-bold text-lg flex items-center gap-2">
-                    <Target className="h-5 w-5 text-blue-600" />
+                    <Target className="h-5 w-5 text-accent" />
                     Journey Steps
                   </h3>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
@@ -319,7 +319,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
       <Dialog open={showAllJourneys} onOpenChange={setShowAllJourneys}>
         <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-3xl font-black bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600 bg-clip-text text-transparent">
+            <DialogTitle className="text-3xl font-black text-brand-gradient">
               All Transformation Journeys
             </DialogTitle>
             <DialogDescription>

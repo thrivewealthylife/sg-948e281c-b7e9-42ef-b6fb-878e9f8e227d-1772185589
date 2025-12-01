@@ -226,10 +226,10 @@ export default function HomePage() {
 
   const getTimeBasedGradient = () => {
     const hour = new Date().getHours();
-    if (hour >= 5 && hour < 12) return "from-amber-50/50 via-orange-50/30 to-yellow-50/50 dark:from-amber-950/20 dark:via-orange-950/10 dark:to-yellow-950/20";
-    if (hour >= 12 && hour < 18) return "from-sky-50/50 via-blue-50/30 to-cyan-50/50 dark:from-sky-950/20 dark:via-blue-950/10 dark:to-cyan-950/20";
-    if (hour >= 18 && hour < 22) return "from-purple-50/50 via-violet-50/30 to-indigo-50/50 dark:from-purple-950/20 dark:via-violet-950/10 dark:to-indigo-950/20";
-    return "from-indigo-50/50 via-blue-50/30 to-purple-50/50 dark:from-indigo-950/20 dark:via-blue-950/10 dark:to-purple-950/20";
+    if (hour >= 5 && hour < 12) return "from-secondary/10 via-accent/5 to-primary/10 dark:from-secondary/5 dark:via-accent/5 dark:to-primary/5";
+    if (hour >= 12 && hour < 18) return "from-accent/10 via-primary/5 to-secondary/10 dark:from-accent/5 dark:via-primary/5 dark:to-secondary/5";
+    if (hour >= 18 && hour < 22) return "from-primary/10 via-accent/5 to-secondary/10 dark:from-primary/5 dark:via-accent/5 dark:to-secondary/5";
+    return "from-accent/10 via-primary/5 to-secondary/10 dark:from-accent/5 dark:via-primary/5 dark:to-secondary/5";
   };
 
   if (authLoading || loading) {
@@ -238,8 +238,8 @@ export default function HomePage() {
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center space-y-4">
             <div className="relative">
-              <div className="animate-spin rounded-full h-16 w-16 border-4 border-purple-200 border-t-purple-600 mx-auto"></div>
-              <Sparkles className="h-6 w-6 text-purple-600 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 animate-pulse" />
+              <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary/20 border-t-primary mx-auto"></div>
+              <Sparkles className="h-6 w-6 text-primary absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 animate-pulse" />
             </div>
             <p className="text-muted-foreground animate-pulse">Loading your transformation journey...</p>
           </div>
@@ -254,13 +254,13 @@ export default function HomePage() {
   return (
     <AppLayout>
       <div className="container max-w-7xl mx-auto px-3 py-5 space-y-5">
-        {/* Refined Hero Section - Tighter, More Elegant */}
-        <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${getTimeBasedGradient()} border border-purple-200/30 dark:border-purple-800/30 shadow-lg`}>
-          <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgxNDcsMTk3LDI1MywwLjA1KSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+')] opacity-40"></div>
+        {/* Refined Hero Section - Brand Colors */}
+        <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${getTimeBasedGradient()} border border-primary/20 dark:border-primary/30 shadow-lg`}>
+          <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgzMCw1OCw5NSwwLjA1KSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+')] opacity-40"></div>
           
           <div className="relative px-5 py-8 md:px-8 md:py-12 space-y-4">
             <div className="space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
-              <h1 className="text-3xl md:text-4xl lg:text-5xl font-black bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600 bg-clip-text text-transparent leading-tight">
+              <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-brand-gradient leading-tight">
                 {greeting.text}, {greeting.name}
               </h1>
 
@@ -277,7 +277,7 @@ export default function HomePage() {
                 <div className="pt-3">
                   <Button 
                     size="lg"
-                    className="bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600 hover:from-purple-700 hover:via-pink-700 hover:to-orange-700 text-white px-8 py-6 text-base font-bold shadow-xl hover:shadow-purple-500/40 transition-all hover:scale-105 rounded-xl"
+                    className="bg-brand-gradient hover:opacity-90 text-white px-8 py-6 text-base font-bold shadow-xl hover:shadow-primary/40 transition-all hover:scale-105 rounded-xl"
                     onClick={contextMessage.action}
                   >
                     <Play className="h-5 w-5 mr-2" />
@@ -297,22 +297,22 @@ export default function HomePage() {
           weekProgress={todayStats.weekProgress}
         />
 
-        {/* Transformation Journeys Section - NEW PREMIUM FEATURE */}
+        {/* Transformation Journeys Section */}
         <TransformationJourneysSection onStartJourney={startPipeline} />
 
-        {/* 6 Pillars Section - Core TWL Framework */}
+        {/* 6 Pillars Section */}
         <SixPillarsSection />
 
-        {/* Active Sessions - Refined Design */}
+        {/* Active Sessions - Brand Colors */}
         {activeSessions.length > 0 && (
-          <Card className="border border-orange-300/40 dark:border-orange-600/40 bg-gradient-to-br from-orange-50/50 via-amber-50/30 to-yellow-50/50 dark:from-orange-950/20 dark:via-amber-950/10 dark:to-yellow-950/20 shadow-md">
+          <Card className="border border-secondary/40 dark:border-secondary/40 bg-gradient-to-br from-secondary/10 via-accent/5 to-primary/10 dark:from-secondary/5 dark:via-accent/5 dark:to-primary/5 shadow-md">
             <CardHeader className="space-y-2 pb-3 px-5 pt-5">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-orange-600 to-amber-600 flex items-center justify-center shadow-md">
+                <div className="h-10 w-10 rounded-xl bg-brand-gradient flex items-center justify-center shadow-md">
                   <Target className="h-5 w-5 text-white" />
                 </div>
                 <div>
-                  <CardTitle className="text-xl font-bold bg-gradient-to-r from-orange-600 to-amber-600 bg-clip-text text-transparent">
+                  <CardTitle className="text-xl font-bold text-brand-gradient">
                     Continue Your Journey
                   </CardTitle>
                   <CardDescription className="text-sm">Pick up where you left off</CardDescription>
@@ -328,11 +328,11 @@ export default function HomePage() {
                   const progress = ((session.state?.completed_steps?.length || 0) / pipeline.steps.length) * 100;
 
                   return (
-                    <div key={session.id} className="border border-orange-200/50 dark:border-orange-700/50 rounded-xl p-4 space-y-3 bg-white/60 dark:bg-black/20 hover:shadow-lg transition-all hover:scale-[1.01] group">
+                    <div key={session.id} className="border border-secondary/20 dark:border-secondary/30 rounded-xl p-4 space-y-3 bg-white/60 dark:bg-black/20 hover:shadow-lg transition-all hover:scale-[1.01] group">
                       <div className="flex items-start justify-between gap-3">
                         <div className="space-y-1.5 flex-1">
                           <h3 className="font-bold text-lg flex items-center gap-2">
-                            <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-orange-600 to-amber-600 flex items-center justify-center flex-shrink-0">
+                            <div className="h-7 w-7 rounded-lg bg-brand-gradient flex items-center justify-center flex-shrink-0">
                               {getPipelineIcon(pipeline.type)}
                             </div>
                             {pipeline.name}
@@ -343,15 +343,15 @@ export default function HomePage() {
                         </div>
                         <Button 
                           onClick={() => resumeSession(session.id)}
-                          className="bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-bold shadow-md group-hover:shadow-orange-500/40"
+                          className="bg-brand-gradient hover:opacity-90 text-white font-bold shadow-md group-hover:shadow-primary/40"
                         >
                           <Play className="h-4 w-4 mr-1.5" />
                           Continue
                         </Button>
                       </div>
-                      <div className="relative h-2 bg-orange-100 dark:bg-orange-950/50 rounded-full overflow-hidden">
+                      <div className="relative h-2 bg-primary/10 dark:bg-primary/20 rounded-full overflow-hidden">
                         <div 
-                          className="absolute inset-y-0 left-0 bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500 rounded-full transition-all duration-700"
+                          className="absolute inset-y-0 left-0 bg-brand-gradient rounded-full transition-all duration-700"
                           style={{ width: `${progress}%` }}
                         />
                       </div>

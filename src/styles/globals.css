@@ -1,108 +1,107 @@
+
+/* Import fonts FIRST - BEFORE Tailwind directives */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
-    --radius: 0.75rem;
+    /* TWL Brand Colors - Mindful Abundance Scheme */
+    --brand-primary: #1E3A5F;      /* Deep Navy - Clarity, Depth, Intelligence */
+    --brand-secondary: #8B6F47;    /* Muted Bronze - Earthy Wealth, Grounding */
+    --brand-accent: #5B6B8C;       /* Soft Indigo - Intuition, Insight */
 
-    /* Base Colors - Stable Light Mode */
+    /* Base Colors */
     --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
+    --foreground: 222.2 84% 4.9%;
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+    --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
+    --popover-foreground: 222.2 84% 4.9%;
+
+    /* Primary Colors - Deep Navy */
+    --primary: 211 55% 24%;
+    --primary-foreground: 210 40% 98%;
+
+    /* Secondary Colors - Muted Bronze */
+    --secondary: 35 31% 41%;
+    --secondary-foreground: 35 40% 98%;
+
+    /* Accent Colors - Soft Indigo */
+    --accent: 219 21% 45%;
+    --accent-foreground: 219 40% 98%;
 
     /* Muted Colors */
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
 
-    /* Accent Colors */
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-
-    /* Border Colors */
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 5.9% 10%;
-
-    /* Brand Colors - Deep Purple to Warm Coral */
-    --brand-primary: 270 60% 35%;
-    --brand-secondary: 15 75% 65%;
-    --brand-accent: 285 70% 50%;
-
-    /* Status Colors */
+    /* Destructive */
     --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --success: 142 76% 36%;
-    --success-foreground: 0 0% 98%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 0 0% 98%;
+    --destructive-foreground: 210 40% 98%;
 
-    /* Chart Colors */
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
+    /* Border and Input */
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 211 55% 24%;
 
-    /* Sidebar */
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 240 5.9% 10%;
+    /* Chart Colors - Using brand palette */
+    --chart-1: 211 55% 24%;
+    --chart-2: 35 31% 41%;
+    --chart-3: 219 21% 45%;
+    --chart-4: 211 45% 35%;
+    --chart-5: 35 25% 50%;
+
+    /* Radius */
+    --radius: 0.5rem;
   }
 
   .dark {
-    /* Base Colors - Stable Dark Mode */
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
+    /* TWL Brand Colors - Dark Mode */
+    --brand-primary: #2A5080;      /* Lighter Navy for dark mode */
+    --brand-secondary: #A8926B;    /* Lighter Bronze for dark mode */
+    --brand-accent: #7B8BA8;       /* Lighter Indigo for dark mode */
 
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
+    /* Base Colors */
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
 
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
+    /* Primary Colors - Lighter Navy for dark mode */
+    --primary: 211 50% 33%;
+    --primary-foreground: 210 40% 98%;
 
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
+    /* Secondary Colors - Lighter Bronze for dark mode */
+    --secondary: 35 25% 50%;
+    --secondary-foreground: 35 40% 98%;
 
-    /* Brand Colors - Adjusted for dark mode */
-    --brand-primary: 270 70% 55%;
-    --brand-secondary: 15 80% 70%;
-    --brand-accent: 285 75% 60%;
+    /* Accent Colors - Lighter Indigo for dark mode */
+    --accent: 219 25% 58%;
+    --accent-foreground: 219 40% 98%;
 
+    /* Muted Colors */
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    /* Destructive */
     --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --success: 142 70% 45%;
-    --success-foreground: 0 0% 98%;
-    --warning: 38 92% 50%;
-    --warning-foreground: 0 0% 98%;
+    --destructive-foreground: 210 40% 98%;
 
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
+    /* Border and Input */
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 211 50% 33%;
 
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 0 0% 98%;
-    --sidebar-primary-foreground: 240 5.9% 10%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 240 4.9% 83.9%;
+    /* Chart Colors - Dark Mode */
+    --chart-1: 211 50% 33%;
+    --chart-2: 35 25% 50%;
+    --chart-3: 219 25% 58%;
+    --chart-4: 211 45% 40%;
+    --chart-5: 35 30% 55%;
   }
 }
 
@@ -112,239 +111,134 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "rlig" 1, "calt" 1;
-    /* Ensure stable background across theme changes */
-    transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
 }
 
 @layer utilities {
-  /* Enhanced Shadow System */
-  .shadow-soft {
-    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px -1px rgb(0 0 0 / 0.05);
+  /* Brand Gradient Utilities */
+  .bg-brand-gradient {
+    background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-accent) 50%, var(--brand-secondary) 100%);
+  }
+  
+  .bg-brand-gradient-reverse {
+    background: linear-gradient(135deg, var(--brand-secondary) 0%, var(--brand-accent) 50%, var(--brand-primary) 100%);
   }
 
-  .shadow-brand {
-    box-shadow: 0 4px 14px 0 hsl(var(--brand-primary) / 0.25);
+  .text-brand-gradient {
+    background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-accent) 50%, var(--brand-secondary) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
   }
 
-  .shadow-brand-lg {
-    box-shadow: 0 10px 40px -10px hsl(var(--brand-primary) / 0.4),
-                0 0 20px 0 hsl(var(--brand-secondary) / 0.2);
-  }
-
-  /* Gradient Utilities */
-  .gradient-brand {
-    background: linear-gradient(135deg, hsl(var(--brand-primary)), hsl(var(--brand-secondary)));
-  }
-
-  .gradient-brand-subtle {
-    background: linear-gradient(135deg, 
-      hsl(var(--brand-primary) / 0.1), 
-      hsl(var(--brand-secondary) / 0.1)
-    );
-  }
-
-  /* Animations */
-  .animate-float {
-    animation: float 3s ease-in-out infinite;
-  }
-
-  @keyframes float {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-8px); }
-  }
-
-  .animate-pulse-glow {
-    animation: pulse-glow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  }
-
-  @keyframes pulse-glow {
-    0%, 100% {
-      opacity: 0.75;
-      transform: scale(1);
-    }
-    50% {
-      opacity: 1;
-      transform: scale(1.05);
-    }
-  }
-
-  .animate-shimmer {
-    animation: shimmer 2s linear infinite;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      hsl(var(--brand-primary) / 0.1) 50%,
-      transparent 100%
-    );
-    background-size: 200% 100%;
-  }
-
-  @keyframes shimmer {
-    0% { background-position: -200% 0; }
-    100% { background-position: 200% 0; }
-  }
-
-  .shimmer {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      hsl(var(--brand-primary) / 0.15) 50%,
-      transparent 100%
-    );
-    background-size: 200% 100%;
-    animation: shimmer 3s ease-in-out infinite;
-  }
-
-  /* Interactive Cards */
-  .card-interactive {
-    @apply transition-all duration-300 ease-out;
-  }
-
-  .card-interactive:hover {
-    @apply -translate-y-1;
-  }
-
-  /* Glass Morphism */
-  .glass {
-    background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
-  .dark .glass {
-    background: rgba(0, 0, 0, 0.3);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-  }
-
-  /* Text Gradient */
-  .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-brand-primary to-brand-secondary;
-  }
-
-  /* Smooth Scroll */
-  .smooth-scroll {
-    scroll-behavior: smooth;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  /* Focus Visible */
-  .focus-ring {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  /* Smooth transitions */
+  .transition-smooth {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
 
-/* Custom Scrollbar */
+/* Custom scrollbar styling */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-muted/30;
+  background: hsl(var(--muted));
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-muted-foreground/30 rounded-full;
+  background: hsl(var(--accent));
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-muted-foreground/50;
+  background: hsl(var(--primary));
 }
 
-/* Selection */
-::selection {
-  background: hsl(var(--brand-primary) / 0.3);
-  color: hsl(var(--foreground));
+/* Prevent text selection on UI elements */
+.no-select {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
 }
 
-/* Print Styles */
-@media print {
+/* Animation utilities */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+.animate-slide-in-up {
+  animation: slideInUp 0.4s ease-out;
+}
+
+.animate-slide-in-down {
+  animation: slideInDown 0.4s ease-out;
+}
+
+/* Focus visible styles for accessibility */
+*:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* PWA Specific Styles */
+@media (display-mode: standalone) {
   body {
-    @apply bg-white text-black;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
-/* Custom Animations for Enhanced Hero Sections */
-@keyframes gradient-shift {
-  0%, 100% {
-    background-position: 0% 50%;
+/* iOS specific PWA fixes */
+@supports (-webkit-touch-callout: none) {
+  .ios-safe-area-top {
+    padding-top: env(safe-area-inset-top);
   }
-  50% {
-    background-position: 100% 50%;
-  }
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0) translateX(0);
-  }
-  50% {
-    transform: translateY(-20px) translateX(10px);
+  
+  .ios-safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }
 
-@keyframes float-delayed {
-  0%, 100% {
-    transform: translateY(0) translateX(0);
-  }
-  50% {
-    transform: translateY(-30px) translateX(-15px);
-  }
-}
-
-@keyframes blob {
-  0%, 100% {
-    transform: translate(0, 0) scale(1);
-  }
-  33% {
-    transform: translate(30px, -50px) scale(1.1);
-  }
-  66% {
-    transform: translate(-20px, 20px) scale(0.9);
-  }
-}
-
-.animate-gradient-shift {
-  background-size: 200% 200%;
-  animation: gradient-shift 15s ease infinite;
-}
-
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
-
-.animate-float-delayed {
-  animation: float-delayed 8s ease-in-out infinite;
-}
-
-.animate-blob {
-  animation: blob 10s infinite;
-}
-
-.animation-delay-2000 {
-  animation-delay: 2s;
-}
-
-.animation-delay-4000 {
-  animation-delay: 4s;
-}
-
-/* Smooth scroll behavior */
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-}
-
-@layer utilities {
-  @media (min-width: 1024px) {
-    .main-offset {
-      margin-left: var(--app-sidebar-offset, 0px);
-    }
+/* Print styles */
+@media print {
+  .no-print {
+    display: none !important;
   }
 }

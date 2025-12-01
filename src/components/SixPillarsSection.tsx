@@ -28,12 +28,12 @@ const PILLAR_ICONS: Record<string, React.ElementType> = {
 };
 
 const PILLAR_GRADIENTS: Record<string, string> = {
-  "master-your-mind": "from-purple-500 via-violet-500 to-indigo-500",
-  "align-with-opportunity": "from-blue-500 via-cyan-500 to-teal-500",
-  "emotional-liberation": "from-rose-500 via-pink-500 to-red-500",
-  "belief-system-reprogramming": "from-amber-500 via-orange-500 to-yellow-500",
-  "vibrational-alignment": "from-emerald-500 via-green-500 to-lime-500",
-  "quantum-manifestation": "from-fuchsia-500 via-purple-500 to-violet-500"
+  "master-your-mind": "from-primary via-accent to-secondary",
+  "align-with-opportunity": "from-accent via-secondary to-primary",
+  "emotional-liberation": "from-secondary via-primary to-accent",
+  "belief-system-reprogramming": "from-primary via-secondary to-accent",
+  "vibrational-alignment": "from-accent via-primary to-secondary",
+  "quantum-manifestation": "from-secondary via-accent to-primary"
 };
 
 export function SixPillarsSection() {
@@ -106,11 +106,11 @@ export function SixPillarsSection() {
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-purple-600 via-pink-600 to-orange-600 flex items-center justify-center shadow-lg">
+            <div className="h-12 w-12 rounded-2xl bg-brand-gradient flex items-center justify-center shadow-lg">
               <Target className="h-6 w-6 text-white" />
             </div>
             <div className="flex-1">
-              <h2 className="text-3xl md:text-4xl font-black bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600 bg-clip-text text-transparent">
+              <h2 className="text-3xl md:text-4xl font-black text-brand-gradient">
                 The 6 Pillars of Transformation
               </h2>
               <p className="text-sm md:text-base text-muted-foreground mt-1">
@@ -119,14 +119,14 @@ export function SixPillarsSection() {
             </div>
           </div>
           {user && progress.length > 0 && (
-            <div className="hidden md:flex items-center gap-3 px-4 py-3 rounded-xl bg-gradient-to-r from-purple-50 via-pink-50 to-orange-50 dark:from-purple-950/30 dark:via-pink-950/30 dark:to-orange-950/30 border border-purple-200/50 dark:border-purple-800/50">
+            <div className="hidden md:flex items-center gap-3 px-4 py-3 rounded-xl bg-gradient-to-r from-primary/5 via-accent/5 to-secondary/5 dark:from-primary/10 dark:via-accent/10 dark:to-secondary/10 border border-primary/20 dark:border-primary/30">
               <div className="space-y-1">
                 <p className="text-xs font-medium text-muted-foreground">Overall Progress</p>
-                <p className="text-2xl font-black bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                <p className="text-2xl font-black text-brand-gradient">
                   {getOverallProgress()}%
                 </p>
               </div>
-              <TrendingUp className="h-8 w-8 text-purple-600" />
+              <TrendingUp className="h-8 w-8 text-primary" />
             </div>
           )}
         </div>
@@ -213,7 +213,7 @@ export function SixPillarsSection() {
 
       {/* Overall Progress Card (Mobile) */}
       {user && progress.length > 0 && (
-        <Card className="md:hidden border-2 border-purple-200/50 dark:border-purple-800/50 bg-gradient-to-r from-purple-50 via-pink-50 to-orange-50 dark:from-purple-950/30 dark:via-pink-950/30 dark:to-orange-950/30">
+        <Card className="md:hidden border-2 border-primary/30 dark:border-primary/40 bg-gradient-to-r from-primary/5 via-accent/5 to-secondary/5 dark:from-primary/10 dark:via-accent/10 dark:to-secondary/10">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
@@ -222,13 +222,13 @@ export function SixPillarsSection() {
                   Overall completion across all 6 pillars
                 </CardDescription>
               </div>
-              <TrendingUp className="h-8 w-8 text-purple-600" />
+              <TrendingUp className="h-8 w-8 text-primary" />
             </div>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-2xl font-black bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                <span className="text-2xl font-black text-brand-gradient">
                   {getOverallProgress()}%
                 </span>
               </div>
@@ -239,10 +239,10 @@ export function SixPillarsSection() {
       )}
 
       {/* Info Footer */}
-      <div className="p-6 bg-gradient-to-r from-purple-50 via-pink-50 to-orange-50 dark:from-purple-950/20 dark:via-pink-950/20 dark:to-orange-950/20 rounded-xl border border-purple-200/30 dark:border-purple-800/30">
+      <div className="p-6 bg-gradient-to-r from-primary/5 via-accent/5 to-secondary/5 dark:from-primary/10 dark:via-accent/10 dark:to-secondary/10 rounded-xl border border-primary/20 dark:border-primary/30">
         <div className="flex items-start gap-4">
           <div className="p-3 bg-white dark:bg-gray-900 rounded-xl shadow-sm">
-            <Sparkles className="h-6 w-6 text-purple-600" />
+            <Sparkles className="h-6 w-6 text-primary" />
           </div>
           <div className="flex-1 space-y-2">
             <h3 className="font-bold text-lg">The TWL Transformation Framework</h3>
