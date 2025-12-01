@@ -21,6 +21,7 @@ import type { Pipeline } from "@/services/pipelineFlowService";
 import { PipelineCard } from "@/components/daily-program/PipelineCard";
 import { MotivationalStrip } from "@/components/MotivationalStrip";
 import { TransformationJourneysSection } from "@/components/TransformationJourneysSection";
+import { SixPillarsSection } from "@/components/SixPillarsSection";
 import Link from "next/link";
 
 interface PipelineSessionWithPipeline extends Omit<any, 'pipelines'> {
@@ -298,6 +299,9 @@ export default function HomePage() {
 
         {/* Transformation Journeys Section - NEW PREMIUM FEATURE */}
         <TransformationJourneysSection onStartJourney={startPipeline} />
+
+        {/* 6 Pillars Section - Core TWL Framework */}
+        <SixPillarsSection />
 
         {/* Active Sessions - Refined Design */}
         {activeSessions.length > 0 && (
