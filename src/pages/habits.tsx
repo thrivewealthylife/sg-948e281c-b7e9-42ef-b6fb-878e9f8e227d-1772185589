@@ -462,7 +462,7 @@ export default function HabitsPage() {
               {/* Compact Stats Dashboard - Single elegant card */}
               <Card className="shadow-lg border-2 border-brand-primary/10 hover:border-brand-primary/20 transition-colors mb-6">
                 <CardContent className="p-6">
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                  <div className="grid grid-cols-4 gap-6">
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center shadow-md flex-shrink-0">
                         <Flame className="w-6 h-6 text-white" />
