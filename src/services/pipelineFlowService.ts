@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { unifiedAIBrain, CoachingTask } from "./unifiedAIBrain";
+import { unifiedAIBrain } from "./unifiedAIBrain";
 import { practiceContentService } from "./practiceContentService";
 import type { Json } from "@/integrations/supabase/database.types";
 
@@ -91,7 +91,7 @@ export interface StepExecutionResult {
   error?: string;
 }
 
-class PipelineFlowService {
+export const pipelineFlowService = {
   /**
    * PIPELINE MANAGEMENT
    */
@@ -114,7 +114,7 @@ class PipelineFlowService {
 
     if (error) throw error;
     return data as unknown as Pipeline;
-  }
+  },
 
   async getPipeline(pipelineId: string): Promise<Pipeline | null> {
     const { data, error } = await supabase
@@ -129,7 +129,7 @@ class PipelineFlowService {
     }
 
     return data as unknown as Pipeline;
-  }
+  },
 
   async getAllPipelines(filters?: {
     type?: Pipeline["type"];
@@ -153,7 +153,7 @@ class PipelineFlowService {
     }
 
     return (data || []) as unknown as Pipeline[];
-  }
+  },
 
   async updatePipeline(pipelineId: string, updates: Partial<Pipeline>): Promise<Pipeline | null> {
     const { data, error } = await supabase
@@ -169,7 +169,7 @@ class PipelineFlowService {
     }
 
     return data as unknown as Pipeline;
-  }
+  },
 
   async deletePipeline(pipelineId: string): Promise<boolean> {
     const { error } = await supabase
@@ -183,7 +183,7 @@ class PipelineFlowService {
     }
 
     return true;
-  }
+  },
 
   /**
    * PIPELINE SESSION MANAGEMENT
@@ -220,7 +220,7 @@ class PipelineFlowService {
     }
 
     return data as PipelineSession;
-  }
+  },
 
   async getPipelineSession(sessionId: string): Promise<PipelineSession | null> {
     const { data, error } = await supabase
@@ -235,7 +235,7 @@ class PipelineFlowService {
     }
 
     return data as PipelineSession;
-  }
+  },
 
   async getUserActiveSessions(userId: string): Promise<PipelineSession[]> {
     const { data, error } = await supabase
@@ -259,7 +259,7 @@ class PipelineFlowService {
     }
 
     return (data || []) as unknown as PipelineSession[];
-  }
+  },
 
   /**
    * STEP EXECUTION ENGINE
@@ -331,7 +331,7 @@ class PipelineFlowService {
         error: error instanceof Error ? error.message : "Unknown error" 
       };
     }
-  }
+  },
 
   private async executeAIStep(
     session: PipelineSession,
@@ -359,7 +359,7 @@ class PipelineFlowService {
         suggested_actions: aiResponse.suggestedActions
       }
     };
-  }
+  },
 
   private async executePracticeRecommendation(
     session: PipelineSession,
@@ -386,7 +386,7 @@ class PipelineFlowService {
         recommendedPractice.description ? `\n\n${recommendedPractice.description}` : ""
       }`
     };
-  }
+  },
 
   private async executePracticeStep(
     session: PipelineSession,
@@ -403,7 +403,7 @@ class PipelineFlowService {
         completion_data: completionData
       }
     };
-  }
+  },
 
   private async executeReflectionStep(
     session: PipelineSession,
@@ -435,7 +435,7 @@ class PipelineFlowService {
         ai_insights: aiResponse.message
       }
     };
-  }
+  },
 
   private async progressToNextStep(
     session: PipelineSession,
@@ -494,7 +494,7 @@ class PipelineFlowService {
       .from("pipeline_sessions")
       .update(updates)
       .eq("id", session.id);
-  }
+  },
 
   private evaluateCondition(
     condition: string,
@@ -522,7 +522,7 @@ class PipelineFlowService {
       console.error("[Pipeline] Condition evaluation error:", error);
       return false;
     }
-  }
+  },
 
   private mapStepTypeToTask(stepType: PipelineStepType): CoachingTask {
     const mapping: Record<PipelineStepType, CoachingTask> = {
@@ -541,7 +541,7 @@ class PipelineFlowService {
     };
 
     return mapping[stepType] || "general_chat";
-  }
+  },
 
   /**
    * ANALYTICS AND REPORTING
@@ -614,7 +614,7 @@ class PipelineFlowService {
       average_duration_minutes: Math.round(averageDuration * 10) / 10,
       drop_off_points: dropOffPoints
     };
-  }
+  },
 
   /**
    * PRESET PIPELINES (Quick Start Templates)
@@ -667,7 +667,7 @@ class PipelineFlowService {
         }
       ]
     };
-  }
+  },
 
   getTransformationPipeline(): Omit<Pipeline, "id" | "created_at" | "created_by"> {
     return {
@@ -728,7 +728,153 @@ class PipelineFlowService {
         }
       ]
     };
-  }
-}
+  },
 
-export const pipelineFlowService = new PipelineFlowService();
+  async getTodayStats(userId: string) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const { data: sessions } = await supabase
+      .from("pipeline_sessions")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("status", "completed")
+      .gte("completed_at", today.toISOString());
+
+    const completedSessions = sessions?.length || 0;
+    
+    const totalMinutes = sessions?.reduce((sum, session) => {
+      return sum + (session.state?.total_duration || 0);
+    }, 0) || 0;
+
+    const { data: allSessions } = await supabase
+      .from("pipeline_sessions")
+      .select("completed_at")
+      .eq("user_id", userId)
+      .eq("status", "completed")
+      .order("completed_at", { ascending: false })
+      .limit(30);
+
+    let streak = 0;
+    if (allSessions && allSessions.length > 0) {
+      const dates = allSessions.map(s => new Date(s.completed_at!).toDateString());
+      const uniqueDates = [...new Set(dates)];
+      
+      for (let i = 0; i < uniqueDates.length; i++) {
+        const date = new Date(uniqueDates[i]);
+        const expectedDate = new Date();
+        expectedDate.setDate(expectedDate.getDate() - i);
+        
+        if (date.toDateString() === expectedDate.toDateString()) {
+          streak++;
+        } else {
+          break;
+        }
+      }
+    }
+
+    const weekStart = new Date();
+    weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+    weekStart.setHours(0, 0, 0, 0);
+
+    const { data: weekSessions } = await supabase
+      .from("pipeline_sessions")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("status", "completed")
+      .gte("completed_at", weekStart.toISOString());
+
+    const weekProgress = Math.min(((weekSessions?.length || 0) / 7) * 100, 100);
+
+    return {
+      completedSessions,
+      totalMinutes: Math.round(totalMinutes),
+      streak,
+      weekProgress: Math.round(weekProgress)
+    };
+  },
+
+  async getCompletionStats(userId: string) {
+    const { data: allSessions } = await supabase
+      .from("pipeline_sessions")
+      .select("*")
+      .eq("user_id", userId)
+      .eq("status", "completed");
+
+    const totalSessions = allSessions?.length || 0;
+    
+    const totalTime = allSessions?.reduce((sum, session) => {
+      return sum + (session.state?.total_duration || 0);
+    }, 0) || 0;
+
+    const { data: recentSessions } = await supabase
+      .from("pipeline_sessions")
+      .select("completed_at")
+      .eq("user_id", userId)
+      .eq("status", "completed")
+      .order("completed_at", { ascending: false })
+      .limit(30);
+
+    let streak = 0;
+    if (recentSessions && recentSessions.length > 0) {
+      const dates = recentSessions.map(s => new Date(s.completed_at!).toDateString());
+      const uniqueDates = [...new Set(dates)];
+      
+      for (let i = 0; i < uniqueDates.length; i++) {
+        const date = new Date(uniqueDates[i]);
+        const expectedDate = new Date();
+        expectedDate.setDate(expectedDate.getDate() - i);
+        
+        if (date.toDateString() === expectedDate.toDateString()) {
+          streak++;
+        } else {
+          break;
+        }
+      }
+    }
+
+    const achievements: string[] = [];
+    
+    if (totalSessions === 1) achievements.push("First Steps - Completed your first program");
+    if (totalSessions === 10) achievements.push("Dedicated Practitioner - 10 programs completed");
+    if (totalSessions === 50) achievements.push("Transformation Master - 50 programs completed");
+    if (streak === 7) achievements.push("Week Warrior - 7 day streak");
+    if (streak === 30) achievements.push("Monthly Maven - 30 day streak");
+    if (totalTime >= 60) achievements.push("Hour of Power - 60+ minutes practiced");
+    if (totalTime >= 300) achievements.push("Time Traveler - 5+ hours invested");
+
+    return {
+      totalTime: Math.round(totalTime),
+      streak,
+      totalSessions,
+      achievements: achievements.slice(0, 3)
+    };
+  },
+
+  async getAIInsight(
+    userId: string,
+    sessionId: string,
+    step: PipelineStep,
+    userInput: string
+  ): Promise<string> {
+    try {
+      const context = `
+User is in step "${step.name}" of a transformation pipeline.
+Step instructions: ${step.instructions}
+User's response: ${userInput}
+
+Provide a personalized, encouraging insight that:
+1. Acknowledges their reflection
+2. Offers deeper perspective
+3. Suggests next actions or mindset shifts
+4. Keeps it concise (2-3 sentences)
+`;
+
+      const response = await unifiedAIBrain.chat(userId, context, sessionId);
+      return response;
+    } catch (error) {
+      console.error("Error getting AI insight:", error);
+      return "Thank you for sharing. Your reflection shows genuine engagement with this practice.";
+    }
+  }
+};
