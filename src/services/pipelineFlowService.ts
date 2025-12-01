@@ -3,6 +3,19 @@ import { unifiedAIBrain, CoachingTask } from "./unifiedAIBrain";
 import { practiceContentService } from "./practiceContentService";
 import type { Json } from "@/integrations/supabase/database.types";
 import type { Database } from "@/integrations/supabase/types";
+import { dailyExerciseHandlers, DailyExercisePipeline, runDailyExercise } from "./dailyExercisePipeline";
+
+// Add DailyExercise to the pipeline registry
+const PIPELINE_REGISTRY: Record<string, {
+  definition: Omit<Pipeline, "id" | "created_at" | "updated_at">;
+  handlers: Record<string, Function>;
+}> = {
+  DailyExercise: {
+    definition: DailyExercisePipeline,
+    handlers: dailyExerciseHandlers
+  }
+  // Add other pipelines here as they are created
+};
 
 export type PipelineStepType = 
   | "meditation"
@@ -718,3 +731,120 @@ Provide a personalized, encouraging insight that:
     return data as unknown as PipelineSession;
   }
 };
+
+/**
+ * Execute a specific step in a pipeline session
+ * Routes to the appropriate handler based on step type and pipeline
+ */
+export async function executeStep(
+  sessionId: string,
+  stepId: string,
+  userInput?: any
+): Promise<{ message: string; data: any; nextStepId?: string }> {
+  try {
+    const session = await pipelineFlowService.getSession(sessionId);
+    if (!session) {
+      throw new Error("Session not found");
+    }
+
+    const pipeline = await pipelineFlowService.getPipeline(session.pipeline_id);
+    if (!pipeline) {
+      throw new Error("Pipeline not found");
+    }
+
+    const step = pipeline.steps.find(s => s.id === stepId);
+    if (!step) {
+      throw new Error("Step not found");
+    }
+
+    // Get the appropriate handler for this pipeline
+    const pipelineHandlers = PIPELINE_REGISTRY[pipeline.name]?.handlers;
+    if (!pipelineHandlers) {
+      throw new Error(`No handlers found for pipeline: ${pipeline.name}`);
+    }
+
+    const handler = pipelineHandlers[stepId];
+    if (!handler) {
+      throw new Error(`No handler found for step: ${stepId} in pipeline: ${pipeline.name}`);
+    }
+
+    // Execute the handler
+    const result = await handler(session.user_id, userInput);
+
+    // Update session progress
+    const currentIndex = pipeline.steps.findIndex(s => s.id === stepId);
+    const nextStep = pipeline.steps[currentIndex + 1];
+    
+    await supabase
+      .from("pipeline_sessions")
+      .update({
+        current_step_id: nextStep?.id || null,
+        current_step_index: currentIndex + 1,
+        updated_at: new Date().toISOString(),
+        completed_at: !nextStep ? new Date().toISOString() : null
+      })
+      .eq("id", sessionId);
+
+    return {
+      ...result,
+      nextStepId: nextStep?.id
+    };
+  } catch (error) {
+    console.error("[executeStep] Error:", error);
+    throw error;
+  }
+}
+
+/**
+ * Run a pipeline by name - main entry point for pipeline execution
+ */
+export async function runPipeline(
+  pipelineName: string,
+  userId: string,
+  options?: {
+    onStepComplete?: (step: string, result: any) => void;
+    onProgress?: (progress: number) => void;
+  }
+): Promise<{ success: boolean; sessionId?: string; error?: string }> {
+  try {
+    // Check if pipeline is registered
+    const pipelineConfig = PIPELINE_REGISTRY[pipelineName];
+    if (!pipelineConfig) {
+      throw new Error(`Pipeline '${pipelineName}' is not registered`);
+    }
+
+    // Use specialized runner if available
+    if (pipelineName === "DailyExercise") {
+      return await runDailyExercise(userId, options);
+    }
+
+    // Generic pipeline execution fallback
+    const { data: existingPipeline } = await supabase
+      .from("pipelines")
+      .select("id")
+      .eq("name", pipelineName)
+      .maybeSingle();
+
+    let pipelineId: string;
+
+    if (existingPipeline) {
+      pipelineId = existingPipeline.id;
+    } else {
+      const createdPipeline = await pipelineFlowService.createPipeline(pipelineConfig.definition);
+      pipelineId = createdPipeline.id;
+    }
+
+    const session = await pipelineFlowService.startSession(userId, pipelineId);
+
+    return {
+      success: true,
+      sessionId: session.id
+    };
+  } catch (error) {
+    console.error(`[runPipeline] Error running ${pipelineName}:`, error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error"
+    };
+  }
+}

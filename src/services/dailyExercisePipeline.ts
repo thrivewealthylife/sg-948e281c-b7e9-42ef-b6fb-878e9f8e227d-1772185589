@@ -231,8 +231,8 @@ async function updateDailyProgress(userId: string, sessionData: any): Promise<vo
     
     // For DailyExercise, we need a general pillar to associate progress with.
     // Let's try to find a "General" or "Mindset" pillar, or fallback to the first one.
-    const pillars = await pillarsService.getPillars();
-    const dailyPillar = pillars.find(p => p.name.toLowerCase() === 'master your mind') || pillars[0];
+    const pillars = await pillarsService.getAllPillars();
+    const dailyPillar = pillars.find((p: { name: string; id: string; }) => p.name.toLowerCase() === 'master your mind') || pillars[0];
     
     if (!dailyPillar) {
       console.error("[DailyExercise] No pillars found. Cannot update progress.");
