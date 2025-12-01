@@ -129,33 +129,13 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
   const handleStartJourney = async (journey: Journey) => {
     if (user?.id) {
       try {
-        // Check for incomplete sessions and clean them up
-        const incompleteSessions = await journeySessionService.getIncompleteJourneySessions(user.id);
-        
-        // Complete any incomplete sessions for the same journey
-        for (const session of incompleteSessions) {
-          if (session.journey_name === journey.name && !session.completed_at) {
-            // Mark as abandoned or completed with minimal duration
-            await journeySessionService.completeJourneySession(
-              session.id,
-              1, // Minimal duration
-              undefined // No mood after
-            );
-          }
-        }
-
-        // Get user's current mood before starting journey
+        // Save user's current mood before starting journey (if selected)
         const currentMood = await moodService.getLatestMood(user.id);
         
-        // Create new journey session in Supabase
-        await journeySessionService.startJourneySession(
-          user.id,
-          journey.name,
-          journey.title,
-          currentMood || undefined
-        );
+        // Mood is already saved via MoodSelector component
+        // No need to create a separate journey session - the pipeline service handles this
       } catch (error) {
-        console.error("Error managing journey sessions:", error);
+        console.error("Error saving mood:", error);
         // Continue anyway - don't block the user
       }
     }
