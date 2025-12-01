@@ -94,12 +94,14 @@ export default function HomePage() {
       if (result.success && result.sessionId) {
         router.push(`/daily-program/session/${result.sessionId}`);
       } else {
-        console.error("Error starting pipeline:", result.error);
-        alert(`Failed to start journey: ${result.error}`);
+        const errorMessage = result.error || "Unknown error occurred";
+        console.error("Error starting pipeline:", errorMessage);
+        alert(`Failed to start journey: ${errorMessage}`);
       }
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
       console.error("Error starting pipeline:", error);
-      alert("Failed to start journey. Please try again.");
+      alert(`Failed to start journey: ${errorMessage}`);
     }
   };
 
