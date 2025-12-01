@@ -2,19 +2,15 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { CoachHeader } from "@/components/chat/CoachHeader";
 import { MessageList, ChatMessage as UIMessage } from "@/components/chat/MessageList";
 import { ChatComposer } from "@/components/chat/ChatComposer";
-import { PipelineSelector } from "@/components/chat/PipelineSelector";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { openAiService } from "@/services/openAiService";
 import type { ChatMessage as ServiceMessage, UserContext } from "@/services/openAiService";
 import { useChatPreferences } from "@/hooks/useChatPreferences";
-import { Loader2, AlertCircle, RefreshCw, Wifi, Sparkles } from "lucide-react";
+import { Loader2, AlertCircle, RefreshCw, Wifi } from "lucide-react";
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useRouter } from "next/router";
-import { pipelineFlowService } from "@/services/pipelineFlowService";
-import { useToast } from "@/hooks/use-toast";
 
 export type AICoachMessage = Omit<UIMessage, "role"> & {
   role: ServiceMessage["role"];
@@ -23,7 +19,6 @@ export type AICoachMessage = Omit<UIMessage, "role"> & {
 
 export default function AICoachPage() {
   const router = useRouter();
-  const { toast } = useToast();
   const { user, profile } = useUniversalAuth();
   const chatPrefs = useChatPreferences();
   const [messages, setMessages] = useState<AICoachMessage[]>([]);
@@ -32,7 +27,6 @@ export default function AICoachPage() {
   const [loadingDuration, setLoadingDuration] = useState(0);
   const [showSlowWarning, setShowSlowWarning] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
-  const [isPipelineSelectorOpen, setPipelineSelectorOpen] = useState(false);
 
   const [input, setInput] = useState("");
   const [listening, setListening] = useState(false);
@@ -259,47 +253,6 @@ export default function AICoachPage() {
     router.push("/today");
   };
 
-  const handleSelectPipeline = async (pipelineName: string) => {
-    if (!user) {
-      toast({
-        title: "Authentication Required",
-        description: "Please sign in to start a transformation pipeline",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    setPipelineSelectorOpen(false);
-    setIsLoading(true);
-
-    try {
-      const result = await pipelineFlowService.runPipeline(pipelineName, user.id);
-      
-      if (result.success && result.sessionId) {
-        toast({
-          title: "Pipeline Started! 🎯",
-          description: "Your transformation journey has begun. Redirecting...",
-        });
-        
-        // Redirect to the pipeline session page
-        setTimeout(() => {
-          router.push(`/daily-program/session/${result.sessionId}`);
-        }, 1000);
-      } else {
-        throw new Error(result.error || "Failed to start pipeline");
-      }
-    } catch (error) {
-      console.error("[AI Coach] Pipeline start error:", error);
-      toast({
-        title: "Pipeline Start Failed",
-        description: error instanceof Error ? error.message : "Unable to start pipeline",
-        variant: "destructive"
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   if (initialLoading) {
     return (
       <div className="flex flex-col items-center justify-center h-screen gap-4 bg-background">
@@ -388,30 +341,6 @@ export default function AICoachPage() {
           </p>
         </div>
       </div>
-
-      {/* Floating Pipeline Selector Button */}
-      <Button
-        onClick={() => setPipelineSelectorOpen(true)}
-        disabled={isLoading}
-        className="fixed bottom-24 right-6 h-14 w-14 rounded-full shadow-lg bg-gradient-to-r from-emerald-600 to-blue-600 hover:opacity-90 text-white z-50"
-        title="Start a Transformation Pipeline"
-        aria-label="Open transformation pipelines"
-      >
-        <Sparkles className="w-6 h-6" />
-      </Button>
-
-      {/* Pipeline Selector Sheet */}
-      <Sheet open={isPipelineSelectorOpen} onOpenChange={setPipelineSelectorOpen}>
-        <SheetContent side="bottom" className="h-[85vh] overflow-y-auto">
-          <SheetHeader>
-            <SheetTitle>Transformation Pipelines</SheetTitle>
-          </SheetHeader>
-          <PipelineSelector 
-            onSelectPipeline={handleSelectPipeline}
-            loading={isLoading}
-          />
-        </SheetContent>
-      </Sheet>
 
       <ChatSettingsDrawer
         open={isDrawerOpen}
