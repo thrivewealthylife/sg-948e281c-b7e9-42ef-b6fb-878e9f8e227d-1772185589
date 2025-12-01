@@ -267,14 +267,29 @@ export const dailyExercisePipelineService = {
     step: PipelineStep,
     context: PipelineContext
   ): Promise<string> {
-    const systemPrompt = this.buildSystemPrompt(step, context);
-
     try {
-      const response = await openAiService.sendMessage(step.guidance || "Continue", context, [], {
-        model: "gpt-4o-mini",
-        temperature: 0.8,
-        maxTokens: 300
-      });
+      // Build a simple user prompt that the AI will respond to
+      const userPrompt = step.guidance || `Continue with the ${step.name} step.`;
+      
+      // Build custom system prompt for this step
+      const customPrompt = this.buildSystemPrompt(step, context);
+
+      const response = await openAiService.sendMessage(
+        userPrompt,
+        {
+          userId: context.userId,
+          userName: context.userName,
+          primaryFocus: "Daily Transformation",
+          coachingTone: "Warm and encouraging"
+        },
+        [], // Empty conversation history for step messages
+        {
+          model: "gpt-4o-mini",
+          temperature: 0.8,
+          maxTokens: 300,
+          customPrompt
+        }
+      );
 
       return response.message;
     } catch (error) {
