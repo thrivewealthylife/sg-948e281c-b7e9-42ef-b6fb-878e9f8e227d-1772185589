@@ -5,6 +5,12 @@ type JourneySession = Database["public"]["Tables"]["user_journey_sessions"]["Row
 type JourneySessionInsert = Database["public"]["Tables"]["user_journey_sessions"]["Insert"];
 type JourneySessionUpdate = Database["public"]["Tables"]["user_journey_sessions"]["Update"];
 
+export interface SessionMessage {
+  role: "assistant" | "user" | "system";
+  content: string;
+  step?: string;
+}
+
 export interface CreateSessionParams {
   userId: string;
   journeyName: string;
@@ -19,6 +25,7 @@ export interface UpdateSessionParams {
   moodAfter?: string;
   completedAt?: string;
   durationMinutes?: number;
+  messages?: SessionMessage[];
 }
 
 export const journeySessionService = {
@@ -65,6 +72,9 @@ export const journeySessionService = {
     if (updates.durationMinutes !== undefined) {
       updateData.duration_minutes = updates.durationMinutes;
     }
+    if (updates.messages !== undefined) {
+      updateData.messages = updates.messages as any;
+    }
 
     const { data, error } = await supabase
       .from("user_journey_sessions")
@@ -75,6 +85,19 @@ export const journeySessionService = {
 
     if (error) throw error;
     return data;
+  },
+
+  /**
+   * Add a message to the session's message log
+   */
+  async addMessage(sessionId: string, message: SessionMessage): Promise<JourneySession> {
+    const session = await this.getSession(sessionId);
+    if (!session) throw new Error("Session not found");
+
+    const currentMessages = (session.messages as SessionMessage[]) || [];
+    const updatedMessages = [...currentMessages, message];
+
+    return this.updateSession(sessionId, { messages: updatedMessages });
   },
 
   /**

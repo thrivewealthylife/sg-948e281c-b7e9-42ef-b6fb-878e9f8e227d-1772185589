@@ -1,0 +1,1 @@
+ALTER TABLE public.user_journey_sessions ADD COLUMN messages jsonb DEFAULT '[]'::jsonb;

@@ -1,165 +1,228 @@
-
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/router";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { AppLayout } from "@/components/AppLayout";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { ArrowRight, CheckCircle2, Clock, Home } from "lucide-react";
-import { pipelineFlowService } from "@/services/pipelineFlowService";
-import type { Pipeline, PipelineSession, PipelineStep } from "@/services/pipelineFlowService";
+import { Home, Send, Sparkles } from "lucide-react";
+import { journeySessionService, SessionMessage } from "@/services/journeySessionService";
+import { dailyExercisePipelineService, PipelineStep } from "@/services/dailyExercisePipelineService";
+import { Textarea } from "@/components/ui/textarea";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { pipelineRunner } from "@/services/pipelineRunner";
+import { Card, CardContent } from "@/components/ui/card";
 import { StepRenderer } from "@/components/daily-program/StepRenderer";
+
+type JourneySession = import("@/integrations/supabase/types").Database["public"]["Tables"]["user_journey_sessions"]["Row"];
 
 export default function PipelineSessionPage() {
   const router = useRouter();
   const { sessionId } = router.query;
-  const { user, loading: authLoading } = useUniversalAuth();
+  const { user, profile, loading: authLoading } = useUniversalAuth();
   
-  const [session, setSession] = useState<PipelineSession | null>(null);
-  const [pipeline, setPipeline] = useState<Pipeline | null>(null);
-  const [currentStep, setCurrentStep] = useState<PipelineStep | null>(null);
+  const [session, setSession] = useState<JourneySession | null>(null);
+  const [messages, setMessages] = useState<SessionMessage[]>([]);
   const [userInput, setUserInput] = useState("");
-  const [aiResponse, setAiResponse] = useState("");
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const pipelineInfo = pipelineRunner.getPipelineInfo("DailyExercise");
 
   useEffect(() => {
-    if (sessionId && user?.id) {
-      loadSession();
+    if (sessionId && typeof sessionId === 'string') {
+      loadSession(sessionId);
+    } else if (!authLoading) {
+      setLoading(false);
     }
   }, [sessionId, user?.id]);
 
-  const loadSession = async () => {
-    if (typeof sessionId !== 'string') return;
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
 
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const loadSession = async (id: string) => {
     try {
       setLoading(true);
-      const sessionData = await pipelineFlowService.getSession(sessionId);
+      const sessionData = await journeySessionService.getSession(id);
       
-      if (!sessionData) {
-        router.push("/daily-program");
+      if (!sessionData || sessionData.user_id !== user?.id) {
+        console.warn("Session not found or doesn't belong to user.");
+        router.push("/");
         return;
       }
+
       setSession(sessionData);
+      setMessages((sessionData.messages as SessionMessage[]) || []);
 
-      const pipelineData = await pipelineFlowService.getPipeline(sessionData.pipeline_id);
-      setPipeline(pipelineData);
-
-      if (pipelineData && sessionData.current_step_index < pipelineData.steps.length) {
-        setCurrentStep(pipelineData.steps[sessionData.current_step_index]);
-      } else if (sessionData.status === 'completed') {
-        router.push(`/daily-program/session/${sessionId}/complete`);
+      if (sessionData.completed_at) {
+        router.push(`/daily-program/session/${id}/complete`);
       }
-
     } catch (error) {
       console.error("Error loading session:", error);
+      router.push("/");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleStepComplete = async () => {
-    if (!session || !currentStep || !user?.id) return;
+  const handleUserInput = async () => {
+    if (!userInput.trim() || !session || processing) return;
 
     try {
       setProcessing(true);
-      const stepData: Record<string, any> = {};
-      
-      if (currentStep.type === "reflection" || currentStep.type === "journaling") {
-        stepData.reflection = userInput;
-      }
+      setUserInput("");
 
-      if (currentStep.type === "ai_insight" && userInput) {
-        const response = await pipelineFlowService.getAIInsight(session.id, { journalEntry: userInput });
-        setAiResponse(response);
-        stepData.ai_response = response;
-        stepData.user_input = userInput;
-      }
+      const pipelineResult = await pipelineRunner.processStep(
+        "DailyExercise",
+        session.id,
+        userInput
+      );
 
-      const updatedSession = await pipelineFlowService.completeStep(session.id, currentStep.id, stepData);
-      setSession(updatedSession);
-
-      if (updatedSession.status === "completed") {
+      if (pipelineResult.completed) {
         router.push(`/daily-program/session/${session.id}/complete`);
       } else {
-        loadSession(); // Reload to get the next step
-        setUserInput("");
-        setAiResponse("");
+        // Reload session to get all new messages
+        await loadSession(session.id);
       }
     } catch (error) {
-      console.error("Error completing step:", error);
+      console.error("Error processing step:", error);
+      // You might want to show a toast notification here
     } finally {
       setProcessing(false);
     }
+  };
+
+  const getCurrentStep = (): PipelineStep | null => {
+    if (!session || !pipelineInfo) return null;
+    const currentStepIndex = (session as any).current_step || 0;
+    if (currentStepIndex >= pipelineInfo.steps.length) return null;
+    return pipelineInfo.steps[currentStepIndex];
   };
 
   if (authLoading || loading) {
     return (
       <AppLayout>
         <div className="flex items-center justify-center min-h-screen">
-          <div className="text-center"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div><p className="text-muted-foreground">Loading session...</p></div>
+          <div className="text-center space-y-4">
+            <div className="relative">
+              <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary/20 border-t-primary mx-auto"></div>
+              <Sparkles className="h-6 w-6 text-primary absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 animate-pulse" />
+            </div>
+            <p className="text-muted-foreground animate-pulse">Loading your practice...</p>
+          </div>
         </div>
       </AppLayout>
     );
   }
 
-  if (!session || !pipeline || !currentStep) {
+  if (!session) {
     return (
       <AppLayout>
         <div className="flex items-center justify-center min-h-screen">
-          <div className="text-center space-y-4"><p className="text-lg">Session not found or completed.</p><Button onClick={() => router.push("/daily-program")}><Home className="h-4 w-4 mr-2" />Return to Daily Program</Button></div>
+          <div className="text-center space-y-4">
+            <p className="text-lg font-semibold">Session not found.</p>
+            <p className="text-muted-foreground">The session may have been completed or is invalid.</p>
+            <Button onClick={() => router.push("/")}><Home className="h-4 w-4 mr-2" />Return Home</Button>
+          </div>
         </div>
       </AppLayout>
     );
   }
 
-  const stepIndex = session.current_step_index;
-  const progress = (stepIndex / pipeline.steps.length) * 100;
-
+  const currentStep = getCurrentStep();
+  const progress = session.total_steps ? (((session as any).current_step / session.total_steps) * 100) : 0;
+  
   return (
     <AppLayout>
-      <div className="container max-w-4xl mx-auto px-4 py-8 space-y-8">
-        <div className="space-y-4">
+      <div className="container max-w-3xl mx-auto px-4 py-8 flex flex-col h-[calc(100vh-80px)]">
+        <header className="space-y-4 mb-6">
           <div className="flex items-center justify-between">
-            <Button variant="ghost" onClick={() => router.push("/daily-program")}><Home className="h-4 w-4 mr-2" />Exit Program</Button>
-            <Badge variant="secondary">Step {stepIndex + 1} of {pipeline.steps.length}</Badge>
+            <Button variant="ghost" onClick={() => router.push("/")}>
+              <Home className="h-4 w-4 mr-2" />
+              Exit Journey
+            </Button>
+            <Badge variant="secondary">
+              Step {((session as any).current_step || 0) + 1} of {session.total_steps}
+            </Badge>
           </div>
-          <div className="space-y-2"><h1 className="text-3xl font-bold">{pipeline.name}</h1><Progress value={progress} className="h-2" /></div>
-        </div>
+          <div className="space-y-2">
+            <h1 className="text-3xl font-bold">{session.journey_title}</h1>
+            <Progress value={progress} className="h-2" />
+          </div>
+        </header>
 
-        <Card>
-          <CardHeader>
-            <div className="flex items-start justify-between">
-              <div className="space-y-1"><CardTitle className="text-2xl">{currentStep.name}</CardTitle><CardDescription>{currentStep.instructions}</CardDescription></div>
-              {currentStep.duration && (<div className="flex items-center gap-2 text-sm text-muted-foreground"><Clock className="h-4 w-4" /><span>{currentStep.duration} min</span></div>)}
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <StepRenderer step={currentStep} userInput={userInput} onInputChange={setUserInput} aiResponse={aiResponse} />
-            <div className="flex justify-end pt-4">
-              <Button onClick={handleStepComplete} disabled={processing} size="lg" className="bg-gradient-to-r from-purple-600 to-pink-600">
-                {processing ? ("Processing...") : stepIndex === pipeline.steps.length - 1 ? (<><CheckCircle2 className="h-5 w-5 mr-2" />Complete Program</>) : (<>Next Step<ArrowRight className="h-5 w-5 ml-2" /></>)}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {stepIndex < pipeline.steps.length - 1 && (
-          <Card className="bg-muted/50">
-            <CardHeader><CardTitle className="text-lg">Coming Next</CardTitle></CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                {pipeline.steps.slice(stepIndex + 1, stepIndex + 4).map((step, idx) => (
-                  <div key={step.id} className="flex items-center gap-3 text-sm">
-                    <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center text-xs">{stepIndex + idx + 2}</div>
-                    <span>{step.name}</span>
-                  </div>
-                ))}
+        <main className="flex-grow overflow-y-auto pr-4 -mr-4 space-y-6">
+          {messages.map((msg, index) => (
+            <div key={index} className={`flex items-start gap-4 ${msg.role === 'user' ? 'justify-end' : ''}`}>
+              {msg.role === 'assistant' && (
+                <Avatar className="h-9 w-9 border-2 border-primary/50">
+                  <AvatarImage src="" />
+                  <AvatarFallback className="bg-brand-gradient text-white">
+                    <Sparkles className="h-5 w-5" />
+                  </AvatarFallback>
+                </Avatar>
+              )}
+              <div className={`max-w-[80%] rounded-xl px-4 py-3 ${
+                msg.role === 'user'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-muted'
+              }`}>
+                <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
               </div>
-            </CardContent>
-          </Card>
+              {msg.role === 'user' && (
+                <Avatar className="h-9 w-9">
+                  <AvatarImage src={profile?.avatar_url || ''} />
+                  <AvatarFallback>
+                    {profile?.full_name?.charAt(0) || user?.email?.charAt(0)}
+                  </AvatarFallback>
+                </Avatar>
+              )}
+            </div>
+          ))}
+          <div ref={messagesEndRef} />
+        </main>
+        
+        {currentStep && (
+          <footer className="pt-6 border-t">
+            {currentStep.type === 'user_input' && (
+              <div className="relative">
+                <Textarea
+                  value={userInput}
+                  onChange={(e) => setUserInput(e.target.value)}
+                  placeholder={currentStep.prompt || "Type your response..."}
+                  className="pr-12 resize-none"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      handleUserInput();
+                    }
+                  }}
+                  disabled={processing}
+                />
+                <Button
+                  size="icon"
+                  className="absolute right-3 top-1/2 -translate-y-1/2"
+                  onClick={handleUserInput}
+                  disabled={!userInput.trim() || processing}
+                >
+                  {processing ? <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" /> : <Send className="h-4 w-4" />}
+                </Button>
+              </div>
+            )}
+            {currentStep.type !== 'user_input' && !processing && (
+              <div className="text-center">
+                 <Button onClick={() => handleUserInput()} disabled={processing}>
+                  {processing ? "Processing..." : "Continue"}
+                </Button>
+              </div>
+            )}
+          </footer>
         )}
       </div>
     </AppLayout>

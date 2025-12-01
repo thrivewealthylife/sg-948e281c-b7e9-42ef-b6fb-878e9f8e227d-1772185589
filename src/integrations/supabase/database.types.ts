@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-empty-object-type */
+ 
 export type Json =
   | string
   | number
@@ -3801,6 +3801,7 @@ export type Database = {
           id: string
           journey_name: string
           journey_title: string
+          messages: Json | null
           mood_after: string | null
           mood_before: string | null
           started_at: string | null
@@ -3814,6 +3815,7 @@ export type Database = {
           id?: string
           journey_name: string
           journey_title: string
+          messages?: Json | null
           mood_after?: string | null
           mood_before?: string | null
           started_at?: string | null
@@ -3827,6 +3829,7 @@ export type Database = {
           id?: string
           journey_name?: string
           journey_title?: string
+          messages?: Json | null
           mood_after?: string | null
           mood_before?: string | null
           started_at?: string | null

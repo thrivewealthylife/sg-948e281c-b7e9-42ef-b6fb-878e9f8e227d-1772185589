@@ -130,19 +130,21 @@ export const dailyExercisePipelineService = {
 
     // Generate first step (Trigger)
     const firstStep = DAILY_EXERCISE_PIPELINE[0];
-    const welcomeMessage = await this.generateStepMessage(firstStep, context);
+    const welcomeMessageContent = await this.generateStepMessage(firstStep, context);
+
+    const welcomeMessage: PipelineMessage = {
+      role: "assistant",
+      content: welcomeMessageContent,
+      step: firstStep.name
+    };
+
+    await journeySessionService.addMessage(session.id, welcomeMessage);
 
     return {
       sessionId: session.id,
       currentStep: 0,
       totalSteps: DAILY_EXERCISE_PIPELINE.length,
-      messages: [
-        {
-          role: "assistant",
-          content: welcomeMessage,
-          step: firstStep.name
-        }
-      ],
+      messages: [welcomeMessage],
       completed: false,
       nextAction: "Please share your intention for today's practice."
     };
@@ -168,6 +170,11 @@ export const dailyExercisePipelineService = {
         userInput,
         timestamp: new Date().toISOString()
       });
+      await journeySessionService.addMessage(sessionId, {
+        role: "user",
+        content: userInput,
+        step: currentStep.name
+      });
     }
 
     // Move to next step
@@ -176,17 +183,20 @@ export const dailyExercisePipelineService = {
     // Check if pipeline is complete
     if (nextStepIndex >= DAILY_EXERCISE_PIPELINE.length) {
       await journeySessionService.completeSession(sessionId);
+      
+      const completionMessage: PipelineMessage = {
+        role: "assistant",
+        content: "🎉 Congratulations! You've completed today's Daily Wealth Exercise. You're one step closer to manifesting your abundant life!",
+        step: "Complete"
+      };
+
+      await journeySessionService.addMessage(sessionId, completionMessage);
+      
       return {
         sessionId,
         currentStep: nextStepIndex,
         totalSteps: DAILY_EXERCISE_PIPELINE.length,
-        messages: [
-          {
-            role: "assistant",
-            content: "🎉 Congratulations! You've completed today's Daily Wealth Exercise. You're one step closer to manifesting your abundant life!",
-            step: "Complete"
-          }
-        ],
+        messages: [completionMessage],
         completed: true
       };
     }
@@ -198,7 +208,15 @@ export const dailyExercisePipelineService = {
     context.currentStep = nextStepIndex;
     context.stepData = ((session as any).step_data as Record<string, any>) || {};
 
-    const stepMessage = await this.generateStepMessage(nextStep, context);
+    const stepMessageContent = await this.generateStepMessage(nextStep, context);
+    
+    const stepMessage: PipelineMessage = {
+      role: "assistant",
+      content: stepMessageContent,
+      step: nextStep.name
+    };
+
+    await journeySessionService.addMessage(sessionId, stepMessage);
 
     // Update session progress
     await journeySessionService.updateSession(sessionId, {
@@ -209,13 +227,7 @@ export const dailyExercisePipelineService = {
       sessionId,
       currentStep: nextStepIndex,
       totalSteps: DAILY_EXERCISE_PIPELINE.length,
-      messages: [
-        {
-          role: "assistant",
-          content: stepMessage,
-          step: nextStep.name
-        }
-      ],
+      messages: [stepMessage],
       completed: false,
       nextAction: nextStep.requiresInput ? nextStep.prompt : undefined
     };
