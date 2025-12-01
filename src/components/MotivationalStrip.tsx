@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -117,18 +116,6 @@ export function MotivationalStrip({
         <CardContent className="p-4 md:p-6">
           <div className="space-y-4">
             <div className="flex items-start gap-4">
-              <div className="flex-shrink-0">
-                <div className={cn(
-                  "h-12 w-12 md:h-14 md:w-14 rounded-2xl flex items-center justify-center",
-                  "bg-gradient-to-br shadow-lg",
-                  milestone.celebratory 
-                    ? "from-pink-500 to-orange-500 animate-pulse" 
-                    : "from-purple-600 to-pink-600"
-                )}>
-                  {milestone.icon}
-                </div>
-              </div>
-
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1">
