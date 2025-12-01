@@ -273,7 +273,7 @@ export const dailyExercisePipelineService = {
       const response = await openAiService.sendMessage(step.guidance || "Continue", context, [], {
         model: "gpt-4o-mini",
         temperature: 0.8,
-        max_tokens: 300
+        maxTokens: 300
       });
 
       return response.message;
