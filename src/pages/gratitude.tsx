@@ -500,46 +500,46 @@ export default function GratitudePage() {
           {activeView === "journal" ? (
             <div className="space-y-6">
               {/* Compact Stats Dashboard - Single elegant card */}
-              <Card className="shadow-lg border-2 border-brand-primary/10 hover:border-brand-primary/20 transition-colors">
+              <Card className="shadow-lg border-2 border-brand-primary/10 hover:border-brand-primary/20 transition-colors mb-6">
                 <CardContent className="p-6">
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
                     <div className="flex items-center gap-3">
-                      <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${getMoodColor("grateful")} flex items-center justify-center shadow-md flex-shrink-0`}>
-                        <Flame className="w-6 h-6 text-white" />
+                      <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${getMoodColor("grateful")} flex items-center justify-center shadow-md flex-shrink-0`}>
+                        <Flame className="w-5 h-5 text-white" />
                       </div>
-                      <div>
-                        <p className="text-2xl font-bold text-foreground">{stats.currentStreak}</p>
-                        <p className="text-xs text-muted-foreground">Day Streak</p>
-                      </div>
-                    </div>
-                    
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-400 to-cyan-500 flex items-center justify-center shadow-md flex-shrink-0">
-                        <BookHeart className="w-6 h-6 text-white" />
-                      </div>
-                      <div>
-                        <p className="text-2xl font-bold text-foreground">{stats.totalEntries}</p>
-                        <p className="text-xs text-muted-foreground">Total Entries</p>
+                      <div className="min-w-0">
+                        <p className="text-2xl font-bold text-foreground whitespace-nowrap">{stats.currentStreak}</p>
+                        <p className="text-xs text-muted-foreground whitespace-nowrap">Day Streak</p>
                       </div>
                     </div>
                     
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center shadow-md flex-shrink-0">
-                        <TrendingUp className="w-6 h-6 text-white" />
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-400 to-cyan-500 flex items-center justify-center shadow-md flex-shrink-0">
+                        <BookHeart className="w-5 h-5 text-white" />
                       </div>
-                      <div>
-                        <p className="text-2xl font-bold text-foreground">{stats.entriesThisWeek}</p>
-                        <p className="text-xs text-muted-foreground">This Week</p>
+                      <div className="min-w-0">
+                        <p className="text-2xl font-bold text-foreground whitespace-nowrap">{stats.totalEntries}</p>
+                        <p className="text-xs text-muted-foreground whitespace-nowrap">Total Entries</p>
                       </div>
                     </div>
                     
                     <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center shadow-md flex-shrink-0">
-                        <Award className="w-6 h-6 text-white" />
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center shadow-md flex-shrink-0">
+                        <TrendingUp className="w-5 h-5 text-white" />
                       </div>
-                      <div>
-                        <p className="text-2xl font-bold text-foreground">{stats.longestStreak}</p>
-                        <p className="text-xs text-muted-foreground">Best Streak</p>
+                      <div className="min-w-0">
+                        <p className="text-2xl font-bold text-foreground whitespace-nowrap">{stats.entriesThisWeek}</p>
+                        <p className="text-xs text-muted-foreground whitespace-nowrap">This Week</p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center shadow-md flex-shrink-0">
+                        <Award className="w-5 h-5 text-white" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-2xl font-bold text-foreground whitespace-nowrap">{stats.longestStreak}</p>
+                        <p className="text-xs text-muted-foreground whitespace-nowrap">Best Streak</p>
                       </div>
                     </div>
                   </div>
