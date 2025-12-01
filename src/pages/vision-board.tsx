@@ -21,7 +21,6 @@ import {
   Sparkles,
   X,
   Loader2,
-  Edit,
   Trash2,
   Check,
   ArrowLeft,
@@ -52,13 +51,11 @@ export default function VisionBoardPage() {
   const [boardId, setBoardId] = useState<string | null>(null);
   const [sections, setSections] = useState<SectionWithImages[]>([]);
 
-  // Section creation state
   const [showSectionDialog, setShowSectionDialog] = useState(false);
   const [sectionTitle, setSectionTitle] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("");
   const [isCreatingSection, setIsCreatingSection] = useState(false);
 
-  // Image addition state
   const [showImageDialog, setShowImageDialog] = useState(false);
   const [currentSectionId, setCurrentSectionId] = useState<string | null>(null);
   const [showCamera, setShowCamera] = useState(false);
@@ -68,7 +65,6 @@ export default function VisionBoardPage() {
   const [selectedImageSource, setSelectedImageSource] = useState<"device" | "pexels" | "unsplash" | "camera">("device");
   const [isUploadingImage, setIsUploadingImage] = useState(false);
 
-  // Pexels/Unsplash search
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
