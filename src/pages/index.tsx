@@ -121,7 +121,8 @@ export default function HomePage() {
       return {
         primary: "You started your transformation earlier — let's finish what you began.",
         secondary: `${stepsLeft} more ${stepsLeft === 1 ? 'step' : 'steps'} to complete today's journey.`,
-        cta: "Continue Session"
+        cta: "Continue Session",
+        action: () => resumeSession(session.id)
       };
     }
 
@@ -129,7 +130,11 @@ export default function HomePage() {
       return {
         primary: `You crushed it today! Completed ${todayStats.completedSessions} ${todayStats.completedSessions === 1 ? 'session' : 'sessions'}, ${todayStats.totalMinutes} minutes invested.`,
         secondary: "Ready for more transformation work, or shall we celebrate your wins?",
-        cta: "Explore More"
+        cta: "Explore More",
+        action: () => {
+          const quickPipeline = pipelines.find(p => p.type === "quick_reset") || pipelines[0];
+          if (quickPipeline) startPipeline(quickPipeline.id);
+        }
       };
     }
 
@@ -137,31 +142,77 @@ export default function HomePage() {
       const time = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
       return {
         primary: `It's ${time} — Perfect time to align your energy for the day ahead.`,
-        secondary: hasStreak ? `Ready to start your Morning Routine? You're on a ${todayStats.streak}-day streak` : "Ready to start your Morning Routine?",
-        cta: "Start Morning Routine"
+        secondary: hasStreak ? `Start your Morning Routine and keep your ${todayStats.streak}-day streak alive` : "Start your Morning Routine and set the tone for success",
+        cta: "Start Morning Routine",
+        action: () => {
+          const morningPipeline = pipelines.find(p => p.type === "daily_routine" && p.name.toLowerCase().includes("morning"));
+          if (morningPipeline) {
+            startPipeline(morningPipeline.id);
+          } else {
+            const fallback = pipelines.find(p => p.type === "daily_routine") || pipelines[0];
+            if (fallback) startPipeline(fallback.id);
+          }
+        }
       };
     }
 
     if (hour >= 12 && hour < 18) {
       return {
         primary: "Midday energy dip? Time to recharge and refocus.",
-        secondary: hasStreak ? `Keep your ${todayStats.streak}-day streak alive with a quick reset` : "A 5-minute reset can transform your afternoon.",
-        cta: "Quick 5-Min Reset"
+        secondary: hasStreak ? `A quick reset will keep your ${todayStats.streak}-day streak alive` : "A 5-minute reset can transform your afternoon.",
+        cta: "Start Quick Reset",
+        action: () => {
+          const quickPipeline = pipelines.find(p => p.type === "quick_reset") || 
+                               pipelines.find(p => p.name.toLowerCase().includes("breathing")) ||
+                               pipelines.find(p => p.name.toLowerCase().includes("innercise"));
+          if (quickPipeline) {
+            startPipeline(quickPipeline.id);
+          } else {
+            const fallback = pipelines[0];
+            if (fallback) startPipeline(fallback.id);
+          }
+        }
       };
     }
 
     if (hour >= 18 && hour < 22) {
       return {
         primary: "Time to transition from doing to being.",
-        secondary: hasStreak ? `End your day strong and maintain that ${todayStats.streak}-day streak` : "An evening practice helps you release and restore.",
-        cta: "Evening Reflection"
+        secondary: hasStreak ? `End your day strong with an evening practice and maintain that ${todayStats.streak}-day streak` : "An evening practice helps you release and restore.",
+        cta: "Start Evening Practice",
+        action: () => {
+          const eveningPipeline = pipelines.find(p => 
+            p.name.toLowerCase().includes("evening") || 
+            p.name.toLowerCase().includes("reflection") ||
+            p.name.toLowerCase().includes("visualization")
+          ) || pipelines.find(p => p.type === "transformation");
+          if (eveningPipeline) {
+            startPipeline(eveningPipeline.id);
+          } else {
+            const fallback = pipelines[0];
+            if (fallback) startPipeline(fallback.id);
+          }
+        }
       };
     }
 
     return {
       primary: "Rest is part of the transformation.",
       secondary: "Perhaps a gentle reflection before sleep?",
-      cta: "Quick Reflection"
+      cta: "Gentle Reflection",
+      action: () => {
+        const gentlePipeline = pipelines.find(p => 
+          p.name.toLowerCase().includes("gentle") || 
+          p.name.toLowerCase().includes("gratitude") ||
+          p.name.toLowerCase().includes("meditation")
+        ) || pipelines.find(p => p.type === "meditation");
+        if (gentlePipeline) {
+          startPipeline(gentlePipeline.id);
+        } else {
+          const fallback = pipelines[0];
+          if (fallback) startPipeline(fallback.id);
+        }
+      }
     };
   };
 
@@ -219,16 +270,7 @@ export default function HomePage() {
                   <Button 
                     size="lg"
                     className="bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600 hover:from-purple-700 hover:via-pink-700 hover:to-orange-700 text-white px-8 py-6 text-base font-bold shadow-xl hover:shadow-purple-500/40 transition-all hover:scale-105 rounded-xl"
-                    onClick={() => {
-                      const hour = new Date().getHours();
-                      if (hour >= 5 && hour < 12) {
-                        const morningPipeline = pipelines.find(p => p.type === "daily_routine");
-                        if (morningPipeline) startPipeline(morningPipeline.id);
-                      } else {
-                        const quickReset = pipelines.find(p => p.type === "quick_reset");
-                        if (quickReset) startPipeline(quickReset.id);
-                      }
-                    }}
+                    onClick={contextMessage.action}
                   >
                     <Play className="h-5 w-5 mr-2" />
                     {contextMessage.cta}
