@@ -1,173 +1,188 @@
-import { supabase } from "@/integrations/supabase/client";
 
-export interface JourneySession {
-  id: string;
-  user_id: string;
-  journey_name: string;
-  journey_title: string;
-  started_at: string;
-  completed_at: string | null;
-  duration_minutes: number | null;
-  mood_before: string | null;
-  mood_after: string | null;
-  created_at: string;
-  updated_at: string;
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+
+type JourneySession = Database["public"]["Tables"]["user_journey_sessions"]["Row"];
+type JourneySessionInsert = Database["public"]["Tables"]["user_journey_sessions"]["Insert"];
+type JourneySessionUpdate = Database["public"]["Tables"]["user_journey_sessions"]["Update"];
+
+export interface CreateSessionParams {
+  userId: string;
+  journeyName: string;
+  journeyTitle: string;
+  totalSteps: number;
+  moodBefore?: string;
+}
+
+export interface UpdateSessionParams {
+  currentStep?: number;
+  stepData?: Record<string, any>;
+  moodAfter?: string;
+  completedAt?: string;
+  durationMinutes?: number;
 }
 
 export const journeySessionService = {
   /**
-   * Start a new journey session
+   * Create a new journey session
    */
-  async startJourneySession(
-    userId: string,
-    journeyName: string,
-    journeyTitle: string,
-    moodBefore?: string
-  ): Promise<JourneySession | null> {
-    try {
-      console.log("[Journey Session] Starting journey session:", {
-        userId,
-        journeyName,
-        journeyTitle,
-        moodBefore,
-      });
+  async createSession(params: CreateSessionParams): Promise<JourneySession> {
+    const { data, error } = await supabase
+      .from("user_journey_sessions")
+      .insert({
+        user_id: params.userId,
+        journey_name: params.journeyName,
+        journey_title: params.journeyTitle,
+        total_steps: params.totalSteps,
+        mood_before: params.moodBefore,
+        current_step: 0,
+        step_data: {}
+      })
+      .select()
+      .single();
 
-      const { data, error } = await supabase
-        .from("user_journey_sessions")
-        .insert({
-          user_id: userId,
-          journey_name: journeyName,
-          journey_title: journeyTitle,
-          mood_before: moodBefore || null,
-          started_at: new Date().toISOString(),
-        })
-        .select()
-        .single();
+    if (error) throw error;
+    return data;
+  },
 
-      if (error) {
-        console.error("[Journey Session] Supabase error:", error);
-        throw new Error(`Failed to create journey session: ${error.message}`);
-      }
+  /**
+   * Update an existing journey session
+   */
+  async updateSession(sessionId: string, updates: UpdateSessionParams): Promise<JourneySession> {
+    const updateData: JourneySessionUpdate = {};
 
-      console.log("[Journey Session] Successfully created:", data);
-      return data as JourneySession;
-    } catch (error) {
-      console.error("[Journey Session] Exception:", error);
+    if (updates.currentStep !== undefined) {
+      updateData.current_step = updates.currentStep;
+    }
+    if (updates.stepData !== undefined) {
+      updateData.step_data = updates.stepData as any;
+    }
+    if (updates.moodAfter !== undefined) {
+      updateData.mood_after = updates.moodAfter;
+    }
+    if (updates.completedAt !== undefined) {
+      updateData.completed_at = updates.completedAt;
+    }
+    if (updates.durationMinutes !== undefined) {
+      updateData.duration_minutes = updates.durationMinutes;
+    }
+
+    const { data, error } = await supabase
+      .from("user_journey_sessions")
+      .update(updateData)
+      .eq("id", sessionId)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  },
+
+  /**
+   * Get a specific journey session by ID
+   */
+  async getSession(sessionId: string): Promise<JourneySession | null> {
+    const { data, error } = await supabase
+      .from("user_journey_sessions")
+      .select("*")
+      .eq("id", sessionId)
+      .single();
+
+    if (error) {
+      if (error.code === "PGRST116") return null;
       throw error;
     }
+    return data;
+  },
+
+  /**
+   * Get all sessions for a user
+   */
+  async getUserSessions(userId: string, limit = 20): Promise<JourneySession[]> {
+    const { data, error } = await supabase
+      .from("user_journey_sessions")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (error) throw error;
+    return data || [];
+  },
+
+  /**
+   * Get active (incomplete) sessions for a user
+   */
+  async getActiveSessions(userId: string): Promise<JourneySession[]> {
+    const { data, error } = await supabase
+      .from("user_journey_sessions")
+      .select("*")
+      .eq("user_id", userId)
+      .is("completed_at", null)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+    return data || [];
   },
 
   /**
    * Complete a journey session
    */
-  async completeJourneySession(
-    sessionId: string,
-    durationMinutes: number,
-    moodAfter?: string
-  ): Promise<JourneySession | null> {
-    try {
-      const { data, error } = await supabase
-        .from("user_journey_sessions")
-        .update({
-          completed_at: new Date().toISOString(),
-          duration_minutes: durationMinutes,
-          mood_after: moodAfter || null,
-        })
-        .eq("id", sessionId)
-        .select()
-        .single();
+  async completeSession(sessionId: string, moodAfter?: string): Promise<JourneySession> {
+    const session = await this.getSession(sessionId);
+    if (!session) throw new Error("Session not found");
 
-      if (error) {
-        console.error("Error completing journey session:", error);
-        return null;
-      }
+    const startTime = new Date(session.started_at);
+    const endTime = new Date();
+    const durationMinutes = Math.round((endTime.getTime() - startTime.getTime()) / 60000);
 
-      return data as JourneySession;
-    } catch (error) {
-      console.error("Exception completing journey session:", error);
-      return null;
-    }
+    return this.updateSession(sessionId, {
+      completedAt: endTime.toISOString(),
+      durationMinutes,
+      moodAfter
+    });
   },
 
   /**
-   * Get user's journey sessions
+   * Add step data to a session
    */
-  async getUserJourneySessions(
-    userId: string,
-    limit: number = 10
-  ): Promise<JourneySession[]> {
-    try {
-      const { data, error } = await supabase
-        .from("user_journey_sessions")
-        .select("*")
-        .eq("user_id", userId)
-        .order("started_at", { ascending: false })
-        .limit(limit);
+  async addStepData(sessionId: string, stepName: string, stepData: any): Promise<JourneySession> {
+    const session = await this.getSession(sessionId);
+    if (!session) throw new Error("Session not found");
 
-      if (error) {
-        console.error("Error getting journey sessions:", error);
-        return [];
-      }
+    const currentStepData = (session.step_data as Record<string, any>) || {};
+    const updatedStepData = {
+      ...currentStepData,
+      [stepName]: stepData
+    };
 
-      return (data as JourneySession[]) || [];
-    } catch (error) {
-      console.error("Exception getting journey sessions:", error);
-      return [];
-    }
+    return this.updateSession(sessionId, {
+      stepData: updatedStepData,
+      currentStep: (session.current_step || 0) + 1
+    });
   },
 
   /**
-   * Get incomplete journey sessions
+   * Get session statistics for a user
    */
-  async getIncompleteJourneySessions(
-    userId: string
-  ): Promise<JourneySession[]> {
-    try {
-      const { data, error } = await supabase
-        .from("user_journey_sessions")
-        .select("*")
-        .eq("user_id", userId)
-        .is("completed_at", null)
-        .order("started_at", { ascending: false });
+  async getSessionStats(userId: string) {
+    const { data, error } = await supabase
+      .from("user_journey_sessions")
+      .select("*")
+      .eq("user_id", userId);
 
-      if (error) {
-        console.error("Error getting incomplete sessions:", error);
-        return [];
-      }
+    if (error) throw error;
 
-      return (data as JourneySession[]) || [];
-    } catch (error) {
-      console.error("Exception getting incomplete sessions:", error);
-      return [];
-    }
-  },
+    const sessions = data || [];
+    const completed = sessions.filter(s => s.completed_at !== null);
+    const totalMinutes = completed.reduce((sum, s) => sum + (s.duration_minutes || 0), 0);
 
-  /**
-   * Get today's completed journey sessions
-   */
-  async getTodayCompletedSessions(userId: string): Promise<JourneySession[]> {
-    try {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const startDate = today.toISOString();
-
-      const { data, error } = await supabase
-        .from("user_journey_sessions")
-        .select("*")
-        .eq("user_id", userId)
-        .not("completed_at", "is", null)
-        .gte("completed_at", startDate)
-        .order("completed_at", { ascending: false });
-
-      if (error) {
-        console.error("Error getting today's completed sessions:", error);
-        return [];
-      }
-
-      return (data as JourneySession[]) || [];
-    } catch (error) {
-      console.error("Exception getting today's completed sessions:", error);
-      return [];
-    }
-  },
+    return {
+      totalSessions: sessions.length,
+      completedSessions: completed.length,
+      activeSessions: sessions.length - completed.length,
+      totalMinutes,
+      averageMinutes: completed.length > 0 ? Math.round(totalMinutes / completed.length) : 0
+    };
+  }
 };

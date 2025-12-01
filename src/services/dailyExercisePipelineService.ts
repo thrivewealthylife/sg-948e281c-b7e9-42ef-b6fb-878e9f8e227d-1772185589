@@ -1,0 +1,326 @@
+
+import { openAiService } from "./openAiService";
+import { journeySessionService } from "./journeySessionService";
+import { profileService } from "./profileService";
+import { gratitudeJournalService } from "./gratitudeJournalService";
+import { moodService } from "./moodService";
+
+export interface PipelineStep {
+  name: string;
+  type: "ai_chat" | "user_input" | "reflection" | "guided";
+  agent?: string;
+  prompt?: string;
+  guidance?: string;
+  requiresInput?: boolean;
+}
+
+export interface PipelineMessage {
+  role: "assistant" | "user" | "system";
+  content: string;
+  step?: string;
+}
+
+export interface PipelineContext {
+  userId: string;
+  sessionId?: string;
+  emotion?: string;
+  journalEntries?: any[];
+  pillarProgress?: any;
+  currentStep?: number;
+  stepData?: Record<string, any>;
+}
+
+export interface PipelineResult {
+  sessionId: string;
+  currentStep: number;
+  totalSteps: number;
+  messages: PipelineMessage[];
+  completed: boolean;
+  nextAction?: string;
+}
+
+/**
+ * DailyExercise Pipeline Definition
+ * 
+ * Steps:
+ * 1. Trigger → Welcome and set intention
+ * 2. IntentionCheck → User states daily intention
+ * 3. MiniMeditation → Guided breathing (MeditationAgent)
+ * 4. DailyAffirmation → Personalized affirmation (AffirmationAgent)
+ * 5. Innercise → Mental exercise (InnerciseAgent)
+ * 6. MicroJournal → Quick journaling prompt (JournalingInsightAgent)
+ * 7. Insight → AI-generated insight (JournalingInsightAgent)
+ * 8. WealthAlignment → Wealth mindset check (WealthAgent)
+ * 9. ClosingAnchor → Summary and closing
+ */
+const DAILY_EXERCISE_PIPELINE: PipelineStep[] = [
+  {
+    name: "Trigger",
+    type: "ai_chat",
+    agent: "system",
+    guidance: "Welcome the user warmly and invite them to set their intention for today's practice."
+  },
+  {
+    name: "IntentionCheck",
+    type: "user_input",
+    prompt: "What is your intention for today? What do you want to focus on or manifest?",
+    requiresInput: true
+  },
+  {
+    name: "MiniMeditation",
+    type: "guided",
+    agent: "MeditationAgent",
+    guidance: "Guide a 2-minute breathing meditation to center and ground the user."
+  },
+  {
+    name: "DailyAffirmation",
+    type: "ai_chat",
+    agent: "AffirmationAgent",
+    guidance: "Create a personalized, powerful affirmation based on the user's intention and current emotional state."
+  },
+  {
+    name: "Innercise",
+    type: "guided",
+    agent: "InnerciseAgent",
+    guidance: "Lead a quick mental exercise to reprogram limiting beliefs and align with abundance."
+  },
+  {
+    name: "MicroJournal",
+    type: "user_input",
+    agent: "JournalingInsightAgent",
+    prompt: "Take a moment to reflect: What are you grateful for right now? What's one small win from yesterday?",
+    requiresInput: true
+  },
+  {
+    name: "Insight",
+    type: "ai_chat",
+    agent: "JournalingInsightAgent",
+    guidance: "Provide a personalized insight based on the user's journal entry, connecting it to their growth journey."
+  },
+  {
+    name: "WealthAlignment",
+    type: "ai_chat",
+    agent: "WealthAgent",
+    guidance: "Offer a wealth mindset tip or reframe to align the user with financial abundance and prosperity thinking."
+  },
+  {
+    name: "ClosingAnchor",
+    type: "ai_chat",
+    agent: "system",
+    guidance: "Summarize the session, reinforce the user's intention, and provide an empowering closing message."
+  }
+];
+
+export const dailyExercisePipelineService = {
+  /**
+   * Start a new DailyExercise pipeline session
+   */
+  async startPipeline(userId: string, initialMood?: string): Promise<PipelineResult> {
+    // Create session in database
+    const session = await journeySessionService.createSession({
+      userId,
+      journeyName: "DailyExercise",
+      journeyTitle: "Daily Wealth Exercise",
+      totalSteps: DAILY_EXERCISE_PIPELINE.length,
+      moodBefore: initialMood
+    });
+
+    // Get user context
+    const context = await this.loadUserContext(userId);
+
+    // Generate first step (Trigger)
+    const firstStep = DAILY_EXERCISE_PIPELINE[0];
+    const welcomeMessage = await this.generateStepMessage(firstStep, context);
+
+    return {
+      sessionId: session.id,
+      currentStep: 0,
+      totalSteps: DAILY_EXERCISE_PIPELINE.length,
+      messages: [
+        {
+          role: "assistant",
+          content: welcomeMessage,
+          step: firstStep.name
+        }
+      ],
+      completed: false,
+      nextAction: "Please share your intention for today's practice."
+    };
+  },
+
+  /**
+   * Process user input and advance to next step
+   */
+  async processStep(
+    sessionId: string,
+    userInput?: string
+  ): Promise<PipelineResult> {
+    // Get current session
+    const session = await journeySessionService.getSession(sessionId);
+    if (!session) throw new Error("Session not found");
+
+    const currentStepIndex = session.current_step || 0;
+    const currentStep = DAILY_EXERCISE_PIPELINE[currentStepIndex];
+
+    // Save user input if provided
+    if (userInput && currentStep.requiresInput) {
+      await journeySessionService.addStepData(sessionId, currentStep.name, {
+        userInput,
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    // Move to next step
+    const nextStepIndex = currentStepIndex + 1;
+    
+    // Check if pipeline is complete
+    if (nextStepIndex >= DAILY_EXERCISE_PIPELINE.length) {
+      await journeySessionService.completeSession(sessionId);
+      return {
+        sessionId,
+        currentStep: nextStepIndex,
+        totalSteps: DAILY_EXERCISE_PIPELINE.length,
+        messages: [
+          {
+            role: "assistant",
+            content: "🎉 Congratulations! You've completed today's Daily Wealth Exercise. You're one step closer to manifesting your abundant life!",
+            step: "Complete"
+          }
+        ],
+        completed: true
+      };
+    }
+
+    // Generate next step message
+    const nextStep = DAILY_EXERCISE_PIPELINE[nextStepIndex];
+    const context = await this.loadUserContext(session.user_id);
+    context.sessionId = sessionId;
+    context.currentStep = nextStepIndex;
+    context.stepData = (session.step_data as Record<string, any>) || {};
+
+    const stepMessage = await this.generateStepMessage(nextStep, context);
+
+    // Update session progress
+    await journeySessionService.updateSession(sessionId, {
+      currentStep: nextStepIndex
+    });
+
+    return {
+      sessionId,
+      currentStep: nextStepIndex,
+      totalSteps: DAILY_EXERCISE_PIPELINE.length,
+      messages: [
+        {
+          role: "assistant",
+          content: stepMessage,
+          step: nextStep.name
+        }
+      ],
+      completed: false,
+      nextAction: nextStep.requiresInput ? nextStep.prompt : undefined
+    };
+  },
+
+  /**
+   * Load user context (emotion, journal entries, pillar progress)
+   */
+  async loadUserContext(userId: string): Promise<PipelineContext> {
+    try {
+      // Get user profile
+      const profile = await profileService.getProfile(userId);
+      
+      // Get recent journal entries
+      const journalEntries = await gratitudeJournalService.getEntries(userId);
+
+      // Get recent mood
+      const recentMood = await moodService.getRecentMood(userId);
+
+      return {
+        userId,
+        emotion: recentMood?.mood || "neutral",
+        journalEntries: journalEntries.slice(0, 3),
+        pillarProgress: profile?.pillar_progress || {}
+      };
+    } catch (error) {
+      console.error("Error loading user context:", error);
+      return { userId };
+    }
+  },
+
+  /**
+   * Generate AI message for a pipeline step
+   */
+  async generateStepMessage(
+    step: PipelineStep,
+    context: PipelineContext
+  ): Promise<string> {
+    const systemPrompt = this.buildSystemPrompt(step, context);
+
+    try {
+      const response = await openAiService.chat([
+        { role: "system", content: systemPrompt },
+        { role: "user", content: step.guidance || "Continue" }
+      ], {
+        model: "gpt-4o-mini",
+        temperature: 0.8,
+        max_tokens: 300
+      });
+
+      return response.content;
+    } catch (error) {
+      console.error("Error generating step message:", error);
+      // Fallback message
+      return this.getFallbackMessage(step);
+    }
+  },
+
+  /**
+   * Build system prompt for AI agents
+   */
+  buildSystemPrompt(step: PipelineStep, context: PipelineContext): string {
+    const basePrompt = `You are a ${step.agent || "wellness"} coach for Thrive Wealthy Life. 
+You guide users through transformational exercises with warmth, wisdom, and encouragement.
+
+Current Step: ${step.name}
+User Emotion: ${context.emotion || "neutral"}
+Guidance: ${step.guidance}`;
+
+    // Add context-specific information
+    if (context.stepData?.IntentionCheck) {
+      return `${basePrompt}\n\nUser's Intention: ${context.stepData.IntentionCheck.userInput}`;
+    }
+
+    if (context.journalEntries && context.journalEntries.length > 0) {
+      const recentEntry = context.journalEntries[0];
+      return `${basePrompt}\n\nRecent Journal Entry: ${JSON.stringify(recentEntry)}`;
+    }
+
+    return basePrompt;
+  },
+
+  /**
+   * Get fallback message if AI fails
+   */
+  getFallbackMessage(step: PipelineStep): string {
+    const fallbacks: Record<string, string> = {
+      Trigger: "✨ Welcome to your Daily Wealth Exercise! Let's align your mind, heart, and energy with abundance today.",
+      IntentionCheck: "What would you like to focus on today? Set a clear intention for this practice.",
+      MiniMeditation: "🧘‍♀️ Close your eyes. Take three deep breaths. Inhale abundance, exhale limitation. Feel yourself grounded and present.",
+      DailyAffirmation: "💫 I am aligned with infinite abundance. Wealth flows to me easily and effortlessly. I am worthy of all good things.",
+      Innercise: "🧠 Visualize your ideal wealthy life. See it, feel it, believe it. Your mind is reprogramming for success right now.",
+      MicroJournal: "📝 Take a moment to write: What are you grateful for? What's one win from yesterday?",
+      Insight: "🌟 Your gratitude is powerful. Each moment of appreciation raises your vibration and attracts more abundance.",
+      WealthAlignment: "💰 Remember: Wealth is your natural state. You are a magnet for prosperity, success, and financial freedom.",
+      ClosingAnchor: "🎯 You've completed today's practice! Carry this energy with you. You are becoming wealthier in every way."
+    };
+
+    return fallbacks[step.name] || "Continue your journey with confidence and clarity.";
+  },
+
+  /**
+   * Get pipeline definition
+   */
+  getPipelineSteps(): PipelineStep[] {
+    return DAILY_EXERCISE_PIPELINE;
+  }
+};
