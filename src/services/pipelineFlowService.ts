@@ -292,7 +292,7 @@ export const pipelineFlowService = {
         .from("pipeline_sessions")
         .select(`
             *,
-            pipelines (
+            pipelines!pipeline_sessions_pipeline_id_fkey (
             id,
             name,
             description,
