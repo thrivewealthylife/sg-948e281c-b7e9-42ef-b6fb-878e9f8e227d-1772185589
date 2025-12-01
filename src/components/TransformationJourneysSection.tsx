@@ -20,6 +20,7 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import { journeySessionService } from "@/services/journeySessionService";
 import { moodService } from "@/services/moodService";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
+import { useRouter } from "next/router";
 
 interface Journey {
   id: string;
@@ -122,14 +123,29 @@ interface TransformationJourneysSectionProps {
 
 export function TransformationJourneysSection({ onStartJourney }: TransformationJourneysSectionProps) {
   const { user } = useUniversalAuth();
+  const router = useRouter();
   const [selectedJourney, setSelectedJourney] = useState<Journey | null>(null);
   const [showAllJourneys, setShowAllJourneys] = useState(false);
+  const [startingJourney, setStartingJourney] = useState<string | null>(null);
 
-  // Start journey and track in Supabase
+  // Start journey with proper error handling and feedback
   const handleStartJourney = async (journey: Journey) => {
-    // Simply call the parent's onStartJourney to navigate to the journey
-    // The pipelineFlowService.runPipeline handles all session creation
-    onStartJourney(journey.name);
+    if (!user?.id) {
+      alert("Please sign in to start a journey");
+      router.push("/login");
+      return;
+    }
+
+    try {
+      setStartingJourney(journey.id);
+      // Call the parent's onStartJourney which handles the pipeline creation
+      await onStartJourney(journey.name);
+    } catch (error) {
+      console.error("Error starting journey:", error);
+      alert(`Failed to start journey: ${error instanceof Error ? error.message : "Unknown error"}`);
+    } finally {
+      setStartingJourney(null);
+    }
   };
 
   return (
@@ -204,9 +220,10 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                             e.stopPropagation();
                             handleStartJourney(journey);
                           }}
+                          disabled={startingJourney === journey.id}
                           className={`w-full bg-gradient-to-r ${journey.gradient} hover:opacity-90 text-white font-bold shadow-md`}
                         >
-                          Start Journey
+                          {startingJourney === journey.id ? "Starting..." : "Start Journey"}
                         </Button>
                       </CardContent>
                     </Card>
@@ -308,11 +325,12 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                     handleStartJourney(selectedJourney);
                     setSelectedJourney(null);
                   }}
+                  disabled={startingJourney === selectedJourney.id}
                   size="lg"
                   className={`w-full bg-gradient-to-r ${selectedJourney.gradient} hover:opacity-90 text-white font-bold py-6 text-lg shadow-xl`}
                 >
                   <Sparkles className="h-5 w-5 mr-2" />
-                  Start {selectedJourney.title}
+                  {startingJourney === selectedJourney.id ? "Starting..." : `Start ${selectedJourney.title}`}
                 </Button>
               </div>
             </>
@@ -369,9 +387,10 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                         handleStartJourney(journey);
                         setShowAllJourneys(false);
                       }}
+                      disabled={startingJourney === journey.id}
                       className={`w-full bg-gradient-to-r ${journey.gradient} hover:opacity-90 text-white font-semibold`}
                     >
-                      Start Journey
+                      {startingJourney === journey.id ? "Starting..." : "Start Journey"}
                     </Button>
                   </CardContent>
                 </Card>
