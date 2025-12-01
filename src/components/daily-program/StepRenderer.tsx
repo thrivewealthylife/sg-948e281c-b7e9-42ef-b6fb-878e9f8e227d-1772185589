@@ -22,7 +22,7 @@ export function StepRenderer({ step, userInput, onInputChange, aiResponse }: Ste
               <Brain className="h-16 w-16 text-white mx-auto" />
               <h3 className="text-2xl font-semibold text-white">{step.content?.title || "Meditation"}</h3>
               <p className="text-white/80 max-w-md px-4">{step.content?.description}</p>
-              {step.content?.audio_url && (
+              {step.content?.audio_url && step.content?.title && (
                 <ImmersiveMediaPlayer
                   src={step.content.audio_url}
                   type="audio"
@@ -124,7 +124,7 @@ export function StepRenderer({ step, userInput, onInputChange, aiResponse }: Ste
                 <p className="text-lg">{step.content?.instructions}</p>
                 <div className="inline-flex items-center gap-2 text-sm text-muted-foreground">
                   <Clock className="h-4 w-4" />
-                  <span>{step.content?.duration || step.duration} minutes</span>
+                  <span>{step.duration} minutes</span>
                 </div>
               </div>
             </CardContent>
