@@ -1,6 +1,21 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/database.types";
-import { dailyExerciseHandlers, DailyExercisePipeline } from "./dailyExercisePipeline";
+import { 
+  dailyExerciseHandlers, 
+  DailyExercisePipeline,
+  DailyAlignmentPipeline,
+  dailyAlignmentHandlers,
+  EmotionalResetPipeline,
+  emotionalResetHandlers,
+  MentalClarityPipeline,
+  mentalClarityHandlers,
+  WealthAlignmentPipeline,
+  wealthAlignmentHandlers,
+  NightResetPipeline,
+  nightResetHandlers,
+  QuantumAlignmentPipeline,
+  quantumAlignmentHandlers,
+} from "./dailyExercisePipeline";
 import { journalingInsightAgent, loadUserState } from "./dailyExerciseAgents";
 
 type PipelineStepHandler = (
@@ -18,6 +33,30 @@ const PIPELINE_REGISTRY: Record<
   DailyExercise: {
     definition: DailyExercisePipeline,
     handlers: dailyExerciseHandlers,
+  },
+  DailyAlignment: {
+    definition: DailyAlignmentPipeline,
+    handlers: dailyAlignmentHandlers,
+  },
+  EmotionalReset: {
+    definition: EmotionalResetPipeline,
+    handlers: emotionalResetHandlers,
+  },
+  MentalClarity: {
+    definition: MentalClarityPipeline,
+    handlers: mentalClarityHandlers,
+  },
+  WealthAlignment: {
+    definition: WealthAlignmentPipeline,
+    handlers: wealthAlignmentHandlers,
+  },
+  NightReset: {
+    definition: NightResetPipeline,
+    handlers: nightResetHandlers,
+  },
+  QuantumAlignment: {
+    definition: QuantumAlignmentPipeline,
+    handlers: quantumAlignmentHandlers,
   },
 };
 
