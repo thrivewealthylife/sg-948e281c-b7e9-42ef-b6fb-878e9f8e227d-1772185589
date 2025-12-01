@@ -17,6 +17,9 @@ import {
   Zap
 } from "lucide-react";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
+import { journeySessionService } from "@/services/journeySessionService";
+import { moodService } from "@/services/moodService";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 
 interface Journey {
   id: string;
@@ -118,8 +121,28 @@ interface TransformationJourneysSectionProps {
 }
 
 export function TransformationJourneysSection({ onStartJourney }: TransformationJourneysSectionProps) {
+  const { user } = useUniversalAuth();
   const [selectedJourney, setSelectedJourney] = useState<Journey | null>(null);
   const [showAllJourneys, setShowAllJourneys] = useState(false);
+
+  // Start journey and track in Supabase
+  const handleStartJourney = async (journey: Journey) => {
+    if (user?.id) {
+      // Get user's current mood before starting journey
+      const currentMood = await moodService.getLatestMood(user.id);
+      
+      // Create journey session in Supabase
+      await journeySessionService.startJourneySession(
+        user.id,
+        journey.name,
+        journey.title,
+        currentMood || undefined
+      );
+    }
+    
+    // Call the parent's onStartJourney to navigate to the journey
+    onStartJourney(journey.name);
+  };
 
   return (
     <>
@@ -197,7 +220,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                         <Button 
                           onClick={(e) => {
                             e.stopPropagation();
-                            onStartJourney(journey.name);
+                            handleStartJourney(journey);
                           }}
                           className={`w-full bg-gradient-to-r ${journey.gradient} hover:opacity-90 text-white font-bold shadow-md`}
                         >
@@ -300,7 +323,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                 {/* Start Button */}
                 <Button
                   onClick={() => {
-                    onStartJourney(selectedJourney.name);
+                    handleStartJourney(selectedJourney);
                     setSelectedJourney(null);
                   }}
                   size="lg"
@@ -365,7 +388,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                     <Button 
                       onClick={(e) => {
                         e.stopPropagation();
-                        onStartJourney(journey.name);
+                        handleStartJourney(journey);
                         setShowAllJourneys(false);
                       }}
                       className={`w-full bg-gradient-to-r ${journey.gradient} hover:opacity-90 text-white font-semibold`}

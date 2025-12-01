@@ -18,6 +18,8 @@ import {
   ChevronDown
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { moodService } from "@/services/moodService";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 
 const MOOD_STORAGE_KEY = "twl_user_mood";
 
@@ -104,18 +106,43 @@ interface MoodSelectorProps {
 }
 
 export function MoodSelector({ selectedMood, onMoodChange }: MoodSelectorProps) {
-  // Load mood from localStorage on mount
-  useEffect(() => {
-    const savedMood = localStorage.getItem(MOOD_STORAGE_KEY);
-    if (savedMood && !selectedMood) {
-      onMoodChange(savedMood as Mood);
-    }
-  }, []);
+  const { user } = useUniversalAuth();
 
-  // Save mood to localStorage when it changes
-  const handleMoodChange = (mood: Mood) => {
+  // Load mood from Supabase on mount
+  useEffect(() => {
+    const loadMood = async () => {
+      if (user?.id) {
+        // Try to load from Supabase first
+        const latestMood = await moodService.getLatestMood(user.id);
+        if (latestMood && !selectedMood) {
+          onMoodChange(latestMood as Mood);
+          localStorage.setItem(MOOD_STORAGE_KEY, latestMood);
+          return;
+        }
+      }
+      
+      // Fallback to localStorage if user is not logged in or no Supabase mood
+      if (!selectedMood) {
+        const savedMood = localStorage.getItem(MOOD_STORAGE_KEY);
+        if (savedMood) {
+          onMoodChange(savedMood as Mood);
+        }
+      }
+    };
+
+    loadMood();
+  }, [user?.id]);
+
+  // Save mood to both Supabase and localStorage when it changes
+  const handleMoodChange = async (mood: Mood) => {
+    // Save to localStorage immediately for offline support
     localStorage.setItem(MOOD_STORAGE_KEY, mood);
     onMoodChange(mood);
+
+    // Save to Supabase if user is logged in
+    if (user?.id) {
+      await moodService.logMood(user.id, mood);
+    }
   };
 
   const selectedMoodOption = MOOD_OPTIONS.find(m => m.value === selectedMood);
