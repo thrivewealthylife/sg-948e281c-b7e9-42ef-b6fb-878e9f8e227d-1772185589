@@ -401,7 +401,7 @@ export default function HomePage() {
                 {activeSessions.map((session) => {
                   const pipeline = session.pipeline;
                   if (!pipeline || !pipeline.steps) return null;
-                  const progress = (session.current_step / pipeline.steps.length) * 100;
+                  const progress = ((session as any).current_step / pipeline.steps.length) * 100;
 
                   return (
                     <div key={session.id} className="border border-secondary/20 dark:border-secondary/30 rounded-xl p-4 space-y-3 bg-white/60 dark:bg-black/20 hover:shadow-lg transition-all hover:scale-[1.01] group">
@@ -414,7 +414,7 @@ export default function HomePage() {
                             {pipeline.name}
                           </h3>
                           <p className="text-sm text-muted-foreground">
-                            {session.current_step || 0} of {pipeline.steps.length} steps • {Math.round(progress)}% done
+                            {(session as any).current_step || 0} of {pipeline.steps.length} steps • {Math.round(progress)}% done
                           </p>
                         </div>
                         <Button 

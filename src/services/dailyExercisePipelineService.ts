@@ -1,4 +1,3 @@
-
 import { openAiService } from "./openAiService";
 import { journeySessionService } from "./journeySessionService";
 import { profileService } from "./profileService";
@@ -22,6 +21,7 @@ export interface PipelineMessage {
 
 export interface PipelineContext {
   userId: string;
+  userName?: string;
   sessionId?: string;
   emotion?: string;
   journalEntries?: any[];
@@ -237,6 +237,7 @@ export const dailyExercisePipelineService = {
 
       return {
         userId,
+        userName: profile?.full_name || 'Valued Member',
         emotion: recentMood || "neutral",
         journalEntries,
         pillarProgress: (profile as any)?.pillar_progress || {}
@@ -284,7 +285,7 @@ Guidance: ${step.guidance}`;
 
     // Add context-specific information
     if (context.stepData?.IntentionCheck) {
-      return `${basePrompt}\n\nUser's Intention: ${context.stepData.IntentionCheck.userInput}`;
+      return `${basePrompt}\n\nUser's Intention: ${(context.stepData.IntentionCheck as any).userInput}`;
     }
 
     if (context.journalEntries && context.journalEntries.length > 0) {
