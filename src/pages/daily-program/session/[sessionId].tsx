@@ -56,15 +56,12 @@ export default function PipelineSessionPage() {
       }
       setPipeline(pipelineData);
 
-      // If we have a current step, we can optionally pre-run it for initial instructions
+      // Show step instructions directly from pipeline definition
       const currentStep = getCurrentStep(sessionData, pipelineData);
-      if (currentStep && !currentMessage) {
-        try {
-          const result = await pipelineFlowService.executeStep(sessionData.id, currentStep.id);
-          setCurrentMessage(result.message);
-        } catch (error) {
-          console.error("Error executing initial step:", error);
-        }
+      if (currentStep) {
+        // Use the step's instructions or ai_prompt as the initial message
+        const initialMessage = currentStep.instructions || currentStep.ai_prompt || `Step ${currentStep.order}: ${currentStep.name}`;
+        setCurrentMessage(initialMessage);
       }
     } catch (error) {
       console.error("Error loading session:", error);
@@ -111,16 +108,32 @@ export default function PipelineSessionPage() {
 
       setUserInput("");
 
+      // Execute the step and get AI response
       const result = await pipelineFlowService.executeStep(session.id, step.id, context);
+      
+      // Update the message with AI response
       setCurrentMessage(result.message);
 
       if (!result.nextStepId) {
+        // Journey complete
         router.push(`/daily-program/session/${session.id}/complete`);
       } else {
-        await loadSession(session.id);
+        // Move to next step - reload session to get updated state
+        const updatedSession = await pipelineFlowService.getSession(session.id);
+        if (updatedSession) {
+          setSession(updatedSession);
+          
+          // Load next step's instructions
+          const nextStep = getCurrentStep(updatedSession, pipeline);
+          if (nextStep) {
+            const nextMessage = nextStep.instructions || nextStep.ai_prompt || `Step ${nextStep.order}: ${nextStep.name}`;
+            setCurrentMessage(nextMessage);
+          }
+        }
       }
     } catch (error) {
       console.error("Error processing step:", error);
+      alert("Failed to process step. Please try again.");
     } finally {
       setProcessing(false);
     }
