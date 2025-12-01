@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
@@ -15,8 +14,6 @@ import {
 } from "@/components/ui/carousel";
 import { 
   Sparkles, 
-  Zap,
-  Heart,
   Play,
   Volume2,
   BookOpen,
