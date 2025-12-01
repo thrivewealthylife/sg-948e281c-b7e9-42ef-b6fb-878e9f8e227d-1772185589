@@ -439,4 +439,3 @@ function getMilestoneMessage(
     celebratory: false
   };
 }
-</file_path>
