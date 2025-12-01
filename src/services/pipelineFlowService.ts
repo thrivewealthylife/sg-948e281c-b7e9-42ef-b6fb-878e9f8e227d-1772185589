@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/database.types";
 import { dailyExerciseHandlers, DailyExercisePipeline } from "./dailyExercisePipeline";
+import { journalingInsightAgent, loadUserState } from "./dailyExerciseAgents";
 
 type PipelineStepHandler = (
   userId: string,
@@ -85,9 +86,14 @@ export interface PipelineSession {
     completed_steps?: string[];
     step_data?: Record<string, any>;
     ai_context?: string[];
+    reflections?: Record<string, string>;
   };
   started_at: string;
   completed_at?: string | null;
+}
+
+export interface PipelineSessionWithPipeline extends PipelineSession {
+    pipeline: Pipeline;
 }
 
 async function createPipeline(
@@ -163,7 +169,7 @@ async function getSession(sessionId: string): Promise<PipelineSession | null> {
   return data as unknown as PipelineSession;
 }
 
-export async function runPipeline(
+async function runPipeline(
   pipelineName: string,
   userId: string,
 ): Promise<{ success: boolean; sessionId?: string; error?: string }> {
@@ -193,7 +199,7 @@ export async function runPipeline(
   }
 }
 
-export async function executeStep(
+async function executeStep(
   sessionId: string,
   stepId: string,
   userInput?: any
@@ -234,3 +240,187 @@ export async function executeStep(
     throw error;
   }
 }
+
+export const pipelineFlowService = {
+    createPipeline,
+    getPipeline,
+    startSession,
+    getSession,
+    runPipeline,
+    executeStep,
+    async getActiveSessions(userId: string): Promise<PipelineSessionWithPipeline[]> {
+        const { data, error } = await supabase
+        .from("pipeline_sessions")
+        .select(`
+            *,
+            pipelines (
+            id,
+            name,
+            description,
+            type,
+            estimated_duration_minutes,
+            steps
+            )
+        `)
+        .eq("user_id", userId)
+        .is("completed_at", null)
+        .order("started_at", { ascending: false });
+
+        if (error) {
+        console.error("[Pipeline] Error fetching active sessions:", error);
+        return [];
+        }
+
+        return (data || []).map(s => {
+            const { pipelines, ...rest } = s;
+            const p = pipelines as any;
+            const mappedSession = {
+                ...rest,
+                pipeline: {
+                    ...p,
+                    steps: p.steps || []
+                },
+                status: rest.completed_at ? 'completed' : 'active',
+            };
+            return mappedSession;
+        }) as unknown as PipelineSessionWithPipeline[];
+    },
+    async completeStep(
+        sessionId: string,
+        stepId: string,
+        stepData: Record<string, any>
+    ): Promise<PipelineSession> {
+        const session = await getSession(sessionId);
+        if (!session) throw new Error("Session not found");
+        
+        const pipeline = await getPipeline(session.pipeline_id);
+        if (!pipeline) throw new Error("Pipeline not found");
+        
+        const currentStep = pipeline.steps.find(s => s.id === stepId);
+        if (!currentStep) throw new Error("Step not found");
+
+        const newCompletedSteps = [...(session.state?.completed_steps || []), stepId];
+        
+        const newState: PipelineSession["state"] = {
+            ...session.state,
+            completed_steps: newCompletedSteps,
+            step_data: {
+                ...(session.state?.step_data || {}),
+                [stepId]: stepData
+            },
+        };
+
+        if (currentStep.type === "reflection" || currentStep.type === "journaling") {
+            newState.reflections = {
+                ...(newState.reflections || {}),
+                [currentStep.name]: stepData.reflection
+            }
+        }
+
+        const nextStepIndex = (session.current_step_index ?? -1) + 1;
+        const isCompleted = nextStepIndex >= pipeline.steps.length;
+
+        const updates: any = {
+            state: newState,
+            current_step_index: nextStepIndex,
+            current_step_id: isCompleted ? null : pipeline.steps[nextStepIndex]?.id,
+        };
+        if (isCompleted) {
+        updates.completed_at = new Date().toISOString();
+        }
+
+        const { data, error } = await supabase
+        .from("pipeline_sessions")
+        .update(updates)
+        .eq("id", sessionId)
+        .select()
+        .single();
+
+        if (error) throw error;
+        
+        return data as unknown as PipelineSession;
+    },
+    async listPipelines(): Promise<Pipeline[]> {
+        const { data, error } = await supabase
+            .from("pipelines")
+            .select("*")
+            .eq("is_active", true)
+            .order("name", { ascending: true });
+        
+        if (error) {
+            console.error("Error listing pipelines:", error);
+            return [];
+        }
+        return data as unknown as Pipeline[];
+    },
+    async getCompletionStats(userId: string): Promise<{
+        totalTime: number;
+        streak: number;
+        totalSessions: number;
+        achievements: string[];
+    }> {
+        const { data: sessions, error: sessionsError } = await supabase
+            .from('pipeline_sessions')
+            .select('*, pipelines(estimated_duration_minutes)')
+            .eq('user_id', userId)
+            .eq('status', 'completed');
+
+        if (sessionsError) {
+            console.error('Error fetching completion stats:', sessionsError);
+            return { totalTime: 0, streak: 0, totalSessions: 0, achievements: [] };
+        }
+
+        const totalSessions = sessions.length;
+        const totalTime = sessions.reduce((acc, s) => {
+            const pipeline = s.pipelines as any;
+            return acc + (pipeline?.estimated_duration_minutes || 0);
+        }, 0);
+
+        const { data: progress, error: progressError } = await supabase
+            .from('user_progress')
+            .select('streak_count')
+            .eq('user_id', userId)
+            .order('updated_at', { ascending: false });
+
+        if (progressError) {
+            console.error('Error fetching streak:', progressError);
+        }
+
+        const streak = progress?.[0]?.streak_count || 0;
+
+        return { totalTime, streak, totalSessions, achievements: [] };
+    },
+    async getTodayStats(userId: string): Promise<{
+        sessionsCompleted: number;
+        minutesInvested: number;
+    }> {
+        const today = new Date().toISOString().slice(0, 10);
+        const { data, error } = await supabase
+            .from('pipeline_sessions')
+            .select('*, pipelines(estimated_duration_minutes)')
+            .eq('user_id', userId)
+            .eq('status', 'completed')
+            .gte('completed_at', `${today}T00:00:00.000Z`);
+
+        if (error) {
+            console.error('Error fetching today stats:', error);
+            return { sessionsCompleted: 0, minutesInvested: 0 };
+        }
+
+        const minutesInvested = data.reduce((acc, s) => {
+            const pipeline = s.pipelines as any;
+            return acc + (pipeline?.estimated_duration_minutes || 0);
+        }, 0);
+
+        return { sessionsCompleted: data.length, minutesInvested };
+    },
+    async getAIInsight(sessionId: string, insightData: { journalEntry: string }): Promise<string> {
+        const session = await getSession(sessionId);
+        if (!session) throw new Error("Session not found for AI Insight");
+
+        const userState = await loadUserState(session.user_id);
+        const response = await journalingInsightAgent.processJournal(userState, insightData.journalEntry);
+        
+        return response.message;
+    }
+};
