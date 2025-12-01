@@ -6,9 +6,33 @@ import { I18nProvider } from "@/contexts/I18nContext";
 import { UniversalAuthProvider } from "@/contexts/UniversalAuthContext";
 import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { initialize as initializeAuth } from "@/lib/universal-auth";
 
 import SEO from "@/components/SEO";
+
+function AuthInitializer({ children }: { children: React.ReactNode }) {
+  const [initialized, setInitialized] = useState(false);
+
+  useEffect(() => {
+    const init = async () => {
+      console.log("[AuthInitializer] Running auth initialization...");
+      await initializeAuth();
+      setInitialized(true);
+      console.log("[AuthInitializer] Auth initialization complete.");
+    };
+    init();
+  }, []);
+
+  if (!initialized) {
+    // You can render a global loading spinner here if desired
+    return null;
+  }
+
+  return <>{children}</>;
+}
+
+
 function MyApp({ Component, pageProps }: AppProps) {
   // Register service worker
   useEffect(() => {
@@ -59,25 +83,27 @@ function MyApp({ Component, pageProps }: AppProps) {
 
   return (
     <>
-<SEO />
-<ThemeProvider
-      attribute="class"
-      defaultTheme="system"
-      enableSystem
-      disableTransitionOnChange
-    >
-      <I18nProvider>
-        <CurrencyProvider>
-          <UniversalAuthProvider>
-            <Component {...pageProps} />
-            <Toaster />
-            <PWAInstallPrompt />
-          </UniversalAuthProvider>
-        </CurrencyProvider>
-      </I18nProvider>
-    </ThemeProvider>
-  
-</>);
+      <SEO />
+      <ThemeProvider
+        attribute="class"
+        defaultTheme="system"
+        enableSystem
+        disableTransitionOnChange
+      >
+        <I18nProvider>
+          <CurrencyProvider>
+            <AuthInitializer>
+              <UniversalAuthProvider>
+                <Component {...pageProps} />
+                <Toaster />
+                <PWAInstallPrompt />
+              </UniversalAuthProvider>
+            </AuthInitializer>
+          </CurrencyProvider>
+        </I18nProvider>
+      </ThemeProvider>
+    </>
+  );
 }
 
 export default MyApp;

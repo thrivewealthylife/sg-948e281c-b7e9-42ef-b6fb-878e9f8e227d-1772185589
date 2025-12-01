@@ -1,6 +1,5 @@
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 import {
-  initialize,
   onAuthChange,
   loginWithGoogle,
   loginWithEmail,
@@ -34,22 +33,19 @@ export function UniversalAuthProvider({ children }: { children: React.ReactNode 
   const [state, setState] = useState(() => getAuthState());
 
   useEffect(() => {
-    console.log("[UAC Provider] Initializing...");
-    initialize();
-
+    // The `initialize` function is now called in `AuthInitializer` in `_app.tsx`
+    // to ensure it runs before the rest of the app.
+    // We just need to listen for changes here.
     const unsubscribe = onAuthChange((newState) => {
-      console.log("[UAC Provider] State updated:", {
+      console.log("[UAC Provider] State updated from listener:", {
         hasUser: !!newState.user,
-        hasProfile: !!newState.profile,
-        plan: newState.profile?.plan,
-        role: newState.profile?.role,
         loading: newState.loading
       });
       setState(newState);
     });
 
     return () => {
-      console.log("[UAC Provider] Cleaning up...");
+      console.log("[UAC Provider] Cleaning up auth listener...");
       unsubscribe();
     };
   }, []);
@@ -59,7 +55,7 @@ export function UniversalAuthProvider({ children }: { children: React.ReactNode 
     await refreshProfileCore();
   }, []);
 
-  const contextValue: UniversalAuthContextType = {
+  const contextValue = useMemo((): UniversalAuthContextType => ({
     session: state.session,
     user: state.user,
     profile: state.profile,
@@ -70,7 +66,7 @@ export function UniversalAuthProvider({ children }: { children: React.ReactNode 
     signUpWithEmail,
     logout,
     refreshProfile,
-  };
+  }), [state, refreshProfile]);
 
   return (
     <UniversalAuthContext.Provider value={contextValue}>

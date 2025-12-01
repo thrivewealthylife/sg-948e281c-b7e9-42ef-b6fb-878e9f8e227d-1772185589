@@ -330,95 +330,53 @@ let initializePromise: Promise<void> | null = null;
 let authStateChangeListener: { data: { subscription: any } } | null = null;
 
 export async function initialize(): Promise<void> {
-  // Prevent multiple simultaneous initializations
   if (initializePromise) {
-    console.log("[UAC] Initialization already in progress, waiting...");
     return initializePromise;
   }
 
   initializePromise = (async () => {
     try {
-      console.log("[UAC] 🚀 Initializing...");
+      console.log("[UAC] 🚀 Initializing auth state...");
       updateAuthState({ loading: true });
 
-      // Set up auth state change listener FIRST to catch any auth events
+      // Setup listener first to catch all events
       if (!authStateChangeListener) {
         authStateChangeListener = supabase.auth.onAuthStateChange(async (event, session) => {
           console.log("[UAC] 🔔 Auth state changed:", event, { hasSession: !!session });
 
-          if (event === "SIGNED_OUT") {
-            console.log("[UAC] User signed out");
-            profileService.clearCache();
-            updateAuthState({
-              user: null,
-              profile: null,
-              session: null,
-              loading: false,
-            });
-            return;
-          }
-
           if (session?.user) {
-            console.log("[UAC] Session available:", { email: session.user.email });
-            
-            // Update auth state with session info
             updateAuthState({
               user: session.user,
               session: session,
-              loading: true, // Keep loading while we fetch profile
+              loading: !authState.profile || authState.profile.id !== session.user.id,
             });
-
-            // Fetch profile for token refresh and sign in events
-            if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION") {
-              await fetchProfile(session.user.id);
+            // Always fetch profile if user exists and doesn't match current profile
+            if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED" || event === "INITIAL_SESSION") {
+                await fetchProfile(session.user.id);
             }
-          } else if (event !== "SIGNED_OUT") {
-            // No session but not a sign out event - clear state but don't log out
-            console.log("[UAC] No session in auth state change");
-            updateAuthState({
-              user: null,
-              profile: null,
-              session: null,
-              loading: false,
-            });
+          } else {
+            // This handles SIGNED_OUT and other cases where session is null
+            profileService.clearCache();
+            updateAuthState({ user: null, profile: null, session: null, loading: false });
           }
         });
       }
 
-      // Get the current session
+      // Then, get the current session to initialize state on page load
       const session = await getSession();
-
       if (session?.user) {
         console.log("[UAC] ✅ Session restored from storage:", { email: session.user.email });
-        
-        // Update state with restored session
-        updateAuthState({
-          user: session.user,
-          session: session,
-          loading: true, // Keep loading while we fetch profile
-        });
-
-        // Fetch the user's profile
+        updateAuthState({ user: session.user, session: session, loading: true });
         await fetchProfile(session.user.id);
-        
-        console.log("[UAC] ✅ Initialization complete with session");
       } else {
-        console.log("[UAC] ℹ️ No session found - user not logged in");
-        updateAuthState({
-          user: null,
-          profile: null,
-          session: null,
-          loading: false,
-        });
+        console.log("[UAC] ℹ️ No active session on initial load.");
+        updateAuthState({ user: null, profile: null, session: null, loading: false });
       }
+      
+      console.log("[UAC] ✅ Initialization complete.");
     } catch (error) {
-      console.error("[UAC] ❌ Auth initialization error:", error);
-      updateAuthState({ 
-        user: null,
-        profile: null,
-        session: null,
-        loading: false 
-      });
+      console.error("[UAC] ❌ Auth initialization failed:", error);
+      updateAuthState({ user: null, profile: null, session: null, loading: false });
     } finally {
       initializePromise = null;
     }
