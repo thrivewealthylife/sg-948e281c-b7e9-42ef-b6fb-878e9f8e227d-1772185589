@@ -1,4 +1,5 @@
 import { Pipeline, PipelineStep } from "./pipelineFlowService";
+import type { Pillar } from "./pillarsService";
 import { 
   meditationAgent, 
   affirmationAgent, 
@@ -228,7 +229,6 @@ async function updateDailyProgress(userId: string, sessionData: any): Promise<vo
   try {
     const { supabase } = await import("@/integrations/supabase/client");
     const { pillarsService } = await import("./pillarsService");
-    const { type Pillar } = await import("./pillarsService");
     
     // For DailyExercise, we need a general pillar to associate progress with.
     // Let's try to find a "General" or "Mindset" pillar, or fallback to the first one.
