@@ -502,10 +502,10 @@ export default function GratitudePage() {
               {/* Compact Stats Dashboard - Single elegant card */}
               <Card className="shadow-lg border-2 border-brand-primary/10 hover:border-brand-primary/20 transition-colors mb-6">
                 <CardContent className="p-6">
-                  <div className="grid grid-cols-4 gap-6">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${getMoodColor("grateful")} flex items-center justify-center shadow-md flex-shrink-0`}>
-                        <Flame className="w-5 h-5 text-white" />
+                  <div className="grid grid-cols-4 gap-3">
+                    <div className="flex items-center gap-2">
+                      <div className={`w-8 h-8 rounded-xl bg-gradient-to-br ${getMoodColor("grateful")} flex items-center justify-center shadow-md flex-shrink-0`}>
+                        <Flame className="w-4 h-4 text-white" />
                       </div>
                       <div className="min-w-0">
                         <p className="text-2xl font-bold text-foreground whitespace-nowrap">{stats.currentStreak}</p>
@@ -513,9 +513,9 @@ export default function GratitudePage() {
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-400 to-cyan-500 flex items-center justify-center shadow-md flex-shrink-0">
-                        <BookHeart className="w-5 h-5 text-white" />
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-400 to-cyan-500 flex items-center justify-center shadow-md flex-shrink-0">
+                        <BookHeart className="w-4 h-4 text-white" />
                       </div>
                       <div className="min-w-0">
                         <p className="text-2xl font-bold text-foreground whitespace-nowrap">{stats.totalEntries}</p>
@@ -523,9 +523,9 @@ export default function GratitudePage() {
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center shadow-md flex-shrink-0">
-                        <TrendingUp className="w-5 h-5 text-white" />
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center shadow-md flex-shrink-0">
+                        <TrendingUp className="w-4 h-4 text-white" />
                       </div>
                       <div className="min-w-0">
                         <p className="text-2xl font-bold text-foreground whitespace-nowrap">{stats.entriesThisWeek}</p>
@@ -533,9 +533,9 @@ export default function GratitudePage() {
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center shadow-md flex-shrink-0">
-                        <Award className="w-5 h-5 text-white" />
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center shadow-md flex-shrink-0">
+                        <Award className="w-4 h-4 text-white" />
                       </div>
                       <div className="min-w-0">
                         <p className="text-2xl font-bold text-foreground whitespace-nowrap">{stats.longestStreak}</p>
@@ -630,8 +630,8 @@ export default function GratitudePage() {
                                 <Card className="group hover:shadow-xl transition-all h-full border-2 hover:border-brand-primary/30">
                                   <CardContent className="p-4 h-full flex flex-col">
                                     <div className="flex items-start gap-3 mb-3">
-                                      <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${getMoodColor(entry.mood || "grateful")} flex items-center justify-center flex-shrink-0 shadow-md`}>
-                                        <MoodIcon className="w-5 h-5 text-white" />
+                                      <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${getMoodColor(entry.mood || "grateful")} flex items-center justify-center flex-shrink-0 shadow-md`}>
+                                        <MoodIcon className="w-4 h-4 text-white" />
                                       </div>
                                       
                                       <div className="flex-1 min-w-0">
