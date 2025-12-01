@@ -125,10 +125,35 @@ export default function HomePage() {
     const hasCompletedToday = todayStats.completedSessions > 0;
     const hasStreak = todayStats.streak > 0;
 
+    // Helper function to randomly select from message variations
+    const randomMessage = (messages: Array<{primary: string; secondary: string}>) => {
+      return messages[Math.floor(Math.random() * messages.length)];
+    };
+
+    // Mood-based message variations
     if (selectedMood === "stressed" || selectedMood === "anxious" || selectedMood === "overwhelmed") {
+      const messages = [
+        {
+          primary: "I see you're feeling tense. Let's shift that energy right now.",
+          secondary: "An 8-minute Emotional Reset will help you feel calm and centered again."
+        },
+        {
+          primary: "Feeling overwhelmed? You're about to feel so much lighter.",
+          secondary: "Take 8 minutes to release that tension and find your center."
+        },
+        {
+          primary: "That heavy feeling? We can transform it in just a few minutes.",
+          secondary: "Let's do a quick reset and get you back to calm confidence."
+        },
+        {
+          primary: "I can sense the pressure. Time to break free from it.",
+          secondary: "A powerful emotional release is exactly what you need right now."
+        }
+      ];
+      const selected = randomMessage(messages);
       return {
-        primary: "I see you're feeling tense. Let's shift that energy right now.",
-        secondary: "An 8-minute Emotional Reset will help you feel calm and centered again.",
+        primary: selected.primary,
+        secondary: selected.secondary,
         cta: "Start Emotional Reset",
         action: () => {
           const resetPipeline = pipelines.find(p => p.name === "EmotionalReset") || pipelines[0];
@@ -138,9 +163,28 @@ export default function HomePage() {
     }
 
     if (selectedMood === "tired") {
+      const messages = [
+        {
+          primary: "Feeling low energy? Let's recharge your mind and body.",
+          secondary: "A quick energizing practice will help you feel refreshed and ready."
+        },
+        {
+          primary: "Running on empty? Time to refuel your inner fire.",
+          secondary: "10 minutes of intentional practice can completely shift your energy."
+        },
+        {
+          primary: "Energy dipping? Let's bring it back up naturally.",
+          secondary: "No caffeine needed - just powerful mindfulness to restore your vitality."
+        },
+        {
+          primary: "Feeling drained? Your energy reset is just minutes away.",
+          secondary: "Reconnect with your natural energy and feel alive again."
+        }
+      ];
+      const selected = randomMessage(messages);
       return {
-        primary: "Feeling low energy? Let's recharge your mind and body.",
-        secondary: "A quick energizing practice will help you feel refreshed and ready.",
+        primary: selected.primary,
+        secondary: selected.secondary,
         cta: "Recharge Now",
         action: () => {
           const energyPipeline = pipelines.find(p => 
@@ -153,9 +197,28 @@ export default function HomePage() {
     }
 
     if (selectedMood === "energized" || selectedMood === "focused") {
+      const messages = [
+        {
+          primary: "You're in a powerful state! Let's channel this energy into transformation.",
+          secondary: "Your mind is sharp - perfect time for deep inner work."
+        },
+        {
+          primary: "This is your moment! Harness this energy for breakthrough work.",
+          secondary: "When you're this focused, you can accomplish anything."
+        },
+        {
+          primary: "You're vibrating at a high frequency right now. Let's amplify it.",
+          secondary: "This clarity and focus is where real transformation happens."
+        },
+        {
+          primary: "Peak state activated! Time to do transformational work.",
+          secondary: "Your mind and body are aligned - let's make magic happen."
+        }
+      ];
+      const selected = randomMessage(messages);
       return {
-        primary: "You're in a powerful state! Let's channel this energy into transformation.",
-        secondary: "Your mind is sharp - perfect time for deep inner work.",
+        primary: selected.primary,
+        secondary: selected.secondary,
         cta: "Start Deep Practice",
         action: () => {
           const deepPipeline = pipelines.find(p => 
@@ -168,9 +231,28 @@ export default function HomePage() {
     }
 
     if (selectedMood === "grateful" || selectedMood === "peaceful") {
+      const messages = [
+        {
+          primary: "Beautiful energy! Let's amplify this gratitude and peace.",
+          secondary: "Deepening this state will create lasting transformation."
+        },
+        {
+          primary: "You're in a sacred space. Let's expand this feeling.",
+          secondary: "When you practice from gratitude, transformation accelerates exponentially."
+        },
+        {
+          primary: "This peaceful state is your natural power. Let's anchor it deeper.",
+          secondary: "Gratitude and peace create the perfect foundation for growth."
+        },
+        {
+          primary: "You're vibrating at the frequency of abundance right now.",
+          secondary: "Let's deepen this beautiful state and make it permanent."
+        }
+      ];
+      const selected = randomMessage(messages);
       return {
-        primary: "Beautiful energy! Let's amplify this gratitude and peace.",
-        secondary: "Deepening this state will create lasting transformation.",
+        primary: selected.primary,
+        secondary: selected.secondary,
         cta: "Deepen Your Peace",
         action: () => {
           const peacePipeline = pipelines.find(p => 
@@ -183,21 +265,53 @@ export default function HomePage() {
       };
     }
 
+    // Active session variations
     if (hasActiveSession) {
       const session = activeSessions[0];
       const stepsLeft = session.pipeline.steps.length - (session.state?.completed_steps?.length || 0);
+      const messages = [
+        {
+          primary: "You started your transformation earlier — let's finish what you began.",
+          secondary: `${stepsLeft} more ${stepsLeft === 1 ? 'step' : 'steps'} to complete today's journey.`
+        },
+        {
+          primary: "Your journey is waiting. Time to complete what you started.",
+          secondary: `Just ${stepsLeft} ${stepsLeft === 1 ? 'step' : 'steps'} left - you're almost there!`
+        },
+        {
+          primary: "Finish strong! Your transformation session is calling you back.",
+          secondary: `${stepsLeft} ${stepsLeft === 1 ? 'step remains' : 'steps remain'} to unlock today's breakthrough.`
+        }
+      ];
+      const selected = randomMessage(messages);
       return {
-        primary: "You started your transformation earlier — let's finish what you began.",
-        secondary: `${stepsLeft} more ${stepsLeft === 1 ? 'step' : 'steps'} to complete today's journey.`,
+        primary: selected.primary,
+        secondary: selected.secondary,
         cta: "Continue Session",
         action: () => resumeSession(session.id)
       };
     }
 
+    // Completed today variations
     if (hasCompletedToday) {
+      const messages = [
+        {
+          primary: `You crushed it today! Completed ${todayStats.completedSessions} ${todayStats.completedSessions === 1 ? 'session' : 'sessions'}, ${todayStats.totalMinutes} minutes invested.`,
+          secondary: "Ready for more transformation work, or shall we celebrate your wins?"
+        },
+        {
+          primary: `${todayStats.totalMinutes} minutes of pure transformation today. You're unstoppable!`,
+          secondary: "Want to go deeper? Your momentum is building beautifully."
+        },
+        {
+          primary: `${todayStats.completedSessions} ${todayStats.completedSessions === 1 ? 'session' : 'sessions'} complete! You're showing up powerfully for yourself.`,
+          secondary: "This consistency is creating real, lasting change in your life."
+        }
+      ];
+      const selected = randomMessage(messages);
       return {
-        primary: `You crushed it today! Completed ${todayStats.completedSessions} ${todayStats.completedSessions === 1 ? 'session' : 'sessions'}, ${todayStats.totalMinutes} minutes invested.`,
-        secondary: "Ready for more transformation work, or shall we celebrate your wins?",
+        primary: selected.primary,
+        secondary: selected.secondary,
         cta: "Explore More",
         action: () => {
           const quickPipeline = pipelines.find(p => p.type === "quick_reset") || pipelines[0];
@@ -206,11 +320,31 @@ export default function HomePage() {
       };
     }
 
+    // Time-based message variations
     if (hour >= 5 && hour < 12) {
       const time = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      const messages = [
+        {
+          primary: `It's ${time} — Perfect time to align your energy for the day ahead.`,
+          secondary: hasStreak ? `Start your Morning Routine and keep your ${todayStats.streak}-day streak alive` : "Start your Morning Routine and set the tone for success"
+        },
+        {
+          primary: `Good morning! ${time} is your power hour for transformation.`,
+          secondary: hasStreak ? `Your ${todayStats.streak}-day streak deserves another win today` : "Win the morning, win the day - let's begin with intention"
+        },
+        {
+          primary: `The day is yours! ${time} - fresh energy, fresh possibilities.`,
+          secondary: hasStreak ? `Keep that ${todayStats.streak}-day momentum going strong` : "This morning practice will shape your entire day"
+        },
+        {
+          primary: `${time} - Your mind is clear, your energy is high. Time to align.`,
+          secondary: hasStreak ? `Day ${todayStats.streak + 1} of your transformation journey starts now` : "Morning practices create unstoppable momentum"
+        }
+      ];
+      const selected = randomMessage(messages);
       return {
-        primary: `It's ${time} — Perfect time to align your energy for the day ahead.`,
-        secondary: hasStreak ? `Start your Morning Routine and keep your ${todayStats.streak}-day streak alive` : "Start your Morning Routine and set the tone for success",
+        primary: selected.primary,
+        secondary: selected.secondary,
         cta: "Start Morning Routine",
         action: () => {
           const morningPipeline = pipelines.find(p => p.type === "daily_routine" && p.name.toLowerCase().includes("morning"));
@@ -225,9 +359,28 @@ export default function HomePage() {
     }
 
     if (hour >= 12 && hour < 18) {
+      const messages = [
+        {
+          primary: "Midday energy dip? Time to recharge and refocus.",
+          secondary: hasStreak ? `A quick reset will keep your ${todayStats.streak}-day streak alive` : "A 5-minute reset can transform your afternoon."
+        },
+        {
+          primary: "Afternoon slump? Not anymore. Let's shift that energy.",
+          secondary: hasStreak ? `Maintain your ${todayStats.streak}-day momentum with a quick practice` : "Reset your mind and finish the day strong."
+        },
+        {
+          primary: "Midday is the perfect time for a power reset.",
+          secondary: hasStreak ? `Your ${todayStats.streak}-day streak deserves this boost` : "Quick recalibration = powerful afternoon ahead."
+        },
+        {
+          primary: "The afternoon is calling for renewed focus and energy.",
+          secondary: hasStreak ? `Day ${todayStats.streak} isn't over yet - one more practice` : "A brief reset creates afternoon magic."
+        }
+      ];
+      const selected = randomMessage(messages);
       return {
-        primary: "Midday energy dip? Time to recharge and refocus.",
-        secondary: hasStreak ? `A quick reset will keep your ${todayStats.streak}-day streak alive` : "A 5-minute reset can transform your afternoon.",
+        primary: selected.primary,
+        secondary: selected.secondary,
         cta: "Start Quick Reset",
         action: () => {
           const quickPipeline = pipelines.find(p => p.type === "quick_reset") || 
@@ -244,9 +397,28 @@ export default function HomePage() {
     }
 
     if (hour >= 18 && hour < 22) {
+      const messages = [
+        {
+          primary: "Time to transition from doing to being.",
+          secondary: hasStreak ? `End your day strong with an evening practice and maintain that ${todayStats.streak}-day streak` : "An evening practice helps you release and restore."
+        },
+        {
+          primary: "The day's work is done. Now it's time to restore your spirit.",
+          secondary: hasStreak ? `Complete day ${todayStats.streak} with an evening reflection` : "Evening is for releasing what no longer serves you."
+        },
+        {
+          primary: "As the sun sets, let's set your intentions for rest and renewal.",
+          secondary: hasStreak ? `Your ${todayStats.streak}-day journey continues with evening peace` : "Evening practices create deep, restorative sleep."
+        },
+        {
+          primary: "Transition into evening with grace and intention.",
+          secondary: hasStreak ? `Keep that ${todayStats.streak}-day streak going with gentle practice` : "Let go of the day, embrace the night with gratitude."
+        }
+      ];
+      const selected = randomMessage(messages);
       return {
-        primary: "Time to transition from doing to being.",
-        secondary: hasStreak ? `End your day strong with an evening practice and maintain that ${todayStats.streak}-day streak` : "An evening practice helps you release and restore.",
+        primary: selected.primary,
+        secondary: selected.secondary,
         cta: "Start Evening Practice",
         action: () => {
           const eveningPipeline = pipelines.find(p => 
@@ -264,9 +436,29 @@ export default function HomePage() {
       };
     }
 
+    // Late night variations
+    const messages = [
+      {
+        primary: "Rest is part of the transformation.",
+        secondary: "Perhaps a gentle reflection before sleep?"
+      },
+      {
+        primary: "Even at this hour, peace is available to you.",
+        secondary: "A brief practice can ensure deep, restorative sleep."
+      },
+      {
+        primary: "Nighttime is for restoration and renewal.",
+        secondary: "A gentle practice will prepare you for tomorrow's transformation."
+      },
+      {
+        primary: "The quiet of night invites deep reflection.",
+        secondary: "Let's ease into rest with intention and gratitude."
+      }
+    ];
+    const selected = randomMessage(messages);
     return {
-      primary: "Rest is part of the transformation.",
-      secondary: "Perhaps a gentle reflection before sleep?",
+      primary: selected.primary,
+      secondary: selected.secondary,
       cta: "Gentle Reflection",
       action: () => {
         const gentlePipeline = pipelines.find(p => 
