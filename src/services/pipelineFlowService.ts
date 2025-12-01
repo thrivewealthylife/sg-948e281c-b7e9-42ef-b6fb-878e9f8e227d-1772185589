@@ -35,14 +35,20 @@ export interface PipelineStep {
   id: string;
   order: number;
   type: PipelineStepType;
-  title: string;
-  description?: string;
-  duration_minutes?: number;
-  ai_prompt?: string;
-  content_filters?: {
-    pillar_id?: string;
-    category?: string;
-    tags?: string[];
+  name: string;
+  instructions: string;
+  duration?: number;
+  content?: {
+    title?: string;
+    description?: string;
+    prompt?: string;
+    question?: string;
+    text?: string;
+    script?: string;
+    technique?: string;
+    audio_url?: string;
+    image_url?: string;
+    [key: string]: any;
   };
   completion_criteria?: {
     type: "timer" | "user_confirm" | "ai_approval" | "content_completed";
@@ -58,13 +64,14 @@ export interface Pipeline {
   id: string;
   name: string;
   description: string;
-  type: "daily_routine" | "transformation" | "deep_work" | "custom";
+  type: string;
   pillar_id?: string;
   steps: PipelineStep[];
-  estimated_duration_minutes: number;
+  estimated_duration: number;
   is_active: boolean;
+  tags?: string[];
   created_at: string;
-  created_by: string;
+  updated_at?: string;
 }
 
 export interface PipelineSession {
@@ -72,15 +79,15 @@ export interface PipelineSession {
   pipeline_id: string;
   user_id: string;
   current_step_id: string;
-  current_step_index: number;
+  status: "active" | "completed" | "abandoned";
+  completed_steps: string[];
+  state: {
+    step_data?: Record<string, any>;
+    reflections?: Record<string, string>;
+    total_duration?: number;
+  };
   started_at: string;
   completed_at?: string;
-  state: {
-    completed_steps: string[];
-    step_data: Record<string, any>;
-    ai_context: string[];
-  };
-  metadata?: Record<string, any>;
 }
 
 export interface StepExecutionResult {
