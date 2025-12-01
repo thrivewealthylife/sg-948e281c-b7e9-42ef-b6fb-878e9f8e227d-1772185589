@@ -147,10 +147,10 @@ export default function HomePage() {
     const hour = new Date().getHours();
     const name = profile?.full_name?.split(' ')[0] || user?.email?.split('@')[0] || 'there';
     
-    if (hour >= 5 && hour < 12) return { emoji: '☀️', text: 'Good Morning', name };
-    if (hour >= 12 && hour < 18) return { emoji: '🌤️', text: 'Good Afternoon', name };
-    if (hour >= 18 && hour < 22) return { emoji: '🌆', text: 'Good Evening', name };
-    return { emoji: '🌙', text: 'Still up', name };
+    if (hour >= 5 && hour < 12) return { text: 'Good Morning', name };
+    if (hour >= 12 && hour < 18) return { text: 'Good Afternoon', name };
+    if (hour >= 18 && hour < 22) return { text: 'Good Evening', name };
+    return { text: 'Still up', name };
   };
 
   const getContextualMessage = () => {
@@ -257,11 +257,8 @@ export default function HomePage() {
         {/* Dynamic Greeting Section with Time-Based Gradient */}
         <div className={`relative py-12 md:py-16 text-center space-y-6 overflow-hidden rounded-3xl bg-gradient-to-br ${getTimeBasedGradient()}`}>
           <div className="relative space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold">
-              <span className="text-5xl md:text-6xl lg:text-7xl mr-3 animate-bounce">{greeting.emoji}</span>
-              <span className="bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 bg-clip-text text-transparent">
-                {greeting.text}, {greeting.name}!
-              </span>
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 bg-clip-text text-transparent leading-tight">
+              {greeting.text}, {greeting.name}!
             </h1>
 
             <div className="max-w-2xl mx-auto space-y-3">
