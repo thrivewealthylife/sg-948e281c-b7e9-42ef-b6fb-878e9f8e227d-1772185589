@@ -17,29 +17,19 @@ import {
   ChevronRight
 } from "lucide-react";
 import { pipelineFlowService } from "@/services/pipelineFlowService";
-import type { Pipeline } from "@/services/pipelineFlowService";
+import type { PipelineSessionWithPipeline } from "@/services/pipelineFlowService";
 import { PipelineCard } from "@/components/daily-program/PipelineCard";
 import { MotivationalStrip } from "@/components/MotivationalStrip";
 import { TransformationJourneysSection } from "@/components/TransformationJourneysSection";
 import { SixPillarsSection } from "@/components/SixPillarsSection";
 import Link from "next/link";
 import { MoodSelector, type Mood } from "@/components/MoodSelector";
-import { journeySessionService } from "@/services/journeySessionService";
-import { pipelineRunner } from "@/services/pipelineRunner";
-
-interface JourneySessionWithPipeline extends Omit<any, 'pipelines'> {
-  pipeline: any; // Simplified for now
-}
-
-function isJourneySession(session: any): session is JourneySessionWithPipeline {
-    return session && typeof session === 'object' && 'journey_name' in session;
-}
 
 export default function HomePage() {
   const { user, profile, loading: authLoading } = useUniversalAuth();
   const router = useRouter();
   const [pipelines, setPipelines] = useState<any[]>([]);
-  const [activeSessions, setActiveSessions] = useState<any[]>([]);
+  const [activeSessions, setActiveSessions] = useState<PipelineSessionWithPipeline[]>([]);
   const [todayStats, setTodayStats] = useState({
     completedSessions: 0,
     totalMinutes: 0,
@@ -62,32 +52,21 @@ export default function HomePage() {
 
     try {
       setLoading(true);
-      
-      const [sessions, stats] = await Promise.all([
-        journeySessionService.getIncompleteJourneySessions(user.id),
-        journeySessionService.getSessionStats(user.id),
+
+      const [active, today] = await Promise.all([
+        pipelineFlowService.getActiveSessions(user.id),
+        pipelineFlowService.getTodayStats(user.id),
       ]);
-      
-      // For now, we only have one pipeline, so we can hardcode some info
-      const dailyExerciseInfo = pipelineRunner.getPipelineInfo("DailyExercise");
 
-      setPipelines([dailyExerciseInfo]);
-      
-      const sessionsWithPipelineInfo = sessions.map(s => ({
-          ...s,
-          pipeline: dailyExerciseInfo,
-          state: { completed_steps: { length: (s as any).current_step } } // Adapt to old structure
-      }));
-
-      setActiveSessions(sessionsWithPipelineInfo);
+      setActiveSessions(active);
+      setPipelines(active.map((s) => s.pipeline));
 
       setTodayStats({
-        completedSessions: stats.completedSessions,
-        totalMinutes: stats.totalMinutes,
-        streak: 0, // placeholder, needs dedicated service
-        weekProgress: 0, // placeholder
+        completedSessions: today.sessionsCompleted,
+        totalMinutes: today.minutesInvested,
+        streak: 0,
+        weekProgress: 0,
       });
-
     } catch (error) {
       console.error("Error loading daily program data:", error);
     } finally {
@@ -97,7 +76,7 @@ export default function HomePage() {
 
   /**
    * Start a transformation journey by name (e.g., "DailyAlignment")
-   * This is the SINGLE entry point for starting journeys
+   * This now uses the modern pipelineFlowService/ pipeline_sessions model.
    */
   const startJourney = async (journeyName: string) => {
     if (!user?.id) {
@@ -107,37 +86,19 @@ export default function HomePage() {
     }
 
     try {
-      console.log(`[Journey Start] Starting journey: ${journeyName}`);
+      console.log(`[Journey Start] Starting modern journey: ${journeyName}`);
       console.log(`[Journey Start] User ID: ${user.id}`);
-      
-      // Check for incomplete journey sessions first
-      const incompleteSessions = await journeySessionService.getIncompleteJourneySessions(user.id);
-      if (incompleteSessions.length > 0) {
-        const incomplete = incompleteSessions[0];
-        console.log(`[Journey Start] Found incomplete journey session: ${incomplete.id}. Starting new one anyway.`);
+
+      const result = await pipelineFlowService.runPipeline(journeyName, user.id);
+
+      console.log("[Journey Start] runPipeline result:", result);
+
+      if (!result.success || !result.sessionId) {
+        throw new Error(result.error || "Failed to start pipeline - no session ID returned");
       }
 
-      // Get current mood for journey session tracking
-      const currentMood = selectedMood || undefined;
-      console.log(`[Journey Start] Selected mood: ${currentMood || 'none'}`);
-
-      // Step 1: Start the pipeline (backend execution engine)
-      console.log("[Journey Start] Calling pipelineRunner.startPipeline...");
-      const pipelineResult = await pipelineRunner.startPipeline("DailyExercise", user.id, { mood: currentMood });
-      
-      console.log("[Journey Start] Pipeline result:", JSON.stringify(pipelineResult, null, 2));
-      
-      if (!pipelineResult || !pipelineResult.sessionId) {
-        throw new Error("Failed to start pipeline - no session ID returned");
-      }
-
-      console.log(`[Journey Start] Pipeline started successfully with session: ${pipelineResult.sessionId}`);
-      console.log(`[Journey Start] Messages in result: ${pipelineResult.messages.length}`);
-
-      // Step 2: Navigate to the pipeline session page
-      console.log(`[Journey Start] Navigating to session page...`);
-      router.push(`/daily-program/session/${pipelineResult.sessionId}`);
-
+      console.log(`[Journey Start] Pipeline started successfully with session: ${result.sessionId}`);
+      router.push(`/daily-program/session/${result.sessionId}`);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
       const errorStack = error instanceof Error ? error.stack : "No stack trace";
@@ -155,8 +116,6 @@ export default function HomePage() {
   };
 
   const getPipelineIcon = (type: string | undefined) => {
-    // This needs to be adapted since pipeline type isn't directly on the new model
-    // Using a placeholder for now
     switch (type) {
       case "daily_routine": return <Calendar className="h-5 w-5" />;
       case "transformation": return <Sparkles className="h-5 w-5" />;
@@ -168,12 +127,12 @@ export default function HomePage() {
 
   const getGreeting = () => {
     const hour = new Date().getHours();
-    const name = profile?.full_name?.split(' ')[0] || user?.email?.split('@')[0] || 'there';
+    const name = profile?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "there";
     
-    if (hour >= 5 && hour < 12) return { text: 'Good Morning', name };
-    if (hour >= 12 && hour < 18) return { text: 'Good Afternoon', name };
-    if (hour >= 18 && hour < 22) return { text: 'Good Evening', name };
-    return { text: 'Still up', name };
+    if (hour >= 5 && hour < 12) return { text: "Good Morning", name };
+    if (hour >= 12 && hour < 18) return { text: "Good Afternoon", name };
+    if (hour >= 18 && hour < 22) return { text: "Good Evening", name };
+    return { text: "Still up", name };
   };
 
   const getContextualMessage = () => {
@@ -256,10 +215,11 @@ export default function HomePage() {
 
     if (hasActiveSession) {
       const session = activeSessions[0];
-      const stepsLeft = session.pipeline.steps.length - (session.state?.completed_steps?.length || 0);
+      const steps = session.pipeline.steps || [];
+      const stepsLeft = steps.length - (session.state?.completed_steps?.length || 0);
       return {
         primary: "You started your transformation earlier — let's finish what you began.",
-        secondary: `${stepsLeft} more ${stepsLeft === 1 ? 'step' : 'steps'} to complete today's journey.`,
+        secondary: `${stepsLeft} more ${stepsLeft === 1 ? "step" : "steps"} to complete today's journey.`,
         cta: "Continue Session",
         action: () => resumeSession(session.id)
       };
@@ -267,7 +227,7 @@ export default function HomePage() {
 
     if (hasCompletedToday) {
       return {
-        primary: `You crushed it today! Completed ${todayStats.completedSessions} ${todayStats.completedSessions === 1 ? 'session' : 'sessions'}, ${todayStats.totalMinutes} minutes invested.`,
+        primary: `You crushed it today! Completed ${todayStats.completedSessions} ${todayStats.completedSessions === 1 ? "session" : "sessions"}, ${todayStats.totalMinutes} minutes invested.`,
         secondary: "Ready for more transformation work, or shall we celebrate your wins?",
         cta: "Explore More",
         action: () => startJourney("MentalClarity")
@@ -275,7 +235,7 @@ export default function HomePage() {
     }
 
     if (hour >= 5 && hour < 12) {
-      const time = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      const time = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
       return {
         primary: `It's ${time} — Perfect time to align your energy for the day ahead.`,
         secondary: hasStreak ? `Start your Morning Routine and keep your ${todayStats.streak}-day streak alive` : "Start your Morning Routine and set the tone for success",
