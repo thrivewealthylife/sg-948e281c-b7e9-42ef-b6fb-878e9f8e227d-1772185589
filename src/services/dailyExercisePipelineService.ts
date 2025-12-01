@@ -21,7 +21,7 @@ export interface PipelineMessage {
 
 export interface PipelineContext {
   userId: string;
-  userName?: string;
+  userName: string;
   sessionId?: string;
   emotion?: string;
   journalEntries?: any[];

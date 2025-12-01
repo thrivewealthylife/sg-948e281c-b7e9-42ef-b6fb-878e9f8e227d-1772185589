@@ -55,7 +55,7 @@ export const journeySessionService = {
    * Update an existing journey session
    */
   async updateSession(sessionId: string, updates: UpdateSessionParams): Promise<JourneySession> {
-    const updateData: JourneySessionUpdate = {};
+    const updateData: any = {};
 
     if (updates.currentStep !== undefined) {
       updateData.current_step = updates.currentStep;
@@ -94,7 +94,7 @@ export const journeySessionService = {
     const session = await this.getSession(sessionId);
     if (!session) throw new Error("Session not found");
 
-    const currentMessages = (session.messages as SessionMessage[]) || [];
+    const currentMessages = (session.messages as unknown as SessionMessage[]) || [];
     const updatedMessages = [...currentMessages, message];
 
     return this.updateSession(sessionId, { messages: updatedMessages });
@@ -176,7 +176,7 @@ export const journeySessionService = {
     const session = await this.getSession(sessionId);
     if (!session) throw new Error("Session not found");
 
-    const currentStepData = (session.step_data as Record<string, any>) || {};
+    const currentStepData = ((session as any).step_data as Record<string, any>) || {};
     const updatedStepData = {
       ...currentStepData,
       [stepName]: stepData

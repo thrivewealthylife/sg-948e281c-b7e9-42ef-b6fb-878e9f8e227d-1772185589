@@ -14,7 +14,9 @@ import { pipelineRunner } from "@/services/pipelineRunner";
 import { Card, CardContent } from "@/components/ui/card";
 import { StepRenderer } from "@/components/daily-program/StepRenderer";
 
-type JourneySession = import("@/integrations/supabase/types").Database["public"]["Tables"]["user_journey_sessions"]["Row"];
+type JourneySession = import("@/integrations/supabase/types").Database["public"]["Tables"]["user_journey_sessions"]["Row"] & {
+  total_steps: number;
+};
 
 export default function PipelineSessionPage() {
   const router = useRouter();
@@ -57,8 +59,8 @@ export default function PipelineSessionPage() {
         return;
       }
 
-      setSession(sessionData);
-      setMessages((sessionData.messages as SessionMessage[]) || []);
+      setSession(sessionData as JourneySession);
+      setMessages((sessionData.messages as unknown as SessionMessage[]) || []);
 
       if (sessionData.completed_at) {
         router.push(`/daily-program/session/${id}/complete`);

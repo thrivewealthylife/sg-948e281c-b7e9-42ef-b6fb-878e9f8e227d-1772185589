@@ -76,7 +76,7 @@ export default function HomePage() {
       const sessionsWithPipelineInfo = sessions.map(s => ({
           ...s,
           pipeline: dailyExerciseInfo,
-          state: { completed_steps: { length: s.current_step } } // Adapt to old structure
+          state: { completed_steps: { length: (s as any).current_step } } // Adapt to old structure
       }));
 
       setActiveSessions(sessionsWithPipelineInfo);
