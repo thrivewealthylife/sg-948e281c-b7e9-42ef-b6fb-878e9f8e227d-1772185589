@@ -1,4 +1,4 @@
- 
+/* eslint-disable @typescript-eslint/no-empty-object-type */
 export type Json =
   | string
   | number
@@ -3793,6 +3793,48 @@ export type Database = {
           },
         ]
       }
+      user_journey_sessions: {
+        Row: {
+          completed_at: string | null
+          created_at: string | null
+          duration_minutes: number | null
+          id: string
+          journey_name: string
+          journey_title: string
+          mood_after: string | null
+          mood_before: string | null
+          started_at: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string | null
+          duration_minutes?: number | null
+          id?: string
+          journey_name: string
+          journey_title: string
+          mood_after?: string | null
+          mood_before?: string | null
+          started_at?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string | null
+          duration_minutes?: number | null
+          id?: string
+          journey_name?: string
+          journey_title?: string
+          mood_after?: string | null
+          mood_before?: string | null
+          started_at?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_lesson_progress: {
         Row: {
           completed: boolean | null
@@ -3839,6 +3881,30 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_mood_logs: {
+        Row: {
+          created_at: string | null
+          id: string
+          mood: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          mood: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          mood?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       user_practice_history: {
         Row: {
