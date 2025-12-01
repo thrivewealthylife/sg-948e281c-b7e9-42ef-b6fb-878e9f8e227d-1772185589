@@ -244,7 +244,7 @@ export const dailyExercisePipelineService = {
       };
     } catch (error) {
       console.error("Error loading user context:", error);
-      return { userId };
+      return { userId, userName: "Valued Member" };
     }
   },
 

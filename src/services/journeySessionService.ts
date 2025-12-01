@@ -36,7 +36,7 @@ export const journeySessionService = {
         mood_before: params.moodBefore,
         current_step: 0,
         step_data: {}
-      })
+      } as any) // Add 'as any' to bypass stale types
       .select()
       .single();
 
@@ -68,7 +68,7 @@ export const journeySessionService = {
 
     const { data, error } = await supabase
       .from("user_journey_sessions")
-      .update(updateData)
+      .update(updateData as any) // Add 'as any' to bypass stale types
       .eq("id", sessionId)
       .select()
       .single();
