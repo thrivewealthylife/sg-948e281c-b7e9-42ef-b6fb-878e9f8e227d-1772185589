@@ -179,6 +179,10 @@ class UnifiedAIBrain {
         /\b(recommend|suggest|what should|give me|show me)\b/i,
         /\b(practice|exercise|technique)\b/i
       ],
+      breathing_exercise: [
+        /\b(breath|breathe|breathing)\w*\b/i,
+        /box breathing|4-7-8/i
+      ],
       general_chat: []
     };
 
@@ -193,6 +197,7 @@ class UnifiedAIBrain {
       visualization: 0,
       course_question: 0,
       practice_recommendation: 0,
+      breathing_exercise: 0,
       general_chat: 0
     };
 
@@ -345,6 +350,7 @@ class UnifiedAIBrain {
       visualization: "\n\nCreate a vivid, immersive visualization experience. Use sensory details and guide them through the process.",
       course_question: "\n\nAnswer based on course content. Cite specific lessons or modules when relevant.",
       practice_recommendation: "\n\nSuggest specific practices from the content library. Match recommendations to their needs and context.",
+      breathing_exercise: "\n\nGuide the user through a calming breathing exercise. Be specific about inhale, hold, and exhale counts.",
       general_chat: ""
     };
 
@@ -702,6 +708,7 @@ class UnifiedAIBrain {
       visualization: ["Start visualization", "Create vision board", "Record visualization"],
       course_question: ["Continue learning", "Take quiz", "Practice lesson"],
       practice_recommendation: ["Start recommended practice", "Save to favorites", "Schedule practice"],
+      breathing_exercise: ["Start 2-minute exercise", "Learn box breathing", "Calm my anxiety"],
       general_chat: ["Explore practices", "Set daily goal", "Check progress"]
     };
 
