@@ -151,7 +151,7 @@ export function SixPillarsSection() {
               return (
                 <CarouselItem key={pillar.id} className="pl-2 md:pl-4 basis-full md:basis-1/2 lg:basis-1/3">
                   <Card
-                    className="h-full group relative overflow-hidden border-2 hover:border-purple-300 dark:hover:border-purple-700 hover:shadow-xl transition-all duration-300 cursor-pointer hover:scale-[1.02]"
+                    className="h-full flex flex-col group relative overflow-hidden border-2 hover:border-purple-300 dark:hover:border-purple-700 hover:shadow-xl transition-all duration-300 cursor-pointer hover:scale-[1.02]"
                     onClick={() => handlePillarClick(pillar.slug)}
                   >
                     {/* Background Gradient Overlay */}
@@ -167,7 +167,7 @@ export function SixPillarsSection() {
                       </div>
                     )}
 
-                    <CardHeader className="relative space-y-3 pb-3">
+                    <CardHeader className="relative space-y-3 pb-3 flex-grow">
                       <div className="flex items-start justify-between gap-3">
                         <div className={`p-3 rounded-xl bg-gradient-to-br ${gradient} shadow-lg transform group-hover:scale-110 transition-transform`}>
                           <Icon className="h-6 w-6 text-white" />
@@ -189,7 +189,7 @@ export function SixPillarsSection() {
                       </div>
                     </CardHeader>
 
-                    <CardContent className="relative pt-0">
+                    <CardContent className="relative pt-0 mt-auto">
                       <Button
                         className={`w-full bg-gradient-to-r ${gradient} hover:opacity-90 text-white font-bold shadow-md group-hover:shadow-lg transition-all`}
                         onClick={(e) => {

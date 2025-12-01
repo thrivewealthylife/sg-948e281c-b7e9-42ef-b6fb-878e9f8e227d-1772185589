@@ -156,12 +156,12 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                 return (
                   <CarouselItem key={journey.id} className="pl-2 md:pl-4 basis-full md:basis-1/2 lg:basis-1/3">
                     <Card 
-                      className="h-full border-2 hover:shadow-xl transition-all cursor-pointer group hover:scale-[1.02] relative overflow-hidden"
+                      className="h-full flex flex-col border-2 hover:shadow-xl transition-all cursor-pointer group hover:scale-[1.02] relative overflow-hidden"
                       onClick={() => setSelectedJourney(journey)}
                     >
                       <div className={`absolute inset-0 bg-gradient-to-br ${journey.gradient} opacity-5 group-hover:opacity-10 transition-opacity`} />
                       
-                      <CardHeader className="relative space-y-3 pb-3">
+                      <CardHeader className="relative space-y-3 pb-3 flex-grow">
                         <div className="flex items-start justify-between gap-3">
                           <div className={`p-3 rounded-xl bg-gradient-to-br ${journey.gradient} shadow-lg transform group-hover:scale-110 transition-transform`}>
                             <Icon className="h-6 w-6 text-white" />
@@ -193,7 +193,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                         </div>
                       </CardHeader>
 
-                      <CardContent className="relative pt-0">
+                      <CardContent className="relative pt-0 mt-auto">
                         <Button 
                           onClick={(e) => {
                             e.stopPropagation();
