@@ -118,13 +118,13 @@ export function ChatComposer({
       {/* Exercise buttons (left) + Voice chat button (right) */}
       <div className="flex items-center justify-between gap-2">
         {/* Left side: Four exercise icon buttons */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
           {onQuickExercise && (
             <>
               <Button
                 type="button"
                 variant="ghost"
-                className="h-auto flex flex-col items-center gap-0.5 px-1.5 py-1.5 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors"
+                className="h-auto flex flex-col items-center gap-1 px-2 py-2 rounded-lg hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors"
                 onClick={() =>
                   onQuickExercise(
                     "Share a powerful affirmation for my Thrive Wealthy Life journey and how to embody it today."
@@ -133,14 +133,14 @@ export function ChatComposer({
                 title="Affirmation"
                 aria-label="Get affirmation exercise"
               >
-                <Sparkles className="w-4 h-4 text-emerald-500" />
-                <span className="text-[9px] font-medium text-muted-foreground">Affirm</span>
+                <Sparkles className="w-5 h-5 text-emerald-500" />
+                <span className="text-[10px] font-medium text-muted-foreground">Affirm</span>
               </Button>
 
               <Button
                 type="button"
                 variant="ghost"
-                className="h-auto flex flex-col items-center gap-0.5 px-1.5 py-1.5 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
+                className="h-auto flex flex-col items-center gap-1 px-2 py-2 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
                 onClick={() =>
                   onQuickExercise(
                     "Guide me through a short grounding meditation to align my mind with abundance."
@@ -149,14 +149,14 @@ export function ChatComposer({
                 title="Meditation"
                 aria-label="Get meditation exercise"
               >
-                <Moon className="w-4 h-4 text-blue-500" />
-                <span className="text-[9px] font-medium text-muted-foreground">Meditate</span>
+                <Moon className="w-5 h-5 text-blue-500" />
+                <span className="text-[10px] font-medium text-muted-foreground">Meditate</span>
               </Button>
 
               <Button
                 type="button"
                 variant="ghost"
-                className="h-auto flex flex-col items-center gap-0.5 px-1.5 py-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+                className="h-auto flex flex-col items-center gap-1 px-2 py-2 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
                 onClick={() =>
                   onQuickExercise(
                     "Lead a 2-minute gratitude practice to amplify my Thrive Wealthy Life energy."
@@ -165,14 +165,14 @@ export function ChatComposer({
                 title="Gratitude"
                 aria-label="Get gratitude exercise"
               >
-                <Heart className="w-4 h-4 text-rose-500" />
-                <span className="text-[9px] font-medium text-muted-foreground">Gratitude</span>
+                <Heart className="w-5 h-5 text-rose-500" />
+                <span className="text-[10px] font-medium text-muted-foreground">Gratitude</span>
               </Button>
 
               <Button
                 type="button"
                 variant="ghost"
-                className="h-auto flex flex-col items-center gap-0.5 px-1.5 py-1.5 rounded-lg hover:bg-violet-50 dark:hover:bg-violet-950/30 transition-colors"
+                className="h-auto flex flex-col items-center gap-1 px-2 py-2 rounded-lg hover:bg-violet-50 dark:hover:bg-violet-950/30 transition-colors"
                 onClick={() =>
                   onQuickExercise(
                     "Guide me through a vivid visualization of my thriving, wealthy life."
@@ -181,8 +181,8 @@ export function ChatComposer({
                 title="Visualization"
                 aria-label="Get visualization exercise"
               >
-                <Eye className="w-4 h-4 text-violet-500" />
-                <span className="text-[9px] font-medium text-muted-foreground">Visualize</span>
+                <Eye className="w-5 h-5 text-violet-500" />
+                <span className="text-[10px] font-medium text-muted-foreground">Visualize</span>
               </Button>
             </>
           )}
