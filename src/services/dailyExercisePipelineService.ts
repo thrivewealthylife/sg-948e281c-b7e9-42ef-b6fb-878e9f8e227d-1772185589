@@ -274,14 +274,17 @@ export const dailyExercisePipelineService = {
       // Build custom system prompt for this step
       const customPrompt = this.buildSystemPrompt(step, context);
 
+      // Build complete UserContext object for openAiService
+      const userContext = {
+        userId: context.userId,
+        userName: context.userName,
+        primaryFocus: "Daily Transformation",
+        coachingTone: "Warm and encouraging"
+      };
+
       const response = await openAiService.sendMessage(
         userPrompt,
-        {
-          userId: context.userId,
-          userName: context.userName,
-          primaryFocus: "Daily Transformation",
-          coachingTone: "Warm and encouraging"
-        },
+        userContext,
         [], // Empty conversation history for step messages
         {
           model: "gpt-4o-mini",
