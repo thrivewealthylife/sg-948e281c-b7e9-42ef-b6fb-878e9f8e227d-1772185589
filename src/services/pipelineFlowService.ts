@@ -72,7 +72,6 @@ export interface PipelineSession {
   current_step_id: string | null;
   current_step_index: number;
   status: "active" | "completed" | "abandoned";
-  completed_steps: string[];
   state: {
     completed_steps?: string[];
     step_data?: Record<string, any>;
@@ -82,6 +81,10 @@ export interface PipelineSession {
   };
   started_at: string;
   completed_at?: string;
+}
+
+export interface PipelineSessionWithPipeline extends PipelineSession {
+    pipeline: Pipeline;
 }
 
 export interface StepExecutionResult {
@@ -161,7 +164,7 @@ const executePracticeRecommendation = async (
       data: {
         practice: recommendedPractice
       },
-      ai_response: `I recommend this practice: **${recommendedPractice.name}**${
+      ai_response: `I recommend this practice: **${recommendedPractice.title}**${
         recommendedPractice.description ? `\n\n${recommendedPractice.description}` : ""
       }`
     };
@@ -205,7 +208,7 @@ const executeReflectionStep = async (
 
     return {
       success: true,
-ai_response: aiResponse.message,
+      ai_response: aiResponse.message,
       data: {
         user_response: userResponse,
         ai_insights: aiResponse.message
@@ -219,11 +222,12 @@ const evaluateCondition = (
     session: PipelineSession
 ): boolean => {
     try {
+      const state = session.state as { completed_steps?: string[]; step_data?: Record<string, any>; };
       const context = {
         ai_confidence: result.data?.ai_confidence || 0,
         data: result.data || {},
-        step_data: session.state.step_data,
-        completed_steps: session.state.completed_steps
+        step_data: state.step_data,
+        completed_steps: state.completed_steps
       };
       return new Function('context', `with(context) { return ${condition}; }`)(context);
     } catch (error) {
@@ -336,12 +340,8 @@ export const pipelineFlowService = {
       console.error("[Pipeline] Error creating session:", error);
       throw error;
     }
-    const session = data as any;
-    return {
-        ...session,
-        status: session.completed_at ? 'completed' : 'active',
-        completed_steps: session.state?.completed_steps || []
-    }
+    
+    return data as unknown as PipelineSession;
   },
 
   async getSession(sessionId: string): Promise<PipelineSession | null> {
@@ -355,15 +355,11 @@ export const pipelineFlowService = {
       console.error("[Pipeline] Error fetching session:", error);
       return null;
     }
-    const session = data as any;
-    return {
-        ...session,
-        status: session.completed_at ? 'completed' : 'active',
-        completed_steps: session.state?.completed_steps || []
-    }
+    
+    return data as unknown as PipelineSession;
   },
 
-  async getActiveSessions(userId: string): Promise<PipelineSession[]> {
+  async getActiveSessions(userId: string): Promise<PipelineSessionWithPipeline[]> {
     const { data, error } = await supabase
       .from("pipeline_sessions")
       .select(`
@@ -387,19 +383,18 @@ export const pipelineFlowService = {
     }
 
     return (data || []).map(s => {
-        const p = s.pipelines as any;
+        const { pipelines, ...rest } = s;
+        const p = pipelines as any;
         const mappedSession = {
-            ...s,
+            ...rest,
             pipeline: {
                 ...p,
                 steps: p.steps || []
             },
-            status: s.completed_at ? 'completed' : 'active',
-            completed_steps: s.state?.completed_steps || []
-        }
-        delete mappedSession.pipelines;
+            status: rest.completed_at ? 'completed' : 'active',
+        };
         return mappedSession;
-    }) as unknown as PipelineSession[];
+    }) as unknown as PipelineSessionWithPipeline[];
   },
 
   async executeStep(
@@ -468,7 +463,7 @@ export const pipelineFlowService = {
     const pipeline = await this.getPipeline(session.pipeline_id);
     if (!pipeline) return;
 
-    const newState = {
+    const newState: PipelineSession["state"] = {
       ...session.state,
       completed_steps: [...(session.state.completed_steps || []), completedStep.id],
       step_data: {
@@ -657,8 +652,8 @@ Provide a personalized, encouraging insight that:
 3. Suggests next actions or mindset shifts
 4. Keeps it concise (2-3 sentences)
 `;
-      const response = await unifiedAIBrain.chat(userId, { text: context }, sessionId);
-      return response;
+      const response = await unifiedAIBrain.processMessage(context, userId, { sessionId });
+      return response.message;
     } catch (error) {
       console.error("Error getting AI insight:", error);
       return "Thank you for sharing. Your reflection shows genuine engagement with this practice.";
@@ -719,11 +714,6 @@ Provide a personalized, encouraging insight that:
 
     if (error) throw error;
     
-    const newSession = data as any;
-    return {
-        ...newSession,
-        status: newSession.completed_at ? 'completed' : 'active',
-        completed_steps: newSession.state?.completed_steps || []
-    };
+    return data as unknown as PipelineSession;
   }
 };

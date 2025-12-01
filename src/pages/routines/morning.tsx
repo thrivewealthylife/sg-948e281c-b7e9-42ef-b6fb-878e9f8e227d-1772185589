@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
@@ -11,6 +12,21 @@ import { Play, Clock, Sparkles, Brain, MessageSquare, Loader2, ChevronRight, Che
 import Link from "next/link";
 
 type RoutineMode = "ai-guided" | "pre-recorded" | "hybrid";
+
+const defaultMorningPipeline: Omit<Pipeline, "id" | "created_at" | "updated_at"> = {
+    name: "Default Morning Routine",
+    description: "A default routine for starting the day.",
+    type: "daily_routine",
+    estimated_duration_minutes: 25,
+    is_active: true,
+    created_by: "system",
+    steps: [
+      { id: "step1", order: 1, type: "meditation", name: "Morning Centering Meditation", instructions: "Ground yourself...", duration: 10 },
+      { id: "step2", order: 2, type: "affirmation", name: "Power Affirmations", instructions: "Declare your truth...", duration: 5 },
+      { id: "step3", order: 3, type: "visualization", name: "Vision Manifestation", instructions: "See your goals...", duration: 5 },
+      { id: "step4", order: 4, type: "reflection", name: "Daily Intention", instructions: "Clarify your ONE priority...", duration: 5 },
+    ]
+};
 
 export default function MorningRoutinePage() {
   const router = useRouter();
@@ -38,14 +54,13 @@ export default function MorningRoutinePage() {
       setSelectedMode(mode);
 
       // Get or create the Morning Routine pipeline
-      const pipelines = await pipelineFlowService.getAllPipelines({ type: "daily_routine" });
-      let morningPipeline = pipelines.find(p => p.name.includes("Morning") || p.name.includes("Daily"));
+      const pipelines = await pipelineFlowService.listPipelines();
+      let morningPipeline = pipelines.find((p: any) => p.name.includes("Morning") || p.name.includes("Daily"));
 
       if (!morningPipeline) {
         // Create the default morning routine
-        const pipelineData = pipelineFlowService.getDailyRoutinePipeline();
         morningPipeline = await pipelineFlowService.createPipeline({
-          ...pipelineData,
+          ...defaultMorningPipeline,
           created_by: user.id
         });
       }
@@ -53,15 +68,16 @@ export default function MorningRoutinePage() {
       setPipeline(morningPipeline);
 
       // Start a session
-      const session = await pipelineFlowService.startPipelineSession(user.id, morningPipeline.id);
+      const session = await pipelineFlowService.startSession(user.id, morningPipeline.id);
       
       if (!session) {
         toast({ title: "Error", description: "Failed to start routine session", variant: "destructive" });
+        setLoading(false);
         return;
       }
 
       // Navigate to player with mode and session
-      router.push(`/routines/player?session=${session.id}&mode=${mode}`);
+      router.push(`/daily-program/session/${session.id}?mode=${mode}`);
     } catch (error) {
       console.error("[MorningRoutine] Error starting routine:", error);
       toast({ title: "Error", description: "Failed to start routine. Please try again.", variant: "destructive" });

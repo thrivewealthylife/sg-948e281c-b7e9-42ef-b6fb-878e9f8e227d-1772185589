@@ -24,8 +24,7 @@ export function StepRenderer({ step, userInput, onInputChange, aiResponse }: Ste
               <p className="text-white/80 max-w-md px-4">{step.content?.description}</p>
               {step.content?.audio_url && step.content?.title && (
                 <ImmersiveMediaPlayer
-                  src={step.content.audio_url}
-                  type="audio"
+                  audioUrl={step.content.audio_url}
                   title={step.content.title}
                 />
               )}

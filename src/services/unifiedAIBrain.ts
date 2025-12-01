@@ -26,7 +26,8 @@ export type CoachingTask =
   | "visualization"
   | "general_chat"
   | "course_question"
-  | "practice_recommendation";
+  | "practice_recommendation"
+  | "breathing_exercise";
 
 export interface TaskDetectionResult {
   task: CoachingTask;
