@@ -60,7 +60,6 @@ import { useToast } from "@/hooks/use-toast";
 type Habit = Database["public"]["Tables"]["habits"]["Row"];
 type HabitWithStatus = Habit & { completedToday: boolean };
 
-// Habit Categories with images
 const HABIT_CATEGORIES = [
   {
     id: "morning-routine",
@@ -128,7 +127,6 @@ const HABIT_CATEGORIES = [
   }
 ];
 
-// Trending habits by category
 const TRENDING_HABITS: Record<string, Array<{ name: string; description: string; icon: any }>> = {
   "morning-routine": [
     { name: "Morning Meditation", description: "5-10 minutes of mindfulness", icon: Brain },
@@ -204,13 +202,11 @@ export default function HabitsPage() {
   const [habits, setHabits] = useState<HabitWithStatus[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Multi-step dialog state
   const [showAddHabitDialog, setShowAddHabitDialog] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
   const [selectedCategory, setSelectedCategory] = useState<typeof HABIT_CATEGORIES[0] | null>(null);
   const [selectedHabit, setSelectedHabit] = useState<typeof TRENDING_HABITS[string][0] | null>(null);
 
-  // Configuration state
   const [habitConfig, setHabitConfig] = useState({
     frequency: "daily" as "daily" | "weekly" | "monthly",
     repeatDaily: true,
@@ -224,7 +220,6 @@ export default function HabitsPage() {
 
   const [savingHabit, setSavingHabit] = useState(false);
 
-  // Load habits on mount
   useEffect(() => {
     if (user) {
       loadHabits();
@@ -380,13 +375,11 @@ export default function HabitsPage() {
     }
   };
 
-  // Calculate stats
   const totalStreak = habits.reduce((sum, h) => sum + (h.current_streak || 0), 0);
   const completedToday = habits.filter(h => h.completedToday).length;
   const completionRate = habits.length > 0 ? Math.round((completedToday / habits.length) * 100) : 0;
   const longestStreak = Math.max(...habits.map(h => h.longest_streak || 0), 0);
 
-  // Categorize habits by frequency
   const categorizedHabits = habits.reduce((acc, habit) => {
     const category = habit.frequency.charAt(0).toUpperCase() + habit.frequency.slice(1);
     if (!acc[category]) {
@@ -422,108 +415,94 @@ export default function HabitsPage() {
   return (
     <AppLayout hideTopMenu>
       <div className="min-h-screen pb-32 lg:pb-6">
-        {/* Hero Header */}
-        <div className="relative h-[35vh] md:h-[40vh] overflow-hidden">
+        {/* Streamlined Hero Header - Reduced height */}
+        <div className="relative h-[25vh] overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-green-500 via-emerald-500 to-teal-400"></div>
           <div className="absolute inset-0 opacity-20">
             <div className="absolute top-0 left-0 w-96 h-96 bg-green-300 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
             <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-300 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
-            <div className="absolute bottom-0 left-1/2 w-96 h-96 bg-teal-300 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000"></div>
           </div>
           
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/20"></div>
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/10"></div>
           
           <div className="relative h-full flex flex-col justify-center px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto w-full">
               <button
                 onClick={() => router.back()}
-                className="mb-4 hover:bg-white/10 rounded-lg p-2 -ml-2 transition-colors inline-flex items-center text-white"
+                className="mb-3 hover:bg-white/10 rounded-lg p-2 -ml-2 transition-colors inline-flex items-center text-white"
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
               
-              <div className="space-y-4">
-                <Badge className="bg-white/25 text-white border-0 backdrop-blur-md hover:bg-white/35 transition-all text-xs sm:text-sm px-3 sm:px-4 py-1 sm:py-1.5 shadow-lg">
-                  <Target className="w-3 h-3 sm:w-4 sm:h-4 mr-1.5 fill-current" />
+              <div className="space-y-2">
+                <h1 className="text-3xl sm:text-4xl font-bold text-white leading-tight drop-shadow-lg">
                   Habit Tracker
-                </Badge>
-                <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white leading-tight drop-shadow-lg">
-                  Build Better Habits
                 </h1>
-                <p className="text-base sm:text-lg text-white/95 max-w-2xl leading-relaxed drop-shadow">
-                  Track your daily progress and achieve your goals
+                <p className="text-sm sm:text-base text-white/90 max-w-2xl leading-relaxed drop-shadow">
+                  Build better habits, one day at a time
                 </p>
               </div>
             </div>
           </div>
           
           <div className="absolute bottom-0 left-0 right-0">
-            <svg viewBox="0 0 1440 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto">
-              <path d="M0 100L48 95C96 90 192 80 288 75C384 70 480 70 576 72.5C672 75 768 80 864 77.5C960 75 1056 65 1152 62.5C1248 60 1344 65 1392 67.5L1440 70V100H1392C1344 100 1248 100 1152 100C1056 100 960 100 864 100C768 100 672 100 576 100C480 100 384 100 288 100C192 100 96 100 48 100H0Z" fill="currentColor" className="text-background"/>
+            <svg viewBox="0 0 1440 60" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto">
+              <path d="M0 60L48 55C96 50 192 40 288 37.5C384 35 480 40 576 42.5C672 45 768 45 864 42.5C960 40 1056 35 1152 32.5C1248 30 1344 30 1392 30L1440 30V60H1392C1344 60 1248 60 1152 60C1056 60 960 60 864 60C768 60 672 60 576 60C480 60 384 60 288 60C192 60 96 60 48 60H0Z" fill="currentColor" className="text-background"/>
             </svg>
           </div>
         </div>
 
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-8 sm:-mt-12 relative z-10 mb-8">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-10 mb-8">
           {loading ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
             </div>
           ) : (
             <>
-              {/* Condensed Stats Dashboard */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-                <Card className="shadow-md hover:shadow-lg transition-shadow">
-                  <CardContent className="p-4 text-center space-y-1">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center mx-auto shadow-md">
-                      <Flame className="w-5 h-5 text-white" />
+              {/* Compact Stats Dashboard - Single elegant card */}
+              <Card className="shadow-lg border-2 border-brand-primary/10 hover:border-brand-primary/20 transition-colors mb-6">
+                <CardContent className="p-6">
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center shadow-md flex-shrink-0">
+                        <Flame className="w-6 h-6 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold text-foreground">{totalStreak}</p>
+                        <p className="text-xs text-muted-foreground">Total Streak</p>
+                      </div>
                     </div>
-                    <p className="text-2xl font-bold text-foreground">{totalStreak}</p>
-                    <p className="text-xs text-muted-foreground">Total Streak</p>
-                  </CardContent>
-                </Card>
-                
-                <Card className="shadow-md hover:shadow-lg transition-shadow">
-                  <CardContent className="p-4 text-center space-y-1">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center mx-auto shadow-md">
-                      <TrendingUp className="w-5 h-5 text-white" />
+                    
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center shadow-md flex-shrink-0">
+                        <TrendingUp className="w-6 h-6 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold text-foreground">{completedToday}/{habits.length}</p>
+                        <p className="text-xs text-muted-foreground">Today</p>
+                      </div>
                     </div>
-                    <p className="text-2xl font-bold text-foreground">{completedToday}/{habits.length}</p>
-                    <p className="text-xs text-muted-foreground">Today</p>
-                  </CardContent>
-                </Card>
-                
-                <Card className="shadow-md hover:shadow-lg transition-shadow">
-                  <CardContent className="p-4 text-center space-y-1">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center mx-auto shadow-md">
-                      <Trophy className="w-5 h-5 text-white" />
+                    
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center shadow-md flex-shrink-0">
+                        <Trophy className="w-6 h-6 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold text-foreground">{completionRate}%</p>
+                        <p className="text-xs text-muted-foreground">Rate</p>
+                      </div>
                     </div>
-                    <p className="text-2xl font-bold text-foreground">{completionRate}%</p>
-                    <p className="text-xs text-muted-foreground">Rate</p>
-                  </CardContent>
-                </Card>
-                
-                <Card className="shadow-md hover:shadow-lg transition-shadow">
-                  <CardContent className="p-4 text-center space-y-1">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-400 to-violet-500 flex items-center justify-center mx-auto shadow-md">
-                      <Award className="w-5 h-5 text-white" />
+                    
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-400 to-violet-500 flex items-center justify-center shadow-md flex-shrink-0">
+                        <Award className="w-6 h-6 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold text-foreground">{longestStreak}</p>
+                        <p className="text-xs text-muted-foreground">Best Streak</p>
+                      </div>
                     </div>
-                    <p className="text-2xl font-bold text-foreground">{longestStreak}</p>
-                    <p className="text-xs text-muted-foreground">Best Streak</p>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Add New Habit Button */}
-              <Card className="shadow-lg border-2 border-brand-primary/20 mb-6">
-                <CardContent className="p-4">
-                  <Button
-                    onClick={() => setShowAddHabitDialog(true)}
-                    className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-lg h-14 text-lg"
-                  >
-                    <Plus className="w-5 h-5 mr-2" />
-                    Add New Habit
-                  </Button>
+                  </div>
                 </CardContent>
               </Card>
 
@@ -535,7 +514,7 @@ export default function HabitsPage() {
                     <div className="space-y-2">
                       <h4 className="text-lg font-semibold text-foreground">No habits yet</h4>
                       <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                        Click "Add New Habit" to start building better routines
+                        Click the + button to start building better routines
                       </p>
                     </div>
                   </CardContent>
@@ -669,6 +648,17 @@ export default function HabitsPage() {
           )}
         </div>
       </div>
+
+      {/* Floating Action Button - Fixed bottom right */}
+      {user && (
+        <button
+          onClick={() => setShowAddHabitDialog(true)}
+          className="fixed bottom-20 right-6 lg:bottom-8 lg:right-8 z-40 w-16 h-16 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary text-white shadow-2xl hover:shadow-3xl hover:scale-110 transition-all duration-300 flex items-center justify-center group"
+          aria-label="Add new habit"
+        >
+          <Plus className="w-8 h-8 group-hover:rotate-90 transition-transform duration-300" />
+        </button>
+      )}
 
       {/* Multi-Step Add Habit Dialog */}
       <Dialog open={showAddHabitDialog} onOpenChange={(open) => {
@@ -921,7 +911,6 @@ export default function HabitsPage() {
   );
 }
 
-// Helper function to get cover images for habits
 function getHabitCoverImage(habitTitle: string): string {
   const lowerName = habitTitle.toLowerCase();
   
