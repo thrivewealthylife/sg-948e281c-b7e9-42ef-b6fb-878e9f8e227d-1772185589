@@ -400,9 +400,9 @@ export const pipelineFlowService = {
     }> {
         const { data: sessions, error: sessionsError } = await supabase
             .from('pipeline_sessions')
-            .select('*, pipelines(estimated_duration_minutes)')
+            .select('id, completed_at, pipelines!pipeline_sessions_pipeline_id_fkey(estimated_duration_minutes)')
             .eq('user_id', userId)
-            .eq('status', 'completed');
+            .not('completed_at', 'is', null);
 
         if (sessionsError) {
             console.error('Error fetching completion stats:', sessionsError);
@@ -436,9 +436,9 @@ export const pipelineFlowService = {
         const today = new Date().toISOString().slice(0, 10);
         const { data, error } = await supabase
             .from('pipeline_sessions')
-            .select('*, pipelines(estimated_duration_minutes)')
+            .select('id, completed_at, pipelines!pipeline_sessions_pipeline_id_fkey(estimated_duration_minutes)')
             .eq('user_id', userId)
-            .eq('status', 'completed')
+            .not('completed_at', 'is', null)
             .gte('completed_at', `${today}T00:00:00.000Z`);
 
         if (error) {
