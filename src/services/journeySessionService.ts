@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -113,7 +112,7 @@ export const journeySessionService = {
   /**
    * Get active (incomplete) sessions for a user
    */
-  async getActiveSessions(userId: string): Promise<JourneySession[]> {
+  async getIncompleteJourneySessions(userId: string): Promise<JourneySession[]> {
     const { data, error } = await supabase
       .from("user_journey_sessions")
       .select("*")
@@ -131,6 +130,10 @@ export const journeySessionService = {
   async completeSession(sessionId: string, moodAfter?: string): Promise<JourneySession> {
     const session = await this.getSession(sessionId);
     if (!session) throw new Error("Session not found");
+
+    if (!session.started_at) {
+      throw new Error("Session has no start time and cannot be completed.");
+    }
 
     const startTime = new Date(session.started_at);
     const endTime = new Date();
@@ -158,7 +161,26 @@ export const journeySessionService = {
 
     return this.updateSession(sessionId, {
       stepData: updatedStepData,
-      currentStep: (session.current_step || 0) + 1
+      currentStep: ((session as any).current_step || 0) + 1
+    });
+  },
+
+  /**
+   * Starts a journey session. This is a convenience wrapper around createSession.
+   */
+  async startJourneySession(
+    userId: string,
+    journeyName: string,
+    journeyTitle: string,
+    moodBefore?: string
+  ): Promise<JourneySession> {
+    const totalSteps = 9; // Hardcoded for DailyExercise, can be dynamic later
+    return this.createSession({
+      userId,
+      journeyName,
+      journeyTitle,
+      totalSteps,
+      moodBefore,
     });
   },
 

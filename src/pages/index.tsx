@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
@@ -26,20 +25,21 @@ import { SixPillarsSection } from "@/components/SixPillarsSection";
 import Link from "next/link";
 import { MoodSelector, type Mood } from "@/components/MoodSelector";
 import { journeySessionService } from "@/services/journeySessionService";
+import { pipelineRunner } from "@/services/pipelineRunner";
 
-interface PipelineSessionWithPipeline extends Omit<any, 'pipelines'> {
-  pipeline: Pipeline;
+interface JourneySessionWithPipeline extends Omit<any, 'pipelines'> {
+  pipeline: any; // Simplified for now
 }
 
-function isPipelineSessionWithPipeline(session: any): session is PipelineSessionWithPipeline {
-    return session && typeof session === 'object' && 'pipeline' in session && session.pipeline !== null;
+function isJourneySession(session: any): session is JourneySessionWithPipeline {
+    return session && typeof session === 'object' && 'journey_name' in session;
 }
 
 export default function HomePage() {
   const { user, profile, loading: authLoading } = useUniversalAuth();
   const router = useRouter();
-  const [pipelines, setPipelines] = useState<Pipeline[]>([]);
-  const [activeSessions, setActiveSessions] = useState<PipelineSessionWithPipeline[]>([]);
+  const [pipelines, setPipelines] = useState<any[]>([]);
+  const [activeSessions, setActiveSessions] = useState<any[]>([]);
   const [todayStats, setTodayStats] = useState({
     completedSessions: 0,
     totalMinutes: 0,
@@ -63,21 +63,29 @@ export default function HomePage() {
     try {
       setLoading(true);
       
-      const [availablePipelines, sessions, stats, completionStats] = await Promise.all([
-        pipelineFlowService.listPipelines(),
-        pipelineFlowService.getActiveSessions(user.id),
-        pipelineFlowService.getTodayStats(user.id),
-        pipelineFlowService.getCompletionStats(user.id)
+      const [sessions, stats] = await Promise.all([
+        journeySessionService.getIncompleteJourneySessions(user.id),
+        journeySessionService.getSessionStats(user.id),
       ]);
       
-      setPipelines(availablePipelines);
-      const validSessions = sessions.filter(isPipelineSessionWithPipeline);
-      setActiveSessions(validSessions);
+      // For now, we only have one pipeline, so we can hardcode some info
+      const dailyExerciseInfo = pipelineRunner.getPipelineInfo("DailyExercise");
+
+      setPipelines([dailyExerciseInfo]);
+      
+      const sessionsWithPipelineInfo = sessions.map(s => ({
+          ...s,
+          pipeline: dailyExerciseInfo,
+          state: { completed_steps: { length: s.current_step } } // Adapt to old structure
+      }));
+
+      setActiveSessions(sessionsWithPipelineInfo);
+
       setTodayStats({
-        completedSessions: stats.sessionsCompleted,
-        totalMinutes: stats.minutesInvested,
-        streak: completionStats.streak,
-        weekProgress: todayStats.weekProgress,
+        completedSessions: stats.completedSessions,
+        totalMinutes: stats.totalMinutes,
+        streak: 0, // placeholder, needs dedicated service
+        weekProgress: 0, // placeholder
       });
 
     } catch (error) {
@@ -105,53 +113,23 @@ export default function HomePage() {
       const incompleteSessions = await journeySessionService.getIncompleteJourneySessions(user.id);
       if (incompleteSessions.length > 0) {
         const incomplete = incompleteSessions[0];
-        console.log(`[Journey Start] Found incomplete journey session: ${incomplete.id}`);
-        
-        // For now, we'll continue with the new journey
-        // In the future, we could ask the user if they want to resume
+        console.log(`[Journey Start] Found incomplete journey session: ${incomplete.id}. Starting new one.`);
       }
 
       // Get current mood for journey session tracking
       const currentMood = selectedMood || undefined;
 
-      // Step 1: Start the journey session (user-facing tracking)
-      const journeyTitles: Record<string, string> = {
-        "DailyAlignment": "Daily Alignment",
-        "EmotionalReset": "Emotional Reset",
-        "MentalClarity": "Mental Clarity",
-        "WealthAlignment": "Wealth Alignment",
-        "NightReset": "Night Reset",
-        "QuantumAlignment": "Quantum Alignment",
-      };
+      // Step 1: Start the pipeline (backend execution engine)
+      const pipelineResult = await pipelineRunner.startPipeline("DailyExercise", user.id, { mood: currentMood });
       
-      const journeyTitle = journeyTitles[journeyName] || journeyName;
-      
-      console.log("[Journey Start] Creating journey session with:", {
-        userId: user.id,
-        journeyName,
-        journeyTitle,
-        moodBefore: currentMood,
-      });
-
-      const journeySession = await journeySessionService.startJourneySession(
-        user.id,
-        journeyName,
-        journeyTitle,
-        currentMood
-      );
-
-      console.log(`[Journey Start] Created journey session: ${journeySession?.id}`);
-
-      // Step 2: Start the pipeline (backend execution engine)
-      const pipelineResult = await pipelineFlowService.runPipeline(journeyName, user.id);
-      
-      if (!pipelineResult.success || !pipelineResult.sessionId) {
-        throw new Error(pipelineResult.error || "Failed to start pipeline");
+      if (!pipelineResult || !pipelineResult.sessionId) {
+        throw new Error("Failed to start pipeline");
       }
 
       console.log(`[Journey Start] Created pipeline session: ${pipelineResult.sessionId}`);
 
-      // Step 3: Navigate to the pipeline session page
+      // Step 2: Navigate to the pipeline session page
+      // Note: The page doesn't exist yet, this will 404 for now.
       router.push(`/daily-program/session/${pipelineResult.sessionId}`);
 
     } catch (error) {
@@ -165,7 +143,9 @@ export default function HomePage() {
     router.push(`/daily-program/session/${sessionId}`);
   };
 
-  const getPipelineIcon = (type: string) => {
+  const getPipelineIcon = (type: string | undefined) => {
+    // This needs to be adapted since pipeline type isn't directly on the new model
+    // Using a placeholder for now
     switch (type) {
       case "daily_routine": return <Calendar className="h-5 w-5" />;
       case "transformation": return <Sparkles className="h-5 w-5" />;
@@ -421,7 +401,7 @@ export default function HomePage() {
                 {activeSessions.map((session) => {
                   const pipeline = session.pipeline;
                   if (!pipeline || !pipeline.steps) return null;
-                  const progress = ((session.state?.completed_steps?.length || 0) / pipeline.steps.length) * 100;
+                  const progress = (session.current_step / pipeline.steps.length) * 100;
 
                   return (
                     <div key={session.id} className="border border-secondary/20 dark:border-secondary/30 rounded-xl p-4 space-y-3 bg-white/60 dark:bg-black/20 hover:shadow-lg transition-all hover:scale-[1.01] group">
@@ -434,7 +414,7 @@ export default function HomePage() {
                             {pipeline.name}
                           </h3>
                           <p className="text-sm text-muted-foreground">
-                            {(session.state?.completed_steps?.length || 0)} of {pipeline.steps.length} steps • {Math.round(progress)}% done
+                            {session.current_step || 0} of {pipeline.steps.length} steps • {Math.round(progress)}% done
                           </p>
                         </div>
                         <Button 

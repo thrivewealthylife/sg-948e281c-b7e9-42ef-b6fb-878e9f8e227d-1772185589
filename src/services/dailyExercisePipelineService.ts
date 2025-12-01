@@ -159,7 +159,7 @@ export const dailyExercisePipelineService = {
     const session = await journeySessionService.getSession(sessionId);
     if (!session) throw new Error("Session not found");
 
-    const currentStepIndex = session.current_step || 0;
+    const currentStepIndex = (session as any).current_step || 0;
     const currentStep = DAILY_EXERCISE_PIPELINE[currentStepIndex];
 
     // Save user input if provided
@@ -196,7 +196,7 @@ export const dailyExercisePipelineService = {
     const context = await this.loadUserContext(session.user_id);
     context.sessionId = sessionId;
     context.currentStep = nextStepIndex;
-    context.stepData = (session.step_data as Record<string, any>) || {};
+    context.stepData = ((session as any).step_data as Record<string, any>) || {};
 
     const stepMessage = await this.generateStepMessage(nextStep, context);
 
@@ -230,16 +230,16 @@ export const dailyExercisePipelineService = {
       const profile = await profileService.getProfile(userId);
       
       // Get recent journal entries
-      const journalEntries = await gratitudeJournalService.getEntries(userId);
+      const journalEntries = await gratitudeJournalService.getUserEntries(userId, { limit: 3 });
 
       // Get recent mood
-      const recentMood = await moodService.getRecentMood(userId);
+      const recentMood = await moodService.getLatestMood(userId);
 
       return {
         userId,
-        emotion: recentMood?.mood || "neutral",
-        journalEntries: journalEntries.slice(0, 3),
-        pillarProgress: profile?.pillar_progress || {}
+        emotion: recentMood || "neutral",
+        journalEntries,
+        pillarProgress: (profile as any)?.pillar_progress || {}
       };
     } catch (error) {
       console.error("Error loading user context:", error);
@@ -257,16 +257,13 @@ export const dailyExercisePipelineService = {
     const systemPrompt = this.buildSystemPrompt(step, context);
 
     try {
-      const response = await openAiService.chat([
-        { role: "system", content: systemPrompt },
-        { role: "user", content: step.guidance || "Continue" }
-      ], {
+      const response = await openAiService.sendMessage(step.guidance || "Continue", context, [], {
         model: "gpt-4o-mini",
         temperature: 0.8,
         max_tokens: 300
       });
 
-      return response.content;
+      return response.message;
     } catch (error) {
       console.error("Error generating step message:", error);
       // Fallback message
