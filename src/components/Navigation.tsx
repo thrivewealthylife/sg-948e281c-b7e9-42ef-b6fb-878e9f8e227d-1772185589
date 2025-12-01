@@ -18,7 +18,6 @@ export function Navigation() {
 
   const navItems = [
     { href: "/", label: "Home", icon: Home },
-    { href: "/daily-program", label: "Daily Program", icon: Calendar },
     { href: "/pillars", label: "Pillars", icon: BookOpen },
   ];
 
