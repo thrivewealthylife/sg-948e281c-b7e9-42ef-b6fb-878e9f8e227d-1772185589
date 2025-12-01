@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { 
   Smile, 
   Frown, 
@@ -9,7 +14,8 @@ import {
   Heart,
   Battery,
   Brain,
-  Sparkles
+  Sparkles,
+  ChevronDown
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -37,56 +43,56 @@ const MOOD_OPTIONS: MoodOption[] = [
     label: "Energized",
     icon: Zap,
     gradient: "from-yellow-400 to-orange-500",
-    color: "text-yellow-600"
+    color: "text-yellow-600 dark:text-yellow-400"
   },
   {
     value: "stressed",
     label: "Stressed",
     icon: Cloud,
     gradient: "from-red-400 to-orange-500",
-    color: "text-red-600"
+    color: "text-red-600 dark:text-red-400"
   },
   {
     value: "tired",
     label: "Tired",
     icon: Battery,
     gradient: "from-blue-400 to-cyan-500",
-    color: "text-blue-600"
+    color: "text-blue-600 dark:text-blue-400"
   },
   {
     value: "anxious",
     label: "Anxious",
     icon: Frown,
     gradient: "from-purple-400 to-pink-500",
-    color: "text-purple-600"
+    color: "text-purple-600 dark:text-purple-400"
   },
   {
     value: "grateful",
     label: "Grateful",
     icon: Heart,
     gradient: "from-pink-400 to-rose-500",
-    color: "text-pink-600"
+    color: "text-pink-600 dark:text-pink-400"
   },
   {
     value: "focused",
     label: "Focused",
     icon: Brain,
     gradient: "from-indigo-400 to-blue-500",
-    color: "text-indigo-600"
+    color: "text-indigo-600 dark:text-indigo-400"
   },
   {
     value: "overwhelmed",
     label: "Overwhelmed",
     icon: Cloud,
     gradient: "from-gray-400 to-slate-500",
-    color: "text-gray-600"
+    color: "text-gray-600 dark:text-gray-400"
   },
   {
     value: "peaceful",
     label: "Peaceful",
     icon: Sparkles,
     gradient: "from-green-400 to-emerald-500",
-    color: "text-green-600"
+    color: "text-green-600 dark:text-green-400"
   }
 ];
 
@@ -96,86 +102,83 @@ interface MoodSelectorProps {
 }
 
 export function MoodSelector({ selectedMood, onMoodChange }: MoodSelectorProps) {
-  const [isExpanded, setIsExpanded] = useState(false);
-
   const selectedMoodOption = MOOD_OPTIONS.find(m => m.value === selectedMood);
+  const DefaultIcon = Smile;
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-muted-foreground">
-          How are you feeling right now?
-        </p>
-        {selectedMood && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onMoodChange(selectedMood)}
-            className="text-xs"
-          >
-            Change
-          </Button>
-        )}
-      </div>
-
-      {!selectedMood || isExpanded ? (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {MOOD_OPTIONS.map((mood) => {
-            const Icon = mood.icon;
-            const isSelected = selectedMood === mood.value;
-            
-            return (
-              <Button
-                key={mood.value}
-                variant="outline"
-                onClick={() => {
-                  onMoodChange(mood.value);
-                  setIsExpanded(false);
-                }}
-                className={cn(
-                  "h-auto flex-col gap-2 p-3 transition-all hover:scale-105",
-                  isSelected && "border-2 border-primary shadow-lg"
-                )}
-              >
-                <div className={cn(
-                  "p-2 rounded-lg bg-gradient-to-br",
-                  mood.gradient
-                )}>
-                  <Icon className="h-5 w-5 text-white" />
-                </div>
-                <span className="text-xs font-medium">{mood.label}</span>
-              </Button>
-            );
-          })}
-        </div>
-      ) : (
-        <Card 
-          className="p-3 cursor-pointer hover:shadow-md transition-all"
-          onClick={() => setIsExpanded(true)}
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={cn(
+            "gap-2 px-3 py-2 h-auto rounded-xl border-2 border-transparent hover:border-primary/20 dark:hover:border-primary/30 transition-all hover:scale-105 hover:shadow-md",
+            selectedMood && "border-primary/30 dark:border-primary/40 bg-primary/5 dark:bg-primary/10"
+          )}
         >
-          <div className="flex items-center gap-3">
-            <div className={cn(
-              "p-2 rounded-lg bg-gradient-to-br",
-              selectedMoodOption?.gradient
-            )}>
-              {selectedMoodOption && (
-                (() => {
+          {selectedMoodOption ? (
+            <>
+              <div className={cn("p-1.5 rounded-lg bg-gradient-to-br", selectedMoodOption.gradient)}>
+                {(() => {
                   const Icon = selectedMoodOption.icon;
-                  return <Icon className="h-5 w-5 text-white" />;
-                })()
-              )}
-            </div>
-            <div className="flex-1">
-              <p className="text-sm font-semibold">
-                Feeling {selectedMoodOption?.label}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Tap to update your mood
-              </p>
-            </div>
+                  return <Icon className="h-4 w-4 text-white" />;
+                })()}
+              </div>
+              <span className={cn("text-sm font-semibold", selectedMoodOption.color)}>
+                {selectedMoodOption.label}
+              </span>
+            </>
+          ) : (
+            <>
+              <div className="p-1.5 rounded-lg bg-gradient-to-br from-gray-300 to-gray-400 dark:from-gray-600 dark:to-gray-700">
+                <DefaultIcon className="h-4 w-4 text-white" />
+              </div>
+              <span className="text-sm font-medium text-muted-foreground">
+                Set mood
+              </span>
+            </>
+          )}
+          <ChevronDown className="h-3.5 w-3.5 opacity-50" />
+        </Button>
+      </DropdownMenuTrigger>
+
+      <DropdownMenuContent align="start" className="w-56">
+        <div className="p-2">
+          <p className="text-xs font-medium text-muted-foreground mb-2 px-2">
+            How are you feeling?
+          </p>
+          <div className="space-y-1">
+            {MOOD_OPTIONS.map((mood) => {
+              const Icon = mood.icon;
+              const isSelected = selectedMood === mood.value;
+              
+              return (
+                <DropdownMenuItem
+                  key={mood.value}
+                  onClick={() => onMoodChange(mood.value)}
+                  className={cn(
+                    "flex items-center gap-3 p-2.5 rounded-lg cursor-pointer transition-all",
+                    isSelected && "bg-primary/10 dark:bg-primary/20"
+                  )}
+                >
+                  <div className={cn("p-2 rounded-lg bg-gradient-to-br", mood.gradient)}>
+                    <Icon className="h-4 w-4 text-white" />
+                  </div>
+                  <span className={cn(
+                    "text-sm font-medium flex-1",
+                    isSelected ? mood.color : "text-foreground"
+                  )}>
+                    {mood.label}
+                  </span>
+                  {isSelected && (
+                    <div className="h-2 w-2 rounded-full bg-primary" />
+                  )}
+                </DropdownMenuItem>
+              );
+            })}
           </div>
-        </Card>
-      )}
-    </div>
+        </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
