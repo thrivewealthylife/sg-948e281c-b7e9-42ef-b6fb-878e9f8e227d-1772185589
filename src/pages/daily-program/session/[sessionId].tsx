@@ -21,6 +21,7 @@ export default function PipelineSessionPage() {
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [currentMessage, setCurrentMessage] = useState<string>("");
+  const [hasExecutedStep, setHasExecutedStep] = useState(false);
 
   useEffect(() => {
     if (sessionId && typeof sessionId === "string" && user?.id) {
@@ -30,9 +31,42 @@ export default function PipelineSessionPage() {
     }
   }, [sessionId, user?.id, authLoading]);
 
+  // Auto-execute current step when session loads
+  useEffect(() => {
+    if (session && pipeline && !hasExecutedStep && !processing) {
+      executeCurrentStep();
+    }
+  }, [session, pipeline, hasExecutedStep, processing]);
+
+  const executeCurrentStep = async () => {
+    if (!session || !pipeline || processing || hasExecutedStep) return;
+
+    const step = getCurrentStep();
+    if (!step) return;
+
+    try {
+      setProcessing(true);
+      setHasExecutedStep(true);
+
+      // Execute the step handler to get AI-generated content
+      const result = await pipelineFlowService.executeStep(session.id, step.id, {});
+      
+      // Update the message with AI response
+      setCurrentMessage(result.message);
+
+    } catch (error) {
+      console.error("Error executing step:", error);
+      // Fall back to showing instructions if execution fails
+      setCurrentMessage(step.instructions || step.ai_prompt || `Step ${step.order}: ${step.name}`);
+    } finally {
+      setProcessing(false);
+    }
+  };
+
   const loadSession = async (id: string) => {
     try {
       setLoading(true);
+      setHasExecutedStep(false); // Reset on new session load
       const sessionData = await pipelineFlowService.getSession(id);
       
       if (!sessionData || sessionData.user_id !== user?.id) {
@@ -56,10 +90,9 @@ export default function PipelineSessionPage() {
       }
       setPipeline(pipelineData);
 
-      // Show step instructions directly from pipeline definition
+      // Show step instructions as placeholder while we execute
       const currentStep = getCurrentStep(sessionData, pipelineData);
       if (currentStep) {
-        // Use the step's instructions or ai_prompt as the initial message
         const initialMessage = currentStep.instructions || currentStep.ai_prompt || `Step ${currentStep.order}: ${currentStep.name}`;
         setCurrentMessage(initialMessage);
       }
@@ -119,11 +152,12 @@ export default function PipelineSessionPage() {
         router.push(`/daily-program/session/${session.id}/complete`);
       } else {
         // Move to next step - reload session to get updated state
+        setHasExecutedStep(false); // Allow next step to execute
         const updatedSession = await pipelineFlowService.getSession(session.id);
         if (updatedSession) {
           setSession(updatedSession);
           
-          // Load next step's instructions
+          // Show next step's instructions as placeholder
           const nextStep = getCurrentStep(updatedSession, pipeline);
           if (nextStep) {
             const nextMessage = nextStep.instructions || nextStep.ai_prompt || `Step ${nextStep.order}: ${nextStep.name}`;
