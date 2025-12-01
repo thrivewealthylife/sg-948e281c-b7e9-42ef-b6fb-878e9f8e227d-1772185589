@@ -521,9 +521,16 @@ export default function HomePage() {
 
             {/* Greeting and Context Message */}
             <div className="space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
-              <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-brand-gradient leading-tight">
-                {greeting.text}, {greeting.name}
-              </h1>
+              {/* Greeting with inline mood selector */}
+              <div className="flex items-center gap-3 flex-wrap">
+                <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-brand-gradient leading-tight">
+                  {greeting.text}, {greeting.name}
+                </h1>
+                <MoodSelector 
+                  selectedMood={selectedMood} 
+                  onMoodChange={setSelectedMood} 
+                />
+              </div>
 
               <div className="max-w-2xl space-y-2">
                 <p className="text-base md:text-lg font-semibold text-foreground/90 leading-snug">
