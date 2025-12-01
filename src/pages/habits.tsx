@@ -463,41 +463,41 @@ export default function HabitsPage() {
               <Card className="shadow-lg border-2 border-brand-primary/10 hover:border-brand-primary/20 transition-colors mb-6">
                 <CardContent className="p-6">
                   <div className="grid grid-cols-4 gap-3">
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center shadow-md flex-shrink-0">
+                    <div className="flex flex-col items-center gap-1">
+                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center shadow-md">
                         <Flame className="w-4 h-4 text-white" />
                       </div>
-                      <div>
+                      <div className="text-center">
                         <p className="text-2xl font-bold text-foreground">{totalStreak}</p>
                         <p className="text-xs text-muted-foreground">Total Streak</p>
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center shadow-md flex-shrink-0">
+                    <div className="flex flex-col items-center gap-1">
+                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center shadow-md">
                         <TrendingUp className="w-4 h-4 text-white" />
                       </div>
-                      <div>
+                      <div className="text-center">
                         <p className="text-2xl font-bold text-foreground">{completedToday}/{habits.length}</p>
                         <p className="text-xs text-muted-foreground">Today</p>
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center shadow-md flex-shrink-0">
+                    <div className="flex flex-col items-center gap-1">
+                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center shadow-md">
                         <Trophy className="w-4 h-4 text-white" />
                       </div>
-                      <div>
+                      <div className="text-center">
                         <p className="text-2xl font-bold text-foreground">{completionRate}%</p>
                         <p className="text-xs text-muted-foreground">Rate</p>
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-2">
-                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-purple-400 to-violet-500 flex items-center justify-center shadow-md flex-shrink-0">
+                    <div className="flex flex-col items-center gap-1">
+                      <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-purple-400 to-violet-500 flex items-center justify-center shadow-md">
                         <Award className="w-4 h-4 text-white" />
                       </div>
-                      <div>
+                      <div className="text-center">
                         <p className="text-2xl font-bold text-foreground">{longestStreak}</p>
                         <p className="text-xs text-muted-foreground">Best Streak</p>
                       </div>
