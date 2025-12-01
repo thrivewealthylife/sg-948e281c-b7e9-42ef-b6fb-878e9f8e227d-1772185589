@@ -357,44 +357,44 @@ function getMilestoneMessage(
   if (completedSessions === 0) {
     if (hour >= 5 && hour < 12) {
       return {
-        message: "Good morning! Your transformation awaits. Start with just 5 minutes today",
+        message: "You're ready to create an amazing day. Let's begin with intention and power!",
         icon: <Sparkles className="h-7 w-7 md:h-8 md:w-8 text-amber-600" />,
         progress: 0,
-        nextMilestone: "Complete your first session today to maintain momentum",
+        nextMilestone: "Your first session today starts a powerful momentum",
         celebratory: false
       };
     } else if (hour >= 12 && hour < 18) {
       return {
-        message: "Afternoon reset time! A quick 5-minute practice can shift your energy",
+        message: "You have the power to shift your afternoon energy right now!",
         icon: <Sparkles className="h-7 w-7 md:h-8 md:w-8 text-blue-600" />,
         progress: 0,
-        nextMilestone: "Even small practices compound into massive transformation",
+        nextMilestone: "Every practice amplifies your transformation",
         celebratory: false
       };
     } else if (hour >= 18 && hour < 22) {
       return {
-        message: "Evening reflection awaits. End your day with intention and gratitude",
+        message: "You're ending today with wisdom and gratitude. That's true growth!",
         icon: <Sparkles className="h-7 w-7 md:h-8 md:w-8 text-purple-600" />,
         progress: 0,
-        nextMilestone: "Complete one evening practice to wind down mindfully",
+        nextMilestone: "This evening practice deepens your transformation",
         celebratory: false
       };
     } else {
       return {
-        message: "Rest is transformation too. A gentle reflection before sleep?",
+        message: "You've earned this rest. Every moment of reflection strengthens your transformation!",
         icon: <Sparkles className="h-7 w-7 md:h-8 md:w-8 text-indigo-600" />,
         progress: 0,
-        nextMilestone: "Even 2 minutes of mindfulness before bed improves sleep quality",
+        nextMilestone: "Even brief mindfulness amplifies tomorrow's success",
         celebratory: false
       };
     }
   }
 
   return {
-    message: `Great work today! ${completedSessions} session${completedSessions === 1 ? '' : 's'} completed, ${totalMinutes} minutes invested`,
+    message: `You're making real progress! ${completedSessions} session${completedSessions === 1 ? '' : 's'} completed, ${totalMinutes} minutes invested in your transformation`,
     icon: <TrendingUp className="h-7 w-7 md:h-8 md:w-8 text-purple-600" />,
     progress: Math.min((completedSessions / 10) * 100, 100),
-    nextMilestone: "Keep building momentum. Consistency creates transformation",
+    nextMilestone: "Your consistency is building unstoppable momentum!",
     celebratory: false
   };
 }
