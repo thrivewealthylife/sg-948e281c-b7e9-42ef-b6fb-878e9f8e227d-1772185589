@@ -128,7 +128,7 @@ export default function HomePage() {
 
     if (hasCompletedToday) {
       return {
-        primary: `You crushed it today! 🎉 Completed ${todayStats.completedSessions} ${todayStats.completedSessions === 1 ? 'session' : 'sessions'}, ${todayStats.totalMinutes} minutes invested.`,
+        primary: `You crushed it today! Completed ${todayStats.completedSessions} ${todayStats.completedSessions === 1 ? 'session' : 'sessions'}, ${todayStats.totalMinutes} minutes invested.`,
         secondary: "Ready for more transformation work, or shall we celebrate your wins?",
         cta: "Explore More"
       };
@@ -138,7 +138,7 @@ export default function HomePage() {
       const time = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
       return {
         primary: `It's ${time} — Perfect time to align your energy for the day ahead.`,
-        secondary: hasStreak ? `Ready to start your Morning Routine? You're on a ${todayStats.streak}-day streak! 🔥` : "Ready to start your Morning Routine?",
+        secondary: hasStreak ? `Ready to start your Morning Routine? You're on a ${todayStats.streak}-day streak` : "Ready to start your Morning Routine?",
         cta: "Start Morning Routine"
       };
     }
@@ -146,7 +146,7 @@ export default function HomePage() {
     if (hour >= 12 && hour < 18) {
       return {
         primary: "Midday energy dip? Time to recharge and refocus.",
-        secondary: hasStreak ? `Keep your ${todayStats.streak}-day streak alive with a quick reset! 🔥` : "A 5-minute reset can transform your afternoon.",
+        secondary: hasStreak ? `Keep your ${todayStats.streak}-day streak alive with a quick reset` : "A 5-minute reset can transform your afternoon.",
         cta: "Quick 5-Min Reset"
       };
     }
@@ -154,7 +154,7 @@ export default function HomePage() {
     if (hour >= 18 && hour < 22) {
       return {
         primary: "Time to transition from doing to being.",
-        secondary: hasStreak ? `End your day strong and maintain that ${todayStats.streak}-day streak! 🔥` : "An evening practice helps you release and restore.",
+        secondary: hasStreak ? `End your day strong and maintain that ${todayStats.streak}-day streak` : "An evening practice helps you release and restore.",
         cta: "Evening Reflection"
       };
     }
@@ -195,25 +195,24 @@ export default function HomePage() {
 
   return (
     <AppLayout>
-      <div className="container max-w-7xl mx-auto px-4 py-8 space-y-8">
-        {/* Dynamic Greeting Section */}
-        <div className={`relative py-12 md:py-16 text-center space-y-6 overflow-hidden rounded-3xl bg-gradient-to-br ${getTimeBasedGradient()}`}>
-          <div className="relative space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 bg-clip-text text-transparent leading-tight">
+      <div className="container max-w-7xl mx-auto px-4 space-y-6">
+        <div className={`relative pt-8 pb-6 text-center space-y-4 overflow-hidden rounded-3xl bg-gradient-to-br ${getTimeBasedGradient()}`}>
+          <div className="relative space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 bg-clip-text text-transparent leading-tight">
               {greeting.text}, {greeting.name}
             </h1>
 
-            <div className="max-w-2xl mx-auto space-y-3">
-              <p className="text-lg md:text-xl text-foreground/90 font-medium leading-relaxed">
+            <div className="max-w-2xl mx-auto space-y-2">
+              <p className="text-base md:text-lg text-foreground/90 font-medium leading-relaxed">
                 {contextMessage.primary}
               </p>
-              <p className="text-base md:text-lg text-muted-foreground leading-relaxed">
+              <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
                 {contextMessage.secondary}
               </p>
             </div>
 
             {activeSessions.length === 0 && todayStats.completedSessions === 0 && (
-              <div className="pt-4">
+              <div className="pt-2">
                 <Button 
                   size="lg"
                   className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-8 py-6 text-lg shadow-lg hover:shadow-xl transition-all hover:scale-105"
@@ -236,7 +235,6 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* MOTIVATIONAL STRIP - Replaces 2x2 Stats Grid */}
         <MotivationalStrip 
           completedSessions={todayStats.completedSessions}
           totalMinutes={todayStats.totalMinutes}
@@ -244,7 +242,6 @@ export default function HomePage() {
           weekProgress={todayStats.weekProgress}
         />
 
-        {/* AI Coach Conversational Panel */}
         <Card className="border-2 border-purple-500/20 bg-gradient-to-br from-purple-50/50 to-pink-50/50 dark:from-purple-950/20 dark:to-pink-950/20">
           <CardContent className="p-6">
             <div className="flex items-start gap-4">
@@ -253,13 +250,13 @@ export default function HomePage() {
               </div>
               <div className="flex-1 space-y-3">
                 <div>
-                  <h3 className="font-bold text-lg">💬 TWL AI Coach</h3>
+                  <h3 className="font-bold text-lg">TWL AI Coach</h3>
                   <p className="text-sm text-muted-foreground mt-1">
                     {activeSessions.length > 0 
-                      ? `"I see you've started a journey! Would you like to continue, or shall we explore something new together?"`
+                      ? `I see you've started a journey! Would you like to continue, or shall we explore something new together?`
                       : todayStats.completedSessions > 0
-                      ? `"Impressive work today! You've completed ${todayStats.completedSessions} ${todayStats.completedSessions === 1 ? 'session' : 'sessions'}. Want to go deeper, or take a moment to reflect on your progress?"`
-                      : `"${getGreeting().text}! I notice you haven't started your daily practice yet. Based on your energy and goals, I recommend starting with ${new Date().getHours() < 12 ? 'the Morning Transformation Routine (25 min)' : 'a Quick Reset (5 min)'} to align your day. What feels right for you?"`
+                      ? `Impressive work today! You've completed ${todayStats.completedSessions} ${todayStats.completedSessions === 1 ? 'session' : 'sessions'}. Want to go deeper, or take a moment to reflect on your progress?`
+                      : `${greeting.text}! I notice you haven't started your daily practice yet. Based on your energy and goals, I recommend starting with ${new Date().getHours() < 12 ? 'the Morning Transformation Routine (25 min)' : 'a Quick Reset (5 min)'} to align your day. What feels right for you?`
                     }
                   </p>
                 </div>
@@ -315,7 +312,6 @@ export default function HomePage() {
           </CardContent>
         </Card>
 
-        {/* Continue Your Journey Section */}
         {activeSessions.length > 0 && (
           <Card className="border-2 border-orange-500/50 bg-gradient-to-br from-orange-50/50 to-amber-50/50 dark:from-orange-950/20 dark:to-amber-950/20">
             <CardHeader>
@@ -367,8 +363,7 @@ export default function HomePage() {
           </Card>
         )}
 
-        {/* Smart Recommendations */}
-        <div>
+        <div className="pb-8">
           <div className="flex items-center justify-between mb-6">
             <div>
               <h2 className="text-2xl font-bold">Recommended For You</h2>
