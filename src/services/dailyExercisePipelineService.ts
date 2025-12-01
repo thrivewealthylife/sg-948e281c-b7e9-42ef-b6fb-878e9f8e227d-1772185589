@@ -139,8 +139,22 @@ export const dailyExercisePipelineService = {
       const firstStep = DAILY_EXERCISE_PIPELINE[0];
       console.log("[DailyExercise] Generating welcome message for step:", firstStep.name);
       
-      const welcomeMessageContent = await this.generateStepMessage(firstStep, context);
-      console.log("[DailyExercise] Welcome message generated, length:", welcomeMessageContent.length);
+      let welcomeMessageContent: string;
+      try {
+        welcomeMessageContent = await this.generateStepMessage(firstStep, context);
+        console.log("[DailyExercise] Welcome message generated successfully, length:", welcomeMessageContent.length);
+      } catch (messageError) {
+        console.error("[DailyExercise] Failed to generate welcome message:", messageError);
+        // Use fallback if message generation fails
+        welcomeMessageContent = this.getFallbackMessage(firstStep);
+        console.log("[DailyExercise] Using fallback welcome message");
+      }
+
+      // Ensure we have a valid message
+      if (!welcomeMessageContent || welcomeMessageContent.trim().length === 0) {
+        console.warn("[DailyExercise] Empty welcome message, using default fallback");
+        welcomeMessageContent = "✨ Welcome to your Daily Wealth Exercise! Let's align your mind, heart, and energy with abundance today. Take a deep breath and set your intention for this practice.";
+      }
 
       const welcomeMessage: PipelineMessage = {
         role: "assistant",
@@ -149,8 +163,13 @@ export const dailyExercisePipelineService = {
       };
 
       console.log("[DailyExercise] Saving welcome message to session...");
-      await journeySessionService.addMessage(session.id, welcomeMessage);
-      console.log("[DailyExercise] Welcome message saved successfully");
+      try {
+        await journeySessionService.addMessage(session.id, welcomeMessage);
+        console.log("[DailyExercise] Welcome message saved successfully");
+      } catch (saveError) {
+        console.error("[DailyExercise] Failed to save welcome message:", saveError);
+        // Continue anyway - the message is in memory
+      }
 
       console.log("[DailyExercise] Pipeline started successfully");
       return {
@@ -162,8 +181,8 @@ export const dailyExercisePipelineService = {
         nextAction: "Please share your intention for today's practice."
       };
     } catch (error) {
-      console.error("[DailyExercise] Error in startPipeline:", error);
-      throw error;
+      console.error("[DailyExercise] Critical error in startPipeline:", error);
+      throw new Error(`Failed to start pipeline: ${error instanceof Error ? error.message : "Unknown error"}`);
     }
   },
 
@@ -287,6 +306,9 @@ export const dailyExercisePipelineService = {
     console.log("[DailyExercise] Generating message for step:", step.name);
     
     try {
+      // Always have a fallback ready
+      const fallbackMessage = this.getFallbackMessage(step);
+      
       // Build a simple user prompt that the AI will respond to
       const userPrompt = step.guidance || `Continue with the ${step.name} step.`;
       console.log("[DailyExercise] User prompt:", userPrompt.substring(0, 100) + "...");
@@ -304,7 +326,12 @@ export const dailyExercisePipelineService = {
       };
       console.log("[DailyExercise] Calling OpenAI service...");
 
-      const response = await openAiService.sendMessage(
+      // Set a timeout for the OpenAI call
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        setTimeout(() => reject(new Error("OpenAI request timeout")), 15000);
+      });
+
+      const openAiPromise = openAiService.sendMessage(
         userPrompt,
         userContext,
         [], // Empty conversation history for step messages
@@ -316,11 +343,18 @@ export const dailyExercisePipelineService = {
         }
       );
 
+      const response = await Promise.race([openAiPromise, timeoutPromise]);
+
+      if (!response || !response.message || response.message.trim().length === 0) {
+        console.warn("[DailyExercise] OpenAI returned empty response, using fallback");
+        return fallbackMessage;
+      }
+
       console.log("[DailyExercise] OpenAI response received, length:", response.message.length);
       return response.message;
     } catch (error) {
       console.error("[DailyExercise] Error generating step message:", error);
-      // Fallback message
+      // ALWAYS return fallback message
       const fallback = this.getFallbackMessage(step);
       console.log("[DailyExercise] Using fallback message:", fallback.substring(0, 50) + "...");
       return fallback;
