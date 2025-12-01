@@ -108,34 +108,45 @@ export default function HomePage() {
 
     try {
       console.log(`[Journey Start] Starting journey: ${journeyName}`);
+      console.log(`[Journey Start] User ID: ${user.id}`);
       
       // Check for incomplete journey sessions first
       const incompleteSessions = await journeySessionService.getIncompleteJourneySessions(user.id);
       if (incompleteSessions.length > 0) {
         const incomplete = incompleteSessions[0];
-        console.log(`[Journey Start] Found incomplete journey session: ${incomplete.id}. Starting new one.`);
+        console.log(`[Journey Start] Found incomplete journey session: ${incomplete.id}. Starting new one anyway.`);
       }
 
       // Get current mood for journey session tracking
       const currentMood = selectedMood || undefined;
+      console.log(`[Journey Start] Selected mood: ${currentMood || 'none'}`);
 
       // Step 1: Start the pipeline (backend execution engine)
+      console.log("[Journey Start] Calling pipelineRunner.startPipeline...");
       const pipelineResult = await pipelineRunner.startPipeline("DailyExercise", user.id, { mood: currentMood });
       
+      console.log("[Journey Start] Pipeline result:", JSON.stringify(pipelineResult, null, 2));
+      
       if (!pipelineResult || !pipelineResult.sessionId) {
-        throw new Error("Failed to start pipeline");
+        throw new Error("Failed to start pipeline - no session ID returned");
       }
 
-      console.log(`[Journey Start] Created pipeline session: ${pipelineResult.sessionId}`);
+      console.log(`[Journey Start] Pipeline started successfully with session: ${pipelineResult.sessionId}`);
+      console.log(`[Journey Start] Messages in result: ${pipelineResult.messages.length}`);
 
       // Step 2: Navigate to the pipeline session page
-      // Note: The page doesn't exist yet, this will 404 for now.
+      console.log(`[Journey Start] Navigating to session page...`);
       router.push(`/daily-program/session/${pipelineResult.sessionId}`);
 
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
-      console.error("[Journey Start] Error:", error);
-      alert(`Failed to start journey: ${errorMessage}\n\nPlease check the console for more details.`);
+      const errorStack = error instanceof Error ? error.stack : "No stack trace";
+      console.error("[Journey Start] Error details:", {
+        message: errorMessage,
+        stack: errorStack,
+        error: error
+      });
+      alert(`Failed to start journey: ${errorMessage}\n\nPlease check the browser console for more details.`);
     }
   };
 

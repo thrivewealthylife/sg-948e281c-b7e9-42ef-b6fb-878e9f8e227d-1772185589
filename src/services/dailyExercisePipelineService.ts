@@ -116,38 +116,55 @@ export const dailyExercisePipelineService = {
    * Start a new DailyExercise pipeline session
    */
   async startPipeline(userId: string, initialMood?: string): Promise<PipelineResult> {
-    // Create session in database
-    const session = await journeySessionService.createSession({
-      userId,
-      journeyName: "DailyExercise",
-      journeyTitle: "Daily Wealth Exercise",
-      totalSteps: DAILY_EXERCISE_PIPELINE.length,
-      moodBefore: initialMood
-    });
+    console.log("[DailyExercise] Starting pipeline for user:", userId);
+    
+    try {
+      // Create session in database
+      console.log("[DailyExercise] Creating session...");
+      const session = await journeySessionService.createSession({
+        userId,
+        journeyName: "DailyExercise",
+        journeyTitle: "Daily Wealth Exercise",
+        totalSteps: DAILY_EXERCISE_PIPELINE.length,
+        moodBefore: initialMood
+      });
+      console.log("[DailyExercise] Session created:", session.id);
 
-    // Get user context
-    const context = await this.loadUserContext(userId);
+      // Get user context
+      console.log("[DailyExercise] Loading user context...");
+      const context = await this.loadUserContext(userId);
+      console.log("[DailyExercise] User context loaded:", { userName: context.userName, emotion: context.emotion });
 
-    // Generate first step (Trigger)
-    const firstStep = DAILY_EXERCISE_PIPELINE[0];
-    const welcomeMessageContent = await this.generateStepMessage(firstStep, context);
+      // Generate first step (Trigger)
+      const firstStep = DAILY_EXERCISE_PIPELINE[0];
+      console.log("[DailyExercise] Generating welcome message for step:", firstStep.name);
+      
+      const welcomeMessageContent = await this.generateStepMessage(firstStep, context);
+      console.log("[DailyExercise] Welcome message generated, length:", welcomeMessageContent.length);
 
-    const welcomeMessage: PipelineMessage = {
-      role: "assistant",
-      content: welcomeMessageContent,
-      step: firstStep.name
-    };
+      const welcomeMessage: PipelineMessage = {
+        role: "assistant",
+        content: welcomeMessageContent,
+        step: firstStep.name
+      };
 
-    await journeySessionService.addMessage(session.id, welcomeMessage);
+      console.log("[DailyExercise] Saving welcome message to session...");
+      await journeySessionService.addMessage(session.id, welcomeMessage);
+      console.log("[DailyExercise] Welcome message saved successfully");
 
-    return {
-      sessionId: session.id,
-      currentStep: 0,
-      totalSteps: DAILY_EXERCISE_PIPELINE.length,
-      messages: [welcomeMessage],
-      completed: false,
-      nextAction: "Please share your intention for today's practice."
-    };
+      console.log("[DailyExercise] Pipeline started successfully");
+      return {
+        sessionId: session.id,
+        currentStep: 0,
+        totalSteps: DAILY_EXERCISE_PIPELINE.length,
+        messages: [welcomeMessage],
+        completed: false,
+        nextAction: "Please share your intention for today's practice."
+      };
+    } catch (error) {
+      console.error("[DailyExercise] Error in startPipeline:", error);
+      throw error;
+    }
   },
 
   /**
@@ -267,12 +284,16 @@ export const dailyExercisePipelineService = {
     step: PipelineStep,
     context: PipelineContext
   ): Promise<string> {
+    console.log("[DailyExercise] Generating message for step:", step.name);
+    
     try {
       // Build a simple user prompt that the AI will respond to
       const userPrompt = step.guidance || `Continue with the ${step.name} step.`;
+      console.log("[DailyExercise] User prompt:", userPrompt.substring(0, 100) + "...");
       
       // Build custom system prompt for this step
       const customPrompt = this.buildSystemPrompt(step, context);
+      console.log("[DailyExercise] System prompt built, length:", customPrompt.length);
 
       // Build complete UserContext object for openAiService
       const userContext = {
@@ -281,6 +302,7 @@ export const dailyExercisePipelineService = {
         primaryFocus: "Daily Transformation",
         coachingTone: "Warm and encouraging"
       };
+      console.log("[DailyExercise] Calling OpenAI service...");
 
       const response = await openAiService.sendMessage(
         userPrompt,
@@ -294,11 +316,14 @@ export const dailyExercisePipelineService = {
         }
       );
 
+      console.log("[DailyExercise] OpenAI response received, length:", response.message.length);
       return response.message;
     } catch (error) {
-      console.error("Error generating step message:", error);
+      console.error("[DailyExercise] Error generating step message:", error);
       // Fallback message
-      return this.getFallbackMessage(step);
+      const fallback = this.getFallbackMessage(step);
+      console.log("[DailyExercise] Using fallback message:", fallback.substring(0, 50) + "...");
+      return fallback;
     }
   },
 
