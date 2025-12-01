@@ -84,9 +84,9 @@ export function SixPillarsSection() {
       <div className="space-y-6">
         <div className="space-y-3">
           <div className="flex items-center gap-3">
-            <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-purple-200 to-pink-200 dark:from-purple-800 dark:to-pink-800 animate-pulse" />
+            <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-primary/20 to-secondary/20 dark:from-primary/30 dark:to-secondary/30 animate-pulse" />
             <div className="flex-1 space-y-2">
-              <div className="h-8 w-64 bg-gradient-to-r from-purple-200 to-pink-200 dark:from-purple-800 dark:to-pink-800 rounded-lg animate-pulse" />
+              <div className="h-8 w-64 bg-gradient-to-r from-primary/20 to-secondary/20 dark:from-primary/30 dark:to-secondary/30 rounded-lg animate-pulse" />
               <div className="h-4 w-96 bg-muted/50 rounded animate-pulse" />
             </div>
           </div>
@@ -144,14 +144,14 @@ export function SixPillarsSection() {
           <CarouselContent className="-ml-2 md:-ml-4">
             {pillars.map((pillar, index) => {
               const Icon = PILLAR_ICONS[pillar.slug] || Target;
-              const gradient = PILLAR_GRADIENTS[pillar.slug] || "from-purple-500 to-pink-500";
+              const gradient = PILLAR_GRADIENTS[pillar.slug] || "from-primary via-accent to-secondary";
               const pillarProgress = getPillarProgress(pillar.id);
               const hasProgress = pillarProgress > 0;
 
               return (
                 <CarouselItem key={pillar.id} className="pl-2 md:pl-4 basis-full md:basis-1/2 lg:basis-1/3">
                   <Card
-                    className="h-full flex flex-col group relative overflow-hidden border-2 hover:border-purple-300 dark:hover:border-purple-700 hover:shadow-xl transition-all duration-300 cursor-pointer hover:scale-[1.02]"
+                    className="h-full flex flex-col group relative overflow-hidden border-2 hover:border-primary/30 dark:hover:border-primary/40 hover:shadow-xl transition-all duration-300 cursor-pointer hover:scale-[1.02]"
                     onClick={() => handlePillarClick(pillar.slug)}
                   >
                     {/* Background Gradient Overlay */}

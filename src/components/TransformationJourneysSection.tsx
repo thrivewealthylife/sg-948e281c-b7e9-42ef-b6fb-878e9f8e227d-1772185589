@@ -166,7 +166,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                           <div className={`p-3 rounded-xl bg-gradient-to-br ${journey.gradient} shadow-lg transform group-hover:scale-110 transition-transform`}>
                             <Icon className="h-6 w-6 text-white" />
                           </div>
-                          <Badge className="bg-background/80 backdrop-blur text-xs font-semibold">
+                          <Badge className="bg-foreground/90 text-background backdrop-blur text-xs font-semibold">
                             {journey.duration} min
                           </Badge>
                         </div>
