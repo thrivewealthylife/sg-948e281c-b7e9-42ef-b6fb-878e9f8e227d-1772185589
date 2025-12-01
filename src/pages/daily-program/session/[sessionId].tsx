@@ -72,7 +72,7 @@ export default function PipelineSessionPage() {
       }
 
       if (currentStep.type === "ai_insight" && userInput) {
-        const response = await pipelineFlowService.getAIInsight(user.id, session.id, currentStep, userInput);
+        const response = await pipelineFlowService.getAIInsight(session.id, { journalEntry: userInput });
         setAiResponse(response);
         stepData.ai_response = response;
         stepData.user_input = userInput;

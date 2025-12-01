@@ -57,16 +57,22 @@ export default function HomePage() {
     try {
       setLoading(true);
       
-      const [availablePipelines, sessions, stats] = await Promise.all([
+      const [availablePipelines, sessions, stats, completionStats] = await Promise.all([
         pipelineFlowService.listPipelines(),
         pipelineFlowService.getActiveSessions(user.id),
-        pipelineFlowService.getTodayStats(user.id)
+        pipelineFlowService.getTodayStats(user.id),
+        pipelineFlowService.getCompletionStats(user.id)
       ]);
       
       setPipelines(availablePipelines);
       const validSessions = sessions.filter(isPipelineSessionWithPipeline);
       setActiveSessions(validSessions);
-      setTodayStats(stats);
+      setTodayStats({
+        completedSessions: stats.sessionsCompleted,
+        totalMinutes: stats.minutesInvested,
+        streak: completionStats.streak,
+        weekProgress: todayStats.weekProgress, // Preserve existing or default
+      });
 
     } catch (error) {
       console.error("Error loading daily program data:", error);
