@@ -128,16 +128,36 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
   // Start journey and track in Supabase
   const handleStartJourney = async (journey: Journey) => {
     if (user?.id) {
-      // Get user's current mood before starting journey
-      const currentMood = await moodService.getLatestMood(user.id);
-      
-      // Create journey session in Supabase
-      await journeySessionService.startJourneySession(
-        user.id,
-        journey.name,
-        journey.title,
-        currentMood || undefined
-      );
+      try {
+        // Check for incomplete sessions and clean them up
+        const incompleteSessions = await journeySessionService.getIncompleteJourneySessions(user.id);
+        
+        // Complete any incomplete sessions for the same journey
+        for (const session of incompleteSessions) {
+          if (session.journey_name === journey.name && !session.completed_at) {
+            // Mark as abandoned or completed with minimal duration
+            await journeySessionService.completeJourneySession(
+              session.id,
+              1, // Minimal duration
+              undefined // No mood after
+            );
+          }
+        }
+
+        // Get user's current mood before starting journey
+        const currentMood = await moodService.getLatestMood(user.id);
+        
+        // Create new journey session in Supabase
+        await journeySessionService.startJourneySession(
+          user.id,
+          journey.name,
+          journey.title,
+          currentMood || undefined
+        );
+      } catch (error) {
+        console.error("Error managing journey sessions:", error);
+        // Continue anyway - don't block the user
+      }
     }
     
     // Call the parent's onStartJourney to navigate to the journey
