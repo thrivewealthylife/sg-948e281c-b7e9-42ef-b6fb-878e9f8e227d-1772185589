@@ -24,6 +24,7 @@ import { TransformationJourneysSection } from "@/components/TransformationJourne
 import { SixPillarsSection } from "@/components/SixPillarsSection";
 import Link from "next/link";
 import { MoodSelector, type Mood } from "@/components/MoodSelector";
+import { journeySessionService } from "@/services/journeySessionService";
 
 export default function HomePage() {
   const { user, profile, loading: authLoading } = useUniversalAuth();
@@ -74,9 +75,29 @@ export default function HomePage() {
     }
   };
 
+  const getJourneyTitle = (journeyName: string): string => {
+    switch (journeyName) {
+      case "DailyAlignment":
+        return "Daily Alignment";
+      case "EmotionalReset":
+        return "Emotional Reset";
+      case "MentalClarity":
+        return "Mental Clarity";
+      case "WealthAlignment":
+        return "Wealth Alignment";
+      case "NightReset":
+        return "Night Reset";
+      case "QuantumAlignment":
+        return "Quantum Alignment";
+      default:
+        return journeyName;
+    }
+  };
+
   /**
    * Start a transformation journey by name (e.g., "DailyAlignment")
-   * This now uses the modern pipelineFlowService/ pipeline_sessions model.
+   * This uses the modern pipelineFlowService/pipeline_sessions model,
+   * and also logs a lightweight entry in user_journey_sessions for analytics.
    */
   const startJourney = async (journeyName: string) => {
     if (!user?.id) {
@@ -95,6 +116,22 @@ export default function HomePage() {
 
       if (!result.success || !result.sessionId) {
         throw new Error(result.error || "Failed to start pipeline - no session ID returned");
+      }
+
+      const journeyTitle = getJourneyTitle(journeyName);
+
+      // Fire-and-forget logging into user_journey_sessions for analytics / legacy stats
+      try {
+        await journeySessionService.startJourneySession(
+          user.id,
+          journeyName,
+          journeyTitle,
+          selectedMood || undefined
+        );
+        console.log("[Journey Start] Logged journey in user_journey_sessions");
+      } catch (logError) {
+        console.warn("[Journey Start] Failed to log journey in user_journey_sessions:", logError);
+        // Do not block the main pipeline flow if logging fails
       }
 
       console.log(`[Journey Start] Pipeline started successfully with session: ${result.sessionId}`);
