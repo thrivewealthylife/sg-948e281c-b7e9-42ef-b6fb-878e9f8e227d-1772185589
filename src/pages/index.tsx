@@ -6,17 +6,12 @@ import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { 
   Play, 
-  CheckCircle2, 
-  Clock, 
-  TrendingUp, 
   Sparkles,
   Calendar,
   Target,
-  Flame,
   Brain,
   Zap,
   MessageCircle,
@@ -25,8 +20,8 @@ import {
 import { pipelineFlowService } from "@/services/pipelineFlowService";
 import type { Pipeline } from "@/services/pipelineFlowService";
 import { PipelineCard } from "@/components/daily-program/PipelineCard";
+import { MotivationalStrip } from "@/components/MotivationalStrip";
 import Link from "next/link";
-import confetti from "canvas-confetti";
 
 interface PipelineSessionWithPipeline extends Omit<any, 'pipelines'> {
   pipeline: Pipeline;
@@ -48,7 +43,6 @@ export default function HomePage() {
     weekProgress: 0
   });
   const [loading, setLoading] = useState(true);
-  const [celebrationShown, setCelebrationShown] = useState(false);
 
   useEffect(() => {
     if (user?.id) {
@@ -57,43 +51,6 @@ export default function HomePage() {
       setLoading(false);
     }
   }, [user?.id, authLoading]);
-
-  // Celebration effect for streaks
-  useEffect(() => {
-    if (!celebrationShown && todayStats.streak > 0 && todayStats.streak % 7 === 0) {
-      celebrateStreak();
-      setCelebrationShown(true);
-    }
-  }, [todayStats.streak, celebrationShown]);
-
-  const celebrateStreak = () => {
-    const duration = 2000;
-    const animationEnd = Date.now() + duration;
-    const defaults = { startVelocity: 25, spread: 360, ticks: 50, zIndex: 100 };
-
-    function randomInRange(min: number, max: number) {
-      return Math.random() * (max - min) + min;
-    }
-
-    const interval: any = setInterval(function() {
-      const timeLeft = animationEnd - Date.now();
-      if (timeLeft <= 0) return clearInterval(interval);
-      
-      const particleCount = 30 * (timeLeft / duration);
-      confetti({
-        ...defaults,
-        particleCount,
-        origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
-        colors: ['#9333ea', '#ec4899', '#3b82f6']
-      });
-      confetti({
-        ...defaults,
-        particleCount,
-        origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
-        colors: ['#9333ea', '#ec4899', '#3b82f6']
-      });
-    }, 250);
-  };
 
   const loadDailyProgramData = async () => {
     if (!user?.id) return;
@@ -158,8 +115,6 @@ export default function HomePage() {
     const hasActiveSession = activeSessions.length > 0;
     const hasCompletedToday = todayStats.completedSessions > 0;
     const hasStreak = todayStats.streak > 0;
-    const dayOfWeek = new Date().getDay();
-    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
 
     if (hasActiveSession) {
       const session = activeSessions[0];
@@ -211,22 +166,6 @@ export default function HomePage() {
     };
   };
 
-  // Get week calendar for progress visualization
-  const getWeekCalendar = () => {
-    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const today = new Date().getDay();
-    return days.map((day, index) => ({
-      day,
-      isToday: index === today,
-      isCompleted: index < today && todayStats.weekProgress > 0,
-    }));
-  };
-
-  const greeting = getGreeting();
-  const contextMessage = getContextualMessage();
-  const weekCalendar = getWeekCalendar();
-
-  // Get time-based gradient colors
   const getTimeBasedGradient = () => {
     const hour = new Date().getHours();
     if (hour >= 5 && hour < 12) return "from-amber-50/50 via-orange-50/30 to-yellow-50/50 dark:from-amber-950/20 dark:via-orange-950/10 dark:to-yellow-950/20";
@@ -251,14 +190,17 @@ export default function HomePage() {
     );
   }
 
+  const greeting = getGreeting();
+  const contextMessage = getContextualMessage();
+
   return (
     <AppLayout>
       <div className="container max-w-7xl mx-auto px-4 py-8 space-y-8">
-        {/* Dynamic Greeting Section with Time-Based Gradient */}
+        {/* Dynamic Greeting Section */}
         <div className={`relative py-12 md:py-16 text-center space-y-6 overflow-hidden rounded-3xl bg-gradient-to-br ${getTimeBasedGradient()}`}>
           <div className="relative space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 bg-clip-text text-transparent leading-tight">
-              {greeting.text}, {greeting.name}!
+              {greeting.text}, {greeting.name}
             </h1>
 
             <div className="max-w-2xl mx-auto space-y-3">
@@ -294,64 +236,13 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Compact 2x2 Stats Grid with Gradient Icons */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-          <Card className="hover:shadow-lg transition-shadow">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center shadow-md">
-                  <CheckCircle2 className="h-6 w-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold">{todayStats.completedSessions}</p>
-                  <p className="text-xs text-muted-foreground">Completed</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="hover:shadow-lg transition-shadow">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-600 flex items-center justify-center shadow-md">
-                  <Clock className="h-6 w-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold">{todayStats.totalMinutes}</p>
-                  <p className="text-xs text-muted-foreground">Minutes</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="hover:shadow-lg transition-shadow">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center shadow-md animate-pulse">
-                  <Flame className="h-6 w-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold">{todayStats.streak}</p>
-                  <p className="text-xs text-muted-foreground">Day Streak</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="hover:shadow-lg transition-shadow">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center shadow-md">
-                  <TrendingUp className="h-6 w-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold">{todayStats.weekProgress}%</p>
-                  <p className="text-xs text-muted-foreground">Week Goal</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+        {/* MOTIVATIONAL STRIP - Replaces 2x2 Stats Grid */}
+        <MotivationalStrip 
+          completedSessions={todayStats.completedSessions}
+          totalMinutes={todayStats.totalMinutes}
+          streak={todayStats.streak}
+          weekProgress={todayStats.weekProgress}
+        />
 
         {/* AI Coach Conversational Panel */}
         <Card className="border-2 border-purple-500/20 bg-gradient-to-br from-purple-50/50 to-pink-50/50 dark:from-purple-950/20 dark:to-pink-950/20">
@@ -462,50 +353,15 @@ export default function HomePage() {
                           Continue
                         </Button>
                       </div>
-                      <Progress value={progress} className="h-2" />
+                      <div className="relative h-2 bg-muted rounded-full overflow-hidden">
+                        <div 
+                          className="absolute inset-y-0 left-0 bg-gradient-to-r from-orange-500 to-amber-500 rounded-full transition-all duration-500"
+                          style={{ width: `${progress}%` }}
+                        />
+                      </div>
                     </div>
                   );
                 })}
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Progress Journey Visualization */}
-        {todayStats.weekProgress > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5 text-purple-600" />
-                Your Week at a Glance
-              </CardTitle>
-              <CardDescription>Stay consistent, build momentum</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="flex justify-between items-center gap-2">
-                  {weekCalendar.map((day, index) => (
-                    <div key={index} className="flex-1 text-center space-y-2">
-                      <p className="text-xs font-medium text-muted-foreground">{day.day}</p>
-                      <div className={`h-10 rounded-lg transition-all ${
-                        day.isToday 
-                          ? 'bg-gradient-to-br from-purple-600 to-pink-600 shadow-lg scale-110 ring-2 ring-purple-300' 
-                          : day.isCompleted 
-                          ? 'bg-gradient-to-br from-green-500 to-emerald-600' 
-                          : 'bg-muted'
-                      }`}>
-                        {day.isCompleted && <CheckCircle2 className="h-4 w-4 text-white mx-auto mt-3" />}
-                        {day.isToday && <Sparkles className="h-4 w-4 text-white mx-auto mt-3 animate-pulse" />}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <p className="text-sm text-center text-muted-foreground">
-                  {todayStats.weekProgress === 100 
-                    ? "🎉 Perfect week! You're unstoppable!" 
-                    : `You're ${Math.round(todayStats.weekProgress)}% toward your weekly goal — keep going!`
-                  }
-                </p>
               </div>
             </CardContent>
           </Card>
@@ -535,7 +391,6 @@ export default function HomePage() {
             </TabsList>
 
             <TabsContent value="recommended" className="space-y-6">
-              {/* Featured recommendation */}
               {(() => {
                 const hour = new Date().getHours();
                 const recommended = hour < 12 
@@ -559,10 +414,6 @@ export default function HomePage() {
                           </CardTitle>
                           <CardDescription className="text-base">{recommended.description}</CardDescription>
                         </div>
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <Clock className="h-4 w-4" />
-                          <span>{recommended.estimated_duration_minutes} min</span>
-                        </div>
                       </div>
                     </CardHeader>
                     <CardContent>
@@ -579,7 +430,6 @@ export default function HomePage() {
                 );
               })()}
 
-              {/* Other options */}
               <div>
                 <h3 className="font-semibold mb-4 flex items-center gap-2">
                   <ChevronRight className="h-5 w-5" />
