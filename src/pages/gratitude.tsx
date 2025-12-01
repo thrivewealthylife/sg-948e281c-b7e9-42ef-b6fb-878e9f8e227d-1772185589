@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { AppLayout } from "@/components/AppLayout";
@@ -380,10 +379,8 @@ export default function GratitudePage() {
     let category = "Uncategorized";
     
     if (entry.tags && entry.tags.length > 0) {
-      // Use first tag as category
       category = entry.tags[0].charAt(0).toUpperCase() + entry.tags[0].slice(1);
     } else if (entry.mood) {
-      // Fallback to mood
       const moodObj = MOODS.find(m => m.value === entry.mood);
       category = moodObj ? moodObj.label : "General";
     }
@@ -431,35 +428,30 @@ export default function GratitudePage() {
   return (
     <AppLayout hideTopMenu>
       <div className="min-h-screen pb-32 lg:pb-6">
-        {/* Hero Header */}
-        <div className="relative h-[35vh] md:h-[40vh] overflow-hidden">
+        {/* Streamlined Hero Header - Reduced height */}
+        <div className="relative h-[25vh] overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400"></div>
           <div className="absolute inset-0 opacity-20">
             <div className="absolute top-0 left-0 w-96 h-96 bg-pink-300 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
             <div className="absolute top-0 right-0 w-96 h-96 bg-orange-300 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
-            <div className="absolute bottom-0 left-1/2 w-96 h-96 bg-rose-300 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000"></div>
           </div>
           
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/20"></div>
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/10"></div>
           
           <div className="relative h-full flex flex-col justify-center px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto w-full">
               <button
                 onClick={() => router.back()}
-                className="mb-4 hover:bg-white/10 rounded-lg p-2 -ml-2 transition-colors inline-flex items-center text-white"
+                className="mb-3 hover:bg-white/10 rounded-lg p-2 -ml-2 transition-colors inline-flex items-center text-white"
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
               
-              <div className="space-y-4">
-                <Badge className="bg-white/25 text-white border-0 backdrop-blur-md hover:bg-white/35 transition-all text-xs sm:text-sm px-3 sm:px-4 py-1 sm:py-1.5 shadow-lg">
-                  <Heart className="w-3 h-3 sm:w-4 sm:h-4 mr-1.5 fill-current" />
-                  Gratitude Practice
-                </Badge>
-                <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white leading-tight drop-shadow-lg">
-                  Your Gratitude Journal
+              <div className="space-y-2">
+                <h1 className="text-3xl sm:text-4xl font-bold text-white leading-tight drop-shadow-lg">
+                  Gratitude Journal
                 </h1>
-                <p className="text-base sm:text-lg text-white/95 max-w-2xl leading-relaxed drop-shadow">
+                <p className="text-sm sm:text-base text-white/90 max-w-2xl leading-relaxed drop-shadow">
                   Cultivate appreciation through daily reflection
                 </p>
               </div>
@@ -467,13 +459,13 @@ export default function GratitudePage() {
           </div>
           
           <div className="absolute bottom-0 left-0 right-0">
-            <svg viewBox="0 0 1440 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto">
-              <path d="M0 100L48 95C96 90 192 80 288 75C384 70 480 70 576 72.5C672 75 768 80 864 77.5C960 75 1056 65 1152 62.5C1248 60 1344 65 1392 67.5L1440 70V100H1392C1344 100 1248 100 1152 100C1056 100 960 100 864 100C768 100 672 100 576 100C480 100 384 100 288 100C192 100 96 100 48 100H0Z" fill="currentColor" className="text-background"/>
+            <svg viewBox="0 0 1440 60" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto">
+              <path d="M0 60L48 55C96 50 192 40 288 37.5C384 35 480 40 576 42.5C672 45 768 45 864 42.5C960 40 1056 35 1152 32.5C1248 30 1344 30 1392 30L1440 30V60H1392C1344 60 1248 60 1152 60C1056 60 960 60 864 60C768 60 672 60 576 60C480 60 384 60 288 60C192 60 96 60 48 60H0Z" fill="currentColor" className="text-background"/>
             </svg>
           </div>
         </div>
 
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-8 sm:-mt-12 relative z-10 mb-8">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-10 mb-8">
           {/* View Toggle */}
           <div className="flex justify-center mb-6">
             <div className="inline-flex rounded-lg bg-muted p-1 shadow-lg">
@@ -498,65 +490,50 @@ export default function GratitudePage() {
 
           {activeView === "journal" ? (
             <div className="space-y-6">
-              {/* Condensed Stats Dashboard - 4 in 1 row on desktop, 2x2 on mobile */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <Card className="shadow-md hover:shadow-lg transition-shadow">
-                  <CardContent className="p-4 text-center space-y-1">
-                    <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${getMoodColor("grateful")} flex items-center justify-center mx-auto shadow-md`}>
-                      <Flame className="w-5 h-5 text-white" />
-                    </div>
-                    <p className="text-2xl font-bold text-foreground">{stats.currentStreak}</p>
-                    <p className="text-xs text-muted-foreground">Day Streak</p>
-                  </CardContent>
-                </Card>
-                
-                <Card className="shadow-md hover:shadow-lg transition-shadow">
-                  <CardContent className="p-4 text-center space-y-1">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-400 to-cyan-500 flex items-center justify-center mx-auto shadow-md">
-                      <BookHeart className="w-5 h-5 text-white" />
-                    </div>
-                    <p className="text-2xl font-bold text-foreground">{stats.totalEntries}</p>
-                    <p className="text-xs text-muted-foreground">Total Entries</p>
-                  </CardContent>
-                </Card>
-                
-                <Card className="shadow-md hover:shadow-lg transition-shadow">
-                  <CardContent className="p-4 text-center space-y-1">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center mx-auto shadow-md">
-                      <TrendingUp className="w-5 h-5 text-white" />
-                    </div>
-                    <p className="text-2xl font-bold text-foreground">{stats.entriesThisWeek}</p>
-                    <p className="text-xs text-muted-foreground">This Week</p>
-                  </CardContent>
-                </Card>
-                
-                <Card className="shadow-md hover:shadow-lg transition-shadow">
-                  <CardContent className="p-4 text-center space-y-1">
-                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center mx-auto shadow-md">
-                      <Award className="w-5 h-5 text-white" />
-                    </div>
-                    <p className="text-2xl font-bold text-foreground">{stats.longestStreak}</p>
-                    <p className="text-xs text-muted-foreground">Longest Streak</p>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* New Entry Button */}
-              <Card className="shadow-lg border-2 border-brand-primary/20 hover:border-brand-primary/40 transition-colors">
+              {/* Compact Stats Dashboard - Single elegant card */}
+              <Card className="shadow-lg border-2 border-brand-primary/10 hover:border-brand-primary/20 transition-colors">
                 <CardContent className="p-6">
-                  <Button
-                    onClick={() => {
-                      setEditingEntry(null);
-                      setEntryText("");
-                      setSelectedMood("grateful");
-                      setEntryTags("");
-                      setShowNewEntryDialog(true);
-                    }}
-                    className="w-full h-auto py-6 text-lg bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 shadow-lg"
-                  >
-                    <Plus className="w-6 h-6 mr-2" />
-                    Write Today's Gratitude Entry
-                  </Button>
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${getMoodColor("grateful")} flex items-center justify-center shadow-md flex-shrink-0`}>
+                        <Flame className="w-6 h-6 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold text-foreground">{stats.currentStreak}</p>
+                        <p className="text-xs text-muted-foreground">Day Streak</p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-400 to-cyan-500 flex items-center justify-center shadow-md flex-shrink-0">
+                        <BookHeart className="w-6 h-6 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold text-foreground">{stats.totalEntries}</p>
+                        <p className="text-xs text-muted-foreground">Total Entries</p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center shadow-md flex-shrink-0">
+                        <TrendingUp className="w-6 h-6 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold text-foreground">{stats.entriesThisWeek}</p>
+                        <p className="text-xs text-muted-foreground">This Week</p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center shadow-md flex-shrink-0">
+                        <Award className="w-6 h-6 text-white" />
+                      </div>
+                      <div>
+                        <p className="text-2xl font-bold text-foreground">{stats.longestStreak}</p>
+                        <p className="text-xs text-muted-foreground">Best Streak</p>
+                      </div>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
 
@@ -593,7 +570,7 @@ export default function GratitudePage() {
                 </Card>
               )}
 
-              {/* Categorized Entries with Carousels - 2 cards mobile, 4 desktop */}
+              {/* Categorized Entries with Carousels */}
               {isLoadingEntries ? (
                 <div className="flex items-center justify-center py-12">
                   <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
@@ -608,7 +585,7 @@ export default function GratitudePage() {
                       </h4>
                       <p className="text-sm text-muted-foreground max-w-md mx-auto">
                         {entries.length === 0 
-                          ? "Write your first gratitude entry to begin building a daily practice"
+                          ? "Click the + button to write your first gratitude entry"
                           : "Try adjusting your search or filter criteria"}
                       </p>
                     </div>
@@ -940,6 +917,23 @@ export default function GratitudePage() {
           )}
         </div>
       </div>
+
+      {/* Floating Action Button - Fixed bottom right */}
+      {user && activeView === "journal" && (
+        <button
+          onClick={() => {
+            setEditingEntry(null);
+            setEntryText("");
+            setSelectedMood("grateful");
+            setEntryTags("");
+            setShowNewEntryDialog(true);
+          }}
+          className="fixed bottom-20 right-6 lg:bottom-8 lg:right-8 z-40 w-16 h-16 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary text-white shadow-2xl hover:shadow-3xl hover:scale-110 transition-all duration-300 flex items-center justify-center group"
+          aria-label="Add new gratitude entry"
+        >
+          <Plus className="w-8 h-8 group-hover:rotate-90 transition-transform duration-300" />
+        </button>
+      )}
 
       {/* New/Edit Entry Dialog */}
       <Dialog open={showNewEntryDialog} onOpenChange={setShowNewEntryDialog}>
