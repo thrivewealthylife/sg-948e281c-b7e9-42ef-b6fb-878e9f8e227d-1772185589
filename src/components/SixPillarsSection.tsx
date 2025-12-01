@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { 
   Brain, 
   Target, 
@@ -131,73 +132,83 @@ export function SixPillarsSection() {
         </div>
       </div>
 
-      {/* Pillars Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {pillars.map((pillar, index) => {
-          const Icon = PILLAR_ICONS[pillar.slug] || Target;
-          const gradient = PILLAR_GRADIENTS[pillar.slug] || "from-purple-500 to-pink-500";
-          const pillarProgress = getPillarProgress(pillar.id);
-          const hasProgress = pillarProgress > 0;
+      {/* Pillars Carousel */}
+      <div className="relative">
+        <Carousel
+          opts={{
+            align: "start",
+            loop: true,
+          }}
+          className="w-full"
+        >
+          <CarouselContent className="-ml-2 md:-ml-4">
+            {pillars.map((pillar, index) => {
+              const Icon = PILLAR_ICONS[pillar.slug] || Target;
+              const gradient = PILLAR_GRADIENTS[pillar.slug] || "from-purple-500 to-pink-500";
+              const pillarProgress = getPillarProgress(pillar.id);
+              const hasProgress = pillarProgress > 0;
 
-          return (
-            <Card
-              key={pillar.id}
-              className="group relative overflow-hidden border-2 hover:border-purple-300 dark:hover:border-purple-700 hover:shadow-xl transition-all duration-300 cursor-pointer hover:scale-[1.02]"
-              onClick={() => handlePillarClick(pillar.slug)}
-              style={{
-                animationDelay: `${index * 100}ms`
-              }}
-            >
-              {/* Background Gradient Overlay */}
-              <div className={`absolute inset-0 bg-gradient-to-br ${gradient} opacity-5 group-hover:opacity-10 transition-opacity`} />
-              
-              {/* Progress Bar at Top */}
-              {hasProgress && (
-                <div className="absolute top-0 left-0 right-0 h-1">
-                  <div 
-                    className={`h-full bg-gradient-to-r ${gradient} transition-all duration-500`}
-                    style={{ width: `${pillarProgress}%` }}
-                  />
-                </div>
-              )}
+              return (
+                <CarouselItem key={pillar.id} className="pl-2 md:pl-4 basis-full md:basis-1/2 lg:basis-1/3">
+                  <Card
+                    className="h-full group relative overflow-hidden border-2 hover:border-purple-300 dark:hover:border-purple-700 hover:shadow-xl transition-all duration-300 cursor-pointer hover:scale-[1.02]"
+                    onClick={() => handlePillarClick(pillar.slug)}
+                  >
+                    {/* Background Gradient Overlay */}
+                    <div className={`absolute inset-0 bg-gradient-to-br ${gradient} opacity-5 group-hover:opacity-10 transition-opacity`} />
+                    
+                    {/* Progress Bar at Top */}
+                    {hasProgress && (
+                      <div className="absolute top-0 left-0 right-0 h-1">
+                        <div 
+                          className={`h-full bg-gradient-to-r ${gradient} transition-all duration-500`}
+                          style={{ width: `${pillarProgress}%` }}
+                        />
+                      </div>
+                    )}
 
-              <CardHeader className="relative space-y-3 pb-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className={`p-3 rounded-xl bg-gradient-to-br ${gradient} shadow-lg transform group-hover:scale-110 transition-transform`}>
-                    <Icon className="h-6 w-6 text-white" />
-                  </div>
-                  {hasProgress && (
-                    <Badge className="bg-background/80 backdrop-blur text-xs font-bold">
-                      {pillarProgress}%
-                    </Badge>
-                  )}
-                </div>
+                    <CardHeader className="relative space-y-3 pb-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className={`p-3 rounded-xl bg-gradient-to-br ${gradient} shadow-lg transform group-hover:scale-110 transition-transform`}>
+                          <Icon className="h-6 w-6 text-white" />
+                        </div>
+                        {hasProgress && (
+                          <Badge className="bg-background/80 backdrop-blur text-xs font-bold">
+                            {pillarProgress}%
+                          </Badge>
+                        )}
+                      </div>
 
-                <div className="space-y-2">
-                  <CardTitle className="text-xl font-bold leading-tight">
-                    {pillar.name}
-                  </CardTitle>
-                  <CardDescription className="text-sm leading-relaxed line-clamp-2">
-                    {pillar.description}
-                  </CardDescription>
-                </div>
-              </CardHeader>
+                      <div className="space-y-2">
+                        <CardTitle className="text-xl font-bold leading-tight">
+                          {pillar.name}
+                        </CardTitle>
+                        <CardDescription className="text-sm leading-relaxed line-clamp-2">
+                          {pillar.description}
+                        </CardDescription>
+                      </div>
+                    </CardHeader>
 
-              <CardContent className="relative pt-0">
-                <Button
-                  className={`w-full bg-gradient-to-r ${gradient} hover:opacity-90 text-white font-bold shadow-md group-hover:shadow-lg transition-all`}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handlePillarClick(pillar.slug);
-                  }}
-                >
-                  {hasProgress ? "Continue" : "Explore"} Pillar
-                  <ChevronRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </CardContent>
-            </Card>
-          );
-        })}
+                    <CardContent className="relative pt-0">
+                      <Button
+                        className={`w-full bg-gradient-to-r ${gradient} hover:opacity-90 text-white font-bold shadow-md group-hover:shadow-lg transition-all`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handlePillarClick(pillar.slug);
+                        }}
+                      >
+                        {hasProgress ? "Continue" : "Explore"} Pillar
+                        <ChevronRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </CarouselItem>
+              );
+            })}
+          </CarouselContent>
+          <CarouselPrevious className="-left-4 h-10 w-10" />
+          <CarouselNext className="-right-4 h-10 w-10" />
+        </Carousel>
       </div>
 
       {/* Overall Progress Card (Mobile) */}
