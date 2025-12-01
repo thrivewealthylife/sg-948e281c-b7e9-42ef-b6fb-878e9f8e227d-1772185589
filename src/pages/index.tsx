@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
@@ -195,43 +194,48 @@ export default function HomePage() {
 
   return (
     <AppLayout>
-      <div className="container max-w-7xl mx-auto px-4 space-y-6">
-        <div className={`relative pt-8 pb-6 text-center space-y-4 overflow-hidden rounded-3xl bg-gradient-to-br ${getTimeBasedGradient()}`}>
-          <div className="relative space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 bg-clip-text text-transparent leading-tight">
-              {greeting.text}, {greeting.name}
-            </h1>
+      <div className="container max-w-7xl mx-auto px-4 py-6 space-y-8">
+        {/* Enhanced Hero Section */}
+        <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${getTimeBasedGradient()} border border-purple-200/50 dark:border-purple-800/50 shadow-xl`}>
+          <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgxNDcsMTk3LDI1MywwLjEpIiBzdHJva2Utd2lkdGg9IjEiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9InVybCgjZ3JpZCkiLz48L3N2Zz4=')] opacity-30"></div>
+          
+          <div className="relative px-6 py-12 md:px-12 md:py-16 space-y-6">
+            <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-black bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600 bg-clip-text text-transparent leading-tight tracking-tight">
+                {greeting.text}, {greeting.name}
+              </h1>
 
-            <div className="max-w-2xl mx-auto space-y-2">
-              <p className="text-base md:text-lg text-foreground/90 font-medium leading-relaxed">
-                {contextMessage.primary}
-              </p>
-              <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
-                {contextMessage.secondary}
-              </p>
-            </div>
-
-            {activeSessions.length === 0 && todayStats.completedSessions === 0 && (
-              <div className="pt-2">
-                <Button 
-                  size="lg"
-                  className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-8 py-6 text-lg shadow-lg hover:shadow-xl transition-all hover:scale-105"
-                  onClick={() => {
-                    const hour = new Date().getHours();
-                    if (hour >= 5 && hour < 12) {
-                      const morningPipeline = pipelines.find(p => p.type === "daily_routine");
-                      if (morningPipeline) startPipeline(morningPipeline.id);
-                    } else {
-                      const quickReset = pipelines.find(p => p.type === "quick_reset");
-                      if (quickReset) startPipeline(quickReset.id);
-                    }
-                  }}
-                >
-                  <Play className="h-5 w-5 mr-2" />
-                  {contextMessage.cta}
-                </Button>
+              <div className="max-w-3xl space-y-3">
+                <p className="text-lg md:text-xl font-semibold text-foreground/95 leading-relaxed">
+                  {contextMessage.primary}
+                </p>
+                <p className="text-base md:text-lg text-muted-foreground leading-relaxed">
+                  {contextMessage.secondary}
+                </p>
               </div>
-            )}
+
+              {activeSessions.length === 0 && todayStats.completedSessions === 0 && (
+                <div className="pt-4">
+                  <Button 
+                    size="lg"
+                    className="bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600 hover:from-purple-700 hover:via-pink-700 hover:to-orange-700 text-white px-10 py-7 text-lg font-bold shadow-2xl hover:shadow-purple-500/50 transition-all hover:scale-105 rounded-2xl"
+                    onClick={() => {
+                      const hour = new Date().getHours();
+                      if (hour >= 5 && hour < 12) {
+                        const morningPipeline = pipelines.find(p => p.type === "daily_routine");
+                        if (morningPipeline) startPipeline(morningPipeline.id);
+                      } else {
+                        const quickReset = pipelines.find(p => p.type === "quick_reset");
+                        if (quickReset) startPipeline(quickReset.id);
+                      }
+                    }}
+                  >
+                    <Play className="h-6 w-6 mr-3" />
+                    {contextMessage.cta}
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -242,16 +246,32 @@ export default function HomePage() {
           weekProgress={todayStats.weekProgress}
         />
 
-        <Card className="border-2 border-purple-500/20 bg-gradient-to-br from-purple-50/50 to-pink-50/50 dark:from-purple-950/20 dark:to-pink-950/20">
-          <CardContent className="p-6">
-            <div className="flex items-start gap-4">
-              <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-purple-600 to-pink-600 flex items-center justify-center shadow-lg flex-shrink-0 animate-pulse">
-                <MessageCircle className="h-7 w-7 text-white" />
+        {/* Enhanced AI Coach Card */}
+        <Card className="relative overflow-hidden border-2 border-purple-300/50 dark:border-purple-700/50 bg-gradient-to-br from-purple-50 via-pink-50 to-orange-50 dark:from-purple-950/40 dark:via-pink-950/40 dark:to-orange-950/40 shadow-2xl hover:shadow-purple-500/20 transition-all duration-500 hover:scale-[1.01] group">
+          <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 via-pink-500/5 to-orange-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+          
+          <CardContent className="relative p-8">
+            <div className="flex items-start gap-6">
+              <div className="relative flex-shrink-0">
+                <div className="absolute inset-0 bg-gradient-to-br from-purple-600 to-pink-600 rounded-3xl blur-lg opacity-50 group-hover:opacity-75 transition-opacity"></div>
+                <div className="relative h-20 w-20 rounded-3xl bg-gradient-to-br from-purple-600 via-pink-600 to-orange-600 flex items-center justify-center shadow-2xl transform group-hover:scale-110 transition-transform duration-300">
+                  <MessageCircle className="h-10 w-10 text-white animate-pulse" />
+                </div>
               </div>
-              <div className="flex-1 space-y-3">
-                <div>
-                  <h3 className="font-bold text-lg">TWL AI Coach</h3>
-                  <p className="text-sm text-muted-foreground mt-1">
+
+              <div className="flex-1 space-y-4">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-3">
+                    <h3 className="font-black text-2xl bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                      TWL AI Coach
+                    </h3>
+                    <Badge className="bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold px-3 py-1">
+                      <Sparkles className="h-3 w-3 mr-1" />
+                      LIVE
+                    </Badge>
+                  </div>
+                  
+                  <p className="text-base text-foreground/80 leading-relaxed font-medium">
                     {activeSessions.length > 0 
                       ? `I see you've started a journey! Would you like to continue, or shall we explore something new together?`
                       : todayStats.completedSessions > 0
@@ -260,14 +280,21 @@ export default function HomePage() {
                     }
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+
+                <div className="flex flex-wrap gap-3">
                   {activeSessions.length > 0 ? (
                     <>
-                      <Button size="sm" variant="outline" onClick={() => resumeSession(activeSessions[0].id)}>
+                      <Button 
+                        size="lg" 
+                        className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold shadow-lg"
+                        onClick={() => resumeSession(activeSessions[0].id)}
+                      >
+                        <Play className="h-5 w-5 mr-2" />
                         Continue Session
                       </Button>
                       <Link href="/ai-coach">
-                        <Button size="sm" variant="outline">
+                        <Button size="lg" variant="outline" className="font-bold border-2 hover:border-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/30">
+                          <MessageCircle className="h-5 w-5 mr-2" />
                           Chat with Coach
                         </Button>
                       </Link>
@@ -276,31 +303,34 @@ export default function HomePage() {
                     <>
                       {new Date().getHours() < 12 && pipelines.find(p => p.type === "daily_routine") && (
                         <Button 
-                          size="sm" 
-                          className="bg-gradient-to-r from-purple-600 to-pink-600 text-white"
+                          size="lg" 
+                          className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-bold shadow-lg"
                           onClick={() => {
                             const morning = pipelines.find(p => p.type === "daily_routine");
                             if (morning) startPipeline(morning.id);
                           }}
                         >
+                          <Play className="h-5 w-5 mr-2" />
                           Start Morning Routine
                         </Button>
                       )}
                       {pipelines.find(p => p.type === "quick_reset") && (
                         <Button 
-                          size="sm" 
+                          size="lg" 
                           variant="outline"
+                          className="font-bold border-2 hover:border-orange-600 hover:bg-orange-50 dark:hover:bg-orange-950/30"
                           onClick={() => {
                             const reset = pipelines.find(p => p.type === "quick_reset");
                             if (reset) startPipeline(reset.id);
                           }}
                         >
+                          <Zap className="h-5 w-5 mr-2" />
                           Quick Reset Instead
                         </Button>
                       )}
                       <Link href="/ai-coach">
-                        <Button size="sm" variant="ghost">
-                          <MessageCircle className="h-4 w-4 mr-2" />
+                        <Button size="lg" variant="ghost" className="font-bold hover:bg-purple-50 dark:hover:bg-purple-950/30">
+                          <MessageCircle className="h-5 w-5 mr-2" />
                           Chat with Coach
                         </Button>
                       </Link>
@@ -312,15 +342,23 @@ export default function HomePage() {
           </CardContent>
         </Card>
 
+        {/* Enhanced Active Sessions Card */}
         {activeSessions.length > 0 && (
-          <Card className="border-2 border-orange-500/50 bg-gradient-to-br from-orange-50/50 to-amber-50/50 dark:from-orange-950/20 dark:to-amber-950/20">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Target className="h-5 w-5 text-orange-600 animate-pulse" />
-                Continue Your Journey
-              </CardTitle>
-              <CardDescription>Pick up where you left off</CardDescription>
+          <Card className="border-2 border-orange-400/60 dark:border-orange-600/60 bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50 dark:from-orange-950/40 dark:via-amber-950/40 dark:to-yellow-950/40 shadow-xl">
+            <CardHeader className="space-y-3 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-orange-600 to-amber-600 flex items-center justify-center shadow-lg">
+                  <Target className="h-6 w-6 text-white animate-pulse" />
+                </div>
+                <div>
+                  <CardTitle className="text-2xl font-black bg-gradient-to-r from-orange-600 to-amber-600 bg-clip-text text-transparent">
+                    Continue Your Journey
+                  </CardTitle>
+                  <CardDescription className="text-base font-medium">Pick up where you left off</CardDescription>
+                </div>
+              </div>
             </CardHeader>
+            
             <CardContent>
               <div className="space-y-4">
                 {activeSessions.map((session) => {
@@ -329,29 +367,31 @@ export default function HomePage() {
                   const progress = ((session.state?.completed_steps?.length || 0) / pipeline.steps.length) * 100;
 
                   return (
-                    <div key={session.id} className="border-2 border-orange-500/20 rounded-lg p-4 space-y-3 bg-white/50 dark:bg-black/20">
+                    <div key={session.id} className="border-2 border-orange-300/50 dark:border-orange-700/50 rounded-2xl p-6 space-y-4 bg-white/80 dark:bg-black/30 hover:shadow-xl transition-all hover:scale-[1.02] group">
                       <div className="flex items-start justify-between">
-                        <div className="space-y-1">
-                          <h3 className="font-semibold flex items-center gap-2">
-                            {getPipelineIcon(pipeline.type)}
+                        <div className="space-y-2 flex-1">
+                          <h3 className="font-bold text-xl flex items-center gap-3">
+                            <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-orange-600 to-amber-600 flex items-center justify-center">
+                              {getPipelineIcon(pipeline.type)}
+                            </div>
                             {pipeline.name}
                           </h3>
-                          <p className="text-sm text-muted-foreground">
-                            {(session.state?.completed_steps?.length || 0)} of {pipeline.steps.length} steps completed
+                          <p className="text-base text-muted-foreground font-medium">
+                            {(session.state?.completed_steps?.length || 0)} of {pipeline.steps.length} steps completed • {Math.round(progress)}% done
                           </p>
                         </div>
                         <Button 
                           onClick={() => resumeSession(session.id)} 
-                          size="sm"
-                          className="bg-gradient-to-r from-orange-600 to-amber-600"
+                          size="lg"
+                          className="bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-bold shadow-lg group-hover:shadow-orange-500/50"
                         >
-                          <Play className="h-4 w-4 mr-2" />
+                          <Play className="h-5 w-5 mr-2" />
                           Continue
                         </Button>
                       </div>
-                      <div className="relative h-2 bg-muted rounded-full overflow-hidden">
+                      <div className="relative h-3 bg-orange-100 dark:bg-orange-950/50 rounded-full overflow-hidden">
                         <div 
-                          className="absolute inset-y-0 left-0 bg-gradient-to-r from-orange-500 to-amber-500 rounded-full transition-all duration-500"
+                          className="absolute inset-y-0 left-0 bg-gradient-to-r from-orange-500 via-amber-500 to-yellow-500 rounded-full transition-all duration-700 shadow-lg"
                           style={{ width: `${progress}%` }}
                         />
                       </div>
