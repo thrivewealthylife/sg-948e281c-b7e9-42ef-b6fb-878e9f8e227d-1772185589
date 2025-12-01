@@ -23,6 +23,7 @@ import { MotivationalStrip } from "@/components/MotivationalStrip";
 import { TransformationJourneysSection } from "@/components/TransformationJourneysSection";
 import { SixPillarsSection } from "@/components/SixPillarsSection";
 import Link from "next/link";
+import { MoodSelector, type Mood } from "@/components/MoodSelector";
 
 interface PipelineSessionWithPipeline extends Omit<any, 'pipelines'> {
   pipeline: Pipeline;
@@ -44,6 +45,7 @@ export default function HomePage() {
     weekProgress: 0
   });
   const [loading, setLoading] = useState(true);
+  const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
 
   useEffect(() => {
     if (user?.id) {
@@ -122,6 +124,64 @@ export default function HomePage() {
     const hasActiveSession = activeSessions.length > 0;
     const hasCompletedToday = todayStats.completedSessions > 0;
     const hasStreak = todayStats.streak > 0;
+
+    if (selectedMood === "stressed" || selectedMood === "anxious" || selectedMood === "overwhelmed") {
+      return {
+        primary: "I see you're feeling tense. Let's shift that energy right now.",
+        secondary: "An 8-minute Emotional Reset will help you feel calm and centered again.",
+        cta: "Start Emotional Reset",
+        action: () => {
+          const resetPipeline = pipelines.find(p => p.name === "EmotionalReset") || pipelines[0];
+          if (resetPipeline) startPipeline(resetPipeline.id);
+        }
+      };
+    }
+
+    if (selectedMood === "tired") {
+      return {
+        primary: "Feeling low energy? Let's recharge your mind and body.",
+        secondary: "A quick energizing practice will help you feel refreshed and ready.",
+        cta: "Recharge Now",
+        action: () => {
+          const energyPipeline = pipelines.find(p => 
+            p.name.toLowerCase().includes("energy") || 
+            p.name.toLowerCase().includes("reset")
+          ) || pipelines[0];
+          if (energyPipeline) startPipeline(energyPipeline.id);
+        }
+      };
+    }
+
+    if (selectedMood === "energized" || selectedMood === "focused") {
+      return {
+        primary: "You're in a powerful state! Let's channel this energy into transformation.",
+        secondary: "Your mind is sharp - perfect time for deep inner work.",
+        cta: "Start Deep Practice",
+        action: () => {
+          const deepPipeline = pipelines.find(p => 
+            p.name === "QuantumAlignment" || 
+            p.name === "MentalClarity"
+          ) || pipelines[0];
+          if (deepPipeline) startPipeline(deepPipeline.id);
+        }
+      };
+    }
+
+    if (selectedMood === "grateful" || selectedMood === "peaceful") {
+      return {
+        primary: "Beautiful energy! Let's amplify this gratitude and peace.",
+        secondary: "Deepening this state will create lasting transformation.",
+        cta: "Deepen Your Peace",
+        action: () => {
+          const peacePipeline = pipelines.find(p => 
+            p.name.toLowerCase().includes("gratitude") || 
+            p.name.toLowerCase().includes("night") ||
+            p.name.toLowerCase().includes("meditation")
+          ) || pipelines[0];
+          if (peacePipeline) startPipeline(peacePipeline.id);
+        }
+      };
+    }
 
     if (hasActiveSession) {
       const session = activeSessions[0];
