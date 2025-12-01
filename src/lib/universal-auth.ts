@@ -282,20 +282,16 @@ export async function logout(): Promise<{ error: Error | null }> {
 }
 
 /**
- * Get current session
+ * Get current session - IMPROVED with better error handling
  */
 export async function getSession(): Promise<Session | null> {
   try {
     const { data, error } = await supabase.auth.getSession();
-    if (error) throw error;
-
-    if (data.session?.user) {
-      updateAuthState({
-        user: data.session.user,
-        session: data.session,
-      });
+    if (error) {
+      console.error("[UAC] Error getting session:", error);
+      return null;
     }
-    
+
     return data.session;
   } catch (error) {
     console.error("[UAC] Get session error:", error);
@@ -328,54 +324,86 @@ export function isAuthenticated(): boolean {
 }
 
 /**
- * SIMPLIFIED: Initialize UAC
+ * IMPROVED: Initialize UAC with better session restoration
  */
+let initializePromise: Promise<void> | null = null;
+let authStateChangeListener: { data: { subscription: any } } | null = null;
+
 export async function initialize(): Promise<void> {
-  try {
-    console.log("[UAC] 🚀 Initializing...");
-    updateAuthState({ loading: true });
+  // Prevent multiple simultaneous initializations
+  if (initializePromise) {
+    console.log("[UAC] Initialization already in progress, waiting...");
+    return initializePromise;
+  }
 
-    const session = await getSession();
+  initializePromise = (async () => {
+    try {
+      console.log("[UAC] 🚀 Initializing...");
+      updateAuthState({ loading: true });
 
-    if (session?.user) {
-      console.log("[UAC] ✅ Session found, loading profile...");
-      
-      updateAuthState({
-        user: session.user,
-        session: session,
-        loading: true,
-      });
+      // Set up auth state change listener FIRST to catch any auth events
+      if (!authStateChangeListener) {
+        authStateChangeListener = supabase.auth.onAuthStateChange(async (event, session) => {
+          console.log("[UAC] 🔔 Auth state changed:", event, { hasSession: !!session });
 
-      await fetchProfile(session.user.id);
-      
-      console.log("[UAC] ✅ Initialization complete");
-    } else {
-      console.log("[UAC] ℹ️ No session found");
-      updateAuthState({
-        user: null,
-        profile: null,
-        session: null,
-        loading: false,
-      });
-    }
+          if (event === "SIGNED_OUT") {
+            console.log("[UAC] User signed out");
+            profileService.clearCache();
+            updateAuthState({
+              user: null,
+              profile: null,
+              session: null,
+              loading: false,
+            });
+            return;
+          }
 
-    // Set up auth state change listener
-    supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log("[UAC] 🔔 Auth state changed:", event);
+          if (session?.user) {
+            console.log("[UAC] Session available:", { email: session.user.email });
+            
+            // Update auth state with session info
+            updateAuthState({
+              user: session.user,
+              session: session,
+              loading: true, // Keep loading while we fetch profile
+            });
+
+            // Fetch profile for token refresh and sign in events
+            if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION") {
+              await fetchProfile(session.user.id);
+            }
+          } else if (event !== "SIGNED_OUT") {
+            // No session but not a sign out event - clear state but don't log out
+            console.log("[UAC] No session in auth state change");
+            updateAuthState({
+              user: null,
+              profile: null,
+              session: null,
+              loading: false,
+            });
+          }
+        });
+      }
+
+      // Get the current session
+      const session = await getSession();
 
       if (session?.user) {
+        console.log("[UAC] ✅ Session restored from storage:", { email: session.user.email });
+        
+        // Update state with restored session
         updateAuthState({
           user: session.user,
           session: session,
-          loading: false,
+          loading: true, // Keep loading while we fetch profile
         });
 
-        if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
-          await fetchProfile(session.user.id);
-        }
-      } else {
-        profileService.clearCache();
+        // Fetch the user's profile
+        await fetchProfile(session.user.id);
         
+        console.log("[UAC] ✅ Initialization complete with session");
+      } else {
+        console.log("[UAC] ℹ️ No session found - user not logged in");
         updateAuthState({
           user: null,
           profile: null,
@@ -383,13 +411,20 @@ export async function initialize(): Promise<void> {
           loading: false,
         });
       }
-    });
+    } catch (error) {
+      console.error("[UAC] ❌ Auth initialization error:", error);
+      updateAuthState({ 
+        user: null,
+        profile: null,
+        session: null,
+        loading: false 
+      });
+    } finally {
+      initializePromise = null;
+    }
+  })();
 
-    console.log("[UAC] ✅ Initialization complete");
-  } catch (error) {
-    console.error("[UAC] ❌ Auth initialization error:", error);
-    updateAuthState({ loading: false });
-  }
+  return initializePromise;
 }
 
 export function getAuthState(): AuthState {

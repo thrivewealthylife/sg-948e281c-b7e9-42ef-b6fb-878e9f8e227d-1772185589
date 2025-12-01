@@ -5,16 +5,22 @@ import type { Database } from "./types";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
 const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string;
 
-// Simple storage adapter with fallback
+// Improved storage adapter with better error handling and logging
 const customStorageAdapter = {
   memoryStorage: {} as Record<string, string>,
   
   getItem: (key: string) => {
     try {
-      if (typeof window !== "undefined") {
-        return window.localStorage.getItem(key);
+      if (typeof window !== "undefined" && window.localStorage) {
+        const value = window.localStorage.getItem(key);
+        if (value) {
+          // Also cache in memory as backup
+          customStorageAdapter.memoryStorage[key] = value;
+        }
+        return value;
       }
-      return null;
+      // Fallback to memory storage
+      return customStorageAdapter.memoryStorage[key] || null;
     } catch (error) {
       console.warn("[Storage] LocalStorage read failed, using memory:", error);
       return customStorageAdapter.memoryStorage[key] || null;
@@ -23,25 +29,26 @@ const customStorageAdapter = {
   
   setItem: (key: string, value: string) => {
     try {
-      if (typeof window !== "undefined") {
+      // Always save to memory first
+      customStorageAdapter.memoryStorage[key] = value;
+      
+      if (typeof window !== "undefined" && window.localStorage) {
         window.localStorage.setItem(key, value);
-        customStorageAdapter.memoryStorage[key] = value;
       }
     } catch (error) {
-      console.warn("[Storage] LocalStorage write failed, using memory:", error);
-      customStorageAdapter.memoryStorage[key] = value;
+      console.warn("[Storage] LocalStorage write failed, value saved to memory only:", error);
     }
   },
   
   removeItem: (key: string) => {
     try {
-      if (typeof window !== "undefined") {
+      delete customStorageAdapter.memoryStorage[key];
+      
+      if (typeof window !== "undefined" && window.localStorage) {
         window.localStorage.removeItem(key);
       }
-      delete customStorageAdapter.memoryStorage[key];
     } catch (error) {
       console.warn("[Storage] LocalStorage remove failed:", error);
-      delete customStorageAdapter.memoryStorage[key];
     }
   },
 };
