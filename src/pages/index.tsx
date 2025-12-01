@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
@@ -24,6 +25,7 @@ import { TransformationJourneysSection } from "@/components/TransformationJourne
 import { SixPillarsSection } from "@/components/SixPillarsSection";
 import Link from "next/link";
 import { MoodSelector, type Mood } from "@/components/MoodSelector";
+import { journeySessionService } from "@/services/journeySessionService";
 
 interface PipelineSessionWithPipeline extends Omit<any, 'pipelines'> {
   pipeline: Pipeline;
@@ -75,7 +77,7 @@ export default function HomePage() {
         completedSessions: stats.sessionsCompleted,
         totalMinutes: stats.minutesInvested,
         streak: completionStats.streak,
-        weekProgress: todayStats.weekProgress, // Preserve existing or default
+        weekProgress: todayStats.weekProgress,
       });
 
     } catch (error) {
@@ -85,22 +87,72 @@ export default function HomePage() {
     }
   };
 
-  const startPipeline = async (pipelineId: string) => {
-    if (!user?.id) return;
+  /**
+   * Start a transformation journey by name (e.g., "DailyAlignment")
+   * This is the SINGLE entry point for starting journeys
+   */
+  const startJourney = async (journeyName: string) => {
+    if (!user?.id) {
+      alert("Please sign in to start a journey");
+      router.push("/login");
+      return;
+    }
+
     try {
-      // Use runPipeline which accepts journey names and handles pipeline lookup/creation
-      const result = await pipelineFlowService.runPipeline(pipelineId, user.id);
+      console.log(`[Journey Start] Starting journey: ${journeyName}`);
       
-      if (result.success && result.sessionId) {
-        router.push(`/daily-program/session/${result.sessionId}`);
-      } else {
-        const errorMessage = result.error || "Unknown error occurred";
-        console.error("Error starting pipeline:", errorMessage);
-        alert(`Failed to start journey: ${errorMessage}`);
+      // Check for incomplete journey sessions first
+      const incompleteSessions = await journeySessionService.getIncompleteJourneySessions(user.id);
+      if (incompleteSessions.length > 0) {
+        const incomplete = incompleteSessions[0];
+        console.log(`[Journey Start] Found incomplete journey session: ${incomplete.id}`);
+        
+        // For now, we'll continue with the new journey
+        // In the future, we could ask the user if they want to resume
       }
+
+      // Get current mood for journey session tracking
+      const currentMood = selectedMood || undefined;
+
+      // Step 1: Start the journey session (user-facing tracking)
+      const journeyTitles: Record<string, string> = {
+        "DailyAlignment": "Daily Alignment",
+        "EmotionalReset": "Emotional Reset",
+        "MentalClarity": "Mental Clarity",
+        "WealthAlignment": "Wealth Alignment",
+        "NightReset": "Night Reset",
+        "QuantumAlignment": "Quantum Alignment",
+      };
+      
+      const journeyTitle = journeyTitles[journeyName] || journeyName;
+      const journeySession = await journeySessionService.startJourneySession(
+        user.id,
+        journeyName,
+        journeyTitle,
+        currentMood
+      );
+
+      if (!journeySession) {
+        throw new Error("Failed to create journey session");
+      }
+
+      console.log(`[Journey Start] Created journey session: ${journeySession.id}`);
+
+      // Step 2: Start the pipeline (backend execution engine)
+      const pipelineResult = await pipelineFlowService.runPipeline(journeyName, user.id);
+      
+      if (!pipelineResult.success || !pipelineResult.sessionId) {
+        throw new Error(pipelineResult.error || "Failed to start pipeline");
+      }
+
+      console.log(`[Journey Start] Created pipeline session: ${pipelineResult.sessionId}`);
+
+      // Step 3: Navigate to the pipeline session page
+      router.push(`/daily-program/session/${pipelineResult.sessionId}`);
+
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
-      console.error("Error starting pipeline:", error);
+      console.error("[Journey Start] Error:", error);
       alert(`Failed to start journey: ${errorMessage}`);
     }
   };
@@ -135,12 +187,10 @@ export default function HomePage() {
     const hasCompletedToday = todayStats.completedSessions > 0;
     const hasStreak = todayStats.streak > 0;
 
-    // Helper function to randomly select from message variations
     const randomMessage = (messages: Array<{primary: string; secondary: string}>) => {
       return messages[Math.floor(Math.random() * messages.length)];
     };
 
-    // Mood-based message variations
     if (selectedMood === "stressed" || selectedMood === "anxious" || selectedMood === "overwhelmed") {
       const messages = [
         {
@@ -151,24 +201,13 @@ export default function HomePage() {
           primary: "Feeling overwhelmed? You're about to feel so much lighter.",
           secondary: "Take 8 minutes to release that tension and find your center."
         },
-        {
-          primary: "That heavy feeling? We can transform it in just a few minutes.",
-          secondary: "Let's do a quick reset and get you back to calm confidence."
-        },
-        {
-          primary: "I can sense the pressure. Time to break free from it.",
-          secondary: "A powerful emotional release is exactly what you need right now."
-        }
       ];
       const selected = randomMessage(messages);
       return {
         primary: selected.primary,
         secondary: selected.secondary,
         cta: "Start Emotional Reset",
-        action: () => {
-          const resetPipeline = pipelines.find(p => p.name === "EmotionalReset") || pipelines[0];
-          if (resetPipeline) startPipeline(resetPipeline.id);
-        }
+        action: () => startJourney("EmotionalReset")
       };
     }
 
@@ -178,31 +217,13 @@ export default function HomePage() {
           primary: "Feeling low energy? Let's recharge your mind and body.",
           secondary: "A quick energizing practice will help you feel refreshed and ready."
         },
-        {
-          primary: "Running on empty? Time to refuel your inner fire.",
-          secondary: "10 minutes of intentional practice can completely shift your energy."
-        },
-        {
-          primary: "Energy dipping? Let's bring it back up naturally.",
-          secondary: "No caffeine needed - just powerful mindfulness to restore your vitality."
-        },
-        {
-          primary: "Feeling drained? Your energy reset is just minutes away.",
-          secondary: "Reconnect with your natural energy and feel alive again."
-        }
       ];
       const selected = randomMessage(messages);
       return {
         primary: selected.primary,
         secondary: selected.secondary,
         cta: "Recharge Now",
-        action: () => {
-          const energyPipeline = pipelines.find(p => 
-            p.name.toLowerCase().includes("energy") || 
-            p.name.toLowerCase().includes("reset")
-          ) || pipelines[0];
-          if (energyPipeline) startPipeline(energyPipeline.id);
-        }
+        action: () => startJourney("DailyAlignment")
       };
     }
 
@@ -212,31 +233,13 @@ export default function HomePage() {
           primary: "You're in a powerful state! Let's channel this energy into transformation.",
           secondary: "Your mind is sharp - perfect time for deep inner work."
         },
-        {
-          primary: "This is your moment! Harness this energy for breakthrough work.",
-          secondary: "When you're this focused, you can accomplish anything."
-        },
-        {
-          primary: "You're vibrating at a high frequency right now. Let's amplify it.",
-          secondary: "This clarity and focus is where real transformation happens."
-        },
-        {
-          primary: "Peak state activated! Time to do transformational work.",
-          secondary: "Your mind and body are aligned - let's make magic happen."
-        }
       ];
       const selected = randomMessage(messages);
       return {
         primary: selected.primary,
         secondary: selected.secondary,
         cta: "Start Deep Practice",
-        action: () => {
-          const deepPipeline = pipelines.find(p => 
-            p.name === "QuantumAlignment" || 
-            p.name === "MentalClarity"
-          ) || pipelines[0];
-          if (deepPipeline) startPipeline(deepPipeline.id);
-        }
+        action: () => startJourney("QuantumAlignment")
       };
     }
 
@@ -246,243 +249,69 @@ export default function HomePage() {
           primary: "Beautiful energy! Let's amplify this gratitude and peace.",
           secondary: "Deepening this state will create lasting transformation."
         },
-        {
-          primary: "You're in a sacred space. Let's expand this feeling.",
-          secondary: "When you practice from gratitude, transformation accelerates exponentially."
-        },
-        {
-          primary: "This peaceful state is your natural power. Let's anchor it deeper.",
-          secondary: "Gratitude and peace create the perfect foundation for growth."
-        },
-        {
-          primary: "You're vibrating at the frequency of abundance right now.",
-          secondary: "Let's deepen this beautiful state and make it permanent."
-        }
       ];
       const selected = randomMessage(messages);
       return {
         primary: selected.primary,
         secondary: selected.secondary,
         cta: "Deepen Your Peace",
-        action: () => {
-          const peacePipeline = pipelines.find(p => 
-            p.name.toLowerCase().includes("gratitude") || 
-            p.name.toLowerCase().includes("night") ||
-            p.name.toLowerCase().includes("meditation")
-          ) || pipelines[0];
-          if (peacePipeline) startPipeline(peacePipeline.id);
-        }
+        action: () => startJourney("NightReset")
       };
     }
 
-    // Active session variations
     if (hasActiveSession) {
       const session = activeSessions[0];
       const stepsLeft = session.pipeline.steps.length - (session.state?.completed_steps?.length || 0);
-      const messages = [
-        {
-          primary: "You started your transformation earlier — let's finish what you began.",
-          secondary: `${stepsLeft} more ${stepsLeft === 1 ? 'step' : 'steps'} to complete today's journey.`
-        },
-        {
-          primary: "Your journey is waiting. Time to complete what you started.",
-          secondary: `Just ${stepsLeft} ${stepsLeft === 1 ? 'step' : 'steps'} left - you're almost there!`
-        },
-        {
-          primary: "Finish strong! Your transformation session is calling you back.",
-          secondary: `${stepsLeft} ${stepsLeft === 1 ? 'step remains' : 'steps remain'} to unlock today's breakthrough.`
-        }
-      ];
-      const selected = randomMessage(messages);
       return {
-        primary: selected.primary,
-        secondary: selected.secondary,
+        primary: "You started your transformation earlier — let's finish what you began.",
+        secondary: `${stepsLeft} more ${stepsLeft === 1 ? 'step' : 'steps'} to complete today's journey.`,
         cta: "Continue Session",
         action: () => resumeSession(session.id)
       };
     }
 
-    // Completed today variations
     if (hasCompletedToday) {
-      const messages = [
-        {
-          primary: `You crushed it today! Completed ${todayStats.completedSessions} ${todayStats.completedSessions === 1 ? 'session' : 'sessions'}, ${todayStats.totalMinutes} minutes invested.`,
-          secondary: "Ready for more transformation work, or shall we celebrate your wins?"
-        },
-        {
-          primary: `${todayStats.totalMinutes} minutes of pure transformation today. You're unstoppable!`,
-          secondary: "Want to go deeper? Your momentum is building beautifully."
-        },
-        {
-          primary: `${todayStats.completedSessions} ${todayStats.completedSessions === 1 ? 'session' : 'sessions'} complete! You're showing up powerfully for yourself.`,
-          secondary: "This consistency is creating real, lasting change in your life."
-        }
-      ];
-      const selected = randomMessage(messages);
       return {
-        primary: selected.primary,
-        secondary: selected.secondary,
+        primary: `You crushed it today! Completed ${todayStats.completedSessions} ${todayStats.completedSessions === 1 ? 'session' : 'sessions'}, ${todayStats.totalMinutes} minutes invested.`,
+        secondary: "Ready for more transformation work, or shall we celebrate your wins?",
         cta: "Explore More",
-        action: () => {
-          const quickPipeline = pipelines.find(p => p.type === "quick_reset") || pipelines[0];
-          if (quickPipeline) startPipeline(quickPipeline.id);
-        }
+        action: () => startJourney("MentalClarity")
       };
     }
 
-    // Time-based message variations
     if (hour >= 5 && hour < 12) {
       const time = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-      const messages = [
-        {
-          primary: `It's ${time} — Perfect time to align your energy for the day ahead.`,
-          secondary: hasStreak ? `Start your Morning Routine and keep your ${todayStats.streak}-day streak alive` : "Start your Morning Routine and set the tone for success"
-        },
-        {
-          primary: `Good morning! ${time} is your power hour for transformation.`,
-          secondary: hasStreak ? `Your ${todayStats.streak}-day streak deserves another win today` : "Win the morning, win the day - let's begin with intention"
-        },
-        {
-          primary: `The day is yours! ${time} - fresh energy, fresh possibilities.`,
-          secondary: hasStreak ? `Keep that ${todayStats.streak}-day momentum going strong` : "This morning practice will shape your entire day"
-        },
-        {
-          primary: `${time} - Your mind is clear, your energy is high. Time to align.`,
-          secondary: hasStreak ? `Day ${todayStats.streak + 1} of your transformation journey starts now` : "Morning practices create unstoppable momentum"
-        }
-      ];
-      const selected = randomMessage(messages);
       return {
-        primary: selected.primary,
-        secondary: selected.secondary,
+        primary: `It's ${time} — Perfect time to align your energy for the day ahead.`,
+        secondary: hasStreak ? `Start your Morning Routine and keep your ${todayStats.streak}-day streak alive` : "Start your Morning Routine and set the tone for success",
         cta: "Start Morning Routine",
-        action: () => {
-          const morningPipeline = pipelines.find(p => p.type === "daily_routine" && p.name.toLowerCase().includes("morning"));
-          if (morningPipeline) {
-            startPipeline(morningPipeline.id);
-          } else {
-            const fallback = pipelines.find(p => p.type === "daily_routine") || pipelines[0];
-            if (fallback) startPipeline(fallback.id);
-          }
-        }
+        action: () => startJourney("DailyAlignment")
       };
     }
 
     if (hour >= 12 && hour < 18) {
-      const messages = [
-        {
-          primary: "Midday energy dip? Time to recharge and refocus.",
-          secondary: hasStreak ? `A quick reset will keep your ${todayStats.streak}-day streak alive` : "A 5-minute reset can transform your afternoon."
-        },
-        {
-          primary: "Afternoon slump? Not anymore. Let's shift that energy.",
-          secondary: hasStreak ? `Maintain your ${todayStats.streak}-day momentum with a quick practice` : "Reset your mind and finish the day strong."
-        },
-        {
-          primary: "Midday is the perfect time for a power reset.",
-          secondary: hasStreak ? `Your ${todayStats.streak}-day streak deserves this boost` : "Quick recalibration = powerful afternoon ahead."
-        },
-        {
-          primary: "The afternoon is calling for renewed focus and energy.",
-          secondary: hasStreak ? `Day ${todayStats.streak} isn't over yet - one more practice` : "A brief reset creates afternoon magic."
-        }
-      ];
-      const selected = randomMessage(messages);
       return {
-        primary: selected.primary,
-        secondary: selected.secondary,
+        primary: "Midday energy dip? Time to recharge and refocus.",
+        secondary: hasStreak ? `A quick reset will keep your ${todayStats.streak}-day streak alive` : "A 5-minute reset can transform your afternoon.",
         cta: "Start Quick Reset",
-        action: () => {
-          const quickPipeline = pipelines.find(p => p.type === "quick_reset") || 
-                               pipelines.find(p => p.name.toLowerCase().includes("breathing")) ||
-                               pipelines.find(p => p.name.toLowerCase().includes("innercise"));
-          if (quickPipeline) {
-            startPipeline(quickPipeline.id);
-          } else {
-            const fallback = pipelines[0];
-            if (fallback) startPipeline(fallback.id);
-          }
-        }
+        action: () => startJourney("EmotionalReset")
       };
     }
 
     if (hour >= 18 && hour < 22) {
-      const messages = [
-        {
-          primary: "Time to transition from doing to being.",
-          secondary: hasStreak ? `End your day strong with an evening practice and maintain that ${todayStats.streak}-day streak` : "An evening practice helps you release and restore."
-        },
-        {
-          primary: "The day's work is done. Now it's time to restore your spirit.",
-          secondary: hasStreak ? `Complete day ${todayStats.streak} with an evening reflection` : "Evening is for releasing what no longer serves you."
-        },
-        {
-          primary: "As the sun sets, let's set your intentions for rest and renewal.",
-          secondary: hasStreak ? `Your ${todayStats.streak}-day journey continues with evening peace` : "Evening practices create deep, restorative sleep."
-        },
-        {
-          primary: "Transition into evening with grace and intention.",
-          secondary: hasStreak ? `Keep that ${todayStats.streak}-day streak going with gentle practice` : "Let go of the day, embrace the night with gratitude."
-        }
-      ];
-      const selected = randomMessage(messages);
       return {
-        primary: selected.primary,
-        secondary: selected.secondary,
+        primary: "Time to transition from doing to being.",
+        secondary: hasStreak ? `End your day strong with an evening practice and maintain that ${todayStats.streak}-day streak` : "An evening practice helps you release and restore.",
         cta: "Start Evening Practice",
-        action: () => {
-          const eveningPipeline = pipelines.find(p => 
-            p.name.toLowerCase().includes("evening") || 
-            p.name.toLowerCase().includes("reflection") ||
-            p.name.toLowerCase().includes("visualization")
-          ) || pipelines.find(p => p.type === "transformation");
-          if (eveningPipeline) {
-            startPipeline(eveningPipeline.id);
-          } else {
-            const fallback = pipelines[0];
-            if (fallback) startPipeline(fallback.id);
-          }
-        }
+        action: () => startJourney("NightReset")
       };
     }
 
-    // Late night variations
-    const messages = [
-      {
-        primary: "Rest is part of the transformation.",
-        secondary: "Perhaps a gentle reflection before sleep?"
-      },
-      {
-        primary: "Even at this hour, peace is available to you.",
-        secondary: "A brief practice can ensure deep, restorative sleep."
-      },
-      {
-        primary: "Nighttime is for restoration and renewal.",
-        secondary: "A gentle practice will prepare you for tomorrow's transformation."
-      },
-      {
-        primary: "The quiet of night invites deep reflection.",
-        secondary: "Let's ease into rest with intention and gratitude."
-      }
-    ];
-    const selected = randomMessage(messages);
     return {
-      primary: selected.primary,
-      secondary: selected.secondary,
+      primary: "Rest is part of the transformation.",
+      secondary: "Perhaps a gentle reflection before sleep?",
       cta: "Gentle Reflection",
-      action: () => {
-        const gentlePipeline = pipelines.find(p => 
-          p.name.toLowerCase().includes("gentle") || 
-          p.name.toLowerCase().includes("gratitude") ||
-          p.name.toLowerCase().includes("meditation")
-        ) || pipelines.find(p => p.type === "meditation");
-        if (gentlePipeline) {
-          startPipeline(gentlePipeline.id);
-        } else {
-          const fallback = pipelines[0];
-          if (fallback) startPipeline(fallback.id);
-        }
-      }
+      action: () => startJourney("NightReset")
     };
   };
 
@@ -516,14 +345,11 @@ export default function HomePage() {
   return (
     <AppLayout>
       <div className="container max-w-7xl mx-auto px-3 py-5 space-y-5">
-        {/* Refined Hero Section - Brand Colors */}
         <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${getTimeBasedGradient()} border border-primary/20 dark:border-primary/30 shadow-lg`}>
           <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgzMCw1OCw5NSwwLjA1KSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+')] opacity-40"></div>
           
           <div className="relative px-5 py-8 md:px-8 md:py-12 space-y-6">
-            {/* Greeting and Context Message */}
             <div className="space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
-              {/* Greeting with inline mood selector */}
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-brand-gradient leading-tight">
                   {greeting.text}, {greeting.name}
@@ -559,7 +385,6 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Motivational Strip - Keep as is */}
         <MotivationalStrip 
           completedSessions={todayStats.completedSessions}
           totalMinutes={todayStats.totalMinutes}
@@ -567,13 +392,10 @@ export default function HomePage() {
           weekProgress={todayStats.weekProgress}
         />
 
-        {/* Transformation Journeys Section */}
-        <TransformationJourneysSection onStartJourney={startPipeline} />
+        <TransformationJourneysSection onStartJourney={startJourney} />
 
-        {/* 6 Pillars Section */}
         <SixPillarsSection />
 
-        {/* Active Sessions - Brand Colors */}
         {activeSessions.length > 0 && (
           <Card className="border border-secondary/40 dark:border-secondary/40 bg-gradient-to-br from-secondary/10 via-accent/5 to-primary/10 dark:from-secondary/5 dark:via-accent/5 dark:to-primary/5 shadow-md">
             <CardHeader className="space-y-2 pb-3 px-5 pt-5">
@@ -632,8 +454,6 @@ export default function HomePage() {
             </CardContent>
           </Card>
         )}
-
-        {/* End of homepage content */}
       </div>
     </AppLayout>
   );
