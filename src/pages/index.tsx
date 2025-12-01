@@ -88,10 +88,18 @@ export default function HomePage() {
   const startPipeline = async (pipelineId: string) => {
     if (!user?.id) return;
     try {
-      const session = await pipelineFlowService.startSession(user.id, pipelineId);
-      router.push(`/daily-program/session/${session.id}`);
+      // Use runPipeline which accepts journey names and handles pipeline lookup/creation
+      const result = await pipelineFlowService.runPipeline(pipelineId, user.id);
+      
+      if (result.success && result.sessionId) {
+        router.push(`/daily-program/session/${result.sessionId}`);
+      } else {
+        console.error("Error starting pipeline:", result.error);
+        alert(`Failed to start journey: ${result.error}`);
+      }
     } catch (error) {
       console.error("Error starting pipeline:", error);
+      alert("Failed to start journey. Please try again.");
     }
   };
 
