@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
@@ -102,6 +101,84 @@ export default function HomePage() {
     }
   };
 
+  // Dynamic greeting logic
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    const name = user?.email?.split('@')[0] || 'there';
+    
+    if (hour >= 5 && hour < 12) return { emoji: '☀️', text: 'Good Morning', name };
+    if (hour >= 12 && hour < 18) return { emoji: '🌤️', text: 'Good Afternoon', name };
+    if (hour >= 18 && hour < 22) return { emoji: '🌆', text: 'Good Evening', name };
+    return { emoji: '🌙', text: 'Still up', name };
+  };
+
+  const getContextualMessage = () => {
+    const hour = new Date().getHours();
+    const hasActiveSession = activeSessions.length > 0;
+    const hasCompletedToday = todayStats.completedSessions > 0;
+    const hasStreak = todayStats.streak > 0;
+    const dayOfWeek = new Date().getDay();
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+
+    // Active session - priority message
+    if (hasActiveSession) {
+      const session = activeSessions[0];
+      const stepsLeft = session.pipeline.steps.length - (session.state?.completed_steps?.length || 0);
+      return {
+        primary: "You started your transformation earlier - let's finish what you began.",
+        secondary: `${stepsLeft} more ${stepsLeft === 1 ? 'step' : 'steps'} to complete today's journey.`,
+        cta: "Continue"
+      };
+    }
+
+    // Completed today - celebration
+    if (hasCompletedToday) {
+      return {
+        primary: `You crushed it today! 🎉 Completed ${todayStats.completedSessions} ${todayStats.completedSessions === 1 ? 'session' : 'sessions'}, ${todayStats.totalMinutes} minutes invested.`,
+        secondary: "Ready for more, or shall we celebrate your wins?",
+        cta: "Explore More"
+      };
+    }
+
+    // Morning routine suggestion
+    if (hour >= 5 && hour < 12) {
+      const time = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      return {
+        primary: `It's ${time} - Perfect time to align your energy for the day ahead.`,
+        secondary: hasStreak ? `Ready to start your Morning Routine? You're on a ${todayStats.streak}-day streak! 🔥` : "Ready to start your Morning Routine?",
+        cta: "Start Morning Routine"
+      };
+    }
+
+    // Afternoon reset
+    if (hour >= 12 && hour < 18) {
+      return {
+        primary: "Midday energy dip? Time to recharge and refocus.",
+        secondary: hasStreak ? `Keep your ${todayStats.streak}-day streak alive with a quick reset! 🔥` : "A 5-minute reset can transform your afternoon.",
+        cta: "Quick Reset"
+      };
+    }
+
+    // Evening wind-down
+    if (hour >= 18 && hour < 22) {
+      return {
+        primary: "Time to transition from doing to being.",
+        secondary: hasStreak ? `End your day strong and maintain that ${todayStats.streak}-day streak! 🔥` : "An evening practice helps you release and restore.",
+        cta: "Evening Practice"
+      };
+    }
+
+    // Late night gentle reminder
+    return {
+      primary: "Rest is part of the transformation.",
+      secondary: "Perhaps a gentle reflection before sleep?",
+      cta: "Quick Reflection"
+    };
+  };
+
+  const greeting = getGreeting();
+  const contextMessage = getContextualMessage();
+
   if (authLoading || loading) {
     return (
       <AppLayout>
@@ -118,13 +195,54 @@ export default function HomePage() {
   return (
     <AppLayout>
       <div className="container max-w-7xl mx-auto px-4 py-8 space-y-8">
-        <div className="text-center space-y-4 py-8">
-          <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 bg-clip-text text-transparent">
-            Your Daily Transformation Journey
-          </h1>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Structured programs that guide you through proven practices for mind, body, and spirit alignment
-          </p>
+        {/* Dynamic Greeting Section */}
+        <div className="relative py-12 md:py-16 text-center space-y-6 overflow-hidden">
+          {/* Subtle background gradient */}
+          <div className="absolute inset-0 bg-gradient-to-br from-purple-50/50 via-pink-50/30 to-blue-50/50 dark:from-purple-950/20 dark:via-pink-950/10 dark:to-blue-950/20 rounded-3xl" />
+          
+          {/* Content */}
+          <div className="relative space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            {/* Greeting */}
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold">
+              <span className="text-5xl md:text-6xl lg:text-7xl mr-3">{greeting.emoji}</span>
+              <span className="bg-gradient-to-r from-purple-600 via-pink-600 to-blue-600 bg-clip-text text-transparent">
+                {greeting.text}, {greeting.name}!
+              </span>
+            </h1>
+
+            {/* Contextual Message */}
+            <div className="max-w-2xl mx-auto space-y-3">
+              <p className="text-lg md:text-xl text-foreground/90 font-medium leading-relaxed">
+                {contextMessage.primary}
+              </p>
+              <p className="text-base md:text-lg text-muted-foreground leading-relaxed">
+                {contextMessage.secondary}
+              </p>
+            </div>
+
+            {/* Quick CTA (optional, can be removed if too much) */}
+            {activeSessions.length === 0 && todayStats.completedSessions === 0 && (
+              <div className="pt-4">
+                <Button 
+                  size="lg"
+                  className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white px-8 py-6 text-lg shadow-lg hover:shadow-xl transition-all"
+                  onClick={() => {
+                    const hour = new Date().getHours();
+                    if (hour >= 5 && hour < 12) {
+                      const morningPipeline = pipelines.find(p => p.type === "daily_routine");
+                      if (morningPipeline) startPipeline(morningPipeline.id);
+                    } else {
+                      const quickReset = pipelines.find(p => p.type === "quick_reset");
+                      if (quickReset) startPipeline(quickReset.id);
+                    }
+                  }}
+                >
+                  <Play className="h-5 w-5 mr-2" />
+                  {contextMessage.cta}
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
