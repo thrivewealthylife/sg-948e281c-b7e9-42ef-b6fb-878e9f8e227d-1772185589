@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { Button } from "@/components/ui/button";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
-import { Star, User, Settings, LogOut, Crown } from "lucide-react";
+import { Star, User, Settings, LogOut, Crown, Home, Calendar, BookOpen } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +15,12 @@ import { Badge } from "@/components/ui/badge";
 
 export function Navigation() {
   const { user, profile, isAuthenticated, logout } = useUniversalAuth();
+
+  const navItems = [
+    { href: "/", label: "Home", icon: Home },
+    { href: "/daily-program", label: "Daily Program", icon: Calendar },
+    { href: "/pillars", label: "Pillars", icon: BookOpen },
+  ];
 
   return (
     <header className="border-b border-border bg-card/80 backdrop-blur-xl sticky top-0 z-50">
