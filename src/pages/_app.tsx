@@ -8,6 +8,7 @@ import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { useEffect } from "react";
 
+import SEO from "@/components/SEO";
 function MyApp({ Component, pageProps }: AppProps) {
   // Register service worker
   useEffect(() => {
@@ -57,7 +58,9 @@ function MyApp({ Component, pageProps }: AppProps) {
   }, []);
 
   return (
-    <ThemeProvider
+    <>
+<SEO />
+<ThemeProvider
       attribute="class"
       defaultTheme="system"
       enableSystem
@@ -73,7 +76,8 @@ function MyApp({ Component, pageProps }: AppProps) {
         </CurrencyProvider>
       </I18nProvider>
     </ThemeProvider>
-  );
+  
+</>);
 }
 
 export default MyApp;

@@ -221,7 +221,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   type ToolItem = { href: string; label: string; icon: React.ElementType };
   const wellnessTools: ToolItem[] = [
     { href: "/quick-reset", label: "Quick Reset", icon: Zap },
-    { href: "/documents", label: "Documents", icon: FileText },
+    { href: "/journaling", label: "Journaling", icon: BookOpen },
     { href: "/habits", label: "Habits", icon: Calendar },
     { href: "/gratitude", label: "Gratitude", icon: Heart },
     { href: "/visualization", label: "Visualization", icon: Eye },
