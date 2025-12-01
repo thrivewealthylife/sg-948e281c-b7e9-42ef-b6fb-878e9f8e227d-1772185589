@@ -20,6 +20,7 @@ import { pipelineFlowService } from "@/services/pipelineFlowService";
 import type { Pipeline } from "@/services/pipelineFlowService";
 import { PipelineCard } from "@/components/daily-program/PipelineCard";
 import { MotivationalStrip } from "@/components/MotivationalStrip";
+import { TransformationJourneysSection } from "@/components/TransformationJourneysSection";
 import Link from "next/link";
 
 interface PipelineSessionWithPipeline extends Omit<any, 'pipelines'> {
@@ -294,6 +295,9 @@ export default function HomePage() {
           streak={todayStats.streak}
           weekProgress={todayStats.weekProgress}
         />
+
+        {/* Transformation Journeys Section - NEW PREMIUM FEATURE */}
+        <TransformationJourneysSection onStartJourney={startPipeline} />
 
         {/* Active Sessions - Refined Design */}
         {activeSessions.length > 0 && (
