@@ -227,14 +227,27 @@ async function executeClosingAnchor(
 async function updateDailyProgress(userId: string, sessionData: any): Promise<void> {
   try {
     const { supabase } = await import("@/integrations/supabase/client");
+    const { pillarsService } = await import("./pillarsService");
     
-    // Update user progress
+    // For DailyExercise, we need a general pillar to associate progress with.
+    // Let's try to find a "General" or "Mindset" pillar, or fallback to the first one.
+    const pillars = await pillarsService.getPillars();
+    const dailyPillar = pillars.find(p => p.name.toLowerCase() === 'master your mind') || pillars[0];
+    
+    if (!dailyPillar) {
+      console.error("[DailyExercise] No pillars found. Cannot update progress.");
+      return;
+    }
+    const pillarId = dailyPillar.id;
+
+    // Update user progress for the specific pillar
     const today = new Date().toISOString().split('T')[0];
     
     const { data: existingProgress } = await supabase
       .from("user_progress")
       .select("*")
       .eq("user_id", userId)
+      .eq("pillar_id", pillarId)
       .maybeSingle();
 
     if (existingProgress) {
@@ -243,9 +256,10 @@ async function updateDailyProgress(userId: string, sessionData: any): Promise<vo
       yesterday.setDate(yesterday.getDate() - 1);
       const yesterdayStr = yesterday.toISOString().split('T')[0];
 
-      const newStreak = lastPracticeDate === yesterdayStr || lastPracticeDate === today
-        ? (existingProgress.streak_count || 0) + (lastPracticeDate !== today ? 1 : 0)
-        : 1;
+      const isNewDay = lastPracticeDate !== today;
+      const isConsecutive = lastPracticeDate === yesterdayStr;
+
+      const newStreak = isNewDay ? (isConsecutive ? (existingProgress.streak_count || 0) + 1 : 1) : (existingProgress.streak_count || 0);
 
       await supabase
         .from("user_progress")
@@ -261,6 +275,7 @@ async function updateDailyProgress(userId: string, sessionData: any): Promise<vo
         .from("user_progress")
         .insert({
           user_id: userId,
+          pillar_id: pillarId,
           total_sessions: 1,
           streak_count: 1,
           last_practice_date: today

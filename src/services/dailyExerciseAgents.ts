@@ -267,18 +267,19 @@ class JournalingInsightAgent {
   }
 
   private async saveJournalEntry(
-    userId: string, 
-    entry: string, 
+    userId: string,
+    entry: string,
     aiInsight: string
   ): Promise<void> {
     try {
-      await supabase.from("gratitude_journal").insert({
+      await supabase.from("gratitude_entries").insert({
         user_id: userId,
-        entry_type: "daily_exercise_micro_journal",
-        gratitude_text: entry,
-        metadata: { 
+        entry_text: entry,
+        tags: ["daily_exercise_micro_journal"],
+        mood: "reflective", // default mood for this entry type
+        metadata: {
           ai_insight: aiInsight,
-          source: "daily_exercise_pipeline" 
+          source: "daily_exercise_pipeline"
         }
       });
     } catch (error) {
@@ -373,19 +374,35 @@ export async function loadUserState(userId: string): Promise<UserState> {
       .eq("user_id", userId)
       .maybeSingle();
 
-    // Load progress
-    const { data: progress } = await supabase
+    // Load general user progress (e.g., streaks)
+    // Assuming a general progress record exists. If not, this might be null.
+    const { data: generalProgress } = await supabase
       .from("user_progress")
-      .select("streak_count, pillar_progress")
+      .select("streak_count")
       .eq("user_id", userId)
+      // A general progress record might not have a pillar_id, or we might need a specific one.
+      // For now, let's get the one with the most recent activity.
       .order("updated_at", { ascending: false })
       .limit(1)
       .maybeSingle();
 
+    // Load pillar-specific progress
+    const { data: pillarProgressData } = await supabase
+      .from("pillar_progress")
+      .select("pillar_name, progress_percentage")
+      .eq("user_id", userId);
+
+    const pillarProgress: Record<string, number> = {};
+    if (pillarProgressData) {
+      for (const p of pillarProgressData) {
+        pillarProgress[p.pillar_name] = p.progress_percentage;
+      }
+    }
+
     // Load recent journal entries
     const { data: recentEntries } = await supabase
-      .from("gratitude_journal")
-      .select("gratitude_text")
+      .from("gratitude_entries")
+      .select("entry_text")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(5);
@@ -395,10 +412,10 @@ export async function loadUserState(userId: string): Promise<UserState> {
     return {
       userId,
       emotion: metadata.currentEmotion,
-      recentJournalEntries: recentEntries?.map(e => e.gratitude_text || "").filter(Boolean) || [],
-      pillarProgress: (progress?.pillar_progress as Record<string, number>) || {},
+      recentJournalEntries: recentEntries?.map(e => e.entry_text || "").filter(Boolean) || [],
+      pillarProgress: pillarProgress,
       goals: Array.isArray(goalsData?.goals) ? goalsData.goals : [],
-      currentStreak: progress?.streak_count || 0,
+      currentStreak: generalProgress?.streak_count || 0,
       preferences: {
         primaryFocus: goalsData?.primary_focus_pillar_id,
         coachingTone: metadata.coachingTone,
