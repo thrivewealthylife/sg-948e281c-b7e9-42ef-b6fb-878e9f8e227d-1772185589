@@ -63,15 +63,16 @@ export interface PipelineStep {
 export interface Pipeline {
   id: string;
   name: string;
-  description: string;
+  description: string | null;
   type: string;
-  pillar_id?: string;
+  pillar_id?: string | null;
   steps: PipelineStep[];
-  estimated_duration: number;
-  is_active: boolean;
+  estimated_duration_minutes: number | null;
+  is_active: boolean | null;
   tags?: string[];
   created_at: string;
-  updated_at?: string;
+  updated_at?: string | null;
+  created_by?: string | null;
 }
 
 export interface PipelineSession {
@@ -883,5 +884,88 @@ Provide a personalized, encouraging insight that:
       console.error("Error getting AI insight:", error);
       return "Thank you for sharing. Your reflection shows genuine engagement with this practice.";
     }
+  },
+
+  async listPipelines(): Promise<Pipeline[]> {
+    return this.getAllPipelines({ is_active: true });
+  },
+
+  async startSession(userId: string, pipelineId: string): Promise<PipelineSession> {
+    const session = await this.startPipelineSession(userId, pipelineId);
+    if (!session) {
+      throw new Error("Failed to start pipeline session");
+    }
+    return session;
+  },
+
+  async getSession(sessionId: string): Promise<PipelineSession | null> {
+    return this.getPipelineSession(sessionId);
+  },
+
+  async getActiveSessions(userId: string): Promise<PipelineSession[]> {
+    const sessions = await this.getUserActiveSessions(userId);
+    return sessions.map(s => ({
+      ...s,
+      status: s.completed_at ? "completed" : "active",
+      completed_steps: Array.isArray(s.state?.completed_steps) ? s.state.completed_steps : []
+    } as PipelineSession));
+  },
+
+  async completeStep(
+    sessionId: string,
+    stepId: string,
+    stepData: Record<string, any>
+  ): Promise<PipelineSession> {
+    const session = await this.getPipelineSession(sessionId);
+    if (!session) {
+      throw new Error("Session not found");
+    }
+
+    const pipeline = await this.getPipeline(session.pipeline_id);
+    if (!pipeline) {
+      throw new Error("Pipeline not found");
+    }
+
+    const currentStepIndex = pipeline.steps.findIndex(s => s.id === stepId);
+    if (currentStepIndex === -1) {
+      throw new Error("Step not found");
+    }
+
+    const newCompletedSteps = [...(session.state?.completed_steps || []), stepId];
+    const nextStepIndex = currentStepIndex + 1;
+    const isCompleted = nextStepIndex >= pipeline.steps.length;
+
+    const updates: any = {
+      state: {
+        ...session.state,
+        completed_steps: newCompletedSteps,
+        step_data: {
+          ...(session.state?.step_data || {}),
+          [stepId]: stepData
+        },
+        total_duration: (session.state?.total_duration || 0) + (pipeline.steps[currentStepIndex].duration || 0)
+      },
+      current_step_index: nextStepIndex,
+      current_step_id: isCompleted ? null : pipeline.steps[nextStepIndex]?.id
+    };
+
+    if (isCompleted) {
+      updates.completed_at = new Date().toISOString();
+    }
+
+    const { data, error } = await supabase
+      .from("pipeline_sessions")
+      .update(updates)
+      .eq("id", sessionId)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    return {
+      ...data,
+      status: data.completed_at ? "completed" : "active",
+      completed_steps: newCompletedSteps
+    } as PipelineSession;
   }
 };
