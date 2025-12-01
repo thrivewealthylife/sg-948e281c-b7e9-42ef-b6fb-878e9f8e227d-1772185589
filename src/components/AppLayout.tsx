@@ -88,7 +88,7 @@ const navigationItems: NavItem[] = [
 
 const mainNavLinks = [
   {
-    href: "/today",
+    href: "/",
     icon: Sunrise,
     label: "Today",
   },
@@ -281,8 +281,8 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   }, [router]);
 
   const isActive = (path: string) => {
-    if (path === "/today") {
-      return activeRoute === "/today";
+    if (path === "/") {
+      return activeRoute === "/" || activeRoute === "/today";
     }
     return activeRoute.startsWith(path);
   };
@@ -329,7 +329,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
         <header className={cn("sticky top-0 z-50 w-full bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60", !headerBorderless && "border-b")}>
           <div className="container flex h-16 items-center justify-between px-4">
             <div className="flex items-center gap-6">
-              <Link href="/today" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
+              <Link href="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
                 <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white font-bold ring-2 ring-background shadow-lg">
                   <span className="text-sm">TWL</span>
                 </div>
