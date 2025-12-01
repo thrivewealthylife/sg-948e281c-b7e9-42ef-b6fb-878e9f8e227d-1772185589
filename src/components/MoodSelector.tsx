@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -18,6 +18,8 @@ import {
   ChevronDown
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+const MOOD_STORAGE_KEY = "twl_user_mood";
 
 export type Mood = 
   | "energized" 
@@ -102,6 +104,20 @@ interface MoodSelectorProps {
 }
 
 export function MoodSelector({ selectedMood, onMoodChange }: MoodSelectorProps) {
+  // Load mood from localStorage on mount
+  useEffect(() => {
+    const savedMood = localStorage.getItem(MOOD_STORAGE_KEY);
+    if (savedMood && !selectedMood) {
+      onMoodChange(savedMood as Mood);
+    }
+  }, []);
+
+  // Save mood to localStorage when it changes
+  const handleMoodChange = (mood: Mood) => {
+    localStorage.setItem(MOOD_STORAGE_KEY, mood);
+    onMoodChange(mood);
+  };
+
   const selectedMoodOption = MOOD_OPTIONS.find(m => m.value === selectedMood);
   const DefaultIcon = Smile;
 
@@ -155,7 +171,7 @@ export function MoodSelector({ selectedMood, onMoodChange }: MoodSelectorProps) 
               return (
                 <DropdownMenuItem
                   key={mood.value}
-                  onClick={() => onMoodChange(mood.value)}
+                  onClick={() => handleMoodChange(mood.value)}
                   className={cn(
                     "flex items-center gap-3 p-2.5 rounded-lg cursor-pointer transition-all",
                     isSelected && "bg-primary/10 dark:bg-primary/20"
