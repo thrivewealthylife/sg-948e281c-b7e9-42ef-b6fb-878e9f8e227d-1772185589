@@ -127,20 +127,8 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
 
   // Start journey and track in Supabase
   const handleStartJourney = async (journey: Journey) => {
-    if (user?.id) {
-      try {
-        // Save user's current mood before starting journey (if selected)
-        const currentMood = await moodService.getLatestMood(user.id);
-        
-        // Mood is already saved via MoodSelector component
-        // No need to create a separate journey session - the pipeline service handles this
-      } catch (error) {
-        console.error("Error saving mood:", error);
-        // Continue anyway - don't block the user
-      }
-    }
-    
-    // Call the parent's onStartJourney to navigate to the journey
+    // Simply call the parent's onStartJourney to navigate to the journey
+    // The pipelineFlowService.runPipeline handles all session creation
     onStartJourney(journey.name);
   };
 
@@ -174,8 +162,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                 return (
                   <CarouselItem key={journey.id} className="pl-2 md:pl-4 basis-full md:basis-1/2 lg:basis-1/3">
                     <Card 
-                      className="h-full flex flex-col border-2 hover:shadow-xl transition-all cursor-pointer group hover:scale-[1.02] relative overflow-hidden"
-                      onClick={() => setSelectedJourney(journey)}
+                      className="h-full flex flex-col border-2 hover:shadow-xl transition-all group hover:scale-[1.02] relative overflow-hidden"
                     >
                       <div className={`absolute inset-0 bg-gradient-to-br ${journey.gradient} opacity-5 group-hover:opacity-10 transition-opacity`} />
                       
@@ -351,11 +338,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
               return (
                 <Card 
                   key={journey.id}
-                  className="hover:shadow-lg transition-all cursor-pointer group"
-                  onClick={() => {
-                    setSelectedJourney(journey);
-                    setShowAllJourneys(false);
-                  }}
+                  className="hover:shadow-lg transition-all group"
                 >
                   <CardHeader className="space-y-3 pb-3">
                     <div className="flex items-start gap-3">
