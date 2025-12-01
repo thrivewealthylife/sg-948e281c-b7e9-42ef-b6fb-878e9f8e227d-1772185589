@@ -70,6 +70,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // CRITICAL: Skip all non-GET requests (POST, PUT, DELETE, PATCH)
+  // The Cache API only supports caching GET requests
+  if (request.method !== 'GET') {
+    return;
+  }
+
   // Skip API calls, Supabase, and authentication requests
   if (
     url.pathname.startsWith('/api/') ||
