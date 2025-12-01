@@ -318,7 +318,16 @@ export default function HomePage() {
         <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${getTimeBasedGradient()} border border-primary/20 dark:border-primary/30 shadow-lg`}>
           <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgzMCw1OCw5NSwwLjA1KSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+')] opacity-40"></div>
           
-          <div className="relative px-5 py-8 md:px-8 md:py-12 space-y-4">
+          <div className="relative px-5 py-8 md:px-8 md:py-12 space-y-6">
+            {/* Mood Selector */}
+            <div className="animate-in fade-in slide-in-from-top-4 duration-500">
+              <MoodSelector 
+                selectedMood={selectedMood} 
+                onMoodChange={setSelectedMood} 
+              />
+            </div>
+
+            {/* Greeting and Context Message */}
             <div className="space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
               <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-brand-gradient leading-tight">
                 {greeting.text}, {greeting.name}
