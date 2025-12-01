@@ -125,6 +125,14 @@ export default function HomePage() {
       };
       
       const journeyTitle = journeyTitles[journeyName] || journeyName;
+      
+      console.log("[Journey Start] Creating journey session with:", {
+        userId: user.id,
+        journeyName,
+        journeyTitle,
+        moodBefore: currentMood,
+      });
+
       const journeySession = await journeySessionService.startJourneySession(
         user.id,
         journeyName,
@@ -132,11 +140,7 @@ export default function HomePage() {
         currentMood
       );
 
-      if (!journeySession) {
-        throw new Error("Failed to create journey session");
-      }
-
-      console.log(`[Journey Start] Created journey session: ${journeySession.id}`);
+      console.log(`[Journey Start] Created journey session: ${journeySession?.id}`);
 
       // Step 2: Start the pipeline (backend execution engine)
       const pipelineResult = await pipelineFlowService.runPipeline(journeyName, user.id);
@@ -153,7 +157,7 @@ export default function HomePage() {
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
       console.error("[Journey Start] Error:", error);
-      alert(`Failed to start journey: ${errorMessage}`);
+      alert(`Failed to start journey: ${errorMessage}\n\nPlease check the console for more details.`);
     }
   };
 

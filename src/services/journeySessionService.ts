@@ -25,6 +25,13 @@ export const journeySessionService = {
     moodBefore?: string
   ): Promise<JourneySession | null> {
     try {
+      console.log("[Journey Session] Starting journey session:", {
+        userId,
+        journeyName,
+        journeyTitle,
+        moodBefore,
+      });
+
       const { data, error } = await supabase
         .from("user_journey_sessions")
         .insert({
@@ -38,14 +45,15 @@ export const journeySessionService = {
         .single();
 
       if (error) {
-        console.error("Error starting journey session:", error);
-        return null;
+        console.error("[Journey Session] Supabase error:", error);
+        throw new Error(`Failed to create journey session: ${error.message}`);
       }
 
+      console.log("[Journey Session] Successfully created:", data);
       return data as JourneySession;
     } catch (error) {
-      console.error("Exception starting journey session:", error);
-      return null;
+      console.error("[Journey Session] Exception:", error);
+      throw error;
     }
   },
 
