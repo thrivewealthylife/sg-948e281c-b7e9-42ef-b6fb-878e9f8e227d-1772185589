@@ -488,7 +488,7 @@ export default function HomePage() {
                                 {recommended.name}
                               </CardTitle>
                               <p className="text-sm text-muted-foreground font-medium mt-1">
-                                {recommended.estimated_minutes} minutes • {recommended.steps.length} steps
+                                {recommended.estimated_duration_minutes} minutes • {recommended.steps.length} steps
                               </p>
                             </div>
                           </div>

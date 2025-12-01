@@ -56,7 +56,11 @@ export interface Pipeline {
   description: string;
   type: "daily_routine" | "transformation" | "quick_reset" | "meditation";
   steps: PipelineStep[];
-  estimated_minutes: number;
+  estimated_duration_minutes: number;
+  tags?: string[] | null;
+  pillar_id?: string | null;
+  is_active?: boolean;
+  created_by?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -233,7 +237,7 @@ const evaluateCondition = (
 };
 
 export const pipelineFlowService = {
-  async createPipeline(pipeline: Omit<Pipeline, "id" | "created_at">): Promise<Pipeline> {
+  async createPipeline(pipeline: Omit<Pipeline, "id" | "created_at" | "updated_at">): Promise<Pipeline> {
     const { data, error } = await supabase
       .from("pipelines")
       .insert({
@@ -245,6 +249,7 @@ export const pipelineFlowService = {
         estimated_duration_minutes: pipeline.estimated_duration_minutes,
         is_active: pipeline.is_active,
         created_by: pipeline.created_by,
+        tags: pipeline.tags,
       })
       .select()
       .single();
