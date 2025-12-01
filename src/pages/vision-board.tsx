@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -24,7 +23,10 @@ import {
   Loader2,
   Edit,
   Trash2,
-  Check
+  Check,
+  ArrowLeft,
+  Layers,
+  Grid3x3
 } from "lucide-react";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useRouter } from "next/router";
@@ -177,7 +179,6 @@ export default function VisionBoardPage() {
       setIsUploadingImage(true);
       setShowCamera(false);
 
-      // Upload to Supabase Storage
       const result = await deviceAccessService.uploadFile(
         blob,
         "vision-boards",
@@ -279,8 +280,6 @@ export default function VisionBoardPage() {
 
     setIsSearching(true);
     try {
-      // Mock search results for now
-      // TODO: Implement actual Pexels/Unsplash API integration
       const mockResults = [
         { id: 1, url: `https://source.unsplash.com/800x600/?${searchQuery},1`, thumbnail: `https://source.unsplash.com/400x300/?${searchQuery},1` },
         { id: 2, url: `https://source.unsplash.com/800x600/?${searchQuery},2`, thumbnail: `https://source.unsplash.com/400x300/?${searchQuery},2` },
@@ -432,9 +431,11 @@ export default function VisionBoardPage() {
     }
   };
 
+  const totalImages = sections.reduce((sum, section) => sum + section.images.length, 0);
+
   if (isLoading) {
     return (
-      <AppLayout>
+      <AppLayout hideTopMenu>
         <div className="flex items-center justify-center h-screen">
           <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
         </div>
@@ -443,154 +444,211 @@ export default function VisionBoardPage() {
   }
 
   return (
-    <AppLayout>
-      <div className="p-6 pb-24 lg:pb-6 space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-foreground flex items-center gap-2">
-              <Sparkles className="w-8 h-8 text-brand-primary" />
-              Vision Board
-            </h1>
-            <p className="text-muted-foreground text-sm mt-1">
-              Visualize your dreams and manifest your reality
-            </p>
+    <AppLayout hideTopMenu>
+      <div className="min-h-screen pb-32 lg:pb-6">
+        {/* Streamlined Hero Header - Reduced height */}
+        <div className="relative h-[25vh] overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-violet-500 via-purple-500 to-fuchsia-500"></div>
+          <div className="absolute inset-0 opacity-20">
+            <div className="absolute top-0 left-0 w-96 h-96 bg-violet-300 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
+            <div className="absolute top-0 right-0 w-96 h-96 bg-fuchsia-300 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
           </div>
-          <Button
-            onClick={() => setShowSectionDialog(true)}
-            className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-lg gap-2"
-          >
-            <Plus className="w-5 h-5" />
-            Add Section
-          </Button>
+          
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent to-black/10"></div>
+          
+          <div className="relative h-full flex flex-col justify-center px-4 sm:px-6 lg:px-8">
+            <div className="max-w-6xl mx-auto w-full">
+              <div className="flex items-center gap-3 mb-3">
+                <button
+                  onClick={() => router.back()}
+                  className="hover:bg-white/10 rounded-lg p-2 transition-colors inline-flex items-center text-white flex-shrink-0"
+                >
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+                <h1 className="text-3xl sm:text-4xl font-bold text-white leading-tight drop-shadow-lg">
+                  Vision Board
+                </h1>
+              </div>
+              
+              <p className="text-sm sm:text-base text-white/90 max-w-2xl leading-relaxed drop-shadow ml-14">
+                Visualize your dreams and manifest your reality
+              </p>
+            </div>
+          </div>
+          
+          <div className="absolute bottom-0 left-0 right-0">
+            <svg viewBox="0 0 1440 60" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-auto">
+              <path d="M0 60L48 55C96 50 192 40 288 37.5C384 35 480 40 576 42.5C672 45 768 45 864 42.5C960 40 1056 35 1152 32.5C1248 30 1344 30 1392 30L1440 30V60H1392C1344 60 1248 60 1152 60C1056 60 960 60 864 60C768 60 672 60 576 60C480 60 384 60 288 60C192 60 96 60 48 60H0Z" fill="currentColor" className="text-background"/>
+            </svg>
+          </div>
         </div>
 
-        {sections.length === 0 ? (
-          <Card className="p-12 text-center border-2 border-dashed border-border">
-            <div className="space-y-4">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-brand-primary/10">
-                <Sparkles className="w-8 h-8 text-brand-primary" />
-              </div>
-              <div>
-                <h3 className="text-xl font-semibold text-foreground mb-2">
-                  Start Your Vision Board
-                </h3>
-                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-                  Create sections for different areas of your life and add inspiring images that represent your goals and dreams
-                </p>
-                <Button
-                  onClick={() => setShowSectionDialog(true)}
-                  size="lg"
-                  className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white gap-2"
-                >
-                  <Plus className="w-5 h-5" />
-                  Create Your First Section
-                </Button>
-              </div>
-            </div>
-          </Card>
-        ) : (
-          <div className="space-y-8">
-            {sections.map((section) => (
-              <Card key={section.id} className="shadow-lg border-2 border-brand-primary/20 overflow-hidden">
-                <div className="bg-gradient-to-r from-brand-primary/10 to-brand-secondary/10 p-6 border-b border-border">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <h2 className="text-2xl font-bold text-foreground">{section.title}</h2>
-                      {section.category && (
-                        <Badge className="bg-brand-primary text-white">
-                          {section.category}
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        onClick={() => handleOpenImageDialog(section.id)}
-                        size="sm"
-                        className="bg-brand-primary hover:bg-brand-primary/90 text-white gap-2"
-                      >
-                        <Plus className="w-4 h-4" />
-                        Add Image
-                      </Button>
-                      <Button
-                        onClick={() => handleDeleteSection(section.id)}
-                        size="sm"
-                        variant="ghost"
-                        className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-10 mb-8">
+          {/* Compact Stats Dashboard - Single elegant card */}
+          <Card className="shadow-lg border-2 border-brand-primary/10 hover:border-brand-primary/20 transition-colors mb-6">
+            <CardContent className="p-6">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="flex flex-col items-center gap-1">
+                  <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-400 to-purple-500 flex items-center justify-center shadow-md">
+                    <Layers className="w-4 h-4 text-white" />
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-foreground whitespace-nowrap">{sections.length}</p>
+                    <p className="text-xs text-muted-foreground whitespace-nowrap">Sections</p>
                   </div>
                 </div>
+                
+                <div className="flex flex-col items-center gap-1">
+                  <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-fuchsia-400 to-pink-500 flex items-center justify-center shadow-md">
+                    <Grid3x3 className="w-4 h-4 text-white" />
+                  </div>
+                  <div className="text-center">
+                    <p className="text-2xl font-bold text-foreground whitespace-nowrap">{totalImages}</p>
+                    <p className="text-xs text-muted-foreground whitespace-nowrap">Images</p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
 
-                <CardContent className="p-6">
-                  {section.images.length === 0 ? (
-                    <div className="text-center py-12 border-2 border-dashed border-border rounded-lg relative overflow-hidden">
-                      {/* Add cover image for empty sections */}
-                      <div className="absolute inset-0 opacity-20">
-                        <img
-                          src={`https://source.unsplash.com/800x600/?${section.category?.toLowerCase() || 'inspiration'},vision`}
-                          alt=""
-                          className="w-full h-full object-cover"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent"></div>
+          {sections.length === 0 ? (
+            <Card className="p-12 text-center border-2 border-dashed border-border">
+              <div className="space-y-4">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-brand-primary/10">
+                  <Sparkles className="w-8 h-8 text-brand-primary" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-semibold text-foreground mb-2">
+                    Start Your Vision Board
+                  </h3>
+                  <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                    Create sections for different areas of your life and add inspiring images that represent your goals and dreams
+                  </p>
+                  <Button
+                    onClick={() => setShowSectionDialog(true)}
+                    size="lg"
+                    className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white gap-2"
+                  >
+                    <Plus className="w-5 h-5" />
+                    Create Your First Section
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          ) : (
+            <div className="space-y-8">
+              {sections.map((section) => (
+                <Card key={section.id} className="shadow-lg border-2 border-brand-primary/20 overflow-hidden">
+                  <div className="bg-gradient-to-r from-brand-primary/10 to-brand-secondary/10 p-6 border-b border-border">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <h2 className="text-2xl font-bold text-foreground">{section.title}</h2>
+                        {section.category && (
+                          <Badge className="bg-brand-primary text-white">
+                            {section.category}
+                          </Badge>
+                        )}
                       </div>
-                      <div className="relative z-10">
-                        <ImageIcon className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                        <p className="text-muted-foreground mb-4">No images yet in this section</p>
+                      <div className="flex items-center gap-2">
                         <Button
                           onClick={() => handleOpenImageDialog(section.id)}
-                          variant="outline"
-                          className="gap-2"
+                          size="sm"
+                          className="bg-brand-primary hover:bg-brand-primary/90 text-white gap-2"
                         >
                           <Plus className="w-4 h-4" />
-                          Add Your First Image
+                          Add Image
+                        </Button>
+                        <Button
+                          onClick={() => handleDeleteSection(section.id)}
+                          size="sm"
+                          variant="ghost"
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20"
+                        >
+                          <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
                     </div>
-                  ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                      {section.images.map((image) => (
-                        <div
-                          key={image.id}
-                          className="group relative aspect-square rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-all"
-                        >
+                  </div>
+
+                  <CardContent className="p-6">
+                    {section.images.length === 0 ? (
+                      <div className="text-center py-12 border-2 border-dashed border-border rounded-lg relative overflow-hidden">
+                        <div className="absolute inset-0 opacity-20">
                           <img
-                            src={image.image_url}
-                            alt={image.caption || "Vision board image"}
-                            className="w-full h-full object-cover transition-transform group-hover:scale-110"
+                            src={`https://source.unsplash.com/800x600/?${section.category?.toLowerCase() || 'inspiration'},vision`}
+                            alt=""
+                            className="w-full h-full object-cover"
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
-                            <div className="absolute bottom-0 left-0 right-0 p-4 text-white space-y-1">
-                              {image.caption && (
-                                <p className="font-semibold text-sm line-clamp-1">{image.caption}</p>
-                              )}
-                              {image.description && (
-                                <p className="text-xs opacity-90 line-clamp-2">{image.description}</p>
-                              )}
-                              <div className="flex items-center gap-1 mt-2">
-                                <Badge variant="secondary" className="text-xs">
-                                  {image.image_source}
-                                </Badge>
-                              </div>
-                            </div>
-                            <button
-                              onClick={() => handleDeleteImage(image.id)}
-                              className="absolute top-2 right-2 p-2 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-lg"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
+                          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent"></div>
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
+                        <div className="relative z-10">
+                          <ImageIcon className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+                          <p className="text-muted-foreground mb-4">No images yet in this section</p>
+                          <Button
+                            onClick={() => handleOpenImageDialog(section.id)}
+                            variant="outline"
+                            className="gap-2"
+                          >
+                            <Plus className="w-4 h-4" />
+                            Add Your First Image
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                        {section.images.map((image) => (
+                          <div
+                            key={image.id}
+                            className="group relative aspect-square rounded-xl overflow-hidden shadow-md hover:shadow-xl transition-all"
+                          >
+                            <img
+                              src={image.image_url}
+                              alt={image.caption || "Vision board image"}
+                              className="w-full h-full object-cover transition-transform group-hover:scale-110"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
+                              <div className="absolute bottom-0 left-0 right-0 p-4 text-white space-y-1">
+                                {image.caption && (
+                                  <p className="font-semibold text-sm line-clamp-1">{image.caption}</p>
+                                )}
+                                {image.description && (
+                                  <p className="text-xs opacity-90 line-clamp-2">{image.description}</p>
+                                )}
+                                <div className="flex items-center gap-1 mt-2">
+                                  <Badge variant="secondary" className="text-xs">
+                                    {image.image_source}
+                                  </Badge>
+                                </div>
+                              </div>
+                              <button
+                                onClick={() => handleDeleteImage(image.id)}
+                                className="absolute top-2 right-2 p-2 rounded-full bg-red-600 hover:bg-red-700 text-white shadow-lg"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
+
+      {/* Floating Action Button - Fixed bottom right */}
+      {user && (
+        <button
+          onClick={() => setShowSectionDialog(true)}
+          className="fixed bottom-20 right-6 lg:bottom-8 lg:right-8 z-40 w-16 h-16 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary text-white shadow-2xl hover:shadow-3xl hover:scale-110 transition-all duration-300 flex items-center justify-center group"
+          aria-label="Add new section"
+        >
+          <Plus className="w-8 h-8 group-hover:rotate-90 transition-transform duration-300" />
+        </button>
+      )}
 
       {/* Section Creation Dialog */}
       <Dialog open={showSectionDialog} onOpenChange={setShowSectionDialog}>
