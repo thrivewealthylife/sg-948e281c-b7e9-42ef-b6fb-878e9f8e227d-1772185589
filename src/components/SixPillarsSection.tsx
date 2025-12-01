@@ -105,18 +105,13 @@ export function SixPillarsSection() {
       {/* Section Header */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="h-12 w-12 rounded-2xl bg-brand-gradient flex items-center justify-center shadow-lg">
-              <Target className="h-6 w-6 text-white" />
-            </div>
-            <div className="flex-1">
-              <h2 className="text-3xl md:text-4xl font-black text-brand-gradient">
-                The 6 Pillars of Transformation
-              </h2>
-              <p className="text-sm md:text-base text-muted-foreground mt-1">
-                Your complete framework for mastering mind, wealth, and life
-              </p>
-            </div>
+          <div className="flex-1">
+            <h2 className="text-3xl md:text-4xl font-black text-brand-gradient">
+              The 6 Pillars of Transformation
+            </h2>
+            <p className="text-sm md:text-base text-muted-foreground mt-1">
+              Your complete framework for mastering mind, wealth, and life
+            </p>
           </div>
           {user && progress.length > 0 && (
             <div className="hidden md:flex items-center gap-3 px-4 py-3 rounded-xl bg-gradient-to-r from-primary/5 via-accent/5 to-secondary/5 dark:from-primary/10 dark:via-accent/10 dark:to-secondary/10 border border-primary/20 dark:border-primary/30">

@@ -149,18 +149,13 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
       <div className="space-y-6">
         {/* Section Header */}
         <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="h-12 w-12 rounded-2xl bg-brand-gradient flex items-center justify-center shadow-lg">
-              <Sparkles className="h-6 w-6 text-white" />
-            </div>
-            <div className="flex-1">
-              <h2 className="text-3xl md:text-4xl font-black text-brand-gradient">
-                Transformation Journeys
-              </h2>
-              <p className="text-sm md:text-base text-muted-foreground mt-1">
-                Guided experiences that shift your state and transform your life
-              </p>
-            </div>
+          <div className="flex-1">
+            <h2 className="text-3xl md:text-4xl font-black text-brand-gradient">
+              Transformation Journeys
+            </h2>
+            <p className="text-sm md:text-base text-muted-foreground mt-1">
+              Guided experiences that shift your state and transform your life
+            </p>
           </div>
         </div>
 
