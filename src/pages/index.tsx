@@ -403,29 +403,62 @@ export default function HomePage() {
           </Card>
         )}
 
+        {/* Enhanced Recommended Programs Section */}
         <div className="pb-8">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h2 className="text-2xl font-bold">Recommended For You</h2>
-              <p className="text-muted-foreground">Practices selected based on your time and goals</p>
+          <div className="flex items-center justify-between mb-8">
+            <div className="space-y-2">
+              <h2 className="text-3xl font-black bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600 bg-clip-text text-transparent">
+                Recommended For You
+              </h2>
+              <p className="text-lg text-muted-foreground font-medium">
+                Practices selected based on your time, energy, and transformation goals
+              </p>
             </div>
             <Link href="/ai-coach">
-              <Button variant="outline" size="sm">
-                <MessageCircle className="h-4 w-4 mr-2" />
+              <Button 
+                variant="outline" 
+                size="lg"
+                className="font-bold border-2 hover:border-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/30 transition-all"
+              >
+                <MessageCircle className="h-5 w-5 mr-2" />
                 Get Personalized Guidance
               </Button>
             </Link>
           </div>
 
-          <Tabs defaultValue="recommended" className="space-y-6">
-            <TabsList className="grid w-full max-w-2xl mx-auto grid-cols-4">
-              <TabsTrigger value="recommended">For You</TabsTrigger>
-              <TabsTrigger value="daily_routine">Morning</TabsTrigger>
-              <TabsTrigger value="transformation">Deep Work</TabsTrigger>
-              <TabsTrigger value="quick_reset">Quick</TabsTrigger>
+          <Tabs defaultValue="recommended" className="space-y-8">
+            <TabsList className="grid w-full max-w-3xl mx-auto grid-cols-4 h-14 bg-gradient-to-r from-purple-100/80 via-pink-100/80 to-orange-100/80 dark:from-purple-950/40 dark:via-pink-950/40 dark:to-orange-950/40 p-1.5 rounded-2xl border-2 border-purple-200/50 dark:border-purple-800/50">
+              <TabsTrigger 
+                value="recommended" 
+                className="font-bold text-base data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-pink-600 data-[state=active]:text-white data-[state=active]:shadow-lg rounded-xl transition-all"
+              >
+                <Sparkles className="h-4 w-4 mr-2" />
+                For You
+              </TabsTrigger>
+              <TabsTrigger 
+                value="daily_routine"
+                className="font-bold text-base data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-600 data-[state=active]:to-orange-600 data-[state=active]:text-white data-[state=active]:shadow-lg rounded-xl transition-all"
+              >
+                <Calendar className="h-4 w-4 mr-2" />
+                Morning
+              </TabsTrigger>
+              <TabsTrigger 
+                value="transformation"
+                className="font-bold text-base data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-600 data-[state=active]:to-indigo-600 data-[state=active]:text-white data-[state=active]:shadow-lg rounded-xl transition-all"
+              >
+                <Brain className="h-4 w-4 mr-2" />
+                Deep Work
+              </TabsTrigger>
+              <TabsTrigger 
+                value="quick_reset"
+                className="font-bold text-base data-[state=active]:bg-gradient-to-r data-[state=active]:from-blue-600 data-[state=active]:to-cyan-600 data-[state=active]:text-white data-[state=active]:shadow-lg rounded-xl transition-all"
+              >
+                <Zap className="h-4 w-4 mr-2" />
+                Quick
+              </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="recommended" className="space-y-6">
+            <TabsContent value="recommended" className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
               {(() => {
                 const hour = new Date().getHours();
                 const recommended = hour < 12 
@@ -435,69 +468,125 @@ export default function HomePage() {
                 if (!recommended) return null;
 
                 return (
-                  <Card className="border-2 border-purple-500/50 bg-gradient-to-br from-purple-50/50 to-pink-50/50 dark:from-purple-950/20 dark:to-pink-950/20">
-                    <CardHeader>
-                      <div className="flex items-start justify-between">
-                        <div className="space-y-2 flex-1">
-                          <Badge className="bg-gradient-to-r from-purple-600 to-pink-600 text-white">
-                            <Sparkles className="h-3 w-3 mr-1" />
-                            Perfect for right now
+                  <Card className="relative overflow-hidden border-2 border-purple-400/60 dark:border-purple-600/60 bg-gradient-to-br from-purple-50 via-pink-50 to-orange-50 dark:from-purple-950/40 dark:via-pink-950/40 dark:to-orange-950/40 shadow-2xl hover:shadow-purple-500/30 transition-all duration-500 hover:scale-[1.01] group">
+                    <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 via-pink-500/5 to-orange-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                    
+                    <CardHeader className="relative space-y-4 pb-6">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="space-y-3 flex-1">
+                          <Badge className="bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600 text-white font-bold text-sm px-4 py-1.5 shadow-lg">
+                            <Sparkles className="h-4 w-4 mr-2" />
+                            Perfect for {hour < 12 ? 'your morning' : 'right now'}
                           </Badge>
-                          <CardTitle className="text-2xl flex items-center gap-3">
-                            {getPipelineIcon(recommended.type)}
-                            {recommended.name}
-                          </CardTitle>
-                          <CardDescription className="text-base">{recommended.description}</CardDescription>
+                          
+                          <div className="flex items-center gap-4">
+                            <div className="h-16 w-16 rounded-2xl bg-gradient-to-br from-purple-600 via-pink-600 to-orange-600 flex items-center justify-center shadow-xl transform group-hover:scale-110 transition-transform duration-300">
+                              {getPipelineIcon(recommended.type)}
+                            </div>
+                            <div className="flex-1">
+                              <CardTitle className="text-3xl font-black bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                                {recommended.name}
+                              </CardTitle>
+                              <p className="text-sm text-muted-foreground font-medium mt-1">
+                                {recommended.estimated_minutes} minutes • {recommended.steps.length} steps
+                              </p>
+                            </div>
+                          </div>
+                          
+                          <CardDescription className="text-base leading-relaxed font-medium">
+                            {recommended.description}
+                          </CardDescription>
                         </div>
                       </div>
                     </CardHeader>
-                    <CardContent>
+                    
+                    <CardContent className="relative pt-0">
                       <Button 
                         onClick={() => startPipeline(recommended.id)}
                         size="lg"
-                        className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
+                        className="w-full bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600 hover:from-purple-700 hover:via-pink-700 hover:to-orange-700 text-white text-lg font-bold py-7 shadow-2xl hover:shadow-purple-500/50 transition-all hover:scale-105 rounded-xl"
                       >
-                        <Play className="h-5 w-5 mr-2" />
-                        Start Now
+                        <Play className="h-6 w-6 mr-3" />
+                        Start This Practice Now
                       </Button>
                     </CardContent>
                   </Card>
                 );
               })()}
 
-              <div>
-                <h3 className="font-semibold mb-4 flex items-center gap-2">
-                  <ChevronRight className="h-5 w-5" />
-                  More Options
-                </h3>
+              <div className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="h-1 flex-1 bg-gradient-to-r from-transparent via-purple-300/50 to-transparent dark:via-purple-700/50 rounded-full"></div>
+                  <h3 className="font-bold text-xl text-muted-foreground flex items-center gap-2">
+                    <ChevronRight className="h-5 w-5" />
+                    More Transformative Practices
+                  </h3>
+                  <div className="h-1 flex-1 bg-gradient-to-r from-transparent via-purple-300/50 to-transparent dark:via-purple-700/50 rounded-full"></div>
+                </div>
+                
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {pipelines.slice(0, 6).map((pipeline) => (
-                    <PipelineCard 
-                      key={pipeline.id} 
-                      pipeline={pipeline} 
-                      onStart={() => startPipeline(pipeline.id)} 
-                      icon={getPipelineIcon(pipeline.type)} 
-                    />
+                  {pipelines.slice(0, 6).map((pipeline, index) => (
+                    <div 
+                      key={pipeline.id}
+                      className="animate-in fade-in slide-in-from-bottom-6 duration-700"
+                      style={{ animationDelay: `${index * 100}ms` }}
+                    >
+                      <PipelineCard 
+                        pipeline={pipeline} 
+                        onStart={() => startPipeline(pipeline.id)} 
+                        icon={getPipelineIcon(pipeline.type)} 
+                      />
+                    </div>
                   ))}
                 </div>
               </div>
             </TabsContent>
 
-            <TabsContent value="daily_routine" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {pipelines.filter(p => p.type === "daily_routine").map((pipeline) => (
-                <PipelineCard key={pipeline.id} pipeline={pipeline} onStart={() => startPipeline(pipeline.id)} icon={getPipelineIcon(pipeline.type)} />
+            <TabsContent value="daily_routine" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+              {pipelines.filter(p => p.type === "daily_routine").map((pipeline, index) => (
+                <div 
+                  key={pipeline.id}
+                  className="animate-in fade-in slide-in-from-bottom-6 duration-700"
+                  style={{ animationDelay: `${index * 100}ms` }}
+                >
+                  <PipelineCard 
+                    pipeline={pipeline} 
+                    onStart={() => startPipeline(pipeline.id)} 
+                    icon={getPipelineIcon(pipeline.type)} 
+                  />
+                </div>
               ))}
             </TabsContent>
 
-            <TabsContent value="transformation" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {pipelines.filter(p => p.type === "transformation").map((pipeline) => (
-                <PipelineCard key={pipeline.id} pipeline={pipeline} onStart={() => startPipeline(pipeline.id)} icon={getPipelineIcon(pipeline.type)} />
+            <TabsContent value="transformation" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+              {pipelines.filter(p => p.type === "transformation").map((pipeline, index) => (
+                <div 
+                  key={pipeline.id}
+                  className="animate-in fade-in slide-in-from-bottom-6 duration-700"
+                  style={{ animationDelay: `${index * 100}ms` }}
+                >
+                  <PipelineCard 
+                    pipeline={pipeline} 
+                    onStart={() => startPipeline(pipeline.id)} 
+                    icon={getPipelineIcon(pipeline.type)} 
+                  />
+                </div>
               ))}
             </TabsContent>
 
-            <TabsContent value="quick_reset" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {pipelines.filter(p => p.type === "quick_reset").map((pipeline) => (
-                <PipelineCard key={pipeline.id} pipeline={pipeline} onStart={() => startPipeline(pipeline.id)} icon={getPipelineIcon(pipeline.type)} />
+            <TabsContent value="quick_reset" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+              {pipelines.filter(p => p.type === "quick_reset").map((pipeline, index) => (
+                <div 
+                  key={pipeline.id}
+                  className="animate-in fade-in slide-in-from-bottom-6 duration-700"
+                  style={{ animationDelay: `${index * 100}ms` }}
+                >
+                  <PipelineCard 
+                    pipeline={pipeline} 
+                    onStart={() => startPipeline(pipeline.id)} 
+                    icon={getPipelineIcon(pipeline.type)} 
+                  />
+                </div>
               ))}
             </TabsContent>
           </Tabs>
