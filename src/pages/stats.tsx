@@ -35,8 +35,8 @@ import {
   Star,
   Trophy
 } from "lucide-react";
-import AppLayout from "@/components/AppLayout";
-import { SEO } from "@/components/SEO";
+import { AppLayout } from "@/components/AppLayout";
+import SEO from "@/components/SEO";
 
 const iconMap: Record<string, any> = {
   Flame,

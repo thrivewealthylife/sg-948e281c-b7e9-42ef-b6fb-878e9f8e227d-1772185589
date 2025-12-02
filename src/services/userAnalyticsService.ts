@@ -84,7 +84,8 @@ export const userAnalyticsService = {
     
     // Calculate streaks
     const activityDates = allActivities
-      .map(a => new Date(a.created_at).toDateString())
+      .map(a => a.created_at ? new Date(a.created_at).toDateString() : null)
+      .filter((date): date is string => date !== null)
       .filter((v, i, a) => a.indexOf(v) === i)
       .sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
 
@@ -129,8 +130,10 @@ export const userAnalyticsService = {
     // Find most active day
     const dayCount: Record<string, number> = {};
     allActivities.forEach(a => {
-      const day = new Date(a.created_at).toLocaleDateString("en-US", { weekday: "long" });
-      dayCount[day] = (dayCount[day] || 0) + 1;
+      if (a.created_at) {
+        const day = new Date(a.created_at).toLocaleDateString("en-US", { weekday: "long" });
+        dayCount[day] = (dayCount[day] || 0) + 1;
+      }
     });
     const mostActiveDay = Object.entries(dayCount).sort((a, b) => b[1] - a[1])[0]?.[0] || "Monday";
 
@@ -174,9 +177,11 @@ export const userAnalyticsService = {
 
     const processActivities = (activities: any[], type: string) => {
       activities.forEach(activity => {
-        const date = new Date(activity.created_at).toISOString().split("T")[0];
-        if (!timeline[date]) timeline[date] = {};
-        timeline[date][type] = (timeline[date][type] || 0) + 1;
+        if (activity.created_at) {
+          const date = new Date(activity.created_at).toISOString().split("T")[0];
+          if (!timeline[date]) timeline[date] = {};
+          timeline[date][type] = (timeline[date][type] || 0) + 1;
+        }
       });
     };
 
@@ -208,7 +213,7 @@ export const userAnalyticsService = {
     (dailySessions.data || []).forEach((session, index) => {
       const category = session.session_type || "General";
       if (!categoryMap[category]) {
-        categoryMap[category] = { count: 0, lastUsed: session.created_at, previous: 0 };
+        categoryMap[category] = { count: 0, lastUsed: session.created_at || new Date().toISOString(), previous: 0 };
       }
       categoryMap[category].count++;
       if (index >= (dailySessions.data?.length || 0) / 2) {
@@ -220,7 +225,7 @@ export const userAnalyticsService = {
     (journeySessions.data || []).forEach((session, index) => {
       const category = session.journey_name || "Journey";
       if (!categoryMap[category]) {
-        categoryMap[category] = { count: 0, lastUsed: session.created_at, previous: 0 };
+        categoryMap[category] = { count: 0, lastUsed: session.created_at || new Date().toISOString(), previous: 0 };
       }
       categoryMap[category].count++;
       if (index >= (journeySessions.data?.length || 0) / 2) {
