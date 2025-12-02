@@ -24,6 +24,9 @@ export type Preferences = {
 const profileCache = new Map<string, { profile: Profile; timestamp: number }>();
 const CACHE_TTL = 300000; // 5 minutes
 
+// 🚀 PERFORMANCE: Request deduplication to prevent duplicate fetches
+const pendingRequests = new Map<string, Promise<Profile | null>>();
+
 /**
  * SIMPLIFIED: Check if email is admin using the admin whitelist
  * This delegates to the centralized admin whitelist system
@@ -72,12 +75,33 @@ export const profileService = {
   },
 
   /**
-   * SIMPLIFIED: Get profile (tries email first, then UUID)
-   * This eliminates the UUID-only dependency
-   * 
-   * CRITICAL: Admin profiles are NEVER cached and ALWAYS repaired
+   * 🚀 OPTIMIZED: Get profile with request deduplication
+   * Prevents duplicate database queries when multiple components request the same profile
    */
   async getProfile(userId: string): Promise<UserProfile | null> {
+    // 🚀 Check if there's already a pending request for this user
+    if (pendingRequests.has(userId)) {
+      console.log("[ProfileService] ⚡ Reusing pending request for:", userId);
+      return pendingRequests.get(userId)!;
+    }
+
+    // Create new request and store it
+    const request = this._getProfileInternal(userId);
+    pendingRequests.set(userId, request);
+
+    try {
+      const result = await request;
+      return result;
+    } finally {
+      // Clean up after request completes
+      pendingRequests.delete(userId);
+    }
+  },
+
+  /**
+   * Internal profile fetching logic (called by getProfile with deduplication)
+   */
+  async _getProfileInternal(userId: string): Promise<UserProfile | null> {
     try {
       console.log("[ProfileService] 🔍 Looking up profile for userId:", userId);
       
@@ -96,16 +120,9 @@ export const profileService = {
           isAdmin: isAdminEmail(uuidProfile.email)
         });
         
-        // CRITICAL: Auto-repair admin SYNCHRONOUSLY before returning
-        // This prevents race conditions with stale profile data
+        // Auto-repair admin if needed (now with quick-exit check)
         if (isAdminEmail(uuidProfile.email)) {
-          console.log("[ProfileService] 🚀 Admin detected - forcing synchronous repair");
-          const repairedProfile = await this.ensureAdminProfile(uuidProfile);
-          console.log("[ProfileService] ✅ Admin profile repaired and ready:", {
-            role: repairedProfile.role,
-            plan: repairedProfile.plan
-          });
-          return repairedProfile;
+          return await this.ensureAdminProfile(uuidProfile);
         }
         
         return uuidProfile;
@@ -139,33 +156,31 @@ export const profileService = {
 
       return emailProfile;
     } catch (error) {
-      console.error("[ProfileService] ❌ Unexpected error in getProfile:", error);
+      console.error("[ProfileService] ❌ Unexpected error in _getProfileInternal:", error);
       return null;
     }
   },
 
   /**
-   * SIMPLIFIED: Ensure admin profile is correct
-   * This is the ONLY admin repair function needed
-   * 
-   * CRITICAL: ALWAYS repairs admin profiles, no quick-exit check
-   * This prevents race conditions where broken profiles are used before repair
+   * 🚀 OPTIMIZED: Ensure admin profile with quick-exit check
+   * Only repairs when actually needed, preventing unnecessary database writes
    */
   async ensureAdminProfile(profile: Profile): Promise<Profile> {
-    // Get expected values from admin whitelist
     const expectedRole = getAdminRoleOverride(profile.email);
     const expectedPlan = getAdminPlanOverride(profile.email);
     
-    // REMOVED: Quick exit check that caused race conditions
-    // ALWAYS repair to ensure consistency
+    // 🚀 QUICK EXIT: If already correct, return immediately
+    if (profile.role === expectedRole && profile.plan === expectedPlan) {
+      console.log("[ProfileService] ⚡ Admin profile already correct, skipping repair");
+      return profile;
+    }
     
-    console.log("[ProfileService] 🔧 Ensuring admin profile is correct...", {
+    console.log("[ProfileService] 🔧 Admin profile needs repair:", {
       email: profile.email,
       currentRole: profile.role,
       expectedRole,
       currentPlan: profile.plan,
-      expectedPlan,
-      needsRepair: profile.role !== expectedRole || profile.plan !== expectedPlan
+      expectedPlan
     });
     
     try {
@@ -177,7 +192,7 @@ export const profileService = {
           subscription_type: expectedPlan || "lifetime",
           subscription_status: "active",
           is_super_admin: true,
-          updated_at: new Date().toISOString() // Force timestamp update
+          updated_at: new Date().toISOString()
         })
         .eq("id", profile.id)
         .select()
@@ -188,10 +203,9 @@ export const profileService = {
         return profile;
       }
 
-      console.log("[ProfileService] ✅ Admin profile ensured:", {
+      console.log("[ProfileService] ✅ Admin profile repaired:", {
         role: data.role,
-        plan: data.plan,
-        wasRepaired: profile.role !== data.role || profile.plan !== data.plan
+        plan: data.plan
       });
       
       return data || profile;
@@ -279,10 +293,12 @@ export const profileService = {
   },
 
   /**
-   * Force refresh profile bypassing cache
+   * 🚀 OPTIMIZED: Force refresh with request deduplication
    */
   async forceRefreshProfile(userId: string): Promise<Profile | null> {
     console.log("[ProfileService] 🔄 Force refreshing profile...");
+    // Clear any pending requests first
+    pendingRequests.delete(userId);
     return await this.getProfile(userId);
   },
 

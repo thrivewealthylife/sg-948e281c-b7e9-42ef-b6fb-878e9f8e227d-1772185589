@@ -56,7 +56,7 @@ export default function ProfilePage() {
   const [retryCount, setRetryCount] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Refresh profile data when component mounts or when returning from checkout
+  // 🚀 OPTIMIZED: Refresh profile data with better retry logic
   useEffect(() => {
     if (user?.id) {
       // Check if we're returning from Stripe checkout
@@ -70,16 +70,17 @@ export default function ProfilePage() {
         // Show loading state
         setCheckingPlan(true);
         
-        // Retry logic - webhook might take a few seconds to process
+        // 🚀 OPTIMIZED: Reduced retry attempts and faster intervals
         const checkPlanWithRetry = async (attempt: number = 0) => {
           await refreshProfile();
           
-          // Wait a moment for state to update
+          // Wait a shorter time for state to update
           setTimeout(() => {
             // If still on free plan and haven't tried too many times, retry
-            if (profile?.plan === 'free' && attempt < 5) {
+            // 🚀 REDUCED: From 5 attempts to 3, from 2s delay to 1s
+            if (profile?.plan === 'free' && attempt < 3) {
               setRetryCount(attempt + 1);
-              setTimeout(() => checkPlanWithRetry(attempt + 1), 2000); // Wait 2 seconds between retries
+              setTimeout(() => checkPlanWithRetry(attempt + 1), 1000); // 1 second instead of 2
             } else {
               setCheckingPlan(false);
               if (profile?.plan !== 'free') {
@@ -87,14 +88,20 @@ export default function ProfilePage() {
                   title: "Plan Updated!",
                   description: "Your subscription has been activated successfully.",
                 });
+              } else if (attempt >= 3) {
+                // 🚀 BETTER UX: Inform user if webhook is still processing
+                toast({
+                  title: "Processing Payment",
+                  description: "Your payment is being processed. Your plan will update shortly. You can continue using the app.",
+                });
               }
             }
-          }, 500);
+          }, 300); // Faster state check
         };
         
         checkPlanWithRetry();
       } else {
-        // Regular profile refresh to ensure we have latest data
+        // Regular profile refresh - no retry loop
         refreshProfile();
       }
     }

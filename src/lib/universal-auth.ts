@@ -51,7 +51,7 @@ function updateAuthState(updates: Partial<AuthState>) {
 }
 
 /**
- * SIMPLIFIED: Fetch profile (email-based lookup with UUID fallback)
+ * 🚀 OPTIMIZED: Fetch profile with timeout protection
  */
 export async function fetchProfile(userId?: string): Promise<Profile | null> {
   const targetUserId = userId || authState.user?.id;
@@ -77,8 +77,15 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
       return superAdminProfile as any;
     }
 
-    // Try standard UUID lookup first
-    const profile = await profileService.getProfile(targetUserId);
+    // 🚀 TIMEOUT PROTECTION: Prevent indefinite hangs
+    const PROFILE_FETCH_TIMEOUT = 10000; // 10 seconds max
+    
+    const fetchPromise = profileService.getProfile(targetUserId);
+    const timeoutPromise = new Promise<null>((_, reject) => 
+      setTimeout(() => reject(new Error("Profile fetch timeout")), PROFILE_FETCH_TIMEOUT)
+    );
+
+    const profile = await Promise.race([fetchPromise, timeoutPromise]);
 
     if (profile) {
       console.log("[UAC] ✅ Profile loaded:", {
@@ -113,14 +120,19 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
     return null;
 
   } catch (error) {
-    console.error("[UAC] ❌ Fetch profile error:", error);
-    updateAuthState({ profile: null, loading: false });
+    if (error instanceof Error && error.message === "Profile fetch timeout") {
+      console.error("[UAC] ⏱️ Profile fetch timed out after 10 seconds");
+      updateAuthState({ profile: null, loading: false });
+    } else {
+      console.error("[UAC] ❌ Fetch profile error:", error);
+      updateAuthState({ profile: null, loading: false });
+    }
     return null;
   }
 }
 
 /**
- * SIMPLIFIED: Force refresh profile
+ * 🚀 OPTIMIZED: Force refresh with better performance
  */
 export async function refreshProfile(): Promise<void> {
   const userId = authState.user?.id;
@@ -133,7 +145,15 @@ export async function refreshProfile(): Promise<void> {
   try {
     console.log("[UAC] 🔄 Refreshing profile...");
     
-    const freshProfile = await profileService.forceRefreshProfile(userId);
+    // 🚀 TIMEOUT PROTECTION
+    const REFRESH_TIMEOUT = 8000; // 8 seconds max
+    
+    const refreshPromise = profileService.forceRefreshProfile(userId);
+    const timeoutPromise = new Promise<null>((_, reject) => 
+      setTimeout(() => reject(new Error("Refresh timeout")), REFRESH_TIMEOUT)
+    );
+
+    const freshProfile = await Promise.race([refreshPromise, timeoutPromise]);
 
     if (freshProfile) {
       console.log("[UAC] ✅ Profile refreshed:", {
@@ -146,8 +166,12 @@ export async function refreshProfile(): Promise<void> {
       updateAuthState({ profile: null });
     }
   } catch (error) {
-    console.error("[UAC] ❌ Unexpected error in refreshProfile:", error);
-    updateAuthState({ profile: null });
+    if (error instanceof Error && error.message === "Refresh timeout") {
+      console.error("[UAC] ⏱️ Profile refresh timed out after 8 seconds");
+    } else {
+      console.error("[UAC] ❌ Unexpected error in refreshProfile:", error);
+    }
+    // Don't clear profile on timeout - keep existing data
   }
 }
 
