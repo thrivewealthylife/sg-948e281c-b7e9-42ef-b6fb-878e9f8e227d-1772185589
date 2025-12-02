@@ -313,7 +313,7 @@ export default function ProfilePage() {
 
   return (
     <AppLayout hideTopMenu>
-      <div className="p-6 pb-24 lg:pb-6 space-y-8">
+      <div className="p-4 pb-20 lg:pb-4 space-y-4">
         {/* Avatar Crop Modal */}
         {selectedImage && (
           <AvatarCropModal
@@ -327,10 +327,10 @@ export default function ProfilePage() {
           />
         )}
 
-        {/* FORCE REFRESH BUTTON - Add at the top */}
+        {/* FORCE REFRESH BUTTON */}
         {user && (
           <Card className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 border-2 border-blue-200 dark:border-blue-800">
-            <CardContent className="p-4">
+            <CardContent className="p-3">
               <div className="flex items-center justify-between">
                 <div className="flex-1">
                   <h3 className="text-sm font-semibold text-blue-900 dark:text-blue-200">
@@ -420,7 +420,7 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            {/* User Info Container - Responsive Layout */}
+            {/* User Info Container */}
             <div className="flex-1 min-w-0 pt-1">
               {/* Name and Email */}
               <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground truncate">
@@ -428,8 +428,7 @@ export default function ProfilePage() {
               </h1>
               <p className="text-sm sm:text-base text-muted-foreground mt-1 truncate">{user?.email}</p>
               
-              {/* Badges - Responsive Stacking */}
-              <div className="flex flex-wrap items-center gap-2 mt-3">
+              <div className="flex flex-wrap items-center gap-2 mt-2">
                 {isAuthLoading || !profile ? (
                    <Badge variant="outline" className="gap-1.5 px-2.5 py-1 text-xs sm:text-sm whitespace-nowrap">
                       <Loader2 className="w-3 h-3 animate-spin" />
@@ -450,10 +449,10 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {/* Stats Cards - Square Design */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Stats Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <Card className="shadow-xl hover:shadow-2xl transition-all border-2 hover:border-brand-primary/30 aspect-square">
-            <CardContent className="h-full flex flex-col items-center justify-center p-6 space-y-3">
+            <CardContent className="h-full flex flex-col items-center justify-center p-4 space-y-2">
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center shadow-lg">
                 <TrendingUp className="w-8 h-8 text-white" />
               </div>
@@ -463,7 +462,7 @@ export default function ProfilePage() {
           </Card>
           
           <Card className="shadow-xl hover:shadow-2xl transition-all border-2 hover:border-brand-primary/30 aspect-square">
-            <CardContent className="h-full flex flex-col items-center justify-center p-6 space-y-3">
+            <CardContent className="h-full flex flex-col items-center justify-center p-4 space-y-2">
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center shadow-lg">
                 <Flame className="w-8 h-8 text-white" />
               </div>
@@ -473,7 +472,7 @@ export default function ProfilePage() {
           </Card>
           
           <Card className="shadow-xl hover:shadow-2xl transition-all border-2 hover:border-brand-primary/30 aspect-square">
-            <CardContent className="h-full flex flex-col items-center justify-center p-6 space-y-3">
+            <CardContent className="h-full flex flex-col items-center justify-center p-4 space-y-2">
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center shadow-lg">
                 <Calendar className="w-8 h-8 text-white" />
               </div>
@@ -483,7 +482,7 @@ export default function ProfilePage() {
           </Card>
           
           <Card className="shadow-xl hover:shadow-2xl transition-all border-2 hover:border-brand-primary/30 aspect-square">
-            <CardContent className="h-full flex flex-col items-center justify-center p-6 space-y-3">
+            <CardContent className="h-full flex flex-col items-center justify-center p-4 space-y-2">
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center shadow-lg">
                 <Award className="w-8 h-8 text-white" />
               </div>
@@ -495,7 +494,7 @@ export default function ProfilePage() {
 
         {/* Activities Carousel */}
         <Card className="shadow-xl border-2">
-          <CardContent className="p-6 space-y-5">
+          <CardContent className="p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-2xl font-bold text-foreground">Your Activities</h3>
@@ -520,7 +519,7 @@ export default function ProfilePage() {
               {/* Scrollable Container */}
               <div
                 id="activities-carousel"
-                className="flex gap-4 overflow-x-auto scrollbar-hide scroll-smooth snap-x snap-mandatory"
+                className="flex gap-3 overflow-x-auto scrollbar-hide scroll-smooth snap-x snap-mandatory"
                 onScroll={handleScroll}
                 style={{
                   scrollbarWidth: "none",
@@ -530,9 +529,9 @@ export default function ProfilePage() {
                 {activities.map((activity, index) => {
                   const Icon = activity.icon;
                   return (
-                    <Link key={index} href={activity.href} className="snap-start flex-shrink-0 w-[calc(50%-8px)] lg:w-[calc(25%-12px)]">
+                    <Link key={index} href={activity.href} className="snap-start flex-shrink-0 w-[calc(50%-6px)] lg:w-[calc(25%-9px)]">
                       <Card className="group hover:shadow-2xl transition-all cursor-pointer border-2 hover:border-brand-primary/40 h-full hover:scale-105">
-                        <CardContent className="p-5 space-y-4 h-full flex flex-col">
+                        <CardContent className="p-4 space-y-3 h-full flex flex-col">
                           <div className="flex items-center justify-between">
                             <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${activity.color} flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform`}>
                               <Icon className="w-7 h-7 text-white" />
@@ -565,8 +564,7 @@ export default function ProfilePage() {
               </Button>
             </div>
 
-            {/* Scroll Indicator Dots */}
-            <div className="flex justify-center gap-2 pt-2">
+            <div className="flex justify-center gap-2 pt-1">
               {activities.map((_, index) => (
                 <div
                   key={index}
@@ -583,7 +581,7 @@ export default function ProfilePage() {
 
         {/* Achievements Section */}
         <Card className="shadow-xl border-2">
-          <CardContent className="p-6 space-y-5">
+          <CardContent className="p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
                 <h3 className="text-2xl font-bold text-foreground flex items-center gap-2">
@@ -602,19 +600,19 @@ export default function ProfilePage() {
 
             <Progress value={achievementProgress} className="h-3" />
 
-            <div className="grid sm:grid-cols-2 gap-4">
+            <div className="grid sm:grid-cols-2 gap-3">
               {achievements.map((achievement, index) => {
                 const Icon = achievement.icon;
                 return (
                   <div
                     key={index}
-                    className={`p-5 rounded-2xl border-2 transition-all ${
+                    className={`p-4 rounded-2xl border-2 transition-all ${
                       achievement.unlocked
                         ? "bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 border-brand-primary/40 shadow-lg hover:shadow-xl"
                         : "bg-muted/30 border-border opacity-60"
                     }`}
                   >
-                    <div className="flex items-start gap-4">
+                    <div className="flex items-start gap-3">
                       <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 shadow-md ${
                         achievement.unlocked 
                           ? "bg-gradient-to-br from-brand-primary to-brand-secondary" 
@@ -642,7 +640,7 @@ export default function ProfilePage() {
         {checkingPlan ? (
           <Card className="bg-gradient-to-br from-purple-600 via-pink-600 to-purple-700 text-white shadow-2xl overflow-hidden relative border-0">
             <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxjaXJjbGUgY3g9IjMwIiBjeT0iMzAiIHI9IjIiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii4xIi8+PC9nPjwvc3ZnPg==')] opacity-20"></div>
-            <CardContent className="p-8 md:p-10 text-center space-y-6 relative">
+            <CardContent className="p-6 md:p-8 text-center space-y-4 relative">
               <div className="w-20 h-20 rounded-full bg-white/20 backdrop-blur-xl flex items-center justify-center mx-auto ring-4 ring-white/30 shadow-2xl">
                 <Loader2 className="w-10 h-10 text-white animate-spin" />
               </div>
@@ -662,7 +660,7 @@ export default function ProfilePage() {
         ) : profile?.plan === "free" && (
           <Card className="bg-gradient-to-br from-purple-600 via-pink-600 to-purple-700 text-white shadow-2xl overflow-hidden relative border-0">
             <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxjaXJjbGUgY3g9IjMwIiBjeT0iMzAiIHI9IjIiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii4xIi8+PC9nPjwvc3ZnPg==')] opacity-20"></div>
-            <CardContent className="p-8 md:p-10 text-center space-y-6 relative">
+            <CardContent className="p-6 md:p-8 text-center space-y-4 relative">
               <div className="w-20 h-20 rounded-full bg-white/20 backdrop-blur-xl flex items-center justify-center mx-auto ring-4 ring-white/30 shadow-2xl">
                 <Crown className="w-10 h-10 text-white" />
               </div>
