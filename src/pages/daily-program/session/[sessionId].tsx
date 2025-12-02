@@ -5,7 +5,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Home, Send, Sparkles } from "lucide-react";
+import { Home, Send, Sparkles, Loader2 } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { pipelineFlowService, type PipelineSession, type Pipeline } from "@/services/pipelineFlowService";
@@ -21,6 +21,7 @@ export default function PipelineSessionPage() {
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [currentMessage, setCurrentMessage] = useState<string>("");
+  const [optimisticStepIndex, setOptimisticStepIndex] = useState<number | null>(null);
 
   // Helper to resolve the current step from session + pipeline
   const getCurrentStep = (s?: PipelineSession | null, p?: Pipeline | null) => {
@@ -28,12 +29,9 @@ export default function PipelineSessionPage() {
     const pipelineRef = p ?? pipeline;
     if (!sessionRef || !pipelineRef) return null;
 
-    const index = sessionRef.current_step_index ?? 0;
+    // Use optimistic index if available (for instant UI updates)
+    const index = optimisticStepIndex ?? sessionRef.current_step_index ?? 0;
     if (!pipelineRef.steps || index < 0 || index >= pipelineRef.steps.length) {
-      console.warn(
-        "[SessionPage] getCurrentStep: invalid index or steps array",
-        { index, stepsLength: pipelineRef.steps?.length }
-      );
       return null;
     }
 
@@ -52,25 +50,16 @@ export default function PipelineSessionPage() {
     try {
       setLoading(true);
 
-      console.log("[SessionPage] Loading session", { id });
-
       const sessionData = await pipelineFlowService.getSession(id);
 
       if (!sessionData || sessionData.user_id !== user?.id) {
-        console.warn("[SessionPage] Session not found or doesn't belong to user");
         router.push("/");
         return;
       }
 
-      console.log(
-        "[SessionPage] Session loaded",
-        { current_step_index: sessionData.current_step_index }
-      );
-
       setSession(sessionData);
 
       if (sessionData.completed_at) {
-        console.log("[SessionPage] Session already completed, redirecting");
         router.push(`/daily-program/session/${id}/complete`);
         return;
       }
@@ -79,20 +68,13 @@ export default function PipelineSessionPage() {
         sessionData.pipeline_id
       );
       if (!pipelineData) {
-        console.error("[SessionPage] Pipeline not found for session");
         router.push("/");
         return;
       }
 
-      console.log(
-        "[SessionPage] Pipeline loaded",
-        { name: pipelineData.name, stepsLength: pipelineData.steps?.length }
-      );
-
       setPipeline(pipelineData);
 
-      // If we don't yet have an AI message (fresh load / first enter),
-      // show a gentle intro for the current step.
+      // Show initial message for current step
       if (!currentMessage) {
         const currentStep = getCurrentStep(sessionData, pipelineData);
         if (currentStep) {
@@ -115,16 +97,7 @@ export default function PipelineSessionPage() {
     if (!session || !pipeline || processing) return;
 
     const step = getCurrentStep();
-    if (!step) {
-      console.warn("[SessionPage] No current step in handleUserInput");
-      return;
-    }
-
-    console.log("[SessionPage] Handling user input for step", {
-      stepId: step.id,
-      stepName: step.name,
-      index: session.current_step_index,
-    });
+    if (!step) return;
 
     try {
       setProcessing(true);
@@ -137,7 +110,6 @@ export default function PipelineSessionPage() {
         step.type === "gratitude";
 
       if (needsInput && !trimmedInput) {
-        console.log("[SessionPage] Input required but not provided");
         setProcessing(false);
         return;
       }
@@ -149,34 +121,55 @@ export default function PipelineSessionPage() {
         context.focus = trimmedInput;
       }
 
-      // Clear user input before processing next message
+      // Clear input immediately for instant feedback
       setUserInput("");
 
+      // Calculate next step BEFORE executing (for optimistic update)
+      const currentIndex = session.current_step_index ?? 0;
+      const nextIndex = currentIndex + 1;
+      const nextStep = pipeline.steps[nextIndex];
+
+      // OPTIMISTIC UPDATE: Immediately show next step in UI
+      if (nextStep) {
+        setOptimisticStepIndex(nextIndex);
+        setCurrentMessage(""); // Clear message immediately for smooth transition
+      }
+
+      // Execute step in background
       const result = await pipelineFlowService.executeStep(
         session.id,
         step.id,
         context
       );
 
-      console.log(
-        "[SessionPage] Step completed via user input",
-        { nextStepId: result.nextStepId, nextIndex: result.currentStepIndex }
-      );
+      // Update session state locally (no full reload needed)
+      setSession(prev => prev ? {
+        ...prev,
+        current_step_index: result.currentStepIndex ?? nextIndex,
+        current_step_id: result.nextStepId ?? null,
+        state: {
+          ...prev.state,
+          completed_steps: [...(prev.state?.completed_steps || []), step.id],
+        }
+      } : null);
 
-      // Show the AI's therapeutic response for this step
+      // Clear optimistic state now that real data is loaded
+      setOptimisticStepIndex(null);
+
+      // Show AI response for completed step
       setCurrentMessage(result.message);
 
+      // Handle journey completion
       if (!result.nextStepId) {
-        console.log("[SessionPage] Journey completed, redirecting");
-        router.push(`/daily-program/session/${session.id}/complete`);
-      } else {
-        console.log("[SessionPage] Moving to next step, reloading session");
-        await loadSession(session.id);
-        // After loading the new step, we keep the AI's last response visible.
-        // On the next user action, handleUserInput will execute the new step.
+        // Small delay to show completion message before redirect
+        setTimeout(() => {
+          router.push(`/daily-program/session/${session.id}/complete`);
+        }, 1500);
       }
     } catch (error) {
       console.error("[SessionPage] Error processing step:", error);
+      // Revert optimistic update on error
+      setOptimisticStepIndex(null);
       alert("Failed to process step. Please try again.");
     } finally {
       setProcessing(false);
@@ -215,7 +208,8 @@ export default function PipelineSessionPage() {
 
   const currentStep = getCurrentStep();
   const totalSteps = pipeline.steps?.length || 0;
-  const progress = totalSteps ? ((session.current_step_index ?? 0) / totalSteps) * 100 : 0;
+  const currentIndex = optimisticStepIndex ?? session.current_step_index ?? 0;
+  const progress = totalSteps ? ((currentIndex) / totalSteps) * 100 : 0;
 
   const showInputArea =
     currentStep &&
@@ -233,20 +227,20 @@ export default function PipelineSessionPage() {
               <Home className="h-4 w-4 mr-2" />
               Exit Journey
             </Button>
-            <Badge variant="secondary">
-              Step {(session.current_step_index ?? 0) + 1} of {totalSteps}
+            <Badge variant="secondary" className="transition-all duration-300">
+              Step {currentIndex + 1} of {totalSteps}
             </Badge>
           </div>
           <div className="space-y-2">
             <h1 className="text-3xl font-bold">{pipeline.name}</h1>
             <p className="text-sm text-muted-foreground">{pipeline.description}</p>
-            <Progress value={progress} className="h-2" />
+            <Progress value={progress} className="h-2 transition-all duration-500" />
           </div>
         </header>
 
         <main className="flex-grow overflow-y-auto pr-4 -mr-4 space-y-6">
           {currentStep && (
-            <div className="space-y-4">
+            <div className="space-y-4 animate-in fade-in-50 duration-500">
               <div className="flex items-center gap-3">
                 <Avatar className="h-9 w-9 border-2 border-primary/50">
                   <AvatarImage src="" />
@@ -266,8 +260,17 @@ export default function PipelineSessionPage() {
               </div>
 
               {currentMessage && (
-                <div className="ml-12 mt-2 rounded-xl px-4 py-3 bg-muted">
+                <div className="ml-12 mt-2 rounded-xl px-4 py-3 bg-muted animate-in slide-in-from-left-5 duration-300">
                   <p className="text-sm whitespace-pre-wrap">{currentMessage}</p>
+                </div>
+              )}
+
+              {processing && !currentMessage && (
+                <div className="ml-12 mt-2 rounded-xl px-4 py-3 bg-muted animate-pulse">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Processing your input...</span>
+                  </div>
                 </div>
               )}
             </div>
@@ -282,7 +285,7 @@ export default function PipelineSessionPage() {
                   value={userInput}
                   onChange={(e) => setUserInput(e.target.value)}
                   placeholder="Share your reflection..."
-                  className="pr-12 resize-none"
+                  className="pr-12 resize-none transition-all duration-200"
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
@@ -293,18 +296,33 @@ export default function PipelineSessionPage() {
                 />
                 <Button
                   size="icon"
-                  className="absolute right-3 top-1/2 -translate-y-1/2"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 transition-all duration-200"
                   onClick={handleUserInput}
                   disabled={processing || (!userInput.trim() && showInputArea)}
                 >
-                  {processing ? <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" /> : <Send className="h-4 w-4" />}
+                  {processing ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" />
+                  )}
                 </Button>
               </div>
             )}
             {!showInputArea && (
               <div className="text-center">
-                <Button onClick={handleUserInput} disabled={processing}>
-                  {processing ? "Processing..." : "Continue"}
+                <Button 
+                  onClick={handleUserInput} 
+                  disabled={processing}
+                  className="min-w-32 transition-all duration-200"
+                >
+                  {processing ? (
+                    <span className="flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Processing
+                    </span>
+                  ) : (
+                    "Continue"
+                  )}
                 </Button>
               </div>
             )}
