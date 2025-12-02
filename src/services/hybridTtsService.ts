@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 
 export type Json =
@@ -259,43 +258,110 @@ class HybridTTSService {
   }
 
   async speak(text: string, preferences: TTSPreferences | null, usage: Usage = "general"): Promise<void> {
-    if (!this.isSupported() || !text.trim()) return;
+    if (!this.isSupported() || !text.trim()) {
+      console.warn("[TTS] Not supported or empty text");
+      return;
+    }
 
     await this.initialize();
 
-    const finalPrefs = preferences || {
-        provider: 'browser',
-        voiceGender: 'female',
-        speed: 1.0,
+    const finalPrefs: TTSPreferences = preferences || {
+      provider: "browser",
+      voiceGender: "female",
+      speed: 1.0,
     };
 
-    const chunks = this.chunkText(text);
+    // Ensure sane defaults
+    if (!finalPrefs.voiceGender) finalPrefs.voiceGender = "female";
+    if (!finalPrefs.speed) finalPrefs.speed = 1.0;
+    if (finalPrefs.volume === undefined) finalPrefs.volume = 1.0;
 
-    if (finalPrefs.provider === "browser" && this.browserTtsService) {
-        chunks.forEach(chunk => this.speakWithBrowser(chunk, finalPrefs as TTSPreferences));
-    } else if (finalPrefs.provider === "openai" || finalPrefs.provider === "openai-hd") {
-        chunks.forEach(chunk => this.speakWithOpenAI(chunk, finalPrefs as TTSPreferences, usage));
-    } else if (finalPrefs.provider === "elevenlabs") {
-        chunks.forEach(chunk => this.speakWithElevenLabs(chunk, finalPrefs as TTSPreferences, usage));
-    } else {
-        console.warn(`Unsupported TTS provider: ${finalPrefs.provider}. Falling back to browser.`);
-        chunks.forEach(chunk => this.speakWithBrowser(chunk, finalPrefs as TTSPreferences));
+    const chunks = this.chunkText(text);
+    console.log("[TTS] speak called", {
+      provider: finalPrefs.provider,
+      usage,
+      chunkCount: chunks.length,
+    });
+
+    try {
+      if (finalPrefs.provider === "browser" && this.browserTtsService) {
+        chunks.forEach(chunk => this.speakWithBrowser(chunk, finalPrefs));
+      } else if (finalPrefs.provider === "openai" || finalPrefs.provider === "openai-hd") {
+        chunks.forEach(chunk => this.speakWithOpenAI(chunk, finalPrefs, usage));
+      } else if (finalPrefs.provider === "elevenlabs") {
+        chunks.forEach(chunk => this.speakWithElevenLabs(chunk, finalPrefs, usage));
+      } else {
+        console.warn(`[TTS] Unsupported provider: ${finalPrefs.provider}, falling back to browser`);
+        if (this.browserTtsService) {
+          chunks.forEach(chunk => this.speakWithBrowser(chunk, { ...finalPrefs, provider: "browser" }));
+        }
+      }
+    } catch (error) {
+      console.error("[TTS] Provider call failed, attempting browser fallback:", error);
+      if (this.browserTtsService) {
+        chunks.forEach(chunk => this.speakWithBrowser(chunk, { ...finalPrefs, provider: "browser" }));
+      }
     }
   }
 
   private speakWithBrowser(text: string, preferences: TTSPreferences) {
-    if (!this.browserTtsService) return;
-    const voices = this.browserTtsService.getVoices();
-    let selectedVoice: SpeechSynthesisVoice | undefined;
-    if (preferences.voiceName) {
-      selectedVoice = voices.find(v => v.name === preferences.voiceName);
+    if (!this.browserTtsService) {
+      console.warn("[TTS] browserTtsService not initialized");
+      return;
     }
-    if (!selectedVoice) {
-      const genderKeywords = { male: ["male", "david"], female: ["female", "samantha"], neutral: [] };
-      const keywords = genderKeywords[preferences.voiceGender];
-      selectedVoice = voices.find(v => keywords.some(keyword => v.name.toLowerCase().includes(keyword)));
+
+    try {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("tts:start"));
+      }
+
+      const voices = this.browserTtsService.getVoices();
+      let selectedVoice: SpeechSynthesisVoice | undefined;
+
+      if (preferences.voiceName) {
+        selectedVoice = voices.find(v => v.name === preferences.voiceName);
+      }
+      if (!selectedVoice) {
+        const genderKeywords: Record<VoiceGender, string[]> = {
+          male: ["male", "david"],
+          female: ["female", "samantha"],
+          neutral: [],
+        };
+        const keywords = genderKeywords[preferences.voiceGender] || [];
+        selectedVoice = voices.find(v =>
+          keywords.some(keyword => v.name.toLowerCase().includes(keyword))
+        );
+      }
+
+      console.log("[TTS] speakWithBrowser", {
+        textPreview: text.slice(0, 80),
+        voice: selectedVoice?.name,
+        rate: preferences.speed,
+        volume: preferences.volume,
+      });
+
+      this.browserTtsService.speak(text, {
+        voiceName: selectedVoice?.name,
+        rate: preferences.speed,
+        pitch: preferences.pitch,
+        volume: preferences.volume,
+        onend: () => {
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("tts:end"));
+          }
+        },
+        onerror: () => {
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("tts:end"));
+          }
+        },
+      } as any);
+    } catch (error) {
+      console.error("[TTS] Error in speakWithBrowser:", error);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("tts:end"));
+      }
     }
-    this.browserTtsService.speak(text, { voiceName: selectedVoice?.name, rate: preferences.speed, pitch: preferences.pitch, volume: preferences.volume });
   }
 
   private async speakWithOpenAI(text: string, preferences: TTSPreferences, usage: Usage) {

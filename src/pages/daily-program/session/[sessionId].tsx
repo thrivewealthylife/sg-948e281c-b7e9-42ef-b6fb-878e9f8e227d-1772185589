@@ -87,17 +87,44 @@ export default function PipelineSessionPage() {
         ? await hybridTtsService.getUserTTSPreferences(user.id)
         : null;
       
-      // Use user preferences or sensible defaults for meditation/guidance
-      const finalPrefs = preferences || {
+      // Safe defaults for meditation/guidance
+      const defaultPrefs = {
         provider: "browser" as const,
         voiceGender: "female" as const,
-        speed: 0.95, // Slightly slower for calming effect
-        volume: 0.85,
+        speed: 0.95,
+        volume: 0.9,
       };
+
+      const finalPrefs = {
+        ...defaultPrefs,
+        ...(preferences || {}),
+      };
+
+      // Clamp speed and volume
+      finalPrefs.speed = Math.min(Math.max(finalPrefs.speed || 0.95, 0.5), 1.3);
+      finalPrefs.volume = Math.min(Math.max(finalPrefs.volume || 0.9, 0.1), 1.0);
+
+      console.log("[Voice] Speaking with prefs:", {
+        provider: finalPrefs.provider,
+        voiceGender: finalPrefs.voiceGender,
+        speed: finalPrefs.speed,
+        volume: finalPrefs.volume,
+      });
 
       await hybridTtsService.speak(text, finalPrefs, "meditation");
     } catch (error) {
-      console.error("[Voice] Error speaking message:", error);
+      console.error("[Voice] Error speaking message, falling back to browser TTS:", error);
+      try {
+        // Last-resort browser fallback
+        await hybridTtsService.speak(text, {
+          provider: "browser",
+          voiceGender: "female",
+          speed: 0.95,
+          volume: 1.0,
+        } as any, "meditation");
+      } catch (fallbackError) {
+        console.error("[Voice] Browser fallback also failed:", fallbackError);
+      }
     }
   };
 
