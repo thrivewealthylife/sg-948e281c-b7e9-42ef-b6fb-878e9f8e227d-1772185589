@@ -286,9 +286,8 @@ async function executeStep(
         current_step_id: nextStep?.id, // Use optional chaining which results in undefined if not present
         current_step_index: nextStepIndex,
         state: updatedState as any,
-        updated_at: new Date().toISOString(),
-        completed_at: !nextStep ? new Date().toISOString() : null,
-        status: !nextStep ? "completed" : "active"
+        // Only set completed_at when there is no next step
+        completed_at: !nextStep ? new Date().toISOString() : session.completed_at ?? null,
       })
       .eq("id", sessionId);
 
