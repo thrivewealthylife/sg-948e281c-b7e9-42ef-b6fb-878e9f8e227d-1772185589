@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
@@ -25,6 +26,13 @@ import { SixPillarsSection } from "@/components/SixPillarsSection";
 import Link from "next/link";
 import { MoodSelector, type Mood } from "@/components/MoodSelector";
 import { journeySessionService } from "@/services/journeySessionService";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 
 export default function HomePage() {
   const { user, profile, loading: authLoading } = useUniversalAuth();
@@ -94,11 +102,6 @@ export default function HomePage() {
     }
   };
 
-  /**
-   * Start a transformation journey by name (e.g., "DailyAlignment")
-   * This uses the modern pipelineFlowService/pipeline_sessions model,
-   * and also logs a lightweight entry in user_journey_sessions for analytics.
-   */
   const startJourney = async (journeyName: string) => {
     if (!user?.id) {
       alert("Please sign in to start a journey");
@@ -120,7 +123,6 @@ export default function HomePage() {
 
       const journeyTitle = getJourneyTitle(journeyName);
 
-      // Fire-and-forget logging into user_journey_sessions for analytics / legacy stats
       try {
         await journeySessionService.startJourneySession(
           user.id,
@@ -131,7 +133,6 @@ export default function HomePage() {
         console.log("[Journey Start] Logged journey in user_journey_sessions");
       } catch (logError) {
         console.warn("[Journey Start] Failed to log journey in user_journey_sessions:", logError);
-        // Do not block the main pipeline flow if logging fails
       }
 
       console.log(`[Journey Start] Pipeline started successfully with session: ${result.sessionId}`);
@@ -307,14 +308,6 @@ export default function HomePage() {
     };
   };
 
-  const getTimeBasedGradient = () => {
-    const hour = new Date().getHours();
-    if (hour >= 5 && hour < 12) return "from-secondary/10 via-accent/5 to-primary/10 dark:from-secondary/5 dark:via-accent/5 dark:to-primary/5";
-    if (hour >= 12 && hour < 18) return "from-accent/10 via-primary/5 to-secondary/10 dark:from-accent/5 dark:via-primary/5 dark:to-secondary/5";
-    if (hour >= 18 && hour < 22) return "from-primary/10 via-accent/5 to-secondary/10 dark:from-primary/5 dark:via-accent/5 dark:to-secondary/5";
-    return "from-accent/10 via-primary/5 to-secondary/10 dark:from-accent/5 dark:via-primary/5 dark:to-secondary/5";
-  };
-
   if (authLoading || loading) {
     return (
       <AppLayout>
@@ -336,14 +329,14 @@ export default function HomePage() {
 
   return (
     <AppLayout>
-      <div className="container max-w-7xl mx-auto px-3 py-5 space-y-5">
-        <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${getTimeBasedGradient()} border border-primary/20 dark:border-primary/30 shadow-lg`}>
+      <div className="container max-w-7xl mx-auto px-3 py-5 space-y-8">
+        <div className="relative overflow-hidden rounded-2xl bg-card border border-border shadow-lg">
           <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgzMCw1OCw5NSwwLjA1KSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+')] opacity-40"></div>
           
           <div className="relative px-5 py-8 md:px-8 md:py-12 space-y-6">
             <div className="space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-brand-gradient leading-tight">
+                <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-foreground leading-tight">
                   {greeting.text}, {greeting.name}
                 </h1>
                 <MoodSelector 
@@ -353,7 +346,7 @@ export default function HomePage() {
               </div>
 
               <div className="max-w-2xl space-y-2">
-                <p className="text-base md:text-lg font-semibold text-foreground/90 leading-snug">
+                <p className="text-base md:text-lg font-semibold text-foreground leading-snug">
                   {contextMessage.primary}
                 </p>
                 <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
@@ -365,7 +358,7 @@ export default function HomePage() {
                 <div className="pt-3">
                   <Button 
                     size="lg"
-                    className="bg-brand-gradient hover:opacity-90 text-white px-8 py-6 text-base font-bold shadow-xl hover:shadow-primary/40 transition-all hover:scale-105 rounded-xl"
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 py-6 text-base font-bold shadow-xl hover:shadow-primary/40 transition-all hover:scale-105 rounded-xl"
                     onClick={contextMessage.action}
                   >
                     <Play className="h-5 w-5 mr-2" />
@@ -389,14 +382,14 @@ export default function HomePage() {
         <SixPillarsSection />
 
         {activeSessions.length > 0 && (
-          <Card className="border border-secondary/40 dark:border-secondary/40 bg-gradient-to-br from-secondary/10 via-accent/5 to-primary/10 dark:from-secondary/5 dark:via-accent/5 dark:to-primary/5 shadow-md">
+          <Card className="border border-border bg-card shadow-md">
             <CardHeader className="space-y-2 pb-3 px-5 pt-5">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-brand-gradient flex items-center justify-center shadow-md">
-                  <Target className="h-5 w-5 text-white" />
+                <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center shadow-md">
+                  <Target className="h-5 w-5 text-primary-foreground" />
                 </div>
                 <div>
-                  <CardTitle className="text-xl font-bold text-brand-gradient">
+                  <CardTitle className="text-xl font-bold text-foreground">
                     Continue Your Journey
                   </CardTitle>
                   <CardDescription className="text-sm">Pick up where you left off</CardDescription>
@@ -405,44 +398,51 @@ export default function HomePage() {
             </CardHeader>
             
             <CardContent className="px-5 pb-5">
-              <div className="space-y-3">
-                {activeSessions.map((session) => {
-                  const pipeline = session.pipeline;
-                  if (!pipeline || !pipeline.steps) return null;
-                  const progress = ((session as any).current_step / pipeline.steps.length) * 100;
+              <Carousel className="w-full">
+                <CarouselContent>
+                  {activeSessions.map((session) => {
+                    const pipeline = session.pipeline;
+                    if (!pipeline || !pipeline.steps) return null;
+                    const progress = ((session as any).current_step / pipeline.steps.length) * 100;
 
-                  return (
-                    <div key={session.id} className="border border-secondary/20 dark:border-secondary/30 rounded-xl p-4 space-y-3 bg-white/60 dark:bg-black/20 hover:shadow-lg transition-all hover:scale-[1.01] group">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="space-y-1.5 flex-1">
-                          <h3 className="font-bold text-lg flex items-center gap-2">
-                            <div className="h-7 w-7 rounded-lg bg-brand-gradient flex items-center justify-center flex-shrink-0">
-                              {getPipelineIcon(pipeline.type)}
+                    return (
+                      <CarouselItem key={session.id} className="md:basis-1/2 lg:basis-1/3">
+                        <div className="border border-border rounded-xl p-4 space-y-3 bg-card hover:shadow-lg transition-all hover:scale-[1.02] group h-full">
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="space-y-1.5 flex-1">
+                              <h3 className="font-bold text-lg flex items-center gap-2">
+                                <div className="h-7 w-7 rounded-lg bg-primary flex items-center justify-center flex-shrink-0">
+                                  {getPipelineIcon(pipeline.type)}
+                                </div>
+                                <span className="text-foreground">{pipeline.name}</span>
+                              </h3>
+                              <p className="text-sm text-muted-foreground">
+                                {(session as any).current_step || 0} of {pipeline.steps.length} steps • {Math.round(progress)}% done
+                              </p>
                             </div>
-                            {pipeline.name}
-                          </h3>
-                          <p className="text-sm text-muted-foreground">
-                            {(session as any).current_step || 0} of {pipeline.steps.length} steps • {Math.round(progress)}% done
-                          </p>
+                          </div>
+                          <div className="relative h-2 bg-secondary/20 rounded-full overflow-hidden">
+                            <div 
+                              className="absolute inset-y-0 left-0 bg-primary rounded-full transition-all duration-700"
+                              style={{ width: `${progress}%` }}
+                            />
+                          </div>
+                          <Button 
+                            onClick={() => resumeSession(session.id)}
+                            variant="secondary"
+                            className="w-full bg-secondary hover:bg-primary text-secondary-foreground hover:text-primary-foreground font-bold shadow-md group-hover:shadow-primary/40 transition-colors"
+                          >
+                            <Play className="h-4 w-4 mr-1.5" />
+                            Continue
+                          </Button>
                         </div>
-                        <Button 
-                          onClick={() => resumeSession(session.id)}
-                          className="bg-brand-gradient hover:opacity-90 text-white font-bold shadow-md group-hover:shadow-primary/40"
-                        >
-                          <Play className="h-4 w-4 mr-1.5" />
-                          Continue
-                        </Button>
-                      </div>
-                      <div className="relative h-2 bg-primary/10 dark:bg-primary/20 rounded-full overflow-hidden">
-                        <div 
-                          className="absolute inset-y-0 left-0 bg-brand-gradient rounded-full transition-all duration-700"
-                          style={{ width: `${progress}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+                      </CarouselItem>
+                    );
+                  })}
+                </CarouselContent>
+                <CarouselPrevious className="hidden md:flex" />
+                <CarouselNext className="hidden md:flex" />
+              </Carousel>
             </CardContent>
           </Card>
         )}
