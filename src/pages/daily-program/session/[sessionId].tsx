@@ -132,10 +132,19 @@ export default function PipelineSessionPage() {
       // OPTIMISTIC UPDATE: Immediately show next step in UI
       if (nextStep) {
         setOptimisticStepIndex(nextIndex);
-        setCurrentMessage(""); // Clear message immediately for smooth transition
+        
+        // Preload next step's message immediately for instant transition
+        const nextStepMessage =
+          nextStep.instructions ||
+          nextStep.ai_prompt ||
+          `Step ${nextStep.order}: ${nextStep.name}`;
+        setCurrentMessage(nextStepMessage);
+      } else {
+        // Last step - show completion message
+        setCurrentMessage("Great work! Completing your journey...");
       }
 
-      // Execute step in background
+      // Execute step in background (no UI blocking)
       const result = await pipelineFlowService.executeStep(
         session.id,
         step.id,
@@ -156,8 +165,10 @@ export default function PipelineSessionPage() {
       // Clear optimistic state now that real data is loaded
       setOptimisticStepIndex(null);
 
-      // Show AI response for completed step
-      setCurrentMessage(result.message);
+      // Update with AI-generated response if available (overrides preloaded message)
+      if (result.message && result.message !== currentMessage) {
+        setCurrentMessage(result.message);
+      }
 
       // Handle journey completion
       if (!result.nextStepId) {
@@ -265,6 +276,7 @@ export default function PipelineSessionPage() {
                 </div>
               )}
 
+              {/* Only show processing indicator when there's no message to display */}
               {processing && !currentMessage && (
                 <div className="ml-12 mt-2 rounded-xl px-4 py-3 bg-muted animate-pulse">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
