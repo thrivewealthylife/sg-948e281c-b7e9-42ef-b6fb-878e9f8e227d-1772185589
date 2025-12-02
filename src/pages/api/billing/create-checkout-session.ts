@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { setSecurityHeaders, rateLimiter, requireMethod } from "@/lib/security";
 import { createClient } from "@supabase/supabase-js";
 import { envStripeSecretKey } from "@/lib/env";
+import type { Database } from "@/integrations/supabase/types";
 
 type ApiResponse = { ok: true; url: string } | { ok: false; error: string; code?: string };
 
@@ -99,7 +100,7 @@ export default async function handler(
     }
 
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-      apiVersion: "2024-11-20.acacia",
+      apiVersion: "2025-01-27",
     });
 
     // Create or retrieve Stripe customer
