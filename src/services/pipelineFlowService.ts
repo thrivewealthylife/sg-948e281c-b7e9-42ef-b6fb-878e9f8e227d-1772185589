@@ -283,7 +283,7 @@ async function executeStep(
     const { error: updateError } = await supabase
       .from("pipeline_sessions")
       .update({
-        current_step_id: nextStep?.id || null,
+        current_step_id: nextStep?.id, // Use optional chaining which results in undefined if not present
         current_step_index: nextStepIndex,
         state: updatedState as any,
         updated_at: new Date().toISOString(),

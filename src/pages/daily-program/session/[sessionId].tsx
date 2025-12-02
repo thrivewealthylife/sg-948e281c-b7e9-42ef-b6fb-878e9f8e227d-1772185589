@@ -154,6 +154,7 @@ export default function PipelineSessionPage() {
 
       if (needsInput && !trimmedInput) {
         console.log("[SessionPage] Input required but not provided");
+        setProcessing(false); // Release processing lock
         return;
       }
 
@@ -166,37 +167,23 @@ export default function PipelineSessionPage() {
 
       setUserInput("");
 
-      // Execute the step and get AI response
-      console.log(`[SessionPage] Executing step with user context`);
+      // This call now handles advancing the step in the backend
       const result = await pipelineFlowService.executeStep(session.id, step.id, context);
       
       console.log(`[SessionPage] Step completed. Has next step: ${!!result.nextStepId}`);
       
-      // Update the message with AI response
+      // The AI message for the *current* step is in the result
       setCurrentMessage(result.message);
 
       if (!result.nextStepId) {
-        // Journey complete
         console.log("[SessionPage] Journey completed, redirecting");
         router.push(`/daily-program/session/${session.id}/complete`);
       } else {
-        // Move to next step - reload session to get updated state
+        // We need to reload the session to get the new step index
         console.log("[SessionPage] Moving to next step, reloading session");
-        setHasExecutedStep(false); // Allow next step to execute
         
-        // Fetch the updated session
-        const updatedSession = await pipelineFlowService.getSession(session.id);
-        if (updatedSession) {
-          console.log(`[SessionPage] Session reloaded. New step index: ${updatedSession.current_step_index}`);
-          setSession(updatedSession);
-          
-          // Show next step's instructions as placeholder
-          const nextStep = getCurrentStep(updatedSession, pipeline);
-          if (nextStep) {
-            const nextMessage = nextStep.instructions || nextStep.ai_prompt || `Step ${nextStep.order}: ${nextStep.name}`;
-            setCurrentMessage(nextMessage);
-          }
-        }
+        // This will fetch the updated session and trigger the useEffect to run the next step
+        await loadSession(session.id);
       }
     } catch (error) {
       console.error("[SessionPage] Error processing step:", error);
