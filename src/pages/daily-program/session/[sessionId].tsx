@@ -31,18 +31,29 @@ export default function PipelineSessionPage() {
     }
   }, [sessionId, user?.id, authLoading]);
 
-  // Auto-execute current step when session loads
+  // Auto-execute current step when session loads or updates
   useEffect(() => {
+    console.log("[SessionPage] Effect triggered - hasExecutedStep:", hasExecutedStep, "processing:", processing, "session index:", session?.current_step_index);
+    
     if (session && pipeline && !hasExecutedStep && !processing) {
+      console.log("[SessionPage] Conditions met, executing step");
       executeCurrentStep();
     }
-  }, [session, pipeline, hasExecutedStep, processing]);
+  }, [session?.current_step_index, pipeline, hasExecutedStep, processing]);
 
   const executeCurrentStep = async () => {
-    if (!session || !pipeline || processing || hasExecutedStep) return;
+    if (!session || !pipeline || processing || hasExecutedStep) {
+      console.log("[SessionPage] Skipping execution - conditions not met");
+      return;
+    }
 
     const step = getCurrentStep();
-    if (!step) return;
+    if (!step) {
+      console.log("[SessionPage] No current step found");
+      return;
+    }
+
+    console.log(`[SessionPage] Executing step: ${step.name} (index: ${session.current_step_index})`);
 
     try {
       setProcessing(true);
@@ -51,11 +62,13 @@ export default function PipelineSessionPage() {
       // Execute the step handler to get AI-generated content
       const result = await pipelineFlowService.executeStep(session.id, step.id, {});
       
+      console.log(`[SessionPage] Step executed successfully. Next step ID: ${result.nextStepId}`);
+      
       // Update the message with AI response
       setCurrentMessage(result.message);
 
     } catch (error) {
-      console.error("Error executing step:", error);
+      console.error("[SessionPage] Error executing step:", error);
       // Fall back to showing instructions if execution fails
       setCurrentMessage(step.instructions || step.ai_prompt || `Step ${step.order}: ${step.name}`);
     } finally {
@@ -67,27 +80,36 @@ export default function PipelineSessionPage() {
     try {
       setLoading(true);
       setHasExecutedStep(false); // Reset on new session load
+      
+      console.log(`[SessionPage] Loading session: ${id}`);
+      
       const sessionData = await pipelineFlowService.getSession(id);
       
       if (!sessionData || sessionData.user_id !== user?.id) {
-        console.warn("Session not found or doesn't belong to user.");
+        console.warn("[SessionPage] Session not found or doesn't belong to user");
         router.push("/");
         return;
       }
 
+      console.log(`[SessionPage] Session loaded. Current step index: ${sessionData.current_step_index}`);
+      
       setSession(sessionData);
 
       if (sessionData.completed_at) {
+        console.log("[SessionPage] Session already completed, redirecting");
         router.push(`/daily-program/session/${id}/complete`);
         return;
       }
 
       const pipelineData = await pipelineFlowService.getPipeline(sessionData.pipeline_id);
       if (!pipelineData) {
-        console.error("Pipeline not found for session");
+        console.error("[SessionPage] Pipeline not found for session");
         router.push("/");
         return;
       }
+      
+      console.log(`[SessionPage] Pipeline loaded: ${pipelineData.name} with ${pipelineData.steps?.length} steps`);
+      
       setPipeline(pipelineData);
 
       // Show step instructions as placeholder while we execute
@@ -97,7 +119,7 @@ export default function PipelineSessionPage() {
         setCurrentMessage(initialMessage);
       }
     } catch (error) {
-      console.error("Error loading session:", error);
+      console.error("[SessionPage] Error loading session:", error);
       router.push("/");
     } finally {
       setLoading(false);
@@ -119,6 +141,8 @@ export default function PipelineSessionPage() {
     const step = getCurrentStep();
     if (!step) return;
 
+    console.log(`[SessionPage] Handling user input for step: ${step.name}`);
+
     try {
       setProcessing(true);
       const trimmedInput = userInput.trim();
@@ -129,6 +153,7 @@ export default function PipelineSessionPage() {
         step.type === "gratitude";
 
       if (needsInput && !trimmedInput) {
+        console.log("[SessionPage] Input required but not provided");
         return;
       }
 
@@ -142,19 +167,27 @@ export default function PipelineSessionPage() {
       setUserInput("");
 
       // Execute the step and get AI response
+      console.log(`[SessionPage] Executing step with user context`);
       const result = await pipelineFlowService.executeStep(session.id, step.id, context);
+      
+      console.log(`[SessionPage] Step completed. Has next step: ${!!result.nextStepId}`);
       
       // Update the message with AI response
       setCurrentMessage(result.message);
 
       if (!result.nextStepId) {
         // Journey complete
+        console.log("[SessionPage] Journey completed, redirecting");
         router.push(`/daily-program/session/${session.id}/complete`);
       } else {
         // Move to next step - reload session to get updated state
+        console.log("[SessionPage] Moving to next step, reloading session");
         setHasExecutedStep(false); // Allow next step to execute
+        
+        // Fetch the updated session
         const updatedSession = await pipelineFlowService.getSession(session.id);
         if (updatedSession) {
+          console.log(`[SessionPage] Session reloaded. New step index: ${updatedSession.current_step_index}`);
           setSession(updatedSession);
           
           // Show next step's instructions as placeholder
@@ -166,7 +199,7 @@ export default function PipelineSessionPage() {
         }
       }
     } catch (error) {
-      console.error("Error processing step:", error);
+      console.error("[SessionPage] Error processing step:", error);
       alert("Failed to process step. Please try again.");
     } finally {
       setProcessing(false);

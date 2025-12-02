@@ -242,7 +242,7 @@ async function executeStep(
   sessionId: string,
   stepId: string,
   userInput?: any
-): Promise<{ message: string; data: any; nextStepId?: string }> {
+): Promise<{ message: string; data: any; nextStepId?: string; currentStepIndex?: number }> {
   try {
     const session = await getSession(sessionId);
     if (!session) throw new Error("Session not found");
@@ -259,21 +259,51 @@ async function executeStep(
     const handler = pipelineHandlers[stepId];
     if (!handler) throw new Error(`No handler found for step: ${stepId} in pipeline: ${pipeline.name}`);
 
+    // Execute the step handler
     const result = await handler(session.user_id, userInput);
-    const currentIndex = pipeline.steps.findIndex((s) => s.id === stepId);
-    const nextStep = pipeline.steps[currentIndex + 1];
+    
+    // Calculate next step index - this is CRITICAL
+    const currentStepIndex = session.current_step_index ?? 0;
+    const nextStepIndex = currentStepIndex + 1;
+    const nextStep = pipeline.steps[nextStepIndex];
+    
+    console.log(`[executeStep] Current index: ${currentStepIndex}, Next index: ${nextStepIndex}, Has next step: ${!!nextStep}`);
 
-    await supabase
+    // Update session state with proper progression
+    const updatedState = {
+      ...session.state,
+      completed_steps: [...(session.state?.completed_steps || []), stepId],
+      step_data: {
+        ...(session.state?.step_data || {}),
+        [stepId]: result.data
+      }
+    };
+
+    // Update the session in the database
+    const { error: updateError } = await supabase
       .from("pipeline_sessions")
       .update({
-        current_step_id: nextStep?.id || undefined,
-        current_step_index: currentIndex + 1,
+        current_step_id: nextStep?.id || null,
+        current_step_index: nextStepIndex,
+        state: updatedState as any,
         updated_at: new Date().toISOString(),
         completed_at: !nextStep ? new Date().toISOString() : null,
+        status: !nextStep ? "completed" : "active"
       })
       .eq("id", sessionId);
 
-    return { ...result, nextStepId: nextStep?.id };
+    if (updateError) {
+      console.error("[executeStep] Error updating session:", updateError);
+      throw updateError;
+    }
+
+    console.log(`[executeStep] Successfully updated session to step index ${nextStepIndex}`);
+
+    return { 
+      ...result, 
+      nextStepId: nextStep?.id,
+      currentStepIndex: nextStepIndex
+    };
   } catch (error) {
     console.error("[executeStep] Error:", error);
     throw error;
