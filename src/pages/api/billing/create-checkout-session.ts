@@ -1,4 +1,3 @@
-
 import type { NextApiRequest, NextApiResponse } from "next";
 import Stripe from "stripe";
 import { setSecurityHeaders, rateLimiter, requireMethod } from "@/lib/security";
@@ -26,360 +25,195 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, operationN
   ]);
 }
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse<ApiResponse>) {
-  setSecurityHeaders(res);
-  if (!requireMethod(req, res, ["POST"])) return;
-  if (!rateLimiter(req, res, { max: 30, windowMs: 60_000 })) return;
-
-  const body = req.body as {
-    planType?: "premium" | "lifetime";
-    priceId?: string;
-    successUrl?: string;
-    cancelUrl?: string;
-    testMode?: boolean;
-    couponCode?: string;
-    userId?: string; // Fallback user ID from request body
-  };
-
-  const useTestMode = body.testMode === true;
-
-  const secretKey = useTestMode ? process.env.STRIPE_TEST_SECRET_KEY : envStripeSecretKey();
-
-  if (!secretKey) {
-    console.error("[Checkout] Stripe secret key not configured");
-    res.status(501).json({
-      ok: false,
-      error: `Stripe ${useTestMode ? "Test" : "Live"} Mode is not configured. Please contact support.`,
-      code: "stripe_not_configured",
-    });
-    return;
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
   }
-
-  const stripe = new Stripe(secretKey, { apiVersion: "2024-11-20.acacia" as any });
-
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const authHeader = (req.headers.authorization as string | undefined) || "";
-
-  console.log("[Checkout] Request details:", {
-    hasSupabaseUrl: !!supabaseUrl,
-    hasSupabaseAnon: !!supabaseAnon,
-    hasAuthHeader: !!authHeader,
-    hasFallbackUserId: !!body.userId,
-    authHeaderPrefix: authHeader.substring(0, 20),
-  });
-
-  if (!supabaseUrl || !supabaseAnon) {
-    console.error("[Checkout] Supabase configuration missing");
-    res.status(500).json({ 
-      ok: false, 
-      error: "Server configuration error. Please contact support.", 
-      code: "server_config_error" 
-    });
-    return;
-  }
-
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    console.error("[Checkout] Missing or invalid authorization header");
-    res.status(401).json({ 
-      ok: false, 
-      error: "Authentication required. Please refresh the page and sign in again.", 
-      code: "missing_auth" 
-    });
-    return;
-  }
-
-  const supabase = createClient(supabaseUrl, supabaseAnon, {
-    global: { headers: { Authorization: authHeader } },
-  });
-
-  let userId: string;
-  let userEmail: string | undefined;
 
   try {
-    console.log("[Checkout] Retrieving user from Supabase...");
-    const { data: userData, error: userError } = await withTimeout(
-      supabase.auth.getUser(),
-      5000,
-      "User authentication"
+    const { priceId, successUrl, cancelUrl, couponCode } = req.body;
+
+    if (!priceId) {
+      return res.status(400).json({ error: "Price ID is required" });
+    }
+
+    // Get user session
+    const supabase = createClient<Database>(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        global: {
+          headers: {
+            Authorization: req.headers.authorization || "",
+          },
+        },
+      }
     );
 
-    if (userError || !userData?.user) {
-      console.error("[Checkout] Supabase auth failed:", {
-        error: userError?.message,
-        status: userError?.status,
-        hasFallbackUserId: !!body.userId,
-      });
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
 
-      // Try fallback user ID from request body
-      if (body.userId) {
-        console.log("[Checkout] Using fallback user ID from request body:", body.userId);
-        userId = body.userId;
-        userEmail = undefined;
-      } else {
-        res.status(401).json({ 
-          ok: false, 
-          error: "Session expired. Please refresh the page and sign in again.", 
-          code: "auth_failed" 
-        });
-        return;
-      }
-    } else {
-      userId = userData.user.id;
-      userEmail = userData.user.email;
-      console.log("[Checkout] User authenticated successfully:", userId);
+    if (authError || !user) {
+      return res.status(401).json({ error: "Unauthorized" });
     }
-  } catch (authError: any) {
-    console.error("[Checkout] Auth timeout or error:", authError);
-    
-    // Try fallback user ID from request body
-    if (body.userId) {
-      console.log("[Checkout] Using fallback user ID after auth timeout:", body.userId);
-      userId = body.userId;
-      userEmail = undefined;
-    } else {
-      res.status(401).json({ 
-        ok: false, 
-        error: "Authentication timeout. Please refresh the page and try again.", 
-        code: "auth_timeout" 
-      });
-      return;
-    }
-  }
 
-  // Verify we have a user ID before proceeding
-  if (!userId) {
-    console.error("[Checkout] No user ID available");
-    res.status(401).json({ 
-      ok: false, 
-      error: "Unable to identify user. Please sign in again.", 
-      code: "no_user_id" 
-    });
-    return;
-  }
+    // Get user profile for customer info
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .single();
 
-  console.log("[Checkout] Proceeding with user ID:", userId);
-
-  let priceId = body.priceId || "";
-  let mode: "subscription" | "payment" = "payment";
-
-  if (!priceId && body.planType) {
-    const { data: plan, error } = await supabase
+    // Get pricing plan details from database
+    const { data: pricingPlan, error: planError } = await supabase
       .from("pricing_plans")
-      .select("stripe_price_id, plan_type, billing_interval")
-      .eq("plan_type", body.planType)
-      .maybeSingle();
+      .select("*")
+      .eq("stripe_price_id", priceId)
+      .eq("is_active", true)
+      .single();
 
-    if (error) {
-      console.error("[Checkout] Pricing plan lookup failed:", error);
-      res.status(500).json({ ok: false, error: error.message, code: "pricing_lookup_failed" });
-      return;
+    if (planError || !pricingPlan) {
+      console.error("[Checkout] Price not found in database:", priceId);
+      return res.status(404).json({ error: "Invalid price ID" });
     }
 
-    if (!plan?.stripe_price_id) {
-      console.error("[Checkout] No Stripe price ID found for plan:", body.planType);
-      res
-        .status(400)
-        .json({ ok: false, error: "Stripe price ID not set for plan", code: "missing_stripe_price_id" });
-      return;
+    console.log("[Checkout] Creating session for:", {
+      priceId,
+      planType: pricingPlan.plan_type,
+      billingInterval: pricingPlan.billing_interval,
+      currency: pricingPlan.currency,
+      amount: pricingPlan.price,
+    });
+
+    // Determine if this is a subscription or one-time payment
+    const isSubscription = pricingPlan.billing_interval !== "one_time";
+
+    // Initialize Stripe
+    if (!process.env.STRIPE_SECRET_KEY) {
+      throw new Error("Stripe secret key not configured");
     }
 
-    priceId = plan.stripe_price_id;
-    mode = plan.billing_interval === "one_time" ? "payment" : "subscription";
-  } else if (priceId) {
-    try {
-      console.log(`[Checkout] Retrieving price from Stripe: ${priceId}`);
+    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+      apiVersion: "2024-11-20.acacia",
+    });
 
-      const stripePrice = await withTimeout(
-        stripe.prices.retrieve(priceId),
-        5000,
-        "Price retrieval"
-      );
+    // Create or retrieve Stripe customer
+    let customerId = profile?.stripe_customer_id;
 
-      mode = stripePrice.type === "recurring" ? "subscription" : "payment";
+    if (!customerId) {
+      const customer = await stripe.customers.create({
+        email: user.email,
+        metadata: {
+          supabase_user_id: user.id,
+        },
+      });
+      customerId = customer.id;
 
-      console.log(`[Checkout] Auto-detected mode for ${priceId}: ${mode} (type: ${stripePrice.type})`);
-    } catch (priceError: any) {
-      console.error("[Checkout] Stripe price lookup failed:", priceError);
-
-      if (priceError.message?.includes("timeout")) {
-        console.warn("[Checkout] Stripe API timeout - using fallback mode detection");
-
-        mode =
-          priceId.toLowerCase().includes("lifetime") || priceId.toLowerCase().includes("onetime")
-            ? "payment"
-            : "subscription";
-
-        console.log(`[Checkout] Fallback mode selected: ${mode}`);
-      } else {
-        res.status(400).json({
-          ok: false,
-          error: `Invalid Stripe Price ID: ${priceId}. Please check your Stripe dashboard.`,
-          code: "invalid_price_id",
-        });
-        return;
-      }
-    }
-  } else {
-    console.error("[Checkout] No priceId or planType provided");
-    res.status(400).json({ ok: false, error: "Must provide planType or priceId", code: "bad_request" });
-    return;
-  }
-
-  const baseUrl = getBaseUrl(req);
-  const successUrl = body.successUrl || `${baseUrl}/thank-you`;
-  const cancelUrl = body.cancelUrl || `${baseUrl}/pricing`;
-
-  try {
-    console.log(`[Checkout] Creating Stripe session for user ${userId} with mode: ${mode}`);
-
-    const discounts: Stripe.Checkout.SessionCreateParams.Discount[] = [];
-
-    if (body.couponCode?.trim()) {
-      try {
-        console.log(`[Checkout] Validating coupon: ${body.couponCode}`);
-
-        const promoList = await withTimeout(
-          stripe.promotionCodes.list(
-            {
-              code: body.couponCode.trim(),
-              active: true,
-              limit: 1,
-            },
-            { timeout: 5000 }
-          ),
-          8000,
-          "Coupon validation"
-        );
-
-        const promo = promoList.data[0];
-        if (promo?.id) {
-          console.log(`[Checkout] Valid coupon found: ${promo.id}`);
-          discounts.push({ promotion_code: promo.id });
-        } else {
-          console.warn(`[Checkout] Invalid coupon code: ${body.couponCode}`);
-          return res.status(400).json({
-            ok: false,
-            error: "Invalid or inactive coupon code.",
-            code: "invalid_coupon",
-          });
-        }
-      } catch (couponError: any) {
-        console.error("[Checkout] Coupon lookup failed:", couponError);
-
-        if (couponError.message?.includes("timeout")) {
-          return res.status(408).json({
-            ok: false,
-            error: "Coupon validation timed out. Please try again or proceed without coupon.",
-            code: "coupon_timeout",
-          });
-        }
-
-        return res.status(400).json({
-          ok: false,
-          error: "Unable to validate coupon code. Please try again or remove it.",
-          code: "coupon_lookup_failed",
-        });
-      }
+      // Save customer ID to profile
+      await supabase
+        .from("profiles")
+        .update({ stripe_customer_id: customerId })
+        .eq("id", user.id);
     }
 
-    console.log(`[Checkout] Creating session with ${discounts.length ? "coupon" : "no coupon"} for user ${userId}`);
-
-    // Determine the plan type from the priceId lookup
-    let planType: "premium" | "lifetime" | undefined;
+    // Build session parameters based on payment type
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
     
-    if (body.planType) {
-      planType = body.planType;
-    } else if (priceId) {
-      // Look up the plan type from the database based on the price ID
-      const { data: planData } = await supabase
-        .from("pricing_plans")
-        .select("plan_type")
-        .eq("stripe_price_id", priceId)
-        .maybeSingle();
-      
-      planType = planData?.plan_type as "premium" | "lifetime" | undefined;
-      
-      console.log(`[Checkout] Determined plan type from price ID: ${planType || "unknown"}`);
-    }
-
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
-      payment_method_types: ["card"],
-      line_items: [{ price: priceId, quantity: 1 }],
-      mode,
-      success_url: successUrl,
-      cancel_url: cancelUrl,
-      client_reference_id: userId,
-      customer_email: userEmail,
+      customer: customerId,
+      line_items: [
+        {
+          price: priceId,
+          quantity: 1,
+        },
+      ],
+      mode: isSubscription ? "subscription" : "payment",
+      success_url: successUrl || `${baseUrl}/thank-you?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: cancelUrl || `${baseUrl}/pricing`,
       metadata: {
-        supabase_user_id: userId,
-        user_id: userId, // CRITICAL: Add this for webhook compatibility
-        user_email: userEmail || "",
-        plan: planType || "premium", // CRITICAL: Add plan for webhook
-        price_id: priceId, // For debugging
+        user_id: user.id,
+        plan_type: pricingPlan.plan_type,
+        billing_interval: pricingPlan.billing_interval,
       },
-      ...(mode === "subscription"
-        ? { 
-            subscription_data: { 
-              metadata: { 
-                supabase_user_id: userId,
-                user_id: userId, // CRITICAL: Add this for webhook compatibility
-                user_email: userEmail || "",
-                plan: planType || "premium", // CRITICAL: Add plan for webhook
-              } 
-            } 
-          }
-        : { 
-            payment_intent_data: { 
-              metadata: { 
-                supabase_user_id: userId,
-                user_id: userId, // CRITICAL: Add this for webhook compatibility
-                user_email: userEmail || "",
-                plan: planType || "premium", // CRITICAL: Add plan for webhook
-              } 
-            } 
-          }),
+      allow_promotion_codes: true,
+      billing_address_collection: "required",
     };
 
-    if (discounts.length > 0) {
-      sessionParams.discounts = discounts;
+    // Add subscription-specific parameters
+    if (isSubscription) {
+      sessionParams.subscription_data = {
+        metadata: {
+          user_id: user.id,
+          plan_type: pricingPlan.plan_type,
+        },
+      };
+    } else {
+      // For one-time payments, add payment intent metadata
+      sessionParams.payment_intent_data = {
+        metadata: {
+          user_id: user.id,
+          plan_type: pricingPlan.plan_type,
+        },
+      };
     }
 
-    const session = await withTimeout(
-      stripe.checkout.sessions.create(sessionParams),
-      10000,
-      "Session creation"
-    );
+    // Apply coupon if provided
+    if (couponCode) {
+      try {
+        // Validate coupon exists and is active
+        const coupon = await stripe.coupons.retrieve(couponCode);
+        
+        if (!coupon.valid) {
+          return res.status(400).json({ error: "Invalid or expired coupon code" });
+        }
 
-    if (!session.url) {
-      console.error("[Checkout] No URL returned from Stripe");
-      res.status(500).json({ ok: false, error: "No checkout URL returned", code: "stripe_error" });
-      return;
+        // Add coupon to session
+        if (isSubscription) {
+          sessionParams.discounts = [{ coupon: couponCode }];
+        } else {
+          sessionParams.discounts = [{ coupon: couponCode }];
+        }
+
+        console.log("[Checkout] Applied coupon:", couponCode);
+      } catch (couponError: any) {
+        console.error("[Checkout] Coupon validation error:", couponError);
+        return res.status(400).json({ 
+          error: couponError.message || "Invalid coupon code" 
+        });
+      }
     }
 
-    console.log(`[Checkout] Session created successfully: ${session.id} for user ${userId}`);
-    res.status(200).json({ ok: true, url: session.url });
-  } catch (e: any) {
-    console.error("[Checkout] Stripe session creation failed:", e);
+    // Create checkout session
+    const session = await stripe.checkout.sessions.create(sessionParams);
 
-    let errorMessage = e?.message || "Stripe error";
-    let errorCode = "stripe_error";
-    let statusCode = 500;
+    console.log("[Checkout] Session created successfully:", {
+      sessionId: session.id,
+      mode: session.mode,
+      customerId: session.customer,
+    });
 
-    if (errorMessage.includes("timeout")) {
-      errorMessage = "Checkout request timed out. Please try again.";
-      errorCode = "timeout";
-      statusCode = 408;
-    } else if (errorMessage.includes("No such price") || errorMessage.includes("prod_")) {
-      errorMessage = `Invalid Stripe Price ID: '${priceId}'. This appears to be a Product ID (prod_...) instead of a Price ID (price_...). Please update your Stripe Price ID in the Admin Dashboard → Billing tab with the correct Price ID from your Stripe Dashboard.`;
-      errorCode = "invalid_price_id";
-      statusCode = 400;
-    } else if (errorMessage.includes("payment") && errorMessage.includes("recurring")) {
-      errorMessage = "Payment configuration error. Please try again or contact support.";
-      errorCode = "mode_mismatch";
-      statusCode = 400;
+    return res.status(200).json({
+      sessionId: session.id,
+      url: session.url,
+    });
+
+  } catch (error: any) {
+    console.error("[Checkout] Error creating session:", error);
+    
+    // Return user-friendly error messages
+    if (error.type === "StripeInvalidRequestError") {
+      return res.status(400).json({ 
+        error: "Invalid payment configuration. Please contact support." 
+      });
     }
-
-    res.status(statusCode).json({ ok: false, error: errorMessage, code: errorCode });
+    
+    return res.status(500).json({ 
+      error: error.message || "Failed to create checkout session" 
+    });
   }
 }

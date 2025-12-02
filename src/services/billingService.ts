@@ -1,4 +1,3 @@
-
 import { supabase } from "@/integrations/supabase/client";
 
 export type PlanType = "premium" | "lifetime";
@@ -187,6 +186,97 @@ async function openCustomerPortal(): Promise<PortalResult> {
 }
 
 export const billingService = {
-  startCheckout,
+  async startCheckout(priceId: string, couponCode?: string): Promise<string> {
+    try {
+      console.log("[BillingService] Starting checkout:", { priceId, couponCode });
+
+      // Get current session for auth token
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      
+      if (sessionError || !session) {
+        throw new Error("You must be logged in to start checkout");
+      }
+
+      // Validate price ID exists in database
+      const { data: pricingPlan, error: planError } = await supabase
+        .from("pricing_plans")
+        .select("*")
+        .eq("stripe_price_id", priceId)
+        .eq("is_active", true)
+        .single();
+
+      if (planError || !pricingPlan) {
+        console.error("[BillingService] Invalid price ID:", priceId);
+        throw new Error("Invalid pricing plan selected");
+      }
+
+      console.log("[BillingService] Found pricing plan:", {
+        planType: pricingPlan.plan_type,
+        interval: pricingPlan.billing_interval,
+        price: pricingPlan.price,
+        currency: pricingPlan.currency,
+      });
+
+      // Validate coupon if provided
+      if (couponCode) {
+        console.log("[BillingService] Validating coupon:", couponCode);
+        
+        const validateResponse = await fetch("/api/billing/validate-coupon", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({ couponCode }),
+        });
+
+        if (!validateResponse.ok) {
+          const errorData = await validateResponse.json();
+          throw new Error(errorData.error || "Invalid coupon code");
+        }
+
+        const couponData = await validateResponse.json();
+        console.log("[BillingService] Coupon validated:", couponData);
+      }
+
+      // Create checkout session
+      const baseUrl = typeof window !== "undefined" 
+        ? window.location.origin 
+        : process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+
+      const response = await fetch("/api/billing/create-checkout-session", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          priceId,
+          couponCode,
+          successUrl: `${baseUrl}/thank-you?session_id={CHECKOUT_SESSION_ID}`,
+          cancelUrl: `${baseUrl}/pricing`,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error("[BillingService] Checkout error:", errorData);
+        throw new Error(errorData.error || "Failed to create checkout session");
+      }
+
+      const { url } = await response.json();
+
+      if (!url) {
+        throw new Error("No checkout URL returned");
+      }
+
+      console.log("[BillingService] Checkout session created successfully");
+      return url;
+
+    } catch (error: any) {
+      console.error("[BillingService] Checkout error:", error);
+      throw new Error(error.message || "Failed to start checkout process");
+    }
+  },
   openCustomerPortal,
 };
