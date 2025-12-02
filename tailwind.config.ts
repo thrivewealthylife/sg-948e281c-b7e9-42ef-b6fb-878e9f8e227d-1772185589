@@ -11,11 +11,10 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        /* TWL Brand Colors - Mindful Abundance */
+        /* TWL Brand Colors - Professional Two-Color Scheme */
         brand: {
           primary: "var(--brand-primary)",
           secondary: "var(--brand-secondary)",
-          accent: "var(--brand-accent)",
         },
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
