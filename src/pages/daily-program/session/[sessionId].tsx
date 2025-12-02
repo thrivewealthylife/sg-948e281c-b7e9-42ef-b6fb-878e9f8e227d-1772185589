@@ -23,6 +23,24 @@ export default function PipelineSessionPage() {
   const [currentMessage, setCurrentMessage] = useState<string>("");
   const [hasExecutedStep, setHasExecutedStep] = useState(false);
 
+  // Helper to resolve the current step from session + pipeline
+  const getCurrentStep = (s?: PipelineSession | null, p?: Pipeline | null) => {
+    const sessionRef = s ?? session;
+    const pipelineRef = p ?? pipeline;
+    if (!sessionRef || !pipelineRef) return null;
+
+    const index = sessionRef.current_step_index ?? 0;
+    if (!pipelineRef.steps || index < 0 || index >= pipelineRef.steps.length) {
+      console.warn(
+        "[SessionPage] getCurrentStep: invalid index or steps array",
+        { index, stepsLength: pipelineRef.steps?.length }
+      );
+      return null;
+    }
+
+    return pipelineRef.steps[index];
+  };
+
   useEffect(() => {
     if (sessionId && typeof sessionId === "string" && user?.id) {
       loadSession(sessionId);
@@ -38,6 +56,11 @@ export default function PipelineSessionPage() {
     if (processing) return;
 
     const index = session.current_step_index ?? 0;
+    console.log("[SessionPage] Auto-exec effect fired", {
+      index,
+      hasExecutedStep,
+      processing,
+    });
 
     // Only auto-run when we're at the very beginning of the journey
     if (index === 0 && !hasExecutedStep) {
@@ -56,7 +79,8 @@ export default function PipelineSessionPage() {
     }
 
     console.log(
-      `[SessionPage] Auto-executing step: ${step.name} (index: ${session.current_step_index})`
+      "[SessionPage] Auto-executing step",
+      { stepId: step.id, stepName: step.name, index: session.current_step_index }
     );
 
     try {
@@ -66,7 +90,8 @@ export default function PipelineSessionPage() {
       const result = await pipelineFlowService.executeStep(session.id, step.id, {});
 
       console.log(
-        `[SessionPage] Auto step executed. Next step ID: ${result.nextStepId}, next index: ${result.currentStepIndex}`
+        "[SessionPage] Auto step executed result",
+        { nextStepId: result.nextStepId, nextIndex: result.currentStepIndex }
       );
 
       // Show AI message for this step
@@ -96,10 +121,8 @@ export default function PipelineSessionPage() {
   const loadSession = async (id: string) => {
     try {
       setLoading(true);
-      // Do NOT reset hasExecutedStep here blindly; it is managed by
-      // executeCurrentStep / handleUserInput to avoid double execution.
 
-      console.log(`[SessionPage] Loading session: ${id}`);
+      console.log("[SessionPage] Loading session", { id });
 
       const sessionData = await pipelineFlowService.getSession(id);
 
@@ -110,7 +133,8 @@ export default function PipelineSessionPage() {
       }
 
       console.log(
-        `[SessionPage] Session loaded. Current step index: ${sessionData.current_step_index}`
+        "[SessionPage] Session loaded",
+        { current_step_index: sessionData.current_step_index }
       );
 
       setSession(sessionData);
@@ -131,9 +155,8 @@ export default function PipelineSessionPage() {
       }
 
       console.log(
-        `[SessionPage] Pipeline loaded: ${pipelineData.name} with ${
-          pipelineData.steps?.length
-        } steps`
+        "[SessionPage] Pipeline loaded",
+        { name: pipelineData.name, stepsLength: pipelineData.steps?.length }
       );
 
       setPipeline(pipelineData);
@@ -160,7 +183,11 @@ export default function PipelineSessionPage() {
     const step = getCurrentStep();
     if (!step) return;
 
-    console.log(`[SessionPage] Handling user input for step: ${step.name}`);
+    console.log("[SessionPage] Handling user input for step", {
+      stepId: step.id,
+      stepName: step.name,
+      index: session.current_step_index,
+    });
 
     try {
       setProcessing(true);
@@ -197,7 +224,8 @@ export default function PipelineSessionPage() {
       );
 
       console.log(
-        `[SessionPage] Step completed via user input. Next step ID: ${result.nextStepId}, next index: ${result.currentStepIndex}`
+        "[SessionPage] Step completed via user input",
+        { nextStepId: result.nextStepId, nextIndex: result.currentStepIndex }
       );
 
       setCurrentMessage(result.message);
