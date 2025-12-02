@@ -460,7 +460,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
         </header>
       )}
 
-      <main className={cn("transition-all duration-300", fullBleed ? "p-0 m-0" : "container mx-auto max-w-7xl p-4")}>
+      <main className={cn("transition-all duration-300", fullBleed ? "p-0 m-0" : "container mx-auto max-w-7xl px-0 md:px-4 py-0 md:py-4")}>
         {children}
         {!noBottomSafeArea && <div aria-hidden className="block lg:hidden h-[calc(3.75rem+env(safe-area-inset-bottom,0px))]" />}
       </main>
