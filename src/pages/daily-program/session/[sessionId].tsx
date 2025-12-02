@@ -53,7 +53,6 @@ export default function PipelineSessionPage() {
   }, []);
 
   // Auto-speak when currentMessage changes (if voice is enabled)
-  // CRITICAL: Must depend on 'processing' so it re-runs when processing completes
   useEffect(() => {
     if (voiceEnabled && currentMessage && !processing) {
       speakMessage(currentMessage);
@@ -82,49 +81,19 @@ export default function PipelineSessionPage() {
     if (!text || !voiceEnabled) return;
     
     try {
-      // Get user's TTS preferences if available
-      const preferences = user?.id 
-        ? await hybridTtsService.getUserTTSPreferences(user.id)
-        : null;
-      
-      // Safe defaults for meditation/guidance
-      const defaultPrefs = {
+      // Force browser TTS for journey to avoid any backend / token issues
+      const finalPrefs = {
         provider: "browser" as const,
         voiceGender: "female" as const,
         speed: 0.95,
-        volume: 0.9,
+        volume: 0.95,
       };
 
-      const finalPrefs = {
-        ...defaultPrefs,
-        ...(preferences || {}),
-      };
-
-      // Clamp speed and volume
-      finalPrefs.speed = Math.min(Math.max(finalPrefs.speed || 0.95, 0.5), 1.3);
-      finalPrefs.volume = Math.min(Math.max(finalPrefs.volume || 0.9, 0.1), 1.0);
-
-      console.log("[Voice] Speaking with prefs:", {
-        provider: finalPrefs.provider,
-        voiceGender: finalPrefs.voiceGender,
-        speed: finalPrefs.speed,
-        volume: finalPrefs.volume,
-      });
+      console.log("[Journey Voice] Forcing browser TTS with prefs:", finalPrefs);
 
       await hybridTtsService.speak(text, finalPrefs, "meditation");
     } catch (error) {
-      console.error("[Voice] Error speaking message, falling back to browser TTS:", error);
-      try {
-        // Last-resort browser fallback
-        await hybridTtsService.speak(text, {
-          provider: "browser",
-          voiceGender: "female",
-          speed: 0.95,
-          volume: 1.0,
-        } as any, "meditation");
-      } catch (fallbackError) {
-        console.error("[Voice] Browser fallback also failed:", fallbackError);
-      }
+      console.error("[Journey Voice] Error speaking message with browser TTS:", error);
     }
   };
 
@@ -278,8 +247,7 @@ export default function PipelineSessionPage() {
       // Clear optimistic state now that real data is loaded
       setOptimisticStepIndex(null);
 
-      // IMPORTANT: Set processing to false BEFORE updating message
-      // This allows the voice useEffect to trigger properly
+      // Set processing to false first, then update message so auto-speak can fire
       setProcessing(false);
 
       // Update with AI-generated response if available (overrides preloaded message)
@@ -298,7 +266,7 @@ export default function PipelineSessionPage() {
       console.error("[SessionPage] Error processing step:", error);
       // Revert optimistic update on error
       setOptimisticStepIndex(null);
-      setProcessing(false); // Moved here to ensure it's always set
+      setProcessing(false);
       alert("Failed to process step. Please try again.");
     }
   };
