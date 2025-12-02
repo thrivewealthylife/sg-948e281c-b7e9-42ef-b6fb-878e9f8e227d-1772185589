@@ -31,46 +31,63 @@ export default function PipelineSessionPage() {
     }
   }, [sessionId, user?.id, authLoading]);
 
-  // Auto-execute current step when session loads or updates
+  // Auto-execute ONLY the very first step when a new session starts.
+  // All subsequent steps are advanced via handleUserInput.
   useEffect(() => {
-    console.log("[SessionPage] Effect triggered - hasExecutedStep:", hasExecutedStep, "processing:", processing, "session index:", session?.current_step_index);
-    
-    if (session && pipeline && !hasExecutedStep && !processing) {
-      console.log("[SessionPage] Conditions met, executing step");
+    if (!session || !pipeline) return;
+    if (processing) return;
+
+    const index = session.current_step_index ?? 0;
+
+    // Only auto-run when we're at the very beginning of the journey
+    if (index === 0 && !hasExecutedStep) {
       executeCurrentStep();
     }
-  }, [session?.current_step_index, pipeline, hasExecutedStep, processing]);
+  }, [session?.id, session?.current_step_index, pipeline, hasExecutedStep, processing]);
 
   const executeCurrentStep = async () => {
-    if (!session || !pipeline || processing || hasExecutedStep) {
-      console.log("[SessionPage] Skipping execution - conditions not met");
-      return;
-    }
+    if (!session || !pipeline) return;
+    if (processing || hasExecutedStep) return;
 
     const step = getCurrentStep();
     if (!step) {
-      console.log("[SessionPage] No current step found");
+      console.log("[SessionPage] No current step found in executeCurrentStep");
       return;
     }
 
-    console.log(`[SessionPage] Executing step: ${step.name} (index: ${session.current_step_index})`);
+    console.log(
+      `[SessionPage] Auto-executing step: ${step.name} (index: ${session.current_step_index})`
+    );
 
     try {
       setProcessing(true);
       setHasExecutedStep(true);
 
-      // Execute the step handler to get AI-generated content
       const result = await pipelineFlowService.executeStep(session.id, step.id, {});
-      
-      console.log(`[SessionPage] Step executed successfully. Next step ID: ${result.nextStepId}`);
-      
-      // Update the message with AI response
+
+      console.log(
+        `[SessionPage] Auto step executed. Next step ID: ${result.nextStepId}, next index: ${result.currentStepIndex}`
+      );
+
+      // Show AI message for this step
       setCurrentMessage(result.message);
 
+      if (!result.nextStepId) {
+        // Journey finished on first (or only) step
+        router.push(`/daily-program/session/${session.id}/complete`);
+      } else {
+        // Reload session so UI reflects new step index & state
+        await loadSession(session.id);
+        // Allow the next step to be executed later (via user action)
+        setHasExecutedStep(false);
+      }
     } catch (error) {
-      console.error("[SessionPage] Error executing step:", error);
-      // Fall back to showing instructions if execution fails
-      setCurrentMessage(step.instructions || step.ai_prompt || `Step ${step.order}: ${step.name}`);
+      console.error("[SessionPage] Error auto-executing step:", error);
+      const fallback =
+        step.instructions ||
+        step.ai_prompt ||
+        `Step ${step.order}: ${step.name}`;
+      setCurrentMessage(fallback);
     } finally {
       setProcessing(false);
     }
@@ -79,20 +96,23 @@ export default function PipelineSessionPage() {
   const loadSession = async (id: string) => {
     try {
       setLoading(true);
-      setHasExecutedStep(false); // Reset on new session load
-      
+      // Do NOT reset hasExecutedStep here blindly; it is managed by
+      // executeCurrentStep / handleUserInput to avoid double execution.
+
       console.log(`[SessionPage] Loading session: ${id}`);
-      
+
       const sessionData = await pipelineFlowService.getSession(id);
-      
+
       if (!sessionData || sessionData.user_id !== user?.id) {
         console.warn("[SessionPage] Session not found or doesn't belong to user");
         router.push("/");
         return;
       }
 
-      console.log(`[SessionPage] Session loaded. Current step index: ${sessionData.current_step_index}`);
-      
+      console.log(
+        `[SessionPage] Session loaded. Current step index: ${sessionData.current_step_index}`
+      );
+
       setSession(sessionData);
 
       if (sessionData.completed_at) {
@@ -101,21 +121,29 @@ export default function PipelineSessionPage() {
         return;
       }
 
-      const pipelineData = await pipelineFlowService.getPipeline(sessionData.pipeline_id);
+      const pipelineData = await pipelineFlowService.getPipeline(
+        sessionData.pipeline_id
+      );
       if (!pipelineData) {
         console.error("[SessionPage] Pipeline not found for session");
         router.push("/");
         return;
       }
-      
-      console.log(`[SessionPage] Pipeline loaded: ${pipelineData.name} with ${pipelineData.steps?.length} steps`);
-      
+
+      console.log(
+        `[SessionPage] Pipeline loaded: ${pipelineData.name} with ${
+          pipelineData.steps?.length
+        } steps`
+      );
+
       setPipeline(pipelineData);
 
-      // Show step instructions as placeholder while we execute
       const currentStep = getCurrentStep(sessionData, pipelineData);
       if (currentStep) {
-        const initialMessage = currentStep.instructions || currentStep.ai_prompt || `Step ${currentStep.order}: ${currentStep.name}`;
+        const initialMessage =
+          currentStep.instructions ||
+          currentStep.ai_prompt ||
+          `Step ${currentStep.order}: ${currentStep.name}`;
         setCurrentMessage(initialMessage);
       }
     } catch (error) {
@@ -124,15 +152,6 @@ export default function PipelineSessionPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const getCurrentStep = (s?: PipelineSession | null, p?: Pipeline | null) => {
-    const sessionRef = s ?? session;
-    const pipelineRef = p ?? pipeline;
-    if (!sessionRef || !pipelineRef) return null;
-    const index = sessionRef.current_step_index ?? 0;
-    if (!pipelineRef.steps || index < 0 || index >= pipelineRef.steps.length) return null;
-    return pipelineRef.steps[index];
   };
 
   const handleUserInput = async () => {
@@ -145,6 +164,7 @@ export default function PipelineSessionPage() {
 
     try {
       setProcessing(true);
+
       const trimmedInput = userInput.trim();
       const needsInput =
         step.type === "journaling" ||
@@ -154,7 +174,7 @@ export default function PipelineSessionPage() {
 
       if (needsInput && !trimmedInput) {
         console.log("[SessionPage] Input required but not provided");
-        setProcessing(false); // Release processing lock
+        setProcessing(false);
         return;
       }
 
@@ -167,23 +187,30 @@ export default function PipelineSessionPage() {
 
       setUserInput("");
 
-      // This call now handles advancing the step in the backend
-      const result = await pipelineFlowService.executeStep(session.id, step.id, context);
-      
-      console.log(`[SessionPage] Step completed. Has next step: ${!!result.nextStepId}`);
-      
-      // The AI message for the *current* step is in the result
+      // Mark that we've executed this step via user action
+      setHasExecutedStep(true);
+
+      const result = await pipelineFlowService.executeStep(
+        session.id,
+        step.id,
+        context
+      );
+
+      console.log(
+        `[SessionPage] Step completed via user input. Next step ID: ${result.nextStepId}, next index: ${result.currentStepIndex}`
+      );
+
       setCurrentMessage(result.message);
 
       if (!result.nextStepId) {
         console.log("[SessionPage] Journey completed, redirecting");
         router.push(`/daily-program/session/${session.id}/complete`);
       } else {
-        // We need to reload the session to get the new step index
         console.log("[SessionPage] Moving to next step, reloading session");
-        
-        // This will fetch the updated session and trigger the useEffect to run the next step
         await loadSession(session.id);
+        // Allow the next step to run again (either auto for new session start,
+        // or via user click)
+        setHasExecutedStep(false);
       }
     } catch (error) {
       console.error("[SessionPage] Error processing step:", error);
