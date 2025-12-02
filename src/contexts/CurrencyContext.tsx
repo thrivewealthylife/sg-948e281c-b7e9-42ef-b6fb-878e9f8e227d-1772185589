@@ -1,7 +1,7 @@
 
 import React, { createContext, useContext, useMemo } from "react";
 
-type SupportedCurrency = "USD";
+type SupportedCurrency = "CAD";
 
 interface CurrencyContextValue {
   currency: SupportedCurrency;
@@ -17,8 +17,8 @@ interface CurrencyContextValue {
 const CurrencyContext = createContext<CurrencyContextValue | null>(null);
 
 export function CurrencyProvider({ children }: { children: React.ReactNode }) {
-  const currency: SupportedCurrency = "USD";
-  const supported: readonly SupportedCurrency[] = ["USD"] as const;
+  const currency: SupportedCurrency = "CAD";
+  const supported: readonly SupportedCurrency[] = ["CAD"] as const;
 
   const convert = (amountUsd: number) => {
     const val = Number.isFinite(amountUsd) ? amountUsd : 0;
@@ -27,15 +27,11 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
 
   const format = (amountUsd: number) => {
     const val = convert(amountUsd);
-    try {
-      return new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: "USD",
-        maximumFractionDigits: 2
-      }).format(val);
-    } catch {
-      return "$" + val.toFixed(2);
-    }
+    return new Intl.NumberFormat("en-CA", {
+      style: "currency",
+      currency: "CAD",
+      maximumFractionDigits: 2
+    }).format(val);
   };
 
   const value: CurrencyContextValue = useMemo(
@@ -62,4 +58,4 @@ export function useCurrency(): CurrencyContextValue {
   }
   return ctx;
 }
-  
+ 

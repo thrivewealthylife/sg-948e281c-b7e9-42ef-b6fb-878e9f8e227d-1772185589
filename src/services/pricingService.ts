@@ -86,7 +86,7 @@ async function upsertPlan(input: {
     plan_type: input.plan_type,
     price: input.price,
     stripe_price_id: input.stripe_price_id ?? null,
-    currency: input.currency ?? "USD",
+    currency: input.currency ?? "CAD",
     billing_interval: normalizedInterval,
     is_active: input.is_active ?? true,
     features: (input.features as any) ?? undefined

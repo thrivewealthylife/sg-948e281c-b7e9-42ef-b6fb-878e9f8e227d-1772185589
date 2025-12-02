@@ -723,7 +723,7 @@ export default function PricingPage() {
 
           <div className="mt-8 text-center text-sm text-muted-foreground">
             <span className="inline-flex items-center gap-1">
-              <Sparkles className="w-4 h-4" /> Prices in USD. Taxes may apply.
+              <Sparkles className="w-4 h-4" /> Prices in CAD. Taxes may apply.
             </span>
           </div>
 
