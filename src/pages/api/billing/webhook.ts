@@ -4,7 +4,6 @@ import Stripe from "stripe";
 import { envStripeSecretKey, envStripeWebhookSecret } from "@/lib/env";
 import { createClient } from "@supabase/supabase-js";
 import { billingService } from "@/services/billingService";
-import { orderService } from "@/services/orderService";
 
 // Helper function to call Edge Function
 async function callEdgeFunction(functionName: string, payload: any) {
