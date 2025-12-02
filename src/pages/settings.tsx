@@ -1239,7 +1239,7 @@ export default function SettingsPage() {
                   ) : isAdmin ? (
                     <Badge className="bg-gradient-to-r from-purple-600 to-pink-600 text-white gap-1">
                       <Shield className="w-3 h-3" />
-                      <span>Admin (Full Access)</span>
+                      <span>Admin (Full Access & Lifetime)</span>
                     </Badge>
                   ) : (
                     <Badge className="bg-gradient-to-r from-brand-primary to-brand-secondary text-white gap-1">
@@ -1258,7 +1258,7 @@ export default function SettingsPage() {
                 ) : isAdmin ? (
                   <div className="space-y-2">
                     <p className="text-sm text-muted-foreground">
-                      You have administrator access with unlimited features across the entire platform.
+                      You have administrator access with unlimited features and lifetime plan access.
                     </p>
                     <div className="p-3 rounded-lg bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20 border border-purple-200 dark:border-purple-800">
                       <p className="text-sm text-foreground font-medium flex items-center gap-2">
@@ -1298,78 +1298,89 @@ export default function SettingsPage() {
               </div>
 
               <div className="grid md:grid-cols-3 gap-6">
-                {plans.map((plan) => (
-                  <Card 
-                    key={plan.id}
-                    className={`shadow-lg hover:shadow-xl transition-all ${
-                      profile && profile.plan === plan.id ? "ring-2 ring-brand-primary" : ""
-                    }`}
-                  >
-                    <CardContent className="p-6 space-y-4">
-                      {plan.badge && (
-                        <Badge className={`${plan.badgeColor} text-white`}>
-                          {plan.badge}
-                        </Badge>
-                      )}
-                      <div className="space-y-2">
-                        <h4 className="text-xl font-bold text-foreground">{plan.name}</h4>
-                        <div>
-                          <div className="flex items-baseline gap-1">
-                            <span className="text-3xl font-bold text-foreground">
-                              {plan.id === "free" && "$0"}
-                              {plan.id === "premium" && (
-                                premiumAmount !== null
-                                  ? <Price amountUSD={premiumAmount} />
-                                  : <span className="text-sm text-muted-foreground">Configure in Admin</span>
-                              )}
-                              {plan.id === "lifetime" && (
-                                lifetimeAmount !== null
-                                  ? <Price amountUSD={lifetimeAmount} />
-                                  : <span className="text-sm text-muted-foreground">Configure in Admin</span>
-                              )}
-                            </span>
-                            <span className="text-sm text-muted-foreground">/ {plan.period}</span>
+                {plans.map((plan) => {
+                  // Determine if this plan is the user's current plan
+                  // For admins with lifetime access, only mark lifetime as current
+                  const isCurrentPlan = profile && !isAuthLoading && (
+                    // Admin users should have lifetime marked as current
+                    isAdmin ? plan.id === "lifetime" 
+                    // Regular users match their actual plan
+                    : profile.plan === plan.id
+                  );
+
+                  return (
+                    <Card 
+                      key={plan.id}
+                      className={`shadow-lg hover:shadow-xl transition-all ${
+                        isCurrentPlan ? "ring-2 ring-brand-primary" : ""
+                      }`}
+                    >
+                      <CardContent className="p-6 space-y-4">
+                        {plan.badge && (
+                          <Badge className={`${plan.badgeColor} text-white`}>
+                            {plan.badge}
+                          </Badge>
+                        )}
+                        <div className="space-y-2">
+                          <h4 className="text-xl font-bold text-foreground">{plan.name}</h4>
+                          <div>
+                            <div className="flex items-baseline gap-1">
+                              <span className="text-3xl font-bold text-foreground">
+                                {plan.id === "free" && "$0"}
+                                {plan.id === "premium" && (
+                                  premiumAmount !== null
+                                    ? <Price amountUSD={premiumAmount} />
+                                    : <span className="text-sm text-muted-foreground">Configure in Admin</span>
+                                )}
+                                {plan.id === "lifetime" && (
+                                  lifetimeAmount !== null
+                                    ? <Price amountUSD={lifetimeAmount} />
+                                    : <span className="text-sm text-muted-foreground">Configure in Admin</span>
+                                )}
+                              </span>
+                              <span className="text-sm text-muted-foreground">/ {plan.period}</span>
+                            </div>
                           </div>
+                          <p className="text-sm text-muted-foreground">{plan.description}</p>
                         </div>
-                        <p className="text-sm text-muted-foreground">{plan.description}</p>
-                      </div>
 
-                      <ul className="space-y-2">
-                        {plan.features.map((feature, index) => (
-                          <li key={index} className="flex items-start gap-2 text-sm">
-                            <Check className="w-4 h-4 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
-                            <span className="text-foreground">{feature}</span>
-                          </li>
-                        ))}
-                      </ul>
+                        <ul className="space-y-2">
+                          {plan.features.map((feature, index) => (
+                            <li key={index} className="flex items-start gap-2 text-sm">
+                              <Check className="w-4 h-4 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
+                              <span className="text-foreground">{feature}</span>
+                            </li>
+                          ))}
+                        </ul>
 
-                      <Button 
-                        className={`w-full ${
-                          plan.disabled || !profile
-                            ? "bg-muted text-muted-foreground cursor-not-allowed" 
-                            : `bg-gradient-to-r ${plan.color} hover:opacity-90 text-white shadow-lg`
-                        }`}
-                        disabled={!profile || profile.plan === plan.id || plan.disabled}
-                        onClick={() => {
-                          if (!profile || profile.plan === plan.id || plan.disabled) return;
-                          if (plan.id === "premium") {
-                            router.push("/pricing?plan=premium");
-                          } else if (plan.id === "lifetime") {
-                            router.push("/pricing?plan=lifetime");
-                          } else {
-                            router.push("/pricing");
-                          }
-                        }}
-                      >
-                        {!profile
-                          ? "Loading..."
-                          : profile.plan === plan.id
-                          ? "Current Plan"
-                          : plan.buttonText}
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ))}
+                        <Button 
+                          className={`w-full ${
+                            plan.disabled || !profile || isCurrentPlan
+                              ? "bg-muted text-muted-foreground cursor-not-allowed" 
+                              : `bg-gradient-to-r ${plan.color} hover:opacity-90 text-white shadow-lg`
+                          }`}
+                          disabled={!profile || isCurrentPlan || plan.disabled}
+                          onClick={() => {
+                            if (!profile || isCurrentPlan || plan.disabled) return;
+                            if (plan.id === "premium") {
+                              router.push("/pricing?plan=premium");
+                            } else if (plan.id === "lifetime") {
+                              router.push("/pricing?plan=lifetime");
+                            } else {
+                              router.push("/pricing");
+                            }
+                          }}
+                        >
+                          {!profile
+                            ? "Loading..."
+                            : isCurrentPlan
+                            ? "Current Plan"
+                            : plan.buttonText}
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
             </div>
           </TabsContent>
