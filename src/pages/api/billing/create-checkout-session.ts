@@ -285,6 +285,24 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     console.log(`[Checkout] Creating session with ${discounts.length ? "coupon" : "no coupon"} for user ${userId}`);
 
+    // Determine the plan type from the priceId lookup
+    let planType: "premium" | "lifetime" | undefined;
+    
+    if (body.planType) {
+      planType = body.planType;
+    } else if (priceId) {
+      // Look up the plan type from the database based on the price ID
+      const { data: planData } = await supabase
+        .from("pricing_plans")
+        .select("plan_type")
+        .eq("stripe_price_id", priceId)
+        .maybeSingle();
+      
+      planType = planData?.plan_type as "premium" | "lifetime" | undefined;
+      
+      console.log(`[Checkout] Determined plan type from price ID: ${planType || "unknown"}`);
+    }
+
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
       payment_method_types: ["card"],
       line_items: [{ price: priceId, quantity: 1 }],
@@ -295,14 +313,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       customer_email: userEmail,
       metadata: {
         supabase_user_id: userId,
+        user_id: userId, // CRITICAL: Add this for webhook compatibility
         user_email: userEmail || "",
+        plan: planType || "premium", // CRITICAL: Add plan for webhook
+        price_id: priceId, // For debugging
       },
       ...(mode === "subscription"
         ? { 
             subscription_data: { 
               metadata: { 
                 supabase_user_id: userId,
+                user_id: userId, // CRITICAL: Add this for webhook compatibility
                 user_email: userEmail || "",
+                plan: planType || "premium", // CRITICAL: Add plan for webhook
               } 
             } 
           }
@@ -310,7 +333,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             payment_intent_data: { 
               metadata: { 
                 supabase_user_id: userId,
+                user_id: userId, // CRITICAL: Add this for webhook compatibility
                 user_email: userEmail || "",
+                plan: planType || "premium", // CRITICAL: Add plan for webhook
               } 
             } 
           }),

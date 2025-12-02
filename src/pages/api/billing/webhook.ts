@@ -88,27 +88,93 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
         
-        if (!session.metadata?.user_id || !session.metadata?.plan) {
-          console.error("[Stripe] Missing user_id or plan in session metadata");
-          return res.status(400).json({ ok: false, error: "Invalid session metadata" });
+        console.log("[Stripe Webhook] Checkout session completed:", {
+          sessionId: session.id,
+          customerId: session.customer,
+          metadata: session.metadata,
+          amount: session.amount_total,
+          currency: session.currency,
+        });
+        
+        // Try multiple metadata fields for user_id (for backward compatibility)
+        const userId = session.metadata?.user_id || session.metadata?.supabase_user_id;
+        const plan = session.metadata?.plan as "premium" | "lifetime" | undefined;
+        
+        if (!userId) {
+          console.error("[Stripe] Missing user_id in session metadata:", {
+            sessionId: session.id,
+            metadata: session.metadata,
+            clientReferenceId: session.client_reference_id,
+          });
+          return res.status(400).json({ ok: false, error: "Invalid session metadata: missing user_id" });
         }
+        
+        if (!plan) {
+          console.error("[Stripe] Missing plan in session metadata:", {
+            sessionId: session.id,
+            userId,
+            metadata: session.metadata,
+          });
+          // Try to determine plan from price ID
+          const lineItems = session.line_items?.data;
+          if (lineItems && lineItems.length > 0) {
+            const priceId = lineItems[0].price?.id;
+            console.log("[Stripe] Attempting to determine plan from price ID:", priceId);
+            
+            if (priceId) {
+              const { data: planData } = await admin
+                .from("pricing_plans")
+                .select("plan_type")
+                .eq("stripe_price_id", priceId)
+                .maybeSingle();
+              
+              if (planData?.plan_type) {
+                console.log("[Stripe] Found plan type from price lookup:", planData.plan_type);
+                const determinedPlan = planData.plan_type as "premium" | "lifetime";
+                
+                // Update user plan
+                const { error: updateError } = await admin
+                  .from("profiles")
+                  .update({ 
+                    plan: determinedPlan,
+                    subscription_status: "active",
+                    updated_at: new Date().toISOString()
+                  })
+                  .eq("id", userId);
+                
+                if (updateError) {
+                  console.error("[Stripe] Error updating user plan:", updateError);
+                  return res.status(500).json({ ok: false, error: "Failed to update user plan" });
+                }
+                
+                console.log(`[Stripe] ✅ User plan updated successfully: ${userId} -> ${determinedPlan}`);
+              } else {
+                console.error("[Stripe] Could not determine plan from price ID:", priceId);
+                return res.status(400).json({ ok: false, error: "Invalid session metadata: could not determine plan" });
+              }
+            } else {
+              return res.status(400).json({ ok: false, error: "Invalid session metadata: missing plan and price" });
+            }
+          } else {
+            return res.status(400).json({ ok: false, error: "Invalid session metadata: missing plan" });
+          }
+        } else {
+          // Update user plan in Supabase with the plan from metadata
+          const { error: updateError } = await admin
+            .from("profiles")
+            .update({ 
+              plan,
+              subscription_status: "active",
+              updated_at: new Date().toISOString()
+            })
+            .eq("id", userId);
 
-        const userId = session.metadata.user_id;
-        const plan = session.metadata.plan as "premium" | "lifetime";
-
-        // Update user plan in Supabase
-        const { error: updateError } = await admin
-          .from("profiles")
-          .update({ 
-            plan,
-            subscription_status: "active",
-            updated_at: new Date().toISOString() // Force timestamp update
-          })
-          .eq("id", userId);
-
-        if (updateError) {
-          console.error("[Stripe] Error updating user plan:", updateError);
-          return res.status(500).json({ ok: false, error: "Failed to update user plan" });
+          if (updateError) {
+            console.error("[Stripe] Error updating user plan:", updateError);
+            return res.status(500).json({ ok: false, error: "Failed to update user plan" });
+          }
+          
+          console.log(`[Stripe] ✅ User plan updated successfully: ${userId} -> ${plan}`);
         }
 
         // CRITICAL: Clear cache to force fresh fetch on next load
