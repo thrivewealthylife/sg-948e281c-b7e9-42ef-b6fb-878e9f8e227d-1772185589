@@ -57,7 +57,7 @@ export default function PipelineSessionPage() {
     if (voiceEnabled && currentMessage && !processing) {
       speakMessage(currentMessage);
     }
-  }, [currentMessage, voiceEnabled]);
+  }, [currentMessage, voiceEnabled, processing]);
 
   // Listen for TTS events
   useEffect(() => {
