@@ -5,10 +5,12 @@ import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Home, Send, Sparkles, Loader2 } from "lucide-react";
+import { Home, Send, Sparkles, Loader2, Volume2, VolumeX } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { pipelineFlowService, type PipelineSession, type Pipeline } from "@/services/pipelineFlowService";
+import { hybridTtsService } from "@/services/hybridTtsService";
+import { VoiceVisualizer } from "@/components/chat/VoiceVisualizer";
 
 export default function PipelineSessionPage() {
   const router = useRouter();
@@ -22,6 +24,10 @@ export default function PipelineSessionPage() {
   const [processing, setProcessing] = useState(false);
   const [currentMessage, setCurrentMessage] = useState<string>("");
   const [optimisticStepIndex, setOptimisticStepIndex] = useState<number | null>(null);
+  
+  // Voice state
+  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(false);
+  const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
 
   // Helper to resolve the current step from session + pipeline
   const getCurrentStep = (s?: PipelineSession | null, p?: Pipeline | null) => {
@@ -36,6 +42,81 @@ export default function PipelineSessionPage() {
     }
 
     return pipelineRef.steps[index];
+  };
+
+  // Load voice preference from localStorage
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const stored = localStorage.getItem("journey_voice_enabled");
+      setVoiceEnabled(stored === "true");
+    }
+  }, []);
+
+  // Auto-speak when currentMessage changes (if voice is enabled)
+  useEffect(() => {
+    if (voiceEnabled && currentMessage && !processing) {
+      speakMessage(currentMessage);
+    }
+  }, [currentMessage, voiceEnabled]);
+
+  // Listen for TTS events
+  useEffect(() => {
+    const handleTTSStart = () => setIsSpeaking(true);
+    const handleTTSEnd = () => setIsSpeaking(false);
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("tts:start", handleTTSStart);
+      window.addEventListener("tts:end", handleTTSEnd);
+    }
+
+    return () => {
+      if (typeof window !== "undefined") {
+        window.removeEventListener("tts:start", handleTTSStart);
+        window.removeEventListener("tts:end", handleTTSEnd);
+      }
+    };
+  }, []);
+
+  const speakMessage = async (text: string) => {
+    if (!text || !voiceEnabled) return;
+    
+    try {
+      // Get user's TTS preferences if available
+      const preferences = user?.id 
+        ? await hybridTtsService.getUserTTSPreferences(user.id)
+        : null;
+      
+      // Use user preferences or sensible defaults for meditation/guidance
+      const finalPrefs = preferences || {
+        provider: "browser" as const,
+        voiceGender: "female" as const,
+        speed: 0.95, // Slightly slower for calming effect
+        volume: 0.85,
+      };
+
+      await hybridTtsService.speak(text, finalPrefs, "meditation");
+    } catch (error) {
+      console.error("[Voice] Error speaking message:", error);
+    }
+  };
+
+  const toggleVoice = () => {
+    const newValue = !voiceEnabled;
+    setVoiceEnabled(newValue);
+    
+    // Save preference to localStorage
+    if (typeof window !== "undefined") {
+      localStorage.setItem("journey_voice_enabled", String(newValue));
+    }
+
+    // Stop speaking if turning off
+    if (!newValue) {
+      hybridTtsService.stop();
+      setIsSpeaking(false);
+    } else if (currentMessage) {
+      // Start speaking current message if turning on
+      speakMessage(currentMessage);
+    }
   };
 
   useEffect(() => {
@@ -98,6 +179,10 @@ export default function PipelineSessionPage() {
 
     const step = getCurrentStep();
     if (!step) return;
+
+    // Stop any current speech when moving to next step
+    hybridTtsService.stop();
+    setIsSpeaking(false);
 
     try {
       setProcessing(true);
@@ -238,15 +323,37 @@ export default function PipelineSessionPage() {
               <Home className="h-4 w-4 mr-2" />
               Exit Journey
             </Button>
-            <Badge variant="secondary" className="transition-all duration-300">
-              Step {currentIndex + 1} of {totalSteps}
-            </Badge>
+            <div className="flex items-center gap-2">
+              <Button
+                variant={voiceEnabled ? "default" : "outline"}
+                size="icon"
+                onClick={toggleVoice}
+                title={voiceEnabled ? "Disable voice narration" : "Enable voice narration"}
+                className="transition-all duration-200"
+              >
+                {voiceEnabled ? (
+                  <Volume2 className="h-4 w-4" />
+                ) : (
+                  <VolumeX className="h-4 w-4" />
+                )}
+              </Button>
+              <Badge variant="secondary" className="transition-all duration-300">
+                Step {currentIndex + 1} of {totalSteps}
+              </Badge>
+            </div>
           </div>
           <div className="space-y-2">
             <h1 className="text-3xl font-bold">{pipeline.name}</h1>
             <p className="text-sm text-muted-foreground">{pipeline.description}</p>
             <Progress value={progress} className="h-2 transition-all duration-500" />
           </div>
+          
+          {/* Voice Visualizer */}
+          {voiceEnabled && isSpeaking && (
+            <div className="animate-in fade-in-50 duration-300">
+              <VoiceVisualizer active={true} bars={20} height={24} />
+            </div>
+          )}
         </header>
 
         <main className="flex-grow overflow-y-auto pr-4 -mr-4 space-y-6">
