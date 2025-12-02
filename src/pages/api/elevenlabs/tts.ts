@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createClient } from "@supabase/supabase-js";
+import { isSuperAdmin } from "@/lib/super-admin";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -78,13 +79,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("plan")
+      .select("plan, role, email")
       .eq("id", user.id)
       .single();
 
     const userTier = profile?.plan || "free";
-
-    if (userTier === "free") {
+    
+    // CRITICAL: Super Admin bypass - check BEFORE plan restrictions
+    const isSuperAdminUser = isSuperAdmin(profile?.email || user.email);
+    
+    if (isSuperAdminUser) {
+      console.log("🚀 SUPER ADMIN BYPASS: Unlimited ElevenLabs access granted for:", user.email);
+      // Super admins skip all plan checks - proceed directly to API call
+    } else if (userTier === "free") {
       return res.status(403).json({ 
         error: "ElevenLabs TTS requires Premium or VIP subscription",
         upgrade_required: true
