@@ -21,7 +21,6 @@ export default function PipelineSessionPage() {
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [currentMessage, setCurrentMessage] = useState<string>("");
-  const [hasExecutedStep, setHasExecutedStep] = useState(false);
 
   // Helper to resolve the current step from session + pipeline
   const getCurrentStep = (s?: PipelineSession | null, p?: Pipeline | null) => {
@@ -48,75 +47,6 @@ export default function PipelineSessionPage() {
       setLoading(false);
     }
   }, [sessionId, user?.id, authLoading]);
-
-  // Auto-execute ONLY the very first step when a new session starts.
-  // All subsequent steps are advanced via handleUserInput.
-  useEffect(() => {
-    if (!session || !pipeline) return;
-    if (processing) return;
-
-    const index = session.current_step_index ?? 0;
-    console.log("[SessionPage] Auto-exec effect fired", {
-      index,
-      hasExecutedStep,
-      processing,
-    });
-
-    // Only auto-run when we're at the very beginning of the journey
-    if (index === 0 && !hasExecutedStep) {
-      executeCurrentStep();
-    }
-  }, [session?.id, session?.current_step_index, pipeline, hasExecutedStep, processing]);
-
-  const executeCurrentStep = async () => {
-    if (!session || !pipeline) return;
-    if (processing || hasExecutedStep) return;
-
-    const step = getCurrentStep();
-    if (!step) {
-      console.log("[SessionPage] No current step found in executeCurrentStep");
-      return;
-    }
-
-    console.log(
-      "[SessionPage] Auto-executing step",
-      { stepId: step.id, stepName: step.name, index: session.current_step_index }
-    );
-
-    try {
-      setProcessing(true);
-      setHasExecutedStep(true);
-
-      const result = await pipelineFlowService.executeStep(session.id, step.id, {});
-
-      console.log(
-        "[SessionPage] Auto step executed result",
-        { nextStepId: result.nextStepId, nextIndex: result.currentStepIndex }
-      );
-
-      // Show AI message for this step
-      setCurrentMessage(result.message);
-
-      if (!result.nextStepId) {
-        // Journey finished on first (or only) step
-        router.push(`/daily-program/session/${session.id}/complete`);
-      } else {
-        // Reload session so UI reflects new step index & state
-        await loadSession(session.id);
-        // Allow the next step to be executed later (via user action)
-        setHasExecutedStep(false);
-      }
-    } catch (error) {
-      console.error("[SessionPage] Error auto-executing step:", error);
-      const fallback =
-        step.instructions ||
-        step.ai_prompt ||
-        `Step ${step.order}: ${step.name}`;
-      setCurrentMessage(fallback);
-    } finally {
-      setProcessing(false);
-    }
-  };
 
   const loadSession = async (id: string) => {
     try {
@@ -161,13 +91,17 @@ export default function PipelineSessionPage() {
 
       setPipeline(pipelineData);
 
-      const currentStep = getCurrentStep(sessionData, pipelineData);
-      if (currentStep) {
-        const initialMessage =
-          currentStep.instructions ||
-          currentStep.ai_prompt ||
-          `Step ${currentStep.order}: ${currentStep.name}`;
-        setCurrentMessage(initialMessage);
+      // If we don't yet have an AI message (fresh load / first enter),
+      // show a gentle intro for the current step.
+      if (!currentMessage) {
+        const currentStep = getCurrentStep(sessionData, pipelineData);
+        if (currentStep) {
+          const initialMessage =
+            currentStep.instructions ||
+            currentStep.ai_prompt ||
+            `Step ${currentStep.order}: ${currentStep.name}`;
+          setCurrentMessage(initialMessage);
+        }
       }
     } catch (error) {
       console.error("[SessionPage] Error loading session:", error);
@@ -181,7 +115,10 @@ export default function PipelineSessionPage() {
     if (!session || !pipeline || processing) return;
 
     const step = getCurrentStep();
-    if (!step) return;
+    if (!step) {
+      console.warn("[SessionPage] No current step in handleUserInput");
+      return;
+    }
 
     console.log("[SessionPage] Handling user input for step", {
       stepId: step.id,
@@ -212,10 +149,8 @@ export default function PipelineSessionPage() {
         context.focus = trimmedInput;
       }
 
+      // Clear user input before processing next message
       setUserInput("");
-
-      // Mark that we've executed this step via user action
-      setHasExecutedStep(true);
 
       const result = await pipelineFlowService.executeStep(
         session.id,
@@ -228,6 +163,7 @@ export default function PipelineSessionPage() {
         { nextStepId: result.nextStepId, nextIndex: result.currentStepIndex }
       );
 
+      // Show the AI's therapeutic response for this step
       setCurrentMessage(result.message);
 
       if (!result.nextStepId) {
@@ -236,9 +172,8 @@ export default function PipelineSessionPage() {
       } else {
         console.log("[SessionPage] Moving to next step, reloading session");
         await loadSession(session.id);
-        // Allow the next step to run again (either auto for new session start,
-        // or via user click)
-        setHasExecutedStep(false);
+        // After loading the new step, we keep the AI's last response visible.
+        // On the next user action, handleUserInput will execute the new step.
       }
     } catch (error) {
       console.error("[SessionPage] Error processing step:", error);
