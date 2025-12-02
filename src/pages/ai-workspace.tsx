@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -43,6 +42,8 @@ import { pillarsService } from "@/services/pillarsService";
 import { masterAgentService } from "@/services/masterAgentService";
 import { pillarAgentService, type PillarAgentWithSections } from "@/services/pillarAgentService";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { isSuperAdmin } from "@/lib/super-admin";
+import { isUserAdmin } from "@/lib/admin-whitelist";
 
 interface AIConfig {
   provider: "noem" | "openai" | "hybrid";
@@ -59,7 +60,15 @@ interface AIConfig {
 export default function AIWorkspacePage() {
   const router = useRouter();
   const { user, profile } = useUniversalAuth();
-  const isAdmin = profile?.role === "admin";
+  
+  // UPDATED: Check for super admin, owner, or admin role
+  const isAdmin = (
+    isSuperAdmin(user?.email) || 
+    isUserAdmin(user?.email, profile?.role) ||
+    profile?.role === "owner" ||
+    profile?.role === "admin"
+  );
+  
   const [activeTab, setActiveTab] = useState("overview");
   const [config, setConfig] = useState<AIConfig>({
     provider: "hybrid",
