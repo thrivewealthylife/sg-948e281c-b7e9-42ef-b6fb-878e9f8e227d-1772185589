@@ -53,6 +53,7 @@ export default function PipelineSessionPage() {
   }, []);
 
   // Auto-speak when currentMessage changes (if voice is enabled)
+  // CRITICAL: Must depend on 'processing' so it re-runs when processing completes
   useEffect(() => {
     if (voiceEnabled && currentMessage && !processing) {
       speakMessage(currentMessage);
@@ -250,6 +251,10 @@ export default function PipelineSessionPage() {
       // Clear optimistic state now that real data is loaded
       setOptimisticStepIndex(null);
 
+      // IMPORTANT: Set processing to false BEFORE updating message
+      // This allows the voice useEffect to trigger properly
+      setProcessing(false);
+
       // Update with AI-generated response if available (overrides preloaded message)
       if (result.message && result.message !== currentMessage) {
         setCurrentMessage(result.message);
@@ -266,9 +271,8 @@ export default function PipelineSessionPage() {
       console.error("[SessionPage] Error processing step:", error);
       // Revert optimistic update on error
       setOptimisticStepIndex(null);
+      setProcessing(false); // Moved here to ensure it's always set
       alert("Failed to process step. Please try again.");
-    } finally {
-      setProcessing(false);
     }
   };
 
