@@ -139,6 +139,15 @@ export default async function handler(
       finalPriceId = data.stripe_price_id;
     }
 
+    if (!pricingPlan) {
+      console.error("[Checkout API] Could not determine pricing plan from request", { planType, priceId });
+      return res.status(404).json({
+        ok: false,
+        error: "No matching pricing plan could be found.",
+        code: "plan_not_found"
+      });
+    }
+
     // CRITICAL: We need EITHER a payment_link_url OR a stripe_price_id to proceed
     if (!pricingPlan.payment_link_url && !finalPriceId) {
       console.error("[Checkout API] Plan not configured:", pricingPlan.plan_type);

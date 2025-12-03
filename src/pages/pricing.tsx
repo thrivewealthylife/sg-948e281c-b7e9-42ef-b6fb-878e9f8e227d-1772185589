@@ -136,27 +136,32 @@ export default function PricingPage() {
 
     return {
       monthly: {
-        amountUSD: monthlyPlan?.price || 29,
-        paymentLinkUrl: monthlyPlan?.payment_link_url || null,
+        plan: monthlyPlan,
+        amountUSD: monthlyPlan?.price,
       },
       yearly: {
-        amountUSD: yearlyPlan?.price || 199,
-        paymentLinkUrl: yearlyPlan?.payment_link_url || null,
+        plan: yearlyPlan,
+        amountUSD: yearlyPlan?.price,
       },
       lifetime: {
-        amountUSD: lifetimePlan?.price || 399,
-        paymentLinkUrl: lifetimePlan?.payment_link_url || null,
+        plan: lifetimePlan,
+        amountUSD: lifetimePlan?.price,
       },
     };
-  }, [pricingPlans, loadingPlans]);
+  }, [pricingPlans]);
 
   const startCheckout = useCallback(
     async (which: "monthly" | "yearly" | "lifetime") => {
       if (!user) {
         toast({
           title: "Sign in required",
-          description: "Please sign in to continue to checkout.",
+          description: "Please sign in or create an account to subscribe.",
           variant: "destructive",
+          action: (
+            <Link href={`/login?redirect=/pricing?plan=${which}`}>
+              <Button>Sign In</Button>
+            </Link>
+          ),
         });
         return;
       }
@@ -165,31 +170,38 @@ export default function PricingPage() {
       setStarting(which);
 
       try {
-        const plan = which === "monthly" 
-          ? plans.monthly 
-          : which === "yearly" 
-          ? plans.yearly 
-          : plans.lifetime;
+        const planDetails = which === "monthly" 
+          ? plans.monthly.plan
+          : which === "yearly"
+          ? plans.yearly.plan
+          : plans.lifetime.plan;
 
-        if (plan.paymentLinkUrl) {
+        if (!planDetails) {
+          throw new Error("The selected plan is not currently available. Please contact support.");
+        }
+        
+        const planType = planDetails.billing_interval === "one_time" ? "lifetime" : "premium";
+        const billingInterval = planDetails.billing_interval;
+
+        toast({
+          title: "Preparing Checkout...",
+          description: "Please wait while we create your secure checkout session.",
+        });
+
+        const result = await billingService.startCheckout({ 
+          planType,
+          // We pass planType to the API, which determines the correct price based on interval.
+        });
+
+        if (result.ok && result.url) {
           toast({
             title: "Redirecting to checkout",
             description: "Opening secure Stripe checkout...",
           });
-
-          setTimeout(() => {
-            window.location.href = plan.paymentLinkUrl!;
-          }, 500);
-          return;
+          window.location.href = result.url;
+        } else {
+          throw new Error(result.error || "Failed to create checkout session.");
         }
-
-        setCheckoutError("This plan is not configured yet. Please add a Payment Link in the admin dashboard.");
-        toast({
-          title: "Plan not configured",
-          description: "This plan needs a Payment Link configured in the admin dashboard (Billing tab).",
-          variant: "destructive",
-        });
-        setStarting(null);
       } catch (error: any) {
         console.error("[Checkout] Error:", error);
         
@@ -204,7 +216,7 @@ export default function PricingPage() {
         setStarting(null);
       }
     },
-    [user, toast, plans]
+    [user, toast, plans, billingService]
   );
 
   const openPortal = useCallback(async () => {
@@ -459,15 +471,15 @@ export default function PricingPage() {
                             size="lg"
                             className="w-full h-14 text-lg gap-2"
                             onClick={() => startCheckout("monthly")}
-                            disabled={starting !== null || !plans.monthly.paymentLinkUrl}
+                            disabled={starting !== null || !plans.monthly.plan}
                           >
                             {starting === "monthly" ? (
                               <>
                                 <Loader2 className="w-5 h-5 animate-spin" />
                                 Processing...
                               </>
-                            ) : !plans.monthly.paymentLinkUrl ? (
-                              "Not configured"
+                            ) : !plans.monthly.plan ? (
+                              "Not available"
                             ) : (
                               <>
                                 Start Monthly Plan
@@ -488,10 +500,16 @@ export default function PricingPage() {
                               <span className="text-2xl text-muted-foreground">/year</span>
                             </div>
                             <p className="text-sm text-green-600 font-medium mt-2">
-                              Save ${((plans.monthly.amountUSD * 12) - plans.yearly.amountUSD).toFixed(0)} vs monthly
+                              {plans.monthly.amountUSD && plans.yearly.amountUSD ? 
+                                `Save $${((plans.monthly.amountUSD * 12) - plans.yearly.amountUSD).toFixed(0)} vs monthly`
+                                : "Best Value"
+                              }
                             </p>
                             <p className="text-xs text-muted-foreground">
-                              That's just ${(plans.yearly.amountUSD / 12).toFixed(2)}/month • Billed annually
+                              {plans.yearly.amountUSD ? 
+                                `That's just ${(plans.yearly.amountUSD / 12).toFixed(2)}/month • Billed annually`
+                                : "Billed annually"
+                              }
                             </p>
                           </div>
 
@@ -522,15 +540,15 @@ export default function PricingPage() {
                             size="lg"
                             className="w-full h-14 text-lg gap-2 bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90"
                             onClick={() => startCheckout("yearly")}
-                            disabled={starting !== null || !plans.yearly.paymentLinkUrl}
+                            disabled={starting !== null || !plans.yearly.plan}
                           >
                             {starting === "yearly" ? (
                               <>
                                 <Loader2 className="w-5 h-5 animate-spin" />
                                 Processing...
                               </>
-                            ) : !plans.yearly.paymentLinkUrl ? (
-                              "Not configured"
+                            ) : !plans.yearly.plan ? (
+                              "Not available"
                             ) : (
                               <>
                                 Start Yearly Plan
@@ -606,15 +624,15 @@ export default function PricingPage() {
                       variant="outline"
                       className="w-full h-14 text-lg gap-2 border-2 border-amber-600 hover:bg-amber-600 hover:text-white"
                       onClick={() => startCheckout("lifetime")}
-                      disabled={starting !== null || !plans.lifetime.paymentLinkUrl}
+                      disabled={starting !== null || !plans.lifetime.plan}
                     >
                       {starting === "lifetime" ? (
                         <>
                           <Loader2 className="w-5 h-5 animate-spin" />
                           Processing...
                         </>
-                      ) : !plans.lifetime.paymentLinkUrl ? (
-                        "Not configured"
+                      ) : !plans.lifetime.plan ? (
+                        "Not available"
                       ) : (
                         <>
                           Get Lifetime Access
