@@ -166,6 +166,16 @@ export default function PricingPage() {
         return;
       }
 
+      // CRITICAL: Verify profile exists before checkout
+      if (!profile) {
+        toast({
+          title: "Profile loading",
+          description: "Please wait for your profile to load...",
+          variant: "destructive",
+        });
+        return;
+      }
+
       setCheckoutError(null);
       setStarting(which);
 
@@ -180,17 +190,28 @@ export default function PricingPage() {
           throw new Error("The selected plan is not currently available. Please contact support.");
         }
         
-        const planType = planDetails.billing_interval === "one_time" ? "lifetime" : "premium";
+        // Determine plan type and billing interval
+        const planType: "premium" | "lifetime" = planDetails.billing_interval === "one_time" ? "lifetime" : "premium";
         const billingInterval = planDetails.billing_interval;
+
+        console.log("[Pricing] Starting checkout:", {
+          which,
+          planType,
+          billingInterval,
+          userId: user.id,
+          userEmail: user.email,
+          profileEmail: profile.email,
+        });
 
         toast({
           title: "Preparing Checkout...",
           description: "Please wait while we create your secure checkout session.",
         });
 
+        // CRITICAL: Pass both planType AND billingInterval
         const result = await billingService.startCheckout({ 
           planType,
-          // We pass planType to the API, which determines the correct price based on interval.
+          billingInterval: billingInterval as "month" | "year" | "one_time",
         });
 
         if (result.ok && result.url) {
@@ -216,7 +237,7 @@ export default function PricingPage() {
         setStarting(null);
       }
     },
-    [user, toast, plans, billingService]
+    [user, profile, toast, plans, billingService]
   );
 
   const openPortal = useCallback(async () => {

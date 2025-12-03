@@ -7,6 +7,7 @@ export interface CheckoutBaseParams {
   successUrl?: string;
   cancelUrl?: string;
   couponCode?: string;
+  billingInterval?: "month" | "year" | "one_time"; // NEW: Add billing interval
 }
 
 export type CheckoutParams =
@@ -80,7 +81,7 @@ export const billingService = {
         },
         body: JSON.stringify({
           ...params,
-          userId: auth.userId,
+          userId: auth.userId, // CRITICAL: Always pass userId
         }),
         signal: controller.signal,
       });

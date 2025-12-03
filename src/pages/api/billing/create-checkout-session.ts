@@ -15,12 +15,14 @@ export default async function handler(
   }
 
   try {
-    const { planType, priceId, successUrl, cancelUrl, couponCode, userId, testMode } = req.body;
+    const { planType, priceId, successUrl, cancelUrl, couponCode, userId, testMode, billingInterval } = req.body;
 
     console.log("[Checkout API] Request received:", {
       planType,
       priceId,
+      billingInterval,
       hasUserId: !!userId,
+      userId: userId, // Log the actual userId for debugging
       hasCoupon: !!couponCode,
       testMode,
     });
@@ -36,6 +38,7 @@ export default async function handler(
 
     // CRITICAL: Require userId to be passed from client
     if (!userId) {
+      console.error("[Checkout API] Missing userId in request body");
       return res.status(400).json({
         ok: false,
         error: "User ID is required for checkout",
@@ -58,6 +61,9 @@ export default async function handler(
 
     const supabase = createClient<Database>(supabaseUrl, supabaseServiceKey);
 
+    // CRITICAL: Add detailed logging for profile lookup
+    console.log("[Checkout API] Looking up profile for user:", userId);
+    
     // Get user profile for customer info
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
@@ -65,11 +71,25 @@ export default async function handler(
       .eq("id", userId)
       .single();
 
+    console.log("[Checkout API] Profile lookup result:", {
+      found: !!profile,
+      email: profile?.email,
+      hasStripeCustomer: !!profile?.stripe_customer_id,
+      error: profileError ? {
+        message: profileError.message,
+        code: profileError.code,
+        details: profileError.details,
+      } : null,
+    });
+
     if (profileError || !profile) {
-      console.error("[Checkout API] Profile not found:", userId);
+      console.error("[Checkout API] Profile not found or error:", {
+        userId,
+        error: profileError,
+      });
       return res.status(404).json({
         ok: false,
-        error: "User profile not found",
+        error: "User profile not found. Please try refreshing the page or contact support.",
         code: "profile_not_found"
       });
     }
@@ -116,22 +136,24 @@ export default async function handler(
       pricingPlan = data;
       finalPriceId = priceId;
     } else if (planType) {
-      // Plan type provided - determine which plan to use
-      const billingInterval = planType === "lifetime" ? "one_time" : "month";
+      // Plan type provided - use billingInterval if provided, otherwise default
+      const interval = billingInterval || (planType === "lifetime" ? "one_time" : "month");
+      
+      console.log("[Checkout API] Looking up plan:", { planType, interval });
       
       const { data, error } = await supabase
         .from("pricing_plans")
         .select("*")
         .eq("plan_type", planType === "lifetime" ? "lifetime" : "premium")
-        .eq("billing_interval", billingInterval)
+        .eq("billing_interval", interval)
         .eq("is_active", true)
         .maybeSingle();
 
       if (error || !data) {
-        console.error("[Checkout API] Plan not found:", { planType, billingInterval });
+        console.error("[Checkout API] Plan not found:", { planType, interval, error });
         return res.status(404).json({
           ok: false,
-          error: `No active ${planType} plan configured`,
+          error: `No active ${planType} plan configured for ${interval} billing`,
           code: "plan_not_configured"
         });
       }
