@@ -855,40 +855,57 @@ export default function AdminDashboard() {
       const price = parseFloat(lifetimePrice);
       if (isNaN(price) || price <= 0) throw new Error("Invalid price amount");
       
-      // Validate Payment Link if provided
       if (lifetimePaymentLink && !lifetimePaymentLink.startsWith("http")) {
         throw new Error("Payment Link must be a valid URL starting with http:// or https://");
       }
+
+      console.log("[Admin] Saving Lifetime pricing with Payment Link:", {
+        price,
+        lifetimePaymentLink,
+      });
       
-      // Save with Payment Link only (stripe_price_id is always null now)
-      const saved = await pricingService.upsertPlan({
+      const savedLifetime = await pricingService.upsertPlan({
         plan_type: "lifetime",
         price,
-        stripe_price_id: null, // Always null - Payment Links only
+        stripe_price_id: null,
         payment_link_url: lifetimePaymentLink || null,
         currency: "CAD",
         billing_interval: "one_time",
         is_active: true,
       });
+
+      console.log("[Admin] Saved Lifetime (lifetime/one_time):", savedLifetime);
+
+      const savedPremiumOneTime = await pricingService.upsertPlan({
+        plan_type: "premium",
+        price,
+        stripe_price_id: null,
+        payment_link_url: lifetimePaymentLink || null,
+        currency: "CAD",
+        billing_interval: "one_time",
+        is_active: true,
+      });
+
+      console.log("[Admin] Synced Lifetime to Premium one-time (premium/one_time):", savedPremiumOneTime);
       
-      console.log("[Admin] Saved Lifetime:", saved);
-      
-      // CRITICAL: Update local state immediately with saved values
-      if (saved) {
-        setLifetimePrice(String(saved.price));
-        setLifetimeStripeId(""); // Always empty now
-        setLifetimePaymentLink(saved.payment_link_url || "");
+      if (savedLifetime) {
+        setLifetimePrice(String(savedLifetime.price));
+        setLifetimeStripeId("");
+        setLifetimePaymentLink(savedLifetime.payment_link_url || "");
       }
       
       toast({
         title: "Lifetime Plan Updated",
-        description: `Price: $${price.toFixed(2)} one-time${lifetimePaymentLink ? ' ✅ Payment Link configured' : ' ⚠️ No Payment Link'}`,
+        description: `Price: $${price.toFixed(2)} one-time${
+          lifetimePaymentLink ? " ✅ Payment Link configured" : " ⚠️ No Payment Link"
+        }`,
       });
     } catch (error) {
       console.error("[Admin] Error saving lifetime pricing:", error);
       toast({
         title: "Error",
-        description: error instanceof Error ? error.message : "Failed to update pricing",
+        description:
+          error instanceof Error ? error.message : "Failed to update pricing",
         variant: "destructive",
       });
     } finally {

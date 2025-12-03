@@ -8,9 +8,6 @@ export type PlanType = "premium" | "lifetime";
 export type BillingInterval = "month" | "year" | "one_time" | null;
 
 async function getPlan(planType: PlanType) {
-  // Safe default behavior:
-  // - premium → return monthly row by default to avoid conflicts with annual
-  // - lifetime → return one_time row
   if (planType === "premium") {
     const { data, error } = await supabase
       .from("pricing_plans")
@@ -35,7 +32,6 @@ async function getPlan(planType: PlanType) {
     return (data as PricingPlan) || null;
   }
 
-  // Fallback (should not reach for current union)
   const { data, error } = await supabase
     .from("pricing_plans")
     .select("*")
@@ -60,12 +56,17 @@ async function getPlanByInterval(planType: PlanType, billingInterval: BillingInt
   }
 
   const { data, error } = await query.maybeSingle();
-  if (error) throw error;
+  if (error) {
+    console.error("[pricingService] getPlanByInterval error:", {
+      planType,
+      billingInterval,
+      error,
+    });
+    throw error;
+  }
   return (data as PricingPlan) || null;
 }
 
-// Upsert without requiring a DB unique constraint by (plan_type, billing_interval).
-// We detect existing row, update if found, else insert.
 async function upsertPlan(input: {
   plan_type: PlanType;
   price: number;
@@ -83,20 +84,33 @@ async function upsertPlan(input: {
         ? "one_time"
         : input.billing_interval ?? null;
 
-  // SIMPLIFIED: Always clear stripe_price_id, only use payment_link_url
   const payload: PricingPlanInsert = {
     plan_type: input.plan_type,
     price: input.price,
-    stripe_price_id: null, // Always null - we only use Payment Links now
+    stripe_price_id: null,
     payment_link_url: input.payment_link_url ?? null,
     currency: input.currency ?? "CAD",
     billing_interval: normalizedInterval,
     is_active: input.is_active ?? true,
-    features: (input.features as any) ?? undefined
+    features: (input.features as any) ?? undefined,
   };
 
-  // Check if a row exists for this (plan_type, billing_interval)
-  const existing = await getPlanByInterval(input.plan_type, normalizedInterval);
+  console.log("[pricingService] upsertPlan called:", {
+    plan_type: payload.plan_type,
+    billing_interval: payload.billing_interval,
+    hasPaymentLink: !!payload.payment_link_url,
+  });
+
+  let existing: PricingPlan | null = null;
+  try {
+    existing = await getPlanByInterval(input.plan_type, normalizedInterval);
+  } catch (error) {
+    console.error("[pricingService] Failed to load existing plan, will try insert instead:", {
+      plan_type: input.plan_type,
+      billing_interval: normalizedInterval,
+      error,
+    });
+  }
 
   if (existing?.id) {
     const { data, error } = await supabase
@@ -106,18 +120,46 @@ async function upsertPlan(input: {
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      console.error("[pricingService] Error updating pricing plan:", {
+        id: existing.id,
+        plan_type: input.plan_type,
+        billing_interval: normalizedInterval,
+        error,
+      });
+      throw error;
+    }
+
+    console.log("[pricingService] ✅ Updated pricing plan:", {
+      id: existing.id,
+      plan_type: input.plan_type,
+      billing_interval: normalizedInterval,
+    });
+
     return data as PricingPlan;
   }
 
-  // Insert new row
   const { data, error } = await supabase
     .from("pricing_plans")
     .insert(payload)
     .select()
     .single();
 
-  if (error) throw error;
+  if (error) {
+    console.error("[pricingService] Error inserting pricing plan:", {
+      plan_type: input.plan_type,
+      billing_interval: normalizedInterval,
+      error,
+    });
+    throw error;
+  }
+
+  console.log("[pricingService] ✅ Inserted new pricing plan:", {
+    id: (data as PricingPlan).id,
+    plan_type: input.plan_type,
+    billing_interval: normalizedInterval,
+  });
+
   return data as PricingPlan;
 }
 
@@ -136,5 +178,5 @@ export const pricingService = {
   getPlan,
   getPlanByInterval,
   upsertPlan,
-  getActivePlans
+  getActivePlans,
 };
