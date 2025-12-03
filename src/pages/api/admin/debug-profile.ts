@@ -1,58 +1,119 @@
-
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
-
-  if (!supabaseUrl || !serviceKey) {
-    return res.status(500).json({ error: "Missing Supabase configuration" });
-  }
-
-  const userId = req.query.userId as string;
-  if (!userId) {
-    return res.status(400).json({ error: "Missing userId parameter" });
-  }
-
   try {
-    // Create admin client with service role key to bypass RLS
-    const adminClient = createClient(supabaseUrl, serviceKey, {
-      auth: { autoRefreshToken: false, persistSession: false }
+    // Get auth header
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ error: "Missing or invalid authorization header" });
+    }
+
+    const token = authHeader.substring(7);
+
+    // Initialize Supabase clients
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
+
+    if (!supabaseUrl || !supabaseAnonKey || !supabaseServiceKey) {
+      return res.status(500).json({ error: "Server configuration error" });
+    }
+
+    // Create client with user's token to get their auth info
+    const supabaseUser = createClient<Database>(supabaseUrl, supabaseAnonKey, {
+      global: {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
     });
 
-    // Fetch profile directly from database
-    const { data: profile, error } = await adminClient
-      .from("profiles")
-      .select("*")
-      .eq("id", userId)
-      .single();
+    // Create admin client to query profiles table
+    const supabaseAdmin = createClient<Database>(supabaseUrl, supabaseServiceKey);
 
-    if (error) {
-      return res.status(500).json({ 
-        error: error.message,
-        code: error.code 
+    // Get user from auth
+    const { data: { user }, error: userError } = await supabaseUser.auth.getUser();
+
+    if (userError || !user) {
+      return res.status(401).json({ 
+        error: "Failed to get user",
+        details: userError?.message 
       });
     }
 
-    if (!profile) {
-      return res.status(404).json({ error: "Profile not found" });
-    }
+    // Look up profile by UUID
+    const { data: profileById, error: profileByIdError } = await supabaseAdmin
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .maybeSingle();
 
-    // Return profile data with timestamp
+    // Look up profile by email
+    const { data: profileByEmail, error: profileByEmailError } = await supabaseAdmin
+      .from("profiles")
+      .select("*")
+      .eq("email", user.email)
+      .maybeSingle();
+
+    // Return diagnostic information
     return res.status(200).json({
-      profile,
-      timestamp: new Date().toISOString(),
-      source: "database_direct_query"
+      auth: {
+        userId: user.id,
+        email: user.email,
+        emailConfirmed: user.email_confirmed_at ? true : false,
+        createdAt: user.created_at,
+      },
+      profileById: {
+        found: !!profileById,
+        error: profileByIdError?.message || null,
+        data: profileById ? {
+          id: profileById.id,
+          email: profileById.email,
+          fullName: profileById.full_name,
+          role: profileById.role,
+          plan: profileById.plan,
+          subscriptionStatus: profileById.subscription_status,
+        } : null,
+      },
+      profileByEmail: {
+        found: !!profileByEmail,
+        error: profileByEmailError?.message || null,
+        data: profileByEmail ? {
+          id: profileByEmail.id,
+          email: profileByEmail.email,
+          fullName: profileByEmail.full_name,
+          role: profileByEmail.role,
+          plan: profileByEmail.plan,
+          subscriptionStatus: profileByEmail.subscription_status,
+        } : null,
+      },
+      diagnosis: {
+        hasProfile: !!profileById || !!profileByEmail,
+        idMismatch: profileByEmail && profileByEmail.id !== user.id,
+        needsRepair: profileByEmail && profileByEmail.id !== user.id,
+        issue: !profileById && !profileByEmail 
+          ? "NO_PROFILE_EXISTS" 
+          : profileByEmail && profileByEmail.id !== user.id
+          ? "ID_MISMATCH"
+          : "PROFILE_OK",
+      },
     });
-  } catch (error) {
-    console.error("Debug profile error:", error);
+
+  } catch (error: any) {
+    console.error("[Debug Profile API] Error:", error);
     return res.status(500).json({ 
-      error: error instanceof Error ? error.message : "Unknown error" 
+      error: "Internal server error",
+      details: error.message 
     });
   }
 }
