@@ -427,11 +427,16 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                     </div>
                     <p className="text-xs text-muted-foreground">{user?.email || "Loading..."}</p>
                     <Badge variant="outline" className="mt-2 gap-1">
-                      {(isAdminRole(profile?.role) || (profile?.plan && profile.plan !== "free")) && <Crown className="w-3 h-3" />}
+                      {(isAdminRole(profile?.role) || (profile?.plan && profile.plan !== "free") || profile?.subscription_type === "lifetime") && (
+                        <Crown className="w-3 h-3" />
+                      )}
                       <span className="capitalize">
                         {isAdminRole(profile?.role) 
                           ? "Admin (Full Access)" 
-                          : profile?.subscription_type || profile?.plan || "free"} Plan
+                          : profile?.subscription_type === "lifetime" || profile?.plan === "lifetime"
+                          ? "Lifetime Plan"
+                          : profile?.subscription_type || profile?.plan || "free"} 
+                        {!isAdminRole(profile?.role) && profile?.subscription_type !== "lifetime" && profile?.plan !== "lifetime" && " Plan"}
                       </span>
                     </Badge>
                   </div>

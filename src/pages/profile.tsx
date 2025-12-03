@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -298,18 +298,46 @@ export default function ProfilePage() {
 
   // Dynamic plan display with proper capitalization and icon
   const getPlanDisplay = () => {
-    // FIX: Ensure we have a plan before trying to display it.
-    if (!profile?.plan) return 'Member';
-    const plan = profile.plan;
-    const planNames = {
+    // 🔍 LIFETIME DETECTION: Check profile data
+    if (!profile) return 'Member';
+    
+    const plan = profile.plan?.toLowerCase();
+    const subType = profile.subscription_type?.toLowerCase();
+    
+    console.log('[Profile] Plan detection:', {
+      plan,
+      subType,
+      subscription_status: profile.subscription_status
+    });
+    
+    // Check for lifetime membership
+    if (plan === 'lifetime' || subType === 'lifetime') {
+      return 'Lifetime';
+    }
+    
+    // Map other plan types
+    const planNames: Record<string, string> = {
       free: 'Free',
-      premium: 'Premium',
-      lifetime: 'Lifetime'
+      premium: 'Premium'
     };
-    return planNames[plan as keyof typeof planNames] || 'Member';
+    
+    return planNames[plan || 'free'] || 'Member';
   };
 
-  const isPremiumOrHigher = profile?.plan !== 'free' && profile?.plan;
+  const isPremiumOrHigher = useMemo(() => {
+    if (!profile) return false;
+    
+    const plan = profile.plan?.toLowerCase();
+    const subType = profile.subscription_type?.toLowerCase();
+    
+    // Premium or higher includes: premium plans AND lifetime
+    return (
+      (plan && plan !== 'free') || 
+      (subType && subType !== 'free') ||
+      plan === 'lifetime' ||
+      subType === 'lifetime'
+    );
+  }, [profile]);
 
   return (
     <AppLayout hideTopMenu>
@@ -657,7 +685,7 @@ export default function ProfilePage() {
               </div>
             </CardContent>
           </Card>
-        ) : profile?.plan === "free" && (
+        ) : profile?.plan === "free" && profile?.subscription_type !== "lifetime" && (
           <Card className="bg-gradient-to-br from-purple-600 via-pink-600 to-purple-700 text-white shadow-2xl overflow-hidden relative border-0">
             <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxjaXJjbGUgY3g9IjMwIiBjeT0iMzAiIHI9IjIiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii4xIi8+PC9nPjwvc3ZnPg==')] opacity-20"></div>
             <CardContent className="p-6 md:p-8 text-center space-y-4 relative">

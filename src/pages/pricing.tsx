@@ -57,7 +57,7 @@ interface PricingPlan {
 }
 
 export default function PricingPage() {
-  const { user } = useUniversalAuth();
+  const { user, profile } = useUniversalAuth();
   const { toast } = useToast();
   const router = useRouter();
   const [starting, setStarting] = useState<"monthly" | "yearly" | "lifetime" | null>(null);
@@ -65,6 +65,30 @@ export default function PricingPage() {
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [pricingPlans, setPricingPlans] = useState<PricingPlan[]>([]);
   const [loadingPlans, setLoadingPlans] = useState(true);
+
+  // 🔍 LIFETIME DETECTION: Check if user already has lifetime membership
+  const hasLifetimeMembership = useMemo(() => {
+    if (!profile) return false;
+    
+    const plan = profile.plan?.toLowerCase();
+    const subType = profile.subscription_type?.toLowerCase();
+    const status = profile.subscription_status?.toLowerCase();
+    
+    // Check if user has lifetime plan in any of these fields
+    const hasLifetimePlan = plan === 'lifetime' || subType === 'lifetime';
+    const isActive = status === 'active';
+    
+    console.log('[Pricing] Lifetime detection:', {
+      plan,
+      subType,
+      status,
+      hasLifetimePlan,
+      isActive,
+      result: hasLifetimePlan && isActive
+    });
+    
+    return hasLifetimePlan && isActive;
+  }, [profile]);
 
   const preselectedPlan = useMemo(() => {
     const plan = typeof router.query.plan === "string" ? router.query.plan : null;
@@ -338,6 +362,18 @@ export default function PricingPage() {
         </div>
 
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-12 sm:-mt-16 relative z-10 pb-16">
+          {/* ✅ LIFETIME MEMBER NOTICE */}
+          {hasLifetimeMembership && (
+            <Alert className="max-w-2xl mx-auto mb-6 border-2 border-green-500 bg-green-50 dark:bg-green-950">
+              <Crown className="h-5 w-5 text-green-600 dark:text-green-400" />
+              <AlertDescription className="text-green-800 dark:text-green-200 ml-2">
+                <strong>🎉 You have Lifetime Access!</strong>
+                <br />
+                You already own a lifetime membership. Enjoy unlimited access to all current and future content.
+              </AlertDescription>
+            </Alert>
+          )}
+
           {/* Global error alert */}
           {checkoutError && (
             <Alert variant="destructive" className="max-w-2xl mx-auto mb-6">
