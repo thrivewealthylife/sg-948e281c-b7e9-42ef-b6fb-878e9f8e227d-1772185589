@@ -159,7 +159,15 @@ class HybridTTSService {
       if (gender) params.set("gender", gender);
       const url = `/api/elevenlabs/voices${params.toString() ? `?${params.toString()}` : ""}`;
       const resp = await fetch(url, { method: "GET", headers: { "Authorization": `Bearer ${token}` } });
-      if (!resp.ok) throw new Error("Failed to load ElevenLabs voices");
+      if (!resp.ok) {
+        const errorText = await resp.text();
+        console.error("[TTS] ElevenLabs voices API error:", {
+          status: resp.status,
+          statusText: resp.statusText,
+          body: errorText
+        });
+        throw new Error(`Failed to load ElevenLabs voices: ${resp.status} ${errorText}`);
+      }
       const json = await resp.json();
       const voices = Array.isArray(json?.voices) ? (json.voices as ElevenLabsVoice[]) : [];
       if (voices.length > 0) {
@@ -171,7 +179,7 @@ class HybridTTSService {
       this.elevenVoicesFetchedAt = now;
       return ELEVENLABS_VOICES;
     } catch (e) {
-      console.warn("Using fallback ElevenLabs voices due to fetch error:", e);
+      console.error("[TTS] Using fallback ElevenLabs voices due to fetch error:", e);
       this.elevenVoicesCache = ELEVENLABS_VOICES;
       this.elevenVoicesFetchedAt = Date.now();
       return ELEVENLABS_VOICES;
