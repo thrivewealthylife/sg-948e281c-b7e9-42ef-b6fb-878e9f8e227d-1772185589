@@ -298,37 +298,38 @@ export default function PricingPage() {
     <AppLayout>
       <div className="min-h-screen">
         <div className="relative h-[42vh] md:h-[48vh] overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-brand-primary/90 via-brand-secondary/70 to-brand-primary/90 dark:from-brand-primary/70 dark:via-brand-secondary/50 dark:to-brand-primary/70"></div>
-          <div className="absolute inset-0 opacity-20 pointer-events-none">
-            <div className="absolute -top-16 -left-16 w-96 h-96 bg-white/20 rounded-full blur-3xl"></div>
-            <div className="absolute -bottom-10 right-10 w-[28rem] h-[28rem] bg-white/10 rounded-full blur-3xl"></div>
+          <div className="absolute inset-0 bg-gradient-to-br from-brand-primary via-brand-secondary to-brand-primary dark:from-brand-primary/80 dark:via-brand-secondary/60 dark:to-brand-primary/80"></div>
+          <div className="absolute inset-0 opacity-10 pointer-events-none">
+            <div className="absolute top-1/4 left-1/4 w-64 h-64 bg-white rounded-full blur-3xl"></div>
+            <div className="absolute bottom-1/4 right-1/4 w-80 h-80 bg-white rounded-full blur-3xl"></div>
           </div>
-          <div className="absolute inset-0 bg-gradient-to-b from-black/5 via-transparent to-black/20"></div>
+          <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/30"></div>
 
           <div className="relative h-full flex items-center justify-center px-4 sm:px-6 lg:px-8">
             <div className="text-center space-y-4 sm:space-y-6 max-w-3xl mx-auto z-10">
-              <Badge className="bg-white/25 text-white border-0 backdrop-blur-md hover:bg-white/35 transition-all text-xs sm:text-sm px-3 sm:px-4 py-1 sm:py-1.5 shadow-lg gap-1.5">
-                <Crown className="w-3 h-3 sm:w-4 sm:h-4" />
+              <Badge className="bg-white/30 text-white border-0 backdrop-blur-sm hover:bg-white/40 transition-all text-xs sm:text-sm px-3 sm:px-4 py-1.5 sm:py-2 shadow-lg">
+                <Crown className="w-3 h-3 sm:w-4 sm:h-4 mr-1.5" />
                 Thrive Wealthy Life Membership
               </Badge>
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white leading-tight drop-shadow-lg">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight" style={{ textShadow: '0 2px 10px rgba(0,0,0,0.3), 0 4px 20px rgba(0,0,0,0.2)' }}>
                 Choose the plan that fits your transformation
               </h1>
-              <p className="text-base sm:text-lg text-white/95 leading-relaxed px-4 drop-shadow">
+              <p className="text-base sm:text-lg md:text-xl text-white/95 leading-relaxed px-4 max-w-2xl mx-auto" style={{ textShadow: '0 2px 8px rgba(0,0,0,0.3)' }}>
                 Unlock premium guidance, rituals, and AI-supported growth. Cancel anytime for subscriptions.
               </p>
             </div>
           </div>
 
-          <div className="absolute bottom-0 left-0 right-0">
+          <div className="absolute bottom-0 left-0 right-0 transform translate-y-px">
             <svg
-              viewBox="0 0 1440 100"
+              viewBox="0 0 1440 120"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               className="w-full h-auto"
+              preserveAspectRatio="none"
             >
               <path
-                d="M0 100L60 90C120 80 240 60 360 50C480 40 600 40 720 45C840 50 960 60 1080 65C1200 70 1320 70 1380 70L1440 70V100H1380C1320 100 1200 100 1080 100C960 100 840 100 720 100C600 100 480 100 360 100C240 100 120 100 60 100H0Z"
+                d="M0 120L60 110C120 100 240 80 360 70C480 60 600 60 720 65C840 70 960 80 1080 85C1200 90 1320 90 1380 90L1440 90V120H1380C1320 120 1200 120 1080 120C960 120 840 120 720 120C600 120 480 120 360 120C240 120 120 120 60 120H0Z"
                 fill="currentColor"
                 className="text-background"
               />
@@ -336,7 +337,7 @@ export default function PricingPage() {
           </div>
         </div>
 
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-10 sm:-mt-14 relative z-10 pb-16">
+        <div className="container mx-auto px-4 sm:px-6 lg:px-8 -mt-12 sm:-mt-16 relative z-10 pb-16">
           {/* Global error alert */}
           {checkoutError && (
             <Alert variant="destructive" className="max-w-2xl mx-auto mb-6">
