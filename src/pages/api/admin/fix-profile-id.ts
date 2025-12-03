@@ -52,6 +52,12 @@ export default async function handler(
       });
     }
 
+    if (!user.email) {
+      return res.status(400).json({
+        error: "Auth user does not have an email address.",
+      });
+    }
+
     console.log("[Fix Profile ID] Auth user:", {
       id: user.id,
       email: user.email,
