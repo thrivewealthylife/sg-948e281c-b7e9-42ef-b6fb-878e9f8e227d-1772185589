@@ -204,7 +204,7 @@ export default function AdminDashboard() {
   const [isStartingAnnual, setIsStartingAnnual] = useState(false);
   const [isStartingLifetime, setIsStartingLifetime] = useState(false);
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
-  const [hasStripeCustomer, setHasStripeCustomer] = useState(false);
+  const [hasStripeCustomer, setHasStripeCustomer, setHasStripeCustomer] = useState(false);
 
   // Stripe configuration state
   const [isSavingStripeConfig, setIsSavingStripeConfig] = useState(false);
@@ -761,32 +761,37 @@ export default function AdminDashboard() {
       const price = parseFloat(premiumPrice);
       if (isNaN(price) || price <= 0) throw new Error("Invalid price amount");
       
-      // Save with both Stripe Price ID and Payment Link
+      // Validate Payment Link if provided
+      if (premiumPaymentLink && !premiumPaymentLink.startsWith("http")) {
+        throw new Error("Payment Link must be a valid URL starting with http:// or https://");
+      }
+      
+      // Save with Payment Link only (stripe_price_id is always null now)
       const saved = await pricingService.upsertPlan({
         plan_type: "premium",
         price,
-        stripe_price_id: premiumStripeId || null,
+        stripe_price_id: null, // Always null - Payment Links only
         payment_link_url: premiumPaymentLink || null,
-        currency: "USD",
+        currency: "CAD",
         billing_interval: "month",
         is_active: true,
       });
       
-      // Update state with saved values
+      console.log("[Admin] Saved Premium Monthly:", saved);
+      
+      // CRITICAL: Update local state immediately with saved values
       if (saved) {
         setPremiumPrice(String(saved.price));
-        setPremiumStripeId(saved.stripe_price_id || "");
+        setPremiumStripeId(""); // Always empty now
         setPremiumPaymentLink(saved.payment_link_url || "");
       }
       
-      // Reload pricing to ensure consistency
-      await loadPricing();
-      
       toast({
         title: "Premium Monthly Updated",
-        description: `Price set to $${price.toFixed(2)}/month${premiumPaymentLink ? ' with Payment Link' : saved?.stripe_price_id ? ' with Stripe ID' : ''}`,
+        description: `Price: $${price.toFixed(2)}/month${premiumPaymentLink ? ' ✅ Payment Link configured' : ' ⚠️ No Payment Link'}`,
       });
     } catch (error) {
+      console.error("[Admin] Error saving premium monthly:", error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to update pricing",
@@ -803,32 +808,37 @@ export default function AdminDashboard() {
       const price = parseFloat(annualPrice);
       if (isNaN(price) || price <= 0) throw new Error("Invalid price amount");
       
-      // Save with both Stripe Price ID and Payment Link
+      // Validate Payment Link if provided
+      if (annualPaymentLink && !annualPaymentLink.startsWith("http")) {
+        throw new Error("Payment Link must be a valid URL starting with http:// or https://");
+      }
+      
+      // Save with Payment Link only (stripe_price_id is always null now)
       const saved = await pricingService.upsertPlan({
         plan_type: "premium",
         price,
-        stripe_price_id: annualStripeId || null,
+        stripe_price_id: null, // Always null - Payment Links only
         payment_link_url: annualPaymentLink || null,
-        currency: "USD",
+        currency: "CAD",
         billing_interval: "year",
         is_active: true,
       });
       
-      // Update state with saved values
+      console.log("[Admin] Saved Premium Annual:", saved);
+      
+      // CRITICAL: Update local state immediately with saved values
       if (saved) {
         setAnnualPrice(String(saved.price));
-        setAnnualStripeId(saved.stripe_price_id || "");
+        setAnnualStripeId(""); // Always empty now
         setAnnualPaymentLink(saved.payment_link_url || "");
       }
       
-      // Reload pricing to ensure consistency
-      await loadPricing();
-      
       toast({
         title: "Premium Annual Updated",
-        description: `Price set to $${price.toFixed(2)}/year${annualPaymentLink ? ' with Payment Link' : saved?.stripe_price_id ? ' with Stripe ID' : ''}`,
+        description: `Price: $${price.toFixed(2)}/year${annualPaymentLink ? ' ✅ Payment Link configured' : ' ⚠️ No Payment Link'}`,
       });
     } catch (error) {
+      console.error("[Admin] Error saving annual pricing:", error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to update annual pricing",
@@ -845,32 +855,37 @@ export default function AdminDashboard() {
       const price = parseFloat(lifetimePrice);
       if (isNaN(price) || price <= 0) throw new Error("Invalid price amount");
       
-      // Save with both Stripe Price ID and Payment Link
+      // Validate Payment Link if provided
+      if (lifetimePaymentLink && !lifetimePaymentLink.startsWith("http")) {
+        throw new Error("Payment Link must be a valid URL starting with http:// or https://");
+      }
+      
+      // Save with Payment Link only (stripe_price_id is always null now)
       const saved = await pricingService.upsertPlan({
         plan_type: "lifetime",
         price,
-        stripe_price_id: lifetimeStripeId || null,
+        stripe_price_id: null, // Always null - Payment Links only
         payment_link_url: lifetimePaymentLink || null,
-        currency: "USD",
+        currency: "CAD",
         billing_interval: "one_time",
         is_active: true,
       });
       
-      // Update state with saved values
+      console.log("[Admin] Saved Lifetime:", saved);
+      
+      // CRITICAL: Update local state immediately with saved values
       if (saved) {
         setLifetimePrice(String(saved.price));
-        setLifetimeStripeId(saved.stripe_price_id || "");
+        setLifetimeStripeId(""); // Always empty now
         setLifetimePaymentLink(saved.payment_link_url || "");
       }
       
-      // Reload pricing to ensure consistency
-      await loadPricing();
-      
       toast({
         title: "Lifetime Plan Updated",
-        description: `Price set to $${price.toFixed(2)} one-time${lifetimePaymentLink ? ' with Payment Link' : saved?.stripe_price_id ? ' with Stripe ID' : ''}`,
+        description: `Price: $${price.toFixed(2)} one-time${lifetimePaymentLink ? ' ✅ Payment Link configured' : ' ⚠️ No Payment Link'}`,
       });
     } catch (error) {
+      console.error("[Admin] Error saving lifetime pricing:", error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to update pricing",
