@@ -774,7 +774,6 @@ export default function AdminDashboard() {
       if (saved) {
         setPremiumPrice(String(saved.price));
         setPremiumStripeId(saved.stripe_price_id || "");
-        setPremiumPaymentLink("");
       }
       
       toast({
@@ -818,7 +817,6 @@ export default function AdminDashboard() {
       if (saved) {
         setAnnualPrice(String(saved.price));
         setAnnualStripeId(saved.stripe_price_id || "");
-        setAnnualPaymentLink("");
       }
       
       toast({
@@ -879,7 +877,6 @@ export default function AdminDashboard() {
       if (savedLifetime) {
         setLifetimePrice(String(savedLifetime.price));
         setLifetimeStripeId(savedLifetime.stripe_price_id || "");
-        setLifetimePaymentLink("");
       }
       
       toast({

@@ -128,9 +128,8 @@ export default function PricingPage() {
     const yearlyPlan = pricingPlans.find(
       (p) => p.plan_type === "premium" && p.billing_interval === "year"
     );
+    // SIMPLIFIED: Only look for lifetime/one_time plan
     const lifetimePlan = pricingPlans.find(
-      (p) => p.plan_type === "premium" && p.billing_interval === "one_time"
-    ) || pricingPlans.find(
       (p) => p.plan_type === "lifetime" && p.billing_interval === "one_time"
     );
 
