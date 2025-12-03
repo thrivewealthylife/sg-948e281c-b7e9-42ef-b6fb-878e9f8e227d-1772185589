@@ -169,7 +169,7 @@ export default async function handler(
       customerId = customer.id;
       
       // Update profile with Stripe customer ID
-      await supabase
+      await supabaseAdmin
         .from("profiles")
         .update({ stripe_customer_id: customerId })
         .eq("id", userId);
