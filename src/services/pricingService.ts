@@ -95,85 +95,126 @@ async function upsertPlan(input: {
     features: (input.features as any) ?? undefined,
   };
 
-  console.log("[pricingService] upsertPlan called:", {
+  console.log("[pricingService] 🔄 upsertPlan called:", {
     input,
+    normalizedInterval,
     payload,
   });
 
+  // CRITICAL: Always try to find existing plan first
   let existing: PricingPlan | null = null;
   try {
-    existing = await getPlanByInterval(input.plan_type, normalizedInterval);
-  } catch (error) {
-    console.error("[pricingService] Failed to load existing plan, will try insert instead:", {
+    console.log("[pricingService] 🔍 Looking for existing plan:", {
       plan_type: input.plan_type,
       billing_interval: normalizedInterval,
-      error,
+    });
+
+    existing = await getPlanByInterval(input.plan_type, normalizedInterval);
+    
+    console.log("[pricingService] 📋 Existing plan lookup result:", {
+      found: !!existing,
+      existingId: existing?.id,
+      existingPrice: existing?.price,
+      existingStripeId: existing?.stripe_price_id,
+    });
+  } catch (error: any) {
+    console.error("[pricingService] ⚠️ Error looking up existing plan:", {
+      plan_type: input.plan_type,
+      billing_interval: normalizedInterval,
+      error: error?.message,
+      errorCode: error?.code,
     });
   }
 
   if (existing?.id) {
-    console.log("[pricingService] Updating existing pricing plan:", {
+    console.log("[pricingService] ♻️ Updating existing pricing plan:", {
       id: existing.id,
       plan_type: input.plan_type,
       billing_interval: normalizedInterval,
+      oldPrice: existing.price,
+      newPrice: payload.price,
+      oldStripeId: existing.stripe_price_id,
+      newStripeId: payload.stripe_price_id,
     });
 
-    const { data, error } = await supabase
-      .from("pricing_plans")
-      .update(payload as PricingPlanUpdate)
-      .eq("id", existing.id)
-      .select()
-      .single();
+    try {
+      const { data, error } = await supabase
+        .from("pricing_plans")
+        .update(payload as PricingPlanUpdate)
+        .eq("id", existing.id)
+        .select()
+        .single();
 
-    if (error) {
-      console.error("[pricingService] Error updating pricing plan:", {
+      if (error) {
+        console.error("[pricingService] ❌ Update failed:", {
+          id: existing.id,
+          error: error.message,
+          errorCode: error.code,
+          errorDetails: error.details,
+          errorHint: error.hint,
+        });
+        throw error;
+      }
+
+      console.log("[pricingService] ✅ Update successful:", {
         id: existing.id,
-        plan_type: input.plan_type,
-        billing_interval: normalizedInterval,
-        supabaseError: error,
+        updatedData: data,
+      });
+
+      return data as PricingPlan;
+    } catch (error: any) {
+      console.error("[pricingService] ❌ Update operation threw error:", {
+        id: existing.id,
+        errorType: typeof error,
+        errorMessage: error?.message,
+        errorStack: error?.stack,
       });
       throw error;
     }
-
-    console.log("[pricingService] ✅ Updated pricing plan:", {
-      id: existing.id,
-      plan_type: input.plan_type,
-      billing_interval: normalizedInterval,
-      data,
-    });
-
-    return data as PricingPlan;
   }
 
-  console.log("[pricingService] Inserting new pricing plan:", {
+  // No existing plan found, insert new one
+  console.log("[pricingService] ➕ Inserting new pricing plan:", {
     plan_type: input.plan_type,
     billing_interval: normalizedInterval,
     payload,
   });
 
-  const { data, error } = await supabase
-    .from("pricing_plans")
-    .insert(payload)
-    .select()
-    .single();
+  try {
+    const { data, error } = await supabase
+      .from("pricing_plans")
+      .insert(payload)
+      .select()
+      .single();
 
-  if (error) {
-    console.error("[pricingService] Error inserting pricing plan:", {
+    if (error) {
+      console.error("[pricingService] ❌ Insert failed:", {
+        plan_type: input.plan_type,
+        billing_interval: normalizedInterval,
+        error: error.message,
+        errorCode: error.code,
+        errorDetails: error.details,
+        errorHint: error.hint,
+      });
+      throw error;
+    }
+
+    console.log("[pricingService] ✅ Insert successful:", {
+      id: (data as PricingPlan).id,
+      insertedData: data,
+    });
+
+    return data as PricingPlan;
+  } catch (error: any) {
+    console.error("[pricingService] ❌ Insert operation threw error:", {
       plan_type: input.plan_type,
       billing_interval: normalizedInterval,
-      supabaseError: error,
+      errorType: typeof error,
+      errorMessage: error?.message,
+      errorStack: error?.stack,
     });
     throw error;
   }
-
-  console.log("[pricingService] ✅ Inserted new pricing plan:", {
-    id: (data as PricingPlan).id,
-    plan_type: input.plan_type,
-    billing_interval: normalizedInterval,
-    data,
-  });
-
-  return data as PricingPlan;
 }
 
 async function getActivePlans() {

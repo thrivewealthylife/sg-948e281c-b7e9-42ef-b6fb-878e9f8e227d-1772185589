@@ -527,7 +527,7 @@ export default function AdminDashboard() {
     try {
       setSavingPlanId(plan.id);
 
-      console.log("[Admin Billing] Saving plan:", {
+      console.log("[Admin Billing] 🔄 Starting save operation:", {
         id: plan.id,
         name: plan.name,
         type: plan.type,
@@ -551,21 +551,45 @@ export default function AdminDashboard() {
           id: saved.id,
           price: saved.price,
           stripeId: saved.stripe_price_id,
+          billingInterval: saved.billing_interval,
         });
 
         toast({
-          title: "Saved Successfully",
-          description: `${plan.name} configuration updated`,
+          title: "✅ Saved Successfully",
+          description: `${plan.name} has been updated`,
         });
 
         // CRITICAL: Reload plans to show the saved values and clear dirty state
         await loadBillingPlans();
+      } else {
+        throw new Error("Save operation returned null");
       }
-    } catch (error) {
-      console.error("[Admin Billing] Error saving plan:", error);
+    } catch (error: any) {
+      console.error("[Admin Billing] ❌ Save failed:", {
+        plan: plan.name,
+        error: error,
+        errorMessage: error?.message,
+        errorDetails: error?.details,
+        errorHint: error?.hint,
+        errorCode: error?.code,
+      });
+      
+      let errorMessage = "Failed to save plan. ";
+      
+      // Parse Supabase-specific errors
+      if (error?.code === "23505") {
+        errorMessage += "A plan with this configuration already exists.";
+      } else if (error?.message?.includes("duplicate")) {
+        errorMessage += "Duplicate entry detected.";
+      } else if (error?.message?.includes("constraint")) {
+        errorMessage += "Database constraint violation.";
+      } else {
+        errorMessage += error?.message || "Please try again.";
+      }
+      
       toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to save plan",
+        title: "❌ Save Failed",
+        description: errorMessage,
         variant: "destructive"
       });
     } finally {
