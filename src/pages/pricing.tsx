@@ -44,7 +44,7 @@ interface PricingPlan {
 }
 
 export default function PricingPage() {
-  const { user, profile } = useUniversalAuth();
+  const { user, profile, authLoading } = useUniversalAuth();
   const { toast } = useToast();
   const router = useRouter();
   const [starting, setStarting] = useState<"monthly" | "yearly" | "lifetime" | null>(null);
@@ -152,6 +152,7 @@ export default function PricingPage() {
 
   const startCheckout = useCallback(
     async (which: "monthly" | "yearly" | "lifetime") => {
+      // CRITICAL: Check authentication first
       if (!user) {
         toast({
           title: "Sign in required",
@@ -166,11 +167,23 @@ export default function PricingPage() {
         return;
       }
 
-      // CRITICAL: Verify profile exists before checkout
-      if (!profile) {
+      // CRITICAL: Verify profile exists and is fully loaded
+      if (!profile || authLoading) {
+        console.error("[Pricing] Profile not ready:", { hasProfile: !!profile, authLoading });
         toast({
-          title: "Profile loading",
-          description: "Please wait for your profile to load...",
+          title: "Loading profile...",
+          description: "Please wait a moment for your profile to load, then try again.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Verify we have the user's email from the profile
+      if (!profile.email) {
+        console.error("[Pricing] Profile missing email:", profile);
+        toast({
+          title: "Profile incomplete",
+          description: "Your profile is missing required information. Please contact support.",
           variant: "destructive",
         });
         return;
@@ -201,6 +214,7 @@ export default function PricingPage() {
           userId: user.id,
           userEmail: user.email,
           profileEmail: profile.email,
+          profileLoaded: !authLoading,
         });
 
         toast({
@@ -215,16 +229,18 @@ export default function PricingPage() {
         });
 
         if (result.ok && result.url) {
+          console.log("[Pricing] ✅ Checkout session created, redirecting to:", result.url.substring(0, 50) + "...");
           toast({
             title: "Redirecting to checkout",
             description: "Opening secure Stripe checkout...",
           });
           window.location.href = result.url;
         } else {
+          console.error("[Pricing] Checkout failed:", result);
           throw new Error(result.error || "Failed to create checkout session.");
         }
       } catch (error: any) {
-        console.error("[Checkout] Error:", error);
+        console.error("[Pricing] Checkout error:", error);
         
         const errorMsg = error.message || "An unexpected error occurred. Please try again.";
         
@@ -234,10 +250,11 @@ export default function PricingPage() {
           description: errorMsg,
           variant: "destructive",
         });
+      } finally {
         setStarting(null);
       }
     },
-    [user, profile, toast, plans, billingService]
+    [user, profile, authLoading, toast, plans]
   );
 
   const openPortal = useCallback(async () => {
