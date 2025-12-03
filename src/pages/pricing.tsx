@@ -221,11 +221,10 @@ export default function PricingPage() {
           description: "Please wait while we create your secure checkout session.",
         });
 
-        // Pass planType, billingInterval, and userId to the API
+        // Pass planType and billingInterval to the API. userId is injected by billingService from session.
         const result = await billingService.startCheckout({ 
           planType,
-          billingInterval: billingInterval as "month" | "year" | "one_time",
-          userId: user.id, // CRITICAL: Pass userId to the API
+          billingInterval: billingInterval as "month" | "year" | "one_time"
         });
 
         if (result.ok && result.url) {
