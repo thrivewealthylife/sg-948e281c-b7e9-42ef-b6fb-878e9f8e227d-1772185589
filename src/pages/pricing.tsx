@@ -85,7 +85,7 @@ export default function PricingPage() {
         const { data, error } = await supabase
           .from("pricing_plans")
           .select("*")
-          .in("plan_type", ["premium"])
+          .in("plan_type", ["premium", "lifetime"])
           .order("price", { ascending: true });
 
         if (error) {
@@ -472,10 +472,10 @@ export default function PricingPage() {
           )}
 
           {/* Database configuration notice - FIXED validation logic */}
-          {!loadingPlans && (
-            !plans.monthly.stripePriceId && !plans.monthly.paymentLinkUrl && 
-            !plans.yearly.stripePriceId && !plans.yearly.paymentLinkUrl && 
-            !plans.lifetime.stripePriceId && !plans.lifetime.paymentLinkUrl
+          {!loadingPlans && pricingPlans.length > 0 && (
+            (!plans.monthly.stripePriceId && !plans.monthly.paymentLinkUrl) && 
+            (!plans.yearly.stripePriceId && !plans.yearly.paymentLinkUrl) && 
+            (!plans.lifetime.stripePriceId && !plans.lifetime.paymentLinkUrl)
           ) ? (
             <Alert className="max-w-2xl mx-auto mb-6 border-amber-500 bg-amber-50 dark:bg-amber-950">
               <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
