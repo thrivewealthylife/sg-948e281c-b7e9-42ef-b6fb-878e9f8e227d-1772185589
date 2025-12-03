@@ -90,7 +90,6 @@ export default function OnboardingPage() {
     const interval = setInterval(() => {
       setCurrentSlide((prev) => {
         const nextSlide = (prev + 1) % (pillars.length + 1);
-        // Show AI Coach slide after all pillars
         if (nextSlide === pillars.length) {
           setShowAICoach(true);
         } else {
@@ -103,14 +102,12 @@ export default function OnboardingPage() {
   }, [pillars.length]);
 
   const handleGetStarted = () => {
-    // Set flag that onboarding has been seen
-    localStorage.setItem("hasSeenOnboarding", "true");
+    // Navigate to registration
     router.push("/register");
   };
 
   const handleLogin = () => {
-    // Set flag that onboarding has been seen
-    localStorage.setItem("hasSeenOnboarding", "true");
+    // Navigate to login
     router.push("/login");
   };
 

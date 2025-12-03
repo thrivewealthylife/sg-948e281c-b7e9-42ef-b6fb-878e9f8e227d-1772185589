@@ -47,14 +47,11 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
 
-  // Check if user has seen onboarding
+  // Redirect non-authenticated users to onboarding (landing page)
   useEffect(() => {
     if (!authLoading && !user) {
-      // Check if onboarding has been seen
-      const hasSeenOnboarding = localStorage.getItem("hasSeenOnboarding");
-      if (!hasSeenOnboarding) {
-        router.push("/onboarding");
-      }
+      // Non-authenticated users always see onboarding as the landing page
+      router.push("/onboarding");
     }
   }, [authLoading, user, router]);
 
