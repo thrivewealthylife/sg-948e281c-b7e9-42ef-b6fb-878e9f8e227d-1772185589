@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { isAdminRole } from "@/lib/admin-whitelist";
 
 export type Json =
   | string
@@ -236,7 +237,17 @@ class HybridTTSService {
     }
   }
 
-  async canUseProvider(provider: TTSProvider, userTier: string): Promise<boolean> {
+  async canUseProvider(provider: TTSProvider, userTier: string, userRole?: string): Promise<boolean> {
+    // ADMIN BYPASS: Admins have access to all TTS providers
+    const normalizedRole = (userRole || "").toString().trim().toLowerCase();
+    const isAdmin = isAdminRole(normalizedRole);
+    
+    if (isAdmin) {
+      console.log("[TTS] ✅ Admin user detected - all TTS providers allowed");
+      return true;
+    }
+    
+    // Regular tier-based checks
     if (userTier === "free") return provider === "browser";
     if (userTier === "premium") return provider === "browser" || provider === "openai" || provider === "elevenlabs";
     if (userTier === "vip") return true;
