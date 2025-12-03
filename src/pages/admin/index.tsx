@@ -191,13 +191,10 @@ export default function AdminDashboard() {
   // Pricing state
   const [premiumPrice, setPremiumPrice] = useState("9.99");
   const [premiumStripeId, setPremiumStripeId] = useState("");
-  const [premiumPaymentLink, setPremiumPaymentLink] = useState("");
   const [annualPrice, setAnnualPrice] = useState("99.99");
   const [annualStripeId, setAnnualStripeId] = useState("");
-  const [annualPaymentLink, setAnnualPaymentLink] = useState("");
   const [lifetimePrice, setLifetimePrice] = useState("199.99");
   const [lifetimeStripeId, setLifetimeStripeId] = useState("");
-  const [lifetimePaymentLink, setLifetimePaymentLink] = useState("");
   const [isSavingPricing, setIsSavingPricing] = useState(false);
 
   const [isStartingPremium, setIsStartingPremium] = useState(false);
@@ -395,19 +392,16 @@ export default function AdminDashboard() {
       if (premiumMonthly) {
         setPremiumPrice(String(premiumMonthly.price));
         setPremiumStripeId(premiumMonthly.stripe_price_id ?? "");
-        setPremiumPaymentLink(premiumMonthly.payment_link_url ?? "");
       }
       
       if (premiumAnnual) {
         setAnnualPrice(String(premiumAnnual.price));
         setAnnualStripeId(premiumAnnual.stripe_price_id ?? "");
-        setAnnualPaymentLink(premiumAnnual.payment_link_url ?? "");
       }
       
       if (lifetime) {
         setLifetimePrice(String(lifetime.price));
         setLifetimeStripeId(lifetime.stripe_price_id ?? "");
-        setLifetimePaymentLink(lifetime.payment_link_url ?? "");
       }
     } catch (error) {
       console.error("Error loading pricing:", error);
@@ -761,17 +755,15 @@ export default function AdminDashboard() {
       const price = parseFloat(premiumPrice);
       if (isNaN(price) || price <= 0) throw new Error("Invalid price amount");
       
-      // Validate Payment Link if provided
-      if (premiumPaymentLink && !premiumPaymentLink.startsWith("http")) {
-        throw new Error("Payment Link must be a valid URL starting with http:// or https://");
+      if (!premiumStripeId || !premiumStripeId.startsWith("price_")) {
+        throw new Error("Invalid Stripe Price ID. Must start with 'price_'");
       }
       
-      // Save with Payment Link only (stripe_price_id is always null now)
       const saved = await pricingService.upsertPlan({
         plan_type: "premium",
         price,
-        stripe_price_id: null, // Always null - Payment Links only
-        payment_link_url: premiumPaymentLink || null,
+        stripe_price_id: premiumStripeId,
+        payment_link_url: null,
         currency: "CAD",
         billing_interval: "month",
         is_active: true,
@@ -779,16 +771,15 @@ export default function AdminDashboard() {
       
       console.log("[Admin] Saved Premium Monthly:", saved);
       
-      // CRITICAL: Update local state immediately with saved values
       if (saved) {
         setPremiumPrice(String(saved.price));
-        setPremiumStripeId(""); // Always empty now
-        setPremiumPaymentLink(saved.payment_link_url || "");
+        setPremiumStripeId(saved.stripe_price_id || "");
+        setPremiumPaymentLink("");
       }
       
       toast({
         title: "Premium Monthly Updated",
-        description: `Price: $${price.toFixed(2)}/month${premiumPaymentLink ? ' ✅ Payment Link configured' : ' ⚠️ No Payment Link'}`,
+        description: `Price: $${price.toFixed(2)}/month with Stripe Price ID configured`,
       });
     } catch (error) {
       console.error("[Admin] Error saving premium monthly:", error);
@@ -808,17 +799,15 @@ export default function AdminDashboard() {
       const price = parseFloat(annualPrice);
       if (isNaN(price) || price <= 0) throw new Error("Invalid price amount");
       
-      // Validate Payment Link if provided
-      if (annualPaymentLink && !annualPaymentLink.startsWith("http")) {
-        throw new Error("Payment Link must be a valid URL starting with http:// or https://");
+      if (!annualStripeId || !annualStripeId.startsWith("price_")) {
+        throw new Error("Invalid Stripe Price ID. Must start with 'price_'");
       }
       
-      // Save with Payment Link only (stripe_price_id is always null now)
       const saved = await pricingService.upsertPlan({
         plan_type: "premium",
         price,
-        stripe_price_id: null, // Always null - Payment Links only
-        payment_link_url: annualPaymentLink || null,
+        stripe_price_id: annualStripeId,
+        payment_link_url: null,
         currency: "CAD",
         billing_interval: "year",
         is_active: true,
@@ -826,16 +815,15 @@ export default function AdminDashboard() {
       
       console.log("[Admin] Saved Premium Annual:", saved);
       
-      // CRITICAL: Update local state immediately with saved values
       if (saved) {
         setAnnualPrice(String(saved.price));
-        setAnnualStripeId(""); // Always empty now
-        setAnnualPaymentLink(saved.payment_link_url || "");
+        setAnnualStripeId(saved.stripe_price_id || "");
+        setAnnualPaymentLink("");
       }
       
       toast({
         title: "Premium Annual Updated",
-        description: `Price: $${price.toFixed(2)}/year${annualPaymentLink ? ' ✅ Payment Link configured' : ' ⚠️ No Payment Link'}`,
+        description: `Price: $${price.toFixed(2)}/year with Stripe Price ID configured`,
       });
     } catch (error) {
       console.error("[Admin] Error saving annual pricing:", error);
@@ -855,20 +843,20 @@ export default function AdminDashboard() {
       const price = parseFloat(lifetimePrice);
       if (isNaN(price) || price <= 0) throw new Error("Invalid price amount");
       
-      if (lifetimePaymentLink && !lifetimePaymentLink.startsWith("http")) {
-        throw new Error("Payment Link must be a valid URL starting with http:// or https://");
+      if (!lifetimeStripeId || !lifetimeStripeId.startsWith("price_")) {
+        throw new Error("Invalid Stripe Price ID. Must start with 'price_'");
       }
 
-      console.log("[Admin] Saving Lifetime pricing with Payment Link:", {
+      console.log("[Admin] Saving Lifetime pricing with Stripe Price ID:", {
         price,
-        lifetimePaymentLink,
+        lifetimeStripeId,
       });
       
       const savedLifetime = await pricingService.upsertPlan({
         plan_type: "lifetime",
         price,
-        stripe_price_id: null,
-        payment_link_url: lifetimePaymentLink || null,
+        stripe_price_id: lifetimeStripeId,
+        payment_link_url: null,
         currency: "CAD",
         billing_interval: "one_time",
         is_active: true,
@@ -879,8 +867,8 @@ export default function AdminDashboard() {
       const savedPremiumOneTime = await pricingService.upsertPlan({
         plan_type: "premium",
         price,
-        stripe_price_id: null,
-        payment_link_url: lifetimePaymentLink || null,
+        stripe_price_id: lifetimeStripeId,
+        payment_link_url: null,
         currency: "CAD",
         billing_interval: "one_time",
         is_active: true,
@@ -890,15 +878,13 @@ export default function AdminDashboard() {
       
       if (savedLifetime) {
         setLifetimePrice(String(savedLifetime.price));
-        setLifetimeStripeId("");
-        setLifetimePaymentLink(savedLifetime.payment_link_url || "");
+        setLifetimeStripeId(savedLifetime.stripe_price_id || "");
+        setLifetimePaymentLink("");
       }
       
       toast({
         title: "Lifetime Plan Updated",
-        description: `Price: $${price.toFixed(2)} one-time${
-          lifetimePaymentLink ? " ✅ Payment Link configured" : " ⚠️ No Payment Link"
-        }`,
+        description: `Price: $${price.toFixed(2)} one-time with Stripe Price ID configured`,
       });
     } catch (error) {
       console.error("[Admin] Error saving lifetime pricing:", error);
@@ -1692,22 +1678,23 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
           <TabsContent value="billing" className="space-y-6">
             <Card><CardHeader><CardTitle>Revenue Overview</CardTitle></CardHeader><CardContent><div className="text-3xl font-bold"><Price amountUSD={stats.totalRevenue} /></div><p className="text-xs text-muted-foreground">{stats.premiumUsers} premium subscriptions</p></CardContent></Card>
             
-            {/* Price Management Section - SIMPLIFIED */}
+            {/* Price Management Section - UPDATED FOR FULL STRIPE INTEGRATION */}
             <Card>
               <CardHeader>
-                <CardTitle>Membership Pricing</CardTitle>
-                <CardDescription>Configure Stripe Payment Links for each membership tier</CardDescription>
+                <CardTitle>Membership Pricing & Stripe Configuration</CardTitle>
+                <CardDescription>Configure Stripe Price IDs for Checkout Sessions (full Stripe integration)</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                {/* Simple Info Banner */}
+                {/* Info Banner */}
                 <Alert className="bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
                   <Link2 className="h-4 w-4 text-blue-600" />
                   <AlertDescription className="text-sm text-blue-800 dark:text-blue-300">
-                    <p className="font-medium mb-2">💡 How to Setup (3 Simple Steps)</p>
+                    <p className="font-medium mb-2">💡 Full Stripe Integration Setup</p>
                     <ol className="list-decimal list-inside space-y-1 text-xs">
-                      <li>Create a Payment Link in your <a href="https://dashboard.stripe.com/payment-links" target="_blank" rel="noopener noreferrer" className="underline font-semibold">Stripe Dashboard</a></li>
-                      <li>Copy the Payment Link URL (e.g., https://pay.stripe.com/...)</li>
-                      <li>Paste it below and click Save</li>
+                      <li>Create Products & Prices in <a href="https://dashboard.stripe.com/products" target="_blank" rel="noopener noreferrer" className="underline font-semibold">Stripe Dashboard</a></li>
+                      <li>Copy the Price ID (starts with price_...)</li>
+                      <li>Paste below and save - Checkout Sessions will be created automatically</li>
+                      <li>Test with the checkout buttons below</li>
                     </ol>
                   </AlertDescription>
                 </Alert>
@@ -1754,7 +1741,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                   </Button>
                 </div>
 
-                {/* Premium Monthly - SIMPLIFIED */}
+                {/* Premium Monthly - UPDATED */}
                 <div className="space-y-4 pb-6 border-b">
                   <div className="flex items-center justify-between">
                     <div>
@@ -1785,17 +1772,17 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
 
                     <div className="space-y-2">
                       <Label className="flex items-center gap-2">
-                        <Link2 className="w-4 h-4 text-blue-600" />
-                        Stripe Payment Link URL
+                        <CreditCard className="w-4 h-4 text-blue-600" />
+                        Stripe Price ID
                       </Label>
                       <Input
-                        type="url"
-                        value={premiumPaymentLink}
-                        onChange={(e) => setPremiumPaymentLink(e.target.value)}
-                        placeholder="https://pay.stripe.com/..."
+                        type="text"
+                        value={premiumStripeId}
+                        onChange={(e) => setPremiumStripeId(e.target.value)}
+                        placeholder="price_..."
                       />
                       <p className="text-xs text-muted-foreground">
-                        Create in <a href="https://dashboard.stripe.com/payment-links" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Stripe Dashboard</a> and paste here
+                        Create in <a href="https://dashboard.stripe.com/products" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Stripe Products</a> and paste Price ID here
                       </p>
                     </div>
                   </div>
@@ -1813,7 +1800,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                   </Button>
                 </div>
 
-                {/* Premium Annual - SIMPLIFIED */}
+                {/* Premium Annual - UPDATED */}
                 <div className="space-y-4 pb-6 border-b">
                   <div className="flex items-center justify-between">
                     <div>
@@ -1844,17 +1831,17 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
 
                     <div className="space-y-2">
                       <Label className="flex items-center gap-2">
-                        <Link2 className="w-4 h-4 text-blue-600" />
-                        Stripe Payment Link URL
+                        <CreditCard className="w-4 h-4 text-blue-600" />
+                        Stripe Price ID
                       </Label>
                       <Input
-                        type="url"
-                        value={annualPaymentLink}
-                        onChange={(e) => setAnnualPaymentLink(e.target.value)}
-                        placeholder="https://pay.stripe.com/..."
+                        type="text"
+                        value={annualStripeId}
+                        onChange={(e) => setAnnualStripeId(e.target.value)}
+                        placeholder="price_..."
                       />
                       <p className="text-xs text-muted-foreground">
-                        Create in <a href="https://dashboard.stripe.com/payment-links" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Stripe Dashboard</a> and paste here
+                        Create in <a href="https://dashboard.stripe.com/products" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Stripe Products</a> and paste Price ID here
                       </p>
                     </div>
                   </div>
@@ -1872,7 +1859,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                   </Button>
                 </div>
 
-                {/* Lifetime Plan - SIMPLIFIED */}
+                {/* Lifetime Plan - UPDATED */}
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
@@ -1903,17 +1890,17 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
 
                     <div className="space-y-2">
                       <Label className="flex items-center gap-2">
-                        <Link2 className="w-4 h-4 text-blue-600" />
-                        Stripe Payment Link URL
+                        <CreditCard className="w-4 h-4 text-blue-600" />
+                        Stripe Price ID
                       </Label>
                       <Input
-                        type="url"
-                        value={lifetimePaymentLink}
-                        onChange={(e) => setLifetimePaymentLink(e.target.value)}
-                        placeholder="https://pay.stripe.com/..."
+                        type="text"
+                        value={lifetimeStripeId}
+                        onChange={(e) => setLifetimeStripeId(e.target.value)}
+                        placeholder="price_..."
                       />
                       <p className="text-xs text-muted-foreground">
-                        Create in <a href="https://dashboard.stripe.com/payment-links" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Stripe Dashboard</a> and paste here
+                        Create in <a href="https://dashboard.stripe.com/products" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Stripe Products</a> and paste Price ID here
                       </p>
                     </div>
                   </div>
