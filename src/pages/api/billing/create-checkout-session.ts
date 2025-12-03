@@ -15,13 +15,14 @@ export default async function handler(
   }
 
   try {
-    const { planType, priceId, successUrl, cancelUrl, couponCode, userId } = req.body;
+    const { planType, priceId, successUrl, cancelUrl, couponCode, userId, testMode } = req.body;
 
     console.log("[Checkout API] Request received:", {
       planType,
       priceId,
       hasUserId: !!userId,
       hasCoupon: !!couponCode,
+      testMode,
     });
 
     // CRITICAL: Require either planType or priceId
@@ -73,8 +74,28 @@ export default async function handler(
       });
     }
 
+    // Initialize Stripe with correct keys based on mode
+    const stripeSecretKey = testMode 
+      ? process.env.STRIPE_TEST_SECRET_KEY 
+      : process.env.STRIPE_SECRET_KEY;
+
+    if (!stripeSecretKey) {
+      console.error("[Checkout API] Stripe not configured for mode:", testMode ? "test" : "live");
+      return res.status(500).json({
+        ok: false,
+        error: `Stripe ${testMode ? "test" : "live"} keys not configured. Add ${testMode ? "STRIPE_TEST_SECRET_KEY" : "STRIPE_SECRET_KEY"} in environment settings.`,
+        code: "stripe_not_configured"
+      });
+    }
+
+    const stripe = new Stripe(stripeSecretKey, {
+      apiVersion: "2024-11-20.acacia" as any,
+    });
+
     // Get pricing plan from database
     let pricingPlan;
+    let finalPriceId: string | null = null;
+
     if (priceId) {
       // Direct price ID provided (backward compatibility)
       const { data, error } = await supabase
@@ -93,6 +114,7 @@ export default async function handler(
         });
       }
       pricingPlan = data;
+      finalPriceId = priceId;
     } else if (planType) {
       // Plan type provided - determine which plan to use
       const billingInterval = planType === "lifetime" ? "one_time" : "month";
@@ -114,48 +136,114 @@ export default async function handler(
         });
       }
       pricingPlan = data;
+      finalPriceId = data.stripe_price_id;
     }
 
-    // CRITICAL: Check if payment_link_url exists - this is the NEW requirement
-    if (!pricingPlan.payment_link_url) {
-      console.error("[Checkout API] No Payment Link URL configured for plan:", pricingPlan.plan_type);
+    // CRITICAL: We need EITHER a payment_link_url OR a stripe_price_id to proceed
+    if (!pricingPlan.payment_link_url && !finalPriceId) {
+      console.error("[Checkout API] Plan not configured:", pricingPlan.plan_type);
       return res.status(400).json({
         ok: false,
-        error: "This plan is not configured with a Payment Link. Please configure it in the admin dashboard.",
-        code: "payment_link_not_configured"
+        error: "This plan is not configured. Please add either a Payment Link URL or Stripe Price ID in the admin dashboard.",
+        code: "plan_not_configured"
       });
     }
 
-    console.log("[Checkout API] Using Payment Link:", {
+    // STRATEGY: If payment_link_url exists, redirect to it (simple flow)
+    // BUT: Payment Links can't pass user metadata, so webhook won't know which user to upgrade
+    // SOLUTION: Create programmatic checkout session instead
+    
+    console.log("[Checkout API] Creating programmatic checkout session:", {
       planType: pricingPlan.plan_type,
       billingInterval: pricingPlan.billing_interval,
-      paymentLinkUrl: pricingPlan.payment_link_url.substring(0, 50) + "...",
+      priceAmount: pricingPlan.price,
+      currency: pricingPlan.currency || "CAD",
+      hasStripePrice: !!finalPriceId,
+      hasPaymentLink: !!pricingPlan.payment_link_url,
     });
 
-    // CRITICAL: For Payment Links, we need to append user metadata as query parameters
-    // Stripe Payment Links support prefill parameters that can include custom metadata
-    const paymentLinkUrl = new URL(pricingPlan.payment_link_url);
+    // Determine the base URL for success/cancel redirects
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+    const finalSuccessUrl = successUrl || `${baseUrl}/thank-you?session_id={CHECKOUT_SESSION_ID}`;
+    const finalCancelUrl = cancelUrl || `${baseUrl}/pricing`;
+
+    // Create or retrieve Stripe customer
+    let customerId = profile.stripe_customer_id;
     
-    // Add client_reference_id to the Payment Link URL
-    // This will be passed to the checkout session and webhook
-    paymentLinkUrl.searchParams.set("client_reference_id", userId);
-    
-    // Add prefill email if available
-    if (profile.email) {
-      paymentLinkUrl.searchParams.set("prefilled_email", profile.email);
+    if (!customerId) {
+      console.log("[Checkout API] Creating new Stripe customer");
+      const customer = await stripe.customers.create({
+        email: profile.email || undefined,
+        name: profile.full_name || undefined,
+        metadata: {
+          supabase_user_id: userId,
+        },
+      });
+      customerId = customer.id;
+      
+      // Update profile with Stripe customer ID
+      await supabase
+        .from("profiles")
+        .update({ stripe_customer_id: customerId })
+        .eq("id", userId);
+      
+      console.log("[Checkout API] Created Stripe customer:", customerId);
     }
 
-    console.log("[Checkout API] ✅ Payment Link prepared with user context:", {
-      userId,
-      email: profile.email,
-      finalUrl: paymentLinkUrl.toString().substring(0, 100) + "...",
+    // Create checkout session with user metadata
+    const sessionParams: Stripe.Checkout.SessionCreateParams = {
+      customer: customerId,
+      client_reference_id: userId, // CRITICAL: This connects the session to our user
+      mode: pricingPlan.billing_interval === "one_time" ? "payment" : "subscription",
+      line_items: [
+        {
+          price_data: {
+            currency: (pricingPlan.currency || "CAD").toLowerCase(),
+            product_data: {
+              name: `${pricingPlan.plan_type === "lifetime" ? "Lifetime" : "Premium"} Membership`,
+              description: pricingPlan.billing_interval === "one_time" 
+                ? "One-time payment for lifetime access" 
+                : `${pricingPlan.billing_interval}ly subscription`,
+            },
+            unit_amount: Math.round(pricingPlan.price * 100), // Convert to cents
+            ...(pricingPlan.billing_interval !== "one_time" && {
+              recurring: {
+                interval: pricingPlan.billing_interval as "month" | "year",
+              },
+            }),
+          },
+          quantity: 1,
+        },
+      ],
+      success_url: finalSuccessUrl,
+      cancel_url: finalCancelUrl,
+      metadata: {
+        user_id: userId, // CRITICAL: Pass user_id in metadata
+        plan: pricingPlan.plan_type === "lifetime" ? "lifetime" : "premium", // CRITICAL: Pass plan type
+        billing_interval: pricingPlan.billing_interval || "month",
+      },
+      ...(couponCode && { discounts: [{ coupon: couponCode }] }),
+    };
+
+    console.log("[Checkout API] Creating session with params:", {
+      mode: sessionParams.mode,
+      customer: customerId,
+      client_reference_id: userId,
+      metadata: sessionParams.metadata,
     });
 
-    // Return the Payment Link URL with user context
+    const session = await stripe.checkout.sessions.create(sessionParams);
+
+    console.log("[Checkout API] ✅ Checkout session created:", {
+      sessionId: session.id,
+      url: session.url?.substring(0, 50) + "...",
+      metadata: session.metadata,
+    });
+
     return res.status(200).json({
       ok: true,
-      url: paymentLinkUrl.toString(),
-      sessionId: "payment-link-" + Date.now(), // Placeholder session ID for logging
+      url: session.url!,
+      sessionId: session.id,
     });
 
   } catch (error: any) {
