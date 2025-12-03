@@ -202,9 +202,9 @@ export default function PricingPage() {
           throw new Error("The selected plan is not currently available. Please contact support.");
         }
         
-        // Determine plan type and billing interval
+        // Determine plan type and billing interval based on selection
         const planType: "premium" | "lifetime" = which === "lifetime" ? "lifetime" : "premium";
-        const billingInterval = planDetails.billing_interval;
+        const billingInterval = which === "monthly" ? "month" : which === "yearly" ? "year" : "one_time";
 
         console.log("[Pricing] Starting checkout:", {
           which,
@@ -221,7 +221,7 @@ export default function PricingPage() {
           description: "Please wait while we create your secure checkout session.",
         });
 
-        // CRITICAL: Pass both planType AND billingInterval
+        // Pass both planType AND billingInterval to the API
         const result = await billingService.startCheckout({ 
           planType,
           billingInterval: billingInterval as "month" | "year" | "one_time",
