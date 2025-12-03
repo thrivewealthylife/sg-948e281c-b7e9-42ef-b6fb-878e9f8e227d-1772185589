@@ -44,7 +44,7 @@ interface PricingPlan {
 }
 
 export default function PricingPage() {
-  const { user, profile, authLoading } = useUniversalAuth();
+  const { user, profile, loading: authLoading } = useUniversalAuth();
   const { toast } = useToast();
   const router = useRouter();
   const [starting, setStarting] = useState<"monthly" | "yearly" | "lifetime" | null>(null);
@@ -254,7 +254,7 @@ export default function PricingPage() {
         setStarting(null);
       }
     },
-    [user, profile, authLoading, toast, plans]
+    [user, profile, authLoading, toast, plans, billingService]
   );
 
   const openPortal = useCallback(async () => {
