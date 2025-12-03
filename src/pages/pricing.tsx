@@ -100,7 +100,16 @@ export default function PricingPage() {
 
         if (data) {
           setPricingPlans(data as PricingPlan[]);
-          console.log("[Pricing] Loaded plans from database:", data);
+          console.log("[Pricing] ✅ Loaded plans from database:", {
+            count: data.length,
+            plans: data.map(p => ({
+              type: p.plan_type,
+              interval: p.billing_interval,
+              hasPaymentLink: !!p.payment_link_url,
+              hasPriceId: !!p.stripe_price_id,
+              paymentLinkUrl: p.payment_link_url?.substring(0, 40) + "..."
+            }))
+          });
         }
       } catch (error) {
         console.error("[Pricing] Unexpected error:", error);
@@ -136,25 +145,7 @@ export default function PricingPage() {
       (p) => p.plan_type === "lifetime" && p.billing_interval === "one_time"
     );
 
-    console.log("[Pricing] Plans loaded from database:", {
-      monthly: {
-        found: !!monthlyPlan,
-        paymentLink: monthlyPlan?.payment_link_url,
-        priceId: monthlyPlan?.stripe_price_id
-      },
-      yearly: {
-        found: !!yearlyPlan,
-        paymentLink: yearlyPlan?.payment_link_url,
-        priceId: yearlyPlan?.stripe_price_id
-      },
-      lifetime: {
-        found: !!lifetimePlan,
-        paymentLink: lifetimePlan?.payment_link_url,
-        priceId: lifetimePlan?.stripe_price_id
-      }
-    });
-
-    return {
+    const result = {
       monthly: {
         amountUSD: monthlyPlan?.price || 29,
         stripePriceId: monthlyPlan?.stripe_price_id || null,
@@ -171,7 +162,32 @@ export default function PricingPage() {
         paymentLinkUrl: lifetimePlan?.payment_link_url || null,
       },
     };
-  }, [pricingPlans]);
+
+    console.log("[Pricing] 📊 Plans state:", {
+      loadingPlans,
+      pricingPlansCount: pricingPlans.length,
+      monthly: {
+        found: !!monthlyPlan,
+        hasPaymentLink: !!result.monthly.paymentLinkUrl,
+        hasPriceId: !!result.monthly.stripePriceId,
+        configured: !!(result.monthly.paymentLinkUrl || result.monthly.stripePriceId)
+      },
+      yearly: {
+        found: !!yearlyPlan,
+        hasPaymentLink: !!result.yearly.paymentLinkUrl,
+        hasPriceId: !!result.yearly.stripePriceId,
+        configured: !!(result.yearly.paymentLinkUrl || result.yearly.stripePriceId)
+      },
+      lifetime: {
+        found: !!lifetimePlan,
+        hasPaymentLink: !!result.lifetime.paymentLinkUrl,
+        hasPriceId: !!result.lifetime.stripePriceId,
+        configured: !!(result.lifetime.paymentLinkUrl || result.lifetime.stripePriceId)
+      }
+    });
+
+    return result;
+  }, [pricingPlans, loadingPlans]);
 
   const handleApplyCoupon = useCallback(async () => {
     const code = couponCode.trim();
@@ -471,12 +487,13 @@ export default function PricingPage() {
             </Alert>
           )}
 
-          {/* Database configuration notice - FIXED validation logic */}
+          {/* Database configuration notice - FIXED with better condition checking */}
           {!loadingPlans && pricingPlans.length > 0 && (
-            (!plans.monthly.stripePriceId && !plans.monthly.paymentLinkUrl) && 
-            (!plans.yearly.stripePriceId && !plans.yearly.paymentLinkUrl) && 
-            (!plans.lifetime.stripePriceId && !plans.lifetime.paymentLinkUrl)
-          ) ? (
+            // Only show error if ALL plans are missing BOTH Payment Link AND Price ID
+            !plans.monthly.paymentLinkUrl && !plans.monthly.stripePriceId &&
+            !plans.yearly.paymentLinkUrl && !plans.yearly.stripePriceId &&
+            !plans.lifetime.paymentLinkUrl && !plans.lifetime.stripePriceId
+          ) && (
             <Alert className="max-w-2xl mx-auto mb-6 border-amber-500 bg-amber-50 dark:bg-amber-950">
               <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
               <AlertDescription className="text-amber-800 dark:text-amber-200">
@@ -484,7 +501,7 @@ export default function PricingPage() {
                 Please add Payment Links or Price IDs in the admin dashboard (Billing tab → Membership Pricing).
               </AlertDescription>
             </Alert>
-          ) : null}
+          )}
 
           {/* Coupon input */}
           <div className="max-w-md mx-auto mb-8">
