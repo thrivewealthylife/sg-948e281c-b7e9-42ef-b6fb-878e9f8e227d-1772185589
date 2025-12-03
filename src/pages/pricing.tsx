@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -133,7 +132,27 @@ export default function PricingPage() {
     );
     const lifetimePlan = pricingPlans.find(
       (p) => p.plan_type === "premium" && p.billing_interval === "one_time"
+    ) || pricingPlans.find(
+      (p) => p.plan_type === "lifetime" && p.billing_interval === "one_time"
     );
+
+    console.log("[Pricing] Plans loaded from database:", {
+      monthly: {
+        found: !!monthlyPlan,
+        paymentLink: monthlyPlan?.payment_link_url,
+        priceId: monthlyPlan?.stripe_price_id
+      },
+      yearly: {
+        found: !!yearlyPlan,
+        paymentLink: yearlyPlan?.payment_link_url,
+        priceId: yearlyPlan?.stripe_price_id
+      },
+      lifetime: {
+        found: !!lifetimePlan,
+        paymentLink: lifetimePlan?.payment_link_url,
+        priceId: lifetimePlan?.stripe_price_id
+      }
+    });
 
     return {
       monthly: {
@@ -452,10 +471,12 @@ export default function PricingPage() {
             </Alert>
           )}
 
-          {/* Database configuration notice */}
-          {!plans.monthly.stripePriceId && !plans.monthly.paymentLinkUrl && 
-           !plans.yearly.stripePriceId && !plans.yearly.paymentLinkUrl && 
-           !plans.lifetime.stripePriceId && !plans.lifetime.paymentLinkUrl ? (
+          {/* Database configuration notice - FIXED validation logic */}
+          {!loadingPlans && (
+            !plans.monthly.stripePriceId && !plans.monthly.paymentLinkUrl && 
+            !plans.yearly.stripePriceId && !plans.yearly.paymentLinkUrl && 
+            !plans.lifetime.stripePriceId && !plans.lifetime.paymentLinkUrl
+          ) ? (
             <Alert className="max-w-2xl mx-auto mb-6 border-amber-500 bg-amber-50 dark:bg-amber-950">
               <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
               <AlertDescription className="text-amber-800 dark:text-amber-200">
