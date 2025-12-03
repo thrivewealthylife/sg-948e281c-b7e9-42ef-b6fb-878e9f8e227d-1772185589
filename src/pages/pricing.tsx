@@ -453,23 +453,14 @@ export default function PricingPage() {
           )}
 
           {/* Database configuration notice */}
-          {(!plans.monthly.stripePriceId && !plans.monthly.paymentLinkUrl) && 
-           (!plans.yearly.stripePriceId && !plans.yearly.paymentLinkUrl) && 
-           (!plans.lifetime.stripePriceId && !plans.lifetime.paymentLinkUrl) ? (
+          {!plans.monthly.stripePriceId && !plans.monthly.paymentLinkUrl && 
+           !plans.yearly.stripePriceId && !plans.yearly.paymentLinkUrl && 
+           !plans.lifetime.stripePriceId && !plans.lifetime.paymentLinkUrl ? (
             <Alert className="max-w-2xl mx-auto mb-6 border-amber-500 bg-amber-50 dark:bg-amber-950">
               <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
               <AlertDescription className="text-amber-800 dark:text-amber-200">
                 <strong>Admin Notice:</strong> All plans are missing payment configuration.
-                Please add Payment Links in the admin dashboard (Billing tab → Membership Pricing).
-              </AlertDescription>
-            </Alert>
-          ) : (!plans.monthly.stripePriceId && !plans.monthly.paymentLinkUrl) || 
-              (!plans.yearly.stripePriceId && !plans.yearly.paymentLinkUrl) || 
-              (!plans.lifetime.stripePriceId && !plans.lifetime.paymentLinkUrl) ? (
-            <Alert className="max-w-2xl mx-auto mb-6 border-blue-500 bg-blue-50 dark:bg-blue-950">
-              <AlertCircle className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-              <AlertDescription className="text-blue-800 dark:text-blue-200">
-                <strong>Info:</strong> Some plans are using Payment Links (recommended). Payment Links work without Price IDs.
+                Please add Payment Links or Price IDs in the admin dashboard (Billing tab → Membership Pricing).
               </AlertDescription>
             </Alert>
           ) : null}
