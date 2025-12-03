@@ -201,7 +201,7 @@ export default function AdminDashboard() {
   const [isStartingAnnual, setIsStartingAnnual] = useState(false);
   const [isStartingLifetime, setIsStartingLifetime] = useState(false);
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
-  const [hasStripeCustomer, setHasStripeCustomer] = useState(false);
+  const [hasStripeCustomer, setHasStripeCustomer, setHasStripeCustomer] = useState(false);
 
   // Stripe configuration state
   const [isSavingStripeConfig, setIsSavingStripeConfig] = useState(false);
@@ -773,7 +773,7 @@ export default function AdminDashboard() {
       
       if (saved) {
         setPremiumPrice(String(saved.price));
-        setPremiumStripeId(saved.stripe_price_id || "");
+        setPremiumStripeId(saved.stripe_id || "");
       }
       
       toast({
@@ -816,7 +816,7 @@ export default function AdminDashboard() {
       
       if (saved) {
         setAnnualPrice(String(saved.price));
-        setAnnualStripeId(saved.stripe_price_id || "");
+        setAnnualStripeId(saved.stripe_id || "");
       }
       
       toast({
@@ -876,7 +876,7 @@ export default function AdminDashboard() {
       
       if (savedLifetime) {
         setLifetimePrice(String(savedLifetime.price));
-        setLifetimeStripeId(savedLifetime.stripe_price_id || "");
+        setLifetimeStripeId(savedLifetime.stripe_id || "");
       }
       
       toast({
@@ -1695,48 +1695,6 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                     </ol>
                   </AlertDescription>
                 </Alert>
-
-                <div className="flex justify-end">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={async () => {
-                      try {
-                        const { data, error } = await supabase
-                          .from("pricing_plans")
-                          .select("*")
-                          .order("created_at", { ascending: true });
-
-                        if (error) {
-                          console.error("[Admin Billing Debug] Error loading pricing_plans:", error);
-                          toast({
-                            title: "Debug error",
-                            description: "Failed to load pricing_plans for debug. Check console.",
-                            variant: "destructive",
-                          });
-                          return;
-                        }
-
-                        console.log("[Admin Billing Debug] Current pricing_plans rows:", data);
-                        toast({
-                          title: "Debug logged",
-                          description: "Check browser console for pricing_plans rows.",
-                        });
-                      } catch (err) {
-                        console.error("[Admin Billing Debug] Unexpected error:", err);
-                        toast({
-                          title: "Debug error",
-                          description: "Unexpected error. Check console.",
-                          variant: "destructive",
-                        });
-                      }
-                    }}
-                  >
-                    <Activity className="w-3 h-3 mr-1" />
-                    Debug pricing_plans
-                  </Button>
-                </div>
 
                 {/* Premium Monthly - UPDATED */}
                 <div className="space-y-4 pb-6 border-b">
