@@ -221,10 +221,11 @@ export default function PricingPage() {
           description: "Please wait while we create your secure checkout session.",
         });
 
-        // Pass both planType AND billingInterval to the API
+        // Pass planType, billingInterval, and userId to the API
         const result = await billingService.startCheckout({ 
           planType,
           billingInterval: billingInterval as "month" | "year" | "one_time",
+          userId: user.id, // CRITICAL: Pass userId to the API
         });
 
         if (result.ok && result.url) {
@@ -253,7 +254,7 @@ export default function PricingPage() {
         setStarting(null);
       }
     },
-    [user, profile, authLoading, toast, plans, billingService]
+    [user, profile, authLoading, toast, plans]
   );
 
   const openPortal = useCallback(async () => {
