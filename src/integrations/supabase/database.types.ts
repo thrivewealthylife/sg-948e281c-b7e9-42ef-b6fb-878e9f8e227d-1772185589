@@ -2914,6 +2914,7 @@ export type Database = {
           features: Json | null
           id: string
           is_active: boolean | null
+          payment_link_url: string | null
           plan_type: string
           price: number
           stripe_price_id: string | null
@@ -2926,6 +2927,7 @@ export type Database = {
           features?: Json | null
           id?: string
           is_active?: boolean | null
+          payment_link_url?: string | null
           plan_type: string
           price: number
           stripe_price_id?: string | null
@@ -2938,6 +2940,7 @@ export type Database = {
           features?: Json | null
           id?: string
           is_active?: boolean | null
+          payment_link_url?: string | null
           plan_type?: string
           price?: number
           stripe_price_id?: string | null

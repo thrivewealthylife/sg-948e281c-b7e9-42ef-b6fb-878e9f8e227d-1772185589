@@ -49,6 +49,7 @@ interface PricingPlan {
   billing_interval: string;
   price: number;
   stripe_price_id: string | null;
+  payment_link_url: string | null;
   created_at?: string | null;
   currency?: string | null;
   features?: any;
@@ -138,14 +139,17 @@ export default function PricingPage() {
       monthly: {
         amountUSD: monthlyPlan?.price || 29,
         stripePriceId: monthlyPlan?.stripe_price_id || null,
+        paymentLinkUrl: monthlyPlan?.payment_link_url || null,
       },
       yearly: {
         amountUSD: yearlyPlan?.price || 199,
         stripePriceId: yearlyPlan?.stripe_price_id || null,
+        paymentLinkUrl: yearlyPlan?.payment_link_url || null,
       },
       lifetime: {
         amountUSD: lifetimePlan?.price || 399,
         stripePriceId: lifetimePlan?.stripe_price_id || null,
+        paymentLinkUrl: lifetimePlan?.payment_link_url || null,
       },
     };
   }, [pricingPlans]);
@@ -252,29 +256,43 @@ export default function PricingPage() {
       setStarting(which);
 
       try {
-        const priceId =
-          which === "monthly"
-            ? plans.monthly.stripePriceId
-            : which === "yearly"
-            ? plans.yearly.stripePriceId
-            : plans.lifetime.stripePriceId;
+        const plan = which === "monthly" 
+          ? plans.monthly 
+          : which === "yearly" 
+          ? plans.yearly 
+          : plans.lifetime;
+
+        // PRIORITY 1: Use Payment Link if available (simplest approach)
+        if (plan.paymentLinkUrl) {
+          console.log("[Checkout] Using Payment Link:", plan.paymentLinkUrl);
+          
+          toast({
+            title: "Redirecting to checkout",
+            description: "Opening secure Stripe checkout...",
+          });
+
+          // Small delay to ensure toast shows
+          setTimeout(() => {
+            window.location.href = plan.paymentLinkUrl!;
+          }, 500);
+          return;
+        }
+
+        // FALLBACK: Use checkout session with Price ID
+        const priceId = plan.stripePriceId;
 
         if (!priceId) {
           setCheckoutError("This plan is not configured yet. Please contact support.");
           toast({
             title: "Billing not configured",
-            description: "This plan is not configured yet. Please update the Stripe Price ID in your database pricing_plans table.",
+            description: "This plan is not configured yet. Please add either a Payment Link or Stripe Price ID in the admin dashboard.",
             variant: "destructive",
           });
           setStarting(null);
           return;
         }
 
-        console.log("[Checkout] Starting checkout with:", {
-          priceId,
-          coupon: appliedCoupon || "none",
-          plan: which,
-        });
+        console.log("[Checkout] Using checkout session with Price ID:", priceId);
 
         // Add timeout to prevent indefinite hanging
         const controller = new AbortController();
@@ -309,13 +327,11 @@ export default function PricingPage() {
 
         console.log("[Checkout] Redirecting to:", result.url);
         
-        // Give user feedback before redirect
         toast({
           title: "Redirecting to Stripe",
           description: "Please wait while we redirect you to secure checkout...",
         });
 
-        // Small delay to ensure toast shows
         setTimeout(() => {
           window.location.href = result.url!;
         }, 500);
@@ -437,22 +453,14 @@ export default function PricingPage() {
           )}
 
           {/* Database configuration notice */}
-          {!plans.monthly.stripePriceId || !plans.yearly.stripePriceId || !plans.lifetime.stripePriceId ? (
+          {(!plans.monthly.stripePriceId && !plans.monthly.paymentLinkUrl) || 
+           (!plans.yearly.stripePriceId && !plans.yearly.paymentLinkUrl) || 
+           (!plans.lifetime.stripePriceId && !plans.lifetime.paymentLinkUrl) ? (
             <Alert className="max-w-2xl mx-auto mb-6 border-amber-500 bg-amber-50 dark:bg-amber-950">
               <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
               <AlertDescription className="text-amber-800 dark:text-amber-200">
-                <strong>Admin Notice:</strong> Some plans are missing Stripe Price IDs in the database.
-                Please update the <code className="bg-amber-200 dark:bg-amber-900 px-1 rounded">pricing_plans</code> table
-                with your Stripe account's Price IDs from{" "}
-                <a
-                  href="https://dashboard.stripe.com/products"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline font-semibold"
-                >
-                  your Stripe Dashboard
-                </a>
-                .
+                <strong>Admin Notice:</strong> Some plans are missing payment configuration.
+                Please add either a Stripe Payment Link or Price ID in the admin dashboard.
               </AlertDescription>
             </Alert>
           ) : null}
@@ -553,14 +561,14 @@ export default function PricingPage() {
                 <Button
                   className="w-full gap-2"
                   onClick={() => startCheckout("monthly")}
-                  disabled={starting !== null || !plans.monthly.stripePriceId}
+                  disabled={starting !== null || (!plans.monthly.stripePriceId && !plans.monthly.paymentLinkUrl)}
                 >
                   {starting === "monthly" ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
                       Processing...
                     </>
-                  ) : !plans.monthly.stripePriceId ? (
+                  ) : (!plans.monthly.stripePriceId && !plans.monthly.paymentLinkUrl) ? (
                     "Not configured"
                   ) : (
                     <>
@@ -613,14 +621,14 @@ export default function PricingPage() {
                 <Button
                   className="w-full gap-2 bg-gradient-to-r from-brand-primary to-brand-secondary text-white"
                   onClick={() => startCheckout("yearly")}
-                  disabled={starting !== null || !plans.yearly.stripePriceId}
+                  disabled={starting !== null || (!plans.yearly.stripePriceId && !plans.yearly.paymentLinkUrl)}
                 >
                   {starting === "yearly" ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
                       Processing...
                     </>
-                  ) : !plans.yearly.stripePriceId ? (
+                  ) : (!plans.yearly.stripePriceId && !plans.yearly.paymentLinkUrl) ? (
                     "Not configured"
                   ) : (
                     <>
@@ -666,14 +674,14 @@ export default function PricingPage() {
                 <Button
                   className="w-full gap-2"
                   onClick={() => startCheckout("lifetime")}
-                  disabled={starting !== null || !plans.lifetime.stripePriceId}
+                  disabled={starting !== null || (!plans.lifetime.stripePriceId && !plans.lifetime.paymentLinkUrl)}
                 >
                   {starting === "lifetime" ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
                       Processing...
                     </>
-                  ) : !plans.lifetime.stripePriceId ? (
+                  ) : (!plans.lifetime.stripePriceId && !plans.lifetime.paymentLinkUrl) ? (
                     "Not configured"
                   ) : (
                     <>
