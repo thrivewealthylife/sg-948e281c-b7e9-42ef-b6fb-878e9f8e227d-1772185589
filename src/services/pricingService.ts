@@ -70,6 +70,7 @@ async function upsertPlan(input: {
   plan_type: PlanType;
   price: number;
   stripe_price_id?: string | null;
+  payment_link_url?: string | null;
   currency?: string;
   billing_interval?: BillingInterval;
   is_active?: boolean;
@@ -86,6 +87,7 @@ async function upsertPlan(input: {
     plan_type: input.plan_type,
     price: input.price,
     stripe_price_id: input.stripe_price_id ?? null,
+    payment_link_url: input.payment_link_url ?? null,
     currency: input.currency ?? "CAD",
     billing_interval: normalizedInterval,
     is_active: input.is_active ?? true,
