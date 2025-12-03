@@ -62,9 +62,6 @@ export default function PricingPage() {
   const router = useRouter();
   const [starting, setStarting] = useState<"monthly" | "yearly" | "lifetime" | null>(null);
   const [openingPortal, setOpeningPortal] = useState(false);
-  const [couponCode, setCouponCode] = useState<string>("");
-  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
-  const [applyingCoupon, setApplyingCoupon] = useState<boolean>(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [pricingPlans, setPricingPlans] = useState<PricingPlan[]>([]);
   const [loadingPlans, setLoadingPlans] = useState(true);
@@ -189,81 +186,6 @@ export default function PricingPage() {
     return result;
   }, [pricingPlans, loadingPlans]);
 
-  const handleApplyCoupon = useCallback(async () => {
-    const code = couponCode.trim();
-    if (!code) {
-      toast({
-        title: "Enter a coupon",
-        description: "Please type a coupon code before applying.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setApplyingCoupon(true);
-    setCheckoutError(null);
-
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 12000);
-
-      const res = await fetch("/api/billing/validate-coupon", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ couponCode: code }),
-        signal: controller.signal,
-      });
-
-      clearTimeout(timeoutId);
-
-      const data = (await res.json().catch(() => ({}))) as ValidateCouponResponse;
-
-      if (!res.ok || !data.ok) {
-        const message =
-          !res.ok && "error" in data
-            ? data.error
-            : !res.ok
-            ? "Failed to validate coupon."
-            : (data as ValidateCouponError).error || "Invalid coupon.";
-        
-        toast({
-          title: "Coupon not applied",
-          description: message,
-          variant: "destructive",
-        });
-        setAppliedCoupon(null);
-        return;
-      }
-
-      setAppliedCoupon(code);
-      toast({
-        title: "Coupon applied",
-        description: `Coupon "${code}" will be applied at checkout.`,
-      });
-    } catch (error: any) {
-      console.error("[ApplyCoupon] Error:", error);
-      
-      if (error.name === "AbortError") {
-        toast({
-          title: "Coupon validation timeout",
-          description: "Please try again or proceed without a coupon.",
-          variant: "destructive",
-        });
-      } else {
-        toast({
-          title: "Coupon error",
-          description: "Could not validate coupon. Please try again or proceed without it.",
-          variant: "destructive",
-        });
-      }
-      setAppliedCoupon(null);
-    } finally {
-      setApplyingCoupon(false);
-    }
-  }, [couponCode, toast]);
-
   const startCheckout = useCallback(
     async (which: "monthly" | "yearly" | "lifetime") => {
       if (!user) {
@@ -276,18 +198,6 @@ export default function PricingPage() {
       }
 
       setCheckoutError(null);
-      const trimmedCoupon = couponCode.trim();
-
-      // Only enforce coupon application if user typed a coupon
-      if (trimmedCoupon && trimmedCoupon !== appliedCoupon) {
-        toast({
-          title: "Apply your coupon first",
-          description: "Click the Apply button next to the coupon field, or clear it to proceed without a coupon.",
-          variant: "destructive",
-        });
-        return;
-      }
-
       setStarting(which);
 
       try {
@@ -335,7 +245,7 @@ export default function PricingPage() {
         setStarting(null);
       }
     },
-    [user, toast, plans, couponCode, appliedCoupon]
+    [user, toast, plans]
   );
 
   const openPortal = useCallback(async () => {
@@ -435,16 +345,14 @@ export default function PricingPage() {
             </Alert>
           )}
 
-          {/* Simple configuration notice - no confusing validation */}
+          {/* Simple configuration notice */}
           {!loadingPlans && pricingPlans.length > 0 && (
             (() => {
-              // Check if ANY plan is missing Payment Link
               const anyPlanMissingPaymentLink = 
                 !plans.monthly.paymentLinkUrl ||
                 !plans.yearly.paymentLinkUrl ||
                 !plans.lifetime.paymentLinkUrl;
               
-              // Only show alert if plans are missing Payment Links
               return anyPlanMissingPaymentLink ? (
                 <Alert className="max-w-2xl mx-auto mb-6 border-amber-500 bg-amber-50 dark:bg-amber-950">
                   <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
@@ -456,66 +364,6 @@ export default function PricingPage() {
               ) : null;
             })()
           )}
-
-          {/* Coupon input */}
-          <div className="max-w-md mx-auto mb-8">
-            <label className="block text-sm font-medium mb-1 text-foreground">
-              Coupon code (optional)
-            </label>
-            <div className="flex gap-2">
-              <Input
-                placeholder="Enter coupon"
-                value={couponCode}
-                onChange={(e) => {
-                  setCouponCode(e.target.value);
-                  if (appliedCoupon && e.target.value.trim() !== appliedCoupon) {
-                    setAppliedCoupon(null);
-                  }
-                  setCheckoutError(null);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && couponCode.trim()) {
-                    e.preventDefault();
-                    handleApplyCoupon();
-                  }
-                }}
-                disabled={starting !== null}
-                className="flex-1"
-              />
-              <Button
-                type="button"
-                onClick={handleApplyCoupon}
-                disabled={applyingCoupon || !couponCode.trim() || starting !== null}
-                variant={appliedCoupon ? "outline" : "default"}
-              >
-                {applyingCoupon ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Applying
-                  </>
-                ) : appliedCoupon ? (
-                  "Applied ✓"
-                ) : (
-                  "Apply"
-                )}
-              </Button>
-            </div>
-            {!appliedCoupon && !couponCode.trim() && (
-              <p className="text-xs text-muted-foreground mt-1">
-                Enter a coupon code and click Apply, or proceed without one.
-              </p>
-            )}
-            {couponCode.trim() && !appliedCoupon && !applyingCoupon && (
-              <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
-                Click <span className="font-semibold">Apply</span> to validate your coupon, or clear it to continue without.
-              </p>
-            )}
-            {appliedCoupon && (
-              <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-1">
-                ✓ Coupon <span className="font-mono font-semibold">{appliedCoupon}</span> will be applied at checkout.
-              </p>
-            )}
-          </div>
 
           <div className="grid gap-6 md:gap-8 grid-cols-1 md:grid-cols-3 mt-16 sm:mt-20 md:mt-24">
             {/* Monthly */}
