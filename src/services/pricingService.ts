@@ -83,10 +83,11 @@ async function upsertPlan(input: {
         ? "one_time"
         : input.billing_interval ?? null;
 
+  // SIMPLIFIED: Always clear stripe_price_id, only use payment_link_url
   const payload: PricingPlanInsert = {
     plan_type: input.plan_type,
     price: input.price,
-    stripe_price_id: input.stripe_price_id ?? null,
+    stripe_price_id: null, // Always null - we only use Payment Links now
     payment_link_url: input.payment_link_url ?? null,
     currency: input.currency ?? "CAD",
     billing_interval: normalizedInterval,

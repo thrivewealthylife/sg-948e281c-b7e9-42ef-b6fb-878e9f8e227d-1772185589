@@ -297,7 +297,7 @@ export default function PricingPage() {
           ? plans.yearly 
           : plans.lifetime;
 
-        // PRIORITY 1: Use Payment Link if available (simplest approach)
+        // Use Payment Link - SIMPLE AND DIRECT
         if (plan.paymentLinkUrl) {
           console.log("[Checkout] Using Payment Link:", plan.paymentLinkUrl);
           
@@ -313,70 +313,18 @@ export default function PricingPage() {
           return;
         }
 
-        // FALLBACK: Use checkout session with Price ID
-        const priceId = plan.stripePriceId;
-
-        if (!priceId) {
-          setCheckoutError("This plan is not configured yet. Please contact support.");
-          toast({
-            title: "Billing not configured",
-            description: "This plan is not configured yet. Please add either a Payment Link or Stripe Price ID in the admin dashboard.",
-            variant: "destructive",
-          });
-          setStarting(null);
-          return;
-        }
-
-        console.log("[Checkout] Using checkout session with Price ID:", priceId);
-
-        // Add timeout to prevent indefinite hanging
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 15000);
-
-        const checkoutPromise = billingService.startCheckout({
-          priceId,
-          couponCode: appliedCoupon || undefined,
-        });
-
-        const result = await Promise.race([
-          checkoutPromise,
-          new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error("Checkout timeout")), 15000)
-          ),
-        ]);
-
-        clearTimeout(timeoutId);
-
-        if (!result.ok || !result.url) {
-          console.error("[Checkout] Failed:", result);
-          const errorMsg = result.error || "Unable to start checkout. Please try again.";
-          setCheckoutError(errorMsg);
-          toast({
-            title: "Checkout failed",
-            description: errorMsg,
-            variant: "destructive",
-          });
-          setStarting(null);
-          return;
-        }
-
-        console.log("[Checkout] Redirecting to:", result.url);
-        
+        // No Payment Link configured
+        setCheckoutError("This plan is not configured yet. Please add a Payment Link in the admin dashboard.");
         toast({
-          title: "Redirecting to Stripe",
-          description: "Please wait while we redirect you to secure checkout...",
+          title: "Plan not configured",
+          description: "This plan needs a Payment Link configured in the admin dashboard (Billing tab).",
+          variant: "destructive",
         });
-
-        setTimeout(() => {
-          window.location.href = result.url!;
-        }, 500);
+        setStarting(null);
       } catch (error: any) {
         console.error("[Checkout] Error:", error);
         
-        let errorMsg = "An unexpected error occurred. Please try again.";
-        if (error.message === "Checkout timeout") {
-          errorMsg = "Checkout request timed out. Please check your internet connection and try again.";
-        }
+        const errorMsg = error.message || "An unexpected error occurred. Please try again.";
         
         setCheckoutError(errorMsg);
         toast({
@@ -487,22 +435,22 @@ export default function PricingPage() {
             </Alert>
           )}
 
-          {/* Database configuration notice - FIXED validation logic */}
+          {/* Simple configuration notice - no confusing validation */}
           {!loadingPlans && pricingPlans.length > 0 && (
             (() => {
-              // Check if ALL plans are missing BOTH payment methods
-              const allPlansMissingPayment = 
-                (!plans.monthly.paymentLinkUrl && !plans.monthly.stripePriceId) &&
-                (!plans.yearly.paymentLinkUrl && !plans.yearly.stripePriceId) &&
-                (!plans.lifetime.paymentLinkUrl && !plans.lifetime.stripePriceId);
+              // Check if ANY plan is missing Payment Link
+              const anyPlanMissingPaymentLink = 
+                !plans.monthly.paymentLinkUrl ||
+                !plans.yearly.paymentLinkUrl ||
+                !plans.lifetime.paymentLinkUrl;
               
-              // Only show alert if all plans are truly unconfigured
-              return allPlansMissingPayment ? (
+              // Only show alert if plans are missing Payment Links
+              return anyPlanMissingPaymentLink ? (
                 <Alert className="max-w-2xl mx-auto mb-6 border-amber-500 bg-amber-50 dark:bg-amber-950">
                   <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                   <AlertDescription className="text-amber-800 dark:text-amber-200">
-                    <strong>Admin Notice:</strong> All plans are missing payment configuration.
-                    Please add Payment Links or Price IDs in the admin dashboard (Billing tab → Membership Pricing).
+                    <strong>Admin Notice:</strong> Some plans are missing Payment Links.
+                    Go to Admin Dashboard → Billing → Add Payment Link URLs for each plan.
                   </AlertDescription>
                 </Alert>
               ) : null;
@@ -605,14 +553,14 @@ export default function PricingPage() {
                 <Button
                   className="w-full gap-2"
                   onClick={() => startCheckout("monthly")}
-                  disabled={starting !== null || (!plans.monthly.stripePriceId && !plans.monthly.paymentLinkUrl)}
+                  disabled={starting !== null || !plans.monthly.paymentLinkUrl}
                 >
                   {starting === "monthly" ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
                       Processing...
                     </>
-                  ) : (!plans.monthly.stripePriceId && !plans.monthly.paymentLinkUrl) ? (
+                  ) : !plans.monthly.paymentLinkUrl ? (
                     "Not configured"
                   ) : (
                     <>
@@ -665,14 +613,14 @@ export default function PricingPage() {
                 <Button
                   className="w-full gap-2 bg-gradient-to-r from-brand-primary to-brand-secondary text-white"
                   onClick={() => startCheckout("yearly")}
-                  disabled={starting !== null || (!plans.yearly.stripePriceId && !plans.yearly.paymentLinkUrl)}
+                  disabled={starting !== null || !plans.yearly.paymentLinkUrl}
                 >
                   {starting === "yearly" ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
                       Processing...
                     </>
-                  ) : (!plans.yearly.stripePriceId && !plans.yearly.paymentLinkUrl) ? (
+                  ) : !plans.yearly.paymentLinkUrl ? (
                     "Not configured"
                   ) : (
                     <>
@@ -718,14 +666,14 @@ export default function PricingPage() {
                 <Button
                   className="w-full gap-2"
                   onClick={() => startCheckout("lifetime")}
-                  disabled={starting !== null || (!plans.lifetime.stripePriceId && !plans.lifetime.paymentLinkUrl)}
+                  disabled={starting !== null || !plans.lifetime.paymentLinkUrl}
                 >
                   {starting === "lifetime" ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
                       Processing...
                     </>
-                  ) : (!plans.lifetime.stripePriceId && !plans.lifetime.paymentLinkUrl) ? (
+                  ) : !plans.lifetime.paymentLinkUrl ? (
                     "Not configured"
                   ) : (
                     <>

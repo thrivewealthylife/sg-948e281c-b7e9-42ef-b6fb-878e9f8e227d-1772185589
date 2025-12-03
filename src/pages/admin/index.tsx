@@ -1660,28 +1660,27 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
           <TabsContent value="billing" className="space-y-6">
             <Card><CardHeader><CardTitle>Revenue Overview</CardTitle></CardHeader><CardContent><div className="text-3xl font-bold"><Price amountUSD={stats.totalRevenue} /></div><p className="text-xs text-muted-foreground">{stats.premiumUsers} premium subscriptions</p></CardContent></Card>
             
-            {/* Price Management Section - RESTORED */}
+            {/* Price Management Section - SIMPLIFIED */}
             <Card>
               <CardHeader>
                 <CardTitle>Membership Pricing</CardTitle>
-                <CardDescription>Set prices using Stripe Payment Links (recommended) or Price IDs</CardDescription>
+                <CardDescription>Configure Stripe Payment Links for each membership tier</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                {/* Info Banner */}
+                {/* Simple Info Banner */}
                 <Alert className="bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
                   <Link2 className="h-4 w-4 text-blue-600" />
                   <AlertDescription className="text-sm text-blue-800 dark:text-blue-300">
-                    <p className="font-medium mb-2">💡 Payment Links (Recommended)</p>
-                    <ul className="list-disc list-inside space-y-1 text-xs">
-                      <li>Create once in Stripe Dashboard, paste the URL here</li>
-                      <li>No Price ID needed - just use the Payment Link URL</li>
-                      <li>Customers click "Buy Now" → Opens Stripe checkout directly</li>
-                      <li>Still triggers webhooks for automatic plan activation</li>
-                    </ul>
+                    <p className="font-medium mb-2">💡 How to Setup (3 Simple Steps)</p>
+                    <ol className="list-decimal list-inside space-y-1 text-xs">
+                      <li>Create a Payment Link in your <a href="https://dashboard.stripe.com/payment-links" target="_blank" rel="noopener noreferrer" className="underline font-semibold">Stripe Dashboard</a></li>
+                      <li>Copy the Payment Link URL (e.g., https://pay.stripe.com/...)</li>
+                      <li>Paste it below and click Save</li>
+                    </ol>
                   </AlertDescription>
                 </Alert>
 
-                {/* Premium Monthly */}
+                {/* Premium Monthly - SIMPLIFIED */}
                 <div className="space-y-4 pb-6 border-b">
                   <div className="flex items-center justify-between">
                     <div>
@@ -1713,30 +1712,16 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                     <div className="space-y-2">
                       <Label className="flex items-center gap-2">
                         <Link2 className="w-4 h-4 text-blue-600" />
-                        Stripe Payment Link URL (Recommended)
+                        Stripe Payment Link URL
                       </Label>
                       <Input
                         type="url"
                         value={premiumPaymentLink}
                         onChange={(e) => setPremiumPaymentLink(e.target.value)}
-                        placeholder="https://buy.stripe.com/..."
+                        placeholder="https://pay.stripe.com/..."
                       />
                       <p className="text-xs text-muted-foreground">
-                        Create in Stripe Dashboard → Payment Links. Leave blank to use Price ID instead.
-                      </p>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label className="text-muted-foreground">Stripe Price ID (Optional)</Label>
-                      <Input
-                        type="text"
-                        value={premiumStripeId}
-                        onChange={(e) => setPremiumStripeId(e.target.value)}
-                        placeholder="price_..."
-                        disabled={!!premiumPaymentLink}
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Only needed if not using Payment Link above
+                        Create in <a href="https://dashboard.stripe.com/payment-links" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Stripe Dashboard</a> and paste here
                       </p>
                     </div>
                   </div>
@@ -1754,7 +1739,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                   </Button>
                 </div>
 
-                {/* Premium Annual */}
+                {/* Premium Annual - SIMPLIFIED */}
                 <div className="space-y-4 pb-6 border-b">
                   <div className="flex items-center justify-between">
                     <div>
@@ -1786,30 +1771,16 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                     <div className="space-y-2">
                       <Label className="flex items-center gap-2">
                         <Link2 className="w-4 h-4 text-blue-600" />
-                        Stripe Payment Link URL (Recommended)
+                        Stripe Payment Link URL
                       </Label>
                       <Input
                         type="url"
                         value={annualPaymentLink}
                         onChange={(e) => setAnnualPaymentLink(e.target.value)}
-                        placeholder="https://buy.stripe.com/..."
+                        placeholder="https://pay.stripe.com/..."
                       />
                       <p className="text-xs text-muted-foreground">
-                        Create in Stripe Dashboard → Payment Links. Leave blank to use Price ID instead.
-                      </p>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label className="text-muted-foreground">Stripe Price ID (Optional)</Label>
-                      <Input
-                        type="text"
-                        value={annualStripeId}
-                        onChange={(e) => setAnnualStripeId(e.target.value)}
-                        placeholder="price_..."
-                        disabled={!!annualPaymentLink}
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Only needed if not using Payment Link above
+                        Create in <a href="https://dashboard.stripe.com/payment-links" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Stripe Dashboard</a> and paste here
                       </p>
                     </div>
                   </div>
@@ -1827,7 +1798,7 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                   </Button>
                 </div>
 
-                {/* Lifetime Plan */}
+                {/* Lifetime Plan - SIMPLIFIED */}
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
@@ -1859,30 +1830,16 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                     <div className="space-y-2">
                       <Label className="flex items-center gap-2">
                         <Link2 className="w-4 h-4 text-blue-600" />
-                        Stripe Payment Link URL (Recommended)
+                        Stripe Payment Link URL
                       </Label>
                       <Input
                         type="url"
                         value={lifetimePaymentLink}
                         onChange={(e) => setLifetimePaymentLink(e.target.value)}
-                        placeholder="https://buy.stripe.com/..."
+                        placeholder="https://pay.stripe.com/..."
                       />
                       <p className="text-xs text-muted-foreground">
-                        Create in Stripe Dashboard → Payment Links. Leave blank to use Price ID instead.
-                      </p>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label className="text-muted-foreground">Stripe Price ID (Optional)</Label>
-                      <Input
-                        type="text"
-                        value={lifetimeStripeId}
-                        onChange={(e) => setLifetimeStripeId(e.target.value)}
-                        placeholder="price_..."
-                        disabled={!!lifetimePaymentLink}
-                      />
-                      <p className="text-xs text-muted-foreground">
-                        Only needed if not using Payment Link above
+                        Create in <a href="https://dashboard.stripe.com/payment-links" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Stripe Dashboard</a> and paste here
                       </p>
                     </div>
                   </div>
@@ -1898,18 +1855,6 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                       <><Save className="w-4 h-4" />Save Lifetime Plan</>
                     )}
                   </Button>
-                </div>
-
-                {/* Quick Setup Guide */}
-                <div className="pt-6 border-t space-y-3">
-                  <h4 className="font-semibold text-sm">Quick Setup with Payment Links:</h4>
-                  <ol className="list-decimal list-inside space-y-2 text-sm text-muted-foreground">
-                    <li>Go to <a href="https://dashboard.stripe.com/payment-links" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Stripe Dashboard → Payment Links</a></li>
-                    <li>Click "New" to create a payment link for each membership tier</li>
-                    <li>Copy the Payment Link URL (starts with https://buy.stripe.com/...)</li>
-                    <li>Paste it in the "Payment Link URL" field above</li>
-                    <li>Click "Save" - that's it! No Price ID needed.</li>
-                  </ol>
                 </div>
               </CardContent>
             </Card>
