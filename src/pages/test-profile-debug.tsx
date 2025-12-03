@@ -10,6 +10,7 @@ export default function TestProfileDebugPage() {
   const [debugInfo, setDebugInfo] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const runDiagnostic = async () => {
     setIsLoading(true);
@@ -53,6 +54,7 @@ export default function TestProfileDebugPage() {
 
     setIsLoading(true);
     setError(null);
+    setSuccessMessage(null);
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -62,8 +64,8 @@ export default function TestProfileDebugPage() {
         return;
       }
 
-      // Call the refresh profile API to fix the ID mismatch
-      const response = await fetch("/api/admin/refresh-profile", {
+      // Call the new fix-profile-id API
+      const response = await fetch("/api/admin/fix-profile-id", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -78,6 +80,8 @@ export default function TestProfileDebugPage() {
         return;
       }
 
+      setSuccessMessage("✅ Profile ID fixed successfully! You can now proceed with checkout.");
+      
       // Re-run diagnostic to verify fix
       await runDiagnostic();
     } catch (err: any) {
@@ -148,6 +152,13 @@ export default function TestProfileDebugPage() {
             >
               {isLoading ? "Running Diagnostic..." : "Run Profile Diagnostic"}
             </Button>
+
+            {/* Success Message */}
+            {successMessage && (
+              <div className="p-4 bg-green-50 border border-green-200 rounded-md">
+                <p className="text-green-800 font-medium">{successMessage}</p>
+              </div>
+            )}
 
             {/* Error Display */}
             {error && (
