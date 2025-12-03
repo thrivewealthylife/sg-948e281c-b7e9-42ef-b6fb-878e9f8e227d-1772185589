@@ -59,11 +59,18 @@ export default async function handler(
       .maybeSingle();
 
     // Look up profile by email
-    const { data: profileByEmail, error: profileByEmailError } = await supabaseAdmin
-      .from("profiles")
-      .select("*")
-      .eq("email", user.email)
-      .maybeSingle();
+    let profileByEmail = null;
+    let profileByEmailError: any = null;
+
+    if (user.email) {
+      const { data, error } = await supabaseAdmin
+        .from("profiles")
+        .select("*")
+        .eq("email", user.email)
+        .maybeSingle();
+      profileByEmail = data;
+      profileByEmailError = error;
+    }
 
     // Return diagnostic information
     return res.status(200).json({
