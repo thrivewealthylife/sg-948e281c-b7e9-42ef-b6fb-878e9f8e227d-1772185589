@@ -1712,6 +1712,48 @@ STRIPE_WEBHOOK_SECRET=whsec_YOUR_WEBHOOK_SECRET_HERE`;
                   </AlertDescription>
                 </Alert>
 
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      try {
+                        const { data, error } = await supabase
+                          .from("pricing_plans")
+                          .select("*")
+                          .order("created_at", { ascending: true });
+
+                        if (error) {
+                          console.error("[Admin Billing Debug] Error loading pricing_plans:", error);
+                          toast({
+                            title: "Debug error",
+                            description: "Failed to load pricing_plans for debug. Check console.",
+                            variant: "destructive",
+                          });
+                          return;
+                        }
+
+                        console.log("[Admin Billing Debug] Current pricing_plans rows:", data);
+                        toast({
+                          title: "Debug logged",
+                          description: "Check browser console for pricing_plans rows.",
+                        });
+                      } catch (err) {
+                        console.error("[Admin Billing Debug] Unexpected error:", err);
+                        toast({
+                          title: "Debug error",
+                          description: "Unexpected error. Check console.",
+                          variant: "destructive",
+                        });
+                      }
+                    }}
+                  >
+                    <Activity className="w-3 h-3 mr-1" />
+                    Debug pricing_plans
+                  </Button>
+                </div>
+
                 {/* Premium Monthly - SIMPLIFIED */}
                 <div className="space-y-4 pb-6 border-b">
                   <div className="flex items-center justify-between">

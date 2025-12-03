@@ -96,9 +96,8 @@ async function upsertPlan(input: {
   };
 
   console.log("[pricingService] upsertPlan called:", {
-    plan_type: payload.plan_type,
-    billing_interval: payload.billing_interval,
-    hasPaymentLink: !!payload.payment_link_url,
+    input,
+    payload,
   });
 
   let existing: PricingPlan | null = null;
@@ -113,6 +112,12 @@ async function upsertPlan(input: {
   }
 
   if (existing?.id) {
+    console.log("[pricingService] Updating existing pricing plan:", {
+      id: existing.id,
+      plan_type: input.plan_type,
+      billing_interval: normalizedInterval,
+    });
+
     const { data, error } = await supabase
       .from("pricing_plans")
       .update(payload as PricingPlanUpdate)
@@ -125,7 +130,7 @@ async function upsertPlan(input: {
         id: existing.id,
         plan_type: input.plan_type,
         billing_interval: normalizedInterval,
-        error,
+        supabaseError: error,
       });
       throw error;
     }
@@ -134,10 +139,17 @@ async function upsertPlan(input: {
       id: existing.id,
       plan_type: input.plan_type,
       billing_interval: normalizedInterval,
+      data,
     });
 
     return data as PricingPlan;
   }
+
+  console.log("[pricingService] Inserting new pricing plan:", {
+    plan_type: input.plan_type,
+    billing_interval: normalizedInterval,
+    payload,
+  });
 
   const { data, error } = await supabase
     .from("pricing_plans")
@@ -149,7 +161,7 @@ async function upsertPlan(input: {
     console.error("[pricingService] Error inserting pricing plan:", {
       plan_type: input.plan_type,
       billing_interval: normalizedInterval,
-      error,
+      supabaseError: error,
     });
     throw error;
   }
@@ -158,6 +170,7 @@ async function upsertPlan(input: {
     id: (data as PricingPlan).id,
     plan_type: input.plan_type,
     billing_interval: normalizedInterval,
+    data,
   });
 
   return data as PricingPlan;
@@ -170,7 +183,10 @@ async function getActivePlans() {
     .eq("is_active", true)
     .order("created_at", { ascending: false });
 
-  if (error) throw error;
+  if (error) {
+    console.error("[pricingService] getActivePlans error:", error);
+    throw error;
+  }
   return (data ?? []) as PricingPlan[];
 }
 
