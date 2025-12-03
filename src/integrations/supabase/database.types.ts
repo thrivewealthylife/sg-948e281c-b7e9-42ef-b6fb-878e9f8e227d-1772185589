@@ -4412,6 +4412,7 @@ export type Database = {
       is_admin:
         | { Args: never; Returns: boolean }
         | { Args: { user_id: string }; Returns: boolean }
+      is_profile_admin: { Args: never; Returns: boolean }
       reset_daily_tokens: { Args: never; Returns: undefined }
       reset_monthly_tokens: { Args: never; Returns: undefined }
     }
