@@ -203,7 +203,7 @@ export default function PricingPage() {
         }
         
         // Determine plan type and billing interval
-        const planType: "premium" | "lifetime" = planDetails.billing_interval === "one_time" ? "lifetime" : "premium";
+        const planType: "premium" | "lifetime" = which === "lifetime" ? "lifetime" : "premium";
         const billingInterval = planDetails.billing_interval;
 
         console.log("[Pricing] Starting checkout:", {
