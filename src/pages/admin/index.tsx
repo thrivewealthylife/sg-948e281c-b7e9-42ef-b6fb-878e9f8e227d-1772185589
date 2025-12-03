@@ -201,7 +201,7 @@ export default function AdminDashboard() {
   const [isStartingAnnual, setIsStartingAnnual] = useState(false);
   const [isStartingLifetime, setIsStartingLifetime] = useState(false);
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
-  const [hasStripeCustomer, setHasStripeCustomer, setHasStripeCustomer] = useState(false);
+  const [hasStripeCustomer, setHasStripeCustomer] = useState(false);
 
   // Stripe configuration state
   const [isSavingStripeConfig, setIsSavingStripeConfig] = useState(false);
@@ -773,7 +773,7 @@ export default function AdminDashboard() {
       
       if (saved) {
         setPremiumPrice(String(saved.price));
-        setPremiumStripeId(saved.stripe_id || "");
+        setPremiumStripeId(saved.stripe_price_id || "");
       }
       
       toast({
@@ -816,7 +816,7 @@ export default function AdminDashboard() {
       
       if (saved) {
         setAnnualPrice(String(saved.price));
-        setAnnualStripeId(saved.stripe_id || "");
+        setAnnualStripeId(saved.stripe_price_id || "");
       }
       
       toast({
@@ -861,22 +861,10 @@ export default function AdminDashboard() {
       });
 
       console.log("[Admin] Saved Lifetime (lifetime/one_time):", savedLifetime);
-
-      const savedPremiumOneTime = await pricingService.upsertPlan({
-        plan_type: "premium",
-        price,
-        stripe_price_id: lifetimeStripeId,
-        payment_link_url: null,
-        currency: "CAD",
-        billing_interval: "one_time",
-        is_active: true,
-      });
-
-      console.log("[Admin] Synced Lifetime to Premium one-time (premium/one_time):", savedPremiumOneTime);
       
       if (savedLifetime) {
         setLifetimePrice(String(savedLifetime.price));
-        setLifetimeStripeId(savedLifetime.stripe_id || "");
+        setLifetimeStripeId(savedLifetime.stripe_price_id || "");
       }
       
       toast({
