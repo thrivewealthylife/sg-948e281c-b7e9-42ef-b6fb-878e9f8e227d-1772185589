@@ -59,13 +59,13 @@ export default async function handler(
       });
     }
 
-    const supabase = createClient<Database>(supabaseUrl, supabaseServiceKey);
+    const supabaseAdmin = createClient<Database>(supabaseUrl, supabaseServiceKey);
 
     // CRITICAL: Add detailed logging for profile lookup
     console.log("[Checkout API] Looking up profile for user:", userId);
     
     // Get user profile for customer info
-    const { data: profile, error: profileError } = await supabase
+    const { data: profile, error: profileError } = await supabaseAdmin
       .from("profiles")
       .select("email, stripe_customer_id, full_name")
       .eq("id", userId)
@@ -112,87 +112,43 @@ export default async function handler(
       apiVersion: "2024-11-20.acacia" as any,
     });
 
-    // Get pricing plan from database
-    let pricingPlan;
-    let finalPriceId: string | null = null;
+    let plan;
 
-    if (priceId) {
-      // Direct price ID provided (backward compatibility)
-      const { data, error } = await supabase
+    if (billingInterval === "one_time") {
+      const { data: lifetimePlan, error: lifetimeError } = await supabaseAdmin
         .from("pricing_plans")
         .select("*")
-        .eq("stripe_price_id", priceId)
+        .eq("plan_type", "lifetime")
+        .eq("billing_interval", "one_time")
         .eq("is_active", true)
-        .maybeSingle();
-
-      if (error || !data) {
-        console.error("[Checkout API] Price not found:", priceId);
-        return res.status(404).json({
-          ok: false,
-          error: "Invalid price ID",
-          code: "invalid_price_id"
-        });
+        .single();
+      
+      if (lifetimeError || !lifetimePlan) {
+        console.error(`[API] 🚫 Lifetime plan lookup failed (lifetime/one_time):`, lifetimeError);
+        return res.status(500).json({ ok: false, error: "No active lifetime plan configured for one_time billing" });
       }
-      pricingPlan = data;
-      finalPriceId = priceId;
-    } else if (planType) {
-      // Plan type provided - use billingInterval if provided, otherwise default
-      const interval = billingInterval || (planType === "lifetime" ? "one_time" : "month");
-      
-      console.log("[Checkout API] Looking up plan:", { planType, interval });
-      
-      const { data, error } = await supabase
+      plan = lifetimePlan;
+    } else {
+      // Logic for recurring plans (monthly, yearly)
+      const { data: recurringPlan, error: recurringError } = await supabaseAdmin
         .from("pricing_plans")
         .select("*")
-        .eq("plan_type", planType === "lifetime" ? "lifetime" : "premium")
-        .eq("billing_interval", interval)
+        .eq("plan_type", "premium")
+        .eq("billing_interval", billingInterval)
         .eq("is_active", true)
-        .maybeSingle();
-
-      if (error || !data) {
-        console.error("[Checkout API] Plan not found:", { planType, interval, error });
-        return res.status(404).json({
-          ok: false,
-          error: `No active ${planType} plan configured for ${interval} billing`,
-          code: "plan_not_configured"
-        });
+        .single();
+        
+      if (recurringError || !recurringPlan) {
+        console.error(`[API] 🚫 Recurring plan lookup failed (${billingInterval}):`, recurringError);
+        return res.status(500).json({ ok: false, error: `No active premium plan configured for ${billingInterval} billing` });
       }
-      pricingPlan = data;
-      finalPriceId = data.stripe_price_id;
+      plan = recurringPlan;
     }
 
-    if (!pricingPlan) {
-      console.error("[Checkout API] Could not determine pricing plan from request", { planType, priceId });
-      return res.status(404).json({
-        ok: false,
-        error: "No matching pricing plan could be found.",
-        code: "plan_not_found"
-      });
+    if (!plan.stripe_price_id) {
+      return res.status(500).json({ ok: false, error: "Plan is not configured with a Stripe Price ID." });
     }
-
-    // CRITICAL: We need EITHER a payment_link_url OR a stripe_price_id to proceed
-    if (!pricingPlan.payment_link_url && !finalPriceId) {
-      console.error("[Checkout API] Plan not configured:", pricingPlan.plan_type);
-      return res.status(400).json({
-        ok: false,
-        error: "This plan is not configured. Please add either a Payment Link URL or Stripe Price ID in the admin dashboard.",
-        code: "plan_not_configured"
-      });
-    }
-
-    // STRATEGY: If payment_link_url exists, redirect to it (simple flow)
-    // BUT: Payment Links can't pass user metadata, so webhook won't know which user to upgrade
-    // SOLUTION: Create programmatic checkout session instead
     
-    console.log("[Checkout API] Creating programmatic checkout session:", {
-      planType: pricingPlan.plan_type,
-      billingInterval: pricingPlan.billing_interval,
-      priceAmount: pricingPlan.price,
-      currency: pricingPlan.currency || "CAD",
-      hasStripePrice: !!finalPriceId,
-      hasPaymentLink: !!pricingPlan.payment_link_url,
-    });
-
     // Determine the base URL for success/cancel redirects
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
     const finalSuccessUrl = successUrl || `${baseUrl}/thank-you?session_id={CHECKOUT_SESSION_ID}`;
@@ -224,25 +180,11 @@ export default async function handler(
     // Create checkout session with user metadata
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
       customer: customerId,
-      client_reference_id: userId, // CRITICAL: This connects the session to our user
-      mode: pricingPlan.billing_interval === "one_time" ? "payment" : "subscription",
+      client_reference_id: userId,
+      mode: plan.billing_interval === "one_time" ? "payment" : "subscription",
       line_items: [
         {
-          price_data: {
-            currency: (pricingPlan.currency || "CAD").toLowerCase(),
-            product_data: {
-              name: `${pricingPlan.plan_type === "lifetime" ? "Lifetime" : "Premium"} Membership`,
-              description: pricingPlan.billing_interval === "one_time" 
-                ? "One-time payment for lifetime access" 
-                : `${pricingPlan.billing_interval}ly subscription`,
-            },
-            unit_amount: Math.round(pricingPlan.price * 100), // Convert to cents
-            ...(pricingPlan.billing_interval !== "one_time" && {
-              recurring: {
-                interval: pricingPlan.billing_interval as "month" | "year",
-              },
-            }),
-          },
+          price: plan.stripe_price_id,
           quantity: 1,
         },
       ],
@@ -250,8 +192,8 @@ export default async function handler(
       cancel_url: finalCancelUrl,
       metadata: {
         user_id: userId, // CRITICAL: Pass user_id in metadata
-        plan: pricingPlan.plan_type === "lifetime" ? "lifetime" : "premium", // CRITICAL: Pass plan type
-        billing_interval: pricingPlan.billing_interval || "month",
+        plan: plan.plan_type === "lifetime" ? "lifetime" : "premium", // CRITICAL: Pass plan type
+        billing_interval: plan.billing_interval || "month",
       },
       ...(couponCode && { discounts: [{ coupon: couponCode }] }),
     };
