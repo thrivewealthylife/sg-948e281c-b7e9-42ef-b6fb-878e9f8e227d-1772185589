@@ -3,9 +3,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { pillarsService } from "@/services/pillarsService";
 import type { Pillar } from "@/services/pillarsService";
 import { useRouter } from "next/router";
+import { MessageCircle, Brain, Sparkles, Target, Zap, Heart } from "lucide-react";
 
 const pillarDetails: { [key: string]: { image: string; subtitle: string; color: string } } = {
   "Master Your Mind": {
@@ -40,10 +42,34 @@ const pillarDetails: { [key: string]: { image: string; subtitle: string; color: 
   },
 };
 
+const aiCoachFeatures = [
+  {
+    icon: <MessageCircle className="w-5 h-5" />,
+    title: "24/7 Personal Guidance",
+    description: "Get instant support whenever you need it"
+  },
+  {
+    icon: <Brain className="w-5 h-5" />,
+    title: "AI-Powered Insights",
+    description: "Personalized recommendations based on your journey"
+  },
+  {
+    icon: <Target className="w-5 h-5" />,
+    title: "Goal Tracking",
+    description: "Track your progress and celebrate wins"
+  },
+  {
+    icon: <Heart className="w-5 h-5" />,
+    title: "Emotional Support",
+    description: "Compassionate coaching when you need it most"
+  }
+];
+
 export default function OnboardingPage() {
   const [pillars, setPillars] = useState<Pillar[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [showAICoach, setShowAICoach] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -62,18 +88,38 @@ export default function OnboardingPage() {
   
   useEffect(() => {
     const interval = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % (pillars.length || 1));
-    }, 5000); // Change slide every 5 seconds
+      setCurrentSlide((prev) => {
+        const nextSlide = (prev + 1) % (pillars.length + 1);
+        // Show AI Coach slide after all pillars
+        if (nextSlide === pillars.length) {
+          setShowAICoach(true);
+        } else {
+          setShowAICoach(false);
+        }
+        return nextSlide;
+      });
+    }, 5000);
     return () => clearInterval(interval);
   }, [pillars.length]);
 
+  const handleGetStarted = () => {
+    // Set flag that onboarding has been seen
+    localStorage.setItem("hasSeenOnboarding", "true");
+    router.push("/register");
+  };
+
+  const handleLogin = () => {
+    // Set flag that onboarding has been seen
+    localStorage.setItem("hasSeenOnboarding", "true");
+    router.push("/login");
+  };
 
   if (isLoading) {
     return <div className="fixed inset-0 bg-background flex items-center justify-center"><div className="w-16 h-16 border-4 border-dashed rounded-full animate-spin border-brand-primary"></div></div>;
   }
 
   const currentPillar = pillars[currentSlide];
-  const details = pillarDetails[currentPillar?.name] || Object.values(pillarDetails)[0];
+  const details = currentPillar ? pillarDetails[currentPillar.name] : null;
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-black">
@@ -87,7 +133,14 @@ export default function OnboardingPage() {
           transition={{ duration: 1.2, ease: "easeInOut" }}
           className="absolute inset-0"
         >
-          {details.image && (
+          {showAICoach ? (
+            <div className="relative w-full h-full bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+              {/* Animated gradient overlay */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/50" />
+              {/* Subtle pattern */}
+              <div className="absolute inset-0 opacity-20 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgyNTUsMjU1LDI1NSwwLjEpIiBzdHJva2Utd2lkdGg9IjEiLz48L3BhdHRlcm4+PC9kZWZzPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbGw9InVybCgjZ3JpZCkiLz48L3N2Zz4=')]" />
+            </div>
+          ) : details?.image ? (
             <div className="relative w-full h-full">
               <Image
                 src={details.image}
@@ -101,7 +154,7 @@ export default function OnboardingPage() {
               <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/40 to-black/80" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent" />
             </div>
-          )}
+          ) : null}
         </motion.div>
       </AnimatePresence>
       
@@ -131,26 +184,97 @@ export default function OnboardingPage() {
         </motion.div>
 
         {/* Main Content - Centered */}
-        <div className="flex-1 flex flex-col items-center justify-center text-center max-w-3xl">
+        <div className="flex-1 flex flex-col items-center justify-center text-center max-w-4xl w-full">
           <AnimatePresence mode="wait">
-            <motion.div
-              key={`content-${currentSlide}`}
-              initial={{ opacity: 0, y: 40 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -40 }}
-              transition={{ duration: 0.8, ease: "easeOut" }}
-              className="space-y-6"
-            >
-              {/* Pillar Name - Main Title */}
-              <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold text-white leading-tight tracking-tight">
-                {currentPillar?.name || "Welcome"}
-              </h1>
-              
-              {/* Subtitle */}
-              <p className="text-xl md:text-2xl lg:text-3xl text-white/95 font-light leading-relaxed max-w-2xl mx-auto">
-                {details.subtitle}
-              </p>
-            </motion.div>
+            {showAICoach ? (
+              <motion.div
+                key="ai-coach"
+                initial={{ opacity: 0, y: 40 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -40 }}
+                transition={{ duration: 0.8, ease: "easeOut" }}
+                className="space-y-8 w-full"
+              >
+                {/* AI Coach Badge */}
+                <motion.div
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: 0.2, duration: 0.5 }}
+                  className="flex justify-center"
+                >
+                  <Badge className="bg-gradient-to-r from-purple-500 to-blue-500 text-white px-6 py-2 text-lg font-bold border-0 shadow-2xl">
+                    <Sparkles className="w-5 h-5 mr-2" />
+                    Introducing TWL AI Coach
+                  </Badge>
+                </motion.div>
+
+                {/* Main Title */}
+                <h1 className="text-4xl md:text-6xl lg:text-7xl font-black text-white leading-tight tracking-tight">
+                  Your Personal AI
+                  <br />
+                  <span className="bg-gradient-to-r from-purple-400 via-blue-400 to-indigo-400 bg-clip-text text-transparent">
+                    Transformation Coach
+                  </span>
+                </h1>
+                
+                {/* Description */}
+                <p className="text-lg md:text-xl lg:text-2xl text-white/90 font-light leading-relaxed max-w-2xl mx-auto">
+                  Get personalized guidance, instant support, and AI-powered insights
+                  tailored to your unique transformation journey.
+                </p>
+
+                {/* Features Grid */}
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.4, duration: 0.6 }}
+                  className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl mx-auto mt-8"
+                >
+                  {aiCoachFeatures.map((feature, index) => (
+                    <motion.div
+                      key={feature.title}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.5 + index * 0.1, duration: 0.5 }}
+                      className="bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/20 hover:bg-white/15 transition-all"
+                    >
+                      <div className="flex items-start gap-3">
+                        <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-purple-500 to-blue-500 flex items-center justify-center flex-shrink-0 shadow-lg">
+                          {feature.icon}
+                        </div>
+                        <div className="text-left flex-1">
+                          <h3 className="text-white font-bold text-base mb-1">
+                            {feature.title}
+                          </h3>
+                          <p className="text-white/70 text-sm leading-snug">
+                            {feature.description}
+                          </p>
+                        </div>
+                      </div>
+                    </motion.div>
+                  ))}
+                </motion.div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key={`content-${currentSlide}`}
+                initial={{ opacity: 0, y: 40 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -40 }}
+                transition={{ duration: 0.8, ease: "easeOut" }}
+                className="space-y-6"
+              >
+                {/* Pillar Name - Main Title */}
+                <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold text-white leading-tight tracking-tight">
+                  {currentPillar?.name || "Welcome"}
+                </h1>
+                
+                {/* Subtitle */}
+                <p className="text-xl md:text-2xl lg:text-3xl text-white/95 font-light leading-relaxed max-w-2xl mx-auto">
+                  {details?.subtitle}
+                </p>
+              </motion.div>
+            )}
           </AnimatePresence>
         </div>
 
@@ -163,10 +287,13 @@ export default function OnboardingPage() {
         >
           {/* Dot Indicators */}
           <div className="flex items-center justify-center gap-3">
-            {pillars.map((_, index) => (
+            {[...pillars, { name: "AI Coach" }].map((_, index) => (
               <button
                 key={index}
-                onClick={() => setCurrentSlide(index)}
+                onClick={() => {
+                  setCurrentSlide(index);
+                  setShowAICoach(index === pillars.length);
+                }}
                 className={`transition-all duration-300 rounded-full ${
                   index === currentSlide
                     ? "w-12 h-3 bg-white shadow-lg"
@@ -182,19 +309,19 @@ export default function OnboardingPage() {
             <Button
               size="lg"
               className="w-full h-16 bg-white hover:bg-white/90 text-gray-900 font-bold text-xl shadow-2xl transition-all duration-300 hover:scale-105 hover:shadow-white/20"
-              onClick={() => router.push("/register")}
+              onClick={handleGetStarted}
             >
               Get Started
             </Button>
             
             <p className="text-lg text-white/90 text-center">
               Already have an account?{" "}
-              <Link 
-                href="/login" 
+              <button 
+                onClick={handleLogin}
                 className="font-bold text-white underline decoration-2 underline-offset-4 hover:text-white/80 transition-colors"
               >
                 Login
-              </Link>
+              </button>
             </p>
           </div>
         </motion.div>

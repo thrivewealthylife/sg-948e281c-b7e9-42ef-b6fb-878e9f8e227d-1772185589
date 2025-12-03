@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
@@ -47,6 +46,17 @@ export default function HomePage() {
   });
   const [loading, setLoading] = useState(true);
   const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
+
+  // Check if user has seen onboarding
+  useEffect(() => {
+    if (!authLoading && !user) {
+      // Check if onboarding has been seen
+      const hasSeenOnboarding = localStorage.getItem("hasSeenOnboarding");
+      if (!hasSeenOnboarding) {
+        router.push("/onboarding");
+      }
+    }
+  }, [authLoading, user, router]);
 
   useEffect(() => {
     if (user?.id) {
