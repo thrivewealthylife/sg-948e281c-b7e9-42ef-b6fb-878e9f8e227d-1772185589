@@ -487,20 +487,26 @@ export default function PricingPage() {
             </Alert>
           )}
 
-          {/* Database configuration notice - FIXED with better condition checking */}
+          {/* Database configuration notice - FIXED validation logic */}
           {!loadingPlans && pricingPlans.length > 0 && (
-            // Only show error if ALL plans are missing BOTH Payment Link AND Price ID
-            !plans.monthly.paymentLinkUrl && !plans.monthly.stripePriceId &&
-            !plans.yearly.paymentLinkUrl && !plans.yearly.stripePriceId &&
-            !plans.lifetime.paymentLinkUrl && !plans.lifetime.stripePriceId
-          ) && (
-            <Alert className="max-w-2xl mx-auto mb-6 border-amber-500 bg-amber-50 dark:bg-amber-950">
-              <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-              <AlertDescription className="text-amber-800 dark:text-amber-200">
-                <strong>Admin Notice:</strong> All plans are missing payment configuration.
-                Please add Payment Links or Price IDs in the admin dashboard (Billing tab → Membership Pricing).
-              </AlertDescription>
-            </Alert>
+            (() => {
+              // Check if ALL plans are missing BOTH payment methods
+              const allPlansMissingPayment = 
+                (!plans.monthly.paymentLinkUrl && !plans.monthly.stripePriceId) &&
+                (!plans.yearly.paymentLinkUrl && !plans.yearly.stripePriceId) &&
+                (!plans.lifetime.paymentLinkUrl && !plans.lifetime.stripePriceId);
+              
+              // Only show alert if all plans are truly unconfigured
+              return allPlansMissingPayment ? (
+                <Alert className="max-w-2xl mx-auto mb-6 border-amber-500 bg-amber-50 dark:bg-amber-950">
+                  <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                  <AlertDescription className="text-amber-800 dark:text-amber-200">
+                    <strong>Admin Notice:</strong> All plans are missing payment configuration.
+                    Please add Payment Links or Price IDs in the admin dashboard (Billing tab → Membership Pricing).
+                  </AlertDescription>
+                </Alert>
+              ) : null;
+            })()
           )}
 
           {/* Coupon input */}
