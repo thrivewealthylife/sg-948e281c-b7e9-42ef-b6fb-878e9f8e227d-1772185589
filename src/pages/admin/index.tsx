@@ -401,6 +401,13 @@ export default function AdminDashboard() {
         pricingService.getPlan("lifetime"),
       ]);
 
+      console.log("[Admin Billing] Loaded plans from database:", {
+        premiumMonthly: premiumMonthly ? { price: premiumMonthly.price, stripeId: premiumMonthly.stripe_price_id } : null,
+        premiumYearly: premiumYearly ? { price: premiumYearly.price, stripeId: premiumYearly.stripe_price_id } : null,
+        lifetime: lifetime ? { price: lifetime.price, stripeId: lifetime.stripe_price_id } : null,
+      });
+
+      // CRITICAL: Set isDirty to false after loading from database
       setBillingPlans([
         {
           id: "1",
@@ -409,7 +416,7 @@ export default function AdminDashboard() {
           interval: "month",
           price: premiumMonthly?.price?.toString() || "",
           stripeId: premiumMonthly?.stripe_price_id || "",
-          isDirty: false
+          isDirty: false // CRITICAL: Always false when loading from DB
         },
         {
           id: "2",
@@ -418,7 +425,7 @@ export default function AdminDashboard() {
           interval: "year",
           price: premiumYearly?.price?.toString() || "",
           stripeId: premiumYearly?.stripe_price_id || "",
-          isDirty: false
+          isDirty: false // CRITICAL: Always false when loading from DB
         },
         {
           id: "3",
@@ -427,11 +434,11 @@ export default function AdminDashboard() {
           interval: "one_time",
           price: lifetime?.price?.toString() || "",
           stripeId: lifetime?.stripe_price_id || "",
-          isDirty: false
+          isDirty: false // CRITICAL: Always false when loading from DB
         }
       ]);
     } catch (error) {
-      console.error("Error loading billing plans:", error);
+      console.error("[Admin Billing] Error loading billing plans:", error);
       toast({
         title: "Error",
         description: "Failed to load pricing data",
@@ -520,6 +527,15 @@ export default function AdminDashboard() {
     try {
       setSavingPlanId(plan.id);
 
+      console.log("[Admin Billing] Saving plan:", {
+        id: plan.id,
+        name: plan.name,
+        type: plan.type,
+        interval: plan.interval,
+        price: price,
+        stripeId: plan.stripeId
+      });
+
       const saved = await pricingService.upsertPlan({
         plan_type: plan.type,
         price,
@@ -531,16 +547,22 @@ export default function AdminDashboard() {
       });
 
       if (saved) {
+        console.log("[Admin Billing] ✅ Plan saved successfully:", {
+          id: saved.id,
+          price: saved.price,
+          stripeId: saved.stripe_price_id,
+        });
+
         toast({
           title: "Saved Successfully",
           description: `${plan.name} configuration updated`,
         });
 
-        // CRITICAL FIX: Reload all billing plans from database after save
+        // CRITICAL: Reload plans to show the saved values and clear dirty state
         await loadBillingPlans();
       }
     } catch (error) {
-      console.error("Error saving plan:", error);
+      console.error("[Admin Billing] Error saving plan:", error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to save plan",
