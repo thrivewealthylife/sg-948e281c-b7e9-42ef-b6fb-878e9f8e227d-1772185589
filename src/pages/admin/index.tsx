@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -532,19 +531,13 @@ export default function AdminDashboard() {
       });
 
       if (saved) {
-        // Update local state to mark as clean
-        setBillingPlans(plans =>
-          plans.map(p =>
-            p.id === plan.id
-              ? { ...p, price: saved.price.toString(), stripeId: saved.stripe_price_id || "", isDirty: false }
-              : p
-          )
-        );
-
         toast({
           title: "Saved Successfully",
           description: `${plan.name} configuration updated`,
         });
+
+        // CRITICAL FIX: Reload all billing plans from database after save
+        await loadBillingPlans();
       }
     } catch (error) {
       console.error("Error saving plan:", error);
