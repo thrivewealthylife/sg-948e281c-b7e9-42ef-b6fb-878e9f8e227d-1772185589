@@ -43,15 +43,7 @@ export type Database = {
           metadata?: Json | null
           user_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "activity_logs_event_id_fkey"
-            columns: ["event_id"]
-            isOneToOne: false
-            referencedRelation: "events"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       admin_invitations: {
         Row: {
@@ -88,50 +80,6 @@ export type Database = {
           token?: string | null
         }
         Relationships: []
-      }
-      admins: {
-        Row: {
-          can_impersonate: boolean | null
-          can_manage_billing: boolean | null
-          can_manage_content: boolean | null
-          created_at: string | null
-          flags: Json | null
-          id: string
-          notes: string | null
-          updated_at: string | null
-          user_id: string
-        }
-        Insert: {
-          can_impersonate?: boolean | null
-          can_manage_billing?: boolean | null
-          can_manage_content?: boolean | null
-          created_at?: string | null
-          flags?: Json | null
-          id?: string
-          notes?: string | null
-          updated_at?: string | null
-          user_id: string
-        }
-        Update: {
-          can_impersonate?: boolean | null
-          can_manage_billing?: boolean | null
-          can_manage_content?: boolean | null
-          created_at?: string | null
-          flags?: Json | null
-          id?: string
-          notes?: string | null
-          updated_at?: string | null
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "admins_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       affirmation_favorites: {
         Row: {
@@ -381,6 +329,51 @@ export type Database = {
         }
         Relationships: []
       }
+      cart_events: {
+        Row: {
+          cart_id: string | null
+          currency: string | null
+          event_type: string
+          id: number
+          metadata: Json | null
+          occurred_at: string
+          product_id: string | null
+          quantity: number | null
+          session_id: string | null
+          stripe_checkout_session_id: string | null
+          user_id: string | null
+          value: number | null
+        }
+        Insert: {
+          cart_id?: string | null
+          currency?: string | null
+          event_type: string
+          id?: number
+          metadata?: Json | null
+          occurred_at?: string
+          product_id?: string | null
+          quantity?: number | null
+          session_id?: string | null
+          stripe_checkout_session_id?: string | null
+          user_id?: string | null
+          value?: number | null
+        }
+        Update: {
+          cart_id?: string | null
+          currency?: string | null
+          event_type?: string
+          id?: number
+          metadata?: Json | null
+          occurred_at?: string
+          product_id?: string | null
+          quantity?: number | null
+          session_id?: string | null
+          stripe_checkout_session_id?: string | null
+          user_id?: string | null
+          value?: number | null
+        }
+        Relationships: []
+      }
       cart_items: {
         Row: {
           created_at: string | null
@@ -426,6 +419,33 @@ export type Database = {
           },
         ]
       }
+      carts: {
+        Row: {
+          created_at: string
+          id: string
+          session_id: string | null
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          session_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          session_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       collaborators: {
         Row: {
           email: string
@@ -448,15 +468,7 @@ export type Database = {
           invited_at?: string | null
           status?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "collaborators_event_id_fkey"
-            columns: ["event_id"]
-            isOneToOne: false
-            referencedRelation: "events"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       content_categories: {
         Row: {
@@ -479,101 +491,6 @@ export type Database = {
           id?: string
           name?: string
           updated_at?: string
-        }
-        Relationships: []
-      }
-      coupon_redemptions: {
-        Row: {
-          coupon_id: string
-          discount_amount: number
-          event_id: string | null
-          final_amount: number
-          id: string
-          original_amount: number
-          redeemed_at: string
-          user_id: string | null
-        }
-        Insert: {
-          coupon_id: string
-          discount_amount: number
-          event_id?: string | null
-          final_amount: number
-          id?: string
-          original_amount: number
-          redeemed_at?: string
-          user_id?: string | null
-        }
-        Update: {
-          coupon_id?: string
-          discount_amount?: number
-          event_id?: string | null
-          final_amount?: number
-          id?: string
-          original_amount?: number
-          redeemed_at?: string
-          user_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "coupon_redemptions_coupon_id_fkey"
-            columns: ["coupon_id"]
-            isOneToOne: false
-            referencedRelation: "coupons"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      coupons: {
-        Row: {
-          applicable_to: Json | null
-          code: string
-          created_at: string
-          discount_type: string
-          discount_value: number
-          expires_at: string | null
-          id: string
-          is_active: boolean
-          max_discount_amount: number | null
-          max_uses: number | null
-          max_uses_per_user: number | null
-          min_purchase_amount: number | null
-          updated_at: string
-          used_count: number
-          valid_from: string | null
-        }
-        Insert: {
-          applicable_to?: Json | null
-          code: string
-          created_at?: string
-          discount_type: string
-          discount_value: number
-          expires_at?: string | null
-          id?: string
-          is_active?: boolean
-          max_discount_amount?: number | null
-          max_uses?: number | null
-          max_uses_per_user?: number | null
-          min_purchase_amount?: number | null
-          updated_at?: string
-          used_count?: number
-          valid_from?: string | null
-        }
-        Update: {
-          applicable_to?: Json | null
-          code?: string
-          created_at?: string
-          discount_type?: string
-          discount_value?: number
-          expires_at?: string | null
-          id?: string
-          is_active?: boolean
-          max_discount_amount?: number | null
-          max_uses?: number | null
-          max_uses_per_user?: number | null
-          min_purchase_amount?: number | null
-          updated_at?: string
-          used_count?: number
-          valid_from?: string | null
         }
         Relationships: []
       }
@@ -763,93 +680,6 @@ export type Database = {
           title?: string
           total_duration_minutes?: number | null
           updated_at?: string | null
-        }
-        Relationships: []
-      }
-      crm_events: {
-        Row: {
-          created_at: string | null
-          event_data: Json | null
-          event_id: string | null
-          event_type: string
-          id: string
-          payload: Json | null
-          response: Json | null
-          session_id: string | null
-          status: string | null
-          timestamp: string | null
-          user_email: string | null
-          user_id: string | null
-          user_name: string | null
-          webhook_sent: boolean | null
-          webhook_sent_at: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          event_data?: Json | null
-          event_id?: string | null
-          event_type: string
-          id?: string
-          payload?: Json | null
-          response?: Json | null
-          session_id?: string | null
-          status?: string | null
-          timestamp?: string | null
-          user_email?: string | null
-          user_id?: string | null
-          user_name?: string | null
-          webhook_sent?: boolean | null
-          webhook_sent_at?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          event_data?: Json | null
-          event_id?: string | null
-          event_type?: string
-          id?: string
-          payload?: Json | null
-          response?: Json | null
-          session_id?: string | null
-          status?: string | null
-          timestamp?: string | null
-          user_email?: string | null
-          user_id?: string | null
-          user_name?: string | null
-          webhook_sent?: boolean | null
-          webhook_sent_at?: string | null
-        }
-        Relationships: []
-      }
-      crm_sync_log: {
-        Row: {
-          created_at: string | null
-          error_message: string | null
-          id: string
-          status: string
-          sync_data: Json
-          sync_type: string
-          synced_at: string | null
-          user_id: string
-        }
-        Insert: {
-          created_at?: string | null
-          error_message?: string | null
-          id?: string
-          status?: string
-          sync_data: Json
-          sync_type: string
-          synced_at?: string | null
-          user_id: string
-        }
-        Update: {
-          created_at?: string | null
-          error_message?: string | null
-          id?: string
-          status?: string
-          sync_data?: Json
-          sync_type?: string
-          synced_at?: string | null
-          user_id?: string
         }
         Relationships: []
       }
@@ -1077,193 +907,6 @@ export type Database = {
           subject?: string
           text_content?: string | null
           updated_at?: string | null
-        }
-        Relationships: []
-      }
-      event_customizations: {
-        Row: {
-          created_at: string | null
-          event_id: string
-          id: string
-          invitation_text: string | null
-          prompt_questions: Json | null
-          updated_at: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          event_id: string
-          id?: string
-          invitation_text?: string | null
-          prompt_questions?: Json | null
-          updated_at?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          event_id?: string
-          id?: string
-          invitation_text?: string | null
-          prompt_questions?: Json | null
-          updated_at?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "event_customizations_event_id_fkey"
-            columns: ["event_id"]
-            isOneToOne: true
-            referencedRelation: "events"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      event_reminders: {
-        Row: {
-          created_at: string | null
-          family_event_id: string
-          id: string
-          is_sent: boolean | null
-          reminder_date: string
-          sent_at: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          family_event_id: string
-          id?: string
-          is_sent?: boolean | null
-          reminder_date: string
-          sent_at?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          family_event_id?: string
-          id?: string
-          is_sent?: boolean | null
-          reminder_date?: string
-          sent_at?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "event_reminders_family_event_id_fkey"
-            columns: ["family_event_id"]
-            isOneToOne: false
-            referencedRelation: "family_events"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      events: {
-        Row: {
-          avatar_image: string | null
-          background_music: string | null
-          cover_image: string | null
-          created_at: string | null
-          delivery_date: string
-          id: string
-          is_favorite: boolean | null
-          occasion: string
-          organizer_address: string | null
-          organizer_email: string | null
-          organizer_name: string | null
-          recipient_names: string
-          selected_prompts: string[] | null
-          show_cover_on_portal: boolean | null
-          status: string
-          title: string | null
-          user_id: string | null
-          video_dimension: string | null
-          years_count: string | null
-        }
-        Insert: {
-          avatar_image?: string | null
-          background_music?: string | null
-          cover_image?: string | null
-          created_at?: string | null
-          delivery_date: string
-          id: string
-          is_favorite?: boolean | null
-          occasion: string
-          organizer_address?: string | null
-          organizer_email?: string | null
-          organizer_name?: string | null
-          recipient_names: string
-          selected_prompts?: string[] | null
-          show_cover_on_portal?: boolean | null
-          status?: string
-          title?: string | null
-          user_id?: string | null
-          video_dimension?: string | null
-          years_count?: string | null
-        }
-        Update: {
-          avatar_image?: string | null
-          background_music?: string | null
-          cover_image?: string | null
-          created_at?: string | null
-          delivery_date?: string
-          id?: string
-          is_favorite?: boolean | null
-          occasion?: string
-          organizer_address?: string | null
-          organizer_email?: string | null
-          organizer_name?: string | null
-          recipient_names?: string
-          selected_prompts?: string[] | null
-          show_cover_on_portal?: boolean | null
-          status?: string
-          title?: string | null
-          user_id?: string | null
-          video_dimension?: string | null
-          years_count?: string | null
-        }
-        Relationships: []
-      }
-      family_events: {
-        Row: {
-          color: string | null
-          created_at: string | null
-          description: string | null
-          event_date: string
-          event_type: string
-          family_member_name: string | null
-          id: string
-          is_recurring: boolean | null
-          recurrence_pattern: string | null
-          reminder_days_before: number | null
-          reminder_enabled: boolean | null
-          title: string
-          updated_at: string | null
-          user_id: string
-        }
-        Insert: {
-          color?: string | null
-          created_at?: string | null
-          description?: string | null
-          event_date: string
-          event_type: string
-          family_member_name?: string | null
-          id?: string
-          is_recurring?: boolean | null
-          recurrence_pattern?: string | null
-          reminder_days_before?: number | null
-          reminder_enabled?: boolean | null
-          title: string
-          updated_at?: string | null
-          user_id: string
-        }
-        Update: {
-          color?: string | null
-          created_at?: string | null
-          description?: string | null
-          event_date?: string
-          event_type?: string
-          family_member_name?: string | null
-          id?: string
-          is_recurring?: boolean | null
-          recurrence_pattern?: string | null
-          reminder_days_before?: number | null
-          reminder_enabled?: boolean | null
-          title?: string
-          updated_at?: string | null
-          user_id?: string
         }
         Relationships: []
       }
@@ -1579,62 +1222,6 @@ export type Database = {
         }
         Relationships: []
       }
-      invitees: {
-        Row: {
-          created_at: string | null
-          email: string | null
-          event_id: string
-          id: string
-          invitation_token: string | null
-          invited_at: string | null
-          metadata: Json | null
-          name: string | null
-          phone: string | null
-          rsvp_at: string | null
-          status: string
-          submitted_at: string | null
-          updated_at: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          email?: string | null
-          event_id: string
-          id?: string
-          invitation_token?: string | null
-          invited_at?: string | null
-          metadata?: Json | null
-          name?: string | null
-          phone?: string | null
-          rsvp_at?: string | null
-          status?: string
-          submitted_at?: string | null
-          updated_at?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          email?: string | null
-          event_id?: string
-          id?: string
-          invitation_token?: string | null
-          invited_at?: string | null
-          metadata?: Json | null
-          name?: string | null
-          phone?: string | null
-          rsvp_at?: string | null
-          status?: string
-          submitted_at?: string | null
-          updated_at?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "invitees_event_id_fkey"
-            columns: ["event_id"]
-            isOneToOne: false
-            referencedRelation: "events"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       journal_entries: {
         Row: {
           content: string
@@ -1661,38 +1248,6 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
-      }
-      lesson_practice_content: {
-        Row: {
-          created_at: string | null
-          id: string
-          lesson_id: string
-          practice_id: string
-          practice_type: string
-        }
-        Insert: {
-          created_at?: string | null
-          id?: string
-          lesson_id: string
-          practice_id: string
-          practice_type: string
-        }
-        Update: {
-          created_at?: string | null
-          id?: string
-          lesson_id?: string
-          practice_id?: string
-          practice_type?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "lesson_practice_content_lesson_id_fkey"
-            columns: ["lesson_id"]
-            isOneToOne: false
-            referencedRelation: "course_lessons"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       lesson_quizzes: {
         Row: {
@@ -1909,15 +1464,7 @@ export type Database = {
           uploaded_by?: string | null
           user_id?: string | null
         }
-        Relationships: [
-          {
-            foreignKeyName: "media_items_event_id_fkey"
-            columns: ["event_id"]
-            isOneToOne: false
-            referencedRelation: "events"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       meditation_favorites: {
         Row: {
@@ -2791,35 +2338,35 @@ export type Database = {
       pipeline_sessions: {
         Row: {
           completed_at: string | null
-          current_step_id: string
-          current_step_index: number | null
+          current_step_id: string | null
+          current_step_index: number
           id: string
-          metadata: Json | null
           pipeline_id: string
-          started_at: string | null
+          started_at: string
           state: Json
+          status: string
           user_id: string
         }
         Insert: {
           completed_at?: string | null
-          current_step_id: string
-          current_step_index?: number | null
+          current_step_id?: string | null
+          current_step_index?: number
           id?: string
-          metadata?: Json | null
           pipeline_id: string
-          started_at?: string | null
+          started_at?: string
           state?: Json
+          status?: string
           user_id: string
         }
         Update: {
           completed_at?: string | null
-          current_step_id?: string
-          current_step_index?: number | null
+          current_step_id?: string | null
+          current_step_index?: number
           id?: string
-          metadata?: Json | null
           pipeline_id?: string
-          started_at?: string | null
+          started_at?: string
           state?: Json
+          status?: string
           user_id?: string
         }
         Relationships: [
@@ -2834,7 +2381,7 @@ export type Database = {
       }
       pipelines: {
         Row: {
-          created_at: string | null
+          created_at: string
           created_by: string | null
           description: string | null
           estimated_duration_minutes: number | null
@@ -2843,11 +2390,12 @@ export type Database = {
           name: string
           pillar_id: string | null
           steps: Json
+          tags: string[] | null
           type: string
-          updated_at: string | null
+          updated_at: string
         }
         Insert: {
-          created_at?: string | null
+          created_at?: string
           created_by?: string | null
           description?: string | null
           estimated_duration_minutes?: number | null
@@ -2855,12 +2403,13 @@ export type Database = {
           is_active?: boolean | null
           name: string
           pillar_id?: string | null
-          steps?: Json
+          steps: Json
+          tags?: string[] | null
           type: string
-          updated_at?: string | null
+          updated_at?: string
         }
         Update: {
-          created_at?: string | null
+          created_at?: string
           created_by?: string | null
           description?: string | null
           estimated_duration_minutes?: number | null
@@ -2869,18 +2418,11 @@ export type Database = {
           name?: string
           pillar_id?: string | null
           steps?: Json
+          tags?: string[] | null
           type?: string
-          updated_at?: string | null
+          updated_at?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "pipelines_pillar_id_fkey"
-            columns: ["pillar_id"]
-            isOneToOne: false
-            referencedRelation: "pillars"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       pricing_config: {
         Row: {
@@ -3037,7 +2579,6 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
-          billing_interval: string | null
           birthday: string | null
           created_at: string | null
           crm_lead_id: string | null
@@ -3064,7 +2605,6 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
-          billing_interval?: string | null
           birthday?: string | null
           created_at?: string | null
           crm_lead_id?: string | null
@@ -3091,7 +2631,6 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
-          billing_interval?: string | null
           birthday?: string | null
           created_at?: string | null
           crm_lead_id?: string | null
@@ -3396,6 +2935,24 @@ export type Database = {
           },
         ]
       }
+      remote_example: {
+        Row: {
+          created_at: string | null
+          id: number | null
+          name: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: number | null
+          name?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: number | null
+          name?: string | null
+        }
+        Relationships: []
+      }
       role_change_audit: {
         Row: {
           changed_by: string
@@ -3588,6 +3145,27 @@ export type Database = {
         }
         Relationships: []
       }
+      stripe_webhook_events: {
+        Row: {
+          created_at: string
+          data: Json
+          id: string
+          type: string
+        }
+        Insert: {
+          created_at?: string
+          data: Json
+          id: string
+          type: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          id?: string
+          type?: string
+        }
+        Relationships: []
+      }
       support_tickets: {
         Row: {
           created_at: string | null
@@ -3618,45 +3196,6 @@ export type Database = {
           title?: string
           updated_at?: string | null
           user_id?: string | null
-        }
-        Relationships: []
-      }
-      upsell_products: {
-        Row: {
-          created_at: string | null
-          description: string | null
-          display_order: number | null
-          id: string
-          image_url: string | null
-          is_active: boolean | null
-          name: string
-          price: number
-          product_type: string
-          updated_at: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          description?: string | null
-          display_order?: number | null
-          id?: string
-          image_url?: string | null
-          is_active?: boolean | null
-          name: string
-          price: number
-          product_type: string
-          updated_at?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          description?: string | null
-          display_order?: number | null
-          id?: string
-          image_url?: string | null
-          is_active?: boolean | null
-          name?: string
-          price?: number
-          product_type?: string
-          updated_at?: string | null
         }
         Relationships: []
       }
@@ -3758,6 +3297,78 @@ export type Database = {
           },
         ]
       }
+      user_daily_exercise_sessions: {
+        Row: {
+          closing_anchor: Json | null
+          completed_at: string | null
+          completed_steps: string[] | null
+          created_at: string | null
+          current_step: string | null
+          daily_affirmation: Json | null
+          id: string
+          innercise: Json | null
+          insight: Json | null
+          intention_check: Json | null
+          micro_journal: Json | null
+          mini_meditation: Json | null
+          pillar_focus: string | null
+          session_date: string
+          session_duration_seconds: number | null
+          started_at: string | null
+          status: string
+          updated_at: string | null
+          user_emotion: string | null
+          user_id: string
+          wealth_alignment: Json | null
+        }
+        Insert: {
+          closing_anchor?: Json | null
+          completed_at?: string | null
+          completed_steps?: string[] | null
+          created_at?: string | null
+          current_step?: string | null
+          daily_affirmation?: Json | null
+          id?: string
+          innercise?: Json | null
+          insight?: Json | null
+          intention_check?: Json | null
+          micro_journal?: Json | null
+          mini_meditation?: Json | null
+          pillar_focus?: string | null
+          session_date?: string
+          session_duration_seconds?: number | null
+          started_at?: string | null
+          status?: string
+          updated_at?: string | null
+          user_emotion?: string | null
+          user_id: string
+          wealth_alignment?: Json | null
+        }
+        Update: {
+          closing_anchor?: Json | null
+          completed_at?: string | null
+          completed_steps?: string[] | null
+          created_at?: string | null
+          current_step?: string | null
+          daily_affirmation?: Json | null
+          id?: string
+          innercise?: Json | null
+          insight?: Json | null
+          intention_check?: Json | null
+          micro_journal?: Json | null
+          mini_meditation?: Json | null
+          pillar_focus?: string | null
+          session_date?: string
+          session_duration_seconds?: number | null
+          started_at?: string | null
+          status?: string
+          updated_at?: string | null
+          user_emotion?: string | null
+          user_id?: string
+          wealth_alignment?: Json | null
+        }
+        Relationships: []
+      }
       user_goals: {
         Row: {
           coaching_tone: string
@@ -3803,42 +3414,48 @@ export type Database = {
         Row: {
           completed_at: string | null
           created_at: string | null
+          current_step: number | null
           duration_minutes: number | null
           id: string
           journey_name: string
           journey_title: string
-          messages: Json | null
           mood_after: string | null
           mood_before: string | null
           started_at: string | null
+          step_data: Json | null
+          total_steps: number | null
           updated_at: string | null
           user_id: string
         }
         Insert: {
           completed_at?: string | null
           created_at?: string | null
+          current_step?: number | null
           duration_minutes?: number | null
           id?: string
           journey_name: string
           journey_title: string
-          messages?: Json | null
           mood_after?: string | null
           mood_before?: string | null
           started_at?: string | null
+          step_data?: Json | null
+          total_steps?: number | null
           updated_at?: string | null
           user_id: string
         }
         Update: {
           completed_at?: string | null
           created_at?: string | null
+          current_step?: number | null
           duration_minutes?: number | null
           id?: string
           journey_name?: string
           journey_title?: string
-          messages?: Json | null
           mood_after?: string | null
           mood_before?: string | null
           started_at?: string | null
+          step_data?: Json | null
+          total_steps?: number | null
           updated_at?: string | null
           user_id?: string
         }
@@ -3893,51 +3510,30 @@ export type Database = {
       }
       user_mood_logs: {
         Row: {
-          created_at: string | null
+          context: string | null
+          created_at: string
           id: string
+          intensity: number | null
           mood: string
-          updated_at: string | null
+          source: string | null
           user_id: string
         }
         Insert: {
-          created_at?: string | null
+          context?: string | null
+          created_at?: string
           id?: string
+          intensity?: number | null
           mood: string
-          updated_at?: string | null
+          source?: string | null
           user_id: string
         }
         Update: {
-          created_at?: string | null
+          context?: string | null
+          created_at?: string
           id?: string
+          intensity?: number | null
           mood?: string
-          updated_at?: string | null
-          user_id?: string
-        }
-        Relationships: []
-      }
-      user_practice_history: {
-        Row: {
-          id: string
-          metadata: Json | null
-          practice_id: string
-          practice_type: string
-          practiced_at: string | null
-          user_id: string
-        }
-        Insert: {
-          id?: string
-          metadata?: Json | null
-          practice_id: string
-          practice_type: string
-          practiced_at?: string | null
-          user_id: string
-        }
-        Update: {
-          id?: string
-          metadata?: Json | null
-          practice_id?: string
-          practice_type?: string
-          practiced_at?: string | null
+          source?: string | null
           user_id?: string
         }
         Relationships: []
@@ -3977,13 +3573,11 @@ export type Database = {
           created_at: string | null
           current_level: number | null
           id: string
-          last_practice_date: string | null
           last_session_date: string | null
           longest_streak: number | null
           milestones_achieved: string[] | null
           pillar_id: string
           streak_count: number | null
-          total_sessions: number | null
           total_sessions_completed: number | null
           updated_at: string | null
           user_id: string
@@ -3992,13 +3586,11 @@ export type Database = {
           created_at?: string | null
           current_level?: number | null
           id?: string
-          last_practice_date?: string | null
           last_session_date?: string | null
           longest_streak?: number | null
           milestones_achieved?: string[] | null
           pillar_id: string
           streak_count?: number | null
-          total_sessions?: number | null
           total_sessions_completed?: number | null
           updated_at?: string | null
           user_id: string
@@ -4007,13 +3599,11 @@ export type Database = {
           created_at?: string | null
           current_level?: number | null
           id?: string
-          last_practice_date?: string | null
           last_session_date?: string | null
           longest_streak?: number | null
           milestones_achieved?: string[] | null
           pillar_id?: string
           streak_count?: number | null
-          total_sessions?: number | null
           total_sessions_completed?: number | null
           updated_at?: string | null
           user_id?: string
@@ -4267,7 +3857,6 @@ export type Database = {
       }
       visualization_library: {
         Row: {
-          audio_url: string | null
           category: string
           color_gradient: string | null
           created_at: string | null
@@ -4285,7 +3874,6 @@ export type Database = {
           video_url: string | null
         }
         Insert: {
-          audio_url?: string | null
           category: string
           color_gradient?: string | null
           created_at?: string | null
@@ -4303,7 +3891,6 @@ export type Database = {
           video_url?: string | null
         }
         Update: {
-          audio_url?: string | null
           category?: string
           color_gradient?: string | null
           created_at?: string | null
@@ -4391,17 +3978,55 @@ export type Database = {
     }
     Functions: {
       cleanup_expired_oauth_data: { Args: never; Returns: undefined }
-      get_profile_by_email: {
-        Args: { user_email: string }
+      current_auth_uid: { Args: never; Returns: string }
+      dblink: { Args: { "": string }; Returns: Record<string, unknown>[] }
+      dblink_cancel_query: { Args: { "": string }; Returns: string }
+      dblink_close: { Args: { "": string }; Returns: string }
+      dblink_connect: { Args: { "": string }; Returns: string }
+      dblink_connect_u: { Args: { "": string }; Returns: string }
+      dblink_current_query: { Args: never; Returns: string }
+      dblink_disconnect:
+        | { Args: { "": string }; Returns: string }
+        | { Args: never; Returns: string }
+      dblink_error_message: { Args: { "": string }; Returns: string }
+      dblink_exec: { Args: { "": string }; Returns: string }
+      dblink_fdw_validator: {
+        Args: { catalog: unknown; options: string[] }
+        Returns: undefined
+      }
+      dblink_get_connections: { Args: never; Returns: string[] }
+      dblink_get_notify:
+        | { Args: { conname: string }; Returns: Record<string, unknown>[] }
+        | { Args: never; Returns: Record<string, unknown>[] }
+      dblink_get_pkey: {
+        Args: { "": string }
+        Returns: Database["public"]["CompositeTypes"]["dblink_pkey_results"][]
+        SetofOptions: {
+          from: "*"
+          to: "dblink_pkey_results"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      dblink_get_result: {
+        Args: { "": string }
+        Returns: Record<string, unknown>[]
+      }
+      dblink_is_busy: { Args: { "": string }; Returns: number }
+      ensure_app_user: {
+        Args: { p_email: string; p_full_name?: string; p_user_id: string }
+        Returns: undefined
+      }
+      find_abandoned_checkouts: {
+        Args: { p_hours: number }
         Returns: {
-          avatar_url: string
-          created_at: string
-          email: string
-          full_name: string
-          id: string
-          plan: string
-          role: string
-          updated_at: string
+          begin_checkout_at: string
+          cart_id: string
+          currency: string
+          session_id: string
+          stripe_checkout_session_id: string
+          user_id: string
+          value: number
         }[]
       }
       has_role_level: {
@@ -4416,9 +4041,8 @@ export type Database = {
         Returns: undefined
       }
       is_admin:
-        | { Args: never; Returns: boolean }
         | { Args: { user_id: string }; Returns: boolean }
-      is_profile_admin: { Args: never; Returns: boolean }
+        | { Args: never; Returns: boolean }
       reset_daily_tokens: { Args: never; Returns: undefined }
       reset_monthly_tokens: { Args: never; Returns: undefined }
     }
@@ -4426,7 +4050,10 @@ export type Database = {
       user_role: "user" | "premium" | "admin" | "owner" | "superadmin"
     }
     CompositeTypes: {
-      [_ in never]: never
+      dblink_pkey_results: {
+        position: number | null
+        colname: string | null
+      }
     }
   }
 }
