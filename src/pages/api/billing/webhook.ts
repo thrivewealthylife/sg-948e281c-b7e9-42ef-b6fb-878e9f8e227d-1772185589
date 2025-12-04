@@ -78,6 +78,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     return planType ?? null;
   }
 
+  async function getPlanDetails(priceId: string): Promise<{ plan_type: "premium" | "lifetime"; billing_interval: string } | null> {
+    const { data, error } = await admin
+      .from("pricing_plans")
+      .select("plan_type, billing_interval")
+      .eq("stripe_price_id", priceId)
+      .maybeSingle();
+    if (error || !data) return null;
+    return {
+      plan_type: data.plan_type as "premium" | "lifetime",
+      billing_interval: data.billing_interval || "month"
+    };
+  }
+
   async function setUserPlan(userId: string, planType: "premium" | "lifetime") {
     await admin.from("profiles").update({ plan: planType }).eq("id", userId);
   }
@@ -109,95 +122,72 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           return res.status(400).json({ ok: false, error: "Invalid session metadata: missing user_id" });
         }
         
-        if (!plan) {
-          console.error("[Stripe] Missing plan in session metadata:", {
-            sessionId: session.id,
-            userId,
-            metadata: session.metadata,
-          });
-          // Try to determine plan from price ID
-          const lineItems = session.line_items?.data;
-          if (lineItems && lineItems.length > 0) {
-            const priceId = lineItems[0].price?.id;
-            console.log("[Stripe] Attempting to determine plan from price ID:", priceId);
-            
-            if (priceId) {
-              const { data: planData } = await admin
-                .from("pricing_plans")
-                .select("plan_type, billing_interval")
-                .eq("stripe_price_id", priceId)
-                .maybeSingle();
-              
-              if (planData?.plan_type) {
-                console.log("[Stripe] Found plan type from price lookup:", planData.plan_type);
-                const determinedPlan = planData.plan_type as "premium" | "lifetime";
-                const determinedInterval = planData.billing_interval;
-                
-                // Update user plan with billing interval
-                const { error: updateError } = await admin
-                  .from("profiles")
-                  .update({ 
-                    plan: determinedPlan,
-                    billing_interval: determinedInterval,
-                    subscription_status: "active",
-                    subscription_type: determinedPlan,
-                    updated_at: new Date().toISOString()
-                  })
-                  .eq("id", userId);
-                
-                if (updateError) {
-                  console.error("[Stripe] Error updating user plan:", updateError);
-                  return res.status(500).json({ ok: false, error: "Failed to update user plan" });
-                }
-                
-                console.log(`[Stripe] ✅ User plan updated successfully: ${userId} -> ${determinedPlan} (${determinedInterval})`);
-                
-                // 🔥 CRITICAL: Invalidate profile cache IMMEDIATELY
-                try {
-                  const { profileService } = await import("@/services/profileService");
-                  profileService.forceInvalidateCache();
-                  console.log(`[Stripe Webhook] 🔥 Profile cache forcefully invalidated after checkout`);
-                } catch (error) {
-                  console.error("Failed to invalidate profile cache:", error);
-                }
-              } else {
-                console.error("[Stripe] Could not determine plan from price ID:", priceId);
-                return res.status(400).json({ ok: false, error: "Invalid session metadata: could not determine plan" });
-              }
-            } else {
-              return res.status(400).json({ ok: false, error: "Invalid session metadata: missing plan and price" });
-            }
-          } else {
-            return res.status(400).json({ ok: false, error: "Invalid session metadata: missing plan" });
+        let finalPlan: "premium" | "lifetime";
+        let finalBillingInterval: string;
+        
+        if (!plan || !billingInterval) {
+          console.log("[Stripe] Missing plan/billing_interval in metadata, determining from price ID...");
+          
+          // Get the price ID from line items
+          const lineItems = session.line_items?.data || [];
+          if (lineItems.length === 0) {
+            // If line_items not expanded, fetch them
+            const fullSession = await stripe.checkout.sessions.retrieve(session.id, {
+              expand: ['line_items']
+            });
+            lineItems.push(...(fullSession.line_items?.data || []));
           }
+          
+          const priceId = lineItems[0]?.price?.id;
+          console.log("[Stripe] Attempting to determine plan from price ID:", priceId);
+          
+          if (!priceId) {
+            console.error("[Stripe] No price ID found in session");
+            return res.status(400).json({ ok: false, error: "Could not determine plan from session" });
+          }
+          
+          const planDetails = await getPlanDetails(priceId);
+          
+          if (!planDetails) {
+            console.error("[Stripe] Could not determine plan from price ID:", priceId);
+            return res.status(400).json({ ok: false, error: "Invalid price configuration" });
+          }
+          
+          finalPlan = planDetails.plan_type;
+          finalBillingInterval = planDetails.billing_interval;
+          console.log("[Stripe] Determined plan from price lookup:", { finalPlan, finalBillingInterval });
         } else {
-          // Update user plan in Supabase with the plan from metadata
-          const { error: updateError } = await admin
-            .from("profiles")
-            .update({ 
-              plan,
-              billing_interval: billingInterval || null,
-              subscription_status: "active",
-              subscription_type: plan,
-              updated_at: new Date().toISOString()
-            })
-            .eq("id", userId);
-
-          if (updateError) {
-            console.error("[Stripe] Error updating user plan:", updateError);
-            return res.status(500).json({ ok: false, error: "Failed to update user plan" });
-          }
-          
-          console.log(`[Stripe] ✅ User plan updated successfully: ${userId} -> ${plan} (${billingInterval})`);
-          
-          // 🔥 CRITICAL: Invalidate profile cache IMMEDIATELY
-          try {
-            const { profileService } = await import("@/services/profileService");
-            profileService.forceInvalidateCache();
-            console.log(`[Stripe Webhook] 🔥 Profile cache forcefully invalidated after checkout`);
-          } catch (error) {
-            console.error("Failed to invalidate profile cache:", error);
-          }
+          finalPlan = plan;
+          finalBillingInterval = billingInterval;
+          console.log("[Stripe] Using plan from metadata:", { finalPlan, finalBillingInterval });
+        }
+        
+        // Update user plan in Supabase
+        const { error: updateError } = await admin
+          .from("profiles")
+          .update({ 
+            plan: finalPlan,
+            billing_interval: finalBillingInterval,
+            subscription_status: "active",
+            subscription_type: finalPlan,
+            updated_at: new Date().toISOString()
+          })
+          .eq("id", userId);
+        
+        if (updateError) {
+          console.error("[Stripe] Error updating user plan:", updateError);
+          return res.status(500).json({ ok: false, error: "Failed to update user plan" });
+        }
+        
+        console.log(`[Stripe] ✅ User plan updated successfully: ${userId} -> ${finalPlan} (${finalBillingInterval})`);
+        
+        // 🔥 CRITICAL: Invalidate profile cache IMMEDIATELY
+        try {
+          const { profileService } = await import("@/services/profileService");
+          profileService.forceInvalidateCache();
+          console.log(`[Stripe Webhook] 🔥 Profile cache forcefully invalidated after checkout`);
+        } catch (error) {
+          console.error("Failed to invalidate profile cache:", error);
         }
 
         // Get user profile for email confirmation
@@ -237,28 +227,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         const userId = (subscription.metadata?.supabase_user_id as string | undefined) || (subscription.metadata?.userId as string | undefined) || "";
         const price = subscription.items?.data?.[0]?.price?.id as string | undefined;
         if (userId && price) {
-          const planType = await mapPriceToPlan(price);
-          if (planType) {
-            // Get billing interval from pricing plans
-            const { data: planData } = await admin
-              .from("pricing_plans")
-              .select("billing_interval")
-              .eq("stripe_price_id", price)
-              .maybeSingle();
-            
+          const planDetails = await getPlanDetails(price);
+          if (planDetails) {
             // Update plan with timestamp and billing interval
             await admin
               .from("profiles")
               .update({ 
-                plan: planType,
-                billing_interval: planData?.billing_interval || null,
+                plan: planDetails.plan_type,
+                billing_interval: planDetails.billing_interval,
                 subscription_status: subscription.status as any,
-                subscription_type: planType,
-                updated_at: new Date().toISOString() // Force timestamp update
+                subscription_type: planDetails.plan_type,
+                updated_at: new Date().toISOString()
               })
               .eq("id", userId);
               
-            console.log(`[Stripe] ✅ Subscription updated: ${userId} -> ${planType}`);
+            console.log(`[Stripe] ✅ Subscription updated: ${userId} -> ${planDetails.plan_type} (${planDetails.billing_interval})`);
           }
         }
 
