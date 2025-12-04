@@ -43,7 +43,7 @@ function fromBase64(b64: string): Uint8Array {
 async function deriveKey(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
   const keyMaterial = await crypto.subtle.importKey("raw", textEncoder.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
   
-  // Type assertion to satisfy TypeScript's strict type checking in Next.js 15
+  // @ts-ignore - Strict type checking in Next.js 15 complains about BufferSource compatibility despite runtime safety
   return crypto.subtle.deriveKey(
     { name: "PBKDF2", salt: salt as any, iterations: 250000, hash: "SHA-256" },
     keyMaterial,
@@ -76,7 +76,7 @@ export async function decryptJSON(envelope: any, passphrase: string): Promise<un
   const key = await deriveKey(passphrase, salt);
   const ciphertext = fromBase64(envelope.ciphertext);
   
-  // Type assertion to satisfy TypeScript's strict type checking in Next.js 15
+  // @ts-ignore - Strict type checking in Next.js 15 complains about BufferSource compatibility
   const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ciphertext as any);
   const decoded = textDecoder.decode(new Uint8Array(plaintext));
   return JSON.parse(decoded);
