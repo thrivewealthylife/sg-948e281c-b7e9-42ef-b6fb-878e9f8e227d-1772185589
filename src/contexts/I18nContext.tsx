@@ -7,15 +7,15 @@ import ar from "@/locales/ar/common.json";
 type Language = "en" | "fr" | "es" | "ar";
 type Direction = "ltr" | "rtl";
 
-const dictionaries: Record&lt;Language, Record&lt;string, any&gt;&gt; = {
+const dictionaries: Record<Language, Record<string, any>> = {
   en,
   fr,
   es,
   ar
 };
 
-function getNested(obj: Record&lt;string, any&gt;, path: string): string | undefined {
-  return path.split(".").reduce&lt;any&gt;((acc, key) => {
+function getNested(obj: Record<string, any>, path: string): string | undefined {
+  return path.split(".").reduce<any>((acc, key) => {
     if (acc && typeof acc === "object" && key in acc) return acc[key];
     return undefined;
   }, obj);
@@ -29,7 +29,7 @@ interface I18nContextValue {
   t: (key: string, fallback?: string) => string;
 }
 
-const I18nContext = createContext&lt;I18nContextValue | undefined&gt;(undefined);
+const I18nContext = createContext<I18nContextValue | undefined>(undefined);
 
 interface I18nProviderProps {
   children: ReactNode;
@@ -37,7 +37,7 @@ interface I18nProviderProps {
 }
 
 export function I18nProvider({ children, defaultLang = "en" }: I18nProviderProps) {
-  const [lang, setLangState] = useState&lt;Language&gt;(defaultLang);
+  const [lang, setLangState] = useState<Language>(defaultLang);
   const dir: Direction = lang === "ar" ? "rtl" : "ltr";
 
   useEffect(() => {
@@ -77,7 +77,7 @@ export function I18nProvider({ children, defaultLang = "en" }: I18nProviderProps
     [lang, dir, changeLanguage, t]
   );
 
-  return &lt;I18nContext.Provider value={value}&gt;{children}&lt;/I18nContext.Provider&gt;;
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
 export function useI18n(): I18nContextValue {
