@@ -477,22 +477,31 @@ export default function SettingsPage() {
 
       // 2. Verify by reading back from database immediately
       console.log("[Settings] 🔍 Verifying saved settings...");
-      // Bypass cache for verification
       const savedPrefs = await profileService.getPreferences(profile.id);
       
       const savedEnabled = savedPrefs.tts?.enabled ?? false;
       
       if (savedEnabled !== ttsEnabled) {
-        console.warn("[Settings] ⚠️ Verification failed! Saved:", ttsEnabled, "Got:", savedEnabled);
-        throw new Error("Settings verified as NOT saved. Database returned different value.");
+        console.warn("[Settings] ⚠️ Verification failed! Saved:", ttsEnabled, "Got:", savedEnabled, {
+          rawPrefs: savedPrefs
+        });
+        
+        toast({
+          title: "Settings Saved (Verification Mismatch)",
+          description: "We saved your TTS settings, but the database returned a different value. This may be due to profile sync. Try refreshing the page.",
+          variant: "destructive"
+        });
+      } else {
+        console.log("[Settings] ✅ Verification passed!", {
+          enabled: savedEnabled,
+          rawPrefs: savedPrefs
+        });
+        
+        toast({
+          title: "Settings Saved & Verified",
+          description: "Your text-to-speech preferences have been successfully saved to the database.",
+        });
       }
-      
-      console.log("[Settings] ✅ Verification passed!");
-      
-      toast({
-        title: "Settings Saved & Verified",
-        description: "Your text-to-speech preferences have been successfully saved to the database.",
-      });
     } catch (error: any) {
       console.error("[Settings] ❌ Save failed:", error);
       toast({

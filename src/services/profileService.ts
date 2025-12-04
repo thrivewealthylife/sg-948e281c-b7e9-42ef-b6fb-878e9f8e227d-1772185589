@@ -454,8 +454,8 @@ export const profileService = {
         if ((error as any).code === "PGRST116") {
           console.warn("[ProfileService] ⚠️ No profile row found for user in getPreferences:", {
             userId,
-            code: error.code,
-            message: error.message,
+            code: (error as any).code,
+            message: (error as any).message,
           });
           // Return default empty preferences instead of throwing
           return { tts: {} };
