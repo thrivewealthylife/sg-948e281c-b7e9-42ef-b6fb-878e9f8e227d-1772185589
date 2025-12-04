@@ -56,7 +56,21 @@ async function getAuthToken(): Promise<{ token: string; userId: string } | null>
 }
 
 export const billingService = {
-  async startCheckout(params: CheckoutParams): Promise<CheckoutResult> {
+  async startCheckout({
+    planType,
+    billingInterval,
+    successUrl,
+    cancelUrl,
+    promotionCodeId,
+    testMode = false,
+  }: {
+    planType: "premium" | "lifetime";
+    billingInterval?: "month" | "year" | "one_time";
+    successUrl?: string;
+    cancelUrl?: string;
+    promotionCodeId?: string;
+    testMode?: boolean;
+  }): Promise<{ ok: true; url: string; sessionId: string } | { ok: false; error: string }> {
     const auth = await getAuthToken();
     
     if (!auth) {
@@ -80,8 +94,13 @@ export const billingService = {
           Authorization: `Bearer ${auth.token}`,
         },
         body: JSON.stringify({
-          ...params,
-          userId: auth.userId, // CRITICAL: Always pass userId
+          planType,
+          billingInterval,
+          successUrl,
+          cancelUrl,
+          promotionCodeId,
+          userId: auth.userId,
+          testMode,
         }),
         signal: controller.signal,
       });

@@ -177,9 +177,10 @@ export default function PricingPage() {
           variant: "destructive",
         });
       } else {
-        // Store the validated coupon data
+        // Store the validated coupon data INCLUDING promotion code ID
         setAppliedCoupon({
           code: result.code,
+          promotionCodeId: result.promotionCodeId, // Store the promotion code ID
           type: result.type,
           percentOff: result.percentOff,
           amountOff: result.amountOff,
@@ -309,7 +310,7 @@ export default function PricingPage() {
         const result = await billingService.startCheckout({ 
           planType,
           billingInterval: billingInterval as "month" | "year",
-          couponCode: appliedCoupon?.code // Pass coupon code if applied
+          promotionCodeId: appliedCoupon?.promotionCodeId // Pass promotion code ID instead of code string
         });
 
         if (result.ok && result.url) {

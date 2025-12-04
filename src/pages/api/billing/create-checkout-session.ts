@@ -15,7 +15,7 @@ export default async function handler(
   }
 
   try {
-    const { planType, priceId, successUrl, cancelUrl, couponCode, userId, testMode, billingInterval } = req.body;
+    const { planType, priceId, successUrl, cancelUrl, promotionCodeId, userId, testMode, billingInterval } = req.body;
 
     console.log("[Checkout API] Request received:", {
       planType,
@@ -23,7 +23,7 @@ export default async function handler(
       billingInterval,
       hasUserId: !!userId,
       userId: userId, // Log the actual userId for debugging
-      hasCoupon: !!couponCode,
+      hasPromotionCode: !!promotionCodeId,
       testMode,
     });
 
@@ -195,7 +195,10 @@ export default async function handler(
         plan: plan.plan_type === "lifetime" ? "lifetime" : "premium", // CRITICAL: Pass plan type
         billing_interval: plan.billing_interval || "month",
       },
-      ...(couponCode && { discounts: [{ coupon: couponCode }] }),
+      // Use promotion code ID if provided
+      ...(promotionCodeId && { 
+        discounts: [{ promotion_code: promotionCodeId }] 
+      }),
     };
 
     console.log("[Checkout API] Creating session with params:", {
@@ -203,6 +206,7 @@ export default async function handler(
       customer: customerId,
       client_reference_id: userId,
       metadata: sessionParams.metadata,
+      hasDiscount: !!promotionCodeId,
     });
 
     const session = await stripe.checkout.sessions.create(sessionParams);

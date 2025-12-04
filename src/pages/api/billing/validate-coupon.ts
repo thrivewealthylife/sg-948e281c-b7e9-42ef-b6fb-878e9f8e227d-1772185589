@@ -7,6 +7,7 @@ import { envStripeSecretKey } from "@/lib/env";
 type SuccessResponse = {
   ok: true;
   code: string;
+  promotionCodeId: string; // Add promotion code ID
   type: "percent" | "amount";
   percentOff?: number | null;
   amountOff?: number | null;
@@ -96,6 +97,7 @@ export default async function handler(
       res.status(200).json({
         ok: true,
         code: couponCode.trim(),
+        promotionCodeId: promo.id, // Return the promotion code ID
         type: "percent",
         percentOff: coupon.percent_off,
         amountOff: null,
@@ -108,6 +110,7 @@ export default async function handler(
       res.status(200).json({
         ok: true,
         code: couponCode.trim(),
+        promotionCodeId: promo.id, // Return the promotion code ID
         type: "amount",
         amountOff: coupon.amount_off,
         currency: coupon.currency ?? null,
@@ -119,6 +122,7 @@ export default async function handler(
     res.status(200).json({
       ok: true,
       code: couponCode.trim(),
+      promotionCodeId: promo.id, // Return the promotion code ID
       type: "percent",
       percentOff: null,
       amountOff: null,
