@@ -455,13 +455,16 @@ export const profileService = {
     try {
       const { data, error } = await supabase
         .from("profiles")
-        .select("preferences")
+        .select("tts_preferences, theme")
         .eq("id", userId)
         .single();
 
       if (error) throw error;
 
-      const preferences = (data?.preferences as Preferences) || {};
+      const preferences: Preferences = {
+        tts: (data?.tts_preferences as Preferences["tts"]) || {},
+        theme: (data?.theme as Preferences["theme"]) || "system",
+      };
       
       console.log("[ProfileService] 📥 Retrieved preferences from DB:", preferences);
       
@@ -498,7 +501,10 @@ export const profileService = {
 
       const { error } = await supabase
         .from("profiles")
-        .update({ preferences: updatedPrefs })
+        .update({ 
+          tts_preferences: updatedPrefs.tts,
+          theme: updatedPrefs.theme
+        })
         .eq("id", userId);
 
       if (error) throw error;
