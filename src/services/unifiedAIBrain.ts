@@ -486,7 +486,7 @@ class UnifiedAIBrain {
       // Load progress data
       const { data: progressData } = await supabase
         .from("user_progress")
-        .select("streak_count, total_sessions, last_practice_date")
+        .select("streak_count, total_sessions, last_session_at")
         .eq("user_id", userId)
         .order("updated_at", { ascending: false })
         .limit(1)

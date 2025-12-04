@@ -3762,6 +3762,7 @@ export type Database = {
           milestones_achieved: string[] | null
           pillar_id: string
           streak_count: number | null
+          total_sessions: number | null
           total_sessions_completed: number | null
           updated_at: string | null
           user_id: string
@@ -3775,6 +3776,7 @@ export type Database = {
           milestones_achieved?: string[] | null
           pillar_id: string
           streak_count?: number | null
+          total_sessions?: number | null
           total_sessions_completed?: number | null
           updated_at?: string | null
           user_id: string
@@ -3788,6 +3790,7 @@ export type Database = {
           milestones_achieved?: string[] | null
           pillar_id?: string
           streak_count?: number | null
+          total_sessions?: number | null
           total_sessions_completed?: number | null
           updated_at?: string | null
           user_id?: string
