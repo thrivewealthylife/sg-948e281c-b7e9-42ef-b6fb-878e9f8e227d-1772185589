@@ -37,6 +37,7 @@ export default function SettingsPage() {
   const [fullName, setFullName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [loadingPortal, setLoadingPortal] = useState(false);
   const [showCropModal, setShowCropModal] = useState(false);
   const [imageToCrop, setImageToCrop] = useState<string | null>(null);
 
@@ -192,7 +193,6 @@ export default function SettingsPage() {
   };
 
   const handleManageSubscription = async () => {
-    setLoading(true);
     try {
       setLoadingPortal(true);
       const result = await billingService.openCustomerPortal();
@@ -212,7 +212,7 @@ export default function SettingsPage() {
         variant: "destructive",
       });
     } finally {
-      setLoading(false);
+      setLoadingPortal(false);
     }
   };
 
@@ -288,8 +288,8 @@ export default function SettingsPage() {
                 {profile && profile.plan !== 'free' && (
                   <div className="mb-6">
                     <p className="mb-4">You are currently on the <span className="font-bold">{profile.billing_interval === 'year' ? 'Yearly' : 'Monthly'} Plan</span>.</p>
-                    <Button onClick={handleManageSubscription} disabled={loading}>
-                      {loading ? 'Loading...' : 'Manage in Stripe Portal'}
+                    <Button onClick={handleManageSubscription} disabled={loadingPortal}>
+                      {loadingPortal ? 'Loading...' : 'Manage in Stripe Portal'}
                     </Button>
                   </div>
                 )}

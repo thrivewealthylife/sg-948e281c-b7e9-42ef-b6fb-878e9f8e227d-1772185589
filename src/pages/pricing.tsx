@@ -313,13 +313,17 @@ export default function PricingPage() {
           promotionCodeId: appliedCoupon?.promotionCodeId // Pass promotion code ID instead of code string
         });
 
-        if (result.ok && result.url) {
-          console.log("[Pricing] ✅ Checkout session created, redirecting to:", result.url.substring(0, 50) + "...");
-          toast({
-            title: "Redirecting to checkout",
-            description: "Opening secure Stripe checkout...",
-          });
-          window.location.href = result.url;
+        if (result.ok) {
+          if (result.url) {
+            console.log("[Pricing] ✅ Checkout session created, redirecting to:", result.url.substring(0, 50) + "...");
+            toast({
+              title: "Redirecting to checkout",
+              description: "Opening secure Stripe checkout...",
+            });
+            window.location.href = result.url;
+          } else {
+             throw new Error("Checkout session created, but no URL was returned.");
+          }
         } else {
           console.error("[Pricing] Checkout failed:", result);
           throw new Error(result.error || "Failed to create checkout session.");
