@@ -102,7 +102,6 @@ export function Navigation() {
     { href: "/", label: "Home", icon: Home },
     { href: "/pillars", label: "Pillars", icon: BookOpen },
     { href: "/today", label: "Today", icon: Calendar },
-    { href: "/transformation-journeys", label: "Journeys", icon: Sparkles },
   ];
 
   return (
@@ -160,6 +159,14 @@ export function Navigation() {
             </DropdownMenuContent>
           </DropdownMenu>
 
+          {/* Journeys Link */}
+          <Link href="/transformation-journeys">
+            <Button variant="ghost" size="sm" className="gap-2">
+              <Sparkles className="w-4 h-4" />
+              Journeys
+            </Button>
+          </Link>
+
           {/* Explore Link */}
           <Link href="/explore">
             <Button variant="ghost" size="sm" className="gap-2">
@@ -214,6 +221,34 @@ export function Navigation() {
                           </Link>
                         );
                       })}
+                      
+                      {/* Journeys Link */}
+                      <Link 
+                        href="/transformation-journeys"
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        <Button 
+                          variant="ghost" 
+                          className="w-full justify-start gap-3 h-12"
+                        >
+                          <Sparkles className="w-5 h-5" />
+                          <span className="font-medium">Journeys</span>
+                        </Button>
+                      </Link>
+
+                      {/* Explore Link */}
+                      <Link 
+                        href="/explore"
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        <Button 
+                          variant="ghost" 
+                          className="w-full justify-start gap-3 h-12"
+                        >
+                          <BookOpen className="w-5 h-5" />
+                          <span className="font-medium">Explore</span>
+                        </Button>
+                      </Link>
                     </div>
                   </div>
 
