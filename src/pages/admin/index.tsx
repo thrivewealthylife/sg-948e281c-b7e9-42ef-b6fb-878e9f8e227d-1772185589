@@ -49,7 +49,7 @@ import {
   Check,
   AlertCircle,
   AlertTriangle,
-  Database,
+  Database as DatabaseIcon,
   Zap,
   Send,
   Volume2,
@@ -73,6 +73,7 @@ import {
   ShortItem
 } from "@/services/contentLibraryService";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
 import {
   Select,
   SelectContent,
@@ -1287,7 +1288,7 @@ export default function AdminDashboard() {
     { 
       id: "supabase", 
       name: "Supabase", 
-      icon: Database, 
+      icon: DatabaseIcon, 
       description: "Backend database, authentication, and storage", 
       status: "connected" as const, 
       color: "text-green-600 dark:text-green-400", 
@@ -1965,7 +1966,7 @@ export default function AdminDashboard() {
                   {selectedIntegration === "supabase" && (
                     <div className="space-y-4">
                       <Alert>
-                        <Database className="h-4 w-4" />
+                        <DatabaseIcon className="h-4 w-4" />
                         <AlertDescription>
                           <p className="font-medium mb-2">Supabase Configuration</p>
                           <p className="text-sm">Supabase is already connected! Your environment variables are configured.</p>
