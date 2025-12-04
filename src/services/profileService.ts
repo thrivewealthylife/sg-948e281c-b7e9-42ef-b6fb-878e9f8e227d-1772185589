@@ -478,13 +478,12 @@ export const profileService = {
 
   async updatePreferences(userId: string, preferences: Partial<Preferences>): Promise<void> {
     try {
-      const updatePayload: { tts_preferences?: Json; } = {};
+      const updatePayload: { tts_preferences?: Json } = {};
 
       if (preferences.tts) {
-        // Get current TTS preferences to merge, ensuring we don't wipe existing ones
-        const currentPrefs = await this.getPreferences(userId);
-        const newTtsPrefs = { ...(currentPrefs.tts || {}), ...preferences.tts };
-        updatePayload.tts_preferences = newTtsPrefs as Json;
+        // FIXED: Don't fetch current prefs during update - just save what's provided
+        // The frontend is responsible for maintaining the full state
+        updatePayload.tts_preferences = preferences.tts as Json;
       }
 
       if (Object.keys(updatePayload).length === 0) {
@@ -504,13 +503,13 @@ export const profileService = {
         throw error;
       }
 
-      // Update cache with the latest full preferences state
-      const updatedPrefs = await this.getPreferences(userId);
+      // Clear and update cache with the new preferences
       const cacheKey = `preferences_${userId}`;
+      preferencesCache.delete(cacheKey);
+      
+      // Cache the newly saved preferences
       const newCachedPrefs: Preferences = {
-        ...updatedPrefs,
-        ...preferences,
-        tts: updatePayload.tts_preferences ? (updatePayload.tts_preferences as Preferences['tts']) : updatedPrefs.tts,
+        tts: preferences.tts
       };
       preferencesCache.set(cacheKey, newCachedPrefs);
       
