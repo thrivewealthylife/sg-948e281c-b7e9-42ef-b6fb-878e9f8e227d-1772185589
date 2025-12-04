@@ -111,7 +111,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   const router = useRouter();
   const { user, profile, logout, loading, refreshProfile } = useUniversalAuth();
   const isOnline = useOnlineStatus();
-  const { lang, dir } = useI18n();
+  const { language, dir } = useI18n();
   const [loadingTimedOut, setLoadingTimedOut] = useState(false);
   const [isRefreshingProfile, setIsRefreshingProfile] = useState(false);
   const { toast } = useToast();
@@ -316,7 +316,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   }
 
   return (
-    <div className="min-h-screen bg-background app-shell">
+    <div className="min-h-screen bg-background app-shell" dir={dir}>
       {!isOnline && (
         <Alert variant="destructive" className="fixed top-16 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-2rem)] max-w-md rounded-lg shadow-lg">
           <WifiOff className="h-4 w-4" />
