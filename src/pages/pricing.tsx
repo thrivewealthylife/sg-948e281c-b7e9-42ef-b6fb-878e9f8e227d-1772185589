@@ -47,35 +47,26 @@ export default function PricingPage() {
   const { user, profile, loading: authLoading } = useUniversalAuth();
   const { toast } = useToast();
   const router = useRouter();
-  const [starting, setStarting] = useState<"monthly" | "yearly" | "lifetime" | null>(null);
+  const [starting, setStarting] = useState<"monthly" | "yearly" | null>(null);
   const [openingPortal, setOpeningPortal] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [pricingPlans, setPricingPlans] = useState<PricingPlan[]>([]);
   const [loadingPlans, setLoadingPlans] = useState(true);
   const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("yearly");
 
-  // 🔍 LIFETIME DETECTION: Check if user already has lifetime membership
+  // 🔍 REMOVED: Lifetime membership detection - handled in Stripe now
   const hasLifetimeMembership = useMemo(() => {
-    if (!profile) return false;
-    
-    const plan = profile.plan?.toLowerCase();
-    const subType = profile.subscription_type?.toLowerCase();
-    const status = profile.subscription_status?.toLowerCase();
-    
-    const hasLifetimePlan = plan === 'lifetime' || subType === 'lifetime';
-    const isActive = status === 'active';
-    
-    return hasLifetimePlan && isActive;
-  }, [profile]);
+    return false; // Lifetime now handled externally in Stripe
+  }, []);
 
   const preselectedPlan = useMemo(() => {
     const plan = typeof router.query.plan === "string" ? router.query.plan : null;
     if (plan === "premium-monthly") return "monthly";
     if (plan === "premium-yearly") return "yearly";
     if (plan === "premium") return "yearly";
-    if (plan === "lifetime") return "lifetime";
+    // REMOVED: lifetime plan preselection
     return null;
-  }, [router.query.plan]) as "monthly" | "yearly" | "lifetime" | null;
+  }, [router.query.plan]) as "monthly" | "yearly" | null;
 
   // Load pricing plans from database
   useEffect(() => {
@@ -84,7 +75,7 @@ export default function PricingPage() {
         const { data, error } = await supabase
           .from("pricing_plans")
           .select("*")
-          .in("plan_type", ["premium", "lifetime"])
+          .eq("plan_type", "premium") // REMOVED: lifetime from query
           .order("price", { ascending: true });
 
         if (error) {
@@ -128,10 +119,7 @@ export default function PricingPage() {
     const yearlyPlan = pricingPlans.find(
       (p) => p.plan_type === "premium" && p.billing_interval === "year"
     );
-    // SIMPLIFIED: Only look for lifetime/one_time plan
-    const lifetimePlan = pricingPlans.find(
-      (p) => p.plan_type === "lifetime" && p.billing_interval === "one_time"
-    );
+    // REMOVED: lifetime plan lookup
 
     return {
       monthly: {
@@ -142,15 +130,12 @@ export default function PricingPage() {
         plan: yearlyPlan,
         amountUSD: yearlyPlan?.price,
       },
-      lifetime: {
-        plan: lifetimePlan,
-        amountUSD: lifetimePlan?.price,
-      },
+      // REMOVED: lifetime object
     };
   }, [pricingPlans]);
 
   const startCheckout = useCallback(
-    async (which: "monthly" | "yearly" | "lifetime") => {
+    async (which: "monthly" | "yearly") => { // REMOVED: lifetime from type
       // CRITICAL: Check authentication first
       if (!user) {
         toast({
@@ -194,17 +179,15 @@ export default function PricingPage() {
       try {
         const planDetails = which === "monthly" 
           ? plans.monthly.plan
-          : which === "yearly"
-          ? plans.yearly.plan
-          : plans.lifetime.plan;
+          : plans.yearly.plan; // REMOVED: lifetime condition
 
         if (!planDetails) {
           throw new Error("The selected plan is not currently available. Please contact support.");
         }
         
-        // Determine plan type and billing interval based on selection
-        const planType: "premium" | "lifetime" = which === "lifetime" ? "lifetime" : "premium";
-        const billingInterval = which === "monthly" ? "month" : which === "yearly" ? "year" : "one_time";
+        // SIMPLIFIED: Only premium plan type now
+        const planType: "premium" = "premium";
+        const billingInterval = which === "monthly" ? "month" : "year";
 
         console.log("[Pricing] Starting checkout:", {
           which,
@@ -221,10 +204,9 @@ export default function PricingPage() {
           description: "Please wait while we create your secure checkout session.",
         });
 
-        // Pass planType and billingInterval to the API. userId is injected by billingService from session.
         const result = await billingService.startCheckout({ 
           planType,
-          billingInterval: billingInterval as "month" | "year" | "one_time"
+          billingInterval: billingInterval as "month" | "year"
         });
 
         if (result.ok && result.url) {
@@ -329,17 +311,7 @@ export default function PricingPage() {
         </div>
 
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
-          {/* ✅ LIFETIME MEMBER NOTICE */}
-          {hasLifetimeMembership && (
-            <Alert className="max-w-4xl mx-auto mb-8 border-2 border-green-500 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20">
-              <Crown className="h-6 w-6 text-green-600 dark:text-green-400" />
-              <AlertDescription className="text-green-800 dark:text-green-200 ml-2">
-                <strong className="text-lg">🎉 You have Lifetime Access!</strong>
-                <br />
-                <span className="text-base">You already own a lifetime membership. Enjoy unlimited access to all current and future content.</span>
-              </AlertDescription>
-            </Alert>
-          )}
+          {/* REMOVED: Lifetime member notice */}
 
           {/* Global error alert */}
           {checkoutError && (
@@ -349,7 +321,7 @@ export default function PricingPage() {
             </Alert>
           )}
 
-          {/* Main Pricing Layout - NEW STRUCTURE */}
+          {/* Main Pricing Layout - SIMPLIFIED (No Lifetime Card) */}
           <div className="max-w-7xl mx-auto">
             <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-start">
               {/* LEFT: Features Block */}
@@ -437,7 +409,7 @@ export default function PricingPage() {
                 </div>
               </div>
 
-              {/* RIGHT: Pricing Options with Tabs */}
+              {/* RIGHT: Pricing Options with Tabs (Monthly/Yearly Only) */}
               <div className="space-y-6">
                 <Card className="border-2 border-brand-primary/30 shadow-2xl">
                   <CardHeader className="space-y-6">
@@ -611,74 +583,7 @@ export default function PricingPage() {
                   </CardContent>
                 </Card>
 
-                {/* Lifetime Option - Separate Card */}
-                <Card className="border-2 border-amber-500/50 shadow-xl bg-gradient-to-br from-amber-50/50 to-orange-50/50 dark:from-amber-950/20 dark:to-orange-950/20">
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Badge className="bg-amber-600 text-white mb-2">
-                          <InfinityIcon className="w-4 h-4 mr-1" />
-                          Best Value
-                        </Badge>
-                        <CardTitle className="text-2xl">Lifetime Access</CardTitle>
-                        <CardDescription>One payment. Forever access.</CardDescription>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="text-center space-y-2">
-                      <div className="flex items-baseline justify-center gap-2">
-                        <span className="text-4xl font-bold">
-                          <PriceOrNotice amount={plans.lifetime.amountUSD} />
-                        </span>
-                      </div>
-                      <p className="text-sm text-amber-700 dark:text-amber-300 font-medium">
-                        One-time payment • All future content included
-                      </p>
-                    </div>
-
-                    <ul className="space-y-3">
-                      <li className="flex items-center gap-3">
-                        <Check className="w-5 h-5 text-green-600 flex-shrink-0" />
-                        <span className="text-sm">Everything in the yearly plan</span>
-                      </li>
-                      <li className="flex items-center gap-3">
-                        <Check className="w-5 h-5 text-green-600 flex-shrink-0" />
-                        <span className="text-sm">All future content & features</span>
-                      </li>
-                      <li className="flex items-center gap-3">
-                        <Check className="w-5 h-5 text-green-600 flex-shrink-0" />
-                        <span className="text-sm">VIP community access</span>
-                      </li>
-                      <li className="flex items-center gap-3">
-                        <Check className="w-5 h-5 text-green-600 flex-shrink-0" />
-                        <span className="text-sm">No recurring payments ever</span>
-                      </li>
-                    </ul>
-
-                    <Button
-                      size="lg"
-                      variant="outline"
-                      className="w-full h-14 text-lg gap-2 border-2 border-amber-600 hover:bg-amber-600 hover:text-white"
-                      onClick={() => startCheckout("lifetime")}
-                      disabled={starting !== null || !plans.lifetime.plan}
-                    >
-                      {starting === "lifetime" ? (
-                        <>
-                          <Loader2 className="w-5 h-5 animate-spin" />
-                          Processing...
-                        </>
-                      ) : !plans.lifetime.plan ? (
-                        "Not available"
-                      ) : (
-                        <>
-                          Get Lifetime Access
-                          <ArrowRight className="w-5 h-5" />
-                        </>
-                      )}
-                    </Button>
-                  </CardContent>
-                </Card>
+                {/* REMOVED: Lifetime Option Card - handled in Stripe now */}
               </div>
             </div>
           </div>

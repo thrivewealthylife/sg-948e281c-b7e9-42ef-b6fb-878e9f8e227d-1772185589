@@ -200,11 +200,11 @@ export default function AdminDashboard() {
   const [selectedIntegration, setSelectedIntegration] = useState<string | null>(null);
   const [integrationApiKey, setIntegrationApiKey] = useState("");
 
-  // NEW: Unified billing state
+  // NEW: Unified billing state (REMOVED lifetime plan)
   const [billingPlans, setBillingPlans] = useState<BillingPlan[]>([
     { id: "1", name: "Premium Monthly", type: "premium", interval: "month", price: "", stripeId: "", isDirty: false },
     { id: "2", name: "Premium Yearly", type: "premium", interval: "year", price: "", stripeId: "", isDirty: false },
-    { id: "3", name: "Lifetime Access", type: "lifetime", interval: "one_time", price: "", stripeId: "", isDirty: false }
+    // REMOVED: Lifetime Access plan - handled in Stripe now
   ]);
   const [savingPlanId, setSavingPlanId] = useState<string | null>(null);
   const [loadingBilling, setLoadingBilling] = useState(true);
@@ -391,20 +391,20 @@ export default function AdminDashboard() {
     }
   };
 
-  // NEW: Load billing plans
+  // NEW: Load billing plans (REMOVED lifetime)
   const loadBillingPlans = async () => {
     try {
       setLoadingBilling(true);
-      const [premiumMonthly, premiumYearly, lifetime] = await Promise.all([
+      const [premiumMonthly, premiumYearly] = await Promise.all([
         pricingService.getPlanByInterval("premium", "month"),
         pricingService.getPlanByInterval("premium", "year"),
-        pricingService.getPlan("lifetime"),
+        // REMOVED: lifetime plan loading
       ]);
 
       console.log("[Admin Billing] Loaded plans from database:", {
         premiumMonthly: premiumMonthly ? { price: premiumMonthly.price, stripeId: premiumMonthly.stripe_price_id } : null,
         premiumYearly: premiumYearly ? { price: premiumYearly.price, stripeId: premiumYearly.stripe_price_id } : null,
-        lifetime: lifetime ? { price: lifetime.price, stripeId: lifetime.stripe_price_id } : null,
+        // REMOVED: lifetime logging
       });
 
       // CRITICAL: Set isDirty to false after loading from database
@@ -416,7 +416,7 @@ export default function AdminDashboard() {
           interval: "month",
           price: premiumMonthly?.price?.toString() || "",
           stripeId: premiumMonthly?.stripe_price_id || "",
-          isDirty: false // CRITICAL: Always false when loading from DB
+          isDirty: false
         },
         {
           id: "2",
@@ -425,17 +425,9 @@ export default function AdminDashboard() {
           interval: "year",
           price: premiumYearly?.price?.toString() || "",
           stripeId: premiumYearly?.stripe_price_id || "",
-          isDirty: false // CRITICAL: Always false when loading from DB
+          isDirty: false
         },
-        {
-          id: "3",
-          name: "Lifetime Access",
-          type: "lifetime",
-          interval: "one_time",
-          price: lifetime?.price?.toString() || "",
-          stripeId: lifetime?.stripe_price_id || "",
-          isDirty: false // CRITICAL: Always false when loading from DB
-        }
+        // REMOVED: Lifetime Access object
       ]);
     } catch (error) {
       console.error("[Admin Billing] Error loading billing plans:", error);
