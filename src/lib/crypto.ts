@@ -28,18 +28,20 @@ function fromBase64(b64: string): Uint8Array {
     for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
     return bytes;
   }
-  return new Uint8Array(Buffer.from(b64, "base64"));
+  // Convert Buffer to proper Uint8Array with standard ArrayBuffer
+  const buffer = Buffer.from(b64, "base64");
+  const bytes = new Uint8Array(buffer.length);
+  for (let i = 0; i < buffer.length; i++) {
+    bytes[i] = buffer[i];
+  }
+  return bytes;
 }
 
 async function deriveKey(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
   const keyMaterial = await crypto.subtle.importKey("raw", textEncoder.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
   
-  // Create a new Uint8Array with a proper ArrayBuffer (not ArrayBufferLike)
-  const saltBuffer = new Uint8Array(salt.length);
-  saltBuffer.set(salt);
-  
   return crypto.subtle.deriveKey(
-    { name: "PBKDF2", salt: saltBuffer as BufferSource, iterations: 250000, hash: "SHA-256" },
+    { name: "PBKDF2", salt, iterations: 250000, hash: "SHA-256" },
     keyMaterial,
     { name: "AES-GCM", length: 256 },
     false,
@@ -70,11 +72,7 @@ export async function decryptJSON(envelope: any, passphrase: string): Promise<un
   const key = await deriveKey(passphrase, salt);
   const ciphertext = fromBase64(envelope.ciphertext);
   
-  // Create a new Uint8Array with a proper ArrayBuffer (not ArrayBufferLike)
-  const ciphertextBuffer = new Uint8Array(ciphertext.length);
-  ciphertextBuffer.set(ciphertext);
-  
-  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ciphertextBuffer as BufferSource);
+  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ciphertext);
   const decoded = textDecoder.decode(new Uint8Array(plaintext));
   return JSON.parse(decoded);
 }
