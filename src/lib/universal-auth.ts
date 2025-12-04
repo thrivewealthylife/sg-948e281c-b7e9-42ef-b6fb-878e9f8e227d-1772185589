@@ -142,6 +142,14 @@ export async function refreshProfile(): Promise<void> {
     return;
   }
 
+  // Check if there's an active session before proceeding
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) {
+    console.warn("[UAC] Cannot refresh profile - no active session");
+    updateAuthState({ profile: null, loading: false });
+    return;
+  }
+
   try {
     console.log("[UAC] 🔄 Refreshing profile...");
     
@@ -285,9 +293,18 @@ export async function logout(): Promise<{ error: Error | null }> {
   try {
     console.log("[UAC] 🚪 Logging out...");
 
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
+    // Check if there's an active session before attempting to sign out
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (session) {
+      // Only call signOut if there's an active session
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+    } else {
+      console.log("[UAC] ℹ️ No active session to sign out from");
+    }
 
+    // Clear local state regardless of whether there was a session
     profileService.clearCache();
 
     updateAuthState({
@@ -301,6 +318,16 @@ export async function logout(): Promise<{ error: Error | null }> {
     return { error: null };
   } catch (error) {
     console.error("[UAC] Logout error:", error);
+    
+    // Even if logout fails, clear local state to ensure user is logged out locally
+    profileService.clearCache();
+    updateAuthState({
+      user: null,
+      profile: null,
+      session: null,
+      loading: false,
+    });
+    
     return { error: error as Error };
   }
 }
