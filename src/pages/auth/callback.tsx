@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
-import { getSession, fetchProfile, getAuthState } from "@/lib/universal-auth";
+import { supabase } from "@/integrations/supabase/client";
+import { fetchProfile, getAuthState } from "@/lib/universal-auth";
 import { Loader2 } from "lucide-react";
 
 export default function AuthCallback() {
@@ -10,26 +11,22 @@ export default function AuthCallback() {
 
   useEffect(() => {
     let mounted = true;
-    let retryCount = 0;
-    const MAX_RETRIES = 5;
-    const RETRY_DELAY = 1000;
 
     async function handleCallback() {
       try {
-        // Wait for the OAuth flow to complete
-        await new Promise(resolve => setTimeout(resolve, 500));
+        console.log("[Auth Callback] Starting OAuth callback handling...");
 
-        // Get the session
-        const session = await getSession();
+        // CRITICAL: Exchange the code for a session
+        // This is required for OAuth flows (Google, etc.)
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
 
-        if (!session?.user) {
-          if (retryCount < MAX_RETRIES) {
-            retryCount++;
-            console.log(`Retry ${retryCount}/${MAX_RETRIES}: Session not ready yet`);
-            setTimeout(handleCallback, RETRY_DELAY);
-            return;
-          }
+        if (sessionError) {
+          console.error("[Auth Callback] Session error:", sessionError);
+          throw sessionError;
+        }
 
+        if (!session) {
+          console.error("[Auth Callback] No session found after OAuth");
           if (mounted) {
             setStatus("error");
             setErrorMessage("Authentication failed. Please try again.");
@@ -37,59 +34,38 @@ export default function AuthCallback() {
           return;
         }
 
-        console.log("Session established:", session.user.id);
+        console.log("[Auth Callback] Session established:", session.user.id);
 
-        // CRITICAL: Ensure auth state is fully updated before redirecting
-        // Wait a moment for the auth state to propagate through the system
+        // Wait for auth state to update
         await new Promise(resolve => setTimeout(resolve, 500));
-        
-        // Verify auth state is actually set
-        const authState = getAuthState();
-        if (!authState.user) {
-          console.warn("Auth state not set yet, waiting longer...");
-          await new Promise(resolve => setTimeout(resolve, 1000));
-        }
 
-        // Try to fetch profile with retries
-        let profile = null;
-        let profileRetries = 0;
-        const MAX_PROFILE_RETRIES = 3;
-
-        while (!profile && profileRetries < MAX_PROFILE_RETRIES) {
-          profile = await fetchProfile();
-          
-          if (!profile) {
-            profileRetries++;
-            console.log(`Profile retry ${profileRetries}/${MAX_PROFILE_RETRIES}`);
-            await new Promise(resolve => setTimeout(resolve, 1000));
-          }
-        }
+        // Fetch profile
+        const profile = await fetchProfile(session.user.id);
 
         if (!mounted) return;
 
+        console.log("[Auth Callback] Profile loaded:", { 
+          hasProfile: !!profile,
+          onboardingComplete: profile?.onboarding_completed 
+        });
+
+        // Check if onboarding is needed
         const needsOnboarding = !profile?.onboarding_completed;
 
         if (needsOnboarding) {
-          console.log("Redirecting to onboarding");
+          console.log("[Auth Callback] Redirecting to onboarding");
           router.replace("/onboarding");
         } else {
-          console.log("Redirecting to today - NEVER to /welcome");
+          console.log("[Auth Callback] Redirecting to today");
           router.replace("/today");
         }
 
       } catch (error) {
-        console.error("Callback error:", error);
-        
-        if (retryCount < MAX_RETRIES) {
-          retryCount++;
-          console.log(`Retry ${retryCount}/${MAX_RETRIES} after error`);
-          setTimeout(handleCallback, RETRY_DELAY);
-          return;
-        }
+        console.error("[Auth Callback] Error:", error);
 
         if (mounted) {
           setStatus("error");
-          setErrorMessage("An error occurred during authentication. Please try again.");
+          setErrorMessage(error instanceof Error ? error.message : "An error occurred during authentication.");
         }
       }
     }

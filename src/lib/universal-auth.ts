@@ -374,22 +374,30 @@ export async function initialize(): Promise<void> {
               session: session,
               loading: !authState.profile || authState.profile.id !== session.user.id,
             });
-            // Always fetch profile if user exists and doesn't match current profile
+            
+            // Fetch profile for these events
             if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED" || event === "INITIAL_SESSION") {
-                await fetchProfile(session.user.id);
+              await fetchProfile(session.user.id);
             }
-          } else {
-            // This handles SIGNED_OUT and other cases where session is null
+          } else if (event === "SIGNED_OUT") {
+            // Only clear on explicit sign out
             profileService.clearCache();
             updateAuthState({ user: null, profile: null, session: null, loading: false });
           }
         });
       }
 
-      // Then, get the current session to initialize state on page load
-      const session = await getSession();
+      // Get current session - this will handle OAuth callback code exchange
+      const { data: { session }, error } = await supabase.auth.getSession();
+      
+      if (error) {
+        console.error("[UAC] ❌ Error getting session:", error);
+        updateAuthState({ user: null, profile: null, session: null, loading: false });
+        return;
+      }
+
       if (session?.user) {
-        console.log("[UAC] ✅ Session restored from storage:", { email: session.user.email });
+        console.log("[UAC] ✅ Session restored:", { email: session.user.email });
         updateAuthState({ user: session.user, session: session, loading: true });
         await fetchProfile(session.user.id);
       } else {
