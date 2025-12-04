@@ -102,7 +102,7 @@ export function Navigation() {
     { href: "/", label: "Home", icon: Home },
     { href: "/pillars", label: "Pillars", icon: BookOpen },
     { href: "/today", label: "Today", icon: Calendar },
-    { href: "/explore", label: "Explore", icon: Sparkles }, // NEW: Direct Explore link
+    { href: "/transformation-journeys", label: "Journeys", icon: Sparkles },
   ];
 
   return (
