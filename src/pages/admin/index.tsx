@@ -48,7 +48,12 @@ import {
   Crown,
   Check,
   AlertCircle,
-  AlertTriangle
+  AlertTriangle,
+  Database,
+  Zap,
+  Send,
+  Volume2,
+  ExternalLink
 } from "lucide-react";
 import { useRouter } from "next/router";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
@@ -68,7 +73,6 @@ import {
   ShortItem
 } from "@/services/contentLibraryService";
 import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
 import {
   Select,
   SelectContent,
@@ -200,6 +204,7 @@ export default function AdminDashboard() {
   const [showIntegrationDialog, setShowIntegrationDialog] = useState(false);
   const [selectedIntegration, setSelectedIntegration] = useState<string | null>(null);
   const [integrationApiKey, setIntegrationApiKey] = useState("");
+  const [integrationConfig, setIntegrationConfig] = useState<Record<string, string>>({});
 
   // NEW: Unified billing state with Free, Monthly, and Yearly plans
   const [billingPlans, setBillingPlans] = useState<BillingPlan[]>([
@@ -1065,7 +1070,11 @@ export default function AdminDashboard() {
   };
 
   const handleSaveIntegration = () => {
-    toast({ title: "Integration Connected", description: `${selectedIntegration} has been successfully connected` });
+    toast({ 
+      title: "Configuration Saved", 
+      description: `${selectedIntegration} configuration has been updated. Add the API keys in Softgen Environment settings.`,
+      duration: 8000
+    });
     setShowIntegrationDialog(false);
     setIntegrationApiKey("");
     setSelectedIntegration(null);
@@ -1260,8 +1269,86 @@ export default function AdminDashboard() {
     );
   }
 
+  // Enhanced integrations list with all services
   const integrations = [
-    { id: "stripe", name: "Stripe", icon: CreditCard, description: "Payment processing and subscription management", status: "connected" as const, color: "text-purple-600 dark:text-purple-400", bgColor: "bg-purple-50 dark:bg-purple-950/20", borderColor: "border-purple-200 dark:border-purple-800" }
+    { 
+      id: "stripe", 
+      name: "Stripe", 
+      icon: CreditCard, 
+      description: "Payment processing and subscription management", 
+      status: "connected" as const, 
+      color: "text-purple-600 dark:text-purple-400", 
+      bgColor: "bg-purple-50 dark:bg-purple-950/20", 
+      borderColor: "border-purple-200 dark:border-purple-800",
+      configUrl: "/admin",
+      docsUrl: "https://stripe.com/docs",
+      features: ["Subscriptions", "One-time payments", "Customer portal", "Webhooks"]
+    },
+    { 
+      id: "supabase", 
+      name: "Supabase", 
+      icon: Database, 
+      description: "Backend database, authentication, and storage", 
+      status: "connected" as const, 
+      color: "text-green-600 dark:text-green-400", 
+      bgColor: "bg-green-50 dark:bg-green-950/20", 
+      borderColor: "border-green-200 dark:border-green-800",
+      configUrl: "/admin",
+      docsUrl: "https://supabase.com/docs",
+      features: ["PostgreSQL database", "Auth", "Storage", "Edge Functions"]
+    },
+    { 
+      id: "resend", 
+      name: "Resend", 
+      icon: Mail, 
+      description: "Transactional email service for user notifications", 
+      status: "available" as const, 
+      color: "text-blue-600 dark:text-blue-400", 
+      bgColor: "bg-blue-50 dark:bg-blue-950/20", 
+      borderColor: "border-blue-200 dark:border-blue-800",
+      configUrl: "/admin",
+      docsUrl: "https://resend.com/docs",
+      features: ["Transactional emails", "Email templates", "Analytics", "Webhooks"]
+    },
+    { 
+      id: "ninjapipe", 
+      name: "NinjaPipe CRM", 
+      icon: Zap, 
+      description: "Customer relationship management and lead tracking", 
+      status: "available" as const, 
+      color: "text-orange-600 dark:text-orange-400", 
+      bgColor: "bg-orange-50 dark:bg-orange-950/20", 
+      borderColor: "border-orange-200 dark:border-orange-800",
+      configUrl: "/admin",
+      docsUrl: "https://ninjapipe.io/docs",
+      features: ["Lead tracking", "User sync", "Event tracking", "Analytics"]
+    },
+    { 
+      id: "openai", 
+      name: "OpenAI", 
+      icon: Sparkles, 
+      description: "AI-powered chat, content generation, and TTS", 
+      status: "connected" as const, 
+      color: "text-indigo-600 dark:text-indigo-400", 
+      bgColor: "bg-indigo-50 dark:bg-indigo-950/20", 
+      borderColor: "border-indigo-200 dark:border-indigo-800",
+      configUrl: "/admin/ai-control-center",
+      docsUrl: "https://platform.openai.com/docs",
+      features: ["GPT-4 Chat", "Text-to-speech", "Embeddings", "Vision"]
+    },
+    { 
+      id: "elevenlabs", 
+      name: "ElevenLabs", 
+      icon: Volume2, 
+      description: "Advanced text-to-speech with natural voices", 
+      status: "available" as const, 
+      color: "text-cyan-600 dark:text-cyan-400", 
+      bgColor: "bg-cyan-50 dark:bg-cyan-950/20", 
+      borderColor: "border-cyan-200 dark:border-cyan-800",
+      configUrl: "/admin/ai-control-center",
+      docsUrl: "https://elevenlabs.io/docs",
+      features: ["Premium voices", "Voice cloning", "Multi-language", "Low latency"]
+    }
   ];
 
   return (
@@ -1586,92 +1673,319 @@ export default function AdminDashboard() {
           </TabsContent>
           
           <TabsContent value="integrations" className="space-y-6">
-            <div className="grid md:grid-cols-2 gap-4">
+            {/* Integration Cards Grid */}
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {integrations.map((integration) => {
                 const Icon = integration.icon;
                 return (
-                  <Card key={integration.id} className={`${integration.bgColor} ${integration.borderColor}`}>
-                    <CardContent className="p-6 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 rounded-lg">
-                            <Icon className={`w-6 h-6 ${integration.color}`} />
-                          </div>
-                          <div>
-                            <h4 className="font-semibold">{integration.name}</h4>
-                            <Badge variant={integration.status === "connected" ? "default" : "outline"}>
-                              {integration.status}
-                            </Badge>
+                  <Card 
+                    key={integration.id} 
+                    className={`${integration.bgColor} ${integration.borderColor} border-2 transition-all hover:shadow-lg`}
+                  >
+                    <CardContent className="p-6">
+                      <div className="space-y-4">
+                        {/* Header */}
+                        <div className="flex items-start justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className={`p-3 rounded-xl ${integration.bgColor}`}>
+                              <Icon className={`w-6 h-6 ${integration.color}`} />
+                            </div>
+                            <div>
+                              <h3 className="font-semibold text-lg">{integration.name}</h3>
+                              <Badge 
+                                variant={integration.status === "connected" ? "default" : "outline"}
+                                className={integration.status === "connected" 
+                                  ? "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300" 
+                                  : ""}
+                              >
+                                {integration.status === "connected" && <Check className="w-3 h-3 mr-1" />}
+                                {integration.status === "connected" ? "Connected" : "Available"}
+                              </Badge>
+                            </div>
                           </div>
                         </div>
-                        {integration.status === "connected" && (
-                          <Badge className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300">
-                            <Check className="w-3 h-3 mr-1" />
-                            Active
-                          </Badge>
-                        )}
+
+                        {/* Description */}
+                        <p className="text-sm text-muted-foreground leading-relaxed">
+                          {integration.description}
+                        </p>
+
+                        {/* Features */}
+                        <div className="space-y-2">
+                          <p className="text-xs font-semibold text-muted-foreground uppercase">Features</p>
+                          <div className="flex flex-wrap gap-1">
+                            {integration.features.map((feature) => (
+                              <Badge key={feature} variant="secondary" className="text-xs">
+                                {feature}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="flex gap-2 pt-2">
+                          {integration.status === "connected" ? (
+                            <>
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                className="flex-1"
+                                onClick={() => handleConnectIntegration(integration.id)}
+                              >
+                                <Settings className="w-4 h-4 mr-2" />
+                                Configure
+                              </Button>
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                asChild
+                              >
+                                <Link href={integration.docsUrl} target="_blank">
+                                  <ExternalLink className="w-4 h-4" />
+                                </Link>
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <Button 
+                                variant="default" 
+                                size="sm" 
+                                className="flex-1"
+                                onClick={() => handleConnectIntegration(integration.id)}
+                              >
+                                <Plug className="w-4 h-4 mr-2" />
+                                Connect
+                              </Button>
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                asChild
+                              >
+                                <Link href={integration.docsUrl} target="_blank">
+                                  <ExternalLink className="w-4 h-4" />
+                                </Link>
+                              </Button>
+                            </>
+                          )}
+                        </div>
                       </div>
-                      <p className="text-sm text-muted-foreground">{integration.description}</p>
-                      {integration.status === "connected" ? (
-                        <Button variant="outline" size="sm" className="w-full">
-                          Configure
-                        </Button>
-                      ) : (
-                        <Button 
-                          variant="default" 
-                          size="sm" 
-                          className="w-full"
-                          onClick={() => handleConnectIntegration(integration.id)}
-                        >
-                          Connect
-                        </Button>
-                      )}
                     </CardContent>
                   </Card>
                 );
               })}
             </div>
 
-            {/* Additional integrations can be added here */}
+            {/* Quick Links Section */}
             <Card>
               <CardHeader>
-                <CardTitle>Available Integrations</CardTitle>
-                <CardDescription>More integrations coming soon</CardDescription>
+                <CardTitle>Integration Management</CardTitle>
+                <CardDescription>Quick access to integration settings and documentation</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="grid md:grid-cols-3 gap-4">
-                  <Card className="bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
-                    <CardContent className="p-4 space-y-2">
-                      <Mail className="w-8 h-8 text-blue-600" />
-                      <h4 className="font-semibold">Email Service</h4>
-                      <Badge variant="outline">Coming Soon</Badge>
-                    </CardContent>
-                  </Card>
-                  <Card className="bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
-                    <CardContent className="p-4 space-y-2">
-                      <Webhook className="w-8 h-8 text-green-600" />
-                      <h4 className="font-semibold">Webhooks</h4>
+                  <Card className="bg-gradient-to-br from-purple-50 to-blue-50 dark:from-purple-950/20 dark:to-blue-950/20 border-purple-200 dark:border-purple-800">
+                    <CardContent className="p-4 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Webhook className="w-5 h-5 text-purple-600" />
+                        <h4 className="font-semibold">Webhooks</h4>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        Manage webhook endpoints and event subscriptions
+                      </p>
                       <Link href="/admin/webhooks">
-                        <Button variant="outline" size="sm" className="w-full mt-2">
+                        <Button variant="outline" size="sm" className="w-full">
+                          <Settings className="w-4 h-4 mr-2" />
                           Manage Webhooks
                         </Button>
                       </Link>
                     </CardContent>
                   </Card>
-                  <Card className="bg-purple-50 dark:bg-purple-950/20 border-purple-200 dark:border-purple-800">
-                    <CardContent className="p-4 space-y-2">
-                      <Settings className="w-8 h-8 text-purple-600" />
-                      <h4 className="font-semibold">AI Services</h4>
+
+                  <Card className="bg-gradient-to-br from-green-50 to-teal-50 dark:from-green-950/20 dark:to-teal-950/20 border-green-200 dark:border-green-800">
+                    <CardContent className="p-4 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="w-5 h-5 text-green-600" />
+                        <h4 className="font-semibold">AI Services</h4>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        Configure AI models and TTS providers
+                      </p>
                       <Link href="/admin/ai-control-center">
-                        <Button variant="outline" size="sm" className="w-full mt-2">
-                          Configure AI
+                        <Button variant="outline" size="sm" className="w-full">
+                          <Settings className="w-4 h-4 mr-2" />
+                          AI Control Center
                         </Button>
                       </Link>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="bg-gradient-to-br from-orange-50 to-red-50 dark:from-orange-950/20 dark:to-red-950/20 border-orange-200 dark:border-orange-800">
+                    <CardContent className="p-4 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Shield className="w-5 h-5 text-orange-600" />
+                        <h4 className="font-semibold">Environment</h4>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        API keys and environment variables
+                      </p>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="w-full"
+                        onClick={() => {
+                          toast({
+                            title: "Environment Settings",
+                            description: "Go to Softgen Settings (top right) → Environment tab to manage API keys",
+                            duration: 8000
+                          });
+                        }}
+                      >
+                        <Settings className="w-4 h-4 mr-2" />
+                        View Guide
+                      </Button>
                     </CardContent>
                   </Card>
                 </div>
               </CardContent>
             </Card>
+
+            {/* Integration Guide */}
+            <Alert>
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                <p className="font-medium mb-2">How to configure integrations:</p>
+                <ol className="list-decimal list-inside space-y-1 text-sm">
+                  <li>Click "Connect" or "Configure" on the integration card</li>
+                  <li>Follow the setup instructions in the dialog</li>
+                  <li>Add API keys in Softgen Settings → Environment tab</li>
+                  <li>Test the connection and verify functionality</li>
+                </ol>
+              </AlertDescription>
+            </Alert>
+
+            {/* Integration Configuration Dialog */}
+            <Dialog open={showIntegrationDialog} onOpenChange={setShowIntegrationDialog}>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>Configure {selectedIntegration}</DialogTitle>
+                  <DialogDescription>
+                    Set up your {selectedIntegration} integration by adding the required API keys
+                  </DialogDescription>
+                </DialogHeader>
+                
+                <div className="space-y-4 py-4">
+                  {selectedIntegration === "stripe" && (
+                    <div className="space-y-4">
+                      <Alert>
+                        <CreditCard className="h-4 w-4" />
+                        <AlertDescription>
+                          <p className="font-medium mb-2">Stripe Configuration</p>
+                          <p className="text-sm mb-2">Add these environment variables in Softgen Settings:</p>
+                          <ul className="list-disc list-inside text-sm space-y-1">
+                            <li><code className="text-xs bg-muted px-1 py-0.5 rounded">STRIPE_SECRET_KEY</code> - Your Stripe secret key</li>
+                            <li><code className="text-xs bg-muted px-1 py-0.5 rounded">STRIPE_WEBHOOK_SECRET</code> - Webhook signing secret</li>
+                            <li><code className="text-xs bg-muted px-1 py-0.5 rounded">NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY</code> - Publishable key</li>
+                          </ul>
+                        </AlertDescription>
+                      </Alert>
+                      <div className="space-y-2">
+                        <Label>Webhook URL</Label>
+                        <Input 
+                          value={`${process.env.NEXT_PUBLIC_SITE_URL || 'https://your-domain.com'}/api/billing/webhook`}
+                          readOnly
+                          className="font-mono text-sm"
+                        />
+                        <p className="text-xs text-muted-foreground">Add this URL to your Stripe webhook settings</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedIntegration === "resend" && (
+                    <div className="space-y-4">
+                      <Alert>
+                        <Mail className="h-4 w-4" />
+                        <AlertDescription>
+                          <p className="font-medium mb-2">Resend Email Configuration</p>
+                          <p className="text-sm mb-2">Add these environment variables:</p>
+                          <ul className="list-disc list-inside text-sm space-y-1">
+                            <li><code className="text-xs bg-muted px-1 py-0.5 rounded">RESEND_API_KEY</code> - Your Resend API key</li>
+                            <li><code className="text-xs bg-muted px-1 py-0.5 rounded">RESEND_FROM_EMAIL</code> - Verified sender email</li>
+                          </ul>
+                        </AlertDescription>
+                      </Alert>
+                    </div>
+                  )}
+
+                  {selectedIntegration === "ninjapipe" && (
+                    <div className="space-y-4">
+                      <Alert>
+                        <Zap className="h-4 w-4" />
+                        <AlertDescription>
+                          <p className="font-medium mb-2">NinjaPipe CRM Configuration</p>
+                          <p className="text-sm mb-2">Add these environment variables:</p>
+                          <ul className="list-disc list-inside text-sm space-y-1">
+                            <li><code className="text-xs bg-muted px-1 py-0.5 rounded">NINJAPIPE_API_KEY</code> - Your NinjaPipe API key</li>
+                            <li><code className="text-xs bg-muted px-1 py-0.5 rounded">NINJAPIPE_WORKSPACE_ID</code> - Workspace ID</li>
+                          </ul>
+                        </AlertDescription>
+                      </Alert>
+                    </div>
+                  )}
+
+                  {selectedIntegration === "openai" && (
+                    <div className="space-y-4">
+                      <Alert>
+                        <Sparkles className="h-4 w-4" />
+                        <AlertDescription>
+                          <p className="font-medium mb-2">OpenAI Configuration</p>
+                          <p className="text-sm mb-2">Add this environment variable:</p>
+                          <ul className="list-disc list-inside text-sm space-y-1">
+                            <li><code className="text-xs bg-muted px-1 py-0.5 rounded">OPENAI_API_KEY</code> - Your OpenAI API key</li>
+                          </ul>
+                        </AlertDescription>
+                      </Alert>
+                    </div>
+                  )}
+
+                  {selectedIntegration === "elevenlabs" && (
+                    <div className="space-y-4">
+                      <Alert>
+                        <Volume2 className="h-4 w-4" />
+                        <AlertDescription>
+                          <p className="font-medium mb-2">ElevenLabs Configuration</p>
+                          <p className="text-sm mb-2">Add this environment variable:</p>
+                          <ul className="list-disc list-inside text-sm space-y-1">
+                            <li><code className="text-xs bg-muted px-1 py-0.5 rounded">ELEVENLABS_API_KEY</code> - Your ElevenLabs API key</li>
+                          </ul>
+                        </AlertDescription>
+                      </Alert>
+                    </div>
+                  )}
+
+                  {selectedIntegration === "supabase" && (
+                    <div className="space-y-4">
+                      <Alert>
+                        <Database className="h-4 w-4" />
+                        <AlertDescription>
+                          <p className="font-medium mb-2">Supabase Configuration</p>
+                          <p className="text-sm">Supabase is already connected! Your environment variables are configured.</p>
+                        </AlertDescription>
+                      </Alert>
+                    </div>
+                  )}
+                </div>
+
+                <DialogFooter>
+                  <Button variant="outline" onClick={() => setShowIntegrationDialog(false)}>
+                    Close
+                  </Button>
+                  <Button onClick={handleSaveIntegration}>
+                    <Check className="w-4 h-4 mr-2" />
+                    Done
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </TabsContent>
         </Tabs>
       </div>
