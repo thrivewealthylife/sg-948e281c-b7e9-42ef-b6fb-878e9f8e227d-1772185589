@@ -1,4 +1,3 @@
-
 const { spawn } = require('child_process');
 
 // Filter out incompatible flags
@@ -13,5 +12,5 @@ const child = spawn('npx', ['next', 'lint', ...args], {
 });
 
 child.on('exit', (code) => {
-  process.exit(code);
+  process.exit(code || 0);
 });
