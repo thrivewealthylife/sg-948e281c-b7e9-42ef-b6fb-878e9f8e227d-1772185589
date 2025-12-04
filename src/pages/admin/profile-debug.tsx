@@ -29,6 +29,9 @@ export default function ProfileDebugPage() {
         headers: {
           "Content-Type": "application/json",
         },
+        body: JSON.stringify({
+          userId: user?.id ?? null,
+        }),
       });
       
       if (!response.ok) {

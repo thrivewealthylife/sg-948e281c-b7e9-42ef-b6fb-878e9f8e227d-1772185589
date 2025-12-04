@@ -10,66 +10,56 @@ export default async function handler(
   res: NextApiResponse
 ) {
   if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
-    // Initialize Supabase admin client
+    const { userId } = req.body as { userId?: string | null };
+
+    if (!userId) {
+      return res.status(400).json({ error: "Missing userId in request body" });
+    }
+
     const supabaseAdmin = createClient<Database>(supabaseUrl, supabaseServiceKey);
 
-    // Get user from session
-    const authHeader = req.headers.authorization;
-    if (!authHeader) {
-      return res.status(401).json({ error: "Missing authorization header" });
-    }
+    console.log("[Refresh Profile API] Request for userId:", userId);
 
-    const token = authHeader.replace("Bearer ", "");
-    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
-
-    if (authError || !user) {
-      return res.status(401).json({ error: "Invalid or expired token" });
-    }
-
-    console.log("[Refresh Profile API] Request from user:", user.email);
-
-    // Get current profile
     const { data: profile, error: profileError } = await supabaseAdmin
       .from("profiles")
       .select("*")
-      .eq("id", user.id)
+      .eq("id", userId)
       .single();
 
-    if (profileError) {
+    if (profileError || !profile) {
       console.error("[Refresh Profile API] Profile lookup error:", profileError);
       return res.status(404).json({ error: "Profile not found" });
     }
 
-    // Force update the profile with a new timestamp to trigger cache invalidation
     const { data: updatedProfile, error: updateError } = await supabaseAdmin
       .from("profiles")
-      .update({ 
-        updated_at: new Date().toISOString()
+      .update({
+        updated_at: new Date().toISOString(),
       })
-      .eq("id", user.id)
+      .eq("id", userId)
       .select()
       .single();
 
-    if (updateError) {
+    if (updateError || !updatedProfile) {
       console.error("[Refresh Profile API] Update error:", updateError);
       return res.status(500).json({ error: "Failed to refresh profile" });
     }
 
     console.log("[Refresh Profile API] ✅ Profile refreshed successfully");
 
-    return res.status(200).json({ 
+    return res.status(200).json({
       success: true,
-      profile: updatedProfile
+      profile: updatedProfile,
     });
-
   } catch (error: any) {
     console.error("[Refresh Profile API] Unexpected error:", error);
-    return res.status(500).json({ 
-      error: error.message || "Internal server error" 
+    return res.status(500).json({
+      error: error.message || "Internal server error",
     });
   }
 }
