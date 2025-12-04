@@ -12,9 +12,8 @@ export function Footer({ className }: FooterProps) {
 
   const footerLinks = {
     product: [
-      { label: "Features", href: "/explore" },
-      { label: "6 Pillars", href: "/pillars" },
       { label: "Transformation Journeys", href: "/transformation-journeys" },
+      { label: "6 Pillars", href: "/pillars" },
       { label: "AI Coach", href: "/ai-coach" },
       { label: "Pricing", href: "/pricing" },
     ],
