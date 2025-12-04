@@ -24,13 +24,17 @@ function fromBase64(b64: string): Uint8Array {
   if (typeof window !== "undefined" && window.atob) {
     const binary = window.atob(b64);
     const len = binary.length;
-    const bytes = new Uint8Array(len);
-    for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+    const buffer = new ArrayBuffer(len);
+    const bytes = new Uint8Array(buffer);
+    for (let i = 0; i < len; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
     return bytes;
   }
-  // Convert Buffer to proper Uint8Array with standard ArrayBuffer
+  // For Node.js environment - create proper Uint8Array with ArrayBuffer
   const buffer = Buffer.from(b64, "base64");
-  const bytes = new Uint8Array(buffer.length);
+  const arrayBuffer = new ArrayBuffer(buffer.length);
+  const bytes = new Uint8Array(arrayBuffer);
   for (let i = 0; i < buffer.length; i++) {
     bytes[i] = buffer[i];
   }
@@ -40,9 +44,8 @@ function fromBase64(b64: string): Uint8Array {
 async function deriveKey(passphrase: string, salt: Uint8Array): Promise<CryptoKey> {
   const keyMaterial = await crypto.subtle.importKey("raw", textEncoder.encode(passphrase), "PBKDF2", false, ["deriveKey"]);
   
-  // Type assertion to satisfy TypeScript's strict type checking in Next.js 15
   return crypto.subtle.deriveKey(
-    { name: "PBKDF2", salt: salt as unknown as BufferSource, iterations: 250000, hash: "SHA-256" },
+    { name: "PBKDF2", salt, iterations: 250000, hash: "SHA-256" },
     keyMaterial,
     { name: "AES-GCM", length: 256 },
     false,
@@ -73,8 +76,7 @@ export async function decryptJSON(envelope: any, passphrase: string): Promise<un
   const key = await deriveKey(passphrase, salt);
   const ciphertext = fromBase64(envelope.ciphertext);
   
-  // Type assertion to satisfy TypeScript's strict type checking in Next.js 15
-  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ciphertext as unknown as BufferSource);
+  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ciphertext);
   const decoded = textDecoder.decode(new Uint8Array(plaintext));
   return JSON.parse(decoded);
 }
