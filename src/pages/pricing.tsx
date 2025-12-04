@@ -54,10 +54,11 @@ export default function PricingPage() {
   const [loadingPlans, setLoadingPlans] = useState(true);
   const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("yearly");
 
-  // 🔍 REMOVED: Lifetime membership detection - handled in Stripe now
+  // ✅ RESTORED: Lifetime membership detection
   const hasLifetimeMembership = useMemo(() => {
-    return false; // Lifetime now handled externally in Stripe
-  }, []);
+    if (!profile) return false;
+    return profile.subscription_type === "lifetime" && profile.subscription_status === "active";
+  }, [profile]);
 
   const preselectedPlan = useMemo(() => {
     const plan = typeof router.query.plan === "string" ? router.query.plan : null;
@@ -311,7 +312,38 @@ export default function PricingPage() {
         </div>
 
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
-          {/* REMOVED: Lifetime member notice */}
+          {/* RESTORED: Lifetime member notice */}
+          {hasLifetimeMembership && (
+            <Card className="max-w-4xl mx-auto mb-8 border-2 border-brand-primary bg-gradient-to-r from-brand-primary/10 via-brand-secondary/10 to-brand-primary/10">
+              <CardContent className="p-8">
+                <div className="flex items-center justify-between flex-wrap gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className="w-16 h-16 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center">
+                      <InfinityIcon className="w-8 h-8 text-white" />
+                    </div>
+                    <div>
+                      <h3 className="text-2xl font-bold flex items-center gap-2">
+                        <Crown className="w-6 h-6 text-brand-primary" />
+                        Lifetime Member
+                      </h3>
+                      <p className="text-muted-foreground">
+                        You have unlimited access to all TWL features forever
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    variant="outline"
+                    className="gap-2"
+                    onClick={openPortal}
+                    disabled={openingPortal}
+                  >
+                    <CreditCard className="w-4 h-4" />
+                    {openingPortal ? "Opening..." : "Manage Billing"}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Global error alert */}
           {checkoutError && (
