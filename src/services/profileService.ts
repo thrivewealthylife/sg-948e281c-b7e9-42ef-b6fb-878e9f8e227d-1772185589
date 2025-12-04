@@ -478,42 +478,49 @@ export const profileService = {
 
   async updatePreferences(userId: string, preferences: Partial<Preferences>): Promise<void> {
     try {
-      const updatePayload: { tts_preferences?: Json } = {};
+      console.log("[ProfileService] 💾 Saving preferences:", { userId, preferences });
 
-      if (preferences.tts) {
-        // FIXED: Don't fetch current prefs during update - just save what's provided
-        // The frontend is responsible for maintaining the full state
-        updatePayload.tts_preferences = preferences.tts as Json;
-      }
-
-      if (Object.keys(updatePayload).length === 0) {
-        console.log("[ProfileService] ⚠️ No preferences to update.");
+      if (!preferences.tts) {
+        console.log("[ProfileService] ⚠️ No TTS preferences to update.");
         return;
       }
 
-      console.log("[ProfileService] 💾 Updating preferences with payload:", updatePayload);
+      // Prepare the TTS preferences as a plain object (will be converted to JSONB by Supabase)
+      const ttsPrefs = {
+        enabled: preferences.tts.enabled ?? false,
+        provider: preferences.tts.provider ?? "browser",
+        voiceName: preferences.tts.voiceName ?? "",
+        rate: preferences.tts.rate ?? 1,
+        pitch: preferences.tts.pitch ?? 1
+      };
 
-      const { error } = await supabase
+      console.log("[ProfileService] 📤 Sending to database:", ttsPrefs);
+
+      const { data, error } = await supabase
         .from("profiles")
-        .update(updatePayload)
-        .eq("id", userId);
+        .update({ 
+          tts_preferences: ttsPrefs,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", userId)
+        .select("tts_preferences")
+        .single();
 
       if (error) {
-        console.error("[ProfileService] ❌ DB update failed:", error);
+        console.error("[ProfileService] ❌ Database update failed:", error);
         throw error;
       }
 
-      // Clear and update cache with the new preferences
+      console.log("[ProfileService] ✅ Database updated successfully:", data);
+
+      // Update cache with the saved preferences
       const cacheKey = `preferences_${userId}`;
-      preferencesCache.delete(cacheKey);
-      
-      // Cache the newly saved preferences
       const newCachedPrefs: Preferences = {
-        tts: preferences.tts
+        tts: ttsPrefs
       };
       preferencesCache.set(cacheKey, newCachedPrefs);
       
-      console.log("[ProfileService] ✅ Preferences updated and cache refreshed.");
+      console.log("[ProfileService] ✅ Cache updated with saved preferences");
     } catch (error) {
       console.error("[ProfileService] ❌ Failed to update preferences:", error);
       throw error;
