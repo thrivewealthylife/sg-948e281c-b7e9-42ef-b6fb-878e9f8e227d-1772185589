@@ -450,14 +450,10 @@ export default function SettingsPage() {
     });
   };
 
+  // Save TTS Settings with Verification
   const handleSaveTTSSettings = async () => {
     if (!user || !profile) {
-      console.error("[Settings] ❌ Cannot save: user or profile is null");
-      toast({
-        title: "Error",
-        description: "User session not found. Please refresh the page.",
-        variant: "destructive"
-      });
+      toast({ title: "Error", description: "User session not found.", variant: "destructive" });
       return;
     }
     
@@ -472,37 +468,36 @@ export default function SettingsPage() {
         pitch: ttsPitch
       };
       
-      console.log("[Settings] 💾 INITIATING TTS save with data:", {
-        userId: profile.id,
-        preferences: ttsPreferences
-      });
+      console.log("[Settings] 💾 Saving TTS settings...", ttsPreferences);
       
+      // 1. Save to database
       await profileService.updatePreferences(profile.id, {
         tts: ttsPreferences
       });
+
+      // 2. Verify by reading back from database immediately
+      console.log("[Settings] 🔍 Verifying saved settings...");
+      // Bypass cache for verification
+      const savedPrefs = await profileService.getPreferences(profile.id);
       
-      console.log("[Settings] ✅ TTS SAVE SUCCESSFUL");
+      const savedEnabled = savedPrefs.tts?.enabled ?? false;
+      
+      if (savedEnabled !== ttsEnabled) {
+        console.warn("[Settings] ⚠️ Verification failed! Saved:", ttsEnabled, "Got:", savedEnabled);
+        throw new Error("Settings verified as NOT saved. Database returned different value.");
+      }
+      
+      console.log("[Settings] ✅ Verification passed!");
       
       toast({
-        title: "TTS Settings Saved",
-        description: "Your text-to-speech preferences have been updated successfully.",
+        title: "Settings Saved & Verified",
+        description: "Your text-to-speech preferences have been successfully saved to the database.",
       });
     } catch (error: any) {
-      console.error("[Settings] ❌ TTS SAVE FAILED:", {
-        error,
-        message: error?.message,
-        stack: error?.stack,
-        name: error?.name,
-        code: error?.code,
-        details: error?.details
-      });
-      
-      // Show the actual error message to the user
-      const errorMessage = error?.message || error?.details || "An unknown error occurred";
-      
+      console.error("[Settings] ❌ Save failed:", error);
       toast({
-        title: "Failed to Save TTS Settings",
-        description: `Error: ${errorMessage}. Please try again or contact support if the issue persists.`,
+        title: "Save Failed",
+        description: error.message || "Could not save settings. Please try again.",
         variant: "destructive"
       });
     } finally {

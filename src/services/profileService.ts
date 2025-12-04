@@ -561,7 +561,7 @@ export const profileService = {
       });
       
       const updatePayload = { 
-        tts_preferences: ttsPrefs,
+        tts_preferences: ttsPrefs as unknown as Json,
         updated_at: new Date().toISOString()
       };
       
