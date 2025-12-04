@@ -442,15 +442,6 @@ export const profileService = {
 
   // Preferences management
   async getPreferences(userId: string): Promise<Preferences> {
-    const cacheKey = `preferences_${userId}`;
-    
-    // Check cache first
-    const cached = preferencesCache.get(cacheKey);
-    if (cached) {
-      console.log("[ProfileService] 📦 Retrieved preferences from cache:", cached);
-      return cached;
-    }
-
     try {
       const { data, error } = await supabase
         .from("profiles")
@@ -458,38 +449,50 @@ export const profileService = {
         .eq("id", userId)
         .single();
 
-      if (error) throw error;
+      if (error) {
+        // Gracefully handle 'no row' error (PGRST116)
+        if ((error as any).code === "PGRST116") {
+          console.warn("[ProfileService] ⚠️ No profile row found for user in getPreferences:", {
+            userId,
+            code: error.code,
+            message: error.message,
+          });
+          // Return default empty preferences instead of throwing
+          return { tts: {} };
+        }
 
-      // CRITICAL: Properly parse TTS preferences with fallback handling
-      // We use NonNullable to ensure TS knows this is an object, not undefined
+        console.error("[ProfileService] ❌ Failed to get preferences:", error);
+        return { tts: {} };
+      }
+
+      console.log("[ProfileService] 📥 Raw tts_preferences from DB:", {
+        userId,
+        raw: data?.tts_preferences,
+      });
+
       let ttsPrefs: NonNullable<Preferences["tts"]> = {};
-      
+
       if (data?.tts_preferences) {
         const rawTts = data.tts_preferences;
-        
-        // Handle case where tts_preferences might be a string (shouldn't happen but defense in depth)
+
         if (typeof rawTts === "string") {
           try {
-            // Safe parsing
             const parsed = JSON.parse(rawTts);
-            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-               ttsPrefs = parsed;
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+              ttsPrefs = parsed;
             }
           } catch (e) {
             console.warn("[ProfileService] Failed to parse TTS preferences string:", e);
             ttsPrefs = {};
           }
         } else if (typeof rawTts === "object" && rawTts !== null && !Array.isArray(rawTts)) {
-          // It's already an object, extract the fields we need
-          // We cast to any here because Supabase 'Json' type is too restrictive for direct property access
           const ttsObj = rawTts as any;
-          
           ttsPrefs = {
             enabled: Boolean(ttsObj.enabled),
             provider: (ttsObj.provider as "browser" | "openai" | "elevenlabs") || "browser",
             voiceName: String(ttsObj.voiceName || ""),
             rate: Number(ttsObj.rate) || 1,
-            pitch: Number(ttsObj.pitch) || 1
+            pitch: Number(ttsObj.pitch) || 1,
           };
         }
       }
@@ -497,22 +500,18 @@ export const profileService = {
       const preferences: Preferences = {
         tts: ttsPrefs,
       };
-      
+
       console.log("[ProfileService] 📥 Retrieved preferences from DB:", {
         userId,
-        hasData: !!data,
         hasTtsPreferences: !!data?.tts_preferences,
         parsedEnabled: ttsPrefs.enabled,
         parsedProvider: ttsPrefs.provider,
-        parsedVoice: ttsPrefs.voiceName
+        parsedVoice: ttsPrefs.voiceName,
       });
-      
-      // Cache the result
-      preferencesCache.set(cacheKey, preferences);
-      
+
       return preferences;
     } catch (error) {
-      console.error("[ProfileService] ❌ Failed to get preferences:", error);
+      console.error("[ProfileService] ❌ Failed to get preferences (unexpected):", error);
       return { tts: {} };
     }
   },
