@@ -7,28 +7,29 @@ import ar from "@/locales/ar/common.json";
 type Language = "en" | "fr" | "es" | "ar";
 type Direction = "ltr" | "rtl";
 
-const dictionaries: Record<Language, Record<string, any>> = {
+const dictionaries: Record&lt;Language, Record&lt;string, any&gt;&gt; = {
   en,
   fr,
   es,
   ar
 };
 
-function getNested(obj: Record<string, any>, path: string): string | undefined {
-  return path.split(".").reduce<any>((acc, key) => {
+function getNested(obj: Record&lt;string, any&gt;, path: string): string | undefined {
+  return path.split(".").reduce&lt;any&gt;((acc, key) => {
     if (acc && typeof acc === "object" && key in acc) return acc[key];
     return undefined;
   }, obj);
 }
 
+// Updated interface for clarity
 interface I18nContextValue {
-  lang: Language;
+  language: Language;
   dir: Direction;
-  setLang: (lang: Language) => void;
+  changeLanguage: (lang: Language) => void;
   t: (key: string, fallback?: string) => string;
 }
 
-const I18nContext = createContext<I18nContextValue | undefined>(undefined);
+const I18nContext = createContext&lt;I18nContextValue | undefined&gt;(undefined);
 
 interface I18nProviderProps {
   children: ReactNode;
@@ -36,7 +37,7 @@ interface I18nProviderProps {
 }
 
 export function I18nProvider({ children, defaultLang = "en" }: I18nProviderProps) {
-  const [lang, setLangState] = useState<Language>(defaultLang);
+  const [lang, setLangState] = useState&lt;Language&gt;(defaultLang);
   const dir: Direction = lang === "ar" ? "rtl" : "ltr";
 
   useEffect(() => {
@@ -53,7 +54,8 @@ export function I18nProvider({ children, defaultLang = "en" }: I18nProviderProps
     document.documentElement.dir = dir;
   }, [lang, dir]);
 
-  const setLang = useCallback((newLang: Language) => {
+  // Renamed for clarity
+  const changeLanguage = useCallback((newLang: Language) => {
     setLangState(newLang);
     if (typeof window !== "undefined") {
       window.localStorage.setItem("app_lang", newLang);
@@ -69,12 +71,13 @@ export function I18nProvider({ children, defaultLang = "en" }: I18nProviderProps
     [lang]
   );
 
+  // Updated value to match new interface
   const value: I18nContextValue = useMemo(
-    () => ({ lang, dir, setLang, t }),
-    [lang, dir, setLang, t]
+    () => ({ language: lang, dir, changeLanguage, t }),
+    [lang, dir, changeLanguage, t]
   );
 
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+  return &lt;I18nContext.Provider value={value}&gt;{children}&lt;/I18nContext.Provider&gt;;
 }
 
 export function useI18n(): I18nContextValue {
