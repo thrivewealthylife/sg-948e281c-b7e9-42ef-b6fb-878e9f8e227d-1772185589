@@ -324,7 +324,7 @@ export default function SettingsPage() {
                 <div className="flex items-center space-x-4">
                   <div className="relative">
                     <Avatar className="h-20 w-20">
-                      <AvatarImage src={avatarUrl || undefined} alt={fullName} />
+                      <AvatarImage key={avatarUrl} src={avatarUrl || undefined} alt={fullName} />
                       <AvatarFallback>{getInitials(fullName)}</AvatarFallback>
                     </Avatar>
                     <label htmlFor="avatar-upload" className="absolute bottom-0 right-0 bg-primary text-primary-foreground rounded-full p-1 cursor-pointer hover:bg-primary/90">

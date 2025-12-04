@@ -1505,7 +1505,16 @@ export default function AdminDashboard() {
                         </tr>
                       </thead>
                       <tbody className="divide-y">
-                        {filteredUsers.length === 0 ? (
+                        {isLoading ? (
+                          <tr>
+                            <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                              <div className="flex justify-center items-center gap-2">
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                <span>Loading users...</span>
+                              </div>
+                            </td>
+                          </tr>
+                        ) : filteredUsers.length === 0 ? (
                           <tr>
                             <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
                               {userSearch ? "No users found matching your search" : "No users yet"}
