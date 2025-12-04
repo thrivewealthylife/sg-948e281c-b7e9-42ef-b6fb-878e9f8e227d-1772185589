@@ -19,7 +19,6 @@ export type Preferences = {
     rate?: number;
     pitch?: number;
   };
-  theme?: string;
 };
 
 // Simple email-based cache (avoid UUID complexity)
@@ -455,7 +454,7 @@ export const profileService = {
     try {
       const { data, error } = await supabase
         .from("profiles")
-        .select("tts_preferences, theme")
+        .select("tts_preferences")
         .eq("id", userId)
         .single();
 
@@ -463,7 +462,6 @@ export const profileService = {
 
       const preferences: Preferences = {
         tts: (data?.tts_preferences as Preferences["tts"]) || {},
-        theme: (data?.theme as Preferences["theme"]) || "system",
       };
       
       console.log("[ProfileService] 📥 Retrieved preferences from DB:", preferences);
@@ -480,7 +478,7 @@ export const profileService = {
 
   async updatePreferences(userId: string, preferences: Partial<Preferences>): Promise<void> {
     try {
-      const updatePayload: { tts_preferences?: Json; theme?: string } = {};
+      const updatePayload: { tts_preferences?: Json } = {};
 
       if (preferences.tts) {
         // Get current TTS preferences to merge, ensuring we don't wipe existing ones
@@ -488,17 +486,13 @@ export const profileService = {
         const newTtsPrefs = { ...(currentPrefs.tts || {}), ...preferences.tts };
         updatePayload.tts_preferences = newTtsPrefs as Json;
       }
-      
-      if (preferences.theme) {
-        updatePayload.theme = preferences.theme;
-      }
 
       if (Object.keys(updatePayload).length === 0) {
         console.log("[ProfileService] ⚠️ No preferences to update.");
         return;
       }
 
-      console.log("[ProfileService] 💾 Dynamically updating preferences with payload:", updatePayload);
+      console.log("[ProfileService] 💾 Updating preferences with payload:", updatePayload);
 
       const { error } = await supabase
         .from("profiles")
