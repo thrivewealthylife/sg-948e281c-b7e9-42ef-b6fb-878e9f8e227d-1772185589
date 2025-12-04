@@ -4,10 +4,22 @@ import type { Database } from "@/integrations/supabase/types";
 export type PricingPlan = Database["public"]["Tables"]["pricing_plans"]["Row"];
 export type PricingPlanInsert = Database["public"]["Tables"]["pricing_plans"]["Insert"];
 export type PricingPlanUpdate = Database["public"]["Tables"]["pricing_plans"]["Update"];
-export type PlanType = "premium";
+export type PlanType = "free" | "premium";
 export type BillingInterval = "month" | "year" | null;
 
 async function getPlan(planType: PlanType) {
+  if (planType === "free") {
+    const { data, error } = await supabase
+      .from("pricing_plans")
+      .select("*")
+      .eq("plan_type", "free")
+      .is("billing_interval", null)
+      .maybeSingle();
+
+    if (error) throw error;
+    return (data as PricingPlan) || null;
+  }
+
   if (planType === "premium") {
     const { data, error } = await supabase
       .from("pricing_plans")

@@ -109,8 +109,8 @@ type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" |
 interface BillingPlan {
   id: string;
   name: string;
-  type: "premium";
-  interval: "month" | "year";
+  type: "free" | "premium";
+  interval: "month" | "year" | null;
   price: string;
   stripeId: string;
   isDirty: boolean;
@@ -200,11 +200,11 @@ export default function AdminDashboard() {
   const [selectedIntegration, setSelectedIntegration] = useState<string | null>(null);
   const [integrationApiKey, setIntegrationApiKey] = useState("");
 
-  // NEW: Unified billing state (REMOVED lifetime plan)
+  // NEW: Unified billing state with Free, Monthly, and Yearly plans
   const [billingPlans, setBillingPlans] = useState<BillingPlan[]>([
+    { id: "0", name: "Free Plan", type: "free", interval: null, price: "0", stripeId: "", isDirty: false },
     { id: "1", name: "Monthly Plan", type: "premium", interval: "month", price: "", stripeId: "", isDirty: false },
     { id: "2", name: "Yearly Plan", type: "premium", interval: "year", price: "", stripeId: "", isDirty: false },
-    // REMOVED: Lifetime Access plan - handled in Stripe now
   ]);
   const [savingPlanId, setSavingPlanId] = useState<string | null>(null);
   const [loadingBilling, setLoadingBilling] = useState(true);
@@ -390,24 +390,33 @@ export default function AdminDashboard() {
     }
   };
 
-  // NEW: Load billing plans (REMOVED lifetime)
+  // NEW: Load billing plans including free plan
   const loadBillingPlans = async () => {
     try {
       setLoadingBilling(true);
-      const [premiumMonthly, premiumYearly] = await Promise.all([
+      const [freePlan, premiumMonthly, premiumYearly] = await Promise.all([
+        pricingService.getPlanByInterval("free", null),
         pricingService.getPlanByInterval("premium", "month"),
         pricingService.getPlanByInterval("premium", "year"),
-        // REMOVED: lifetime plan loading
       ]);
 
       console.log("[Admin Billing] Loaded plans from database:", {
+        freePlan: freePlan ? { price: freePlan.price, stripeId: freePlan.stripe_price_id } : null,
         premiumMonthly: premiumMonthly ? { price: premiumMonthly.price, stripeId: premiumMonthly.stripe_price_id } : null,
         premiumYearly: premiumYearly ? { price: premiumYearly.price, stripeId: premiumYearly.stripe_price_id } : null,
-        // REMOVED: lifetime logging
       });
 
       // CRITICAL: Set isDirty to false after loading from database
       setBillingPlans([
+        {
+          id: "0",
+          name: "Free Plan",
+          type: "free",
+          interval: null,
+          price: freePlan?.price?.toString() || "0",
+          stripeId: freePlan?.stripe_price_id || "",
+          isDirty: false
+        },
         {
           id: "1",
           name: "Monthly Plan",
@@ -426,7 +435,6 @@ export default function AdminDashboard() {
           stripeId: premiumYearly?.stripe_price_id || "",
           isDirty: false
         },
-        // REMOVED: Lifetime Access object
       ]);
     } catch (error) {
       console.error("[Admin Billing] Error loading billing plans:", error);
@@ -1282,13 +1290,20 @@ export default function AdminDashboard() {
                             <div className="flex items-center gap-3">
                               <div className={cn(
                                 "w-10 h-10 rounded-full flex items-center justify-center",
-                                "bg-gradient-to-br from-blue-500 to-cyan-500"
+                                plan.type === "free" 
+                                  ? "bg-gradient-to-br from-gray-400 to-gray-600"
+                                  : "bg-gradient-to-br from-blue-500 to-cyan-500"
                               )}>
-                                <CreditCard className="w-5 h-5 text-white" />
+                                {plan.type === "free" ? (
+                                  <Users className="w-5 h-5 text-white" />
+                                ) : (
+                                  <CreditCard className="w-5 h-5 text-white" />
+                                )}
                               </div>
                               <div>
                                 <h3 className="font-semibold text-lg">{plan.name}</h3>
                                 <p className="text-sm text-muted-foreground font-medium">
+                                  {plan.type === "free" && "🆓 Free Plan - No payment required"}
                                   {plan.interval === "month" && "🗓️ Monthly Plan - Billed every month"}
                                   {plan.interval === "year" && "📅 Annual Plan - Billed once per year"}
                                 </p>
@@ -1318,6 +1333,7 @@ export default function AdminDashboard() {
                                     plan.isDirty && "border-amber-500 focus:ring-amber-500"
                                   )}
                                   placeholder="0.00"
+                                  disabled={plan.type === "free"}
                                 />
                               </div>
                             </div>
@@ -1326,6 +1342,9 @@ export default function AdminDashboard() {
                               <Label className="text-sm font-medium flex items-center gap-2">
                                 <Shield className="w-4 h-4 text-blue-600" />
                                 Stripe Price ID
+                                {plan.type === "free" && (
+                                  <span className="text-xs text-muted-foreground">(Optional)</span>
+                                )}
                               </Label>
                               <Input
                                 type="text"
@@ -1335,7 +1354,7 @@ export default function AdminDashboard() {
                                   "font-mono text-sm",
                                   plan.isDirty && "border-amber-500 focus:ring-amber-500"
                                 )}
-                                placeholder="price_..."
+                                placeholder={plan.type === "free" ? "Not required" : "price_..."}
                               />
                             </div>
                           </div>
@@ -1343,7 +1362,12 @@ export default function AdminDashboard() {
                           {/* Action Button */}
                           <div className="flex items-center justify-between pt-2 border-t">
                             <div className="text-xs text-muted-foreground">
-                              {plan.stripeId ? (
+                              {plan.type === "free" ? (
+                                <span className="flex items-center gap-1 text-blue-600">
+                                  <Check className="w-3 h-3" />
+                                  Default Plan
+                                </span>
+                              ) : plan.stripeId ? (
                                 <span className="flex items-center gap-1 text-green-600">
                                   <Check className="w-3 h-3" />
                                   Configured
