@@ -134,7 +134,7 @@ export function Navigation() {
             );
           })}
           
-          {/* Journeys Link - Replaces More dropdown */}
+          {/* Journeys Link */}
           <Link href="/transformation-journeys">
             <Button variant="ghost" size="sm" className="gap-2">
               <Sparkles className="w-4 h-4" />
