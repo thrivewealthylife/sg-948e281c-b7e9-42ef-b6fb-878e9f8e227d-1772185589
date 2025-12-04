@@ -478,17 +478,21 @@ export const profileService = {
 
   async updatePreferences(userId: string, preferences: Partial<Preferences>): Promise<void> {
     try {
-      console.log("[ProfileService] 💾 STARTING preference save:", { 
+      console.log("[ProfileService] 💾 ========== STARTING PREFERENCE SAVE ==========");
+      console.log("[ProfileService] 📊 Input data:", { 
         userId, 
-        preferences: JSON.stringify(preferences, null, 2)
+        preferences: JSON.stringify(preferences, null, 2),
+        hasTts: Boolean(preferences.tts),
+        ttsKeys: preferences.tts ? Object.keys(preferences.tts) : []
       });
 
       if (!preferences.tts) {
-        console.log("[ProfileService] ⚠️ No TTS preferences provided");
+        console.log("[ProfileService] ⚠️ No TTS preferences provided, exiting");
         return;
       }
 
       // Build TTS preferences object with explicit defaults
+      console.log("[ProfileService] 🔨 Building TTS preferences object...");
       const ttsPrefs = {
         enabled: Boolean(preferences.tts.enabled),
         provider: preferences.tts.provider || "browser",
@@ -497,55 +501,84 @@ export const profileService = {
         pitch: Number(preferences.tts.pitch) || 1
       };
 
-      console.log("[ProfileService] 📤 PREPARED TTS object:", JSON.stringify(ttsPrefs, null, 2));
+      console.log("[ProfileService] ✅ TTS object built:", JSON.stringify(ttsPrefs, null, 2));
+      console.log("[ProfileService] 🔍 Type checks:", {
+        enabledType: typeof ttsPrefs.enabled,
+        providerType: typeof ttsPrefs.provider,
+        voiceNameType: typeof ttsPrefs.voiceName,
+        rateType: typeof ttsPrefs.rate,
+        pitchType: typeof ttsPrefs.pitch
+      });
 
       // Perform the database update
-      console.log("[ProfileService] 🔄 EXECUTING database update...");
+      console.log("[ProfileService] 🔄 ========== EXECUTING DATABASE UPDATE ==========");
+      console.log("[ProfileService] 📤 Sending to Supabase:", {
+        table: "profiles",
+        operation: "update",
+        userId,
+        payload: { tts_preferences: ttsPrefs }
+      });
       
+      const updatePayload = { 
+        tts_preferences: ttsPrefs,
+        updated_at: new Date().toISOString()
+      };
+      
+      console.log("[ProfileService] 📋 Final update payload:", JSON.stringify(updatePayload, null, 2));
+
       const { data, error } = await supabase
         .from("profiles")
-        .update({ 
-          tts_preferences: ttsPrefs,
-          updated_at: new Date().toISOString()
-        })
+        .update(updatePayload)
         .eq("id", userId)
         .select("tts_preferences")
         .single();
 
+      console.log("[ProfileService] 📥 Database response received");
+
       if (error) {
-        console.error("[ProfileService] ❌ DATABASE ERROR:", {
-          message: error.message,
-          details: error.details,
-          hint: error.hint,
-          code: error.code
-        });
+        console.error("[ProfileService] ❌ ========== DATABASE ERROR ==========");
+        console.error("[ProfileService] ❌ Error object:", error);
+        console.error("[ProfileService] ❌ Error message:", error.message);
+        console.error("[ProfileService] ❌ Error details:", error.details);
+        console.error("[ProfileService] ❌ Error hint:", error.hint);
+        console.error("[ProfileService] ❌ Error code:", error.code);
+        console.error("[ProfileService] ❌ Full error JSON:", JSON.stringify(error, null, 2));
         throw error;
       }
 
       if (!data) {
-        console.error("[ProfileService] ❌ NO DATA RETURNED from database");
+        console.error("[ProfileService] ❌ ========== NO DATA RETURNED ==========");
+        console.error("[ProfileService] ❌ Database update succeeded but returned no data");
         throw new Error("Database update returned no data");
       }
 
-      console.log("[ProfileService] ✅ DATABASE RESPONSE:", JSON.stringify(data, null, 2));
+      console.log("[ProfileService] ✅ ========== DATABASE SUCCESS ==========");
+      console.log("[ProfileService] ✅ Data returned:", JSON.stringify(data, null, 2));
 
       // Update cache
       const cacheKey = `preferences_${userId}`;
       const newCachedPrefs: Preferences = {
         tts: ttsPrefs
       };
-      preferencesCache.set(cacheKey, newCachedPrefs);
       
-      console.log("[ProfileService] ✅ CACHE UPDATED successfully");
-      console.log("[ProfileService] ✅ SAVE COMPLETE");
+      console.log("[ProfileService] 💾 Updating cache...");
+      preferencesCache.set(cacheKey, newCachedPrefs);
+      console.log("[ProfileService] ✅ Cache updated with key:", cacheKey);
+      
+      console.log("[ProfileService] ✅ ========== SAVE COMPLETE ==========");
     } catch (error: any) {
-      console.error("[ProfileService] ❌ CRITICAL ERROR in updatePreferences:", {
-        error: error,
-        message: error?.message,
-        stack: error?.stack,
-        userId,
-        preferences
-      });
+      console.error("[ProfileService] ❌ ========== CRITICAL ERROR ==========");
+      console.error("[ProfileService] ❌ Error caught in catch block");
+      console.error("[ProfileService] ❌ Error type:", typeof error);
+      console.error("[ProfileService] ❌ Error constructor:", error?.constructor?.name);
+      console.error("[ProfileService] ❌ Error message:", error?.message);
+      console.error("[ProfileService] ❌ Error stack:", error?.stack);
+      console.error("[ProfileService] ❌ Error code:", error?.code);
+      console.error("[ProfileService] ❌ Error details:", error?.details);
+      console.error("[ProfileService] ❌ Error hint:", error?.hint);
+      console.error("[ProfileService] ❌ Full error object:", error);
+      console.error("[ProfileService] ❌ Full error JSON:", JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
+      console.error("[ProfileService] ❌ Context:", { userId, preferences });
       throw error;
     }
   },
