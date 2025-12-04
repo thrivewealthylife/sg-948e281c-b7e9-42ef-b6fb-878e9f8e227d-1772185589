@@ -1,41 +1,75 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { supabase } from "@/integrations/supabase/client";
-import { profileService } from "@/services/profileService";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
 
-export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method Not Allowed" });
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user) {
-      return res.status(401).json({ error: "Not authenticated" });
-    }
-    const userId = session.user.id;
+    // Initialize Supabase admin client
+    const supabaseAdmin = createClient<Database>(supabaseUrl, supabaseServiceKey);
 
-    console.log("[API Refresh] Forcing profile refresh for user:", userId);
-    
-    const freshProfile = await profileService.forceRefreshProfile(userId);
-
-    if (!freshProfile) {
-      return res.status(404).json({ error: "Profile not found after refresh" });
+    // Get user from session
+    const authHeader = req.headers.authorization;
+    if (!authHeader) {
+      return res.status(401).json({ error: "Missing authorization header" });
     }
 
-    res.status(200).json({
-      message: "Profile cache cleared and data refreshed successfully.",
-      profile: {
-        id: freshProfile.id,
-        email: freshProfile.email,
-        full_name: freshProfile.full_name,
-        plan: freshProfile.plan,
-        role: freshProfile.role,
-        subscription_type: freshProfile.subscription_type,
-        subscription_status: freshProfile.subscription_status,
-      },
+    const token = authHeader.replace("Bearer ", "");
+    const { data: { user }, error: authError } = await supabaseAdmin.auth.getUser(token);
+
+    if (authError || !user) {
+      return res.status(401).json({ error: "Invalid or expired token" });
+    }
+
+    console.log("[Refresh Profile API] Request from user:", user.email);
+
+    // Get current profile
+    const { data: profile, error: profileError } = await supabaseAdmin
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .single();
+
+    if (profileError) {
+      console.error("[Refresh Profile API] Profile lookup error:", profileError);
+      return res.status(404).json({ error: "Profile not found" });
+    }
+
+    // Force update the profile with a new timestamp to trigger cache invalidation
+    const { data: updatedProfile, error: updateError } = await supabaseAdmin
+      .from("profiles")
+      .update({ 
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", user.id)
+      .select()
+      .single();
+
+    if (updateError) {
+      console.error("[Refresh Profile API] Update error:", updateError);
+      return res.status(500).json({ error: "Failed to refresh profile" });
+    }
+
+    console.log("[Refresh Profile API] ✅ Profile refreshed successfully");
+
+    return res.status(200).json({ 
+      success: true,
+      profile: updatedProfile
     });
+
   } catch (error: any) {
-    console.error("[API Refresh] Error refreshing profile:", error);
-    res.status(500).json({ error: "Internal Server Error", details: error.message });
+    console.error("[Refresh Profile API] Unexpected error:", error);
+    return res.status(500).json({ 
+      error: error.message || "Internal server error" 
+    });
   }
 }

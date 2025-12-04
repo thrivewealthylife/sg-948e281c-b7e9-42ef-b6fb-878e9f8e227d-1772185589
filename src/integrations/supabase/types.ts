@@ -2,14 +2,33 @@
 // Types are generated from the Supabase database schema using the Supabase CLI.
 /* eslint-disable @typescript-eslint/no-empty-object-type */
 
-import type { Database as DB } from './database.types';
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
 
-export type Database = DB;
+export interface Database {
+  public: {
+    Tables: {
+      // Add your tables here
+    }
+    Views: {
+      // Add your views here
+    }
+    Functions: {
+      // Add your functions here
+    }
+    Enums: {
+      // Add your enums here
+    }
+    CompositeTypes: {
+      // Add your composite types here
+    }
+  }
+}
 
-// Re-export commonly used types for convenience
-export type Tables<T extends keyof Database['public']['Tables']> = Database['public']['Tables'][T]['Row'];
-export type Enums<T extends keyof Database['public']['Enums']> = Database['public']['Enums'][T];
-export type Functions<T extends keyof Database['public']['Functions']> = Database['public']['Functions'][T];
-
-// Project reference: rhvxzapoiowfspqvnkcm
-// Last updated: 2025-12-04T03:39:55.519808
+// Project reference: fd38f54b-3e96-41f6-bd9e-063bceb1ca91
+// Last updated: 2025-12-04T13:16:47.262410
