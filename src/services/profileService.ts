@@ -14,6 +14,7 @@ export type Preferences = {
   pinned_tools?: string[];
   tts?: {
     enabled?: boolean;
+    provider?: "browser" | "openai" | "elevenlabs";
     voiceName?: string;
     rate?: number;
     pitch?: number;
