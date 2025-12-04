@@ -446,19 +446,55 @@ export const profileService = {
         .eq("id", userId)
         .maybeSingle();
       
-      if (!data || error) return {};
+      if (!data || error) {
+        console.log("[ProfileService] ℹ️ No preferences found, returning defaults");
+        return {
+          tts: {
+            enabled: false,
+            provider: "browser",
+            voiceName: "",
+            rate: 1,
+            pitch: 1
+          }
+        };
+      }
       
       const metadata = (data as any)?.metadata || {};
       const preferences = (metadata && typeof metadata === "object" ? (metadata as any).preferences : {}) || {};
-      return (preferences ?? {}) as Preferences;
+      
+      // Ensure TTS defaults are set
+      const ttsPrefs = preferences.tts || {};
+      const finalPreferences: Preferences = {
+        ...preferences,
+        tts: {
+          enabled: ttsPrefs.enabled ?? false,
+          provider: ttsPrefs.provider ?? "browser",
+          voiceName: ttsPrefs.voiceName ?? "",
+          rate: ttsPrefs.rate ?? 1,
+          pitch: ttsPrefs.pitch ?? 1
+        }
+      };
+      
+      console.log("[ProfileService] ✅ Loaded TTS preferences:", finalPreferences.tts);
+      return finalPreferences;
     } catch (error) {
       console.error("[ProfileService] ❌ Get preferences error:", error);
-      return {};
+      return {
+        tts: {
+          enabled: false,
+          provider: "browser",
+          voiceName: "",
+          rate: 1,
+          pitch: 1
+        }
+      };
     }
   },
 
   async updatePreferences(userId: string, newPrefs: Preferences): Promise<{ error: string | null }> {
     try {
+      console.log("[ProfileService] 🔄 Updating preferences:", newPrefs);
+      
       const { data, error: fetchError } = await supabase
         .from("profiles")
         .select("metadata")
@@ -466,15 +502,23 @@ export const profileService = {
         .single();
 
       if (fetchError) {
+        console.error("[ProfileService] ❌ Fetch error:", fetchError);
         return { error: fetchError.message };
       }
 
       const metadata = (data as any)?.metadata || {};
       const currentPrefs: Preferences = (metadata && typeof metadata === "object" ? (metadata as any).preferences : {}) || {};
 
+      // Deep merge TTS preferences
+      const mergedTTS = {
+        ...(currentPrefs.tts || {}),
+        ...(newPrefs.tts || {})
+      };
+
       const merged: Preferences = {
         ...currentPrefs,
         ...newPrefs,
+        tts: mergedTTS,
         pinned_tools: Array.isArray(newPrefs.pinned_tools) ? newPrefs.pinned_tools : currentPrefs.pinned_tools
       };
 
@@ -483,17 +527,22 @@ export const profileService = {
         preferences: merged
       };
 
+      console.log("[ProfileService] 📝 Saving preferences to database:", merged);
+
       const { error: updateError } = await supabase
         .from("profiles")
         .update({ metadata: newMetadata as Json })
         .eq("id", userId);
 
       if (updateError) {
+        console.error("[ProfileService] ❌ Update error:", updateError);
         return { error: updateError.message };
       }
       
+      console.log("[ProfileService] ✅ Preferences saved successfully");
       return { error: null };
     } catch (error: any) {
+      console.error("[ProfileService] ❌ Unexpected error:", error);
       return { error: error?.message || "Failed to update preferences" };
     }
   },
