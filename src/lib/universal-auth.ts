@@ -387,13 +387,28 @@ export async function initialize(): Promise<void> {
         });
       }
 
-      // Get current session - this will handle OAuth callback code exchange
-      const { data: { session }, error } = await supabase.auth.getSession();
-      
-      if (error) {
-        console.error("[UAC] ❌ Error getting session:", error);
-        updateAuthState({ user: null, profile: null, session: null, loading: false });
-        return;
+      // CRITICAL: Get current session with retries for OAuth callback
+      let session = null;
+      let attempts = 0;
+      const maxAttempts = 3;
+
+      while (!session && attempts < maxAttempts) {
+        attempts++;
+        console.log(`[UAC] Attempting to get session (attempt ${attempts}/${maxAttempts})...`);
+        
+        const { data: { session: currentSession }, error } = await supabase.auth.getSession();
+        
+        if (error) {
+          console.error(`[UAC] ❌ Error getting session (attempt ${attempts}):`, error);
+          if (attempts < maxAttempts) {
+            // Wait before retrying
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            continue;
+          }
+        }
+
+        session = currentSession;
+        break;
       }
 
       if (session?.user) {
