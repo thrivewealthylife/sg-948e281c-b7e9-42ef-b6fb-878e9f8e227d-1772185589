@@ -69,12 +69,10 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
       isSuperAdmin: userEmail ? isSuperAdmin(userEmail) : false 
     });
 
-    // 🚀 SUPER ADMIN FAST PATH: Bypass database for super admins
+    // 🚀 SUPER ADMIN NOTE: Super admins still fetch their real profile from database
+    // The super admin bypass only applies to permission checks, not profile data
     if (userEmail && isSuperAdmin(userEmail)) {
-      console.log("[UAC] 🚀 SUPER ADMIN DETECTED - Using override profile");
-      const superAdminProfile = getSuperAdminProfile(userEmail);
-      updateAuthState({ profile: superAdminProfile as any, loading: false });
-      return superAdminProfile as any;
+      console.log("[UAC] 🚀 SUPER ADMIN DETECTED - Fetching real profile with admin privileges");
     }
 
     // 🚀 TIMEOUT PROTECTION: Prevent indefinite hangs
@@ -99,13 +97,15 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
       return profile;
     }
 
-    // Profile not found - try to create it if we have email
+    // Profile not found - create it if we have email
     if (userEmail) {
       console.log("[UAC] 📝 Profile not found, creating from email...");
+      
+      // For super admins, create with admin privileges
       const newProfile = await profileService.createProfile(
         targetUserId,
         userEmail,
-        authState.user?.user_metadata?.full_name
+        authState.user?.user_metadata?.full_name || (isSuperAdmin(userEmail) ? "Super Admin" : undefined)
       );
       
       if (newProfile) {
@@ -470,17 +470,13 @@ async function getCurrentUser() {
     if (error) throw error;
     if (!user) return null;
 
-    // 🚀 SUPER ADMIN BYPASS: Check before any database queries
+    // 🚀 SUPER ADMIN NOTE: Super admins use their real profile from database
+    // Super admin privileges apply to permission checks only
     if (isUserSuperAdmin(user)) {
-      console.log("🚀 SUPER ADMIN DETECTED - Bypassing all checks:", user.email);
-      const superAdminProfile = getSuperAdminProfile(user.email!);
-      return {
-        ...user,
-        profile: superAdminProfile
-      };
+      console.log("🚀 SUPER ADMIN DETECTED - Using real profile with admin privileges:", user.email);
     }
 
-    // Normal users: fetch profile from database
+    // Fetch profile from database for all users (including super admins)
     const profile = await profileService.getProfile(user.id);
     return profile ? { ...user, profile } : user;
   } catch (error) {

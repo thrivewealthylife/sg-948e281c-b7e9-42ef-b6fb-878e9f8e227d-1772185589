@@ -1,11 +1,14 @@
-
 /**
  * NUCLEAR OPTION: Super Admin System
  * 
  * This system provides ABSOLUTE, UNBREAKABLE admin access for the owner.
- * It bypasses ALL checks: UUID, database, role, subscription, everything.
+ * It bypasses ALL permission checks: subscriptions, roles, access controls.
  * 
- * Works purely on email matching - no database queries required.
+ * IMPORTANT: Super admins still use their real profile data from the database.
+ * The bypass only applies to permission/access checks, not to profile data.
+ * This allows super admins to customize their profile while keeping god-mode powers.
+ * 
+ * Works purely on email matching - no database queries required for permission checks.
  */
 
 // HARDCODED SUPER ADMIN EMAILS - These emails have GOD MODE access
@@ -46,6 +49,9 @@ export function superAdminBypass(email: string | null | undefined): boolean {
 /**
  * Get super admin profile override
  * Returns a guaranteed admin profile for super admin emails
+ * 
+ * NOTE: This is now only used as a FALLBACK when database profile doesn't exist.
+ * Normal flow: Super admins use their real database profile with admin privileges.
  */
 export function getSuperAdminProfile(email: string) {
   if (!isSuperAdmin(email)) return null;
@@ -55,7 +61,7 @@ export function getSuperAdminProfile(email: string) {
     role: "owner" as const,
     plan: "lifetime" as const,
     is_super_admin: true,
-    full_name: "Super Admin",
+    full_name: "Super Admin", // Default fallback name only
     // These don't matter for super admins but include for compatibility
     id: "00000000-0000-0000-0000-000000000000",
     created_at: new Date().toISOString(),
