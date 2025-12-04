@@ -7,7 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { RefreshCw, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
 
 export default function ProfileDebugPage() {
-  const { user, profile, refreshProfile, accessToken } = useUniversalAuth();
+  const { user, profile, refreshProfile } = useUniversalAuth();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [freshProfile, setFreshProfile] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +28,6 @@ export default function ProfileDebugPage() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         },
       });
       
