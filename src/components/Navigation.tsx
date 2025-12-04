@@ -134,6 +134,39 @@ export function Navigation() {
               </Link>
             );
           })}
+          
+          {/* More Dropdown */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="gap-2">
+                <Smile className="w-4 h-4" />
+                More
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuLabel>Daily Tools</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {exerciseLinks.map((link) => {
+                const Icon = link.icon;
+                return (
+                  <DropdownMenuItem key={link.href} asChild>
+                    <Link href={link.href} className="cursor-pointer">
+                      <Icon className={`w-4 h-4 mr-2 ${link.color}`} />
+                      {link.label}
+                    </Link>
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {/* Explore Link */}
+          <Link href="/explore">
+            <Button variant="ghost" size="sm" className="gap-2">
+              <BookOpen className="w-4 h-4" />
+              Explore
+            </Button>
+          </Link>
         </nav>
 
         {/* Right Section */}
