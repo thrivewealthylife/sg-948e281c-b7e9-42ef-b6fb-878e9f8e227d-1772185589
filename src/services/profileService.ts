@@ -478,7 +478,7 @@ export const profileService = {
 
   async updatePreferences(userId: string, preferences: Partial<Preferences>): Promise<void> {
     try {
-      const updatePayload: { tts_preferences?: Json } = {};
+      const updatePayload: { tts_preferences?: Json; } = {};
 
       if (preferences.tts) {
         // Get current TTS preferences to merge, ensuring we don't wipe existing ones
@@ -510,7 +510,7 @@ export const profileService = {
       const newCachedPrefs: Preferences = {
         ...updatedPrefs,
         ...preferences,
-        tts: updatePayload.tts_preferences ? (updatePayload.tts_preferences as Preferences['tts']) : updatedPrefs.tts
+        tts: updatePayload.tts_preferences ? (updatePayload.tts_preferences as Preferences['tts']) : updatedPrefs.tts,
       };
       preferencesCache.set(cacheKey, newCachedPrefs);
       
