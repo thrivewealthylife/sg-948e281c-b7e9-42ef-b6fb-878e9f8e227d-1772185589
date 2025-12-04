@@ -31,13 +31,12 @@ function fromBase64(b64: string): Uint8Array {
     }
     return bytes;
   }
-  // For Node.js environment - create proper Uint8Array with ArrayBuffer
+  // For Node.js environment - use a workaround to satisfy TypeScript
+  // Create a new Uint8Array with standard ArrayBuffer to avoid ArrayBufferLike type issues
   const buffer = Buffer.from(b64, "base64");
   const arrayBuffer = new ArrayBuffer(buffer.length);
   const bytes = new Uint8Array(arrayBuffer);
-  for (let i = 0; i < buffer.length; i++) {
-    bytes[i] = buffer[i];
-  }
+  buffer.copy(bytes as any);
   return bytes;
 }
 
