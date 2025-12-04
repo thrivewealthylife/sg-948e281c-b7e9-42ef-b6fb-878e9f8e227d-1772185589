@@ -460,11 +460,44 @@ export const profileService = {
 
       if (error) throw error;
 
+      // CRITICAL: Properly parse TTS preferences with fallback handling
+      let ttsPrefs: Preferences["tts"] = {};
+      
+      if (data?.tts_preferences) {
+        const rawTts = data.tts_preferences;
+        
+        // Handle case where tts_preferences might be a string (shouldn't happen but defense in depth)
+        if (typeof rawTts === "string") {
+          try {
+            ttsPrefs = JSON.parse(rawTts);
+          } catch (e) {
+            console.warn("[ProfileService] Failed to parse TTS preferences string:", e);
+            ttsPrefs = {};
+          }
+        } else if (typeof rawTts === "object" && rawTts !== null) {
+          // It's already an object, extract the fields we need
+          ttsPrefs = {
+            enabled: Boolean(rawTts.enabled),
+            provider: (rawTts.provider as "browser" | "openai" | "elevenlabs") || "browser",
+            voiceName: String(rawTts.voiceName || ""),
+            rate: Number(rawTts.rate) || 1,
+            pitch: Number(rawTts.pitch) || 1
+          };
+        }
+      }
+
       const preferences: Preferences = {
-        tts: (data?.tts_preferences as Preferences["tts"]) || {},
+        tts: ttsPrefs,
       };
       
-      console.log("[ProfileService] 📥 Retrieved preferences from DB:", preferences);
+      console.log("[ProfileService] 📥 Retrieved preferences from DB:", {
+        userId,
+        hasData: !!data,
+        hasTtsPreferences: !!data?.tts_preferences,
+        parsedEnabled: ttsPrefs.enabled,
+        parsedProvider: ttsPrefs.provider,
+        parsedVoice: ttsPrefs.voiceName
+      });
       
       // Cache the result
       preferencesCache.set(cacheKey, preferences);
@@ -472,7 +505,7 @@ export const profileService = {
       return preferences;
     } catch (error) {
       console.error("[ProfileService] ❌ Failed to get preferences:", error);
-      return {};
+      return { tts: {} };
     }
   },
 
