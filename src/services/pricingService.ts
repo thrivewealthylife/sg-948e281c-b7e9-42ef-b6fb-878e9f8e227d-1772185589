@@ -4,8 +4,8 @@ import type { Database } from "@/integrations/supabase/types";
 export type PricingPlan = Database["public"]["Tables"]["pricing_plans"]["Row"];
 export type PricingPlanInsert = Database["public"]["Tables"]["pricing_plans"]["Insert"];
 export type PricingPlanUpdate = Database["public"]["Tables"]["pricing_plans"]["Update"];
-export type PlanType = "premium" | "lifetime";
-export type BillingInterval = "month" | "year" | "one_time" | null;
+export type PlanType = "premium";
+export type BillingInterval = "month" | "year" | null;
 
 async function getPlan(planType: PlanType) {
   if (planType === "premium") {
@@ -14,18 +14,6 @@ async function getPlan(planType: PlanType) {
       .select("*")
       .eq("plan_type", "premium")
       .eq("billing_interval", "month")
-      .maybeSingle();
-
-    if (error) throw error;
-    return (data as PricingPlan) || null;
-  }
-
-  if (planType === "lifetime") {
-    const { data, error } = await supabase
-      .from("pricing_plans")
-      .select("*")
-      .eq("plan_type", "lifetime")
-      .eq("billing_interval", "one_time")
       .maybeSingle();
 
     if (error) throw error;
@@ -78,11 +66,9 @@ async function upsertPlan(input: {
   features?: unknown;
 }) {
   const normalizedInterval: BillingInterval =
-    input.billing_interval === "month" || input.billing_interval === "year" || input.billing_interval === "one_time"
+    input.billing_interval === "month" || input.billing_interval === "year"
       ? input.billing_interval
-      : input.plan_type === "lifetime"
-        ? "one_time"
-        : input.billing_interval ?? null;
+      : input.billing_interval ?? null;
 
   const payload: PricingPlanInsert = {
     plan_type: input.plan_type,
