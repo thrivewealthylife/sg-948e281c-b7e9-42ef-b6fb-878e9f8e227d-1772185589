@@ -1471,7 +1471,108 @@ export default function AdminDashboard() {
           </TabsContent>
 
           <TabsContent value="users" className="space-y-6">
-            <Card><CardHeader><CardTitle>User Management</CardTitle><Badge variant="secondary">{users.length} Users</Badge></CardHeader><CardContent className="space-y-4"><div className="relative"><Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" /><Input placeholder="Search users..." value={userSearch} onChange={(e) => setUserSearch(e.target.value)} className="pl-10"/></div></CardContent></Card>
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <CardTitle>User Management</CardTitle>
+                  <Badge variant="secondary">{users.length} Users</Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input 
+                    placeholder="Search users..." 
+                    value={userSearch} 
+                    onChange={(e) => setUserSearch(e.target.value)} 
+                    className="pl-10"
+                  />
+                </div>
+
+                {/* User List Table */}
+                <div className="border rounded-lg overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-muted/50">
+                        <tr>
+                          <th className="px-4 py-3 text-left text-sm font-medium">User</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium">Email</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium">Plan</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium">Role</th>
+                          <th className="px-4 py-3 text-left text-sm font-medium">Status</th>
+                          <th className="px-4 py-3 text-right text-sm font-medium">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y">
+                        {filteredUsers.length === 0 ? (
+                          <tr>
+                            <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
+                              {userSearch ? "No users found matching your search" : "No users yet"}
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredUsers.map((user) => (
+                            <tr key={user.id} className="hover:bg-muted/30">
+                              <td className="px-4 py-3">
+                                <div className="flex items-center gap-3">
+                                  <Avatar className="h-8 w-8">
+                                    <AvatarImage src={user.avatar_url || undefined} />
+                                    <AvatarFallback>
+                                      {user.full_name?.charAt(0) || user.email?.charAt(0) || "U"}
+                                    </AvatarFallback>
+                                  </Avatar>
+                                  <span className="font-medium">{user.full_name || "No name"}</span>
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-sm">{user.email}</td>
+                              <td className="px-4 py-3">
+                                <Badge variant={user.plan === "premium" ? "default" : "secondary"}>
+                                  {user.plan || "free"}
+                                </Badge>
+                              </td>
+                              <td className="px-4 py-3">
+                                <Select
+                                  value={user.role || "user"}
+                                  onValueChange={(newRole) => updateUserRole(user.id, newRole, user.email || undefined)}
+                                >
+                                  <SelectTrigger className="w-32">
+                                    <SelectValue />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    <SelectItem value="user">User</SelectItem>
+                                    <SelectItem value="admin">Admin</SelectItem>
+                                    <SelectItem value="owner">Owner</SelectItem>
+                                  </SelectContent>
+                                </Select>
+                              </td>
+                              <td className="px-4 py-3">
+                                <Badge variant={user.subscription_status === "active" ? "default" : "outline"}>
+                                  {user.subscription_status || "inactive"}
+                                </Badge>
+                              </td>
+                              <td className="px-4 py-3 text-right">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDeleteUser(user.id, user.email || undefined)}
+                                  disabled={deletingUserId === user.id}
+                                >
+                                  {deletingUserId === user.id ? (
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                  ) : (
+                                    <Trash2 className="w-4 h-4 text-destructive" />
+                                  )}
+                                </Button>
+                              </td>
+                            </tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
           
           <TabsContent value="integrations" className="space-y-6">
@@ -1481,23 +1582,86 @@ export default function AdminDashboard() {
                 return (
                   <Card key={integration.id} className={`${integration.bgColor} ${integration.borderColor}`}>
                     <CardContent className="p-6 space-y-4">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg">
-                          <Icon className={`w-6 h-6 ${integration.color}`} />
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 rounded-lg">
+                            <Icon className={`w-6 h-6 ${integration.color}`} />
+                          </div>
+                          <div>
+                            <h4 className="font-semibold">{integration.name}</h4>
+                            <Badge variant={integration.status === "connected" ? "default" : "outline"}>
+                              {integration.status}
+                            </Badge>
+                          </div>
                         </div>
-                        <div>
-                          <h4 className="font-semibold">{integration.name}</h4>
-                          <Badge variant={integration.status === "connected" ? "default" : "outline"}>
-                            {integration.status}
+                        {integration.status === "connected" && (
+                          <Badge className="bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-300">
+                            <Check className="w-3 h-3 mr-1" />
+                            Active
                           </Badge>
-                        </div>
+                        )}
                       </div>
                       <p className="text-sm text-muted-foreground">{integration.description}</p>
+                      {integration.status === "connected" ? (
+                        <Button variant="outline" size="sm" className="w-full">
+                          Configure
+                        </Button>
+                      ) : (
+                        <Button 
+                          variant="default" 
+                          size="sm" 
+                          className="w-full"
+                          onClick={() => handleConnectIntegration(integration.id)}
+                        >
+                          Connect
+                        </Button>
+                      )}
                     </CardContent>
                   </Card>
                 );
               })}
             </div>
+
+            {/* Additional integrations can be added here */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Available Integrations</CardTitle>
+                <CardDescription>More integrations coming soon</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid md:grid-cols-3 gap-4">
+                  <Card className="bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+                    <CardContent className="p-4 space-y-2">
+                      <Mail className="w-8 h-8 text-blue-600" />
+                      <h4 className="font-semibold">Email Service</h4>
+                      <Badge variant="outline">Coming Soon</Badge>
+                    </CardContent>
+                  </Card>
+                  <Card className="bg-green-50 dark:bg-green-950/20 border-green-200 dark:border-green-800">
+                    <CardContent className="p-4 space-y-2">
+                      <Webhook className="w-8 h-8 text-green-600" />
+                      <h4 className="font-semibold">Webhooks</h4>
+                      <Link href="/admin/webhooks">
+                        <Button variant="outline" size="sm" className="w-full mt-2">
+                          Manage Webhooks
+                        </Button>
+                      </Link>
+                    </CardContent>
+                  </Card>
+                  <Card className="bg-purple-50 dark:bg-purple-950/20 border-purple-200 dark:border-purple-800">
+                    <CardContent className="p-4 space-y-2">
+                      <Settings className="w-8 h-8 text-purple-600" />
+                      <h4 className="font-semibold">AI Services</h4>
+                      <Link href="/admin/ai-control-center">
+                        <Button variant="outline" size="sm" className="w-full mt-2">
+                          Configure AI
+                        </Button>
+                      </Link>
+                    </CardContent>
+                  </Card>
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
       </div>

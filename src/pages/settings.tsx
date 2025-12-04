@@ -141,17 +141,60 @@ export default function SettingsPage() {
   }, [profile]);
 
   const handleProfileUpdate = async () => {
-    if (!user) return;
-    setLoading(true);
-    const updatedProfile = await profileService.updateProfile(user.id, {
-      full_name: fullName,
-    });
-    setLoading(false);
-    if (!updatedProfile) {
-      toast({ title: "Error", description: "Failed to update profile.", variant: "destructive" });
-    } else {
-      toast({ title: "Success", description: "Profile updated successfully." });
-      refreshProfile();
+    if (!user) {
+      toast({ 
+        title: "Error", 
+        description: "User not found. Please try logging in again.", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
+    if (!fullName.trim()) {
+      toast({ 
+        title: "Validation Error", 
+        description: "Full name cannot be empty.", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
+    try {
+      setLoading(true);
+      
+      console.log("[Settings] 🔄 Updating profile:", {
+        userId: user.id,
+        fullName: fullName.trim()
+      });
+
+      const updatedProfile = await profileService.updateProfile(user.id, {
+        full_name: fullName.trim(),
+      });
+
+      if (!updatedProfile) {
+        throw new Error("Profile update returned null");
+      }
+
+      console.log("[Settings] ✅ Profile updated successfully:", {
+        fullName: updatedProfile.full_name
+      });
+
+      toast({ 
+        title: "Success", 
+        description: "Profile updated successfully." 
+      });
+
+      // Refresh the profile to show updated data
+      await refreshProfile();
+    } catch (error: any) {
+      console.error("[Settings] ❌ Profile update failed:", error);
+      toast({ 
+        title: "Error", 
+        description: error?.message || "Failed to update profile. Please try again.", 
+        variant: "destructive" 
+      });
+    } finally {
+      setLoading(false);
     }
   };
 

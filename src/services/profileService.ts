@@ -314,17 +314,43 @@ export const profileService = {
    */
   async updateProfile(userId: string, updates: Partial<UserProfile>): Promise<UserProfile | null> {
     try {
+      console.log("[ProfileService] 🔄 Updating profile:", {
+        userId,
+        updates: Object.keys(updates)
+      });
+
       const { data, error } = await supabase
         .from("profiles")
-        .update(updates)
+        .update({
+          ...updates,
+          updated_at: new Date().toISOString()
+        })
         .eq("id", userId)
         .select()
         .single();
 
       if (error) {
-        console.error("[ProfileService] ❌ Update error:", error);
+        console.error("[ProfileService] ❌ Update error:", {
+          error,
+          code: error.code,
+          message: error.message,
+          details: error.details
+        });
         return null;
       }
+
+      if (!data) {
+        console.error("[ProfileService] ❌ Update returned no data");
+        return null;
+      }
+
+      console.log("[ProfileService] ✅ Profile updated successfully:", {
+        userId: data.id,
+        fullName: data.full_name
+      });
+
+      // Clear cache for this user to force fresh fetch
+      pendingRequests.delete(userId);
 
       return data;
     } catch (error) {
