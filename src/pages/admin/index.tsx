@@ -1291,7 +1291,6 @@ export default function AdminDashboard() {
                                 <p className="text-sm text-muted-foreground">
                                   {plan.interval === "month" && "Recurring monthly"}
                                   {plan.interval === "year" && "Recurring yearly"}
-                                  {plan.interval === "one_time" && "One-time payment"}
                                 </p>
                               </div>
                             </div>
