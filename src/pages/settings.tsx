@@ -127,6 +127,19 @@ export default function SettingsPage() {
     }
   }, [profile]);
 
+  // 🔍 Debug logging for subscription status
+  useEffect(() => {
+    if (profile) {
+      console.log("[Settings] Current profile data:", {
+        plan: profile.plan,
+        billing_interval: profile.billing_interval,
+        subscription_status: profile.subscription_status,
+        subscription_type: profile.subscription_type,
+        updated_at: profile.updated_at
+      });
+    }
+  }, [profile]);
+
   const handleProfileUpdate = async () => {
     if (!user) return;
     setLoading(true);
@@ -216,6 +229,15 @@ export default function SettingsPage() {
     }
   };
 
+  const handleForceRefresh = async () => {
+    console.log("[Settings] 🔄 Force refreshing profile...");
+    await refreshProfile();
+    toast({
+      title: "Profile Refreshed",
+      description: "Your profile data has been reloaded from the database.",
+    });
+  };
+
   if (isAuthLoading) {
     return <AppLayout><div className="flex justify-center items-center h-screen">Loading...</div></AppLayout>;
   }
@@ -228,7 +250,12 @@ export default function SettingsPage() {
   return (
     <AppLayout>
       <div className="max-w-4xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
-        <h1 className="text-3xl font-bold text-foreground mb-8">Settings</h1>
+        <div className="flex items-center justify-between mb-8">
+          <h1 className="text-3xl font-bold text-foreground">Settings</h1>
+          <Button variant="outline" size="sm" onClick={handleForceRefresh}>
+            🔄 Refresh Profile
+          </Button>
+        </div>
         <Tabs defaultValue="profile">
           <TabsList>
             <TabsTrigger value="profile">Profile</TabsTrigger>
@@ -285,6 +312,17 @@ export default function SettingsPage() {
                 <CardTitle>Manage Subscription</CardTitle>
               </CardHeader>
               <CardContent>
+                {/* 🔍 Debug info */}
+                {profile && (
+                  <div className="mb-4 p-4 bg-muted rounded-lg text-sm space-y-1">
+                    <p><strong>Current Plan:</strong> {profile.plan || "free"}</p>
+                    <p><strong>Billing:</strong> {profile.billing_interval || "N/A"}</p>
+                    <p><strong>Status:</strong> {profile.subscription_status || "N/A"}</p>
+                    <p><strong>Type:</strong> {profile.subscription_type || "N/A"}</p>
+                    <p className="text-xs text-muted-foreground">Last updated: {profile.updated_at ? new Date(profile.updated_at).toLocaleString() : "N/A"}</p>
+                  </div>
+                )}
+                
                 {profile && profile.plan !== 'free' && (
                   <div className="mb-6">
                     <p className="mb-4">You are currently on the <span className="font-bold">{profile.billing_interval === 'year' ? 'Yearly' : 'Monthly'} Plan</span>.</p>

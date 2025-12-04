@@ -98,6 +98,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         // Try multiple metadata fields for user_id (for backward compatibility)
         const userId = session.metadata?.user_id || session.metadata?.supabase_user_id;
         const plan = session.metadata?.plan as "premium" | "lifetime" | undefined;
+        const billingInterval = session.metadata?.billing_interval as "month" | "year" | "one_time" | undefined;
         
         if (!userId) {
           console.error("[Stripe] Missing user_id in session metadata:", {
@@ -123,20 +124,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             if (priceId) {
               const { data: planData } = await admin
                 .from("pricing_plans")
-                .select("plan_type")
+                .select("plan_type, billing_interval")
                 .eq("stripe_price_id", priceId)
                 .maybeSingle();
               
               if (planData?.plan_type) {
                 console.log("[Stripe] Found plan type from price lookup:", planData.plan_type);
                 const determinedPlan = planData.plan_type as "premium" | "lifetime";
+                const determinedInterval = planData.billing_interval;
                 
-                // Update user plan
+                // Update user plan with billing interval
                 const { error: updateError } = await admin
                   .from("profiles")
                   .update({ 
                     plan: determinedPlan,
+                    billing_interval: determinedInterval,
                     subscription_status: "active",
+                    subscription_type: determinedPlan,
                     updated_at: new Date().toISOString()
                   })
                   .eq("id", userId);
@@ -146,7 +150,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
                   return res.status(500).json({ ok: false, error: "Failed to update user plan" });
                 }
                 
-                console.log(`[Stripe] ✅ User plan updated successfully: ${userId} -> ${determinedPlan}`);
+                console.log(`[Stripe] ✅ User plan updated successfully: ${userId} -> ${determinedPlan} (${determinedInterval})`);
+                
+                // 🔥 CRITICAL: Invalidate profile cache IMMEDIATELY
+                try {
+                  const { profileService } = await import("@/services/profileService");
+                  profileService.forceInvalidateCache();
+                  console.log(`[Stripe Webhook] 🔥 Profile cache forcefully invalidated after checkout`);
+                } catch (error) {
+                  console.error("Failed to invalidate profile cache:", error);
+                }
               } else {
                 console.error("[Stripe] Could not determine plan from price ID:", priceId);
                 return res.status(400).json({ ok: false, error: "Invalid session metadata: could not determine plan" });
@@ -163,7 +176,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             .from("profiles")
             .update({ 
               plan,
+              billing_interval: billingInterval || null,
               subscription_status: "active",
+              subscription_type: plan,
               updated_at: new Date().toISOString()
             })
             .eq("id", userId);
@@ -173,17 +188,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             return res.status(500).json({ ok: false, error: "Failed to update user plan" });
           }
           
-          console.log(`[Stripe] ✅ User plan updated successfully: ${userId} -> ${plan}`);
-        }
-
-        // CRITICAL: Clear cache to force fresh fetch on next load
-        if (userId) {
+          console.log(`[Stripe] ✅ User plan updated successfully: ${userId} -> ${plan} (${billingInterval})`);
+          
+          // 🔥 CRITICAL: Invalidate profile cache IMMEDIATELY
           try {
             const { profileService } = await import("@/services/profileService");
-            profileService.clearCachedProfile(userId);
-            console.log(`[Stripe Webhook] ✅ Profile cache cleared for user: ${userId} after checkout`);
+            profileService.forceInvalidateCache();
+            console.log(`[Stripe Webhook] 🔥 Profile cache forcefully invalidated after checkout`);
           } catch (error) {
-            console.error("Failed to clear profile cache:", error);
+            console.error("Failed to invalidate profile cache:", error);
           }
         }
 
@@ -226,26 +239,37 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         if (userId && price) {
           const planType = await mapPriceToPlan(price);
           if (planType) {
-            // Update plan with timestamp
+            // Get billing interval from pricing plans
+            const { data: planData } = await admin
+              .from("pricing_plans")
+              .select("billing_interval")
+              .eq("stripe_price_id", price)
+              .maybeSingle();
+            
+            // Update plan with timestamp and billing interval
             await admin
               .from("profiles")
               .update({ 
                 plan: planType,
+                billing_interval: planData?.billing_interval || null,
                 subscription_status: subscription.status as any,
+                subscription_type: planType,
                 updated_at: new Date().toISOString() // Force timestamp update
               })
               .eq("id", userId);
+              
+            console.log(`[Stripe] ✅ Subscription updated: ${userId} -> ${planType}`);
           }
         }
 
-        // CRITICAL: Clear cache to force fresh fetch
+        // 🔥 CRITICAL: Invalidate profile cache
         if (userId) {
           try {
             const { profileService } = await import("@/services/profileService");
-            profileService.clearCachedProfile(userId);
-            console.log(`[Stripe Webhook] ✅ Profile cache cleared for user: ${userId} after subscription update`);
+            profileService.forceInvalidateCache();
+            console.log(`[Stripe Webhook] 🔥 Profile cache forcefully invalidated after subscription update`);
           } catch (error) {
-            console.error("Failed to clear profile cache:", error);
+            console.error("Failed to invalidate profile cache:", error);
           }
         }
         break;

@@ -27,6 +27,9 @@ const CACHE_TTL = 300000; // 5 minutes
 // 🚀 PERFORMANCE: Request deduplication to prevent duplicate fetches
 const pendingRequests = new Map<string, Promise<Profile | null>>();
 
+// 🔥 NEW: Global cache invalidation flag to force fresh fetches
+let cacheInvalidated = false;
+
 /**
  * SIMPLIFIED: Check if email is admin using the admin whitelist
  * This delegates to the centralized admin whitelist system
@@ -79,6 +82,13 @@ export const profileService = {
    * Prevents duplicate database queries when multiple components request the same profile
    */
   async getProfile(userId: string): Promise<UserProfile | null> {
+    // 🔥 If cache was invalidated, clear pending requests and force fresh fetch
+    if (cacheInvalidated) {
+      console.log("[ProfileService] 🔥 Cache invalidated, forcing fresh fetch");
+      pendingRequests.clear();
+      cacheInvalidated = false;
+    }
+
     // 🚀 Check if there's already a pending request for this user
     if (pendingRequests.has(userId)) {
       console.log("[ProfileService] ⚡ Reusing pending request for:", userId);
@@ -464,13 +474,27 @@ export const profileService = {
     }
   },
 
+  /**
+   * 🔥 NEW: Force invalidate ALL cached profiles
+   * Called by webhook after subscription changes
+   */
+  forceInvalidateCache(): void {
+    console.log("[ProfileService] 🔥 Force invalidating ALL profile cache");
+    cacheInvalidated = true;
+    profileCache.clear();
+    pendingRequests.clear();
+  },
+
   // Clear cache helpers (kept for compatibility)
-  clearCachedProfile(_userId: string): void {
-    // No-op in simplified version
+  clearCachedProfile(userId: string): void {
+    console.log("[ProfileService] 🔄 Clearing cache for user:", userId);
+    // In the new system, we invalidate the entire cache
+    this.forceInvalidateCache();
   },
 
   clearCache(): void {
     profileCache.clear();
+    pendingRequests.clear();
   },
 
   getCachedProfile(_userId: string): Profile | null {
