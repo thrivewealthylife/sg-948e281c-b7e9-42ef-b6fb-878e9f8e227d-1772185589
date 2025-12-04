@@ -102,6 +102,7 @@ export function Navigation() {
     { href: "/", label: "Home", icon: Home },
     { href: "/pillars", label: "Pillars", icon: BookOpen },
     { href: "/today", label: "Today", icon: Calendar },
+    { href: "/explore", label: "Explore", icon: Sparkles }, // NEW: Direct Explore link
   ];
 
   return (
@@ -133,41 +134,6 @@ export function Navigation() {
               </Link>
             );
           })}
-          
-          {/* More Dropdown - Desktop */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="gap-2">
-                <Menu className="w-4 h-4" />
-                More
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-72">
-              <DropdownMenuLabel className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-brand-primary" />
-                <span>Daily Exercises</span>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                {exerciseLinks.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <DropdownMenuItem key={item.href} asChild>
-                      <Link href={item.href} className="cursor-pointer">
-                        <div className="flex items-start gap-3 py-1">
-                          <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${item.color}`} />
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium text-sm">{item.label}</p>
-                            <p className="text-xs text-muted-foreground">{item.description}</p>
-                          </div>
-                        </div>
-                      </Link>
-                    </DropdownMenuItem>
-                  );
-                })}
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
         </nav>
 
         {/* Right Section */}
