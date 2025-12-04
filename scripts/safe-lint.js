@@ -2,11 +2,20 @@
 
 const { spawn } = require("child_process");
 
-// Strip any Next.js-unsupported flags like --quiet from arguments
-const args = process.argv.slice(2).filter((arg) => arg !== "--quiet");
+// List of flags that Next.js lint doesn't support
+const unsupportedFlags = ["--quiet", "-q"];
+
+// Strip any unsupported flags from arguments
+const args = process.argv.slice(2).filter((arg) => !unsupportedFlags.includes(arg));
 
 // Always run `next lint` with --fix flag for consistency
-const child = spawn("npx", ["next", "lint", "--fix", ...args], {
+if (!args.includes("--fix")) {
+  args.push("--fix");
+}
+
+console.log("Running: npx next lint", args.join(" "));
+
+const child = spawn("npx", ["next", "lint", ...args], {
   stdio: "inherit",
   shell: process.platform === "win32",
 });
