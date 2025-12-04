@@ -1288,9 +1288,9 @@ export default function AdminDashboard() {
                               </div>
                               <div>
                                 <h3 className="font-semibold text-lg">{plan.name}</h3>
-                                <p className="text-sm text-muted-foreground">
-                                  {plan.interval === "month" && "Monthly Plan - Billed every month"}
-                                  {plan.interval === "year" && "Yearly Plan - Billed annually"}
+                                <p className="text-sm text-muted-foreground font-medium">
+                                  {plan.interval === "month" && "🗓️ Monthly Plan - Billed every month"}
+                                  {plan.interval === "year" && "📅 Annual Plan - Billed once per year"}
                                 </p>
                               </div>
                             </div>
