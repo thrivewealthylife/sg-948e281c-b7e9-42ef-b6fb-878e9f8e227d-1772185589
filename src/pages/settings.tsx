@@ -304,6 +304,7 @@ export default function SettingsPage() {
 
   const handleProfileUpdate = async () => {
     if (!user) {
+      console.error("[Settings] ❌ No user found");
       toast({ 
         title: "Error", 
         description: "User not found. Please try logging in again.", 
@@ -313,6 +314,7 @@ export default function SettingsPage() {
     }
 
     if (!fullName.trim()) {
+      console.error("[Settings] ❌ Empty full name");
       toast({ 
         title: "Validation Error", 
         description: "Full name cannot be empty.", 
@@ -326,7 +328,12 @@ export default function SettingsPage() {
       
       console.log("[Settings] 🔄 Updating profile:", {
         userId: user.id,
-        fullName: fullName.trim()
+        fullName: fullName.trim(),
+        currentProfile: {
+          id: profile?.id,
+          email: profile?.email,
+          currentName: profile?.full_name
+        }
       });
 
       const updatedProfile = await profileService.updateProfile(user.id, {
@@ -334,11 +341,13 @@ export default function SettingsPage() {
       });
 
       if (!updatedProfile) {
-        throw new Error("Profile update returned null");
+        console.error("[Settings] ❌ Profile update returned null");
+        throw new Error("Profile update returned null - check console for details");
       }
 
       console.log("[Settings] ✅ Profile updated successfully:", {
-        fullName: updatedProfile.full_name
+        fullName: updatedProfile.full_name,
+        id: updatedProfile.id
       });
 
       toast({ 
@@ -347,9 +356,15 @@ export default function SettingsPage() {
       });
 
       // Refresh the profile to show updated data
+      console.log("[Settings] 🔄 Refreshing profile context...");
       await refreshProfile();
+      console.log("[Settings] ✅ Profile refreshed");
     } catch (error: any) {
-      console.error("[Settings] ❌ Profile update failed:", error);
+      console.error("[Settings] ❌ Profile update failed:", {
+        error,
+        message: error?.message,
+        stack: error?.stack
+      });
       toast({ 
         title: "Error", 
         description: error?.message || "Failed to update profile. Please try again.", 

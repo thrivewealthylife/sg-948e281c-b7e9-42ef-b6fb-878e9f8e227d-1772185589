@@ -352,6 +352,12 @@ export const profileService = {
    */
   async updateProfile(userId: string, updates: Partial<UserProfile>): Promise<UserProfile | null> {
     try {
+      console.log("[ProfileService] 🔄 Starting profile update...", {
+        userId,
+        updates: Object.keys(updates),
+        fullNameUpdate: updates.full_name
+      });
+
       const targetUserId = await normalizeUserIdForWrite(userId);
       if (!targetUserId) {
         console.error("[ProfileService] ❌ updateProfile aborted: could not resolve real userId", {
@@ -360,10 +366,14 @@ export const profileService = {
         return null;
       }
 
-      console.log("[ProfileService] 🔄 Updating profile:", {
+      console.log("[ProfileService] 🔍 Normalized userId:", {
+        original: userId,
+        target: targetUserId
+      });
+
+      console.log("[ProfileService] 📤 Sending update to Supabase:", {
         userId: targetUserId,
-        originalUserId: userId,
-        updates: Object.keys(updates)
+        updates
       });
 
       const { data, error } = await supabase
@@ -381,7 +391,8 @@ export const profileService = {
           error,
           code: error.code,
           message: error.message,
-          details: error.details
+          details: error.details,
+          hint: error.hint
         });
         return null;
       }
@@ -393,7 +404,8 @@ export const profileService = {
 
       console.log("[ProfileService] ✅ Profile updated successfully:", {
         userId: data.id,
-        fullName: data.full_name
+        fullName: data.full_name,
+        email: data.email
       });
 
       // Clear cache for this user to force fresh fetch
