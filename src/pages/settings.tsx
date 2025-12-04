@@ -399,20 +399,14 @@ export default function SettingsPage() {
 
   // Dynamic plan pricing (from Admin membership settings)
   const [premiumAmount, setPremiumAmount] = useState<number | null>(null);
-  const [lifetimeAmount, setLifetimeAmount] = useState<number | null>(null);
 
   useEffect(() => {
     (async () => {
       try {
-        const [premium, lifetime] = await Promise.all([
-          pricingService.getPlan("premium"),
-          pricingService.getPlan("lifetime")
-        ]);
+        const premium = await pricingService.getPlan("premium");
         setPremiumAmount(premium?.price ?? null);
-        setLifetimeAmount(lifetime?.price ?? null);
       } catch {
         setPremiumAmount(null);
-        setLifetimeAmount(null);
       }
     })();
   }, []);
@@ -455,28 +449,6 @@ export default function SettingsPage() {
       ],
       color: "from-brand-primary to-brand-secondary",
       buttonText: "Upgrade to Premium",
-      disabled: false
-    },
-    {
-      id: "lifetime",
-      name: "Lifetime Access",
-      price: "", // dynamic
-      period: "one-time payment",
-      description: "Invest once, access forever",
-      badge: "Best Value",
-      badgeColor: "bg-amber-600",
-      features: [
-        "Everything in Premium",
-        "Lifetime Access Forever",
-        "All Future Updates Included",
-        "Exclusive Content Library",
-        "Early Access to New Features",
-        "1-on-1 Coaching Session",
-        "VIP Support Channel",
-        "Unlimited Everything"
-      ],
-      color: "from-amber-500 to-orange-600",
-      buttonText: "Get Lifetime Access",
       disabled: false
     }
   ];
@@ -1297,15 +1269,12 @@ export default function SettingsPage() {
                 </Badge>
               </div>
 
-              <div className="grid md:grid-cols-3 gap-6">
+              <div className="grid md:grid-cols-2 gap-6">
                 {plans.map((plan) => {
                   // Determine if this plan is the user's current plan
-                  // For admins with lifetime access, only mark lifetime as current
                   const isCurrentPlan = profile && !isAuthLoading && (
-                    // Admin users should have lifetime marked as current
-                    isAdmin ? plan.id === "lifetime" 
                     // Regular users match their actual plan
-                    : profile.plan === plan.id
+                    profile.plan === plan.id
                   );
 
                   return (
@@ -1330,11 +1299,6 @@ export default function SettingsPage() {
                                 {plan.id === "premium" && (
                                   premiumAmount !== null
                                     ? <Price amountUSD={premiumAmount} />
-                                    : <span className="text-sm text-muted-foreground">Configure in Admin</span>
-                                )}
-                                {plan.id === "lifetime" && (
-                                  lifetimeAmount !== null
-                                    ? <Price amountUSD={lifetimeAmount} />
                                     : <span className="text-sm text-muted-foreground">Configure in Admin</span>
                                 )}
                               </span>
@@ -1364,8 +1328,6 @@ export default function SettingsPage() {
                             if (!profile || isCurrentPlan || plan.disabled) return;
                             if (plan.id === "premium") {
                               router.push("/pricing?plan=premium");
-                            } else if (plan.id === "lifetime") {
-                              router.push("/pricing?plan=lifetime");
                             } else {
                               router.push("/pricing");
                             }

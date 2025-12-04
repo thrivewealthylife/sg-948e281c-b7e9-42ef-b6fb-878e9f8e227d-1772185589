@@ -109,8 +109,8 @@ type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" |
 interface BillingPlan {
   id: string;
   name: string;
-  type: "premium" | "lifetime";
-  interval: "month" | "year" | "one_time";
+  type: "premium";
+  interval: "month" | "year";
   price: string;
   stripeId: string;
   isDirty: boolean;
@@ -211,7 +211,6 @@ export default function AdminDashboard() {
 
   const [isStartingPremium, setIsStartingPremium] = useState(false);
   const [isStartingAnnual, setIsStartingAnnual] = useState(false);
-  const [isStartingLifetime, setIsStartingLifetime] = useState(false);
   const [isOpeningPortal, setIsOpeningPortal] = useState(false);
   const [hasStripeCustomer, setHasStripeCustomer] = useState(false);
 
@@ -323,7 +322,7 @@ export default function AdminDashboard() {
       if (error) throw error;
 
       const totalUsers = profiles?.length || 0;
-      const premiumUsers = profiles?.filter(p => p.plan === "premium" || p.plan === "lifetime").length || 0;
+      const premiumUsers = profiles?.filter(p => p.plan === "premium").length || 0;
       
       // Count content items
       const [meditationsData, affirmationsData, quickFixesData, visualizationsData, gratitudesData, shortsData] = await Promise.all([
@@ -957,43 +956,6 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleStartLifetimeCheckout = async () => {
-    const plan = billingPlans.find(p => p.id === "3");
-    if (!plan?.stripeId) {
-      toast({
-        title: "Missing Configuration",
-        description: "Lifetime plan not configured",
-        variant: "destructive"
-      });
-      return;
-    }
-    
-    try {
-      setIsStartingLifetime(true);
-      const res = await billingService.startCheckout({ 
-        planType: "lifetime", 
-        testMode: true 
-      });
-      if (res.ok && res.url) {
-        window.location.href = res.url;
-      } else {
-        toast({ 
-          title: "Checkout failed", 
-          description: res.error || "Unable to start checkout", 
-          variant: "destructive" 
-        });
-      }
-    } catch (e: any) {
-      toast({ 
-        title: "Unexpected error", 
-        description: e?.message || "Failed to start checkout", 
-        variant: "destructive" 
-      });
-    } finally {
-      setIsStartingLifetime(false);
-    }
-  };
-
   const handleOpenPortal = async () => {
     try {
       setIsOpeningPortal(true);
@@ -1311,8 +1273,7 @@ export default function AdminDashboard() {
                   {billingPlans.map((plan) => (
                     <Card key={plan.id} className={cn(
                       "transition-all",
-                      plan.isDirty && "border-amber-500 bg-amber-50/50 dark:bg-amber-950/20",
-                      plan.type === "lifetime" && "border-2 border-purple-200 dark:border-purple-800"
+                      plan.isDirty && "border-amber-500 bg-amber-50/50 dark:bg-amber-950/20"
                     )}>
                       <CardContent className="p-6">
                         <div className="space-y-4">
@@ -1321,9 +1282,7 @@ export default function AdminDashboard() {
                             <div className="flex items-center gap-3">
                               <div className={cn(
                                 "w-10 h-10 rounded-full flex items-center justify-center",
-                                plan.type === "lifetime" 
-                                  ? "bg-gradient-to-br from-amber-500 to-orange-500"
-                                  : "bg-gradient-to-br from-blue-500 to-cyan-500"
+                                "bg-gradient-to-br from-blue-500 to-cyan-500"
                               )}>
                                 <CreditCard className="w-5 h-5 text-white" />
                               </div>
