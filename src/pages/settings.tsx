@@ -59,12 +59,13 @@ export default function SettingsPage() {
   // Language state
   const { language, changeLanguage } = useI18n();
   
-  // TTS state
+  // TTS state - Add loading flag to prevent premature saving
+  const [ttsLoading, setTtsLoading] = useState(true);
   const [ttsEnabled, setTtsEnabled] = useState(false);
   const [ttsProvider, setTtsProvider] = useState<TTSProvider>("browser");
   const [availableVoices, setAvailableVoices] = useState<Voice[]>([]);
   const [loadingVoices, setLoadingVoices] = useState(false);
-  const [ttsVoice, setTtsVoice] = useState("default");
+  const [ttsVoice, setTtsVoice] = useState("");
   const [ttsRate, setTtsRate] = useState(1);
   const [ttsPitch, setTtsPitch] = useState(1);
   const [savingTTS, setSavingTTS] = useState(false);
@@ -85,25 +86,50 @@ export default function SettingsPage() {
     })();
   }, []);
 
-  // Load TTS preferences
+  // Load TTS preferences - FIXED to properly handle persistence
   useEffect(() => {
     if (profile) {
       const loadTTSPrefs = async () => {
-        const prefs = await profileService.getPreferences(profile.id);
-        if (prefs.tts) {
-          setTtsEnabled(prefs.tts.enabled || false);
-          setTtsProvider(prefs.tts.provider || "browser");
-          setTtsVoice(prefs.tts.voiceName || "");
-          setTtsRate(prefs.tts.rate || 1);
-          setTtsPitch(prefs.tts.pitch || 1);
+        setTtsLoading(true);
+        try {
+          const prefs = await profileService.getPreferences(profile.id);
+          
+          console.log("[Settings] 📥 Loading TTS preferences:", prefs.tts);
+          
+          if (prefs.tts) {
+            setTtsEnabled(prefs.tts.enabled ?? false);
+            setTtsProvider((prefs.tts.provider as TTSProvider) ?? "browser");
+            setTtsVoice(prefs.tts.voiceName ?? "");
+            setTtsRate(prefs.tts.rate ?? 1);
+            setTtsPitch(prefs.tts.pitch ?? 1);
+            
+            console.log("[Settings] ✅ TTS preferences loaded:", {
+              enabled: prefs.tts.enabled,
+              provider: prefs.tts.provider,
+              voice: prefs.tts.voiceName,
+              rate: prefs.tts.rate,
+              pitch: prefs.tts.pitch
+            });
+          } else {
+            console.log("[Settings] ℹ️ No TTS preferences found, using defaults");
+          }
+        } catch (error) {
+          console.error("[Settings] ❌ Failed to load TTS preferences:", error);
+        } finally {
+          setTtsLoading(false);
         }
       };
       loadTTSPrefs();
     }
   }, [profile]);
 
-  // Fetch voices when provider or enabled status changes
+  // Fetch voices when provider or enabled status changes - ONLY AFTER TTS PREFERENCES ARE LOADED
   useEffect(() => {
+    // Don't fetch voices if TTS preferences are still loading
+    if (ttsLoading) {
+      return;
+    }
+
     const fetchVoices = async () => {
       if (!ttsEnabled) {
         setAvailableVoices([]);
@@ -122,7 +148,13 @@ export default function SettingsPage() {
           voices = getBrowserVoices();
           if (voices.length === 0) {
             window.speechSynthesis.onvoiceschanged = () => {
-              setAvailableVoices(getBrowserVoices());
+              const updatedVoices = getBrowserVoices();
+              setAvailableVoices(updatedVoices);
+              
+              // If we have a saved voice preference, try to restore it
+              if (ttsVoice && !updatedVoices.find(v => v.id === ttsVoice)) {
+                console.log("[Settings] ⚠️ Saved voice not found, keeping preference:", ttsVoice);
+              }
             };
           }
         } else if (ttsProvider === "openai") {
@@ -155,17 +187,26 @@ export default function SettingsPage() {
             throw new Error("Failed to fetch ElevenLabs voices.");
           }
         }
+        
         setAvailableVoices(voices);
+        
+        console.log("[Settings] 🎙️ Voices loaded for provider:", ttsProvider, voices.length);
 
-        // If current voice is not in the new list, reset it
-        if (voices.length > 0 && !voices.find(v => v.id === ttsVoice)) {
+        // FIXED: Don't reset voice if it's already set and valid for this provider
+        // Only set to first voice if current voice is empty or not in the list
+        if (voices.length > 0) {
+          if (!ttsVoice || !voices.find(v => v.id === ttsVoice)) {
+            console.log("[Settings] 🔄 Voice not found in list, setting to first available");
             setTtsVoice(voices[0].id);
-        } else if (voices.length === 0) {
-            setTtsVoice("");
+          } else {
+            console.log("[Settings] ✅ Keeping existing voice:", ttsVoice);
+          }
+        } else if (!ttsVoice) {
+          setTtsVoice("");
         }
 
       } catch (error) {
-        console.error("Failed to fetch voices:", error);
+        console.error("[Settings] ❌ Failed to fetch voices:", error);
         setAvailableVoices([]);
         toast({ title: "Error", description: "Could not load voices for the selected provider.", variant: "destructive" });
       } finally {
@@ -174,7 +215,7 @@ export default function SettingsPage() {
     };
 
     fetchVoices();
-  }, [ttsProvider, ttsEnabled, toast]);
+  }, [ttsProvider, ttsEnabled, ttsLoading]);
 
   const plans = [
     {
@@ -404,26 +445,33 @@ export default function SettingsPage() {
   };
 
   const handleSaveTTSSettings = async () => {
-    if (!user) return;
+    if (!user || !profile) return;
     
     try {
       setSavingTTS(true);
       
-      await profileService.updatePreferences(user.id, {
-        tts: {
-          enabled: ttsEnabled,
-          provider: ttsProvider,
-          voiceName: ttsVoice,
-          rate: ttsRate,
-          pitch: ttsPitch
-        }
+      const ttsPreferences = {
+        enabled: ttsEnabled,
+        provider: ttsProvider,
+        voiceName: ttsVoice,
+        rate: ttsRate,
+        pitch: ttsPitch
+      };
+      
+      console.log("[Settings] 💾 Saving TTS preferences:", ttsPreferences);
+      
+      await profileService.updatePreferences(profile.id, {
+        tts: ttsPreferences
       });
+      
+      console.log("[Settings] ✅ TTS preferences saved successfully");
       
       toast({
         title: "TTS Settings Saved",
         description: "Your text-to-speech preferences have been updated.",
       });
     } catch (error) {
+      console.error("[Settings] ❌ Failed to save TTS settings:", error);
       toast({
         title: "Error",
         description: "Failed to save TTS settings",
