@@ -494,6 +494,48 @@ export type Database = {
         }
         Relationships: []
       }
+      coupons: {
+        Row: {
+          code: string
+          created_at: string | null
+          discount_type: string
+          discount_value: number
+          expires_at: string | null
+          id: string
+          is_active: boolean | null
+          max_uses: number | null
+          min_purchase_amount: number | null
+          updated_at: string | null
+          used_count: number | null
+        }
+        Insert: {
+          code: string
+          created_at?: string | null
+          discount_type: string
+          discount_value: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          max_uses?: number | null
+          min_purchase_amount?: number | null
+          updated_at?: string | null
+          used_count?: number | null
+        }
+        Update: {
+          code?: string
+          created_at?: string | null
+          discount_type?: string
+          discount_value?: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          max_uses?: number | null
+          min_purchase_amount?: number | null
+          updated_at?: string | null
+          used_count?: number | null
+        }
+        Relationships: []
+      }
       course_certificates: {
         Row: {
           certificate_number: string
@@ -682,6 +724,47 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      crm_sync_log: {
+        Row: {
+          created_at: string | null
+          error_message: string | null
+          id: string
+          payload: Json | null
+          response: Json | null
+          status: string
+          sync_type: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          payload?: Json | null
+          response?: Json | null
+          status: string
+          sync_type: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          error_message?: string | null
+          id?: string
+          payload?: Json | null
+          response?: Json | null
+          status?: string
+          sync_type?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_sync_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       daily_sessions: {
         Row: {
@@ -1249,6 +1332,41 @@ export type Database = {
         }
         Relationships: []
       }
+      lesson_practice_content: {
+        Row: {
+          created_at: string | null
+          id: string
+          lesson_id: string | null
+          practice_id: string
+          practice_type: string
+          sequence: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          lesson_id?: string | null
+          practice_id: string
+          practice_type: string
+          sequence?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          lesson_id?: string | null
+          practice_id?: string
+          practice_type?: string
+          sequence?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lesson_practice_content_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "course_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lesson_quizzes: {
         Row: {
           created_at: string | null
@@ -1653,6 +1771,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      mood_logs: {
+        Row: {
+          context: string | null
+          created_at: string | null
+          id: string
+          intensity: number | null
+          mood: string
+          source: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          context?: string | null
+          created_at?: string | null
+          id?: string
+          intensity?: number | null
+          mood: string
+          source?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          context?: string | null
+          created_at?: string | null
+          id?: string
+          intensity?: number | null
+          mood?: string
+          source?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
       }
       noem_agents: {
         Row: {
@@ -2579,6 +2730,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          billing_interval: string | null
           birthday: string | null
           created_at: string | null
           crm_lead_id: string | null
@@ -2605,6 +2757,7 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
+          billing_interval?: string | null
           birthday?: string | null
           created_at?: string | null
           crm_lead_id?: string | null
@@ -2631,6 +2784,7 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          billing_interval?: string | null
           birthday?: string | null
           created_at?: string | null
           crm_lead_id?: string | null
@@ -3419,6 +3573,7 @@ export type Database = {
           id: string
           journey_name: string
           journey_title: string
+          messages: Json | null
           mood_after: string | null
           mood_before: string | null
           started_at: string | null
@@ -3435,6 +3590,7 @@ export type Database = {
           id?: string
           journey_name: string
           journey_title: string
+          messages?: Json | null
           mood_after?: string | null
           mood_before?: string | null
           started_at?: string | null
@@ -3451,6 +3607,7 @@ export type Database = {
           id?: string
           journey_name?: string
           journey_title?: string
+          messages?: Json | null
           mood_after?: string | null
           mood_before?: string | null
           started_at?: string | null
@@ -3535,6 +3692,33 @@ export type Database = {
           mood?: string
           source?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      user_practice_history: {
+        Row: {
+          completed_at: string | null
+          id: string
+          notes: string | null
+          practice_id: string
+          practice_type: string
+          user_id: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          id?: string
+          notes?: string | null
+          practice_id: string
+          practice_type: string
+          user_id?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          id?: string
+          notes?: string | null
+          practice_id?: string
+          practice_type?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -3857,6 +4041,7 @@ export type Database = {
       }
       visualization_library: {
         Row: {
+          audio_url: string | null
           category: string
           color_gradient: string | null
           created_at: string | null
@@ -3874,6 +4059,7 @@ export type Database = {
           video_url: string | null
         }
         Insert: {
+          audio_url?: string | null
           category: string
           color_gradient?: string | null
           created_at?: string | null
@@ -3891,6 +4077,7 @@ export type Database = {
           video_url?: string | null
         }
         Update: {
+          audio_url?: string | null
           category?: string
           color_gradient?: string | null
           created_at?: string | null
@@ -4036,10 +4223,9 @@ export type Database = {
         }
         Returns: boolean
       }
-      increment_coupon_usage: {
-        Args: { coupon_id_arg: string }
-        Returns: undefined
-      }
+      increment_coupon_usage:
+        | { Args: { p_code: string }; Returns: undefined }
+        | { Args: { coupon_id_arg: string }; Returns: undefined }
       is_admin:
         | { Args: { user_id: string }; Returns: boolean }
         | { Args: never; Returns: boolean }

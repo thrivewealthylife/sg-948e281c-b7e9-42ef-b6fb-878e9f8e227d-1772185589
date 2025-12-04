@@ -1,119 +1,95 @@
-
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
-export type Coupon = Database["public"]["Tables"]["coupons"]["Row"];
-export type CouponInsert = Database["public"]["Tables"]["coupons"]["Insert"];
-export type CouponUpdate = Database["public"]["Tables"]["coupons"]["Update"];
+type Coupon = Database["public"]["Tables"]["coupons"]["Row"];
 
 export const couponService = {
-  async getAllCoupons() {
-    const { data, error } = await supabase
-      .from("coupons")
-      .select("*")
-      .order("created_at", { ascending: false });
+  /**
+   * Validate a coupon code against the database.
+   * This is a public-facing method and should only return non-sensitive data.
+   */
+  async validateCoupon(
+    couponCode: string
+  ): Promise<{
+    ok: true;
+    code: string;
+    promotionCodeId: string; // This would typically come from Stripe, but we simulate it here
+    type: "percent" | "amount";
+    percentOff: number | null;
+    amountOff: number | null;
+    currency: string;
+  } | {
+    ok: false;
+    error: string;
+  }> {
+    if (!couponCode) {
+      return { ok: false, error: "Coupon code cannot be empty" };
+    }
 
-    if (error) throw error;
-    return data || [];
-  },
+    try {
+      const { data: coupon, error } = await supabase
+        .from("coupons")
+        .select("*")
+        .eq("code", couponCode.trim().toUpperCase())
+        .single();
 
-  async getCouponByCode(code: string) {
-    const { data, error } = await supabase
-      .from("coupons")
-      .select("*")
-      .eq("code", code.toUpperCase())
-      .eq("is_active", true)
-      .single();
-
-    if (error) {
-      if (error.code === "PGRST116") {
-        return null; // Coupon not found
+      if (error || !coupon) {
+        return { ok: false, error: "This coupon code is not valid." };
       }
-      throw error;
-    }
 
-    return data;
-  },
+      if (!coupon.is_active) {
+        return { ok: false, error: "This coupon is no longer active." };
+      }
 
-  async validateCoupon(code: string, cartTotal: number) {
-    const coupon = await this.getCouponByCode(code);
-    
-    if (!coupon) {
-      return { valid: false, error: "Coupon not found" };
-    }
+      if (coupon.expires_at && new Date(coupon.expires_at) < new Date()) {
+        return { ok: false, error: "This coupon has expired." };
+      }
 
-    // Check expiration
-    if (coupon.expires_at && new Date(coupon.expires_at) < new Date()) {
-      return { valid: false, error: "Coupon has expired" };
-    }
+      if (
+        coupon.max_uses !== null &&
+        (coupon.used_count || 0) >= coupon.max_uses
+      ) {
+        return { ok: false, error: "This coupon has reached its usage limit." };
+      }
 
-    // Check usage limit
-    if (coupon.max_uses !== null && coupon.used_count >= coupon.max_uses) {
-      return { valid: false, error: "Coupon usage limit reached" };
-    }
+      // In a real scenario, you'd fetch the promotion_code from Stripe
+      // Here we will just use the coupon's own ID as a placeholder
+      const promotionCodeId = `promo_${coupon.id.replace(/-/g, "")}`;
 
-    // Check minimum order amount
-    if (coupon.min_purchase_amount && cartTotal < coupon.min_purchase_amount) {
-      return { 
-        valid: false, 
-        error: `Minimum order amount of $${coupon.min_purchase_amount} required` 
+      return {
+        ok: true,
+        code: coupon.code,
+        promotionCodeId: promotionCodeId,
+        type: coupon.discount_type === "percent" ? "percent" : "amount",
+        percentOff: coupon.discount_type === "percent" ? Number(coupon.discount_value) : null,
+        amountOff: coupon.discount_type === "amount" ? Number(coupon.discount_value) * 100 : null, // Assuming value is in dollars
+        currency: "cad",
       };
-    }
-
-    return { valid: true, coupon };
-  },
-
-  async calculateDiscount(coupon: Coupon, cartTotal: number) {
-    if (coupon.discount_type === "percentage") {
-      const discount = (cartTotal * coupon.discount_value) / 100;
-      return Math.min(discount, coupon.max_discount_amount || discount);
-    } else {
-      return Math.min(coupon.discount_value, cartTotal);
+    } catch (error: any) {
+      console.error("[CouponService] Validation error:", error);
+      return { ok: false, error: "An unexpected error occurred while validating the coupon." };
     }
   },
 
-  async createCoupon(coupon: CouponInsert) {
-    const { data, error } = await supabase
-      .from("coupons")
-      .insert({
-        ...coupon,
-        code: coupon.code.toUpperCase()
-      })
-      .select()
-      .single();
+  /**
+   * (Admin) Increment the usage count of a coupon.
+   * This should be called after a successful checkout.
+   */
+  async incrementCouponUsage(couponCode: string): Promise<{ ok: boolean, error?: string }> {
+    try {
+      const { data, error } = await supabase.rpc("increment_coupon_usage", {
+        p_code: couponCode,
+      });
 
-    if (error) throw error;
-    return data;
+      if (error) {
+        console.error("[CouponService] RPC error:", error);
+        return { ok: false, error: "Failed to increment coupon usage." };
+      }
+      
+      return { ok: true };
+    } catch (error: any) {
+      console.error("[CouponService] Increment usage error:", error);
+      return { ok: false, error: "An unexpected error occurred." };
+    }
   },
-
-  async updateCoupon(id: string, updates: CouponUpdate) {
-    const { data, error } = await supabase
-      .from("coupons")
-      .update(updates)
-      .eq("id", id)
-      .select()
-      .single();
-
-    if (error) throw error;
-    return data;
-  },
-
-  async deleteCoupon(id: string) {
-    const { error } = await supabase
-      .from("coupons")
-      .delete()
-      .eq("id", id);
-
-    if (error) throw error;
-    return true;
-  },
-
-  async incrementUsage(couponId: string) {
-    const { error } = await supabase.rpc('increment_coupon_usage', {
-      coupon_id_arg: couponId
-    });
-
-    if (error) throw error;
-    return true;
-  }
 };
