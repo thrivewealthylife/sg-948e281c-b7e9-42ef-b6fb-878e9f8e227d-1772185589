@@ -29,7 +29,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
-import { couponService } from "@/services/couponService";
 
 interface PricingPlan {
   id: string;
@@ -155,14 +154,21 @@ export default function PricingPage() {
     setCouponError(null);
 
     try {
-      // Get current plan price for validation
-      const currentPlan = billingInterval === "monthly" ? plans.monthly.plan : plans.yearly.plan;
-      const cartTotal = currentPlan?.price || 0;
+      // Validate coupon against Stripe API
+      const response = await fetch("/api/billing/validate-coupon", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          couponCode: couponCode.trim(),
+          testMode: false, // Use production mode
+        }),
+      });
 
-      // Validate coupon
-      const result = await couponService.validateCoupon(couponCode, cartTotal);
+      const result = await response.json();
 
-      if (!result.valid) {
+      if (!result.ok) {
         setCouponError(result.error || "Invalid coupon code");
         setAppliedCoupon(null);
         toast({
@@ -171,21 +177,42 @@ export default function PricingPage() {
           variant: "destructive",
         });
       } else {
-        setAppliedCoupon(result.coupon);
+        // Store the validated coupon data
+        setAppliedCoupon({
+          code: result.code,
+          type: result.type,
+          percentOff: result.percentOff,
+          amountOff: result.amountOff,
+          currency: result.currency,
+        });
         setCouponError(null);
         
-        // Calculate discount
-        const discount = await couponService.calculateDiscount(result.coupon!, cartTotal);
+        // Calculate and display discount
+        const currentPlan = billingInterval === "monthly" ? plans.monthly.plan : plans.yearly.plan;
+        const currentPrice = currentPlan?.price || 0;
+        
+        let discountAmount = 0;
+        if (result.type === "percent" && result.percentOff) {
+          discountAmount = (currentPrice * result.percentOff) / 100;
+        } else if (result.type === "amount" && result.amountOff) {
+          // Convert cents to dollars if needed
+          discountAmount = result.amountOff / 100;
+        }
         
         toast({
           title: "Coupon applied!",
-          description: `You'll save $${discount.toFixed(2)} with code "${couponCode.toUpperCase()}"`,
+          description: `You'll save $${discountAmount.toFixed(2)} with code "${result.code}"`,
         });
       }
     } catch (error: any) {
       console.error("[Pricing] Coupon validation error:", error);
       setCouponError("Failed to validate coupon");
       setAppliedCoupon(null);
+      toast({
+        title: "Validation error",
+        description: "Unable to validate coupon code. Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setValidatingCoupon(false);
     }
@@ -195,14 +222,16 @@ export default function PricingPage() {
   const calculateFinalPrice = useCallback((originalPrice: number | null | undefined) => {
     if (!originalPrice || !appliedCoupon) return originalPrice;
 
-    const discount = appliedCoupon.discount_type === "percentage"
-      ? (originalPrice * appliedCoupon.discount_value) / 100
-      : appliedCoupon.discount_value;
-
-    const maxDiscount = appliedCoupon.max_discount_amount || discount;
-    const finalDiscount = Math.min(discount, maxDiscount);
+    let discount = 0;
     
-    return Math.max(0, originalPrice - finalDiscount);
+    if (appliedCoupon.type === "percent" && appliedCoupon.percentOff) {
+      discount = (originalPrice * appliedCoupon.percentOff) / 100;
+    } else if (appliedCoupon.type === "amount" && appliedCoupon.amountOff) {
+      // Convert cents to dollars
+      discount = appliedCoupon.amountOff / 100;
+    }
+    
+    return Math.max(0, originalPrice - discount);
   }, [appliedCoupon]);
 
   const startCheckout = useCallback(
