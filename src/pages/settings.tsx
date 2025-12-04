@@ -36,7 +36,10 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
-import { Volume2, Globe, Moon } from "lucide-react";
+import { Volume2, Globe, Moon, Loader2 } from "lucide-react";
+
+type TTSProvider = "browser" | "openai" | "elevenlabs";
+type Voice = { id: string; name: string };
 
 export default function SettingsPage() {
   const { user, profile, loading: isAuthLoading, refreshProfile } = useUniversalAuth();
@@ -57,6 +60,9 @@ export default function SettingsPage() {
   
   // TTS state
   const [ttsEnabled, setTtsEnabled] = useState(false);
+  const [ttsProvider, setTtsProvider] = useState<TTSProvider>("browser");
+  const [availableVoices, setAvailableVoices] = useState<Voice[]>([]);
+  const [loadingVoices, setLoadingVoices] = useState(false);
   const [ttsVoice, setTtsVoice] = useState("default");
   const [ttsRate, setTtsRate] = useState(1);
   const [ttsPitch, setTtsPitch] = useState(1);
@@ -85,7 +91,8 @@ export default function SettingsPage() {
         const prefs = await profileService.getPreferences(profile.id);
         if (prefs.tts) {
           setTtsEnabled(prefs.tts.enabled || false);
-          setTtsVoice(prefs.tts.voiceName || "default");
+          setTtsProvider(prefs.tts.provider || "browser");
+          setTtsVoice(prefs.tts.voiceName || "");
           setTtsRate(prefs.tts.rate || 1);
           setTtsPitch(prefs.tts.pitch || 1);
         }
@@ -93,6 +100,68 @@ export default function SettingsPage() {
       loadTTSPrefs();
     }
   }, [profile]);
+
+  // Fetch voices when provider or enabled status changes
+  useEffect(() => {
+    const fetchVoices = async () => {
+      if (!ttsEnabled) {
+        setAvailableVoices([]);
+        return;
+      }
+
+      setLoadingVoices(true);
+      try {
+        let voices: Voice[] = [];
+        if (ttsProvider === "browser") {
+          const getBrowserVoices = () => {
+            const browserVoices = window.speechSynthesis.getVoices();
+            return browserVoices.map(v => ({ id: v.name, name: `${v.name} (${v.lang})` }));
+          };
+          
+          voices = getBrowserVoices();
+          if (voices.length === 0) {
+            window.speechSynthesis.onvoiceschanged = () => {
+              setAvailableVoices(getBrowserVoices());
+            };
+          }
+        } else if (ttsProvider === "openai") {
+          voices = [
+            { id: "alloy", name: "Alloy (Neutral)" },
+            { id: "echo", name: "Echo (Male)" },
+            { id: "fable", name: "Fable (Storyteller)" },
+            { id: "onyx", name: "Onyx (Deep Male)" },
+            { id: "nova", name: "Nova (Female)" },
+            { id: "shimmer", name: "Shimmer (Expressive Female)" },
+          ];
+        } else if (ttsProvider === "elevenlabs") {
+          const response = await fetch("/api/elevenlabs/voices");
+          if (response.ok) {
+            const data = await response.json();
+            voices = data.voices.map((v: any) => ({ id: v.voice_id, name: v.name }));
+          } else {
+            throw new Error("Failed to fetch ElevenLabs voices.");
+          }
+        }
+        setAvailableVoices(voices);
+
+        // If current voice is not in the new list, reset it
+        if (voices.length > 0 && !voices.find(v => v.id === ttsVoice)) {
+            setTtsVoice(voices[0].id);
+        } else if (voices.length === 0) {
+            setTtsVoice("");
+        }
+
+      } catch (error) {
+        console.error("Failed to fetch voices:", error);
+        setAvailableVoices([]);
+        toast({ title: "Error", description: "Could not load voices for the selected provider.", variant: "destructive" });
+      } finally {
+        setLoadingVoices(false);
+      }
+    };
+
+    fetchVoices();
+  }, [ttsProvider, ttsEnabled, toast]);
 
   const plans = [
     {
@@ -330,6 +399,7 @@ export default function SettingsPage() {
       await profileService.updatePreferences(user.id, {
         tts: {
           enabled: ttsEnabled,
+          provider: ttsProvider,
           voiceName: ttsVoice,
           rate: ttsRate,
           pitch: ttsPitch
@@ -454,26 +524,47 @@ export default function SettingsPage() {
                     onCheckedChange={setTtsEnabled}
                   />
                 </div>
+                
+                {/* TTS Provider Selection */}
+                <div className="space-y-2">
+                  <Label htmlFor="tts-provider">Provider</Label>
+                  <Select value={ttsProvider} onValueChange={(value) => setTtsProvider(value as TTSProvider)} disabled={!ttsEnabled}>
+                    <SelectTrigger id="tts-provider" className="w-full md:w-[300px]">
+                      <SelectValue placeholder="Select provider" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="browser">Browser (Default)</SelectItem>
+                      <SelectItem value="openai">OpenAI</SelectItem>
+                      <SelectItem value="elevenlabs">ElevenLabs</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-sm text-muted-foreground">
+                    Select the text-to-speech service provider.
+                  </p>
+                </div>
+
 
                 {/* TTS Voice Selection */}
                 <div className="space-y-2">
                   <Label htmlFor="tts-voice">Voice</Label>
-                  <Select value={ttsVoice} onValueChange={setTtsVoice} disabled={!ttsEnabled}>
-                    <SelectTrigger id="tts-voice" className="w-full md:w-[300px]">
-                      <SelectValue placeholder="Select voice" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="default">Default Voice</SelectItem>
-                      <SelectItem value="alloy">Alloy (Neutral)</SelectItem>
-                      <SelectItem value="echo">Echo (Male)</SelectItem>
-                      <SelectItem value="fable">Fable (British Male)</SelectItem>
-                      <SelectItem value="onyx">Onyx (Deep Male)</SelectItem>
-                      <SelectItem value="nova">Nova (Female)</SelectItem>
-                      <SelectItem value="shimmer">Shimmer (Soft Female)</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <div className="flex items-center gap-2">
+                    <Select value={ttsVoice} onValueChange={setTtsVoice} disabled={!ttsEnabled || loadingVoices || availableVoices.length === 0}>
+                      <SelectTrigger id="tts-voice" className="w-full md:w-[300px]">
+                        <SelectValue placeholder="Select voice" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableVoices.map(voice => (
+                          <SelectItem key={voice.id} value={voice.id}>{voice.name}</SelectItem>
+                        ))}
+                         {availableVoices.length === 0 && !loadingVoices && (
+                            <div className="px-2 py-1.5 text-sm text-muted-foreground">No voices available</div>
+                         )}
+                      </SelectContent>
+                    </Select>
+                    {loadingVoices && <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />}
+                  </div>
                   <p className="text-sm text-muted-foreground">
-                    Choose your preferred voice for audio content
+                    Choose your preferred voice for audio content.
                   </p>
                 </div>
 
@@ -522,7 +613,7 @@ export default function SettingsPage() {
                 {/* Save Button */}
                 <Button 
                   onClick={handleSaveTTSSettings} 
-                  disabled={savingTTS || !ttsEnabled}
+                  disabled={savingTTS}
                   className="w-full md:w-auto"
                 >
                   {savingTTS ? "Saving..." : "Save TTS Settings"}
