@@ -371,16 +371,24 @@ export default function SettingsPage() {
           </TabsContent>
 
           <TabsContent value="concierge" className="mt-6">
-            <ConciergePanel 
-              firstName={profile?.full_name?.split(' ')[0] || ''}
+            <ConciergePanel
+              firstName={profile?.full_name?.split(" ")[0] || ""}
               meditation={{
+                id: "default-meditation",
                 title: "Default Meditation",
                 description: "A calming session.",
-                duration: "10", 
-                audio_url: ""
+                duration: "10",
+                audio_url: "",
+                category: "Mindfulness",
+                image_url: null,
+                created_at: new Date().toISOString(),
               }}
-              onStartGuided={() => {}}
-              onPlayRecorded={() => {}}
+              onStartGuided={() => {
+                toast({ title: "Info", description: "This is a placeholder action." });
+              }}
+              onPlayRecorded={() => {
+                toast({ title: "Info", description: "This is a placeholder action." });
+              }}
             />
           </TabsContent>
 
@@ -429,7 +437,8 @@ export default function SettingsPage() {
       </div>
       {showCropModal && imageToCrop && (
         <AvatarCropModal
-          image={imageToCrop}
+          open={showCropModal}
+          imageSrc={imageToCrop}
           onCropComplete={handleCropComplete}
           onClose={() => setShowCropModal(false)}
         />
