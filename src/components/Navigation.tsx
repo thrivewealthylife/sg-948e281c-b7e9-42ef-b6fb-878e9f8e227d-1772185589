@@ -138,8 +138,8 @@ export function Navigation() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="gap-2">
-                <Sparkles className="w-4 h-4" />
-                Exercises
+                <Menu className="w-4 h-4" />
+                More
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-72">

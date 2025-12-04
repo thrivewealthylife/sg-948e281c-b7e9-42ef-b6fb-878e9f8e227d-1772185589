@@ -28,6 +28,10 @@ import {
   Headphones,
   Clock,
   Image as ImageIcon,
+  Zap,
+  ListChecks,
+  BookText,
+  Wind
 } from "lucide-react";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import Link from "next/link";
@@ -45,7 +49,7 @@ import {
 } from "@/services/contentLibraryService";
 import { DEFAULT_CARD_GRID } from "@/lib/utils";
 
-type TabKey = "affirmations" | "meditation" | "gratitude" | "visualization";
+type TabKey = "tools" | "affirmations" | "meditation" | "gratitude" | "visualization";
 
 export default function ExplorePage() {
   const { user } = useUniversalAuth();
@@ -60,7 +64,7 @@ export default function ExplorePage() {
     "quantum-manifestation": { number: 6, name: "Quantum Manifestation" },
   };
 
-  const [activeTab, setActiveTab] = useState<TabKey>("affirmations");
+  const [activeTab, setActiveTab] = useState<TabKey>("tools");
 
   const [loading, setLoading] = useState(true);
   const [affirmations, setAffirmations] = useState<AffirmationItem[]>([]);
@@ -104,10 +108,86 @@ export default function ExplorePage() {
 
   // Reset filters when switching tab (keep search text to feel natural)
   useEffect(() => {
+    if (activeTab === "tools") return;
     setCategoryFilter("all");
     setDurationFilter("all");
     setAudioOnly(false);
   }, [activeTab]);
+
+  const tools = [
+    { 
+      title: "Meditation", 
+      description: "Find inner peace with guided timers and sounds", 
+      href: "/meditation", 
+      icon: Wind,
+      color: "text-blue-500",
+      bg: "bg-blue-50 dark:bg-blue-950/30",
+      borderColor: "border-blue-200 dark:border-blue-800"
+    },
+    { 
+      title: "Affirmations", 
+      description: "Reprogram your mind with positive statements", 
+      href: "/affirmations", 
+      icon: Sparkles,
+      color: "text-purple-500",
+      bg: "bg-purple-50 dark:bg-purple-950/30",
+      borderColor: "border-purple-200 dark:border-purple-800"
+    },
+    { 
+      title: "Visualization", 
+      description: "See your success before it happens", 
+      href: "/visualization", 
+      icon: Eye,
+      color: "text-indigo-500",
+      bg: "bg-indigo-50 dark:bg-indigo-950/30",
+      borderColor: "border-indigo-200 dark:border-indigo-800"
+    },
+    { 
+      title: "Gratitude", 
+      description: "Shift your vibration with appreciation", 
+      href: "/gratitude", 
+      icon: Heart,
+      color: "text-rose-500",
+      bg: "bg-rose-50 dark:bg-rose-950/30",
+      borderColor: "border-rose-200 dark:border-rose-800"
+    },
+    { 
+      title: "Vision Board", 
+      description: "Map out your dreams visually", 
+      href: "/vision-board", 
+      icon: ImageIcon,
+      color: "text-amber-500",
+      bg: "bg-amber-50 dark:bg-amber-950/30",
+      borderColor: "border-amber-200 dark:border-amber-800"
+    },
+    { 
+      title: "Habits", 
+      description: "Build consistency with daily tracking", 
+      href: "/habits", 
+      icon: ListChecks,
+      color: "text-green-500",
+      bg: "bg-green-50 dark:bg-green-950/30",
+      borderColor: "border-green-200 dark:border-green-800"
+    },
+    { 
+      title: "Journaling", 
+      description: "Express your thoughts and clarity", 
+      href: "/journaling", 
+      icon: BookText,
+      color: "text-cyan-500",
+      bg: "bg-cyan-50 dark:bg-cyan-950/30",
+      borderColor: "border-cyan-200 dark:border-cyan-800"
+    },
+    { 
+      title: "Quick Reset", 
+      description: "Get back on track in 5 minutes", 
+      href: "/quick-reset", 
+      icon: Zap,
+      color: "text-orange-500",
+      bg: "bg-orange-50 dark:bg-orange-950/30",
+      borderColor: "border-orange-200 dark:border-orange-800"
+    },
+  ];
 
   // Helpers
   const normalize = (s: unknown) => String(s || "").toLowerCase();
@@ -393,24 +473,64 @@ export default function ExplorePage() {
         )}
 
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as TabKey)} className="space-y-6">
-          <TabsList className="grid grid-cols-4 md:w-[720px]">
-            <TabsTrigger value="affirmations" className="flex items-center gap-2">
+          <TabsList className="flex flex-wrap w-full md:w-auto h-auto gap-2 bg-transparent p-0">
+            <TabsTrigger 
+              value="tools" 
+              className="flex items-center gap-2 px-4 py-2 rounded-full border data-[state=active]:bg-brand-primary data-[state=active]:text-white data-[state=active]:border-brand-primary bg-background"
+            >
+              <Zap className="w-4 h-4" />
+              All Tools
+            </TabsTrigger>
+            <TabsTrigger 
+              value="affirmations" 
+              className="flex items-center gap-2 px-4 py-2 rounded-full border data-[state=active]:bg-brand-primary data-[state=active]:text-white data-[state=active]:border-brand-primary bg-background"
+            >
               <Sparkles className="w-4 h-4" />
               Affirmations
             </TabsTrigger>
-            <TabsTrigger value="meditation" className="flex items-center gap-2">
+            <TabsTrigger 
+              value="meditation" 
+              className="flex items-center gap-2 px-4 py-2 rounded-full border data-[state=active]:bg-brand-primary data-[state=active]:text-white data-[state=active]:border-brand-primary bg-background"
+            >
               <Brain className="w-4 h-4" />
               Meditation
             </TabsTrigger>
-            <TabsTrigger value="gratitude" className="flex items-center gap-2">
+            <TabsTrigger 
+              value="gratitude" 
+              className="flex items-center gap-2 px-4 py-2 rounded-full border data-[state=active]:bg-brand-primary data-[state=active]:text-white data-[state=active]:border-brand-primary bg-background"
+            >
               <Heart className="w-4 h-4" />
               Gratitude
             </TabsTrigger>
-            <TabsTrigger value="visualization" className="flex items-center gap-2">
+            <TabsTrigger 
+              value="visualization" 
+              className="flex items-center gap-2 px-4 py-2 rounded-full border data-[state=active]:bg-brand-primary data-[state=active]:text-white data-[state=active]:border-brand-primary bg-background"
+            >
               <Eye className="w-4 h-4" />
               Visualization
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="tools" className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {tools.map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <Link key={tool.href} href={tool.href}>
+                    <Card className={`h-full transition-all duration-300 hover:shadow-lg hover:scale-[1.02] hover:border-brand-primary/50 border-2 ${tool.borderColor} bg-gradient-to-br from-white to-transparent dark:from-gray-950`}>
+                      <CardContent className="p-6">
+                        <div className={`w-12 h-12 rounded-2xl ${tool.bg} flex items-center justify-center mb-4`}>
+                          <Icon className={`w-6 h-6 ${tool.color}`} />
+                        </div>
+                        <h3 className="font-bold text-lg mb-2">{tool.title}</h3>
+                        <p className="text-sm text-muted-foreground">{tool.description}</p>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                );
+              })}
+            </div>
+          </TabsContent>
 
           <TabsContent value="affirmations" className="space-y-6">
             <FilterBar />
