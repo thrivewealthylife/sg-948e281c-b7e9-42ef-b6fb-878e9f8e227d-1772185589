@@ -399,14 +399,20 @@ export default function SettingsPage() {
 
   // Dynamic plan pricing (from Admin membership settings)
   const [premiumAmount, setPremiumAmount] = useState<number | null>(null);
+  const [yearlyAmount, setYearlyAmount] = useState<number | null>(null);
 
   useEffect(() => {
     (async () => {
       try {
-        const premium = await pricingService.getPlan("premium");
+        const [premium, yearly] = await Promise.all([
+          pricingService.getPlanByInterval("premium", "month"),
+          pricingService.getPlanByInterval("premium", "year")
+        ]);
         setPremiumAmount(premium?.price ?? null);
+        setYearlyAmount(yearly?.price ?? null);
       } catch {
         setPremiumAmount(null);
+        setYearlyAmount(null);
       }
     })();
   }, []);
@@ -431,7 +437,7 @@ export default function SettingsPage() {
     },
     {
       id: "premium",
-      name: "Premium Plan",
+      name: "Monthly Plan",
       price: "", // dynamic
       period: "per month",
       description: "Unlock advanced features and AI-powered insights",
@@ -448,7 +454,30 @@ export default function SettingsPage() {
         "Cloud Sync Across Devices"
       ],
       color: "from-brand-primary to-brand-secondary",
-      buttonText: "Upgrade to Premium",
+      buttonText: "Upgrade to Monthly",
+      disabled: false
+    },
+    {
+      id: "yearly",
+      name: "Yearly Plan",
+      price: "", // dynamic
+      period: "per year",
+      description: "Best value - save with annual billing",
+      badge: "Best Value",
+      badgeColor: "bg-green-600",
+      features: [
+        "Everything in Free Plan",
+        "Advanced Visualization Sessions",
+        "AI Journaling Insights",
+        "Vision Board Creator",
+        "Habit Tracker with Streaks",
+        "Priority Support",
+        "Ad-Free Experience",
+        "Cloud Sync Across Devices",
+        "Save 2 months with annual billing"
+      ],
+      color: "from-green-600 to-emerald-600",
+      buttonText: "Upgrade to Yearly",
       disabled: false
     }
   ];
@@ -1273,8 +1302,9 @@ export default function SettingsPage() {
                 {plans.map((plan) => {
                   // Determine if this plan is the user's current plan
                   const isCurrentPlan = profile && !isAuthLoading && (
-                    // Regular users match their actual plan
-                    profile.plan === plan.id
+                    (plan.id === "free" && profile.plan === "free") ||
+                    (plan.id === "premium" && profile.plan === "premium" && profile.billing_interval === "month") ||
+                    (plan.id === "yearly" && profile.plan === "premium" && profile.billing_interval === "year")
                   );
 
                   return (
@@ -1299,6 +1329,11 @@ export default function SettingsPage() {
                                 {plan.id === "premium" && (
                                   premiumAmount !== null
                                     ? <Price amountUSD={premiumAmount} />
+                                    : <span className="text-sm text-muted-foreground">Configure in Admin</span>
+                                )}
+                                {plan.id === "yearly" && (
+                                  yearlyAmount !== null
+                                    ? <Price amountUSD={yearlyAmount} />
                                     : <span className="text-sm text-muted-foreground">Configure in Admin</span>
                                 )}
                               </span>
@@ -1328,6 +1363,8 @@ export default function SettingsPage() {
                             if (!profile || isCurrentPlan || plan.disabled) return;
                             if (plan.id === "premium") {
                               router.push("/pricing?plan=premium");
+                            } else if (plan.id === "yearly") {
+                              router.push("/pricing?plan=yearly");
                             } else {
                               router.push("/pricing");
                             }
