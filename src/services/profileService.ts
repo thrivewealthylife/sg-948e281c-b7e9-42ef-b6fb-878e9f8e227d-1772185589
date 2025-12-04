@@ -26,6 +26,9 @@ export type Preferences = {
 const profileCache = new Map<string, { profile: Profile; timestamp: number }>();
 const CACHE_TTL = 300000; // 5 minutes
 
+// Cache for user preferences
+const preferencesCache = new Map<string, Preferences>();
+
 // 🚀 PERFORMANCE: Request deduplication to prevent duplicate fetches
 const pendingRequests = new Map<string, Promise<Profile | null>>();
 
@@ -443,7 +446,7 @@ export const profileService = {
     const cacheKey = `preferences_${userId}`;
     
     // Check cache first
-    const cached = this.preferencesCache.get(cacheKey);
+    const cached = preferencesCache.get(cacheKey);
     if (cached) {
       console.log("[ProfileService] 📦 Retrieved preferences from cache:", cached);
       return cached;
@@ -463,7 +466,7 @@ export const profileService = {
       console.log("[ProfileService] 📥 Retrieved preferences from DB:", preferences);
       
       // Cache the result
-      this.preferencesCache.set(cacheKey, preferences);
+      preferencesCache.set(cacheKey, preferences);
       
       return preferences;
     } catch (error) {
@@ -502,7 +505,7 @@ export const profileService = {
 
       // Update cache
       const cacheKey = `preferences_${userId}`;
-      this.preferencesCache.set(cacheKey, updatedPrefs);
+      preferencesCache.set(cacheKey, updatedPrefs);
       
       console.log("[ProfileService] ✅ Preferences updated successfully");
     } catch (error) {
@@ -519,6 +522,7 @@ export const profileService = {
     console.log("[ProfileService] 🔥 Force invalidating ALL profile cache");
     globalCacheVersion++;
     profileCache.clear();
+    preferencesCache.clear(); // Also clear preferences cache
     pendingRequests.clear();
   },
 
@@ -531,6 +535,7 @@ export const profileService = {
 
   clearCache(): void {
     profileCache.clear();
+    preferencesCache.clear();
     pendingRequests.clear();
   },
 
