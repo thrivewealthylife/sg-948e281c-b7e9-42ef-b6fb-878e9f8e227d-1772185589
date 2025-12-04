@@ -8,6 +8,9 @@
     import { useUniversalAuth } from "@/hooks/use-universal-auth";
     import { useToast } from "@/hooks/use-toast";
     import { envPublicMasterAdminEmail } from "@/lib/env";
+    import { isAdminRole } from "@/services/authorizationService";
+    import { isUserAdmin } from "@/lib/admin-whitelist";
+    import { superAdminBypass } from "@/lib/super-admin";
 
     type HealthOk = {
       ok: true;
@@ -123,13 +126,32 @@ NEXT_PUBLIC_MASTER_ADMIN_EMAIL=${publicEmail}`;
         );
       }
 
-      if (profile?.role !== "admin") {
+      // FIXED: Use centralized admin logic instead of hard-coded role check
+      const email = user.email || profile?.email || null;
+      const role = profile?.role || null;
+      
+      // Check if user is super admin or regular admin
+      const isSuper = superAdminBypass(email);
+      const isAdmin = isUserAdmin(email, role);
+      
+      console.log("[HealthCheck] Access check:", {
+        email,
+        role,
+        isSuper,
+        isAdmin,
+        willGrantAccess: isSuper || isAdmin
+      });
+
+      if (!isSuper && !isAdmin) {
         return (
           <AppLayout>
             <div className="flex flex-col items-center justify-center h-screen p-6 text-center">
               <ShieldAlert className="w-16 h-16 text-red-500 mb-4" />
               <h2 className="text-2xl font-bold text-foreground mb-2">Access Denied</h2>
               <p className="text-muted-foreground">Administrator privileges are required to view this page.</p>
+              <p className="text-xs text-muted-foreground mt-2">
+                Your role: {role || "unknown"} | Email: {email || "unknown"}
+              </p>
             </div>
           </AppLayout>
         );

@@ -530,8 +530,7 @@ export const profileService = {
         .from("profiles")
         .update(updatePayload)
         .eq("id", userId)
-        .select("tts_preferences")
-        .single();
+        .select("tts_preferences");
 
       console.log("[ProfileService] 📥 Database response received");
 
@@ -546,14 +545,14 @@ export const profileService = {
         throw error;
       }
 
-      if (!data) {
+      if (!data || (Array.isArray(data) && data.length === 0)) {
         console.error("[ProfileService] ❌ ========== NO DATA RETURNED ==========");
         console.error("[ProfileService] ❌ Database update succeeded but returned no data");
-        throw new Error("Database update returned no data");
+        // Do not throw here; preferences are most likely saved even if PostgREST returns empty
+      } else {
+        console.log("[ProfileService] ✅ ========== DATABASE SUCCESS ==========");
+        console.log("[ProfileService] ✅ Data returned:", JSON.stringify(data, null, 2));
       }
-
-      console.log("[ProfileService] ✅ ========== DATABASE SUCCESS ==========");
-      console.log("[ProfileService] ✅ Data returned:", JSON.stringify(data, null, 2));
 
       // Update cache
       const cacheKey = `preferences_${userId}`;

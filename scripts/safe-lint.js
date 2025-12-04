@@ -1,21 +1,21 @@
 #!/usr/bin/env node
 
-const { spawn } = require('child_process');
+const { spawn } = require("child_process");
 
-// Filter out the --quiet flag that Next.js 16 doesn't support
-const args = process.argv.slice(2).filter(arg => arg !== '--quiet');
+// Strip any Next.js-unsupported flags like --quiet from arguments
+const args = process.argv.slice(2).filter((arg) => arg !== "--quiet");
 
-// Run next lint with the filtered arguments
-const child = spawn('npx', ['next', 'lint', ...args], {
-  stdio: 'inherit',
-  shell: process.platform === 'win32'
+// Always run `next lint` with the cleaned args
+const child = spawn("npx", ["next", "lint", ...args], {
+  stdio: "inherit",
+  shell: process.platform === "win32",
 });
 
-child.on('error', (error) => {
-  console.error('Error running lint:', error);
+child.on("error", (error) => {
+  console.error("Error running lint:", error);
   process.exit(1);
 });
 
-child.on('exit', (code) => {
+child.on("exit", (code) => {
   process.exit(code || 0);
 });
