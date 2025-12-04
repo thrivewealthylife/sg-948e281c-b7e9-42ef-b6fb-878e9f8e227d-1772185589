@@ -30,6 +30,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { billingService } from "@/services/billingService";
+import { supabase } from "@/integrations/supabase/client";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { useI18n } from "@/contexts/I18nContext";
 import { Label } from "@/components/ui/label";
@@ -134,10 +135,22 @@ export default function SettingsPage() {
             { id: "shimmer", name: "Shimmer (Expressive Female)" },
           ];
         } else if (ttsProvider === "elevenlabs") {
-          const response = await fetch("/api/elevenlabs/voices");
+          // Get the user's session token for authentication
+          const { data: { session } } = await supabase.auth.getSession();
+          
+          if (!session?.access_token) {
+            throw new Error("No authentication token available");
+          }
+
+          const response = await fetch("/api/elevenlabs/voices", {
+            headers: {
+              "Authorization": `Bearer ${session.access_token}`
+            }
+          });
+          
           if (response.ok) {
             const data = await response.json();
-            voices = data.voices.map((v: any) => ({ id: v.voice_id, name: v.name }));
+            voices = data.voices.map((v: any) => ({ id: v.voice_id || v.id, name: v.name }));
           } else {
             throw new Error("Failed to fetch ElevenLabs voices.");
           }
