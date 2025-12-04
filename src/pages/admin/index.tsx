@@ -903,16 +903,17 @@ export default function AdminDashboard() {
     
     try {
       setIsStartingPremium(true);
-      const res = await billingService.startCheckout({ 
+      const result = await billingService.startCheckout({
         priceId: plan.stripeId, 
         testMode: true 
       });
-      if (res.ok && res.url) {
-        window.location.href = res.url;
+
+      if (result.ok && result.url) {
+        window.location.href = result.url;
       } else {
         toast({ 
           title: "Checkout failed", 
-          description: res.error || "Unable to start checkout", 
+          description: result.error || "Unable to start checkout", 
           variant: "destructive" 
         });
       }
@@ -940,16 +941,17 @@ export default function AdminDashboard() {
     
     try {
       setIsStartingAnnual(true);
-      const res = await billingService.startCheckout({ 
+      const result = await billingService.startCheckout({ 
         priceId: plan.stripeId, 
         testMode: true 
       });
-      if (res.ok && res.url) {
-        window.location.href = res.url;
+
+      if (result.ok && result.url) {
+        window.location.href = result.url;
       } else {
         toast({ 
           title: "Checkout failed", 
-          description: res.error || "Unable to start checkout", 
+          description: result.error || "Unable to start checkout", 
           variant: "destructive" 
         });
       }
@@ -961,6 +963,48 @@ export default function AdminDashboard() {
       });
     } finally {
       setIsStartingAnnual(false);
+    }
+  };
+
+  const handleTestPremiumCheckout = async () => {
+    const result = await billingService.startCheckout({
+      planType: "premium",
+      billingInterval: "month",
+      promotionCodeId: "promo_1Pz5fPGEa2FzN5s6c6a4b1B2", // Example for testing
+    });
+
+    if (result.ok) {
+      window.location.href = result.url;
+    } else {
+      toast({ title: "Error", description: result.error });
+    }
+  };
+
+  const handleTestYearlyCheckout = async () => {
+    const result = await billingService.startCheckout({
+      planType: "premium",
+      billingInterval: "year",
+      promotionCodeId: "promo_1Pz5gPGEa2FzN5s6d7e8f9G0", // Example for testing
+    });
+
+    if (result.ok) {
+      window.location.href = result.url;
+    } else {
+      toast({ title: "Error", description: result.error });
+    }
+  };
+
+  const handleTestLifetimeCheckout = async () => {
+    const result = await billingService.startCheckout({
+      planType: "premium",
+      billingInterval: "lifetime",
+      promotionCodeId: "promo_1Pz5hPGEa2FzN5s6e7f8g9H0", // Example for testing
+    });
+
+    if (result.ok) {
+      window.location.href = result.url;
+    } else {
+      toast({ title: "Error", description: result.error });
     }
   };
 

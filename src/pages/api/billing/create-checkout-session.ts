@@ -217,19 +217,15 @@ export default async function handler(
       metadata: session.metadata,
     });
 
-    return res.status(200).json({
-      ok: true,
-      url: session.url!,
-      sessionId: session.id,
-    });
+    // Respond with the session URL
+    res.status(200).json({ ok: true, url: session.url, sessionId: session.id });
 
   } catch (error: any) {
-    console.error("[Checkout API] Error:", error);
-    
-    return res.status(500).json({
+    console.error("[Checkout API] Error:", error.message);
+    res.status(500).json({
       ok: false,
-      error: error.message || "Failed to create checkout session",
-      code: "unexpected_error"
+      error: error.message,
+      code: error.code || "internal_server_error",
     });
   }
 }
