@@ -153,16 +153,14 @@ export default function SettingsPage() {
     }
   };
 
-  const handleCropComplete = async (croppedArea: CroppedArea, croppedAreaPixels: CroppedArea) => {
-    if (!imageToCrop || !user) return;
+  const handleCropComplete = async (croppedImage: Blob) => {
+    if (!user) return;
 
     setLoading(true);
     setShowCropModal(false);
 
     try {
-      const response = await fetch(imageToCrop);
-      const blob = await response.blob();
-      const croppedImageFile = new File([blob], "avatar.jpg", { type: "image/jpeg" });
+      const croppedImageFile = new File([croppedImage], "avatar.jpg", { type: "image/jpeg" });
       
       const { url, error } = await profileService.uploadAvatar(user.id, croppedImageFile);
 
@@ -373,7 +371,17 @@ export default function SettingsPage() {
           </TabsContent>
 
           <TabsContent value="concierge" className="mt-6">
-            <ConciergePanel />
+            <ConciergePanel 
+              firstName={profile?.full_name?.split(' ')[0] || ''}
+              meditation={{
+                title: "Default Meditation",
+                description: "A calming session.",
+                duration: "10", 
+                audio_url: ""
+              }}
+              onStartGuided={() => {}}
+              onPlayRecorded={() => {}}
+            />
           </TabsContent>
 
           <TabsContent value="security" className="mt-6">
