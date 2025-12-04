@@ -461,7 +461,8 @@ export const profileService = {
       if (error) throw error;
 
       // CRITICAL: Properly parse TTS preferences with fallback handling
-      let ttsPrefs: Preferences["tts"] = {};
+      // We use NonNullable to ensure TS knows this is an object, not undefined
+      let ttsPrefs: NonNullable<Preferences["tts"]> = {};
       
       if (data?.tts_preferences) {
         const rawTts = data.tts_preferences;
@@ -469,19 +470,26 @@ export const profileService = {
         // Handle case where tts_preferences might be a string (shouldn't happen but defense in depth)
         if (typeof rawTts === "string") {
           try {
-            ttsPrefs = JSON.parse(rawTts);
+            // Safe parsing
+            const parsed = JSON.parse(rawTts);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+               ttsPrefs = parsed;
+            }
           } catch (e) {
             console.warn("[ProfileService] Failed to parse TTS preferences string:", e);
             ttsPrefs = {};
           }
-        } else if (typeof rawTts === "object" && rawTts !== null) {
+        } else if (typeof rawTts === "object" && rawTts !== null && !Array.isArray(rawTts)) {
           // It's already an object, extract the fields we need
+          // We cast to any here because Supabase 'Json' type is too restrictive for direct property access
+          const ttsObj = rawTts as any;
+          
           ttsPrefs = {
-            enabled: Boolean(rawTts.enabled),
-            provider: (rawTts.provider as "browser" | "openai" | "elevenlabs") || "browser",
-            voiceName: String(rawTts.voiceName || ""),
-            rate: Number(rawTts.rate) || 1,
-            pitch: Number(rawTts.pitch) || 1
+            enabled: Boolean(ttsObj.enabled),
+            provider: (ttsObj.provider as "browser" | "openai" | "elevenlabs") || "browser",
+            voiceName: String(ttsObj.voiceName || ""),
+            rate: Number(ttsObj.rate) || 1,
+            pitch: Number(ttsObj.pitch) || 1
           };
         }
       }
