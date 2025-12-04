@@ -3,6 +3,8 @@
     import { setSecurityHeaders, rateLimiter, requireMethod } from "@/lib/security";
     import { createClient } from "@supabase/supabase-js";
     import { envMasterAdminEmail, envMasterAdminPassword } from "@/lib/env";
+    import { isUserAdmin, isHardcodedAdmin } from "@/lib/admin-whitelist";
+    import { superAdminBypass } from "@/lib/super-admin";
 
     type HealthOk = {
       ok: true;
@@ -17,6 +19,9 @@
         userId: string;
         email: string | null;
         isAdmin: boolean;
+        isSuperAdmin: boolean;
+        isHardcodedAdmin: boolean;
+        profileRole: string | null;
       };
       checks: {
         authHeaderPresent: boolean;
@@ -81,7 +86,7 @@
 
         const { data: adminProfile, error: profileError } = await authedClient
           .from("profiles")
-          .select("role")
+          .select("role, email")
           .eq("id", userId)
           .maybeSingle();
 
@@ -90,7 +95,21 @@
           return;
         }
 
-        const isAdmin = !!adminProfile && (adminProfile as any).role === "admin";
+        // Use centralized admin logic
+        const profileEmail = adminProfile?.email ?? email;
+        const profileRole = adminProfile?.role ?? null;
+        
+        const isSuperAdmin = superAdminBypass(profileEmail);
+        const isHardcodedAdminUser = isHardcodedAdmin(profileEmail);
+        const isAdmin = isUserAdmin(profileEmail, profileRole);
+
+        console.log("[Health API] Admin check:", {
+          email: profileEmail,
+          role: profileRole,
+          isSuperAdmin,
+          isHardcodedAdmin: isHardcodedAdminUser,
+          isAdmin
+        });
 
         // Admin client check (non-destructive)
         let canUseAdminClient = false;
@@ -126,8 +145,11 @@
           },
           caller: {
             userId,
-            email,
-            isAdmin
+            email: profileEmail,
+            isAdmin,
+            isSuperAdmin,
+            isHardcodedAdmin: isHardcodedAdminUser,
+            profileRole
           },
           checks: {
             authHeaderPresent,
@@ -144,4 +166,3 @@
         });
       }
     }
- 
