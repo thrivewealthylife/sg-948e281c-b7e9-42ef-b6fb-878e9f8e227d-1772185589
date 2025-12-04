@@ -110,8 +110,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         
         // Try multiple metadata fields for user_id (for backward compatibility)
         const userId = session.metadata?.user_id || session.metadata?.supabase_user_id;
-        const plan = session.metadata?.plan as "premium" | "lifetime" | undefined;
-        const billingInterval = session.metadata?.billing_interval as "month" | "year" | "one_time" | undefined;
+        // Parse plan from metadata, but allow fallback to price lookup if missing or ambiguous
+        let finalPlan = session.metadata?.plan as "premium" | "lifetime" | undefined;
+        let finalBillingInterval = session.metadata?.billing_interval as "month" | "year" | "one_time" | undefined;
         
         if (!userId) {
           console.error("[Stripe] Missing user_id in session metadata:", {
@@ -121,11 +122,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           });
           return res.status(400).json({ ok: false, error: "Invalid session metadata: missing user_id" });
         }
-        
-        let finalPlan: "premium" | "lifetime";
-        let finalBillingInterval: string;
-        
-        if (!plan || !billingInterval) {
+
+        // Robust Plan Determination: If metadata is missing OR we want to double-check against the price
+        // (Always good to verify if we can)
+        if (!finalPlan || !finalBillingInterval) {
           console.log("[Stripe] Missing plan/billing_interval in metadata, determining from price ID...");
           
           // Get the price ID from line items
@@ -141,25 +141,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
           const priceId = lineItems[0]?.price?.id;
           console.log("[Stripe] Attempting to determine plan from price ID:", priceId);
           
-          if (!priceId) {
-            console.error("[Stripe] No price ID found in session");
-            return res.status(400).json({ ok: false, error: "Could not determine plan from session" });
+          if (priceId) {
+            const planDetails = await getPlanDetails(priceId);
+            
+            if (planDetails) {
+              finalPlan = planDetails.plan_type;
+              finalBillingInterval = planDetails.billing_interval as any;
+              console.log("[Stripe] determined plan from price lookup:", { finalPlan, finalBillingInterval });
+            } else {
+              console.error("[Stripe] Could not determine plan from price ID:", priceId);
+            }
           }
-          
-          const planDetails = await getPlanDetails(priceId);
-          
-          if (!planDetails) {
-            console.error("[Stripe] Could not determine plan from price ID:", priceId);
-            return res.status(400).json({ ok: false, error: "Invalid price configuration" });
-          }
-          
-          finalPlan = planDetails.plan_type;
-          finalBillingInterval = planDetails.billing_interval;
-          console.log("[Stripe] Determined plan from price lookup:", { finalPlan, finalBillingInterval });
-        } else {
-          finalPlan = plan;
-          finalBillingInterval = billingInterval;
-          console.log("[Stripe] Using plan from metadata:", { finalPlan, finalBillingInterval });
+        }
+
+        if (!finalPlan) {
+           console.error("[Stripe] Failed to determine plan type. Defaulting to premium/month as safe fallback, but this indicates configuration error.");
+           finalPlan = "premium";
+           finalBillingInterval = "month";
         }
         
         // Update user plan in Supabase

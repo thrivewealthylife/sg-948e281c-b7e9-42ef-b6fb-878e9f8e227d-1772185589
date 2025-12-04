@@ -17,28 +17,61 @@ import {
 "lucide-react";
 import Link from "next/link";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
-import { useEffect } from "react";
+import { useEffect, useState, useRef } from "react";
 
 export default function ThankYouPage() {
   const router = useRouter();
   const { user, profile, loading: isAuthLoading, refreshProfile } = useUniversalAuth();
+  // State to track if we are polling for updates
+  const [isCheckingSubscription, setIsCheckingSubscription] = useState(false);
+  const attemptsRef = useRef(0);
+  const maxAttempts = 15; // Check for 30 seconds (15 * 2s)
 
-  // 🔥 CRITICAL: Force refresh profile when page loads after successful checkout
+  // 🔥 CRITICAL: Poll for profile updates after checkout
+  // The webhook might take a few seconds to process, so we poll until we see the plan update
   useEffect(() => {
-    const refreshProfileAfterCheckout = async () => {
-      if (user && !isAuthLoading) {
-        console.log("[Thank You] Refreshing profile after successful checkout...");
-        try {
-          await refreshProfile();
-          console.log("[Thank You] Profile refreshed successfully");
-        } catch (error) {
-          console.error("[Thank You] Failed to refresh profile:", error);
-        }
+    let timeoutId: NodeJS.Timeout;
+
+    const pollForProfileUpdate = async () => {
+      if (!user || isAuthLoading) return;
+      
+      // If we already have a paid plan, stop polling
+      if (profile?.plan === "premium" || profile?.plan === "lifetime") {
+        console.log("[Thank You] ✅ User has paid plan:", profile.plan);
+        setIsCheckingSubscription(false);
+        return;
       }
+
+      // Stop if we exceeded max attempts
+      if (attemptsRef.current >= maxAttempts) {
+        console.log("[Thank You] 🛑 Max polling attempts reached");
+        setIsCheckingSubscription(false);
+        return;
+      }
+
+      setIsCheckingSubscription(true);
+      attemptsRef.current++;
+      console.log(`[Thank You] 🔄 Polling for subscription update... (Attempt ${attemptsRef.current}/${maxAttempts})`);
+
+      try {
+        await refreshProfile();
+      } catch (error) {
+        console.error("[Thank You] Failed to refresh profile:", error);
+      }
+
+      // Schedule next check
+      timeoutId = setTimeout(pollForProfileUpdate, 2000);
     };
 
-    refreshProfileAfterCheckout();
-  }, [user, isAuthLoading, refreshProfile]);
+    // Start polling if user is logged in and still on free plan
+    if (user && !isAuthLoading && profile?.plan !== "premium" && profile?.plan !== "lifetime") {
+      pollForProfileUpdate();
+    }
+
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [user, isAuthLoading, profile?.plan, refreshProfile]);
 
   const planDetails = useMemo(() => {
     const plan = profile?.plan;
@@ -162,6 +195,12 @@ export default function ThankYouPage() {
             <p className="text-xl sm:text-2xl font-semibold text-foreground leading-relaxed">
               Thank you for subscribing! Your journey to a thriving, wealthy life begins now.
             </p>
+            {isCheckingSubscription && (
+              <div className="mt-4 flex items-center justify-center gap-2 text-muted-foreground animate-pulse">
+                <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                <span className="text-sm">Verifying subscription status...</span>
+              </div>
+            )}
           </div>
 
           {planDetails &&
