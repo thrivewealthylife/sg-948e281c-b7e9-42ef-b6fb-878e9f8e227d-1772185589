@@ -28,6 +28,8 @@ import { useRouter } from "next/router";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { couponService } from "@/services/couponService";
 
 interface PricingPlan {
   id: string;
@@ -53,6 +55,12 @@ export default function PricingPage() {
   const [pricingPlans, setPricingPlans] = useState<PricingPlan[]>([]);
   const [loadingPlans, setLoadingPlans] = useState(true);
   const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("yearly");
+  
+  // Coupon state
+  const [couponCode, setCouponCode] = useState("");
+  const [validatingCoupon, setValidatingCoupon] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<any>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
 
   // ✅ RESTORED: Lifetime membership detection
   const hasLifetimeMembership = useMemo(() => {
@@ -135,6 +143,68 @@ export default function PricingPage() {
     };
   }, [pricingPlans]);
 
+  // Validate and apply coupon code
+  const validateCoupon = useCallback(async () => {
+    if (!couponCode.trim()) {
+      setCouponError(null);
+      setAppliedCoupon(null);
+      return;
+    }
+
+    setValidatingCoupon(true);
+    setCouponError(null);
+
+    try {
+      // Get current plan price for validation
+      const currentPlan = billingInterval === "monthly" ? plans.monthly.plan : plans.yearly.plan;
+      const cartTotal = currentPlan?.price || 0;
+
+      // Validate coupon
+      const result = await couponService.validateCoupon(couponCode, cartTotal);
+
+      if (!result.valid) {
+        setCouponError(result.error || "Invalid coupon code");
+        setAppliedCoupon(null);
+        toast({
+          title: "Invalid coupon",
+          description: result.error || "This coupon code is not valid",
+          variant: "destructive",
+        });
+      } else {
+        setAppliedCoupon(result.coupon);
+        setCouponError(null);
+        
+        // Calculate discount
+        const discount = await couponService.calculateDiscount(result.coupon!, cartTotal);
+        
+        toast({
+          title: "Coupon applied!",
+          description: `You'll save $${discount.toFixed(2)} with code "${couponCode.toUpperCase()}"`,
+        });
+      }
+    } catch (error: any) {
+      console.error("[Pricing] Coupon validation error:", error);
+      setCouponError("Failed to validate coupon");
+      setAppliedCoupon(null);
+    } finally {
+      setValidatingCoupon(false);
+    }
+  }, [couponCode, billingInterval, plans, toast]);
+
+  // Calculate final price with coupon discount
+  const calculateFinalPrice = useCallback((originalPrice: number | null | undefined) => {
+    if (!originalPrice || !appliedCoupon) return originalPrice;
+
+    const discount = appliedCoupon.discount_type === "percentage"
+      ? (originalPrice * appliedCoupon.discount_value) / 100
+      : appliedCoupon.discount_value;
+
+    const maxDiscount = appliedCoupon.max_discount_amount || discount;
+    const finalDiscount = Math.min(discount, maxDiscount);
+    
+    return Math.max(0, originalPrice - finalDiscount);
+  }, [appliedCoupon]);
+
   const startCheckout = useCallback(
     async (which: "monthly" | "yearly") => { // REMOVED: lifetime from type
       // CRITICAL: Check authentication first
@@ -198,6 +268,8 @@ export default function PricingPage() {
           userEmail: user.email,
           profileEmail: profile.email,
           profileLoaded: !authLoading,
+          hasCoupon: !!appliedCoupon,
+          couponCode: appliedCoupon?.code,
         });
 
         toast({
@@ -207,7 +279,8 @@ export default function PricingPage() {
 
         const result = await billingService.startCheckout({ 
           planType,
-          billingInterval: billingInterval as "month" | "year"
+          billingInterval: billingInterval as "month" | "year",
+          couponCode: appliedCoupon?.code // Pass coupon code if applied
         });
 
         if (result.ok && result.url) {
@@ -236,7 +309,7 @@ export default function PricingPage() {
         setStarting(null);
       }
     },
-    [user, profile, authLoading, toast, plans]
+    [user, profile, authLoading, toast, plans, appliedCoupon]
   );
 
   const openPortal = useCallback(async () => {
@@ -475,14 +548,90 @@ export default function PricingPage() {
                         <div className="text-center space-y-4">
                           <div>
                             <div className="flex items-baseline justify-center gap-2">
-                              <span className="text-5xl font-bold">
-                                <PriceOrNotice amount={plans.monthly.amountUSD} />
-                              </span>
+                              {appliedCoupon ? (
+                                <>
+                                  <span className="text-3xl font-bold line-through text-muted-foreground">
+                                    <PriceOrNotice amount={plans.monthly.amountUSD} />
+                                  </span>
+                                  <span className="text-5xl font-bold text-green-600">
+                                    <PriceOrNotice amount={calculateFinalPrice(plans.monthly.amountUSD)} />
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="text-5xl font-bold">
+                                  <PriceOrNotice amount={plans.monthly.amountUSD} />
+                                </span>
+                              )}
                               <span className="text-2xl text-muted-foreground">/month</span>
                             </div>
                             <p className="text-sm text-muted-foreground mt-2">
                               Billed monthly • Cancel anytime
                             </p>
+                          </div>
+
+                          {/* Coupon Input Section */}
+                          <div className="max-w-sm mx-auto space-y-3">
+                            <div className="flex gap-2">
+                              <Input
+                                type="text"
+                                placeholder="Enter coupon code"
+                                value={couponCode}
+                                onChange={(e) => {
+                                  setCouponCode(e.target.value.toUpperCase());
+                                  setCouponError(null);
+                                  setAppliedCoupon(null);
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    validateCoupon();
+                                  }
+                                }}
+                                className={`flex-1 ${appliedCoupon ? "border-green-500" : couponError ? "border-destructive" : ""}`}
+                                disabled={validatingCoupon}
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                onClick={validateCoupon}
+                                disabled={!couponCode.trim() || validatingCoupon}
+                                className="px-6"
+                              >
+                                {validatingCoupon ? (
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                  "Apply"
+                                )}
+                              </Button>
+                            </div>
+                            
+                            {couponError && (
+                              <p className="text-sm text-destructive flex items-center gap-2">
+                                <AlertCircle className="w-4 h-4" />
+                                {couponError}
+                              </p>
+                            )}
+                            
+                            {appliedCoupon && (
+                              <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 rounded-lg">
+                                <div className="flex items-center gap-2 text-sm text-green-700 dark:text-green-400">
+                                  <Check className="w-4 h-4" />
+                                  <span>Coupon "{appliedCoupon.code}" applied</span>
+                                </div>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setAppliedCoupon(null);
+                                    setCouponCode("");
+                                  }}
+                                  className="h-6 px-2 text-xs"
+                                >
+                                  Remove
+                                </Button>
+                              </div>
+                            )}
                           </div>
 
                           <ul className="space-y-3 text-left max-w-sm mx-auto">
@@ -535,9 +684,20 @@ export default function PricingPage() {
                         <div className="text-center space-y-4">
                           <div>
                             <div className="flex items-baseline justify-center gap-2">
-                              <span className="text-5xl font-bold">
-                                <PriceOrNotice amount={plans.yearly.amountUSD} />
-                              </span>
+                              {appliedCoupon ? (
+                                <>
+                                  <span className="text-3xl font-bold line-through text-muted-foreground">
+                                    <PriceOrNotice amount={plans.yearly.amountUSD} />
+                                  </span>
+                                  <span className="text-5xl font-bold text-green-600">
+                                    <PriceOrNotice amount={calculateFinalPrice(plans.yearly.amountUSD)} />
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="text-5xl font-bold">
+                                  <PriceOrNotice amount={plans.yearly.amountUSD} />
+                                </span>
+                              )}
                               <span className="text-2xl text-muted-foreground">/year</span>
                             </div>
                             <p className="text-sm text-green-600 font-medium mt-2">
@@ -552,6 +712,71 @@ export default function PricingPage() {
                                 : "Billed annually"
                               }
                             </p>
+                          </div>
+
+                          {/* Coupon Input Section */}
+                          <div className="max-w-sm mx-auto space-y-3">
+                            <div className="flex gap-2">
+                              <Input
+                                type="text"
+                                placeholder="Enter coupon code"
+                                value={couponCode}
+                                onChange={(e) => {
+                                  setCouponCode(e.target.value.toUpperCase());
+                                  setCouponError(null);
+                                  setAppliedCoupon(null);
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    validateCoupon();
+                                  }
+                                }}
+                                className={`flex-1 ${appliedCoupon ? "border-green-500" : couponError ? "border-destructive" : ""}`}
+                                disabled={validatingCoupon}
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                onClick={validateCoupon}
+                                disabled={!couponCode.trim() || validatingCoupon}
+                                className="px-6"
+                              >
+                                {validatingCoupon ? (
+                                  <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                  "Apply"
+                                )}
+                              </Button>
+                            </div>
+                            
+                            {couponError && (
+                              <p className="text-sm text-destructive flex items-center gap-2">
+                                <AlertCircle className="w-4 h-4" />
+                                {couponError}
+                              </p>
+                            )}
+                            
+                            {appliedCoupon && (
+                              <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 rounded-lg">
+                                <div className="flex items-center gap-2 text-sm text-green-700 dark:text-green-400">
+                                  <Check className="w-4 h-4" />
+                                  <span>Coupon "{appliedCoupon.code}" applied</span>
+                                </div>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setAppliedCoupon(null);
+                                    setCouponCode("");
+                                  }}
+                                  className="h-6 px-2 text-xs"
+                                >
+                                  Remove
+                                </Button>
+                              </div>
+                            )}
                           </div>
 
                           <ul className="space-y-3 text-left max-w-sm mx-auto">
