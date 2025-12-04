@@ -121,10 +121,8 @@ export default function SettingsPage() {
             variant: "destructive"
           });
         } finally {
-          // Add a small delay to ensure state is fully updated before voice fetching
-          setTimeout(() => {
-            setTtsLoading(false);
-          }, 100);
+          // Remove setTimeout - set loading to false immediately
+          setTtsLoading(false);
         }
       };
       loadTTSPrefs();
