@@ -21,6 +21,8 @@ export type Preferences = {
   };
 };
 
+const SUPER_ADMIN_DUMMY_ID = "00000000-0000-0000-0000-000000000000";
+
 // Simple email-based cache (avoid UUID complexity)
 const profileCache = new Map<string, { profile: Profile; timestamp: number }>();
 const CACHE_TTL = 300000; // 5 minutes
@@ -40,6 +42,38 @@ let globalCacheVersion = 0;
  */
 function isAdminEmail(email: string | null | undefined): boolean {
   return isHardcodedAdmin(email);
+}
+
+/**
+ * Normalize userId before any write to the profiles table.
+ * This prevents using the synthetic super-admin dummy ID for persistence.
+ */
+async function normalizeUserIdForWrite(userId: string): Promise<string | null> {
+  if (userId && userId !== SUPER_ADMIN_DUMMY_ID) {
+    return userId;
+  }
+
+  console.warn("[ProfileService] ⚠️ normalizeUserIdForWrite: Detected dummy or empty userId, resolving real user from auth...", {
+    incomingUserId: userId,
+  });
+
+  try {
+    const { data, error } = await supabase.auth.getUser();
+
+    if (error || !data?.user) {
+      console.error("[ProfileService] ❌ Failed to resolve real user from auth in normalizeUserIdForWrite:", {
+        error,
+      });
+      return null;
+    }
+
+    console.log("[ProfileService] ✅ Resolved real userId from auth:", data.user.id);
+
+    return data.user.id;
+  } catch (err) {
+    console.error("[ProfileService] ❌ Unexpected error in normalizeUserIdForWrite:", err);
+    return null;
+  }
 }
 
 export const profileService = {
@@ -318,8 +352,17 @@ export const profileService = {
    */
   async updateProfile(userId: string, updates: Partial<UserProfile>): Promise<UserProfile | null> {
     try {
+      const targetUserId = await normalizeUserIdForWrite(userId);
+      if (!targetUserId) {
+        console.error("[ProfileService] ❌ updateProfile aborted: could not resolve real userId", {
+          originalUserId: userId,
+        });
+        return null;
+      }
+
       console.log("[ProfileService] 🔄 Updating profile:", {
-        userId,
+        userId: targetUserId,
+        originalUserId: userId,
         updates: Object.keys(updates)
       });
 
@@ -329,7 +372,7 @@ export const profileService = {
           ...updates,
           updated_at: new Date().toISOString()
         })
-        .eq("id", userId)
+        .eq("id", targetUserId)
         .select()
         .single();
 
@@ -354,7 +397,7 @@ export const profileService = {
       });
 
       // Clear cache for this user to force fresh fetch
-      pendingRequests.delete(userId);
+      pendingRequests.delete(targetUserId);
 
       return data;
     } catch (error) {
@@ -397,7 +440,15 @@ export const profileService = {
   // Account deletion
   async deleteAccount(userId: string): Promise<{ error: string | null }> {
     try {
-      const { error } = await supabase.from("profiles").delete().eq("id", userId);
+      const targetUserId = await normalizeUserIdForWrite(userId);
+      if (!targetUserId) {
+        console.error("[ProfileService] ❌ deleteAccount aborted: could not resolve real userId", {
+          originalUserId: userId,
+        });
+        return { error: "Could not resolve real user ID for account deletion" };
+      }
+
+      const { error } = await supabase.from("profiles").delete().eq("id", targetUserId);
       
       if (error) {
         return { error: error.message };
@@ -413,8 +464,16 @@ export const profileService = {
   // Avatar upload
   async uploadAvatar(userId: string, file: File): Promise<{ url: string | null; error: string | null }> {
     try {
+      const targetUserId = await normalizeUserIdForWrite(userId);
+      if (!targetUserId) {
+        console.error("[ProfileService] ❌ uploadAvatar aborted: could not resolve real userId", {
+          originalUserId: userId,
+        });
+        return { url: null, error: "Could not resolve real user ID for avatar upload" };
+      }
+
       const fileExt = file.name.split(".").pop();
-      const fileName = `${userId}-${Date.now()}.${fileExt}`;
+      const fileName = `${targetUserId}-${Date.now()}.${fileExt}`;
       const filePath = `avatars/${fileName}`;
 
       const { error: uploadError } = await supabase.storage
@@ -432,7 +491,7 @@ export const profileService = {
       await supabase
         .from("profiles")
         .update({ avatar_url: publicUrl })
-        .eq("id", userId);
+        .eq("id", targetUserId);
 
       return { url: publicUrl, error: null };
     } catch (error: any) {
@@ -526,6 +585,14 @@ export const profileService = {
         ttsKeys: preferences.tts ? Object.keys(preferences.tts) : []
       });
 
+      const targetUserId = await normalizeUserIdForWrite(userId);
+      if (!targetUserId) {
+        console.error("[ProfileService] ❌ updatePreferences aborted: could not resolve real userId", {
+          originalUserId: userId,
+        });
+        throw new Error("Could not resolve real user ID for updating preferences");
+      }
+
       if (!preferences.tts) {
         console.log("[ProfileService] ⚠️ No TTS preferences provided, exiting");
         return;
@@ -555,7 +622,8 @@ export const profileService = {
       console.log("[ProfileService] 📤 Sending to Supabase:", {
         table: "profiles",
         operation: "update",
-        userId,
+        userId: targetUserId,
+        originalUserId: userId,
         payload: { tts_preferences: ttsPrefs }
       });
       
@@ -569,7 +637,7 @@ export const profileService = {
       const { data, error } = await supabase
         .from("profiles")
         .update(updatePayload)
-        .eq("id", userId)
+        .eq("id", targetUserId)
         .select("tts_preferences");
 
       console.log("[ProfileService] 📥 Database response received");
@@ -595,12 +663,15 @@ export const profileService = {
       }
 
       // Update cache
-      const cacheKey = `preferences_${userId}`;
+      const cacheKey = `preferences_${targetUserId}`;
       const newCachedPrefs: Preferences = {
         tts: ttsPrefs
       };
       
-      console.log("[ProfileService] 💾 Updating cache...");
+      console.log("[ProfileService] 💾 Updating cache...", {
+        cacheKey,
+        originalUserId: userId
+      });
       preferencesCache.set(cacheKey, newCachedPrefs);
       console.log("[ProfileService] ✅ Cache updated with key:", cacheKey);
       
