@@ -8,16 +8,16 @@ import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { profileService } from "@/services/profileService";
 import { pricingService } from "@/services/pricingService";
 import { toast } from "@/hooks/use-toast";
-import AppLayout from "@/components/AppLayout";
+import { AppLayout } from "@/components/AppLayout";
 import { getInitials } from "@/lib/utils";
-import AvatarCropModal from "@/components/AvatarCropModal";
+import { AvatarCropModal } from "@/components/AvatarCropModal";
 import type { Area as CroppedArea } from "react-easy-crop";
-import { Check, X } from "lucide-react";
-import Price from "@/components/Price";
+import { Check } from "lucide-react";
+import { Price } from "@/components/Price";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import BackupRecoveryPanel from "@/components/BackupRecoveryPanel";
-import ConciergePanel from "@/components/ConciergePanel";
+import { BackupRecoveryPanel } from "@/components/BackupRecoveryPanel";
+import { ConciergePanel } from "@/components/ConciergePanel";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,7 +32,7 @@ import {
 import { billingService } from "@/services/billingService";
 
 export default function SettingsPage() {
-  const { user, profile, loading: isAuthLoading, forceRefresh } = useUniversalAuth();
+  const { user, profile, loading: isAuthLoading, refreshProfile } = useUniversalAuth();
   const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -129,15 +129,15 @@ export default function SettingsPage() {
   const handleProfileUpdate = async () => {
     if (!user) return;
     setLoading(true);
-    const { error } = await profileService.updateProfile(user.id, {
+    const updatedProfile = await profileService.updateProfile(user.id, {
       full_name: fullName,
     });
     setLoading(false);
-    if (error) {
+    if (!updatedProfile) {
       toast({ title: "Error", description: "Failed to update profile.", variant: "destructive" });
     } else {
       toast({ title: "Success", description: "Profile updated successfully." });
-      forceRefresh();
+      refreshProfile();
     }
   };
 
@@ -160,7 +160,6 @@ export default function SettingsPage() {
     setShowCropModal(false);
 
     try {
-      // Create a blob from the cropped image data
       const response = await fetch(imageToCrop);
       const blob = await response.blob();
       const croppedImageFile = new File([blob], "avatar.jpg", { type: "image/jpeg" });
@@ -172,7 +171,7 @@ export default function SettingsPage() {
       }
 
       setAvatarUrl(url);
-      forceRefresh();
+      refreshProfile();
       toast({ title: "Success", description: "Avatar updated successfully." });
 
     } catch (error: any) {
@@ -197,7 +196,7 @@ export default function SettingsPage() {
   const handleManageSubscription = async () => {
     setLoading(true);
     try {
-      const { url, error } = await billingService.createPortalSession();
+      const { url, error } = await billingService.openCustomerPortal();
       if (error) throw new Error(error);
       if (url) window.location.href = url;
     } catch (error: any) {
