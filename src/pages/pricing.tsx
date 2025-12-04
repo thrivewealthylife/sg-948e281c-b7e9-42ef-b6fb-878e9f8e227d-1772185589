@@ -354,7 +354,9 @@ export default function PricingPage() {
     try {
       setOpeningPortal(true);
       const result = await billingService.openCustomerPortal();
-      if (!result.ok || !result.url) {
+      if (result.ok) {
+        window.location.href = result.url;
+      } else {
         toast({
           title: "Portal unavailable",
           description: result.error || "Unable to open billing portal.",
@@ -362,7 +364,6 @@ export default function PricingPage() {
         });
         return;
       }
-      window.location.href = result.url;
     } finally {
       setOpeningPortal(false);
     }

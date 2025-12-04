@@ -211,6 +211,11 @@ export default async function handler(
 
     const session = await stripe.checkout.sessions.create(sessionParams);
 
+    if (!session.url) {
+      console.error("[Checkout API] Stripe session created without a URL", { sessionId: session.id });
+      return res.status(500).json({ ok: false, error: "Failed to create a checkout URL. Please try again." });
+    }
+
     console.log("[Checkout API] ✅ Checkout session created:", {
       sessionId: session.id,
       url: session.url?.substring(0, 50) + "...",

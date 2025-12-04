@@ -904,11 +904,12 @@ export default function AdminDashboard() {
     try {
       setIsStartingPremium(true);
       const result = await billingService.startCheckout({
-        priceId: plan.stripeId, 
-        testMode: true 
+        planType: "premium",
+        billingInterval: "month",
+        testMode: true
       });
 
-      if (result.ok && result.url) {
+      if (result.ok) {
         window.location.href = result.url;
       } else {
         toast({ 
@@ -942,11 +943,12 @@ export default function AdminDashboard() {
     try {
       setIsStartingAnnual(true);
       const result = await billingService.startCheckout({ 
-        priceId: plan.stripeId, 
+        planType: "premium",
+        billingInterval: "year",
         testMode: true 
       });
 
-      if (result.ok && result.url) {
+      if (result.ok) {
         window.location.href = result.url;
       } else {
         toast({ 
@@ -996,8 +998,8 @@ export default function AdminDashboard() {
 
   const handleTestLifetimeCheckout = async () => {
     const result = await billingService.startCheckout({
-      planType: "premium",
-      billingInterval: "lifetime",
+      planType: "lifetime",
+      billingInterval: "one_time",
       promotionCodeId: "promo_1Pz5hPGEa2FzN5s6e7f8g9H0", // Example for testing
     });
 
@@ -1012,22 +1014,21 @@ export default function AdminDashboard() {
     try {
       setIsOpeningPortal(true);
       const res = await billingService.openCustomerPortal();
-      if (res.ok && res.url) {
+      if (res.ok) {
         window.location.href = res.url;
       } else {
-        if (res.code === "customer_not_found") {
-          toast({ 
-            title: "No subscription found", 
-            description: "Create a subscription using the Checkout buttons above first.",
-            variant: "destructive" 
-          });
-        } else {
-          toast({ 
-            title: "Portal error", 
-            description: res.error || "Unable to open customer portal", 
-            variant: "destructive" 
-          });
-        }
+        const errorDescription = res.error === "customer_not_found"
+          ? "Create a subscription using the Checkout buttons above first."
+          : res.error || "Unable to open customer portal";
+        const errorTitle = res.error === "customer_not_found"
+          ? "No subscription found"
+          : "Portal error";
+        
+        toast({ 
+          title: errorTitle, 
+          description: errorDescription,
+          variant: "destructive" 
+        });
       }
     } catch (e: any) {
       toast({ 

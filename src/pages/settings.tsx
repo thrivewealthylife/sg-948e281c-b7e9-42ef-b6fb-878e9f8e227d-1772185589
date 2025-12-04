@@ -194,13 +194,26 @@ export default function SettingsPage() {
   const handleManageSubscription = async () => {
     setLoading(true);
     try {
-      const { url, error } = await billingService.openCustomerPortal();
-      if (error) throw new Error(error);
-      if (url) window.location.href = url;
-    } catch (error: any) {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      setLoadingPortal(true);
+      const result = await billingService.openCustomerPortal();
+      if (result.ok) {
+        window.location.href = result.url;
+      } else {
+        toast({
+          title: "Error",
+          description: result.error || "Could not open billing portal.",
+          variant: "destructive",
+        });
+      }
+    } catch (e: any) {
+      toast({
+        title: "Unexpected Error",
+        description: e.message,
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   if (isAuthLoading) {
