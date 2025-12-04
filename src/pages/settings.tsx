@@ -115,8 +115,16 @@ export default function SettingsPage() {
           }
         } catch (error) {
           console.error("[Settings] ❌ Failed to load TTS preferences:", error);
+          toast({
+            title: "Error Loading TTS Settings",
+            description: "Could not load your saved TTS preferences. Using defaults.",
+            variant: "destructive"
+          });
         } finally {
-          setTtsLoading(false);
+          // Add a small delay to ensure state is fully updated before voice fetching
+          setTimeout(() => {
+            setTtsLoading(false);
+          }, 100);
         }
       };
       loadTTSPrefs();
@@ -455,9 +463,9 @@ export default function SettingsPage() {
       return;
     }
     
+    setSavingTTS(true);
+    
     try {
-      setSavingTTS(true);
-      
       const ttsPreferences = {
         enabled: ttsEnabled,
         provider: ttsProvider,
@@ -486,12 +494,17 @@ export default function SettingsPage() {
         error,
         message: error?.message,
         stack: error?.stack,
-        name: error?.name
+        name: error?.name,
+        code: error?.code,
+        details: error?.details
       });
+      
+      // Show the actual error message to the user
+      const errorMessage = error?.message || error?.details || "An unknown error occurred";
       
       toast({
         title: "Failed to Save TTS Settings",
-        description: error?.message || "An unknown error occurred. Please try again.",
+        description: `Error: ${errorMessage}. Please try again or contact support if the issue persists.`,
         variant: "destructive"
       });
     } finally {
