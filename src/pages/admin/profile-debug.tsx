@@ -7,7 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { RefreshCw, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
 
 export default function ProfileDebugPage() {
-  const { user, profile, refreshProfile } = useUniversalAuth();
+  const { user, profile, refreshProfile, accessToken } = useUniversalAuth();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [freshProfile, setFreshProfile] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
@@ -19,37 +19,45 @@ export default function ProfileDebugPage() {
     try {
       console.log("🔄 Starting force refresh...");
       
-      // Clear all caches manually first
       if (typeof window !== "undefined") {
         localStorage.clear();
         console.log("✅ localStorage cleared");
       }
       
-      // Call the API endpoint to force database refresh
       const response = await fetch("/api/admin/refresh-profile", {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
       });
       
       if (!response.ok) {
-        throw new Error(`API Error: ${response.statusText}`);
+        let message = `API Error: ${response.statusText || response.status}`;
+        try {
+          const body = await response.json();
+          if (body?.error) {
+            message = `API Error: ${body.error}`;
+          }
+        } catch {
+        }
+        throw new Error(message);
       }
       
       const data = await response.json();
       console.log("✅ API Response:", data);
       setFreshProfile(data.profile);
       
-      // Now refresh the UAC context
       await refreshProfile();
       console.log("✅ UAC Context refreshed");
       
-      // Reload the page to ensure all components pick up the new data
       setTimeout(() => {
         window.location.reload();
       }, 1000);
       
     } catch (err: any) {
       console.error("❌ Force refresh error:", err);
-      setError(err.message);
+      setError(err.message || "Unknown error");
     } finally {
       setIsRefreshing(false);
     }

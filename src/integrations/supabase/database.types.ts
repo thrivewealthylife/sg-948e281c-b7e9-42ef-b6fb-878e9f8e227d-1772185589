@@ -3757,6 +3757,7 @@ export type Database = {
           created_at: string | null
           current_level: number | null
           id: string
+          last_session_at: string | null
           last_session_date: string | null
           longest_streak: number | null
           milestones_achieved: string[] | null
@@ -3771,6 +3772,7 @@ export type Database = {
           created_at?: string | null
           current_level?: number | null
           id?: string
+          last_session_at?: string | null
           last_session_date?: string | null
           longest_streak?: number | null
           milestones_achieved?: string[] | null
@@ -3785,6 +3787,7 @@ export type Database = {
           created_at?: string | null
           current_level?: number | null
           id?: string
+          last_session_at?: string | null
           last_session_date?: string | null
           longest_streak?: number | null
           milestones_achieved?: string[] | null
