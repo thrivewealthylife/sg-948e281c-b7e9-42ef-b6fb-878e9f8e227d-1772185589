@@ -502,17 +502,26 @@ export const profileService = {
   // Preferences management
   async getPreferences(userId: string): Promise<Preferences> {
     try {
+      // Normalize ID for reads as well, to avoid using the dummy super-admin ID
+      const targetUserId = await normalizeUserIdForWrite(userId);
+      if (!targetUserId) {
+        console.error("[ProfileService] ❌ getPreferences aborted: could not resolve real userId", {
+          originalUserId: userId,
+        });
+        return { tts: {} };
+      }
+
       const { data, error } = await supabase
         .from("profiles")
         .select("tts_preferences")
-        .eq("id", userId)
+        .eq("id", targetUserId)
         .single();
 
       if (error) {
         // Gracefully handle 'no row' error (PGRST116)
         if ((error as any).code === "PGRST116") {
           console.warn("[ProfileService] ⚠️ No profile row found for user in getPreferences:", {
-            userId,
+            userId: targetUserId,
             code: (error as any).code,
             message: (error as any).message,
           });
@@ -525,7 +534,7 @@ export const profileService = {
       }
 
       console.log("[ProfileService] 📥 Raw tts_preferences from DB:", {
-        userId,
+        userId: targetUserId,
         raw: data?.tts_preferences,
       });
 
@@ -561,7 +570,7 @@ export const profileService = {
       };
 
       console.log("[ProfileService] 📥 Retrieved preferences from DB:", {
-        userId,
+        userId: targetUserId,
         hasTtsPreferences: !!data?.tts_preferences,
         parsedEnabled: ttsPrefs.enabled,
         parsedProvider: ttsPrefs.provider,
