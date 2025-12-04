@@ -30,6 +30,13 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { billingService } from "@/services/billingService";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
+import { useI18n } from "@/contexts/I18nContext";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
+import { Volume2, Globe, Moon } from "lucide-react";
 
 export default function SettingsPage() {
   const { user, profile, loading: isAuthLoading, refreshProfile } = useUniversalAuth();
@@ -44,6 +51,16 @@ export default function SettingsPage() {
   // Dynamic plan pricing
   const [premiumAmount, setPremiumAmount] = useState<number | null>(null);
   const [yearlyAmount, setYearlyAmount] = useState<number | null>(null);
+
+  // Language state
+  const { language, changeLanguage } = useI18n();
+  
+  // TTS state
+  const [ttsEnabled, setTtsEnabled] = useState(false);
+  const [ttsVoice, setTtsVoice] = useState("default");
+  const [ttsRate, setTtsRate] = useState(1);
+  const [ttsPitch, setTtsPitch] = useState(1);
+  const [savingTTS, setSavingTTS] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -60,6 +77,22 @@ export default function SettingsPage() {
       }
     })();
   }, []);
+
+  // Load TTS preferences
+  useEffect(() => {
+    if (profile) {
+      const loadTTSPrefs = async () => {
+        const prefs = await profileService.getPreferences(profile.id);
+        if (prefs.tts) {
+          setTtsEnabled(prefs.tts.enabled || false);
+          setTtsVoice(prefs.tts.voiceName || "default");
+          setTtsRate(prefs.tts.rate || 1);
+          setTtsPitch(prefs.tts.pitch || 1);
+        }
+      };
+      loadTTSPrefs();
+    }
+  }, [profile]);
 
   const plans = [
     {
@@ -288,6 +321,36 @@ export default function SettingsPage() {
     });
   };
 
+  const handleSaveTTSSettings = async () => {
+    if (!user) return;
+    
+    try {
+      setSavingTTS(true);
+      
+      await profileService.updatePreferences(user.id, {
+        tts: {
+          enabled: ttsEnabled,
+          voiceName: ttsVoice,
+          rate: ttsRate,
+          pitch: ttsPitch
+        }
+      });
+      
+      toast({
+        title: "TTS Settings Saved",
+        description: "Your text-to-speech preferences have been updated.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to save TTS settings",
+        variant: "destructive"
+      });
+    } finally {
+      setSavingTTS(false);
+    }
+  };
+
   if (isAuthLoading) {
     return <AppLayout><div className="flex justify-center items-center h-screen">Loading...</div></AppLayout>;
   }
@@ -306,8 +369,9 @@ export default function SettingsPage() {
             🔄 Refresh Profile
           </Button>
         </div>
-        <Tabs defaultValue="profile">
-          <TabsList>
+        <Tabs defaultValue="general">
+          <TabsList className="flex w-full overflow-x-auto">
+            <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="profile">Profile</TabsTrigger>
             <TabsTrigger value="subscription">Subscription</TabsTrigger>
             <TabsTrigger value="data">Data & Privacy</TabsTrigger>
@@ -315,6 +379,158 @@ export default function SettingsPage() {
             <TabsTrigger value="security">Security</TabsTrigger>
           </TabsList>
           
+          {/* NEW: General Settings Tab */}
+          <TabsContent value="general" className="mt-6 space-y-6">
+            {/* Language Selection */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Globe className="w-5 h-5" />
+                  Language
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="language">Select Language</Label>
+                  <Select value={language} onValueChange={changeLanguage}>
+                    <SelectTrigger id="language" className="w-full md:w-[300px]">
+                      <SelectValue placeholder="Select language" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="en">🇺🇸 English</SelectItem>
+                      <SelectItem value="fr">🇫🇷 Français</SelectItem>
+                      <SelectItem value="es">🇪🇸 Español</SelectItem>
+                      <SelectItem value="ar">🇸🇦 العربية</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-sm text-muted-foreground">
+                    Choose your preferred language for the interface
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Theme Selection */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Moon className="w-5 h-5" />
+                  Appearance
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <Label>Theme</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Choose between light and dark mode
+                    </p>
+                  </div>
+                  <ThemeSwitch />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* TTS Settings */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Volume2 className="w-5 h-5" />
+                  Text-to-Speech (TTS)
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* Enable/Disable TTS */}
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <Label htmlFor="tts-enabled">Enable TTS</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Allow audio playback of text content
+                    </p>
+                  </div>
+                  <Switch
+                    id="tts-enabled"
+                    checked={ttsEnabled}
+                    onCheckedChange={setTtsEnabled}
+                  />
+                </div>
+
+                {/* TTS Voice Selection */}
+                <div className="space-y-2">
+                  <Label htmlFor="tts-voice">Voice</Label>
+                  <Select value={ttsVoice} onValueChange={setTtsVoice} disabled={!ttsEnabled}>
+                    <SelectTrigger id="tts-voice" className="w-full md:w-[300px]">
+                      <SelectValue placeholder="Select voice" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="default">Default Voice</SelectItem>
+                      <SelectItem value="alloy">Alloy (Neutral)</SelectItem>
+                      <SelectItem value="echo">Echo (Male)</SelectItem>
+                      <SelectItem value="fable">Fable (British Male)</SelectItem>
+                      <SelectItem value="onyx">Onyx (Deep Male)</SelectItem>
+                      <SelectItem value="nova">Nova (Female)</SelectItem>
+                      <SelectItem value="shimmer">Shimmer (Soft Female)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-sm text-muted-foreground">
+                    Choose your preferred voice for audio content
+                  </p>
+                </div>
+
+                {/* TTS Speed */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="tts-rate">Speech Rate</Label>
+                    <span className="text-sm text-muted-foreground">{ttsRate.toFixed(1)}x</span>
+                  </div>
+                  <Slider
+                    id="tts-rate"
+                    min={0.5}
+                    max={2}
+                    step={0.1}
+                    value={[ttsRate]}
+                    onValueChange={([value]) => setTtsRate(value)}
+                    disabled={!ttsEnabled}
+                    className="w-full"
+                  />
+                  <p className="text-sm text-muted-foreground">
+                    Adjust how fast the voice speaks (0.5x - 2.0x)
+                  </p>
+                </div>
+
+                {/* TTS Pitch */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="tts-pitch">Voice Pitch</Label>
+                    <span className="text-sm text-muted-foreground">{ttsPitch.toFixed(1)}</span>
+                  </div>
+                  <Slider
+                    id="tts-pitch"
+                    min={0.5}
+                    max={2}
+                    step={0.1}
+                    value={[ttsPitch]}
+                    onValueChange={([value]) => setTtsPitch(value)}
+                    disabled={!ttsEnabled}
+                    className="w-full"
+                  />
+                  <p className="text-sm text-muted-foreground">
+                    Adjust the voice pitch (0.5 - 2.0)
+                  </p>
+                </div>
+
+                {/* Save Button */}
+                <Button 
+                  onClick={handleSaveTTSSettings} 
+                  disabled={savingTTS || !ttsEnabled}
+                  className="w-full md:w-auto"
+                >
+                  {savingTTS ? "Saving..." : "Save TTS Settings"}
+                </Button>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
           <TabsContent value="profile" className="mt-6">
             <Card>
               <CardHeader>
