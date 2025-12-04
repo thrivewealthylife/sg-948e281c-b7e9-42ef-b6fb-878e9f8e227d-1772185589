@@ -202,8 +202,8 @@ export default function AdminDashboard() {
 
   // NEW: Unified billing state (REMOVED lifetime plan)
   const [billingPlans, setBillingPlans] = useState<BillingPlan[]>([
-    { id: "1", name: "Premium Monthly", type: "premium", interval: "month", price: "", stripeId: "", isDirty: false },
-    { id: "2", name: "Premium Yearly", type: "premium", interval: "year", price: "", stripeId: "", isDirty: false },
+    { id: "1", name: "Monthly Plan", type: "premium", interval: "month", price: "", stripeId: "", isDirty: false },
+    { id: "2", name: "Yearly Plan", type: "premium", interval: "year", price: "", stripeId: "", isDirty: false },
     // REMOVED: Lifetime Access plan - handled in Stripe now
   ]);
   const [savingPlanId, setSavingPlanId] = useState<string | null>(null);
@@ -410,7 +410,7 @@ export default function AdminDashboard() {
       setBillingPlans([
         {
           id: "1",
-          name: "Premium Monthly",
+          name: "Monthly Plan",
           type: "premium",
           interval: "month",
           price: premiumMonthly?.price?.toString() || "",
@@ -419,7 +419,7 @@ export default function AdminDashboard() {
         },
         {
           id: "2",
-          name: "Premium Yearly",
+          name: "Yearly Plan",
           type: "premium",
           interval: "year",
           price: premiumYearly?.price?.toString() || "",
