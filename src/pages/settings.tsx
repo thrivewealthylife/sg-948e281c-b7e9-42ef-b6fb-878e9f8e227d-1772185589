@@ -445,7 +445,15 @@ export default function SettingsPage() {
   };
 
   const handleSaveTTSSettings = async () => {
-    if (!user || !profile) return;
+    if (!user || !profile) {
+      console.error("[Settings] ❌ Cannot save: user or profile is null");
+      toast({
+        title: "Error",
+        description: "User session not found. Please refresh the page.",
+        variant: "destructive"
+      });
+      return;
+    }
     
     try {
       setSavingTTS(true);
@@ -458,23 +466,32 @@ export default function SettingsPage() {
         pitch: ttsPitch
       };
       
-      console.log("[Settings] 💾 Saving TTS preferences:", ttsPreferences);
+      console.log("[Settings] 💾 INITIATING TTS save with data:", {
+        userId: profile.id,
+        preferences: ttsPreferences
+      });
       
       await profileService.updatePreferences(profile.id, {
         tts: ttsPreferences
       });
       
-      console.log("[Settings] ✅ TTS preferences saved successfully");
+      console.log("[Settings] ✅ TTS SAVE SUCCESSFUL");
       
       toast({
         title: "TTS Settings Saved",
-        description: "Your text-to-speech preferences have been updated.",
+        description: "Your text-to-speech preferences have been updated successfully.",
       });
-    } catch (error) {
-      console.error("[Settings] ❌ Failed to save TTS settings:", error);
+    } catch (error: any) {
+      console.error("[Settings] ❌ TTS SAVE FAILED:", {
+        error,
+        message: error?.message,
+        stack: error?.stack,
+        name: error?.name
+      });
+      
       toast({
-        title: "Error",
-        description: "Failed to save TTS settings",
+        title: "Failed to Save TTS Settings",
+        description: error?.message || "An unknown error occurred. Please try again.",
         variant: "destructive"
       });
     } finally {

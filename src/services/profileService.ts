@@ -478,24 +478,30 @@ export const profileService = {
 
   async updatePreferences(userId: string, preferences: Partial<Preferences>): Promise<void> {
     try {
-      console.log("[ProfileService] 💾 Saving preferences:", { userId, preferences });
+      console.log("[ProfileService] 💾 STARTING preference save:", { 
+        userId, 
+        preferences: JSON.stringify(preferences, null, 2)
+      });
 
       if (!preferences.tts) {
-        console.log("[ProfileService] ⚠️ No TTS preferences to update.");
+        console.log("[ProfileService] ⚠️ No TTS preferences provided");
         return;
       }
 
-      // Prepare the TTS preferences as a plain object (will be converted to JSONB by Supabase)
+      // Build TTS preferences object with explicit defaults
       const ttsPrefs = {
-        enabled: preferences.tts.enabled ?? false,
-        provider: preferences.tts.provider ?? "browser",
-        voiceName: preferences.tts.voiceName ?? "",
-        rate: preferences.tts.rate ?? 1,
-        pitch: preferences.tts.pitch ?? 1
+        enabled: Boolean(preferences.tts.enabled),
+        provider: preferences.tts.provider || "browser",
+        voiceName: preferences.tts.voiceName || "",
+        rate: Number(preferences.tts.rate) || 1,
+        pitch: Number(preferences.tts.pitch) || 1
       };
 
-      console.log("[ProfileService] 📤 Sending to database:", ttsPrefs);
+      console.log("[ProfileService] 📤 PREPARED TTS object:", JSON.stringify(ttsPrefs, null, 2));
 
+      // Perform the database update
+      console.log("[ProfileService] 🔄 EXECUTING database update...");
+      
       const { data, error } = await supabase
         .from("profiles")
         .update({ 
@@ -507,22 +513,39 @@ export const profileService = {
         .single();
 
       if (error) {
-        console.error("[ProfileService] ❌ Database update failed:", error);
+        console.error("[ProfileService] ❌ DATABASE ERROR:", {
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          code: error.code
+        });
         throw error;
       }
 
-      console.log("[ProfileService] ✅ Database updated successfully:", data);
+      if (!data) {
+        console.error("[ProfileService] ❌ NO DATA RETURNED from database");
+        throw new Error("Database update returned no data");
+      }
 
-      // Update cache with the saved preferences
+      console.log("[ProfileService] ✅ DATABASE RESPONSE:", JSON.stringify(data, null, 2));
+
+      // Update cache
       const cacheKey = `preferences_${userId}`;
       const newCachedPrefs: Preferences = {
         tts: ttsPrefs
       };
       preferencesCache.set(cacheKey, newCachedPrefs);
       
-      console.log("[ProfileService] ✅ Cache updated with saved preferences");
-    } catch (error) {
-      console.error("[ProfileService] ❌ Failed to update preferences:", error);
+      console.log("[ProfileService] ✅ CACHE UPDATED successfully");
+      console.log("[ProfileService] ✅ SAVE COMPLETE");
+    } catch (error: any) {
+      console.error("[ProfileService] ❌ CRITICAL ERROR in updatePreferences:", {
+        error: error,
+        message: error?.message,
+        stack: error?.stack,
+        userId,
+        preferences
+      });
       throw error;
     }
   },
