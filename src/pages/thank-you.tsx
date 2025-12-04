@@ -17,10 +17,28 @@ import {
 "lucide-react";
 import Link from "next/link";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
+import { useEffect } from "react";
 
 export default function ThankYouPage() {
   const router = useRouter();
-  const { user, profile, loading: isAuthLoading } = useUniversalAuth();
+  const { user, profile, loading: isAuthLoading, refreshProfile } = useUniversalAuth();
+
+  // 🔥 CRITICAL: Force refresh profile when page loads after successful checkout
+  useEffect(() => {
+    const refreshProfileAfterCheckout = async () => {
+      if (user && !isAuthLoading) {
+        console.log("[Thank You] Refreshing profile after successful checkout...");
+        try {
+          await refreshProfile();
+          console.log("[Thank You] Profile refreshed successfully");
+        } catch (error) {
+          console.error("[Thank You] Failed to refresh profile:", error);
+        }
+      }
+    };
+
+    refreshProfileAfterCheckout();
+  }, [user, isAuthLoading, refreshProfile]);
 
   const planDetails = useMemo(() => {
     const plan = profile?.plan;
