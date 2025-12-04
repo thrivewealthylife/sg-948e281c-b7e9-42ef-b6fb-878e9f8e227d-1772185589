@@ -85,7 +85,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-50 via-white to-cyan-50 p-4">
-      <Card className="w-full max-w-md shadow-2xl border-0 bg-white/80 backdrop-blur-sm">
+      <Card className="w-full max-w-md shadow-2xl border-0 bg-white backdrop-blur-sm">
         <CardHeader className="space-y-3 pb-8 pt-8">
           <div className="mx-auto w-16 h-16 bg-gradient-to-br from-indigo-500 to-cyan-500 rounded-2xl flex items-center justify-center shadow-lg">
             <svg className="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -95,7 +95,7 @@ export default function LoginPage() {
           <CardTitle className="text-3xl font-bold text-center bg-gradient-to-r from-indigo-600 to-cyan-600 bg-clip-text text-transparent">
             Welcome Back
           </CardTitle>
-          <CardDescription className="text-center text-base text-gray-600">
+          <CardDescription className="text-center text-base text-gray-700">
             Sign in to continue your journey
           </CardDescription>
         </CardHeader>
@@ -111,14 +111,14 @@ export default function LoginPage() {
           <Button
             type="button"
             variant="outline"
-            className="w-full h-12 text-base font-semibold border-2 hover:border-indigo-300 hover:bg-indigo-50 transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full h-12 text-base font-semibold text-gray-700 border-2 hover:border-indigo-300 hover:bg-indigo-50 transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
             onClick={handleGoogleLogin}
             disabled={isBusy}
           >
             {googleSubmitting ? (
               <>
-                <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                Connecting...
+                <Loader2 className="h-5 w-5 animate-spin mr-2 text-gray-700" />
+                <span className="text-gray-700">Connecting...</span>
               </>
             ) : (
               <>
@@ -128,7 +128,7 @@ export default function LoginPage() {
                   <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
                   <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
                 </svg>
-                Continue with Google
+                <span className="text-gray-700">Continue with Google</span>
               </>
             )}
           </Button>
@@ -139,14 +139,14 @@ export default function LoginPage() {
               <span className="w-full border-t border-gray-300" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-white px-4 text-gray-500 font-medium tracking-wide">Or sign in with email</span>
+              <span className="bg-white px-4 text-gray-600 font-medium tracking-wide">Or sign in with email</span>
             </div>
           </div>
 
           {/* Email Login Form */}
           <form onSubmit={handleEmailLogin} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-sm font-semibold text-gray-700">Email Address</Label>
+              <Label htmlFor="email" className="text-sm font-semibold text-gray-900">Email Address</Label>
               <Input
                 id="email"
                 type="email"
@@ -155,12 +155,12 @@ export default function LoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 disabled={isBusy}
-                className="h-11 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 placeholder:text-gray-500"
+                className="h-11 text-gray-900 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 placeholder:text-gray-500 bg-white"
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password" className="text-sm font-semibold text-gray-700">Password</Label>
+              <Label htmlFor="password" className="text-sm font-semibold text-gray-900">Password</Label>
               <Input
                 id="password"
                 type="password"
@@ -169,29 +169,29 @@ export default function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 disabled={isBusy}
-                className="h-11 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 placeholder:text-gray-500"
+                className="h-11 text-gray-900 border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 placeholder:text-gray-500 bg-white"
               />
             </div>
 
             <Button 
               type="submit" 
-              className="w-full h-12 text-base font-semibold bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-700 hover:to-cyan-700 transition-all duration-200 active:scale-[0.98] shadow-lg disabled:opacity-50 disabled:cursor-not-allowed" 
+              className="w-full h-12 text-base font-semibold text-white bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-700 hover:to-cyan-700 transition-all duration-200 active:scale-[0.98] shadow-lg disabled:opacity-50 disabled:cursor-not-allowed" 
               disabled={isBusy}
             >
               {emailSubmitting ? (
                 <>
-                  <Loader2 className="h-5 w-5 animate-spin mr-2" />
-                  Signing in...
+                  <Loader2 className="h-5 w-5 animate-spin mr-2 text-white" />
+                  <span className="text-white">Signing in...</span>
                 </>
               ) : (
-                "Sign In"
+                <span className="text-white">Sign In</span>
               )}
             </Button>
           </form>
 
           {/* Register Link */}
           <div className="text-center text-sm pt-2">
-            <span className="text-gray-600">Don&apos;t have an account? </span>
+            <span className="text-gray-700">Don&apos;t have an account? </span>
             <Link 
               href="/register" 
               className="text-indigo-600 hover:text-indigo-700 hover:underline font-semibold transition-colors"
