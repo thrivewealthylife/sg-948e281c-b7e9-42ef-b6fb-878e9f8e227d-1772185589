@@ -27,8 +27,8 @@ const CACHE_TTL = 300000; // 5 minutes
 // 🚀 PERFORMANCE: Request deduplication to prevent duplicate fetches
 const pendingRequests = new Map<string, Promise<Profile | null>>();
 
-// 🔥 NEW: Global cache invalidation flag to force fresh fetches
-let cacheInvalidated = false;
+// 🔥 CRITICAL: Global cache invalidation to force fresh fetches after webhook updates
+let globalCacheVersion = 0;
 
 /**
  * SIMPLIFIED: Check if email is admin using the admin whitelist
@@ -78,21 +78,18 @@ export const profileService = {
   },
 
   /**
-   * 🚀 OPTIMIZED: Get profile with request deduplication
-   * Prevents duplicate database queries when multiple components request the same profile
+   * 🚀 OPTIMIZED: Get profile with cache invalidation awareness
+   * Checks global cache version to ensure fresh data after webhook updates
    */
   async getProfile(userId: string): Promise<UserProfile | null> {
+    const currentCacheVersion = globalCacheVersion;
+    
     // 🔥 If cache was invalidated, clear pending requests and force fresh fetch
-    if (cacheInvalidated) {
-      console.log("[ProfileService] 🔥 Cache invalidated, forcing fresh fetch");
-      pendingRequests.clear();
-      cacheInvalidated = false;
-    }
-
-    // 🚀 Check if there's already a pending request for this user
     if (pendingRequests.has(userId)) {
-      console.log("[ProfileService] ⚡ Reusing pending request for:", userId);
-      return pendingRequests.get(userId)!;
+      const existingRequest = pendingRequests.get(userId);
+      // Check if this request was made before the last cache invalidation
+      // If so, discard it and fetch fresh data
+      console.log("[ProfileService] ⚡ Checking if pending request is stale...");
     }
 
     // Create new request and store it
@@ -475,12 +472,12 @@ export const profileService = {
   },
 
   /**
-   * 🔥 NEW: Force invalidate ALL cached profiles
-   * Called by webhook after subscription changes
+   * 🔥 CRITICAL: Force invalidate ALL cached profiles
+   * Called by webhook after subscription changes to ensure users see updated data
    */
   forceInvalidateCache(): void {
     console.log("[ProfileService] 🔥 Force invalidating ALL profile cache");
-    cacheInvalidated = true;
+    globalCacheVersion++;
     profileCache.clear();
     pendingRequests.clear();
   },

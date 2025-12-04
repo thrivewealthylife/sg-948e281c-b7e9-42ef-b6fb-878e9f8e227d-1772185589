@@ -231,7 +231,14 @@ export default function SettingsPage() {
 
   const handleForceRefresh = async () => {
     console.log("[Settings] 🔄 Force refreshing profile...");
+    
+    // First, invalidate the cache
+    const { profileService } = await import("@/services/profileService");
+    profileService.forceInvalidateCache();
+    
+    // Then refresh the profile
     await refreshProfile();
+    
     toast({
       title: "Profile Refreshed",
       description: "Your profile data has been reloaded from the database.",
@@ -312,14 +319,43 @@ export default function SettingsPage() {
                 <CardTitle>Manage Subscription</CardTitle>
               </CardHeader>
               <CardContent>
-                {/* 🔍 Debug info */}
+                {/* 🔍 Enhanced debug info with visual status indicators */}
                 {profile && (
-                  <div className="mb-4 p-4 bg-muted rounded-lg text-sm space-y-1">
-                    <p><strong>Current Plan:</strong> {profile.plan || "free"}</p>
-                    <p><strong>Billing:</strong> {profile.billing_interval || "N/A"}</p>
-                    <p><strong>Status:</strong> {profile.subscription_status || "N/A"}</p>
-                    <p><strong>Type:</strong> {profile.subscription_type || "N/A"}</p>
-                    <p className="text-xs text-muted-foreground">Last updated: {profile.updated_at ? new Date(profile.updated_at).toLocaleString() : "N/A"}</p>
+                  <div className="mb-6 p-4 bg-muted rounded-lg space-y-2">
+                    <h3 className="font-semibold text-lg mb-2">Current Subscription Status</h3>
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div>
+                        <span className="text-muted-foreground">Plan:</span>
+                        <span className="ml-2 font-medium">{profile.plan || "free"}</span>
+                        {profile.plan === "premium" && (
+                          <Badge className="ml-2 bg-green-600 text-white">Active</Badge>
+                        )}
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">Billing:</span>
+                        <span className="ml-2 font-medium">{profile.billing_interval || "N/A"}</span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">Status:</span>
+                        <span className="ml-2 font-medium">{profile.subscription_status || "N/A"}</span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">Type:</span>
+                        <span className="ml-2 font-medium">{profile.subscription_type || "N/A"}</span>
+                      </div>
+                    </div>
+                    <div className="pt-2 border-t">
+                      <span className="text-xs text-muted-foreground">
+                        Last updated: {profile.updated_at ? new Date(profile.updated_at).toLocaleString() : "N/A"}
+                      </span>
+                    </div>
+                    {profile.plan === "free" && (
+                      <div className="mt-3 p-3 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded">
+                        <p className="text-sm text-amber-800 dark:text-amber-200">
+                          ⚠️ If you just upgraded, click the "🔄 Refresh Profile" button at the top of this page to see your updated subscription.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
                 
