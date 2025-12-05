@@ -384,10 +384,18 @@ class UnifiedAIBrain {
     
     if (options?.useStreaming && options?.onChunk) {
       console.log("[AIBrain] 🌊 Starting streaming response...");
+      console.log("[AIBrain] Stream config:", {
+        hasOnChunk: !!options.onChunk,
+        temperature: options.temperature,
+        systemPromptLength: systemPrompt.length
+      });
+      
       aiResponse = "";
       let chunkCount = 0;
       
       try {
+        console.log("[AIBrain] Calling openAiService.sendMessageStream...");
+        
         await openAiService.sendMessageStream(
           message,
           userContext,
@@ -395,7 +403,14 @@ class UnifiedAIBrain {
           (chunk) => {
             chunkCount++;
             aiResponse += chunk;
-            options?.onChunk?.(chunk);
+            
+            if (chunkCount <= 5 || chunkCount % 10 === 0) {
+              console.log(`[AIBrain] 🔊 Received chunk ${chunkCount}: "${chunk.substring(0, 30)}..."`);
+            }
+            
+            if (options?.onChunk) {
+              options.onChunk(chunk);
+            }
           },
           {
             temperature: options?.temperature,
@@ -403,31 +418,41 @@ class UnifiedAIBrain {
           }
         );
         
-        console.log(`[AIBrain] ✅ Streaming complete: ${chunkCount} chunks, ${aiResponse.length} chars`);
+        console.log(`[AIBrain] ✅ Streaming complete: ${chunkCount} chunks, ${aiResponse.length} chars total`);
         
         // If no chunks received, this is an error
         if (chunkCount === 0 || !aiResponse.trim()) {
+          console.error("[AIBrain] ❌ No chunks received during streaming!");
           throw new Error("No response chunks received from streaming");
         }
         
       } catch (streamError) {
-        console.error("[AIBrain] ❌ Streaming failed, falling back to non-streaming:", streamError);
+        console.error("[AIBrain] ❌ Streaming failed:", streamError);
+        console.log("[AIBrain] 🔄 Falling back to non-streaming...");
         
         // Fallback to non-streaming
-        const response = await openAiService.sendMessage(
-          message,
-          userContext,
-          conversationHistory,
-          {
-            temperature: options?.temperature,
-            customPrompt: systemPrompt
+        try {
+          const response = await openAiService.sendMessage(
+            message,
+            userContext,
+            conversationHistory,
+            {
+              temperature: options?.temperature,
+              customPrompt: systemPrompt
+            }
+          );
+          aiResponse = response.message;
+          
+          console.log("[AIBrain] ✅ Non-streaming fallback successful:", aiResponse.length, "chars");
+          
+          // Send as single chunk to maintain consistency
+          if (options?.onChunk && aiResponse) {
+            console.log("[AIBrain] Sending fallback response as single chunk");
+            options.onChunk(aiResponse);
           }
-        );
-        aiResponse = response.message;
-        
-        // Send as single chunk to maintain consistency
-        if (options?.onChunk) {
-          options.onChunk(aiResponse);
+        } catch (fallbackError) {
+          console.error("[AIBrain] ❌ Non-streaming fallback also failed:", fallbackError);
+          throw fallbackError;
         }
       }
     } else {
@@ -442,6 +467,7 @@ class UnifiedAIBrain {
         }
       );
       aiResponse = response.message;
+      console.log("[AIBrain] ✅ Non-streaming response received:", aiResponse.length, "chars");
     }
 
     // Generate suggested actions based on task
