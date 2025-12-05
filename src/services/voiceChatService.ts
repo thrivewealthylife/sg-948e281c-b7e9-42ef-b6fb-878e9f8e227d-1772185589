@@ -49,6 +49,7 @@ class VoiceChatService {
   private isInitialized = false;
   private greetingText = "Hi! I'm listening. How can I help you today?";
   private cachedTTSPreferences: TTSPreferences | null = null;
+  private recognitionActive = false; // Track if recognition is actively running
 
   isSupported(): boolean {
     return (
@@ -177,6 +178,7 @@ class VoiceChatService {
     // Setup event handlers
     this.recognition.onstart = () => {
       console.log("[VoiceChat] Recognition started");
+      this.recognitionActive = true;
       this.setState("listening");
     };
 
@@ -234,12 +236,13 @@ class VoiceChatService {
 
     this.recognition.onend = () => {
       console.log("[VoiceChat] Recognition ended");
+      this.recognitionActive = false;
       
       // Auto-restart if we're still in listening state
       if (this.state === "listening") {
         console.log("[VoiceChat] Auto-restarting recognition");
         setTimeout(() => {
-          if (this.state === "listening") {
+          if (this.state === "listening" && !this.recognitionActive) {
             try {
               this.recognition?.start();
             } catch (e) {
@@ -342,6 +345,12 @@ class VoiceChatService {
     this.setState("listening");
     this.startVolumeMonitoring();
     
+    // Check if recognition is already active before starting
+    if (this.recognitionActive) {
+      console.log("[VoiceChat] Recognition already active, skipping start");
+      return;
+    }
+    
     try {
       this.recognition?.start();
     } catch (error) {
@@ -349,12 +358,16 @@ class VoiceChatService {
       if (this.callbacks.onError) {
         this.callbacks.onError("Failed to start voice recognition");
       }
+      this.recognitionActive = false;
       this.setState("idle");
     }
   }
 
   async stop(): Promise<void> {
     console.log("[VoiceChat] Stopping voice chat");
+    
+    // Mark recognition as inactive first
+    this.recognitionActive = false;
     
     // Stop recognition
     if (this.recognition) {
@@ -389,6 +402,9 @@ class VoiceChatService {
     console.log("[VoiceChat] Pausing listening for speech output");
     this.setState("speaking");
     
+    // Mark as inactive
+    this.recognitionActive = false;
+    
     // Stop recognition temporarily
     if (this.recognition) {
       try {
@@ -412,12 +428,19 @@ class VoiceChatService {
 
     this.setState("listening");
     
+    // Check if recognition is already active before restarting
+    if (this.recognitionActive) {
+      console.log("[VoiceChat] Recognition already active, skipping restart");
+      return;
+    }
+    
     // Restart recognition
     if (this.recognition) {
       try {
         this.recognition.start();
       } catch (e) {
         console.warn("[VoiceChat] Error restarting recognition:", e);
+        this.recognitionActive = false;
       }
     }
   }
@@ -464,6 +487,7 @@ class VoiceChatService {
 
     this.analyser = null;
     this.recognition = null;
+    this.recognitionActive = false;
     this.isInitialized = false;
   }
 
