@@ -23,8 +23,8 @@ export interface VisualizationConfig {
 export interface VisualizationData {
   waveform: Uint8Array;
   frequency: Uint8Array;
-  rms: number; // Root mean square (overall volume)
-  progress: number; // 0-1
+  rms: number;
+  progress: number;
   currentSentence: string;
 }
 
@@ -52,23 +52,21 @@ export class VoiceVisualizationService {
     };
   }
 
-  /**
-   * Initialize with audio source
-   */
   async initialize(audioElement: HTMLAudioElement) {
-    this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-    
-    // Create analyser
+    if (this.audioContext) return; // Already initialized
+
+    // Handle cross-browser AudioContext
+    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+    this.audioContext = new AudioContextClass();
+
     this.analyser = this.audioContext.createAnalyser();
     this.analyser.fftSize = 2048;
     this.analyser.smoothingTimeConstant = 0.8;
 
-    // Connect audio source
     const source = this.audioContext.createMediaElementSource(audioElement);
     source.connect(this.analyser);
     this.analyser.connect(this.audioContext.destination);
 
-    // Create data arrays
     const bufferLength = this.analyser.frequencyBinCount;
     this.dataArray = new Uint8Array(bufferLength);
     this.frequencyData = new Uint8Array(bufferLength);
@@ -76,102 +74,74 @@ export class VoiceVisualizationService {
     console.log("[VoiceVisualization] Initialized");
   }
 
-  /**
-   * Start visualization
-   */
   start(callbacks?: { onVisualizationUpdate?: (data: VisualizationData) => void }) {
     if (this.isActive) return;
-
     this.callbacks = callbacks || {};
     this.isActive = true;
-
     console.log("[VoiceVisualization] Starting");
     this.animate();
   }
 
-  /**
-   * Animation loop
-   */
   private animate = () => {
     if (!this.isActive || !this.analyser || !this.dataArray || !this.frequencyData) {
       return;
     }
 
-    // Get waveform and frequency data
     this.analyser.getByteTimeDomainData(this.dataArray);
     this.analyser.getByteFrequencyData(this.frequencyData);
 
-    // Calculate RMS (volume level)
     let sum = 0;
+    // dataArray is Uint8Array, so values are 0-255. 128 is silence.
     for (let i = 0; i < this.dataArray.length; i++) {
       const normalized = (this.dataArray[i] - 128) / 128;
       sum += normalized * normalized;
     }
     const rms = Math.sqrt(sum / this.dataArray.length);
 
-    // Create visualization data
-    // Build completely new Uint8Array instances from primitive values only
+    // FIXED: Manually copy values to new arrays to avoid Type 'Uint8Array<ArrayBufferLike>' is not assignable to type 'Uint8Array<ArrayBuffer>' error
     const waveformCopy = new Uint8Array(this.dataArray.length);
     for (let i = 0; i < this.dataArray.length; i++) {
-      const value = this.dataArray[i];
-      waveformCopy[i] = typeof value === "number" ? value : 0;
+      waveformCopy[i] = this.dataArray[i];
     }
 
     const frequencyCopy = new Uint8Array(this.frequencyData.length);
     for (let i = 0; i < this.frequencyData.length; i++) {
-      const value = this.frequencyData[i];
-      frequencyCopy[i] = typeof value === "number" ? value : 0;
+      frequencyCopy[i] = this.frequencyData[i];
     }
 
     const vizData: VisualizationData = {
       waveform: waveformCopy,
       frequency: frequencyCopy,
       rms,
-      progress: 0, // Updated by external progress tracker
-      currentSentence: "", // Updated by external tracker
+      progress: 0,
+      currentSentence: "",
     };
 
-    // Notify callback
     if (this.callbacks.onVisualizationUpdate) {
       this.callbacks.onVisualizationUpdate(vizData);
     }
 
-    // Continue animation
     this.animationFrame = requestAnimationFrame(this.animate);
   };
 
-  /**
-   * Stop visualization
-   */
   stop() {
     if (!this.isActive) return;
-
     console.log("[VoiceVisualization] Stopping");
     this.isActive = false;
-
     if (this.animationFrame !== null) {
       cancelAnimationFrame(this.animationFrame);
       this.animationFrame = null;
     }
   }
 
-  /**
-   * Update configuration
-   */
   updateConfig(config: Partial<VisualizationConfig>) {
     this.config = { ...this.config, ...config };
   }
 
-  /**
-   * Get configuration
-   */
   getConfig(): VisualizationConfig {
     return { ...this.config };
   }
 
-  /**
-   * Draw waveform on canvas
-   */
   drawWaveform(canvas: HTMLCanvasElement, data: Uint8Array, meditationMode: boolean = false) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -179,11 +149,9 @@ export class VoiceVisualizationService {
     const width = canvas.width;
     const height = canvas.height;
 
-    // Clear canvas
     ctx.fillStyle = this.config.backgroundColor;
     ctx.fillRect(0, 0, width, height);
 
-    // Draw waveform
     ctx.lineWidth = meditationMode ? 3 : 2;
     ctx.strokeStyle = this.config.waveformColor;
     ctx.beginPath();
@@ -197,17 +165,14 @@ export class VoiceVisualizationService {
 
       if (i === 0) {
         ctx.moveTo(x, y);
+      } else if (meditationMode && i > 0) {
+        const prevX = x - sliceWidth;
+        const prevY = (data[i - 1] / 128.0) * height / 2;
+        const cpX = (prevX + x) / 2;
+        const cpY = (prevY + y) / 2;
+        ctx.quadraticCurveTo(prevX, prevY, cpX, cpY);
       } else {
-        if (meditationMode) {
-          // Smoother, flowing curves in meditation mode
-          const prevX = x - sliceWidth;
-          const prevY = (data[i - 1] / 128.0) * height / 2;
-          const cpX = (prevX + x) / 2;
-          const cpY = (prevY + y) / 2;
-          ctx.quadraticCurveTo(prevX, prevY, cpX, cpY);
-        } else {
-          ctx.lineTo(x, y);
-        }
+        ctx.lineTo(x, y);
       }
 
       x += sliceWidth;
@@ -217,9 +182,6 @@ export class VoiceVisualizationService {
     ctx.stroke();
   }
 
-  /**
-   * Draw frequency bars on canvas
-   */
   drawFrequencyBars(canvas: HTMLCanvasElement, data: Uint8Array, meditationMode: boolean = false) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -227,28 +189,27 @@ export class VoiceVisualizationService {
     const width = canvas.width;
     const height = canvas.height;
 
-    // Clear canvas
     ctx.fillStyle = this.config.backgroundColor;
     ctx.fillRect(0, 0, width, height);
 
-    // Draw frequency bars
-    const barCount = meditationMode ? 32 : 64; // Fewer bars in meditation mode
+    const barCount = meditationMode ? 32 : 64;
     const barWidth = width / barCount;
-    const dataStep = Math.floor(data.length / barCount);
+    const dataStep = Math.max(1, Math.floor(data.length / barCount));
 
     for (let i = 0; i < barCount; i++) {
       const dataIndex = i * dataStep;
       const barHeight = (data[dataIndex] / 255) * height;
 
-      // Gradient color based on frequency
-      const colorIndex = Math.floor((i / barCount) * this.config.frequencyGradient.length);
+      const colorIndex = Math.min(
+        this.config.frequencyGradient.length - 1,
+        Math.floor((i / barCount) * this.config.frequencyGradient.length)
+      );
       ctx.fillStyle = this.config.frequencyGradient[colorIndex];
 
       const x = i * barWidth;
       const y = height - barHeight;
 
       if (meditationMode) {
-        // Rounded bars in meditation mode
         this.roundRect(ctx, x, y, barWidth - 2, barHeight, 4);
       } else {
         ctx.fillRect(x, y, barWidth - 2, barHeight);
@@ -256,9 +217,6 @@ export class VoiceVisualizationService {
     }
   }
 
-  /**
-   * Helper: Draw rounded rectangle
-   */
   private roundRect(
     ctx: CanvasRenderingContext2D,
     x: number,
@@ -281,31 +239,22 @@ export class VoiceVisualizationService {
     ctx.fill();
   }
 
-  /**
-   * Cleanup
-   */
   async cleanup() {
     this.stop();
-    
     if (this.audioContext) {
       await this.audioContext.close();
       this.audioContext = null;
     }
-
     this.analyser = null;
     this.dataArray = null;
     this.frequencyData = null;
   }
 
-  /**
-   * Check if active
-   */
   isVisualizationActive(): boolean {
     return this.isActive;
   }
 }
 
-// Singleton instance
 let voiceVisualizationInstance: VoiceVisualizationService | null = null;
 
 export function getVoiceVisualizationService(): VoiceVisualizationService {
