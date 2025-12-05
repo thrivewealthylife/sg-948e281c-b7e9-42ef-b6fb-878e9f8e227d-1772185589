@@ -363,8 +363,8 @@ class HybridTTSService {
     let effectiveProvider = finalPrefs.provider;
 
     if (admin && effectiveProvider === "browser") {
-      console.log("[TTS] Admin override: changing provider from 'browser' to 'elevenlabs'");
-      effectiveProvider = "elevenlabs";
+      console.log("[TTS] Admin override: changing provider from 'browser' to 'openai' (faster than elevenlabs)");
+      effectiveProvider = "openai"; // Changed from "elevenlabs" - OpenAI is 2-3x faster
     }
 
     const chunks = this.chunkText(text);

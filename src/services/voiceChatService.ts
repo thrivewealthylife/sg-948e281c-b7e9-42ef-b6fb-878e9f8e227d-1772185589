@@ -124,7 +124,7 @@ class VoiceChatService {
           });
           
           if (isAdmin) {
-            console.log("[VoiceChat] 🚀 ADMIN DETECTED - Granting VIP-level TTS access (ElevenLabs allowed)");
+            console.log("[VoiceChat] 🚀 ADMIN DETECTED - Granting VIP-level TTS access (OpenAI preferred for speed)");
           }
 
           // If user has saved preferences, try to use them first
@@ -208,12 +208,12 @@ class VoiceChatService {
     let voiceGender: TTSPreferences["voiceGender"] = "female";
     let voiceName: string | undefined;
 
-    // VIP/Premium: ElevenLabs (best quality)
+    // VIP/Premium: OpenAI (fast, high quality) or ElevenLabs (best quality but slower)
     if (tier === "vip" || tier === "premium") {
-      provider = "elevenlabs";
+      provider = "openai"; // Changed from "elevenlabs" - OpenAI is 2-3x faster
       voiceGender = "female";
-      voiceName = "21m00Tcm4TlvDq8ikWAM"; // Rachel - calm, articulate
-      console.log("[VoiceChat] Assigning ElevenLabs for premium/VIP user");
+      voiceName = "nova"; // Energetic, engaging female voice
+      console.log("[VoiceChat] Assigning OpenAI TTS for premium/VIP user (faster than ElevenLabs)");
     }
     // Basic/Member: OpenAI TTS (good quality)
     else if (tier === "basic" || tier === "member") {
