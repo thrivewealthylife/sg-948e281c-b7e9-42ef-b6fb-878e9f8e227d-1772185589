@@ -33,7 +33,6 @@ export default function AICoachPage() {
   const [listening, setListening] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
   const [isDrawerOpen, setDrawerOpen] = useState(false);
-  const [ttsPreferences, setTtsPreferences] = useState<TTSPreferences | null>(null);
   
   // Voice chat state management
   const voiceChatInitialized = useRef(false);
@@ -44,19 +43,6 @@ export default function AICoachPage() {
   const abortControllerRef = useRef<AbortController | null>(null);
   const messageQueueRef = useRef<string[]>([]);
   const isProcessingRef = useRef(false);
-
-  // Load TTS preferences
-  useEffect(() => {
-    if (!user) return;
-
-    hybridTtsService.getUserTTSPreferences(user.id).then(prefs => {
-      if (prefs) {
-        setTtsPreferences(prefs);
-      }
-    }).catch(err => {
-      console.error("[AI Coach] Failed to load TTS preferences:", err);
-    });
-  }, [user]);
 
   useEffect(() => {
     if (!isLoading) {
@@ -151,10 +137,10 @@ export default function AICoachPage() {
 
         // CRITICAL: Speak response if voice chat is active
         // Use cached preferences from service which are validated against user tier
-        const activePrefs = voiceChatService.getCachedTTSPreferences() || ttsPreferences;
+        const activePrefs = voiceChatService.getCachedTTSPreferences();
         
         if (listening && activePrefs) {
-          console.log("[AI Coach] Speaking response via TTS", activePrefs.provider);
+          console.log("[AI Coach] Speaking response via TTS", activePrefs.provider, "voice:", activePrefs.voiceName);
           await hybridTtsService.speak(response.message, activePrefs, "general");
           
           // Wait for TTS to finish before resuming listening
@@ -230,7 +216,7 @@ export default function AICoachPage() {
         }
       }
     },
-    [messages, user, profile, listening, ttsPreferences]
+    [messages, user, profile, listening]
   );
 
   useEffect(() => {
