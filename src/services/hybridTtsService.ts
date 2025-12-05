@@ -118,11 +118,10 @@ class HybridTTSService {
     return cleaned;
   }
 
-  // Increased chunk size from 200 to 500 to reduce fragmentation
-  private chunkText(text: string, maxChunkLength: number = 500): string[] {
+  // Increased chunk size and smarter splitting to reduce number of chunks without exploding length
+  private chunkText(text: string, maxChunkLength: number = 800): string[] {
     const cleanedText = this.cleanTextForSpeech(text);
     
-    // If text is short enough, don't chunk at all
     if (cleanedText.length <= maxChunkLength) {
       return [cleanedText];
     }
@@ -134,7 +133,19 @@ class HybridTTSService {
     
     for (const sentence of sentences) {
       const trimmedSentence = sentence.trim();
-      if (currentChunk.length + trimmedSentence.length > maxChunkLength && currentChunk.length > 0) {
+      // If a single sentence is longer than maxChunkLength, hard-split it
+      if (trimmedSentence.length > maxChunkLength) {
+        if (currentChunk) {
+          chunks.push(currentChunk.trim());
+          currentChunk = "";
+        }
+        for (let i = 0; i < trimmedSentence.length; i += maxChunkLength) {
+          chunks.push(trimmedSentence.slice(i, i + maxChunkLength).trim());
+        }
+        continue;
+      }
+
+      if (currentChunk.length + trimmedSentence.length + 1 > maxChunkLength && currentChunk.length > 0) {
         chunks.push(currentChunk.trim());
         currentChunk = trimmedSentence;
       } else {
@@ -486,14 +497,34 @@ class HybridTTSService {
       const model = preferences.provider === "openai-hd" ? "tts-1-hd" : "tts-1";
       const { data: { session } } = await supabase.auth.getSession();
       const token = session?.access_token;
+
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => {
+        console.warn("[TTS] OpenAI TTS request timeout, skipping chunk");
+        controller.abort();
+      }, 8000); // 8s per-chunk timeout
       
       const response = await fetch("/api/openai/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { "Authorization": `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ text, voice: selectedVoice, model, speed: preferences.speed })
-      });
+        body: JSON.stringify({ text, voice: selectedVoice, model, speed: preferences.speed }),
+        signal: controller.signal
+      }).catch(err => {
+        console.error("[TTS] OpenAI TTS fetch error:", err);
+        throw err;
+      }) as Response;
       
-      if (!response.ok) throw new Error("Failed to generate TTS audio");
+      window.clearTimeout(timeoutId);
+      
+      if (!response || !response.ok) {
+        console.error("[TTS] Failed to generate OpenAI TTS audio, skipping chunk", {
+          status: response?.status,
+          statusText: response?.statusText
+        });
+        // Skip this chunk and continue with next
+        this.isPlaying = false;
+        return this.playNextOpenAI();
+      }
       
       const audioBlob = await response.blob();
       const audioUrl = URL.createObjectURL(audioBlob);
@@ -504,25 +535,32 @@ class HybridTTSService {
       this.currentAudio.onended = () => {
         URL.revokeObjectURL(audioUrl);
         this.currentAudio = null;
-        
-        // Add 300ms delay between chunks to prevent overlap
+        // Slightly smaller delay to keep flow smooth
         setTimeout(() => {
           this.playNextOpenAI();
-        }, 300);
+        }, 150);
       };
       
       this.currentAudio.onerror = () => {
         URL.revokeObjectURL(audioUrl);
         this.currentAudio = null;
-        console.error("Error playing OpenAI TTS audio");
+        console.error("Error playing OpenAI TTS audio, skipping to next chunk");
         if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:end"));
+        this.isPlaying = false;
         this.playNextOpenAI();
       };
       
-      await this.currentAudio.play();
+      await this.currentAudio.play().catch(err => {
+        console.error("[TTS] Audio play error (OpenAI), skipping chunk:", err);
+        URL.revokeObjectURL(audioUrl);
+        this.currentAudio = null;
+        this.isPlaying = false;
+        this.playNextOpenAI();
+      });
     } catch (error) {
       console.error("Error with OpenAI TTS:", error);
       if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:end"));
+      this.isPlaying = false;
       this.playNextOpenAI();
     }
   }
@@ -550,16 +588,35 @@ class HybridTTSService {
       
       const lang = this.getCurrentAppLanguage();
       const model_id = lang === "en" ? "eleven_monolingual_v1" : "eleven_multilingual_v2";
+
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => {
+        console.warn("[TTS] ElevenLabs TTS request timeout, skipping chunk");
+        controller.abort();
+      }, 8000); // 8s per-chunk timeout
       
       const response = await fetch("/api/elevenlabs/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-        body: JSON.stringify({ text, voice_id: selectedVoiceId, model_id, stability: 0.5, similarity_boost: 0.75, lang, gender: preferences.voiceGender })
-      });
+        body: JSON.stringify({ text, voice_id: selectedVoiceId, model_id, stability: 0.5, similarity_boost: 0.75, lang, gender: preferences.voiceGender }),
+        signal: controller.signal
+      }).catch(err => {
+        console.error("[TTS] ElevenLabs TTS fetch error:", err);
+        throw err;
+      }) as Response;
       
-      if (!response.ok) {
+      window.clearTimeout(timeoutId);
+      
+      if (!response || !response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || "Failed to generate ElevenLabs TTS audio");
+        console.error("Error generating ElevenLabs TTS audio, skipping chunk", {
+          status: response?.status,
+          statusText: response?.statusText,
+          error: errorData
+        });
+        if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:end"));
+        this.isPlaying = false;
+        return this.playNextElevenLabs();
       }
       
       const audioBlob = await response.blob();
@@ -572,25 +629,32 @@ class HybridTTSService {
       this.currentAudio.onended = () => {
         URL.revokeObjectURL(audioUrl);
         this.currentAudio = null;
-        
-        // Add 300ms delay between chunks to prevent overlap
+        // Slightly smaller delay to keep flow smooth
         setTimeout(() => {
           this.playNextElevenLabs();
-        }, 300);
+        }, 150);
       };
       
       this.currentAudio.onerror = () => {
         URL.revokeObjectURL(audioUrl);
         this.currentAudio = null;
-        console.error("Error playing ElevenLabs TTS audio");
+        console.error("Error playing ElevenLabs TTS audio, skipping to next chunk");
         if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:end"));
+        this.isPlaying = false;
         this.playNextElevenLabs();
       };
       
-      await this.currentAudio.play();
+      await this.currentAudio.play().catch(err => {
+        console.error("[TTS] Audio play error (ElevenLabs), skipping chunk:", err);
+        URL.revokeObjectURL(audioUrl);
+        this.currentAudio = null;
+        this.isPlaying = false;
+        this.playNextElevenLabs();
+      });
     } catch (error) {
       console.error("Error with ElevenLabs TTS:", error);
       if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:end"));
+      this.isPlaying = false;
       this.playNextElevenLabs();
     }
   }
