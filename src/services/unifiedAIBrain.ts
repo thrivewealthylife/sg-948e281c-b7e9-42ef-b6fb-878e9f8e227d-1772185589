@@ -382,7 +382,7 @@ class UnifiedAIBrain {
     // Call OpenAI with streaming if requested
     let aiResponse: string;
     
-    if (options?.useStreaming && options.onChunk) {
+    if (options?.useStreaming && options?.onChunk) {
       console.log("[AIBrain] 🌊 Starting streaming response...");
       aiResponse = "";
       let chunkCount = 0;
@@ -395,10 +395,10 @@ class UnifiedAIBrain {
           (chunk) => {
             chunkCount++;
             aiResponse += chunk;
-            options.onChunk!(chunk);
+            options?.onChunk!(chunk);
           },
           {
-            temperature: options.temperature,
+            temperature: options?.temperature,
             customPrompt: systemPrompt
           }
         );
@@ -419,14 +419,14 @@ class UnifiedAIBrain {
           userContext,
           conversationHistory,
           {
-            temperature: options.temperature,
+            temperature: options?.temperature,
             customPrompt: systemPrompt
           }
         );
         aiResponse = response.message;
         
         // Send as single chunk to maintain consistency
-        if (options.onChunk) {
+        if (options?.onChunk) {
           options.onChunk(aiResponse);
         }
       }
@@ -437,7 +437,7 @@ class UnifiedAIBrain {
         userContext,
         conversationHistory,
         {
-          temperature: options.temperature,
+          temperature: options?.temperature,
           customPrompt: systemPrompt
         }
       );
