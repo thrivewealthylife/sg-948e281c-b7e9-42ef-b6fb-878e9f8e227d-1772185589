@@ -692,7 +692,8 @@ class VoiceChatService {
       
       // If in meditation mode, keep meditation speed even if emotion suggests faster
       if (this.meditationMode) {
-        emotionAdjustedPrefs.speed = Math.min(emotionAdjustedPrefs.speed, 0.8);
+        const currentSpeed = emotionAdjustedPrefs.speed || 1.0;
+        emotionAdjustedPrefs.speed = Math.min(currentSpeed, 0.8);
         console.log("[VoiceChat] 🧘 Meditation mode enforced - capping speed at 0.8x");
       }
       

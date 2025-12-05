@@ -20,7 +20,7 @@ interface StreamingTtsOptions {
   provider?: "openai" | "elevenlabs";
   speed?: number; // 🎯 NEW: Support speed adjustment
   onChunkStart?: (chunk: StreamingTtsChunk) => void;
-  onChunkComplete?: (chunk: StreamingTtsChunk) => void;
+  onChunkComplete?: (chunk: StreamingTtsChunk) => void | Promise<void>;
   onError?: (error: Error, chunk: StreamingTtsChunk) => void;
   onAudioStart?: (audio: HTMLAudioElement) => void;
 }
@@ -312,7 +312,7 @@ export class StreamingTtsService {
    * Play next audio chunk in queue
    */
   private async playNextChunk(
-    onComplete?: (chunk: StreamingTtsChunk) => void,
+    onComplete?: (chunk: StreamingTtsChunk) => void | Promise<void>,
     onError?: (error: Error, chunk: StreamingTtsChunk) => void,
     onAudioStart?: (audio: HTMLAudioElement) => void
   ) {
@@ -356,7 +356,10 @@ export class StreamingTtsService {
         };
       });
 
-      onComplete?.(chunk);
+      // 🎯 Allow pause by awaiting onComplete
+      if (onComplete) {
+        await onComplete(chunk);
+      }
 
     } catch (error) {
       console.error("[StreamingTTS] Playback error:", error);
