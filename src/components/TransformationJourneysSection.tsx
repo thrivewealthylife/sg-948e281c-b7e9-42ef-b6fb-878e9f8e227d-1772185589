@@ -17,7 +17,7 @@ import {
   Zap,
   Compass
 } from "lucide-react";
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
+import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
 import { journeySessionService } from "@/services/journeySessionService";
 import { moodService } from "@/services/moodService";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
@@ -53,6 +53,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
   const [selectedJourney, setSelectedJourney] = useState<Journey | null>(null);
   const [showAllJourneys, setShowAllJourneys] = useState(false);
   const [startingJourney, setStartingJourney] = useState<string | null>(null);
+  const [api, setApi] = useState<CarouselApi>();
 
   // Fetch journeys from database on mount
   useEffect(() => {
@@ -127,6 +128,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
         {/* Carousel of Journeys */}
         <div className="relative">
           <Carousel
+            setApi={setApi}
             opts={{
               align: "start",
               loop: true,
@@ -208,9 +210,6 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                 );
               })}
             </CarouselContent>
-            {/* Hide default side arrows */}
-            <CarouselPrevious className="hidden" />
-            <CarouselNext className="hidden" />
           </Carousel>
           
           {/* Custom navigation arrows below */}
@@ -219,13 +218,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
               variant="outline"
               size="icon"
               className="h-10 w-10 rounded-full"
-              onClick={() => {
-                const carousel = document.querySelector('[data-carousel]');
-                if (carousel) {
-                  const prev = carousel.querySelector('[data-carousel-prev]') as HTMLButtonElement;
-                  prev?.click();
-                }
-              }}
+              onClick={() => api?.scrollPrev()}
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
@@ -233,13 +226,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
               variant="outline"
               size="icon"
               className="h-10 w-10 rounded-full"
-              onClick={() => {
-                const carousel = document.querySelector('[data-carousel]');
-                if (carousel) {
-                  const next = carousel.querySelector('[data-carousel-next]') as HTMLButtonElement;
-                  next?.click();
-                }
-              }}
+              onClick={() => api?.scrollNext()}
             >
               <ChevronRight className="h-4 w-4" />
             </Button>

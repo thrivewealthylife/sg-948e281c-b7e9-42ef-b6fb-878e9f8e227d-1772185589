@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
+import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from "@/components/ui/carousel";
 import { 
   Brain, 
   Target, 
@@ -43,6 +43,7 @@ export function SixPillarsSection() {
   const [pillars, setPillars] = useState<Pillar[]>([]);
   const [progress, setProgress] = useState<PillarProgress[]>([]);
   const [loading, setLoading] = useState(true);
+  const [api, setApi] = useState<CarouselApi>();
 
   useEffect(() => {
     loadPillarsData();
@@ -131,6 +132,7 @@ export function SixPillarsSection() {
       {/* Pillars Carousel */}
       <div className="relative">
         <Carousel
+          setApi={setApi}
           opts={{
             align: "start",
             loop: true,
@@ -214,9 +216,6 @@ export function SixPillarsSection() {
               );
             })}
           </CarouselContent>
-          {/* Hide default side arrows */}
-          <CarouselPrevious className="hidden" />
-          <CarouselNext className="hidden" />
         </Carousel>
         
         {/* Custom navigation arrows below */}
@@ -225,13 +224,8 @@ export function SixPillarsSection() {
             variant="outline"
             size="icon"
             className="h-10 w-10 rounded-full"
-            onClick={() => {
-              const carousel = document.querySelector('[data-carousel]');
-              if (carousel) {
-                const prev = carousel.querySelector('[data-carousel-prev]') as HTMLButtonElement;
-                prev?.click();
-              }
-            }}
+            onClick={() => api?.scrollPrev()}
+            disabled={!api?.canScrollPrev() && !api?.scrollSnapList().length}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -239,13 +233,8 @@ export function SixPillarsSection() {
             variant="outline"
             size="icon"
             className="h-10 w-10 rounded-full"
-            onClick={() => {
-              const carousel = document.querySelector('[data-carousel]');
-              if (carousel) {
-                const next = carousel.querySelector('[data-carousel-next]') as HTMLButtonElement;
-                next?.click();
-              }
-            }}
+            onClick={() => api?.scrollNext()}
+            disabled={!api?.canScrollNext() && !api?.scrollSnapList().length}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>

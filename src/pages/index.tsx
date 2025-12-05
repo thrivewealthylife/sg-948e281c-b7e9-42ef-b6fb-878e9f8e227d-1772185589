@@ -30,8 +30,7 @@ import {
   Carousel,
   CarouselContent,
   CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
+  type CarouselApi,
 } from "@/components/ui/carousel";
 
 export default function HomePage() {
@@ -47,6 +46,7 @@ export default function HomePage() {
   });
   const [loading, setLoading] = useState(true);
   const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
+  const [api, setApi] = useState<CarouselApi>();
 
   // Redirect non-authenticated users to onboarding (landing page)
   useEffect(() => {
@@ -404,7 +404,7 @@ export default function HomePage() {
             </CardHeader>
             
             <CardContent className="px-5 pb-5 space-y-4">
-              <Carousel className="w-full">
+              <Carousel setApi={setApi} className="w-full">
                 <CarouselContent>
                   {activeSessions.map((session) => {
                     const pipeline = session.pipeline;
@@ -446,9 +446,6 @@ export default function HomePage() {
                     );
                   })}
                 </CarouselContent>
-                {/* Hide default side arrows */}
-                <CarouselPrevious className="hidden" />
-                <CarouselNext className="hidden" />
               </Carousel>
               
               {/* Custom navigation arrows below */}
@@ -457,13 +454,7 @@ export default function HomePage() {
                   variant="outline"
                   size="icon"
                   className="h-10 w-10 rounded-full"
-                  onClick={() => {
-                    const carousel = document.querySelector('[data-carousel]');
-                    if (carousel) {
-                      const prev = carousel.querySelector('[data-carousel-prev]') as HTMLButtonElement;
-                      prev?.click();
-                    }
-                  }}
+                  onClick={() => api?.scrollPrev()}
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
@@ -471,13 +462,7 @@ export default function HomePage() {
                   variant="outline"
                   size="icon"
                   className="h-10 w-10 rounded-full"
-                  onClick={() => {
-                    const carousel = document.querySelector('[data-carousel]');
-                    if (carousel) {
-                      const next = carousel.querySelector('[data-carousel-next]') as HTMLButtonElement;
-                      next?.click();
-                    }
-                  }}
+                  onClick={() => api?.scrollNext()}
                 >
                   <ChevronRight className="h-4 w-4" />
                 </Button>
