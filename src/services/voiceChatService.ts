@@ -216,7 +216,7 @@ class VoiceChatService {
       // Wait for TTS to finish before starting to listen
       await new Promise<void>((resolve) => {
         const checkTTS = setInterval(() => {
-          if (!hybridTtsService["isPlaying"]) {
+          if (!hybridTtsService.isSpeaking()) {
             clearInterval(checkTTS);
             resolve();
           }

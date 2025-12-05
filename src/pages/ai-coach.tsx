@@ -157,7 +157,7 @@ export default function AICoachPage() {
           // Wait for TTS to finish before resuming listening
           await new Promise<void>((resolve) => {
             const checkTTS = setInterval(() => {
-              if (!(hybridTtsService as any).isPlaying) {
+              if (!hybridTtsService.isSpeaking()) {
                 clearInterval(checkTTS);
                 resolve();
               }
