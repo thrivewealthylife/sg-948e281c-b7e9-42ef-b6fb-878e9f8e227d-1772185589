@@ -367,26 +367,54 @@ class HybridTTSService {
       effectiveProvider = "openai"; // Changed from "elevenlabs" - OpenAI is 2-3x faster
     }
 
-    const chunks = this.chunkText(text);
+    // CRITICAL FIX: For voice chat (general usage), use LARGER chunks to prevent skipping
+    // For OpenAI/ElevenLabs, use 2000 char chunks (vs 800) to minimize audio file count
+    // This ensures the beginning doesn't get skipped while generating audio files
+    const chunkSize = (effectiveProvider === "openai" || effectiveProvider === "elevenlabs") && usage === "general" 
+      ? 2000  // Large chunks for voice chat to prevent skipping
+      : 800;  // Normal chunks for other uses
+    
+    const chunks = this.chunkText(text, chunkSize);
     console.log("[TTS] speak called", {
       requestedProvider: finalPrefs.provider,
       effectiveProvider,
       usage,
       chunkCount: chunks.length,
+      chunkSize,
+      textLength: text.length,
     });
 
     try {
       if (!admin && effectiveProvider === "browser" && this.browserTtsService) {
         chunks.forEach(chunk => this.speakWithBrowser(chunk, finalPrefs));
       } else if (effectiveProvider === "openai" || effectiveProvider === "openai-hd") {
-        chunks.forEach(chunk => this.speakWithOpenAI(chunk, { ...finalPrefs, provider: effectiveProvider }, usage));
+        // Add small delay between chunks to prevent race conditions
+        for (let i = 0; i < chunks.length; i++) {
+          this.speakWithOpenAI(chunks[i], { ...finalPrefs, provider: effectiveProvider }, usage);
+          // Small delay to ensure proper queuing order
+          if (i < chunks.length - 1) {
+            await new Promise(resolve => setTimeout(resolve, 50));
+          }
+        }
       } else if (effectiveProvider === "elevenlabs") {
-        chunks.forEach(chunk => this.speakWithElevenLabs(chunk, { ...finalPrefs, provider: "elevenlabs" }, usage));
+        // Add small delay between chunks to prevent race conditions
+        for (let i = 0; i < chunks.length; i++) {
+          this.speakWithElevenLabs(chunks[i], { ...finalPrefs, provider: "elevenlabs" }, usage);
+          // Small delay to ensure proper queuing order
+          if (i < chunks.length - 1) {
+            await new Promise(resolve => setTimeout(resolve, 50));
+          }
+        }
       } else {
         // Fallback for admins if ElevenLabs/OpenAI fail: try OpenAI, but never browser
         if (admin) {
           console.warn("[TTS] Admin fallback: forcing OpenAI provider");
-          chunks.forEach(chunk => this.speakWithOpenAI(chunk, { ...finalPrefs, provider: "openai" }, usage));
+          for (let i = 0; i < chunks.length; i++) {
+            this.speakWithOpenAI(chunks[i], { ...finalPrefs, provider: "openai" }, usage);
+            if (i < chunks.length - 1) {
+              await new Promise(resolve => setTimeout(resolve, 50));
+            }
+          }
         } else if (this.browserTtsService) {
           console.warn(`[TTS] Unsupported provider: ${effectiveProvider}, falling back to browser`);
           chunks.forEach(chunk => this.speakWithBrowser(chunk, { ...finalPrefs, provider: "browser" }));
@@ -490,6 +518,12 @@ class HybridTTSService {
     this.isPlaying = true;
     const { text, preferences, usage } = this.audioQueue.shift()!;
     
+    console.log("[TTS] 🎵 Playing OpenAI chunk:", {
+      chunkPreview: text.substring(0, 50) + "...",
+      chunkLength: text.length,
+      remainingInQueue: this.audioQueue.length
+    });
+    
     try {
       if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:start"));
       
@@ -533,10 +567,16 @@ class HybridTTSService {
       const audioBlob = await response.blob();
       const audioUrl = URL.createObjectURL(audioBlob);
       
+      console.log("[TTS] 🔊 Starting audio playback for chunk:", {
+        chunkPreview: text.substring(0, 50) + "...",
+        queueLength: this.audioQueue.length
+      });
+      
       this.currentAudio = new Audio(audioUrl);
       this.currentAudio.volume = preferences.volume || 1.0;
       
       this.currentAudio.onended = () => {
+        console.log("[TTS] ✅ Chunk finished, moving to next");
         URL.revokeObjectURL(audioUrl);
         this.currentAudio = null;
         setTimeout(() => {
