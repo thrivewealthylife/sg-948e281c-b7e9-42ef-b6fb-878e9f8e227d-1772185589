@@ -38,6 +38,22 @@
     "premiumPlan": "مميز",
     "yearlyPlan": "سنوي"
   },
+  "settings": {
+    "language": {
+      "title": "اللغة",
+      "selectLanguage": "اختر اللغة",
+      "description": "اختر لغتك المفضلة للواجهة",
+      "confirmChange": "هل تريد تغيير اللغة إلى",
+      "confirm": "نعم، تغيير اللغة",
+      "cancel": "إلغاء"
+    },
+    "languageNames": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español",
+      "ar": "العربية"
+    }
+  },
   "exercises": {
     "meditation": {
       "title": "التأمل",

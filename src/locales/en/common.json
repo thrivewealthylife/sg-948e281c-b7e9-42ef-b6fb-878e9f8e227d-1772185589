@@ -38,6 +38,22 @@
     "premiumPlan": "Premium",
     "yearlyPlan": "Yearly"
   },
+  "settings": {
+    "language": {
+      "title": "Language",
+      "selectLanguage": "Select Language",
+      "description": "Choose your preferred language for the interface",
+      "confirmChange": "Would you like to change the language to",
+      "confirm": "Yes, Change Language",
+      "cancel": "Cancel"
+    },
+    "languageNames": {
+      "en": "English",
+      "fr": "Français",
+      "es": "Español",
+      "ar": "العربية"
+    }
+  },
   "exercises": {
     "meditation": {
       "title": "Meditation",

@@ -56,8 +56,10 @@ export default function SettingsPage() {
   const [premiumAmount, setPremiumAmount] = useState<number | null>(null);
   const [yearlyAmount, setYearlyAmount] = useState<number | null>(null);
 
-  // Language state
-  const { language, changeLanguage } = useI18n();
+  // Language state with confirmation dialog
+  const { language, changeLanguage, t } = useI18n();
+  const [showLanguageConfirm, setShowLanguageConfirm] = useState(false);
+  const [pendingLanguage, setPendingLanguage] = useState<"en" | "fr" | "es" | "ar" | null>(null);
   
   // TTS state - Add loading flag to prevent premature saving
   const [ttsLoading, setTtsLoading] = useState(true);
@@ -529,6 +531,30 @@ export default function SettingsPage() {
     }
   };
 
+  // Handle language change with confirmation
+  const handleLanguageSelect = (newLang: "en" | "fr" | "es" | "ar") => {
+    if (newLang === language) return; // No change needed
+    setPendingLanguage(newLang);
+    setShowLanguageConfirm(true);
+  };
+
+  const confirmLanguageChange = () => {
+    if (pendingLanguage) {
+      changeLanguage(pendingLanguage);
+      setShowLanguageConfirm(false);
+      setPendingLanguage(null);
+      toast({
+        title: t("common.success"),
+        description: t("settings.language.changed"),
+      });
+    }
+  };
+
+  const cancelLanguageChange = () => {
+    setShowLanguageConfirm(false);
+    setPendingLanguage(null);
+  };
+
   if (isAuthLoading) {
     return <AppLayout><div className="flex justify-center items-center h-screen">Loading...</div></AppLayout>;
   }
@@ -564,15 +590,15 @@ export default function SettingsPage() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Globe className="w-5 h-5" />
-                  Language
+                  {t("settings.language.title")}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="language">Select Language</Label>
-                  <Select value={language} onValueChange={changeLanguage}>
+                  <Label htmlFor="language">{t("settings.language.selectLanguage")}</Label>
+                  <Select value={language} onValueChange={handleLanguageSelect}>
                     <SelectTrigger id="language" className="w-full md:w-[300px]">
-                      <SelectValue placeholder="Select language" />
+                      <SelectValue placeholder={t("settings.language.selectLanguage")} />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="en">🇺🇸 English</SelectItem>
@@ -582,7 +608,7 @@ export default function SettingsPage() {
                     </SelectContent>
                   </Select>
                   <p className="text-sm text-muted-foreground">
-                    Choose your preferred language for the interface
+                    {t("settings.language.description")}
                   </p>
                 </div>
               </CardContent>
@@ -988,6 +1014,30 @@ export default function SettingsPage() {
 
         </Tabs>
       </div>
+      
+      {/* Language Change Confirmation Dialog */}
+      <AlertDialog open={showLanguageConfirm} onOpenChange={setShowLanguageConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Globe className="w-5 h-5" />
+              {t("settings.language.title")}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base pt-2">
+              {t("settings.language.confirmChange")} <span className="font-semibold">{pendingLanguage ? t(`settings.languageNames.${pendingLanguage}`) : ""}</span>?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={cancelLanguageChange}>
+              {t("settings.language.cancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={confirmLanguageChange} className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90">
+              {t("settings.language.confirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {showCropModal && imageToCrop && (
         <AvatarCropModal
           open={showCropModal}
