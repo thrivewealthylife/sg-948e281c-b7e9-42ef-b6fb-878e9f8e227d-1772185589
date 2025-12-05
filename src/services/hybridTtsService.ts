@@ -478,7 +478,7 @@ class HybridTTSService {
     }
   }
 
-  private async playNextOpenAI() {
+  private async playNextOpenAI(): Promise<void> {
     if (this.audioQueue.length === 0) {
       this.isPlaying = false;
       if (typeof window !== "undefined") {
@@ -521,7 +521,6 @@ class HybridTTSService {
           status: response?.status,
           statusText: response?.statusText
         });
-        // Skip this chunk and continue with next
         this.isPlaying = false;
         return this.playNextOpenAI();
       }
@@ -535,7 +534,6 @@ class HybridTTSService {
       this.currentAudio.onended = () => {
         URL.revokeObjectURL(audioUrl);
         this.currentAudio = null;
-        // Slightly smaller delay to keep flow smooth
         setTimeout(() => {
           this.playNextOpenAI();
         }, 150);
@@ -565,7 +563,7 @@ class HybridTTSService {
     }
   }
 
-  private async playNextElevenLabs() {
+  private async playNextElevenLabs(): Promise<void> {
     if (this.audioQueue.length === 0) {
       this.isPlaying = false;
       if (typeof window !== "undefined") {
@@ -629,7 +627,6 @@ class HybridTTSService {
       this.currentAudio.onended = () => {
         URL.revokeObjectURL(audioUrl);
         this.currentAudio = null;
-        // Slightly smaller delay to keep flow smooth
         setTimeout(() => {
           this.playNextElevenLabs();
         }, 150);
