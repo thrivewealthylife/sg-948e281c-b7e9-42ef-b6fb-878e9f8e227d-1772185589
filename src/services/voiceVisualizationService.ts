@@ -34,6 +34,7 @@ export class VoiceVisualizationService {
   private dataArray: Uint8Array | null = null;
   private frequencyData: Uint8Array | null = null;
   private animationFrame: number | null = null;
+  private currentSource: MediaElementAudioSourceNode | null = null;
   private isActive = false;
   private config: VisualizationConfig;
   private callbacks: {
@@ -53,7 +54,10 @@ export class VoiceVisualizationService {
   }
 
   async initialize(audioElement: HTMLAudioElement) {
-    if (this.audioContext) return; // Already initialized
+    if (this.audioContext) {
+      this.connectSource(audioElement);
+      return;
+    }
 
     // Handle cross-browser AudioContext
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
@@ -63,15 +67,29 @@ export class VoiceVisualizationService {
     this.analyser.fftSize = 2048;
     this.analyser.smoothingTimeConstant = 0.8;
 
-    const source = this.audioContext.createMediaElementSource(audioElement);
-    source.connect(this.analyser);
-    this.analyser.connect(this.audioContext.destination);
+    this.connectSource(audioElement);
 
     const bufferLength = this.analyser.frequencyBinCount;
     this.dataArray = new Uint8Array(bufferLength);
     this.frequencyData = new Uint8Array(bufferLength);
 
     console.log("[VoiceVisualization] Initialized");
+  }
+
+  connectSource(audioElement: HTMLAudioElement) {
+    if (!this.audioContext || !this.analyser) return;
+
+    try {
+      // Disconnect previous source if exists to prevent memory leaks
+      if (this.currentSource) {
+        this.currentSource.disconnect();
+      }
+
+      this.currentSource = this.audioContext.createMediaElementSource(audioElement);
+      this.currentSource.connect(this.analyser);
+    } catch (error) {
+      console.warn("[VoiceVisualization] Error connecting source:", error);
+    }
   }
 
   start(callbacks?: { onVisualizationUpdate?: (data: VisualizationData) => void }) {

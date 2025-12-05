@@ -677,8 +677,9 @@ class VoiceChatService {
         provider: prefs.provider === "browser" ? "openai" : prefs.provider as "openai" | "elevenlabs",
         onChunkStart: (chunk) => {
           console.log("[VoiceChat] TTS chunk starting:", chunk.text.substring(0, 50) + "...");
-          // Note: We can't easily attach visualization to StreamingTtsService's audio yet
-          // as it handles audio creation internally. Future improvement: add onAudioCreated callback
+        },
+        onAudioStart: (audio) => {
+          this.visualization.initialize(audio).catch(console.error);
         },
         onChunkComplete: (chunk) => {
           console.log("[VoiceChat] TTS chunk complete");

@@ -111,9 +111,7 @@ export default function AICoachPage() {
       // CRITICAL: Pause voice chat while processing to prevent loops
       // But keep it "active" so we know to resume later
       const wasListening = listening;
-      if (wasListening) {
-        await voiceChatService.pauseForSpeech();
-      }
+      // Manual pause removed here - let streamAIResponse handle it internally to avoid state mismatch
 
       const abortController = new AbortController();
       abortControllerRef.current = abortController;
