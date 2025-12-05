@@ -87,6 +87,11 @@ export class VoiceVisualizationService {
 
       this.currentSource = this.audioContext.createMediaElementSource(audioElement);
       this.currentSource.connect(this.analyser);
+      
+      // CRITICAL FIX: Connect analyser to destination (speakers) so audio can be heard
+      this.analyser.connect(this.audioContext.destination);
+      
+      console.log("[VoiceVisualization] Source connected and routed to speakers");
     } catch (error) {
       console.warn("[VoiceVisualization] Error connecting source:", error);
     }
