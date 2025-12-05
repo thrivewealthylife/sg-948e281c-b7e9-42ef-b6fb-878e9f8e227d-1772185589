@@ -8,28 +8,34 @@ import { CurrencyProvider } from "@/contexts/CurrencyContext";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { useEffect, useState } from "react";
 import { initialize as initializeAuth } from "@/lib/universal-auth";
+import { initializePreloading } from "@/lib/preload";
 
 import SEO from "@/components/SEO";
 
-function AuthInitializer({ children }: { children: React.ReactNode }) {
+function AuthInitializer() {
   const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
-    const init = async () => {
-      console.log("[AuthInitializer] Running auth initialization...");
-      await initializeAuth();
-      setInitialized(true);
-      console.log("[AuthInitializer] Auth initialization complete.");
-    };
-    init();
+    console.log("[AuthInitializer] Starting auth initialization...");
+    initialize()
+      .then(() => {
+        console.log("[AuthInitializer] Auth initialization complete");
+        setInitialized(true);
+        
+        // Start preloading after auth is ready
+        initializePreloading();
+      })
+      .catch((error) => {
+        console.error("[AuthInitializer] Initialization failed:", error);
+        setInitialized(true);
+      });
   }, []);
 
   if (!initialized) {
-    // You can render a global loading spinner here if desired
     return null;
   }
 
-  return <>{children}</>;
+  return null;
 }
 
 

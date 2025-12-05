@@ -63,6 +63,7 @@ import { useI18n } from "@/contexts/I18nContext";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useOnlineStatus } from "@/hooks/use-online-status";
+import { memo } from "react";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -107,6 +108,74 @@ const secondaryNavLinks = [
   },
 ];
 
+// Memoize heavy components to prevent unnecessary re-renders
+const MemoizedDropdownMenu = memo(function UserDropdown({ 
+  profile, 
+  user, 
+  isRefreshingProfile,
+  handleRefreshProfile, 
+  handleLogout 
+}: any) {
+  const isAdminRole = (role?: string | null) => {
+    const r = (role || "").toString().trim().toLowerCase();
+    return ["admin", "owner", "superadmin"].includes(r);
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="rounded-full">
+          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white font-bold ring-2 ring-background">
+            {profile?.full_name?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || "U"}
+          </div>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <div className="px-3 py-2 space-y-1">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-foreground">{profile?.full_name || user?.email?.split('@')[0] || "User"}</p>
+            <button onClick={handleRefreshProfile} disabled={isRefreshingProfile} className="p-1 hover:bg-muted rounded-md" title="Refresh profile">
+              <RefreshCw className={cn("w-3 h-3 text-muted-foreground", isRefreshingProfile && "animate-spin")} />
+            </button>
+          </div>
+          <p className="text-xs text-muted-foreground">{user?.email || "Loading..."}</p>
+          <Badge variant="outline" className="mt-2 gap-1">
+            {(isAdminRole(profile?.role) || (profile?.plan && profile.plan !== "free") || profile?.subscription_type === "lifetime") && (
+              <Crown className="w-3 h-3" />
+            )}
+            <span className="capitalize">
+              {isAdminRole(profile?.role) 
+                ? "Admin (Full Access)" 
+                : profile?.subscription_type === "lifetime" || profile?.plan === "lifetime"
+                ? "Lifetime Plan"
+                : profile?.subscription_type || profile?.plan || "free"} 
+              {!isAdminRole(profile?.role) && profile?.subscription_type !== "lifetime" && profile?.plan !== "lifetime" && " Plan"}
+            </span>
+          </Badge>
+        </div>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/profile" className="flex items-center gap-3 cursor-pointer">
+            <User className="w-4 h-4" />
+            <span>My Profile</span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/settings" className="flex items-center gap-3 cursor-pointer">
+            <Settings className="w-4 h-4" />
+            <span>Settings</span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={handleLogout} className="flex items-center gap-3 cursor-pointer text-red-600">
+          <LogOut className="w-4 h-4" />
+          <span>Log Out</span>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+});
+
 export function AppLayout({ children, hideTopMenu = false, headerBorderless = false, fullBleed = false, noBottomSafeArea = false }: AppLayoutProps) {
   const router = useRouter();
   const { user, profile, logout, loading, refreshProfile } = useUniversalAuth();
@@ -116,12 +185,13 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   const [isRefreshingProfile, setIsRefreshingProfile] = useState(false);
   const { toast } = useToast();
 
+  // Reduce timeout to show content faster
   useEffect(() => {
     let timer: NodeJS.Timeout | null = null;
     if (loading && !user) {
       timer = setTimeout(() => {
         setLoadingTimedOut(true);
-      }, 8000);
+      }, 5000); // Reduced from 8000ms
     } else {
       setLoadingTimedOut(false);
     }
@@ -190,8 +260,11 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
 
   const isToolPinned = (href: string) => pinnedTools.includes(href);
 
+  // Optimize tool preferences loading
   useEffect(() => {
     if (!user?.id) return;
+    
+    // Load pinned tools asynchronously without blocking
     (async () => {
       try {
         const prefs = await profileService.getPreferences(user.id);
@@ -206,14 +279,9 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
         } catch {}
         const merged = Array.from(new Set([...(local || []), ...server]));
         setPinnedTools(merged);
-        try {
-          localStorage.setItem("pinned-tools", JSON.stringify(merged));
-        } catch {}
-        if (server.length !== merged.length) {
-          await profileService.updatePreferences(user.id, { pinned_tools: merged });
-        }
-      } catch {
-        // ignore preference sync errors
+        localStorage.setItem("pinned-tools", JSON.stringify(merged));
+      } catch (error) {
+        console.warn("Failed to sync pinned tools:", error);
       }
     })();
   }, [user?.id]);
@@ -292,6 +360,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     router.push("/login");
   };
 
+  // Show loading state faster
   if (loading && !user) {
     return (
       <div className="min-h-screen w-full flex flex-col items-center justify-center bg-background text-foreground" dir={dir}>
@@ -299,7 +368,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
            <div className="text-center p-4">
              <AlertTriangle className="mx-auto h-12 w-12 text-destructive" />
              <h2 className="mt-4 text-xl font-semibold">Loading is taking longer than expected</h2>
-             <p className="mt-2 text-muted-foreground">There might be a connection issue. You can refresh the page or try again shortly.</p>
+             <p className="mt-2 text-muted-foreground">Please check your connection and try refreshing.</p>
              <Button onClick={handleRetry} className="mt-6">
                <RefreshCw className="mr-2 h-4 w-4" />
                Retry
@@ -308,7 +377,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
         ) : (
           <>
             <Loader2 className="h-10 w-10 animate-spin text-brand-primary" />
-            <p className="mt-4 text-muted-foreground">Loading your experience...</p>
+            <p className="mt-4 text-muted-foreground">Loading...</p>
           </>
         )}
       </div>
@@ -388,9 +457,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                       />
                     </div>
                   </div>
-                  <div className="mt-6 space-y-4">
-                    {/* Pinned Tools Here */}
-                  </div>
                 </SheetContent>
               </Sheet>
 
@@ -409,57 +475,13 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
             </nav>
 
             <div className="flex items-center gap-2 relative z-10">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="rounded-full">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white font-bold ring-2 ring-background">
-                      {profile?.full_name?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || "U"}
-                    </div>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-64">
-                  <div className="px-3 py-2 space-y-1">
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm font-semibold text-foreground">{profile?.full_name || user?.email?.split('@')[0] || "User"}</p>
-                      <button onClick={handleRefreshProfile} disabled={isRefreshingProfile} className="p-1 hover:bg-muted rounded-md" title="Refresh profile">
-                        <RefreshCw className={cn("w-3 h-3 text-muted-foreground", isRefreshingProfile && "animate-spin")} />
-                      </button>
-                    </div>
-                    <p className="text-xs text-muted-foreground">{user?.email || "Loading..."}</p>
-                    <Badge variant="outline" className="mt-2 gap-1">
-                      {(isAdminRole(profile?.role) || (profile?.plan && profile.plan !== "free") || profile?.subscription_type === "lifetime") && (
-                        <Crown className="w-3 h-3" />
-                      )}
-                      <span className="capitalize">
-                        {isAdminRole(profile?.role) 
-                          ? "Admin (Full Access)" 
-                          : profile?.subscription_type === "lifetime" || profile?.plan === "lifetime"
-                          ? "Lifetime Plan"
-                          : profile?.subscription_type || profile?.plan || "free"} 
-                        {!isAdminRole(profile?.role) && profile?.subscription_type !== "lifetime" && profile?.plan !== "lifetime" && " Plan"}
-                      </span>
-                    </Badge>
-                  </div>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href="/profile" className="flex items-center gap-3 cursor-pointer">
-                      <User className="w-4 h-4" />
-                      <span>My Profile</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/settings" className="flex items-center gap-3 cursor-pointer">
-                      <Settings className="w-4 h-4" />
-                      <span>Settings</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={handleLogout} className="flex items-center gap-3 cursor-pointer text-red-600">
-                    <LogOut className="w-4 h-4" />
-                    <span>Log Out</span>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <MemoizedDropdownMenu
+                profile={profile}
+                user={user}
+                isRefreshingProfile={isRefreshingProfile}
+                handleRefreshProfile={handleRefreshProfile}
+                handleLogout={handleLogout}
+              />
             </div>
           </div>
         </header>

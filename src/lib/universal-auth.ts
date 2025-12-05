@@ -25,6 +25,11 @@ let authState: AuthState = {
   loading: true,
 };
 
+// Add memory cache for faster subsequent loads
+let authStateCache: AuthState | null = null;
+let lastCacheTime = 0;
+const CACHE_DURATION = 30000; // 30 seconds cache
+
 const authChangeCallbacks: Array<(state: AuthState) => void> = [];
 
 function notifyAuthChange() {
@@ -153,51 +158,24 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
  * 🚀 OPTIMIZED: Force refresh with better performance
  */
 export async function refreshProfile(): Promise<void> {
-  const userId = authState.user?.id;
-  
-  if (!userId) {
-    console.warn("[UAC] refreshProfile called without a user");
-    return;
-  }
-
-  // Check if there's an active session before proceeding
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) {
-    console.warn("[UAC] Cannot refresh profile - no active session");
-    updateAuthState({ profile: null, loading: false });
+  if (!authState.user?.id) {
+    console.log("[UAC] No user to refresh profile for");
     return;
   }
 
   try {
     console.log("[UAC] 🔄 Refreshing profile...");
+    const freshProfile = await profileService.getProfile(authState.user.id);
+    authState.profile = freshProfile;
     
-    // 🚀 TIMEOUT PROTECTION
-    const REFRESH_TIMEOUT = 8000; // 8 seconds max
+    // Update cache
+    authStateCache = { ...authState };
+    lastCacheTime = Date.now();
     
-    const refreshPromise = profileService.forceRefreshProfile(userId);
-    const timeoutPromise = new Promise<null>((_, reject) => 
-      setTimeout(() => reject(new Error("Refresh timeout")), REFRESH_TIMEOUT)
-    );
-
-    const freshProfile = await Promise.race([refreshPromise, timeoutPromise]);
-
-    if (freshProfile) {
-      console.log("[UAC] ✅ Profile refreshed:", {
-        role: freshProfile.role,
-        plan: freshProfile.plan
-      });
-      updateAuthState({ profile: freshProfile });
-    } else {
-      console.error("[UAC] ❌ Refresh failed - profile not found");
-      updateAuthState({ profile: null });
-    }
+    notifyAuthChange();
+    console.log("[UAC] Profile refreshed successfully");
   } catch (error) {
-    if (error instanceof Error && error.message === "Refresh timeout") {
-      console.error("[UAC] ⏱️ Profile refresh timed out after 8 seconds");
-    } else {
-      console.error("[UAC] ❌ Unexpected error in refreshProfile:", error);
-    }
-    // Don't clear profile on timeout - keep existing data
+    console.error("[UAC] Failed to refresh profile:", error);
   }
 }
 
@@ -400,12 +378,22 @@ let authStateChangeListener: { data: { subscription: any } } | null = null;
 
 export async function initialize(): Promise<void> {
   if (initializePromise) {
+    console.log("[Universal Auth] Already initializing, waiting...");
     return initializePromise;
+  }
+
+  // Check cache first for faster loads
+  const now = Date.now();
+  if (authStateCache && (now - lastCacheTime) < CACHE_DURATION) {
+    console.log("[Universal Auth] Using cached auth state");
+    authState = { ...authStateCache };
+    notifyAuthChange();
+    return Promise.resolve();
   }
 
   initializePromise = (async () => {
     try {
-      console.log("[UAC] 🚀 Initializing auth state...");
+      console.log("[Universal Auth] Starting initialization...");
       updateAuthState({ loading: true });
 
       // Setup listener first to catch all events

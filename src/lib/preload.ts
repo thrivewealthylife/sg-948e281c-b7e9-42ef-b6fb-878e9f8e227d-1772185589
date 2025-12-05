@@ -1,38 +1,39 @@
-export const preloadService = {
-  async preloadCriticalData(userId: string) {
-    if (!userId) return;
+// Preload critical resources for faster page loads
+export function preloadCriticalResources() {
+  if (typeof window === "undefined") return;
 
-    const preloadPromises = [];
+  // Preload critical API endpoints
+  const criticalEndpoints = [
+    "/api/ai/unified-chat",
+  ];
 
-    if (typeof window !== "undefined") {
-      try {
-        const { profileService } = await import("@/services/profileService");
-        preloadPromises.push(
-          profileService.getProfile(userId).catch(() => null)
-        );
-      } catch {
-        // Ignore import errors
-      }
+  criticalEndpoints.forEach((endpoint) => {
+    const link = document.createElement("link");
+    link.rel = "preconnect";
+    link.href = window.location.origin + endpoint;
+    document.head.appendChild(link);
+  });
 
-      try {
-        const { progressService } = await import("@/services/progressService");
-        preloadPromises.push(
-          progressService.getUserProgress(userId).catch(() => null)
-        );
-      } catch {
-        // Ignore import errors
-      }
-    }
-
-    await Promise.allSettled(preloadPromises);
-  },
-
-  prefetchRoute(path: string) {
-    if (typeof window === "undefined") return;
-    
+  // Prefetch likely next pages
+  const likelyPages = ["/ai-coach", "/explore", "/pillars"];
+  
+  likelyPages.forEach((page) => {
     const link = document.createElement("link");
     link.rel = "prefetch";
-    link.href = path;
+    link.href = page;
     document.head.appendChild(link);
+  });
+}
+
+// Start preloading when idle
+export function initializePreloading() {
+  if (typeof window === "undefined") return;
+
+  if ("requestIdleCallback" in window) {
+    requestIdleCallback(() => {
+      preloadCriticalResources();
+    });
+  } else {
+    setTimeout(preloadCriticalResources, 1000);
   }
-};
+}

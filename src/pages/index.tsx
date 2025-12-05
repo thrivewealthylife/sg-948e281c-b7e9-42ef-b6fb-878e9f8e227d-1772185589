@@ -1,11 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { useRouter } from "next/router";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
 import { 
   Play, 
   Sparkles,
@@ -13,16 +13,12 @@ import {
   Target,
   Brain,
   Zap,
-  MessageCircle,
   ChevronRight,
   ChevronLeft
 } from "lucide-react";
 import { pipelineFlowService } from "@/services/pipelineFlowService";
 import type { PipelineSessionWithPipeline } from "@/services/pipelineFlowService";
 import { PipelineCard } from "@/components/daily-program/PipelineCard";
-import { MotivationalStrip } from "@/components/MotivationalStrip";
-import { TransformationJourneysSection } from "@/components/TransformationJourneysSection";
-import { SixPillarsSection } from "@/components/SixPillarsSection";
 import Link from "next/link";
 import { MoodSelector, type Mood } from "@/components/MoodSelector";
 import { journeySessionService } from "@/services/journeySessionService";
@@ -33,10 +29,48 @@ import {
   type CarouselApi,
 } from "@/components/ui/carousel";
 
+// Lazy load heavy components that are below the fold
+const MotivationalStrip = lazy(() => import("@/components/MotivationalStrip").then(m => ({ default: m.MotivationalStrip })));
+const TransformationJourneysSection = lazy(() => import("@/components/TransformationJourneysSection").then(m => ({ default: m.TransformationJourneysSection })));
+const SixPillarsSection = lazy(() => import("@/components/SixPillarsSection").then(m => ({ default: m.SixPillarsSection })));
+
+// Skeleton components for loading states
+function HeroSkeleton() {
+  return (
+    <div className="relative overflow-hidden rounded-2xl bg-card border border-border shadow-lg mb-12">
+      <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgzMCw1OCw5NSwwLjA1KSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+')] opacity-40"></div>
+      <div className="relative px-5 py-8 md:px-8 md:py-12 space-y-6">
+        <div className="space-y-3">
+          <Skeleton className="h-10 w-64" />
+          <Skeleton className="h-6 w-96 max-w-full" />
+          <Skeleton className="h-5 w-80 max-w-full" />
+          <Skeleton className="h-12 w-48 mt-4" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SectionSkeleton() {
+  return (
+    <Card className="border border-border bg-card shadow-md">
+      <CardHeader>
+        <Skeleton className="h-6 w-48" />
+      </CardHeader>
+      <CardContent>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-40 rounded-xl" />
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function HomePage() {
   const { user, profile, loading: authLoading } = useUniversalAuth();
   const router = useRouter();
-  const [pipelines, setPipelines] = useState<any[]>([]);
   const [activeSessions, setActiveSessions] = useState<PipelineSessionWithPipeline[]>([]);
   const [todayStats, setTodayStats] = useState({
     completedSessions: 0,
@@ -44,40 +78,39 @@ export default function HomePage() {
     streak: 0,
     weekProgress: 0
   });
-  const [loading, setLoading] = useState(true);
+  const [dataLoading, setDataLoading] = useState(false);
   const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
   const [api, setApi] = useState<CarouselApi>();
 
-  // Redirect non-authenticated users to onboarding (landing page)
+  // Redirect non-authenticated users immediately
   useEffect(() => {
     if (!authLoading && !user) {
-      // Non-authenticated users always see onboarding as the landing page
-      router.push("/onboarding");
+      router.replace("/onboarding");
     }
   }, [authLoading, user, router]);
 
+  // Load data only after user is confirmed
   useEffect(() => {
-    if (user?.id) {
+    if (user?.id && !dataLoading) {
       loadDailyProgramData();
-    } else if (!authLoading) {
-      setLoading(false);
     }
-  }, [user?.id, authLoading]);
+  }, [user?.id]);
 
   const loadDailyProgramData = async () => {
     if (!user?.id) return;
 
+    setDataLoading(true);
     try {
-      setLoading(true);
-
+      // Load data in parallel for faster loading
       const [active, today] = await Promise.all([
-        pipelineFlowService.getActiveSessions(user.id),
-        pipelineFlowService.getTodayStats(user.id),
+        pipelineFlowService.getActiveSessions(user.id).catch(() => []),
+        pipelineFlowService.getTodayStats(user.id).catch(() => ({
+          sessionsCompleted: 0,
+          minutesInvested: 0,
+        })),
       ]);
 
       setActiveSessions(active);
-      setPipelines(active.map((s) => s.pipeline));
-
       setTodayStats({
         completedSessions: today.sessionsCompleted,
         totalMinutes: today.minutesInvested,
@@ -87,7 +120,7 @@ export default function HomePage() {
     } catch (error) {
       console.error("Error loading daily program data:", error);
     } finally {
-      setLoading(false);
+      setDataLoading(false);
     }
   };
 
@@ -118,15 +151,10 @@ export default function HomePage() {
     }
 
     try {
-      console.log(`[Journey Start] Starting modern journey: ${journeyName}`);
-      console.log(`[Journey Start] User ID: ${user.id}`);
-
       const result = await pipelineFlowService.runPipeline(journeyName, user.id);
 
-      console.log("[Journey Start] runPipeline result:", result);
-
       if (!result.success || !result.sessionId) {
-        throw new Error(result.error || "Failed to start pipeline - no session ID returned");
+        throw new Error(result.error || "Failed to start pipeline");
       }
 
       const journeyTitle = getJourneyTitle(journeyName);
@@ -138,22 +166,15 @@ export default function HomePage() {
           journeyTitle,
           selectedMood || undefined
         );
-        console.log("[Journey Start] Logged journey in user_journey_sessions");
       } catch (logError) {
-        console.warn("[Journey Start] Failed to log journey in user_journey_sessions:", logError);
+        console.warn("Failed to log journey:", logError);
       }
 
-      console.log(`[Journey Start] Pipeline started successfully with session: ${result.sessionId}`);
       router.push(`/daily-program/session/${result.sessionId}`);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
-      const errorStack = error instanceof Error ? error.stack : "No stack trace";
-      console.error("[Journey Start] Error details:", {
-        message: errorMessage,
-        stack: errorStack,
-        error: error
-      });
-      alert(`Failed to start journey: ${errorMessage}\n\nPlease check the browser console for more details.`);
+      console.error("Error starting journey:", error);
+      alert(`Failed to start journey: ${errorMessage}`);
     }
   };
 
@@ -316,20 +337,21 @@ export default function HomePage() {
     };
   };
 
-  if (authLoading || loading) {
+  // Show minimal loading for auth only
+  if (authLoading) {
     return (
       <AppLayout>
-        <div className="flex items-center justify-center min-h-screen">
-          <div className="text-center space-y-4">
-            <div className="relative">
-              <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary/20 border-t-primary mx-auto"></div>
-              <Sparkles className="h-6 w-6 text-primary absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 animate-pulse" />
-            </div>
-            <p className="text-muted-foreground animate-pulse">Loading your transformation journey...</p>
-          </div>
+        <div className="container max-w-7xl mx-auto px-3 py-5 space-y-8">
+          <HeroSkeleton />
+          <SectionSkeleton />
         </div>
       </AppLayout>
     );
+  }
+
+  // If not authenticated, show nothing (redirect will happen)
+  if (!user) {
+    return null;
   }
 
   const greeting = getGreeting();
@@ -338,6 +360,7 @@ export default function HomePage() {
   return (
     <AppLayout>
       <div className="container max-w-7xl mx-auto px-3 py-5 space-y-8">
+        {/* Hero Section - Always visible immediately */}
         <div className="relative overflow-hidden rounded-2xl bg-card border border-border shadow-lg mb-12">
           <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgzMCw1OCw5NSwwLjA1KSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+')] opacity-40"></div>
           
@@ -376,18 +399,26 @@ export default function HomePage() {
           </div>
         </div>
 
-        <MotivationalStrip 
-          completedSessions={todayStats.completedSessions}
-          totalMinutes={todayStats.totalMinutes}
-          streak={todayStats.streak}
-          weekProgress={todayStats.weekProgress}
-        />
+        {/* Lazy load heavy sections below the fold */}
+        <Suspense fallback={<SectionSkeleton />}>
+          <MotivationalStrip 
+            completedSessions={todayStats.completedSessions}
+            totalMinutes={todayStats.totalMinutes}
+            streak={todayStats.streak}
+            weekProgress={todayStats.weekProgress}
+          />
+        </Suspense>
 
-        <TransformationJourneysSection onStartJourney={startJourney} />
+        <Suspense fallback={<SectionSkeleton />}>
+          <TransformationJourneysSection onStartJourney={startJourney} />
+        </Suspense>
 
-        <SixPillarsSection />
+        <Suspense fallback={<SectionSkeleton />}>
+          <SixPillarsSection />
+        </Suspense>
 
-        {activeSessions.length > 0 && (
+        {/* Active Sessions - Only show when loaded */}
+        {!dataLoading && activeSessions.length > 0 && (
           <Card className="border border-border bg-card shadow-md">
             <CardHeader className="space-y-2 pb-3 px-5 pt-5">
               <div className="flex items-center gap-3">
@@ -448,7 +479,6 @@ export default function HomePage() {
                 </CarouselContent>
               </Carousel>
               
-              {/* Custom navigation arrows below */}
               <div className="flex justify-center gap-2">
                 <Button
                   variant="outline"
