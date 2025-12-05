@@ -1,159 +1,246 @@
 {
   "common": {
     "appName": "Thrive Wealthy Life",
-    "signIn": "تسجيل الدخول",
-    "signOut": "تسجيل الخروج",
-    "getStarted": "ابدأ الآن",
+    "welcome": "مرحباً",
+    "loading": "جارٍ التحميل",
     "save": "حفظ",
     "cancel": "إلغاء",
+    "confirm": "تأكيد",
     "delete": "حذف",
     "edit": "تعديل",
-    "create": "إنشاء",
-    "loading": "جاري التحميل...",
-    "error": "حدث خطأ",
-    "success": "نجح",
-    "tryAgain": "حاول مرة أخرى",
-    "saveChanges": "حفظ التغييرات",
-    "saveEntry": "حفظ الإدخال",
-    "loadMore": "تحميل المزيد",
-    "close": "إغلاق"
+    "close": "إغلاق",
+    "next": "التالي",
+    "back": "رجوع",
+    "getStarted": "ابدأ الآن",
+    "learnMore": "اعرف المزيد",
+    "viewAll": "عرض الكل",
+    "success": "نجح!",
+    "error": "حدث خطأ ما"
   },
+
+  "auth": {
+    "signIn": "تسجيل الدخول",
+    "signUp": "إنشاء حساب",
+    "signOut": "تسجيل الخروج",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "forgotPassword": "نسيت كلمة المرور؟",
+    "noAccount": "ليس لديك حساب؟",
+    "hasAccount": "لديك حساب بالفعل؟",
+    "continueWithGoogle": "المتابعة مع جوجل",
+    "continueWithFacebook": "المتابعة مع فيسبوك"
+  },
+
   "nav": {
     "home": "الرئيسية",
-    "pillars": "الأعمدة",
     "today": "اليوم",
+    "pillars": "الأركان",
     "journeys": "الرحلات",
     "explore": "استكشف",
-    "menu": "القائمة",
-    "main": "الرئيسي",
-    "dailyExercises": "التمارين اليومية",
-    "tagline": "حول حياتك"
-  },
-  "user": {
+    "aiCoach": "المدرب الذكي",
+    "stats": "الإحصائيات",
     "profile": "الملف الشخصي",
-    "settings": "الإعدادات",
-    "signOut": "تسجيل الخروج",
-    "adminAccess": "الوصول الإداري",
-    "freePlan": "مجاني",
-    "premiumPlan": "مميز",
-    "yearlyPlan": "سنوي"
+    "settings": "الإعدادات"
   },
-  "settings": {
-    "language": {
-      "title": "اللغة",
-      "selectLanguage": "اختر اللغة",
-      "description": "اختر لغتك المفضلة للواجهة",
-      "confirmChange": "هل تريد تغيير اللغة إلى",
-      "confirm": "نعم، تغيير اللغة",
-      "cancel": "إلغاء"
+
+  "home": {
+    "greeting": {
+      "morning": "صباح الخير",
+      "afternoon": "مساء الخير",
+      "evening": "مساء الخير"
     },
-    "languageNames": {
-      "en": "English",
-      "fr": "Français",
-      "es": "Español",
-      "ar": "العربية"
+    "welcomeBack": "سعداء بعودتك، {{name}}",
+    "howFeeling": "كيف تشعر اليوم؟",
+    "continueJourney": "تابع رحلتك",
+    "quickActions": "إجراءات سريعة",
+    "dayStreak": "{{count}} يوم متتالي"
+  },
+
+  "profile": {
+    "myProfile": "ملفي الشخصي",
+    "editProfile": "تعديل الملف الشخصي",
+    "changePhoto": "تغيير الصورة",
+    "dayStreak": "{{count}} يوم متتالي",
+    "stats": {
+      "totalStreakDays": "إجمالي الأيام المتتالية",
+      "meditationStreak": "سلسلة التأمل",
+      "journalEntries": "مدخلات اليوميات",
+      "achievements": "الإنجازات"
+    },
+    "activities": {
+      "yourActivities": "نشاطاتك",
+      "trackProgress": "تابع تقدمك في جميع الممارسات",
+      "affirmations": "التأكيدات",
+      "meditations": "التأملات",
+      "gratitude": "الامتنان",
+      "journal": "اليوميات",
+      "visualizations": "التصورات",
+      "visionBoards": "لوحة الأحلام",
+      "habits": "العادات"
+    },
+    "achievements": {
+      "title": "الإنجازات",
+      "subtitle": "اكسب المكافآت مع تقدمك",
+      "percentComplete": "{{percent}}٪ مكتمل",
+      "locked": "مقفل",
+      "unlocked": "مفتوح"
+    },
+    "upgrade": {
+      "unlockPotential": "أطلق إمكاناتك الكاملة",
+      "premiumFeatures": "احصل على وصول غير محدود للمدرب الذكي والتحليلات المتقدمة والإرشاد الشخصي",
+      "upgradeToPremium": "الترقية إلى بريميوم"
+    },
+    "planStatus": {
+      "updating": "جارٍ تحديث خطتك",
+      "processingPayment": "نحن نؤكد اشتراكك",
+      "free": "مجاني",
+      "premium": "بريميوم",
+      "lifetime": "مدى الحياة"
     }
   },
-  "exercises": {
-    "meditation": {
-      "title": "التأمل",
-      "description": "اعثر على السلام الداخلي"
-    },
-    "affirmations": {
-      "title": "التأكيدات",
-      "description": "عقلية إيجابية"
-    },
-    "visualization": {
-      "title": "التصور",
-      "description": "حقق أحلامك"
-    },
-    "gratitude": {
-      "title": "الامتنان",
-      "description": "مارس الشكر"
-    },
-    "visionBoard": {
-      "title": "لوحة الرؤية",
-      "description": "تصور الأهداف"
-    },
-    "habits": {
-      "title": "العادات",
-      "description": "بناء الاتساق"
-    },
-    "journaling": {
-      "title": "اليوميات",
-      "description": "تأمل ونمو"
-    },
-    "quickReset": {
-      "title": "إعادة تعيين سريعة",
-      "description": "اليقظة في 5 دقائق"
-    }
+
+  "affirmations": {
+    "title": "التأكيدات",
+    "subtitle": "أعد برمجة عقلك بتأكيدات قوية",
+    "yourStats": "إحصائياتك",
+    "playsToday": "المشاهدات اليوم",
+    "totalPlays": "إجمالي المشاهدات",
+    "favorited": "المفضلة",
+    "categories": "الفئات",
+    "allCategories": "جميع الفئات",
+    "playNow": "تشغيل",
+    "addToFavorites": "إضافة للمفضلة",
+    "removeFromFavorites": "إزالة من المفضلة",
+    "shareAffirmation": "مشاركة"
   },
+
+  "meditation": {
+    "title": "التأمل",
+    "subtitle": "اعثر على السلام الداخلي من خلال جلسات موجهة",
+    "yourStreak": "سلسلتك",
+    "minutesToday": "دقائق اليوم",
+    "totalSessions": "إجمالي الجلسات",
+    "selectDuration": "اختر المدة",
+    "minutes": "{{count}} دقيقة",
+    "startSession": "ابدأ",
+    "pauseSession": "إيقاف مؤقت",
+    "resumeSession": "استئناف",
+    "endSession": "إنهاء"
+  },
+
+  "gratitude": {
+    "title": "يوميات الامتنان",
+    "subtitle": "نمِّ الامتنان لنعم الحياة",
+    "whatGratefulFor": "ما الذي تشعر بالامتنان له اليوم؟",
+    "addEntry": "إضافة مدخل",
+    "yourEntries": "مدخلاتك",
+    "entriesThisWeek": "{{count}} مدخلات هذا الأسبوع",
+    "noEntries": "ابدأ ممارسة الامتنان اليوم"
+  },
+
   "journaling": {
     "title": "اليوميات",
-    "subtitle": "مساحتك الشخصية للتأمل والنمو",
-    "authRequired": "يرجى تسجيل الدخول للوصول إلى يومياتك",
-    "totalEntries": "إجمالي الإدخالات",
-    "daysJournaling": "أيام الكتابة",
-    "thisWeek": "هذا الأسبوع",
-    "avgWords": "متوسط الكلمات",
-    "newEntry": "إدخال جديد",
-    "startWriting": "ابدأ بكتابة أفكارك...",
-    "writingPrompt": "اقتراح الكتابة",
-    "newPrompt": "اقتراح جديد",
-    "entrySaved": "تم حفظ الإدخال",
-    "entryAdded": "تمت إضافة إدخال يومياتك",
-    "entryUpdated": "تم تحديث الإدخال",
-    "changesSaved": "تم حفظ تغييراتك",
-    "deleteConfirm": "هل أنت متأكد من أنك تريد حذف هذا الإدخال؟",
-    "searchPlaceholder": "ابحث في إدخالاتك...",
-    "filterByMood": "تصفية حسب المزاج",
-    "startJourney": "ابدأ رحلة يومياتك",
-    "writeFirst": "اكتب إدخالك الأول لبدء التقاط أفكارك وتجاربك.",
-    "noMatches": "لا توجد إدخالات مطابقة",
-    "adjustFilters": "حاول ضبط البحث أو الفلاتر للعثور على ما تبحث عنه.",
-    "editEntry": "تعديل الإدخال",
-    "updateThoughts": "حدّث أفكارك ومشاعرك",
-    "updateEntry": "حدّث إدخالك...",
-    "attachImage": "إرفاق صورة",
-    "uploadPhoto": "قم بتحميل صورة إلى إدخالك",
-    "insertImage": "إدراج صورة",
+    "subtitle": "تأمل في أفكارك وتجاربك",
+    "newEntry": "مدخل جديد",
+    "yourEntries": "مدخلاتك",
+    "searchEntries": "ابحث في يومياتك",
+    "entriesCount": "{{count}} مدخلات",
+    "writeYourThoughts": "اكتب أفكارك...",
+    "saveEntry": "حفظ",
+    "deleteEntry": "حذف",
+    "editEntry": "تعديل"
+  },
+
+  "habits": {
+    "title": "العادات",
+    "subtitle": "ابنِ عادات إيجابية دائمة",
+    "addHabit": "عادة جديدة",
+    "yourHabits": "عاداتك",
+    "activeHabits": "{{count}} عادات نشطة",
+    "todayProgress": "تقدم اليوم",
+    "markComplete": "وضع علامة كمكتمل",
+    "habitName": "اسم العادة",
+    "frequency": "التكرار",
+    "daily": "يومي",
+    "weekly": "أسبوعي",
+    "currentStreak": "{{count}} يوم متتالي"
+  },
+
+  "visualization": {
+    "title": "التصور",
+    "subtitle": "حقق أحلامك من خلال الصور الموجهة",
+    "selectScenario": "اختر سيناريو",
+    "startVisualization": "ابدأ",
+    "yourGoal": "ما هي رؤيتك؟",
+    "saveVisualization": "حفظ"
+  },
+
+  "visionBoard": {
+    "title": "لوحة الأحلام",
+    "subtitle": "أنشئ خريطة بصرية لأحلامك",
+    "createNew": "لوحة جديدة",
+    "yourBoards": "لوحات أحلامك",
     "addImage": "إضافة صورة",
-    "changeBackground": "تغيير الخلفية",
-    "voiceInput": "إدخال صوتي",
-    "stopRecording": "إيقاف التسجيل",
-    "addList": "إضافة قائمة",
-    "bulletList": "قائمة نقطية",
-    "numberedList": "قائمة مرقمة",
-    "listening": "الاستماع... تحدث الآن",
-    "enhanceEntry": "استخدم الصوت والصور والتنسيق لتحسين إدخالك",
-    "journalingTips": "نصائح اليوميات",
-    "tip1": "اكتب بحرية دون حكم",
-    "tip2": "كن صادقًا مع مشاعرك",
-    "tip3": "استخدم الاقتراحات عندما تكون عالقًا",
-    "tip4": "راجع الإدخالات السابقة لتتبع نموك",
-    "prompts": {
-      "gratitude": "ما هي ثلاثة أشياء أنت ممتن لها اليوم؟",
-      "challenge": "ما هو التحدي الذي واجهته اليوم وكيف تعاملت معه؟",
-      "joy": "ما الذي جلب لك الفرح اليوم؟",
-      "goals": "ما هو التقدم الذي أحرزته نحو أهدافك؟",
-      "lesson": "ما هو شيء واحد تعلمته اليوم؟",
-      "smile": "اكتب عن شيء جعلك تبتسم",
-      "feelings": "كيف تشعر الآن ولماذا؟",
-      "improve": "ما هو شيء واحد تود تحسينه غدًا؟"
+    "addText": "إضافة نص",
+    "saveBoard": "حفظ",
+    "deleteBoard": "حذف"
+  },
+
+  "aiCoach": {
+    "title": "المدرب الذكي",
+    "subtitle": "رفيقك في النمو الشخصي",
+    "startConversation": "ابدأ محادثة",
+    "typeMessage": "اسألني أي شيء...",
+    "send": "إرسال",
+    "thinking": "أفكر...",
+    "suggestedTopics": "مواضيع مقترحة"
+  },
+
+  "settings": {
+    "title": "الإعدادات",
+    "general": "عام",
+    "account": "الحساب",
+    "privacy": "الخصوصية",
+    "language": {
+      "title": "اللغة",
+      "description": "اختر لغتك المفضلة",
+      "confirmChange": "هل تريد تغيير اللغة إلى",
+      "confirm": "نعم، غيّر اللغة",
+      "cancel": "إلغاء",
+      "changed": "تم تغيير اللغة بنجاح"
     },
-    "backgrounds": {
-      "default": "افتراضي",
-      "calm": "أزرق هادئ",
-      "warm": "غروب دافئ",
-      "nature": "أخضر طبيعي",
-      "lavender": "حلم اللافندر"
+    "theme": {
+      "title": "المظهر",
+      "light": "فاتح",
+      "dark": "داكن",
+      "system": "النظام"
     },
-    "moods": {
-      "all": "جميع الحالات",
-      "neutral": "محايد",
-      "happy": "سعيد",
-      "sad": "حزين",
-      "reflective": "تأملي"
+    "notifications": {
+      "title": "الإشعارات",
+      "email": "إشعارات البريد",
+      "push": "الإشعارات الفورية"
+    },
+    "subscription": {
+      "title": "الاشتراك",
+      "currentPlan": "الخطة الحالية",
+      "managePlan": "إدارة الخطة",
+      "billingHistory": "سجل الفواتير"
     }
+  },
+
+  "languageNames": {
+    "en": "English",
+    "fr": "Français",
+    "es": "Español",
+    "ar": "العربية"
+  },
+
+  "time": {
+    "today": "اليوم",
+    "yesterday": "أمس",
+    "thisWeek": "هذا الأسبوع",
+    "thisMonth": "هذا الشهر",
+    "daysAgo": "منذ {{count}} يوم",
+    "weeksAgo": "منذ {{count}} أسبوع"
   }
 }

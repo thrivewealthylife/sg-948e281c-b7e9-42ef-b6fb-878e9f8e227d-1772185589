@@ -1,159 +1,246 @@
 {
   "common": {
     "appName": "Thrive Wealthy Life",
-    "signIn": "Sign In",
-    "signOut": "Sign Out",
-    "getStarted": "Get Started",
+    "welcome": "Welcome",
+    "loading": "Loading",
     "save": "Save",
     "cancel": "Cancel",
+    "confirm": "Confirm",
     "delete": "Delete",
     "edit": "Edit",
-    "create": "Create",
-    "loading": "Loading...",
-    "error": "An error occurred",
-    "success": "Success",
-    "tryAgain": "Try Again",
-    "saveChanges": "Save Changes",
-    "saveEntry": "Save Entry",
-    "loadMore": "Load More",
-    "close": "Close"
+    "close": "Close",
+    "next": "Next",
+    "back": "Back",
+    "getStarted": "Get Started",
+    "learnMore": "Learn More",
+    "viewAll": "View All",
+    "success": "Success!",
+    "error": "Something went wrong"
   },
+
+  "auth": {
+    "signIn": "Sign In",
+    "signUp": "Sign Up",
+    "signOut": "Sign Out",
+    "email": "Email",
+    "password": "Password",
+    "forgotPassword": "Forgot password?",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "continueWithGoogle": "Continue with Google",
+    "continueWithFacebook": "Continue with Facebook"
+  },
+
   "nav": {
     "home": "Home",
-    "pillars": "Pillars",
     "today": "Today",
+    "pillars": "Pillars",
     "journeys": "Journeys",
     "explore": "Explore",
-    "menu": "Menu",
-    "main": "Main",
-    "dailyExercises": "Daily Exercises",
-    "tagline": "Transform Your Life"
-  },
-  "user": {
+    "aiCoach": "AI Coach",
+    "stats": "Stats",
     "profile": "Profile",
-    "settings": "Settings",
-    "signOut": "Sign Out",
-    "adminAccess": "Admin Access",
-    "freePlan": "Free",
-    "premiumPlan": "Premium",
-    "yearlyPlan": "Yearly"
+    "settings": "Settings"
   },
+
+  "home": {
+    "greeting": {
+      "morning": "Good Morning",
+      "afternoon": "Good Afternoon",
+      "evening": "Good Evening"
+    },
+    "welcomeBack": "Welcome back, {{name}}",
+    "howFeeling": "How are you feeling today?",
+    "continueJourney": "Continue Your Journey",
+    "quickActions": "Quick Actions",
+    "dayStreak": "{{count}}-day streak"
+  },
+
+  "profile": {
+    "myProfile": "My Profile",
+    "editProfile": "Edit Profile",
+    "changePhoto": "Change Photo",
+    "dayStreak": "{{count}}-day streak",
+    "stats": {
+      "totalStreakDays": "Total Streak Days",
+      "meditationStreak": "Meditation Streak",
+      "journalEntries": "Journal Entries",
+      "achievements": "Achievements"
+    },
+    "activities": {
+      "yourActivities": "Your Activities",
+      "trackProgress": "Track your progress across all practices",
+      "affirmations": "Affirmations",
+      "meditations": "Meditations",
+      "gratitude": "Gratitude",
+      "journal": "Journal",
+      "visualizations": "Visualizations",
+      "visionBoards": "Vision Boards",
+      "habits": "Habits"
+    },
+    "achievements": {
+      "title": "Achievements",
+      "subtitle": "Unlock rewards as you progress",
+      "percentComplete": "{{percent}}% Complete",
+      "locked": "Locked",
+      "unlocked": "Unlocked"
+    },
+    "upgrade": {
+      "unlockPotential": "Unlock Your Full Potential",
+      "premiumFeatures": "Get unlimited access to AI coaching, advanced insights, and personalized guidance",
+      "upgradeToPremium": "Upgrade to Premium"
+    },
+    "planStatus": {
+      "updating": "Updating Your Plan",
+      "processingPayment": "We're confirming your subscription",
+      "free": "Free",
+      "premium": "Premium",
+      "lifetime": "Lifetime"
+    }
+  },
+
+  "affirmations": {
+    "title": "Affirmations",
+    "subtitle": "Rewire your mindset with powerful affirmations",
+    "yourStats": "Your Stats",
+    "playsToday": "Plays Today",
+    "totalPlays": "Total Plays",
+    "favorited": "Favorited",
+    "categories": "Categories",
+    "allCategories": "All Categories",
+    "playNow": "Play Now",
+    "addToFavorites": "Add to Favorites",
+    "removeFromFavorites": "Remove from Favorites",
+    "shareAffirmation": "Share"
+  },
+
+  "meditation": {
+    "title": "Meditation",
+    "subtitle": "Find inner peace through guided sessions",
+    "yourStreak": "Your Streak",
+    "minutesToday": "Minutes Today",
+    "totalSessions": "Total Sessions",
+    "selectDuration": "Choose Your Duration",
+    "minutes": "{{count}} min",
+    "startSession": "Start Session",
+    "pauseSession": "Pause",
+    "resumeSession": "Resume",
+    "endSession": "End Session"
+  },
+
+  "gratitude": {
+    "title": "Gratitude Journal",
+    "subtitle": "Cultivate appreciation for life's blessings",
+    "whatGratefulFor": "What are you grateful for today?",
+    "addEntry": "Add Entry",
+    "yourEntries": "Your Entries",
+    "entriesThisWeek": "{{count}} entries this week",
+    "noEntries": "Start your gratitude practice today"
+  },
+
+  "journaling": {
+    "title": "Journal",
+    "subtitle": "Reflect on your thoughts and experiences",
+    "newEntry": "New Entry",
+    "yourEntries": "Your Entries",
+    "searchEntries": "Search your journal",
+    "entriesCount": "{{count}} entries",
+    "writeYourThoughts": "Write your thoughts...",
+    "saveEntry": "Save Entry",
+    "deleteEntry": "Delete Entry",
+    "editEntry": "Edit Entry"
+  },
+
+  "habits": {
+    "title": "Habits",
+    "subtitle": "Build lasting positive habits",
+    "addHabit": "Add New Habit",
+    "yourHabits": "Your Habits",
+    "activeHabits": "{{count}} active habits",
+    "todayProgress": "Today's Progress",
+    "markComplete": "Mark as Complete",
+    "habitName": "Habit Name",
+    "frequency": "Frequency",
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "currentStreak": "{{count}}-day streak"
+  },
+
+  "visualization": {
+    "title": "Visualization",
+    "subtitle": "Manifest your dreams through guided imagery",
+    "selectScenario": "Choose Your Scenario",
+    "startVisualization": "Start Session",
+    "yourGoal": "What's your vision?",
+    "saveVisualization": "Save Visualization"
+  },
+
+  "visionBoard": {
+    "title": "Vision Board",
+    "subtitle": "Create a visual map of your dreams",
+    "createNew": "Create New Board",
+    "yourBoards": "Your Vision Boards",
+    "addImage": "Add Image",
+    "addText": "Add Text",
+    "saveBoard": "Save Board",
+    "deleteBoard": "Delete Board"
+  },
+
+  "aiCoach": {
+    "title": "AI Coach",
+    "subtitle": "Your personal growth companion",
+    "startConversation": "Start a conversation",
+    "typeMessage": "Ask me anything...",
+    "send": "Send",
+    "thinking": "Thinking...",
+    "suggestedTopics": "Suggested Topics"
+  },
+
   "settings": {
+    "title": "Settings",
+    "general": "General",
+    "account": "Account",
+    "privacy": "Privacy",
     "language": {
       "title": "Language",
-      "selectLanguage": "Select Language",
-      "description": "Choose your preferred language for the interface",
+      "description": "Choose your preferred language",
       "confirmChange": "Would you like to change the language to",
       "confirm": "Yes, Change Language",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "changed": "Language changed successfully"
     },
-    "languageNames": {
-      "en": "English",
-      "fr": "Français",
-      "es": "Español",
-      "ar": "العربية"
+    "theme": {
+      "title": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "email": "Email Notifications",
+      "push": "Push Notifications"
+    },
+    "subscription": {
+      "title": "Subscription",
+      "currentPlan": "Current Plan",
+      "managePlan": "Manage Plan",
+      "billingHistory": "Billing History"
     }
   },
-  "exercises": {
-    "meditation": {
-      "title": "Meditation",
-      "description": "Find inner peace"
-    },
-    "affirmations": {
-      "title": "Affirmations",
-      "description": "Positive mindset"
-    },
-    "visualization": {
-      "title": "Visualization",
-      "description": "Manifest your dreams"
-    },
-    "gratitude": {
-      "title": "Gratitude",
-      "description": "Practice thankfulness"
-    },
-    "visionBoard": {
-      "title": "Vision Board",
-      "description": "Visualize goals"
-    },
-    "habits": {
-      "title": "Habits",
-      "description": "Build consistency"
-    },
-    "journaling": {
-      "title": "Journaling",
-      "description": "Reflect and grow"
-    },
-    "quickReset": {
-      "title": "Quick Reset",
-      "description": "5-min mindfulness"
-    }
+
+  "languageNames": {
+    "en": "English",
+    "fr": "Français",
+    "es": "Español",
+    "ar": "العربية"
   },
-  "journaling": {
-    "title": "Journaling",
-    "subtitle": "Your personal space for reflection and growth",
-    "authRequired": "Please sign in to access your journal",
-    "totalEntries": "Total Entries",
-    "daysJournaling": "Days Journaling",
+
+  "time": {
+    "today": "Today",
+    "yesterday": "Yesterday",
     "thisWeek": "This Week",
-    "avgWords": "Avg. Words",
-    "newEntry": "New Entry",
-    "startWriting": "Start writing your thoughts...",
-    "writingPrompt": "Writing Prompt",
-    "newPrompt": "New Prompt",
-    "entrySaved": "Entry Saved",
-    "entryAdded": "Your journal entry has been added",
-    "entryUpdated": "Entry Updated",
-    "changesSaved": "Your changes have been saved",
-    "deleteConfirm": "Are you sure you want to delete this entry?",
-    "searchPlaceholder": "Search your entries...",
-    "filterByMood": "Filter by mood",
-    "startJourney": "Start Your Journaling Journey",
-    "writeFirst": "Write your first entry to begin capturing your thoughts and experiences.",
-    "noMatches": "No Matching Entries",
-    "adjustFilters": "Try adjusting your search or filters to find what you're looking for.",
-    "editEntry": "Edit Entry",
-    "updateThoughts": "Update your thoughts and feelings",
-    "updateEntry": "Update your entry...",
-    "attachImage": "Attach Image",
-    "uploadPhoto": "Upload a photo to your entry",
-    "insertImage": "Insert Image",
-    "addImage": "Add Image",
-    "changeBackground": "Change Background",
-    "voiceInput": "Voice Input",
-    "stopRecording": "Stop Recording",
-    "addList": "Add List",
-    "bulletList": "Bullet List",
-    "numberedList": "Numbered List",
-    "listening": "Listening... Speak now",
-    "enhanceEntry": "Use voice, images, and formatting to enhance your entry",
-    "journalingTips": "Journaling Tips",
-    "tip1": "Write freely without judgment",
-    "tip2": "Be honest with your feelings",
-    "tip3": "Use prompts when you're stuck",
-    "tip4": "Review past entries to track growth",
-    "prompts": {
-      "gratitude": "What are three things you're grateful for today?",
-      "challenge": "What challenge did you face today and how did you handle it?",
-      "joy": "What brought you joy today?",
-      "goals": "What progress did you make toward your goals?",
-      "lesson": "What's one thing you learned today?",
-      "smile": "Write about something that made you smile",
-      "feelings": "How are you feeling right now and why?",
-      "improve": "What's one thing you'd like to improve tomorrow?"
-    },
-    "backgrounds": {
-      "default": "Default",
-      "calm": "Calm Blue",
-      "warm": "Warm Sunset",
-      "nature": "Nature Green",
-      "lavender": "Lavender Dream"
-    },
-    "moods": {
-      "all": "All Moods",
-      "neutral": "Neutral",
-      "happy": "Happy",
-      "sad": "Sad",
-      "reflective": "Reflective"
-    }
+    "thisMonth": "This Month",
+    "daysAgo": "{{count}} days ago",
+    "weeksAgo": "{{count}} weeks ago"
   }
 }

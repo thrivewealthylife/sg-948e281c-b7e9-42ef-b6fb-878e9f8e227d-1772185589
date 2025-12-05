@@ -1,159 +1,246 @@
 {
   "common": {
     "appName": "Thrive Wealthy Life",
-    "signIn": "Se connecter",
-    "signOut": "Se déconnecter",
-    "getStarted": "Commencer",
+    "welcome": "Bienvenue",
+    "loading": "Chargement",
     "save": "Enregistrer",
     "cancel": "Annuler",
+    "confirm": "Confirmer",
     "delete": "Supprimer",
     "edit": "Modifier",
-    "create": "Créer",
-    "loading": "Chargement...",
-    "error": "Une erreur s'est produite",
-    "success": "Succès",
-    "tryAgain": "Réessayer",
-    "saveChanges": "Enregistrer les modifications",
-    "saveEntry": "Enregistrer l'entrée",
-    "loadMore": "Charger plus",
-    "close": "Fermer"
+    "close": "Fermer",
+    "next": "Suivant",
+    "back": "Retour",
+    "getStarted": "Commencer",
+    "learnMore": "En savoir plus",
+    "viewAll": "Tout voir",
+    "success": "Succès !",
+    "error": "Une erreur s'est produite"
   },
+
+  "auth": {
+    "signIn": "Se connecter",
+    "signUp": "S'inscrire",
+    "signOut": "Se déconnecter",
+    "email": "Adresse e-mail",
+    "password": "Mot de passe",
+    "forgotPassword": "Mot de passe oublié ?",
+    "noAccount": "Pas encore de compte ?",
+    "hasAccount": "Déjà un compte ?",
+    "continueWithGoogle": "Continuer avec Google",
+    "continueWithFacebook": "Continuer avec Facebook"
+  },
+
   "nav": {
     "home": "Accueil",
-    "pillars": "Piliers",
     "today": "Aujourd'hui",
+    "pillars": "Piliers",
     "journeys": "Parcours",
     "explore": "Explorer",
-    "menu": "Menu",
-    "main": "Principal",
-    "dailyExercises": "Exercices Quotidiens",
-    "tagline": "Transformez Votre Vie"
-  },
-  "user": {
+    "aiCoach": "Coach IA",
+    "stats": "Statistiques",
     "profile": "Profil",
-    "settings": "Paramètres",
-    "signOut": "Se déconnecter",
-    "adminAccess": "Accès Admin",
-    "freePlan": "Gratuit",
-    "premiumPlan": "Premium",
-    "yearlyPlan": "Annuel"
+    "settings": "Paramètres"
   },
-  "settings": {
-    "language": {
-      "title": "Langue",
-      "selectLanguage": "Sélectionner la langue",
-      "description": "Choisissez votre langue préférée pour l'interface",
-      "confirmChange": "Voulez-vous changer la langue en",
-      "confirm": "Oui, changer la langue",
-      "cancel": "Annuler"
+
+  "home": {
+    "greeting": {
+      "morning": "Bonjour",
+      "afternoon": "Bon après-midi",
+      "evening": "Bonsoir"
     },
-    "languageNames": {
-      "en": "English",
-      "fr": "Français",
-      "es": "Español",
-      "ar": "العربية"
+    "welcomeBack": "Ravi de vous revoir, {{name}}",
+    "howFeeling": "Comment vous sentez-vous aujourd'hui ?",
+    "continueJourney": "Poursuivre votre parcours",
+    "quickActions": "Actions rapides",
+    "dayStreak": "{{count}} jours consécutifs"
+  },
+
+  "profile": {
+    "myProfile": "Mon profil",
+    "editProfile": "Modifier le profil",
+    "changePhoto": "Changer la photo",
+    "dayStreak": "{{count}} jours consécutifs",
+    "stats": {
+      "totalStreakDays": "Total de jours consécutifs",
+      "meditationStreak": "Série de méditations",
+      "journalEntries": "Entrées de journal",
+      "achievements": "Réalisations"
+    },
+    "activities": {
+      "yourActivities": "Vos activités",
+      "trackProgress": "Suivez vos progrès dans toutes vos pratiques",
+      "affirmations": "Affirmations",
+      "meditations": "Méditations",
+      "gratitude": "Gratitude",
+      "journal": "Journal",
+      "visualizations": "Visualisations",
+      "visionBoards": "Tableaux de vision",
+      "habits": "Habitudes"
+    },
+    "achievements": {
+      "title": "Réalisations",
+      "subtitle": "Débloquez des récompenses en progressant",
+      "percentComplete": "{{percent}}% complété",
+      "locked": "Verrouillé",
+      "unlocked": "Débloqué"
+    },
+    "upgrade": {
+      "unlockPotential": "Libérez votre plein potentiel",
+      "premiumFeatures": "Accédez au coaching IA illimité, aux analyses avancées et à l'accompagnement personnalisé",
+      "upgradeToPremium": "Passer à Premium"
+    },
+    "planStatus": {
+      "updating": "Mise à jour de votre plan",
+      "processingPayment": "Nous confirmons votre abonnement",
+      "free": "Gratuit",
+      "premium": "Premium",
+      "lifetime": "À vie"
     }
   },
-  "exercises": {
-    "meditation": {
-      "title": "Méditation",
-      "description": "Trouvez la paix intérieure"
-    },
-    "affirmations": {
-      "title": "Affirmations",
-      "description": "État d'esprit positif"
-    },
-    "visualization": {
-      "title": "Visualisation",
-      "description": "Manifestez vos rêves"
-    },
-    "gratitude": {
-      "title": "Gratitude",
-      "description": "Pratiquez la reconnaissance"
-    },
-    "visionBoard": {
-      "title": "Tableau de Vision",
-      "description": "Visualisez vos objectifs"
-    },
-    "habits": {
-      "title": "Habitudes",
-      "description": "Construisez la constance"
-    },
-    "journaling": {
-      "title": "Journal",
-      "description": "Réfléchissez et grandissez"
-    },
-    "quickReset": {
-      "title": "Réinitialisation Rapide",
-      "description": "Pleine conscience en 5 min"
-    }
+
+  "affirmations": {
+    "title": "Affirmations",
+    "subtitle": "Reprogrammez votre esprit avec des affirmations puissantes",
+    "yourStats": "Vos statistiques",
+    "playsToday": "Écoutes aujourd'hui",
+    "totalPlays": "Total d'écoutes",
+    "favorited": "Favoris",
+    "categories": "Catégories",
+    "allCategories": "Toutes les catégories",
+    "playNow": "Écouter",
+    "addToFavorites": "Ajouter aux favoris",
+    "removeFromFavorites": "Retirer des favoris",
+    "shareAffirmation": "Partager"
   },
+
+  "meditation": {
+    "title": "Méditation",
+    "subtitle": "Trouvez la paix intérieure grâce à des séances guidées",
+    "yourStreak": "Votre série",
+    "minutesToday": "Minutes aujourd'hui",
+    "totalSessions": "Séances totales",
+    "selectDuration": "Choisissez votre durée",
+    "minutes": "{{count}} min",
+    "startSession": "Commencer",
+    "pauseSession": "Pause",
+    "resumeSession": "Reprendre",
+    "endSession": "Terminer"
+  },
+
+  "gratitude": {
+    "title": "Journal de gratitude",
+    "subtitle": "Cultivez l'appréciation des bienfaits de la vie",
+    "whatGratefulFor": "Pour quoi êtes-vous reconnaissant aujourd'hui ?",
+    "addEntry": "Ajouter une entrée",
+    "yourEntries": "Vos entrées",
+    "entriesThisWeek": "{{count}} entrées cette semaine",
+    "noEntries": "Commencez votre pratique de gratitude aujourd'hui"
+  },
+
   "journaling": {
     "title": "Journal",
-    "subtitle": "Votre espace personnel pour la réflexion et la croissance",
-    "authRequired": "Veuillez vous connecter pour accéder à votre journal",
-    "totalEntries": "Entrées Totales",
-    "daysJournaling": "Jours de Journal",
-    "thisWeek": "Cette Semaine",
-    "avgWords": "Mots Moy.",
-    "newEntry": "Nouvelle Entrée",
-    "startWriting": "Commencez à écrire vos pensées...",
-    "writingPrompt": "Suggestion d'Écriture",
-    "newPrompt": "Nouvelle Suggestion",
-    "entrySaved": "Entrée Enregistrée",
-    "entryAdded": "Votre entrée de journal a été ajoutée",
-    "entryUpdated": "Entrée Mise à Jour",
-    "changesSaved": "Vos modifications ont été enregistrées",
-    "deleteConfirm": "Êtes-vous sûr de vouloir supprimer cette entrée ?",
-    "searchPlaceholder": "Rechercher dans vos entrées...",
-    "filterByMood": "Filtrer par humeur",
-    "startJourney": "Commencez Votre Voyage de Journal",
-    "writeFirst": "Écrivez votre première entrée pour commencer à capturer vos pensées et expériences.",
-    "noMatches": "Aucune Entrée Correspondante",
-    "adjustFilters": "Essayez d'ajuster votre recherche ou vos filtres pour trouver ce que vous cherchez.",
-    "editEntry": "Modifier l'Entrée",
-    "updateThoughts": "Mettez à jour vos pensées et sentiments",
-    "updateEntry": "Mettez à jour votre entrée...",
-    "attachImage": "Joindre une Image",
-    "uploadPhoto": "Téléchargez une photo à votre entrée",
-    "insertImage": "Insérer l'Image",
-    "addImage": "Ajouter une Image",
-    "changeBackground": "Changer l'Arrière-plan",
-    "voiceInput": "Saisie Vocale",
-    "stopRecording": "Arrêter l'Enregistrement",
-    "addList": "Ajouter une Liste",
-    "bulletList": "Liste à Puces",
-    "numberedList": "Liste Numérotée",
-    "listening": "Écoute... Parlez maintenant",
-    "enhanceEntry": "Utilisez la voix, les images et le formatage pour améliorer votre entrée",
-    "journalingTips": "Conseils de Journal",
-    "tip1": "Écrivez librement sans jugement",
-    "tip2": "Soyez honnête avec vos sentiments",
-    "tip3": "Utilisez des suggestions quand vous êtes bloqué",
-    "tip4": "Révisez les entrées passées pour suivre votre croissance",
-    "prompts": {
-      "gratitude": "Quelles sont les trois choses pour lesquelles vous êtes reconnaissant aujourd'hui ?",
-      "challenge": "Quel défi avez-vous affronté aujourd'hui et comment l'avez-vous géré ?",
-      "joy": "Qu'est-ce qui vous a apporté de la joie aujourd'hui ?",
-      "goals": "Quels progrès avez-vous faits vers vos objectifs ?",
-      "lesson": "Quelle est une chose que vous avez apprise aujourd'hui ?",
-      "smile": "Écrivez sur quelque chose qui vous a fait sourire",
-      "feelings": "Comment vous sentez-vous maintenant et pourquoi ?",
-      "improve": "Quelle est une chose que vous aimeriez améliorer demain ?"
+    "subtitle": "Réfléchissez sur vos pensées et expériences",
+    "newEntry": "Nouvelle entrée",
+    "yourEntries": "Vos entrées",
+    "searchEntries": "Rechercher dans votre journal",
+    "entriesCount": "{{count}} entrées",
+    "writeYourThoughts": "Écrivez vos pensées...",
+    "saveEntry": "Enregistrer",
+    "deleteEntry": "Supprimer",
+    "editEntry": "Modifier"
+  },
+
+  "habits": {
+    "title": "Habitudes",
+    "subtitle": "Créez des habitudes positives durables",
+    "addHabit": "Nouvelle habitude",
+    "yourHabits": "Vos habitudes",
+    "activeHabits": "{{count}} habitudes actives",
+    "todayProgress": "Progression du jour",
+    "markComplete": "Marquer comme terminé",
+    "habitName": "Nom de l'habitude",
+    "frequency": "Fréquence",
+    "daily": "Quotidien",
+    "weekly": "Hebdomadaire",
+    "currentStreak": "{{count}} jours consécutifs"
+  },
+
+  "visualization": {
+    "title": "Visualisation",
+    "subtitle": "Manifestez vos rêves par l'imagerie guidée",
+    "selectScenario": "Choisissez votre scénario",
+    "startVisualization": "Commencer",
+    "yourGoal": "Quelle est votre vision ?",
+    "saveVisualization": "Enregistrer"
+  },
+
+  "visionBoard": {
+    "title": "Tableau de vision",
+    "subtitle": "Créez une carte visuelle de vos rêves",
+    "createNew": "Nouveau tableau",
+    "yourBoards": "Vos tableaux de vision",
+    "addImage": "Ajouter une image",
+    "addText": "Ajouter du texte",
+    "saveBoard": "Enregistrer",
+    "deleteBoard": "Supprimer"
+  },
+
+  "aiCoach": {
+    "title": "Coach IA",
+    "subtitle": "Votre compagnon de développement personnel",
+    "startConversation": "Commencer une conversation",
+    "typeMessage": "Posez-moi une question...",
+    "send": "Envoyer",
+    "thinking": "Je réfléchis...",
+    "suggestedTopics": "Sujets suggérés"
+  },
+
+  "settings": {
+    "title": "Paramètres",
+    "general": "Général",
+    "account": "Compte",
+    "privacy": "Confidentialité",
+    "language": {
+      "title": "Langue",
+      "description": "Choisissez votre langue préférée",
+      "confirmChange": "Souhaitez-vous changer la langue en",
+      "confirm": "Oui, changer la langue",
+      "cancel": "Annuler",
+      "changed": "Langue modifiée avec succès"
     },
-    "backgrounds": {
-      "default": "Par Défaut",
-      "calm": "Bleu Calme",
-      "warm": "Coucher de Soleil Chaud",
-      "nature": "Vert Nature",
-      "lavender": "Rêve Lavande"
+    "theme": {
+      "title": "Thème",
+      "light": "Clair",
+      "dark": "Sombre",
+      "system": "Système"
     },
-    "moods": {
-      "all": "Toutes les Humeurs",
-      "neutral": "Neutre",
-      "happy": "Heureux",
-      "sad": "Triste",
-      "reflective": "Réfléchi"
+    "notifications": {
+      "title": "Notifications",
+      "email": "Notifications par e-mail",
+      "push": "Notifications push"
+    },
+    "subscription": {
+      "title": "Abonnement",
+      "currentPlan": "Plan actuel",
+      "managePlan": "Gérer le plan",
+      "billingHistory": "Historique de facturation"
     }
+  },
+
+  "languageNames": {
+    "en": "English",
+    "fr": "Français",
+    "es": "Español",
+    "ar": "العربية"
+  },
+
+  "time": {
+    "today": "Aujourd'hui",
+    "yesterday": "Hier",
+    "thisWeek": "Cette semaine",
+    "thisMonth": "Ce mois-ci",
+    "daysAgo": "Il y a {{count}} jours",
+    "weeksAgo": "Il y a {{count}} semaines"
   }
 }
