@@ -15,7 +15,16 @@
     "learnMore": "En savoir plus",
     "viewAll": "Tout voir",
     "success": "Succès !",
-    "error": "Une erreur s'est produite"
+    "error": "Une erreur s'est produite",
+    "loadMore": "Charger plus",
+    "saveEntry": "Enregistrer",
+    "saveChanges": "Enregistrer les modifications",
+    "cancel": "Annuler",
+    "deleteConfirm": "Êtes-vous sûr de vouloir supprimer ceci ?",
+    "deleted": "Supprimé",
+    "removed": "Élément supprimé avec succès",
+    "retry": "Réessayer",
+    "tryAgain": "Réessayer"
   },
 
   "auth": {
@@ -66,10 +75,13 @@
     "photoUpdated": "Votre photo de profil a été mise à jour",
     "uploadFailed": "Une erreur inattendue s'est produite",
     "stats": {
-      "totalStreakDays": "Total de jours consécutifs",
-      "meditationStreak": "Série de méditations",
-      "journalEntries": "Entrées de journal",
-      "achievements": "Réalisations"
+      "totalStreakDays": "Jours consécutifs",
+      "meditationStreak": "Série méditation",
+      "journalEntries": "Entrées journal",
+      "achievements": "Réalisations",
+      "dayStreak": "Série jours",
+      "totalEntries": "Total entrées",
+      "bestStreak": "Meilleure série"
     },
     "activities": {
       "yourActivities": "Vos activités",
@@ -160,7 +172,24 @@
     "addEntry": "Ajouter une entrée",
     "yourEntries": "Vos entrées",
     "entriesThisWeek": "{{count}} entrées cette semaine",
-    "noEntries": "Commencez votre pratique de gratitude aujourd'hui"
+    "noEntries": "Commencez votre pratique de gratitude aujourd'hui",
+    "myJournal": "Mon journal",
+    "promptLibrary": "Bibliothèque d'invites",
+    "startJourney": "Commencez votre voyage de gratitude",
+    "clickPlus": "Cliquez sur le bouton + pour écrire votre première entrée",
+    "editEntry": "Modifier l'entrée",
+    "newEntry": "Nouvelle entrée",
+    "dialogDesc": "Prenez un moment pour réfléchir à ce pour quoi vous êtes reconnaissant",
+    "placeholder": "Écrivez vos pensées ici... Prenez votre temps et soyez précis.",
+    "tags": "Tags (optionnel)",
+    "tagsPlaceholder": "famille, santé, carrière, amis (séparés par des virgules)",
+    "tagsHelp": "Les tags aident à organiser vos entrées",
+    "entrySaved": "Entrée enregistrée !",
+    "entryUpdated": "Entrée mise à jour !",
+    "entrySavedDesc": "Votre entrée de gratitude a été enregistrée",
+    "entryRecorded": "Votre gratitude a été enregistrée",
+    "practice": "PRATIQUE DE GRATITUDE",
+    "signInDesc": "Créez un compte pour écrire et suivre votre gratitude quotidienne"
   },
 
   "journaling": {
@@ -173,7 +202,68 @@
     "writeYourThoughts": "Écrivez vos pensées...",
     "saveEntry": "Enregistrer",
     "deleteEntry": "Supprimer",
-    "editEntry": "Modifier"
+    "editEntry": "Modifier",
+    "totalEntries": "Total entrées",
+    "daysJournaling": "Jours de journal",
+    "thisWeek": "Cette semaine",
+    "avgWords": "Mots moy.",
+    "startWriting": "Commencez à écrire ici...",
+    "attachImage": "Joindre une image",
+    "uploadPhoto": "Télécharger une photo",
+    "insertImage": "Insérer une image",
+    "addImage": "Ajouter une image",
+    "changeBackground": "Changer le fond",
+    "voiceInput": "Entrée vocale",
+    "stopRecording": "Arrêter l'enregistrement",
+    "addList": "Ajouter une liste",
+    "bulletList": "Liste à puces",
+    "numberedList": "Liste numérotée",
+    "listening": "Écoute...",
+    "enhanceEntry": "Améliorez votre entrée avec des médias",
+    "filterByMood": "Filtrer par humeur",
+    "startJourney": "Commencez votre journal",
+    "noMatches": "Aucune entrée ne correspond",
+    "writeFirst": "Cliquez sur + pour écrire votre première entrée",
+    "adjustFilters": "Essayez d'ajuster vos filtres",
+    "updateThoughts": "Mettez à jour vos pensées",
+    "updateEntry": "Mettre à jour le texte...",
+    "journalingTips": "Conseils de journalisation",
+    "tip1": "Écrivez librement sans jugement",
+    "tip2": "Concentrez-vous sur vos sentiments",
+    "tip3": "Essayez d'écrire quotidiennement",
+    "tip4": "Revoyez les entrées passées",
+    "writingPrompt": "Suggestion d'écriture",
+    "newPrompt": "Nouvelle suggestion",
+    "featureComingSoon": "Téléchargement d'image bientôt disponible !",
+    "entrySaved": "Entrée enregistrée",
+    "entryAdded": "Votre nouvelle entrée a été ajoutée.",
+    "entryUpdated": "Entrée mise à jour",
+    "changesSaved": "Vos modifications ont été enregistrées.",
+    "authRequired": "Veuillez vous connecter pour accéder à votre journal",
+    "moods": {
+      "all": "Toutes",
+      "neutral": "Neutre",
+      "happy": "Heureux",
+      "sad": "Triste",
+      "reflective": "Pensif"
+    },
+    "prompts": {
+      "gratitude": "Qu'est-ce qui vous a fait sourire aujourd'hui ?",
+      "challenge": "Quel défi avez-vous surmonté récemment ?",
+      "joy": "Décrivez un moment de pure joie.",
+      "goals": "Quelle est une petite étape vers votre objectif ?",
+      "lesson": "Qu'avez-vous appris sur vous-même aujourd'hui ?",
+      "smile": "Qui vous a fait sourire aujourd'hui et pourquoi ?",
+      "feelings": "Comment vous sentez-vous maintenant ?",
+      "improve": "Que pouvez-vous améliorer demain ?"
+    },
+    "backgrounds": {
+      "default": "Défaut",
+      "calm": "Calme",
+      "warm": "Chaud",
+      "nature": "Nature",
+      "lavender": "Lavande"
+    }
   },
 
   "habits": {

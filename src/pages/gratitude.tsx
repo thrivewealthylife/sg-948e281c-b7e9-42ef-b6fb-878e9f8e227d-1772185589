@@ -62,6 +62,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { gratitudeFavoritesService } from "@/services/gratitudeFavoritesService";
 import type { Database } from "@/integrations/supabase/types";
 import { DEFAULT_CARD_GRID } from "@/lib/utils";
+import { useI18n } from "@/contexts/I18nContext";
 
 type GratitudeEntry = Database["public"]["Tables"]["gratitude_entries"]["Row"];
 
@@ -77,6 +78,7 @@ export default function GratitudePage() {
   const router = useRouter();
   const { user } = useUniversalAuth();
   const { toast } = useToast();
+  const { t } = useI18n();
 
   // Prompt library state
   const [gratitudePrompts, setGratitudePrompts] = useState<GratitudeItem[]>([]);
@@ -179,8 +181,8 @@ export default function GratitudePage() {
     } catch (error) {
       console.error("Error loading entries:", error);
       toast({
-        title: "Error loading entries",
-        description: "Please try refreshing the page",
+        title: t('common.error', "Error loading entries"),
+        description: t('common.tryRefresh', "Please try refreshing the page"),
         variant: "destructive",
       });
     } finally {
@@ -218,8 +220,8 @@ export default function GratitudePage() {
         });
         
         toast({
-          title: "Entry updated!",
-          description: "Your gratitude entry has been saved",
+          title: t('gratitude.entryUpdated', "Entry updated!"),
+          description: t('gratitude.entrySavedDesc', "Your gratitude entry has been saved"),
         });
       } else {
         const newEntry = await gratitudeJournalService.createEntry({
@@ -233,8 +235,8 @@ export default function GratitudePage() {
         setEntries([newEntry, ...entries]);
         
         toast({
-          title: "Entry saved!",
-          description: "Your gratitude has been recorded",
+          title: t('gratitude.entrySaved', "Entry saved!"),
+          description: t('gratitude.entryRecorded', "Your gratitude has been recorded"),
         });
       }
 
@@ -249,8 +251,8 @@ export default function GratitudePage() {
     } catch (error) {
       console.error("Error saving entry:", error);
       toast({
-        title: "Error saving entry",
-        description: "Please try again",
+        title: t('common.error', "Error saving entry"),
+        description: t('common.tryAgain', "Please try again"),
         variant: "destructive",
       });
     } finally {
@@ -267,7 +269,7 @@ export default function GratitudePage() {
   };
 
   const handleDeleteEntry = async (entryId: string) => {
-    if (!confirm("Are you sure you want to delete this entry?")) return;
+    if (!confirm(t('common.deleteConfirm', "Are you sure you want to delete this entry?"))) return;
     
     try {
       await gratitudeJournalService.deleteEntry(entryId);
@@ -275,14 +277,14 @@ export default function GratitudePage() {
       await loadStats();
       
       toast({
-        title: "Entry deleted",
-        description: "Your entry has been removed",
+        title: t('common.deleted', "Entry deleted"),
+        description: t('common.removed', "Your entry has been removed"),
       });
     } catch (error) {
       console.error("Error deleting entry:", error);
       toast({
-        title: "Error deleting entry",
-        description: "Please try again",
+        title: t('common.error', "Error deleting entry"),
+        description: t('common.tryAgain', "Please try again"),
         variant: "destructive",
       });
     }
@@ -297,13 +299,13 @@ export default function GratitudePage() {
       await loadStats();
       
       toast({
-        title: !currentStatus ? "Added to favorites" : "Removed from favorites",
+        title: !currentStatus ? t('affirmations.addedToFavorites', "Added to favorites") : t('affirmations.removedFromFavorites', "Removed from favorites"),
       });
     } catch (error) {
       console.error("Error toggling favorite:", error);
       toast({
-        title: "Error updating favorite",
-        description: "Please try again",
+        title: t('common.error', "Error updating favorite"),
+        description: t('common.tryAgain', "Please try again"),
         variant: "destructive",
       });
     }
@@ -332,8 +334,8 @@ export default function GratitudePage() {
   const handlePlayerFavoriteToggle = async () => {
     if (!user || !playerGratitude?.id) {
       toast({
-        title: "Sign in required",
-        description: "Please sign in to save favorites",
+        title: t('auth.signInRequired', "Sign in required"),
+        description: t('auth.signInToSave', "Please sign in to save favorites"),
         variant: "destructive"
       });
       return;
@@ -344,13 +346,13 @@ export default function GratitudePage() {
       setCurrentIsFavorited(newFavStatus);
       
       toast({
-        title: newFavStatus ? "Added to favorites" : "Removed from favorites",
+        title: newFavStatus ? t('affirmations.addedToFavorites', "Added to favorites") : t('affirmations.removedFromFavorites', "Removed from favorites"),
       });
     } catch (error) {
       console.error("Error toggling favorite:", error);
       toast({
-        title: "Error",
-        description: "Failed to update favorite status",
+        title: t('common.error', "Error"),
+        description: t('common.updateFailed', "Failed to update favorite status"),
         variant: "destructive"
       });
     }
@@ -410,13 +412,13 @@ export default function GratitudePage() {
             <CardContent className="pt-6 text-center space-y-4">
               <BookHeart className="w-16 h-16 text-muted-foreground mx-auto" />
               <div className="space-y-2">
-                <h3 className="text-lg font-semibold">Sign in to start your gratitude journal</h3>
+                <h3 className="text-lg font-semibold">{t('auth.signInRequired', "Sign in to start your gratitude journal")}</h3>
                 <p className="text-sm text-muted-foreground">
-                  Create an account to write and track your daily gratitude
+                  {t('gratitude.signInDesc', "Create an account to write and track your daily gratitude")}
                 </p>
               </div>
               <Button onClick={() => router.push("/login")} className="w-full">
-                Sign In
+                {t('auth.signIn', "Sign In")}
               </Button>
             </CardContent>
           </Card>
@@ -449,12 +451,12 @@ export default function GratitudePage() {
                   <ArrowLeft className="w-5 h-5" />
                 </button>
                 <h1 className="text-3xl sm:text-4xl font-bold text-white leading-tight drop-shadow-lg">
-                  Gratitude Journal
+                  {t('gratitude.title', "Gratitude Journal")}
                 </h1>
               </div>
               
               <p className="text-sm sm:text-base text-white/90 max-w-2xl leading-relaxed drop-shadow ml-14">
-                Cultivate appreciation through daily reflection
+                {t('gratitude.subtitle', "Cultivate appreciation through daily reflection")}
               </p>
             </div>
           </div>
@@ -480,7 +482,7 @@ export default function GratitudePage() {
                 }`}
               >
                 <BookHeart className="w-4 h-4 mr-2" />
-                My Journal
+                {t('gratitude.myJournal', "My Journal")}
               </Button>
               <Button
                 variant={activeView === "library" ? "default" : "ghost"}
@@ -492,7 +494,7 @@ export default function GratitudePage() {
                 }`}
               >
                 <Sparkles className="w-4 h-4 mr-2" />
-                Prompt Library
+                {t('gratitude.promptLibrary', "Prompt Library")}
               </Button>
             </div>
           </div>
@@ -509,7 +511,7 @@ export default function GratitudePage() {
                       </div>
                       <div className="text-center">
                         <p className="text-2xl font-bold text-foreground whitespace-nowrap">{stats.currentStreak}</p>
-                        <p className="text-xs text-muted-foreground whitespace-nowrap">Day Streak</p>
+                        <p className="text-xs text-muted-foreground whitespace-nowrap">{t('profile.stats.dayStreak', "Day Streak")}</p>
                       </div>
                     </div>
                     
@@ -519,7 +521,7 @@ export default function GratitudePage() {
                       </div>
                       <div className="text-center">
                         <p className="text-2xl font-bold text-foreground whitespace-nowrap">{stats.totalEntries}</p>
-                        <p className="text-xs text-muted-foreground whitespace-nowrap">Total Entries</p>
+                        <p className="text-xs text-muted-foreground whitespace-nowrap">{t('profile.stats.totalEntries', "Total Entries")}</p>
                       </div>
                     </div>
                     
@@ -529,7 +531,7 @@ export default function GratitudePage() {
                       </div>
                       <div className="text-center">
                         <p className="text-2xl font-bold text-foreground whitespace-nowrap">{stats.entriesThisWeek}</p>
-                        <p className="text-xs text-muted-foreground whitespace-nowrap">This Week</p>
+                        <p className="text-xs text-muted-foreground whitespace-nowrap">{t('time.thisWeek', "This Week")}</p>
                       </div>
                     </div>
                     
@@ -539,7 +541,7 @@ export default function GratitudePage() {
                       </div>
                       <div className="text-center">
                         <p className="text-2xl font-bold text-foreground whitespace-nowrap">{stats.longestStreak}</p>
-                        <p className="text-xs text-muted-foreground whitespace-nowrap">Best Streak</p>
+                        <p className="text-xs text-muted-foreground whitespace-nowrap">{t('profile.stats.bestStreak', "Best Streak")}</p>
                       </div>
                     </div>
                   </div>
@@ -554,7 +556,7 @@ export default function GratitudePage() {
                       <div className="relative flex-1">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                         <Input
-                          placeholder="Search your entries..."
+                          placeholder={t('journaling.searchEntries', "Search your entries...")}
                           value={searchTerm}
                           onChange={(e) => setSearchTerm(e.target.value)}
                           className="pl-10"
@@ -565,7 +567,7 @@ export default function GratitudePage() {
                           <Filter className="w-4 h-4" />
                         </SelectTrigger>
                         <SelectContent align="end">
-                          <SelectItem value="all">All Moods</SelectItem>
+                          <SelectItem value="all">{t('affirmations.allCategories', "All Moods")}</SelectItem>
                           {MOODS.map(mood => (
                             <SelectItem key={mood.value} value={mood.value}>
                               {mood.label}
@@ -589,12 +591,12 @@ export default function GratitudePage() {
                     <BookHeart className="w-16 h-16 text-muted-foreground/30 mx-auto" />
                     <div className="space-y-2">
                       <h4 className="text-lg font-semibold text-foreground">
-                        {entries.length === 0 ? "Start your gratitude journey" : "No entries match your filters"}
+                        {entries.length === 0 ? t('gratitude.startJourney', "Start your gratitude journey") : t('journaling.noMatches', "No entries match your filters")}
                       </h4>
                       <p className="text-sm text-muted-foreground max-w-md mx-auto">
                         {entries.length === 0 
-                          ? "Click the + button to write your first gratitude entry"
-                          : "Try adjusting your search or filter criteria"}
+                          ? t('gratitude.clickPlus', "Click the + button to write your first gratitude entry")
+                          : t('journaling.adjustFilters', "Try adjusting your search or filter criteria")}
                       </p>
                     </div>
                   </CardContent>
@@ -725,7 +727,7 @@ export default function GratitudePage() {
                       onClick={() => router.push("/gratitude")}
                       className="text-muted-foreground hover:text-foreground uppercase text-sm font-medium"
                     >
-                      ALL CATEGORIES
+                      {t('affirmations.allCategories', "ALL CATEGORIES")}
                     </Button>
                   </div>
                   {isLoadingPrompts ? (
@@ -736,7 +738,7 @@ export default function GratitudePage() {
                     </div>
                   ) : selectedCategoryItems.length === 0 ? (
                     <div className="text-sm text-muted-foreground py-8">
-                      No prompts found in this category.
+                      {t('affirmations.noAffirmations', "No affirmations found in this category.")}
                     </div>
                   ) : (
                     <div className={DEFAULT_CARD_GRID}>
@@ -948,16 +950,16 @@ export default function GratitudePage() {
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-2xl">
-              {editingEntry ? "Edit Gratitude Entry" : "New Gratitude Entry"}
+              {editingEntry ? t('gratitude.editEntry', "Edit Gratitude Entry") : t('gratitude.newEntry', "New Gratitude Entry")}
             </DialogTitle>
             <DialogDescription>
-              Take a moment to reflect on what you're grateful for today
+              {t('gratitude.dialogDesc', "Take a moment to reflect on what you're grateful for today")}
             </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-6 py-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">How are you feeling?</label>
+              <label className="text-sm font-medium">{t('home.howFeeling', "How are you feeling?")}</label>
               <div className="grid grid-cols-5 gap-2">
                 {MOODS.map((mood) => {
                   const MoodIcon = mood.icon;
@@ -980,9 +982,9 @@ export default function GratitudePage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">What are you grateful for today?</label>
+              <label className="text-sm font-medium">{t('gratitude.whatGratefulFor', "What are you grateful for today?")}</label>
               <Textarea
-                placeholder="Write your thoughts here... Take your time and be specific about what brings you gratitude today."
+                placeholder={t('gratitude.placeholder', "Write your thoughts here... Take your time and be specific about what brings you gratitude today.")}
                 value={entryText}
                 onChange={(e) => setEntryText(e.target.value)}
                 className="min-h-[200px] text-base leading-relaxed"
@@ -990,14 +992,14 @@ export default function GratitudePage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">Tags (optional)</label>
+              <label className="text-sm font-medium">{t('gratitude.tags', "Tags (optional)")}</label>
               <Input
-                placeholder="family, health, career, friends (comma-separated)"
+                placeholder={t('gratitude.tagsPlaceholder', "family, health, career, friends (comma-separated)")}
                 value={entryTags}
                 onChange={(e) => setEntryTags(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Tags help organize your entries into categories
+                {t('gratitude.tagsHelp', "Tags help organize your entries into categories")}
               </p>
             </div>
 
@@ -1010,12 +1012,12 @@ export default function GratitudePage() {
                 {savingEntry ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Saving...
+                    {t('common.save', "Saving...")}
                   </>
                 ) : (
                   <>
                     <Heart className="w-4 h-4 mr-2" />
-                    {editingEntry ? "Update Entry" : "Save Entry"}
+                    {editingEntry ? t('common.edit', "Update Entry") : t('common.save', "Save Entry")}
                   </>
                 )}
               </Button>
@@ -1027,7 +1029,7 @@ export default function GratitudePage() {
                 }}
                 disabled={savingEntry}
               >
-                Cancel
+                {t('common.cancel', "Cancel")}
               </Button>
             </div>
           </div>
@@ -1038,7 +1040,7 @@ export default function GratitudePage() {
       {showPlayer && playerGratitude && (
         <ImmersiveMediaPlayer
           title={playerGratitude.prompt}
-          subtitle="GRATITUDE PRACTICE"
+          subtitle={t('gratitude.practice', "GRATITUDE PRACTICE")}
           category={playerGratitude.category}
           coverImage={playerGratitude.image_url || undefined}
           audioUrl={playerGratitude.audio_url || undefined}
