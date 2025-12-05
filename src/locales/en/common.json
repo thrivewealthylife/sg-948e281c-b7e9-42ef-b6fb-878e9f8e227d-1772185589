@@ -15,7 +15,9 @@
     "learnMore": "Learn More",
     "viewAll": "View All",
     "success": "Success!",
-    "error": "Something went wrong"
+    "error": "Something went wrong",
+    "audio": "Audio",
+    "text": "Text"
   },
 
   "auth": {
@@ -28,7 +30,9 @@
     "noAccount": "Don't have an account?",
     "hasAccount": "Already have an account?",
     "continueWithGoogle": "Continue with Google",
-    "continueWithFacebook": "Continue with Facebook"
+    "continueWithFacebook": "Continue with Facebook",
+    "signInRequired": "Sign in required",
+    "signInToSave": "Please sign in to save favorites"
   },
 
   "nav": {
@@ -40,20 +44,134 @@
     "aiCoach": "AI Coach",
     "stats": "Stats",
     "profile": "Profile",
-    "settings": "Settings"
+    "settings": "Settings",
+    "menu": "Menu",
+    "main": "Main",
+    "dailyExercises": "Daily Exercises",
+    "tagline": "Transform Your Life"
+  },
+  "exercises": {
+    "meditation": {
+      "title": "Meditation",
+      "description": "Find inner peace"
+    },
+    "affirmations": {
+      "title": "Affirmations",
+      "description": "Rewire your mindset"
+    },
+    "visualization": {
+      "title": "Visualization",
+      "description": "Manifest your dreams"
+    },
+    "gratitude": {
+      "title": "Gratitude",
+      "description": "Cultivate appreciation"
+    },
+    "visionBoard": {
+      "title": "Vision Board",
+      "description": "Create visual goals"
+    },
+    "habits": {
+      "title": "Habits",
+      "description": "Build positive routines"
+    },
+    "journaling": {
+      "title": "Journaling",
+      "description": "Reflect and grow"
+    },
+    "quickReset": {
+      "title": "Quick Reset",
+      "description": "Instant calm"
+    }
+  },
+  "user": {
+    "profile": "Profile",
+    "settings": "Settings",
+    "signOut": "Sign Out",
+    "adminAccess": "Admin Access",
+    "freePlan": "Free Plan",
+    "premiumPlan": "Premium",
+    "lifetimePlan": "Lifetime"
   },
 
   "home": {
     "greeting": {
       "morning": "Good Morning",
       "afternoon": "Good Afternoon",
-      "evening": "Good Evening"
+      "evening": "Good Evening",
+      "night": "Good Night"
     },
-    "welcomeBack": "Welcome back, {{name}}",
-    "howFeeling": "How are you feeling today?",
+    "welcome": "Welcome back",
+    "newUser": "Welcome to your transformation journey",
+    "pickUpWhereLeft": "Pick up where you left off",
     "continueJourney": "Continue Your Journey",
-    "quickActions": "Quick Actions",
-    "dayStreak": "{{count}}-day streak"
+    "stepsProgress": "{{current}} of {{total}} steps • {{percent}}% done",
+    "moodResponse": {
+      "stressed": {
+        "primary": "I see you're feeling tense. Let's shift that energy right now.",
+        "secondary": "An 8-minute Emotional Reset will help you feel calm and centered again.",
+        "cta": "Start Emotional Reset"
+      },
+      "tired": {
+        "primary": "Feeling low energy? Let's recharge your mind and body.",
+        "secondary": "A quick energizing practice will help you feel refreshed and ready.",
+        "cta": "Recharge Now"
+      },
+      "energized": {
+        "primary": "You're in a powerful state! Let's channel this energy into transformation.",
+        "secondary": "Your mind is sharp - perfect time for deep inner work.",
+        "cta": "Start Deep Practice"
+      },
+      "peaceful": {
+        "primary": "Beautiful energy! Let's amplify this gratitude and peace.",
+        "secondary": "Deepening this state will create lasting transformation.",
+        "cta": "Deepen Your Peace"
+      }
+    },
+    "contextual": {
+      "activeSession": {
+        "primary": "You started your transformation earlier — let's finish what you began.",
+        "secondary": "{{count}} more steps to complete today's journey.",
+        "cta": "Continue Session"
+      },
+      "completed": {
+        "primary": "You crushed it today! Completed {{count}} sessions, {{minutes}} minutes invested.",
+        "secondary": "Ready for more transformation work, or shall we celebrate your wins?",
+        "cta": "Explore More"
+      },
+      "morning": {
+        "primary": "It's {{time}} — Perfect time to align your energy for the day ahead.",
+        "secondary": "Start your Morning Routine and set the tone for success",
+        "streak": "Start your Morning Routine and keep your {{count}}-day streak alive",
+        "cta": "Start Morning Routine"
+      },
+      "afternoon": {
+        "primary": "Midday energy dip? Time to recharge and refocus.",
+        "secondary": "A 5-minute reset can transform your afternoon.",
+        "streak": "A quick reset will keep your {{count}}-day streak alive",
+        "cta": "Start Quick Reset"
+      },
+      "evening": {
+        "primary": "Time to transition from doing to being.",
+        "secondary": "An evening practice helps you release and restore.",
+        "streak": "End your day strong with an evening practice and maintain that {{count}}-day streak",
+        "cta": "Start Evening Practice"
+      },
+      "night": {
+        "primary": "Rest is part of the transformation.",
+        "secondary": "Perhaps a gentle reflection before sleep?",
+        "cta": "Gentle Reflection"
+      }
+    },
+    "mood": {
+      "question": "How are you feeling today?",
+      "grateful": "Grateful",
+      "motivated": "Motivated",
+      "peaceful": "Peaceful",
+      "anxious": "Anxious",
+      "tired": "Tired",
+      "excited": "Excited"
+    }
   },
 
   "profile": {
@@ -125,23 +243,30 @@
   },
 
   "affirmations": {
+    "dailyTitle": "Daily Affirmations",
+    "subtitle": "Rewire your mindset with powerful positive affirmations",
     "title": "Affirmations",
-    "subtitle": "Rewire your mindset with powerful affirmations",
-    "yourStats": "Your Stats",
-    "playsToday": "Plays Today",
-    "totalPlays": "Total Plays",
-    "favorited": "Favorited",
-    "categories": "Categories",
-    "allCategories": "All Categories",
-    "playNow": "Play Now",
-    "addToFavorites": "Add to Favorites",
-    "removeFromFavorites": "Remove from Favorites",
-    "shareAffirmation": "Share"
+    "stats": {
+      "played": "Plays Today",
+      "favorites": "Favorites",
+      "categories": "Categories",
+      "activeUsers": "Active Users"
+    },
+    "allCategories": "ALL CATEGORIES",
+    "noAffirmations": "No affirmations found in this category.",
+    "addedToFavorites": "Added to favorites",
+    "removedFromFavorites": "Removed from favorites",
+    "favoriteError": "Failed to update favorite status",
+    "playingFrom": "PLAYING FROM THE",
+    "viewAll": "View All",
+    "play": "Play",
+    "pause": "Pause"
   },
 
   "meditation": {
-    "title": "Meditation",
-    "subtitle": "Find inner peace through guided sessions",
+    "title": "Guided Meditations",
+    "subtitle": "Transform your mind and connect with your inner wisdom",
+    "library": "Meditation Library",
     "yourStreak": "Your Streak",
     "minutesToday": "Minutes Today",
     "totalSessions": "Total Sessions",
@@ -150,7 +275,21 @@
     "startSession": "Start Session",
     "pauseSession": "Pause",
     "resumeSession": "Resume",
-    "endSession": "End Session"
+    "endSession": "End Session",
+    "stats": {
+      "sessions": "Sessions",
+      "categories": "Categories",
+      "practitioners": "Practitioners"
+    },
+    "allCategories": "ALL CATEGORIES",
+    "noMeditations": "No meditations found in this category.",
+    "defaultDuration": "10 Min",
+    "addedToFavorites": "Added to favorites",
+    "removedFromFavorites": "Removed from favorites",
+    "addedDescription": "This meditation has been added to your favorites",
+    "removedDescription": "This meditation has been removed from your favorites",
+    "favoriteError": "Failed to update favorite status",
+    "playingFrom": "PLAYING FROM THE"
   },
 
   "gratitude": {

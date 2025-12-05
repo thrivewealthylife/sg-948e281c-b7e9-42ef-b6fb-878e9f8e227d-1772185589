@@ -65,7 +65,7 @@ export function I18nProvider({ children, defaultLang = "en" }: I18nProviderProps
   const t = useCallback(
     (key: string, params?: Record<string, string | number> | string, fallback?: string) => {
       const dict = dictionaries[lang] || dictionaries.en;
-      let val = getNested(dict, key);
+      const val = getNested(dict, key);
       
       // Handle fallback if val is missing
       if (typeof val !== "string") {
@@ -73,14 +73,16 @@ export function I18nProvider({ children, defaultLang = "en" }: I18nProviderProps
         return fallback ?? key;
       }
 
+      let result: string = val;
+
       // Handle interpolation
       if (params && typeof params === 'object') {
         Object.entries(params).forEach(([k, v]) => {
-          val = val.replace(new RegExp(`{{${k}}}`, "g"), String(v));
+          result = result.replace(new RegExp(`{{${k}}}`, "g"), String(v));
         });
       }
 
-      return val;
+      return result;
     },
     [lang]
   );

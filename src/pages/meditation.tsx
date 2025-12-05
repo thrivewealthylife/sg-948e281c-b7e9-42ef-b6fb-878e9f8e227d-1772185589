@@ -31,11 +31,13 @@ import { meditationFavoritesService } from "@/services/meditationFavoritesServic
 import { useMemo } from "react";
 import { DEFAULT_CARD_GRID } from "@/lib/utils";
 import { hybridTtsService, type TTSPreferences } from "@/services/hybridTtsService";
+import { useI18n } from "@/contexts/I18nContext";
 
 export default function MeditationPage() {
   const router = useRouter();
   const { user } = useUniversalAuth();
   const { toast } = useToast();
+  const { t } = useI18n();
   const [meditations, setMeditations] = useState<MeditationItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showPlayer, setShowPlayer] = useState(false);
@@ -182,8 +184,8 @@ export default function MeditationPage() {
   const handlePlayerFavoriteToggle = async () => {
     if (!user || !playerMeditation?.id) {
       toast({
-        title: "Sign in required",
-        description: "Please sign in to save favorites",
+        title: t('auth.signInRequired', "Sign in required"),
+        description: t('auth.signInToSave', "Please sign in to save favorites"),
         variant: "destructive"
       });
       return;
@@ -194,16 +196,16 @@ export default function MeditationPage() {
       setCurrentIsFavorited(newFavStatus);
       
       toast({
-        title: newFavStatus ? "Added to favorites" : "Removed from favorites",
+        title: newFavStatus ? t('meditation.addedToFavorites', "Added to favorites") : t('meditation.removedFromFavorites', "Removed from favorites"),
         description: newFavStatus 
-          ? "This meditation has been added to your favorites" 
-          : "This meditation has been removed from your favorites"
+          ? t('meditation.addedDescription', "This meditation has been added to your favorites")
+          : t('meditation.removedDescription', "This meditation has been removed from your favorites")
       });
     } catch (error) {
       console.error("Error toggling favorite:", error);
       toast({
-        title: "Error",
-        description: "Failed to update favorite status",
+        title: t('common.error', "Error"),
+        description: t('meditation.favoriteError', "Failed to update favorite status"),
         variant: "destructive"
       });
     }
@@ -241,26 +243,26 @@ export default function MeditationPage() {
             <div className="text-center space-y-4 sm:space-y-6 max-w-4xl mx-auto z-10">
               <Badge className="bg-white/25 text-white border-0 backdrop-blur-md hover:bg-white/35 transition-all text-xs sm:text-sm px-3 sm:px-4 py-1 sm:py-1.5 shadow-lg">
                 <Moon className="w-3 h-3 sm:w-4 sm:h-4 mr-1.5" />
-                Meditation Library
+                {t('meditation.library', "Meditation Library")}
               </Badge>
               <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white leading-tight px-4 drop-shadow-lg">
-                Guided Meditations
+                {t('meditation.title', "Guided Meditations")}
               </h1>
               <p className="text-base sm:text-lg md:text-xl text-white/95 max-w-2xl mx-auto leading-relaxed px-4 drop-shadow">
-                Transform your mind and connect with your inner wisdom
+                {t('meditation.subtitle', "Transform your mind and connect with your inner wisdom")}
               </p>
               <div className="flex flex-wrap justify-center gap-4 sm:gap-6 pt-4 px-4">
                 <div className="bg-white/20 backdrop-blur-sm rounded-xl px-4 py-2 sm:px-6 sm:py-3 border border-white/30">
                   <p className="text-xl sm:text-2xl font-bold text-white">{meditations.length}+</p>
-                  <p className="text-xs sm:text-sm text-white/90">Sessions</p>
+                  <p className="text-xs sm:text-sm text-white/90">{t('meditation.stats.sessions', "Sessions")}</p>
                 </div>
                 <div className="bg-white/20 backdrop-blur-sm rounded-xl px-4 py-2 sm:px-6 sm:py-3 border border-white/30">
                   <p className="text-xl sm:text-2xl font-bold text-white">{Object.keys(categorizedMeditations).length}</p>
-                  <p className="text-xs sm:text-sm text-white/90">Categories</p>
+                  <p className="text-xs sm:text-sm text-white/90">{t('meditation.stats.categories', "Categories")}</p>
                 </div>
                 <div className="bg-white/20 backdrop-blur-sm rounded-xl px-4 py-2 sm:px-6 sm:py-3 border border-white/30">
                   <p className="text-xl sm:text-2xl font-bold text-white">3k+</p>
-                  <p className="text-xs sm:text-sm text-white/90">Practitioners</p>
+                  <p className="text-xs sm:text-sm text-white/90">{t('meditation.stats.practitioners', "Practitioners")}</p>
                 </div>
               </div>
             </div>
@@ -284,7 +286,7 @@ export default function MeditationPage() {
                 onClick={() => router.push("/meditation")}
                 className="text-muted-foreground hover:text-foreground uppercase text-sm font-medium"
               >
-                ALL CATEGORIES
+                {t('meditation.allCategories', "ALL CATEGORIES")}
               </Button>
             </div>
             {isLoading ? (
@@ -295,7 +297,7 @@ export default function MeditationPage() {
               </div>
             ) : selectedCategoryItems.length === 0 ? (
               <div className="text-sm text-muted-foreground py-8">
-                No meditations found in this category.
+                {t('meditation.noMeditations', "No meditations found in this category.")}
               </div>
             ) : (
               <div className={DEFAULT_CARD_GRID}>
@@ -334,12 +336,12 @@ export default function MeditationPage() {
                         {meditation.has_audio ? (
                           <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
                             <Volume2 className="w-3 h-3" />
-                            <span className="hidden sm:inline">Audio</span>
+                            <span className="hidden sm:inline">{t('common.audio', "Audio")}</span>
                           </Badge>
                         ) : (
                           <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
                             <BookOpen className="w-3 h-3" />
-                            <span className="hidden sm:inline">Text</span>
+                            <span className="hidden sm:inline">{t('common.text', "Text")}</span>
                           </Badge>
                         )}
                       </div>
@@ -350,7 +352,7 @@ export default function MeditationPage() {
                         </h3>
                         <div className="flex items-center justify-between">
                           <p className="text-xs text-white/90 font-medium">
-                            {meditation.duration || "10 Min"}
+                            {meditation.duration || t('meditation.defaultDuration', "10 Min")}
                           </p>
                         </div>
                       </div>
@@ -387,7 +389,7 @@ export default function MeditationPage() {
                     onClick={() => handleViewAll(category)}
                     className="text-muted-foreground hover:text-foreground uppercase text-sm font-medium"
                   >
-                    VIEW ALL
+                    {t('common.viewAll', "VIEW ALL")}
                     <ChevronRight className="w-4 h-4 ml-1" />
                   </Button>
                 </div>
@@ -445,12 +447,12 @@ export default function MeditationPage() {
                               {meditation.has_audio ? (
                                 <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
                                   <Volume2 className="w-3 h-3" />
-                                  <span className="hidden sm:inline">Audio</span>
+                                  <span className="hidden sm:inline">{t('common.audio', "Audio")}</span>
                                 </Badge>
                               ) : (
                                 <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
                                   <BookOpen className="w-3 h-3" />
-                                  <span className="hidden sm:inline">Text</span>
+                                  <span className="hidden sm:inline">{t('common.text', "Text")}</span>
                                 </Badge>
                               )}
                             </div>
@@ -461,7 +463,7 @@ export default function MeditationPage() {
                               </h3>
                               <div className="flex items-center justify-between">
                                 <p className="text-xs text-white/90 font-medium">
-                                  {meditation.duration || "10 Min"}
+                                  {meditation.duration || t('meditation.defaultDuration', "10 Min")}
                                 </p>
                               </div>
                             </div>
@@ -483,7 +485,7 @@ export default function MeditationPage() {
       {showPlayer && playerMeditation && (
         <ImmersiveMediaPlayer
           title={playerMeditation.title || playerMeditation.description}
-          subtitle="PLAYING FROM THE"
+          subtitle={t('meditation.playingFrom', "PLAYING FROM THE")}
           category={playerMeditation.category}
           coverImage={playerMeditation.image_url || undefined}
           audioUrl={playerMeditation.audio_url || undefined}

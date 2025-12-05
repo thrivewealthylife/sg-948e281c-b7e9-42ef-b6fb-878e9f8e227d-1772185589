@@ -32,11 +32,13 @@ import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DEFAULT_CARD_GRID } from "@/lib/utils";
 import { hybridTtsService, type TTSPreferences } from "@/services/hybridTtsService";
+import { useI18n } from "@/contexts/I18nContext";
 
 export default function AffirmationsPage() {
   const router = useRouter();
   const { user } = useUniversalAuth();
   const { toast } = useToast();
+  const { t } = useI18n();
   const [affirmations, setAffirmations] = useState<AffirmationItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showPlayer, setShowPlayer] = useState(false);
@@ -145,8 +147,8 @@ export default function AffirmationsPage() {
   const handlePlayerFavoriteToggle = async () => {
     if (!user || !playerContent?.id) {
       toast({
-        title: "Sign in required",
-        description: "Please sign in to save favorites",
+        title: t('auth.signInRequired', "Sign in required"),
+        description: t('auth.signInToSave', "Please sign in to save favorites"),
         variant: "destructive"
       });
       return;
@@ -157,13 +159,13 @@ export default function AffirmationsPage() {
       setCurrentIsFavorited(newFavStatus);
       
       toast({
-        title: newFavStatus ? "Added to favorites" : "Removed from favorites",
+        title: newFavStatus ? t('affirmations.addedToFavorites', "Added to favorites") : t('affirmations.removedFromFavorites', "Removed from favorites"),
       });
     } catch (error) {
       console.error("Error toggling favorite:", error);
       toast({
-        title: "Error",
-        description: "Failed to update favorite status",
+        title: t('common.error', "Error"),
+        description: t('affirmations.favoriteError', "Failed to update favorite status"),
         variant: "destructive"
       });
     }
@@ -196,12 +198,12 @@ export default function AffirmationsPage() {
                   <ArrowLeft className="w-5 h-5" />
                 </button>
                 <h1 className="text-3xl sm:text-4xl font-bold text-white leading-tight drop-shadow-lg">
-                  Daily Affirmations
+                  {t('affirmations.dailyTitle', "Daily Affirmations")}
                 </h1>
               </div>
               
               <p className="text-sm sm:text-base text-white/90 max-w-2xl leading-relaxed drop-shadow ml-14">
-                Reprogram your subconscious mind with powerful positive statements
+                {t('affirmations.subtitle', "Reprogram your subconscious mind with powerful positive statements")}
               </p>
             </div>
           </div>
@@ -224,7 +226,7 @@ export default function AffirmationsPage() {
                   </div>
                   <div className="text-center">
                     <p className="text-2xl font-bold text-foreground whitespace-nowrap">{affirmations.length}</p>
-                    <p className="text-xs text-muted-foreground whitespace-nowrap">Affirmations</p>
+                    <p className="text-xs text-muted-foreground whitespace-nowrap">{t('affirmations.title', "Affirmations")}</p>
                   </div>
                 </div>
                 
@@ -234,7 +236,7 @@ export default function AffirmationsPage() {
                   </div>
                   <div className="text-center">
                     <p className="text-2xl font-bold text-foreground whitespace-nowrap">{Object.keys(categorizedAffirmations).length}</p>
-                    <p className="text-xs text-muted-foreground whitespace-nowrap">Categories</p>
+                    <p className="text-xs text-muted-foreground whitespace-nowrap">{t('affirmations.stats.categories', "Categories")}</p>
                   </div>
                 </div>
                 
@@ -244,7 +246,7 @@ export default function AffirmationsPage() {
                   </div>
                   <div className="text-center">
                     <p className="text-2xl font-bold text-foreground whitespace-nowrap">5k+</p>
-                    <p className="text-xs text-muted-foreground whitespace-nowrap">Active Users</p>
+                    <p className="text-xs text-muted-foreground whitespace-nowrap">{t('affirmations.stats.activeUsers', "Active Users")}</p>
                   </div>
                 </div>
               </div>
@@ -263,7 +265,7 @@ export default function AffirmationsPage() {
                   onClick={() => router.push("/affirmations")}
                   className="text-muted-foreground hover:text-foreground uppercase text-sm font-medium"
                 >
-                  ALL CATEGORIES
+                  {t('affirmations.allCategories', "ALL CATEGORIES")}
                 </Button>
               </div>
               {isLoading ? (
@@ -274,7 +276,7 @@ export default function AffirmationsPage() {
                 </div>
               ) : selectedCategoryItems.length === 0 ? (
                 <div className="text-sm text-muted-foreground py-8">
-                  No affirmations found in this category.
+                  {t('affirmations.noAffirmations', "No affirmations found in this category.")}
                 </div>
               ) : (
                 <div className={DEFAULT_CARD_GRID}>
@@ -313,12 +315,12 @@ export default function AffirmationsPage() {
                           {affirmation.has_audio ? (
                             <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
                               <Volume2 className="w-3 h-3" />
-                              <span className="hidden sm:inline">Audio</span>
+                              <span className="hidden sm:inline">{t('common.audio', "Audio")}</span>
                             </Badge>
                           ) : (
                             <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
                               <BookOpen className="w-3 h-3" />
-                              <span className="hidden sm:inline">Text</span>
+                              <span className="hidden sm:inline">{t('common.text', "Text")}</span>
                             </Badge>
                           )}
                         </div>
@@ -363,7 +365,7 @@ export default function AffirmationsPage() {
                         onClick={() => handleViewAll(category)}
                         className="text-muted-foreground hover:text-foreground uppercase text-sm font-medium"
                       >
-                        VIEW ALL
+                        {t('common.viewAll', "VIEW ALL")}
                         <ChevronRight className="w-4 h-4 ml-1" />
                       </Button>
                     </div>
@@ -410,12 +412,12 @@ export default function AffirmationsPage() {
                                   {affirmation.has_audio ? (
                                     <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
                                       <Volume2 className="w-3 h-3" />
-                                      <span className="hidden sm:inline">Audio</span>
+                                      <span className="hidden sm:inline">{t('common.audio', "Audio")}</span>
                                     </Badge>
                                   ) : (
                                     <Badge className="bg-white/95 text-gray-900 border-0 backdrop-blur-sm gap-1.5 shadow-lg">
                                       <BookOpen className="w-3 h-3" />
-                                      <span className="hidden sm:inline">Text</span>
+                                      <span className="hidden sm:inline">{t('common.text', "Text")}</span>
                                     </Badge>
                                   )}
                                 </div>
@@ -448,7 +450,7 @@ export default function AffirmationsPage() {
       {showPlayer && playerContent && (
         <ImmersiveMediaPlayer
           title={playerContent.content}
-          subtitle="PLAYING FROM THE"
+          subtitle={t('affirmations.playingFrom', "PLAYING FROM THE")}
           category={playerContent.category}
           coverImage={playerContent.image_url || undefined}
           audioUrl={playerContent.audio_url || undefined}
