@@ -34,6 +34,7 @@ interface Journey {
   recommended: string;
   solves: string[];
   steps: string[];
+  cover_image_url?: string | null; // Added optional property
 }
 
 const TRANSFORMATION_JOURNEYS: Journey[] = [
