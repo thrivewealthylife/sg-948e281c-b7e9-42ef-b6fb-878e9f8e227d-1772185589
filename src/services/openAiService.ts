@@ -176,19 +176,12 @@ export const openAiService = {
     const maxRetries = 2;
     let lastError: Error | null = null;
 
-for (let attempt = 0; attempt <= maxRetries; attempt++) {
-  try {
-    const selectedModel = options?.model || this.config.model;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const selectedModel = options?.model || this.config.model;
 
-    const apiKey = process.env.OPENAI_API_KEY || process.env.NEXT_PUBLIC_OPENAI_API_KEY;
-
-    if (!apiKey || apiKey === "sk-your-actual-openai-api-key-here") {
-      return {
-        message: "OpenAI integration is not configured. Please add your OpenAI API key in the settings.",
-        metadata: { error: "missing_credentials" }
-      };
-    }
-
+        // CLIENT-SIDE: We don't check for API key here anymore
+        // The API route handles authentication and key validation
         const intent = detectConversationIntent(message, conversationHistory);
         const systemPrompt = compileDynamicPrompt(
           userContext,
