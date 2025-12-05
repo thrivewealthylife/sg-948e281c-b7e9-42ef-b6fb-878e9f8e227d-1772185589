@@ -395,7 +395,7 @@ class UnifiedAIBrain {
           (chunk) => {
             chunkCount++;
             aiResponse += chunk;
-            options?.onChunk!(chunk);
+            options?.onChunk?.(chunk);
           },
           {
             temperature: options?.temperature,
