@@ -125,7 +125,7 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
       
       // 🚀 CRITICAL FIX: Create a minimal fallback profile so TTS can work
       // This allows voice features to function even if database is slow
-      const fallbackProfile: Profile = {
+      const fallbackProfile = {
         id: targetUserId,
         email: userEmail || "",
         full_name: authState.user?.user_metadata?.full_name || "User",
@@ -136,7 +136,7 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
         avatar_url: null,
         metadata: null,
         tts_preferences: null
-      };
+      } as unknown as Profile;
       
       console.warn("[UAC] 🔄 Using fallback profile for authentication");
       updateAuthState({ profile: fallbackProfile, loading: false });
