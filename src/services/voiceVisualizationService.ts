@@ -87,8 +87,9 @@ export class VoiceVisualizationService {
       return;
     }
 
-    this.analyser.getByteTimeDomainData(this.dataArray);
-    this.analyser.getByteFrequencyData(this.frequencyData);
+    // Cast to any to avoid TypeScript ArrayBuffer/SharedArrayBuffer mismatch in strict mode
+    this.analyser.getByteTimeDomainData(this.dataArray as any);
+    this.analyser.getByteFrequencyData(this.frequencyData as any);
 
     let sum = 0;
     // dataArray is Uint8Array, so values are 0-255. 128 is silence.
