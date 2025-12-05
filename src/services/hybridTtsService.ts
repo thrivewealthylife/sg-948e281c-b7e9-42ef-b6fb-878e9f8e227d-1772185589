@@ -84,8 +84,17 @@ class HybridTTSService {
       const byEmail = isHardcodedAdmin(email);
       const byRole = isAdminRole(role);
       const isAdmin = byEmail || byRole;
+
+      console.log("[TTS] Admin detection:", {
+        email,
+        role,
+        byEmail,
+        byRole,
+        isAdmin,
+      });
+
       if (isAdmin) {
-        console.log("[TTS] 🚀 Current user is admin - preferring non-browser TTS", { email, role });
+        console.log("[TTS] 🚀 Current user is admin - should prefer non-browser TTS");
       }
       return isAdmin;
     } catch (e) {
@@ -386,24 +395,28 @@ class HybridTTSService {
 
     try {
       if (!admin && effectiveProvider === "browser" && this.browserTtsService) {
+        console.log("[TTS] Using browser TTS (non-admin user)");
         chunks.forEach(chunk => this.speakWithBrowser(chunk, finalPrefs));
       } else if (effectiveProvider === "openai" || effectiveProvider === "openai-hd") {
-        // Single chunk for voice chat - no sequential processing needed
+        console.log("[TTS] Using OpenAI TTS provider:", effectiveProvider);
         chunks.forEach(chunk => {
           this.speakWithOpenAI(chunk, { ...finalPrefs, provider: effectiveProvider }, usage);
         });
       } else if (effectiveProvider === "elevenlabs") {
-        // Single chunk for voice chat - no sequential processing needed
+        console.log("[TTS] Using ElevenLabs TTS provider");
         chunks.forEach(chunk => {
           this.speakWithElevenLabs(chunk, { ...finalPrefs, provider: "elevenlabs" }, usage);
         });
       } else {
-        if (admin && this.browserTtsService) {
-          console.warn("[TTS] Unsupported provider for admin, falling back to browser TTS");
+        // Fallbacks
+        if (this.browserTtsService) {
+          console.warn("[TTS] Unsupported or unavailable provider, falling back to browser TTS", {
+            effectiveProvider,
+            admin,
+          });
           chunks.forEach(chunk => this.speakWithBrowser(chunk, { ...finalPrefs, provider: "browser" }));
-        } else if (this.browserTtsService) {
-          console.warn(`[TTS] Unsupported provider: ${effectiveProvider}, falling back to browser`);
-          chunks.forEach(chunk => this.speakWithBrowser(chunk, { ...finalPrefs, provider: "browser" }));
+        } else {
+          console.error("[TTS] No browser TTS available and provider unsupported:", effectiveProvider);
         }
       }
     } catch (error) {
