@@ -75,8 +75,8 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
       console.log("[UAC] 🚀 SUPER ADMIN DETECTED - Fetching real profile with admin privileges");
     }
 
-    // 🚀 TIMEOUT PROTECTION: Increased to 15 seconds for slow connections
-    const PROFILE_FETCH_TIMEOUT = 15000; // 15 seconds max
+    // 🚀 REDUCED TIMEOUT: 8 seconds max (was 15)
+    const PROFILE_FETCH_TIMEOUT = 8000;
     
     const fetchPromise = profileService.getProfile(targetUserId);
     const timeoutPromise = new Promise<null>((_, reject) => 
@@ -121,9 +121,26 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
 
   } catch (error) {
     if (error instanceof Error && error.message === "Profile fetch timeout") {
-      console.error("[UAC] ⏱️ Profile fetch timed out after 15 seconds");
-      // Don't clear the profile completely - keep loading state so retries can happen
-      updateAuthState({ loading: false });
+      console.error("[UAC] ⏱️ Profile fetch timed out after 8 seconds");
+      
+      // 🚀 CRITICAL FIX: Create a minimal fallback profile so TTS can work
+      // This allows voice features to function even if database is slow
+      const fallbackProfile: Profile = {
+        id: targetUserId,
+        email: userEmail || "",
+        full_name: authState.user?.user_metadata?.full_name || "User",
+        role: "user",
+        plan: "free",
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        avatar_url: null,
+        metadata: null,
+        tts_preferences: null
+      };
+      
+      console.warn("[UAC] 🔄 Using fallback profile for authentication");
+      updateAuthState({ profile: fallbackProfile, loading: false });
+      return fallbackProfile;
     } else {
       console.error("[UAC] ❌ Fetch profile error:", error);
       updateAuthState({ profile: null, loading: false });

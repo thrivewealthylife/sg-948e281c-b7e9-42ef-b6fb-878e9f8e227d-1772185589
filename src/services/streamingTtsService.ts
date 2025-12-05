@@ -183,12 +183,40 @@ export class StreamingTtsService {
     voice: string,
     signal: AbortSignal
   ): Promise<Blob> {
-    // Get auth token from Supabase
-    const { data: { session } } = await supabase.auth.getSession();
-    const token = session?.access_token;
+    // Get auth token from Supabase with retry
+    let token: string | undefined;
+    let attempts = 0;
+    const maxAttempts = 3;
 
-    if (!token) {
-      throw new Error("No authentication token available");
+    while (!token && attempts < maxAttempts) {
+      attempts++;
+      
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        token = session?.access_token;
+        
+        if (!token) {
+          console.warn(`[StreamingTTS] No token on attempt ${attempts}/${maxAttempts}`);
+          
+          if (attempts < maxAttempts) {
+            // Wait and retry
+            await new Promise(resolve => setTimeout(resolve, 500));
+            continue;
+          }
+          
+          throw new Error("No authentication token available after retries");
+        }
+        
+        break;
+      } catch (error) {
+        console.error(`[StreamingTTS] Token fetch error (attempt ${attempts}):`, error);
+        
+        if (attempts >= maxAttempts) {
+          throw new Error("Failed to get authentication token");
+        }
+        
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
     }
 
     const response = await fetch("/api/openai/tts", {
