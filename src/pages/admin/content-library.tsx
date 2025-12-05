@@ -4,6 +4,8 @@ import { AppLayout } from "@/components/AppLayout";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { categoryService, type ContentCategory } from "@/services/categoryService";
 import { pillarsService, type Pillar } from "@/services/pillarsService";
+import { transformationJourneysService } from "@/services/transformationJourneysService";
+import type { Database } from "@/integrations/supabase/types";
 import {
   meditationLibraryService,
   gratitudeLibraryService,
@@ -39,7 +41,8 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/hooks/use-toast";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import {
   Plus,
   Image as ImageIcon,
@@ -54,9 +57,12 @@ import {
   RefreshCw,
   Upload,
   ShieldCheck,
-  Target
+  Target,
+  Compass
 } from "lucide-react";
 import { ContentManager } from "@/components/admin/ContentManager";
+
+type TransformationJourney = Database["public"]["Tables"]["transformation_journeys"]["Row"];
 
 export default function ContentLibraryAdminPage() {
   const router = useRouter();
@@ -86,6 +92,11 @@ export default function ContentLibraryAdminPage() {
   const [pillarGratitudes, setPillarGratitudes] = useState<GratitudeItem[]>([]);
   const [pillarVisualizations, setPillarVisualizations] = useState<VisualizationItem[]>([]);
 
+  // Transformation Journeys state
+  const [journeys, setJourneys] = useState<TransformationJourney[]>([]);
+  const [loadingJourneys, setLoadingJourneys] = useState<boolean>(true);
+  const [editingJourney, setEditingJourney] = useState<string | null>(null);
+
   // ENHANCED: Add initialized state to track when auth check is complete
   const [authInitialized, setAuthInitialized] = useState(false);
 
@@ -96,23 +107,23 @@ export default function ContentLibraryAdminPage() {
   };
   const isAdmin = isAdminRole(profile?.role);
 
-  // Controlled main tabs (default to 'assign', sync with ?tab=)
-  const [activeMainTab, setActiveMainTab] = useState<"content" | "assign" | "practice" | "subcategories">(
-    (typeof router.query.tab === "string" && (router.query.tab === "content" || router.query.tab === "assign" || router.query.tab === "practice" || router.query.tab === "subcategories"))
-      ? (router.query.tab as "content" | "assign" | "practice" | "subcategories")
+  // Controlled main tabs (default to 'content', sync with ?tab=)
+  const [activeMainTab, setActiveMainTab] = useState<"content" | "assign" | "practice" | "subcategories" | "journeys">(
+    (typeof router.query.tab === "string" && (router.query.tab === "content" || router.query.tab === "assign" || router.query.tab === "practice" || router.query.tab === "subcategories" || router.query.tab === "journeys"))
+      ? (router.query.tab as "content" | "assign" | "practice" | "subcategories" | "journeys")
       : "content"
   );
 
   useEffect(() => {
     const q = router.query.tab;
-    if (typeof q === "string" && (q === "content" || q === "assign" || q === "practice" || q === "subcategories")) {
-      setActiveMainTab(q as "content" | "assign" | "practice" | "subcategories");
+    if (typeof q === "string" && (q === "content" || q === "assign" || q === "practice" || q === "subcategories" || q === "journeys")) {
+      setActiveMainTab(q as "content" | "assign" | "practice" | "subcategories" | "journeys");
     }
   }, [router.query.tab]);
 
   const handleMainTabChange = (val: string) => {
-    const v = (val === "content" || val === "assign" || val === "practice" || val === "subcategories") ? val : "content";
-    setActiveMainTab(v as "content" | "assign" | "practice" | "subcategories");
+    const v = (val === "content" || val === "assign" || val === "practice" || val === "subcategories" || val === "journeys") ? val : "content";
+    setActiveMainTab(v as "content" | "assign" | "practice" | "subcategories" | "journeys");
     router.replace(
       { pathname: router.pathname, query: { ...router.query, tab: v } },
       undefined,
@@ -120,7 +131,7 @@ export default function ContentLibraryAdminPage() {
     );
   };
 
-  // ENHANCED: Track when auth check is complete
+  // ENHANCED: Add initialized state to track when auth check is complete
   useEffect(() => {
     if (!loading && isAuthenticated) {
       // Wait a moment for profile to be fully available
@@ -221,6 +232,27 @@ export default function ContentLibraryAdminPage() {
       }
     };
     loadPillars();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Load transformation journeys
+  useEffect(() => {
+    let mounted = true;
+    const loadJourneys = async () => {
+      try {
+        setLoadingJourneys(true);
+        const journeysList = await transformationJourneysService.getAll();
+        if (!mounted) return;
+        setJourneys(journeysList || []);
+      } catch (e) {
+        console.error("Load journeys error:", e);
+      } finally {
+        if (mounted) setLoadingJourneys(false);
+      }
+    };
+    loadJourneys();
     return () => {
       mounted = false;
     };
@@ -473,6 +505,49 @@ export default function ContentLibraryAdminPage() {
     }
   };
 
+  // Journey management handlers
+  const handleUpdateJourney = async (id: string, updates: Partial<TransformationJourney>) => {
+    try {
+      const updated = await transformationJourneysService.update(id, updates);
+      setJourneys(prev => prev.map(j => j.id === id ? updated : j));
+      toast({ title: "Updated", description: "Journey updated successfully" });
+    } catch (e) {
+      console.error(e);
+      toast({ title: "Error", description: "Failed to update journey", variant: "destructive" });
+    }
+  };
+
+  const handleToggleJourneyActive = async (id: string, isActive: boolean) => {
+    try {
+      await transformationJourneysService.toggleActive(id, isActive);
+      setJourneys(prev => prev.map(j => j.id === id ? { ...j, is_active: isActive } : j));
+      toast({ title: "Updated", description: `Journey ${isActive ? "activated" : "deactivated"}` });
+    } catch (e) {
+      console.error(e);
+      toast({ title: "Error", description: "Failed to toggle journey status", variant: "destructive" });
+    }
+  };
+
+  const handleJourneyCoverUploaded = async (journey: TransformationJourney, url: string) => {
+    try {
+      await handleUpdateJourney(journey.id, { cover_image_url: url });
+      toast({ title: "Cover saved", description: "Journey cover image updated" });
+    } catch (e) {
+      console.error(e);
+      toast({ title: "Error", description: "Failed to save cover", variant: "destructive" });
+    }
+  };
+
+  const handleRemoveJourneyCover = async (journey: TransformationJourney) => {
+    try {
+      await handleUpdateJourney(journey.id, { cover_image_url: null });
+      toast({ title: "Cover removed" });
+    } catch (e) {
+      console.error(e);
+      toast({ title: "Error", description: "Failed to remove cover", variant: "destructive" });
+    }
+  };
+
   // ENHANCED: Show loading state until auth is fully initialized
   if (loading || !authInitialized) {
     return (
@@ -536,6 +611,10 @@ export default function ContentLibraryAdminPage() {
                 <Upload className="w-4 h-4" />
                 Content
               </TabsTrigger>
+              <TabsTrigger value="journeys" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
+                <Compass className="w-4 h-4" />
+                Journeys
+              </TabsTrigger>
               <TabsTrigger value="assign" className="shrink-0 flex items-center gap-2 rounded-md px-3 py-2 data-[state=active]:bg-background data-[state=active]:text-foreground">
                 <Upload className="w-4 h-4" />
                 Assign Content
@@ -553,6 +632,100 @@ export default function ContentLibraryAdminPage() {
 
           <TabsContent value="content" className="space-y-6">
             <ContentManager />
+          </TabsContent>
+
+          <TabsContent value="journeys" className="space-y-6">
+            <Card className="border-2 border-brand-primary/20">
+              <CardHeader className="flex flex-col gap-2">
+                <CardTitle>Transformation Journeys</CardTitle>
+                <CardDescription>Manage transformation journey cards with cover images for Mindvalley-style home page</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {loadingJourneys ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {[...Array(6)].map((_, i) => (
+                      <Card key={i}>
+                        <CardContent className="p-4 space-y-3">
+                          <Skeleton className="h-48 w-full rounded-lg" />
+                          <Skeleton className="h-6 w-full" />
+                          <Skeleton className="h-4 w-3/4" />
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                ) : journeys.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No journeys found. This is unexpected - default journeys should exist.</p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {journeys.map((journey) => (
+                      <Card key={journey.id} className="overflow-hidden border-2 hover:border-brand-primary/30 transition-colors">
+                        <CardHeader className="p-0">
+                          <div className="relative h-48 w-full overflow-hidden">
+                            {journey.cover_image_url ? (
+                              <img
+                                src={journey.cover_image_url}
+                                alt={journey.title}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <div className={`h-full w-full bg-gradient-to-br ${journey.gradient} flex items-center justify-center text-white/80`}>
+                                <Compass className="w-16 h-16" />
+                              </div>
+                            )}
+                            <div className="absolute top-2 right-2 flex items-center gap-2">
+                              <Badge variant={journey.is_active ? "default" : "secondary"}>
+                                {journey.is_active ? "Active" : "Inactive"}
+                              </Badge>
+                            </div>
+                          </div>
+                        </CardHeader>
+                        <CardContent className="p-4 space-y-3">
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between">
+                              <h3 className="font-bold text-lg">{journey.title}</h3>
+                              <Badge variant="outline" className="text-xs">{journey.duration} min</Badge>
+                            </div>
+                            <p className="text-sm text-muted-foreground line-clamp-2">{journey.description}</p>
+                            {journey.tags && journey.tags.length > 0 && (
+                              <div className="flex flex-wrap gap-1">
+                                {journey.tags.map((tag) => (
+                                  <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          <Separator />
+
+                          <div className="space-y-2">
+                            <Label>Cover Image</Label>
+                            <MediaUploadInput
+                              mediaType="image"
+                              category="journeys"
+                              currentUrl={journey.cover_image_url || undefined}
+                              onUploadComplete={(url) => handleJourneyCoverUploaded(journey, url)}
+                              onRemove={() => handleRemoveJourneyCover(journey)}
+                              description="Recommended: 1200x800+ JPG/PNG/WebP"
+                            />
+                          </div>
+
+                          <div className="flex items-center justify-between pt-2">
+                            <div className="flex items-center gap-2">
+                              <Switch
+                                checked={journey.is_active}
+                                onCheckedChange={(checked) => handleToggleJourneyActive(journey.id, checked)}
+                              />
+                              <Label className="text-sm">Active</Label>
+                            </div>
+                            <span className="text-xs text-muted-foreground">Order: {journey.display_order}</span>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="subcategories" className="space-y-6">
