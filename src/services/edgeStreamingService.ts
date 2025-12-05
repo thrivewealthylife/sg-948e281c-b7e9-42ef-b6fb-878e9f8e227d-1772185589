@@ -200,7 +200,9 @@ export class EdgeStreamingService {
       this.currentAudio.crossOrigin = "anonymous"; // Enable Web Audio API access
       
       // Notify visualization service
-      callbacks.onAudioStart?.(this.currentAudio);
+      if (callbacks.onAudioStart) {
+        callbacks.onAudioStart(this.currentAudio);
+      }
 
       await this.currentAudio.play();
 
