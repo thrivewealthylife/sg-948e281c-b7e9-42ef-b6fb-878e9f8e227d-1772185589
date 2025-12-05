@@ -81,6 +81,8 @@ class VoiceChatService {
   /**
    * Fetch and cache user's TTS preferences with smart tier-based defaults
    * Now with direct database query for faster, more reliable access
+   * 
+   * VOICE CHAT OPTIMIZATION: Always prefer browser TTS for real-time conversation
    */
   private async fetchTTSPreferences(userId: string, retryCount = 0): Promise<TTSPreferences> {
     const maxRetries = 3;
@@ -123,40 +125,17 @@ class VoiceChatService {
             isAdmin,
           });
           
-          if (isAdmin) {
-            console.log("[VoiceChat] 🚀 ADMIN DETECTED - Granting VIP-level TTS access (OpenAI preferred for speed)");
-          }
-
-          // If user has saved preferences, try to use them first
-          if (savedPrefs && savedPrefs.provider) {
-            const provider = savedPrefs.provider as TTSPreferences["provider"];
-            console.log("[VoiceChat] Attempting to use saved TTS provider:", provider);
-
-            const canUse = await hybridTtsService.canUseProvider(
-              provider,
-              tier,
-              role,
-              email
-            );
-
-            console.log("[VoiceChat] canUseProvider result:", { provider, canUse });
-
-            if (canUse) {
-              console.log("[VoiceChat] ✅ Using saved TTS preferences:", {
-                provider,
-                voiceGender: savedPrefs.voiceGender,
-                voiceName: savedPrefs.voiceName,
-              });
-              return savedPrefs as TTSPreferences;
-            } else {
-              console.warn("[VoiceChat] ⚠️ Saved provider not allowed, falling back to tier defaults");
-            }
-          }
-
-          // If no valid saved prefs, create tier-based defaults (admin will map to VIP)
-          const effectiveTier = isAdmin ? "vip" : tier;
-          console.log("[VoiceChat] Creating tier-based defaults for tier:", effectiveTier);
-          return this.createTierBasedDefaults(effectiveTier);
+          // 🎙️ VOICE CHAT OPTIMIZATION: Ignore saved preferences for voice chat
+          // Always use browser TTS for real-time conversation (instant, no cutting)
+          // High-quality TTS is too slow for chat and causes delays/cutting
+          console.log("[VoiceChat] 🎙️ Forcing browser TTS for voice chat (instant response)");
+          
+          return {
+            provider: "browser",
+            voiceGender: "female",
+            speed: 1.1, // Slightly faster for responsiveness
+            volume: 1.0,
+          };
         }
       } catch (directQueryError) {
         console.warn("[VoiceChat] ⚠️ Direct query failed, trying hybridTtsService fallback:", directQueryError);
@@ -172,7 +151,15 @@ class VoiceChatService {
           voiceGender: savedPrefs.voiceGender,
           voiceName: savedPrefs.voiceName
         });
-        return savedPrefs;
+        
+        // 🎙️ VOICE CHAT OPTIMIZATION: Still force browser TTS
+        console.log("[VoiceChat] 🎙️ Overriding saved preferences for voice chat (forcing browser TTS)");
+        return {
+          provider: "browser",
+          voiceGender: "female",
+          speed: 1.1,
+          volume: 1.0,
+        };
       }
 
       throw new Error("Both direct query and hybridTtsService failed");
@@ -187,12 +174,12 @@ class VoiceChatService {
         return this.fetchTTSPreferences(userId, retryCount + 1);
       }
       
-      // If all retries failed, use safe fallback
-      console.warn("[VoiceChat] ⚠️ All retries failed, using safe browser fallback");
+      // If all retries failed, use safe fallback (browser TTS)
+      console.warn("[VoiceChat] ⚠️ All retries failed, using browser TTS fallback");
       return {
         provider: "browser",
         voiceGender: "female",
-        speed: 1.0,
+        speed: 1.1,
         volume: 1.0,
       };
     }
@@ -200,40 +187,20 @@ class VoiceChatService {
 
   /**
    * Create tier-based default TTS preferences
+   * VOICE CHAT OPTIMIZATION: Always use browser TTS for real-time conversation
    */
   private createTierBasedDefaults(tier: string): TTSPreferences {
     console.log("[VoiceChat] Creating tier-based defaults for:", tier);
     
-    let provider: TTSPreferences["provider"] = "browser";
-    let voiceGender: TTSPreferences["voiceGender"] = "female";
-    let voiceName: string | undefined;
-
-    // VIP/Premium: OpenAI (fast, high quality) or ElevenLabs (best quality but slower)
-    if (tier === "vip" || tier === "premium") {
-      provider = "openai"; // Changed from "elevenlabs" - OpenAI is 2-3x faster
-      voiceGender = "female";
-      voiceName = "nova"; // Energetic, engaging female voice
-      console.log("[VoiceChat] Assigning OpenAI TTS for premium/VIP user (faster than ElevenLabs)");
-    }
-    // Basic/Member: OpenAI TTS (good quality)
-    else if (tier === "basic" || tier === "member") {
-      provider = "openai";
-      voiceGender = "female";
-      voiceName = "nova"; // Energetic, engaging female voice
-      console.log("[VoiceChat] Assigning OpenAI TTS for member user");
-    }
-    // Free: Browser TTS (basic quality)
-    else {
-      provider = "browser";
-      voiceGender = "female";
-      console.log("[VoiceChat] Assigning Browser TTS for free user");
-    }
-
+    // 🎙️ VOICE CHAT OPTIMIZATION: Always use browser TTS for instant responses
+    // High-quality TTS (OpenAI/ElevenLabs) is too slow for real-time conversation
+    // It causes cutting and delays. Browser TTS is instant and perfect for chat.
+    console.log("[VoiceChat] Using browser TTS for voice chat (instant, no delays)");
+    
     return {
-      provider,
-      voiceGender,
-      voiceName,
-      speed: 1.0,
+      provider: "browser",
+      voiceGender: "female",
+      speed: 1.1, // Slightly faster for responsiveness
       volume: 1.0,
     };
   }
