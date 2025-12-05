@@ -2,27 +2,153 @@
   "common": {
     "appName": "Thrive Wealthy Life",
     "signIn": "تسجيل الدخول",
+    "signOut": "تسجيل الخروج",
     "cancel": "إلغاء",
     "save": "حفظ",
     "saveEntry": "حفظ الإدخال",
     "newEntry": "إدخال جديد في المذكرة",
     "loading": "جارٍ التحميل...",
     "error": "خطأ",
-    "tryAgain": "حاول مرة أخرى"
+    "tryAgain": "حاول مرة أخرى",
+    "getStarted": "ابدأ الآن",
+    "dashboard": "لوحة التحكم",
+    "settings": "الإعدادات",
+    "loadMore": "تحميل المزيد",
+    "search": "بحث",
+    "filter": "تصفية",
+    "all": "الكل",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "saveChanges": "حفظ التغييرات"
   },
   "nav": {
+    "home": "الرئيسية",
+    "pillars": "الركائز",
     "today": "اليوم",
+    "journeys": "الرحلات",
+    "explore": "استكشاف",
     "habits": "العادات",
     "gratitude": "الامتنان",
     "journaling": "المذكرة",
     "meditation": "التأمل",
-    "explore": "استكشاف",
-    "settings": "الإعدادات",
-    "login": "تسجيل الدخول"
+    "affirmations": "التأكيدات",
+    "visualization": "التصور",
+    "visionBoard": "لوحة الرؤية",
+    "quickReset": "إعادة تعيين سريعة",
+    "menu": "القائمة",
+    "main": "الرئيسي",
+    "dailyExercises": "التمارين اليومية",
+    "tagline": "ملاذك الرقمي"
   },
   "journaling": {
     "title": "المذكرة",
     "subtitle": "دوّن أفكارك وتأمل وتطور",
-    "authRequired": "يرجى تسجيل الدخول للوصول إلى مذكرتك والبدء بالكتابة."
+    "authRequired": "يرجى تسجيل الدخول للوصول إلى مذكرتك والبدء بالكتابة.",
+    "newEntry": "إدخال جديد في المذكرة",
+    "startJourney": "ابدأ رحلة التدوين الخاصة بك",
+    "writeFirst": "اكتب أول إدخال لك في المذكرة للبدء في التأمل",
+    "noMatches": "لا توجد إدخالات تطابق عوامل التصفية الخاصة بك",
+    "adjustFilters": "حاول تعديل معايير البحث أو التصفية",
+    "searchPlaceholder": "ابحث في إدخالاتك...",
+    "filterByMood": "تصفية حسب المزاج",
+    "totalEntries": "إجمالي الإدخالات",
+    "daysJournaling": "أيام التدوين",
+    "thisWeek": "هذا الأسبوع",
+    "avgWords": "متوسط الكلمات",
+    "writingPrompt": "اقتراح الكتابة",
+    "newPrompt": "جديد",
+    "startWriting": "ابدأ بكتابة أفكارك... يمكن أن يساعدك اقتراح الذكاء الاصطناعي أعلاه في الإلهام!",
+    "attachImage": "إرفاق صورة (اختياري)",
+    "uploadPhoto": "قم بتحميل صورة وإدراجها في إدخالك",
+    "insertImage": "إدراج الصورة في الإدخال",
+    "addImage": "إضافة صورة",
+    "changeBackground": "تغيير الخلفية",
+    "voiceInput": "إدخال صوتي",
+    "stopRecording": "إيقاف التسجيل",
+    "addList": "إضافة قائمة",
+    "bulletList": "قائمة نقطية",
+    "numberedList": "قائمة مرقمة",
+    "listening": "الاستماع... تحدث بشكل طبيعي وستظهر كلماتك أعلاه.",
+    "enhanceEntry": "استخدم شريط الأدوات لتحسين إدخال مذكرتك بالصور والصوت والتنسيق.",
+    "editEntry": "تعديل إدخال المذكرة",
+    "updateThoughts": "قم بتحديث أفكارك وأرفق صورة اختياريًا",
+    "updateEntry": "تحديث إدخالك...",
+    "deleteConfirm": "هل أنت متأكد أنك تريد حذف هذا الإدخال؟",
+    "entrySaved": "تم حفظ الإدخال",
+    "entryAdded": "تمت إضافة إدخال مذكرتك",
+    "entryUpdated": "تم تحديث الإدخال",
+    "changesSaved": "تم حفظ تغييراتك",
+    "journalingTips": "نصائح للتدوين",
+    "tip1": "اكتب بدون حكم - دع أفكارك تتدفق بحرية",
+    "tip2": "كن صادقًا وأصيلاً مع نفسك",
+    "tip3": "تأمل في مشاعرك وتجاربك",
+    "tip4": "تتبع الأنماط والنمو بمرور الوقت",
+    "moods": {
+      "all": "جميع الحالات المزاجية",
+      "neutral": "محايد",
+      "happy": "سعيد",
+      "sad": "حزين",
+      "reflective": "تأملي"
+    },
+    "backgrounds": {
+      "default": "افتراضي",
+      "calm": "أزرق هادئ",
+      "warm": "غروب دافئ",
+      "nature": "أخضر طبيعي",
+      "lavender": "لافندر"
+    },
+    "prompts": {
+      "gratitude": "ما الذي أنت ممتن له اليوم؟",
+      "challenge": "صف تحديًا تغلبت عليه مؤخرًا...",
+      "joy": "ما الذي جلب لك السعادة اليوم؟",
+      "goals": "ما هي أهدافك لهذا الأسبوع؟",
+      "lesson": "تأمل في درس تعلمته...",
+      "smile": "ما الذي جعلك تبتسم اليوم؟",
+      "feelings": "كيف تشعر الآن ولماذا؟",
+      "improve": "ما هو الشيء الذي تود تحسينه؟"
+    }
+  },
+  "exercises": {
+    "meditation": {
+      "title": "التأمل",
+      "description": "جلسات تأمل موجهة"
+    },
+    "affirmations": {
+      "title": "التأكيدات",
+      "description": "تأكيدات إيجابية يومية"
+    },
+    "visualization": {
+      "title": "التصور",
+      "description": "تمارين تصور إبداعية"
+    },
+    "gratitude": {
+      "title": "الامتنان",
+      "description": "مذكرة الامتنان"
+    },
+    "visionBoard": {
+      "title": "لوحة الرؤية",
+      "description": "تحديد الأهداف المرئية"
+    },
+    "habits": {
+      "title": "العادات",
+      "description": "تتبع العادات اليومية"
+    },
+    "journaling": {
+      "title": "المذكرة",
+      "description": "مذكرة شخصية"
+    },
+    "quickReset": {
+      "title": "إعادة تعيين سريعة",
+      "description": "دفعة طاقة لمدة 5 دقائق"
+    }
+  },
+  "user": {
+    "profile": "الملف الشخصي",
+    "settings": "الإعدادات",
+    "signOut": "تسجيل الخروج",
+    "adminAccess": "مشرف",
+    "freePlan": "الخطة المجانية",
+    "premiumPlan": "الخطة المميزة",
+    "proPlan": "الخطة الاحترافية"
   }
 }
