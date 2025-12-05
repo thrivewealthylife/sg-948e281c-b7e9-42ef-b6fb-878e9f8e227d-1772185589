@@ -130,6 +130,9 @@ export default function AICoachPage() {
 
         // 2. Call Unified AI Brain with streaming
         let accumulatedResponse = "";
+        let chunkCount = 0;
+        
+        console.log("[AI Coach] Calling unifiedAIBrain.processMessage with streaming...");
         
         const response = await unifiedAIBrain.processMessage(
           message, 
@@ -139,7 +142,10 @@ export default function AICoachPage() {
             onChunk: (chunk) => {
               if (abortController.signal.aborted) return;
               
+              chunkCount++;
               accumulatedResponse += chunk;
+              
+              console.log(`[AI Coach] Chunk ${chunkCount}: "${chunk.substring(0, 30)}..." (total: ${accumulatedResponse.length} chars)`);
               
               // Update UI message in real-time
               setMessages((prev) => {
@@ -184,6 +190,8 @@ export default function AICoachPage() {
           }
         );
 
+        console.log(`[AI Coach] ✅ Response received: ${chunkCount} chunks, ${response.message.length} chars total`);
+
         if (abortController.signal.aborted) {
           voiceStreamAdapter.close();
           return;
@@ -192,15 +200,26 @@ export default function AICoachPage() {
         // Close the voice stream after AI response completes
         voiceStreamAdapter.close();
 
+        // CRITICAL: Use the final response message, not the accumulated chunks
+        // This ensures we always have the complete, properly formatted response
+        const finalMessage = response.message || accumulatedResponse || "I apologize, but I didn't receive a complete response. Please try again.";
+        
+        console.log(`[AI Coach] Final message length: ${finalMessage.length} chars`);
+
         // Final update to ensure message is complete and correct
         setMessages((prev) => {
           const newMessages = [...prev];
           const lastMsg = newMessages[newMessages.length - 1];
           if (lastMsg.role === "assistant") {
-            lastMsg.content = response.message; // Use authoritative final message
+            lastMsg.content = finalMessage;
           }
           return newMessages;
         });
+        
+        // If no chunks were received but we have a final message, show it
+        if (chunkCount === 0 && finalMessage) {
+          console.warn("[AI Coach] ⚠️ No chunks received, but final message exists. Displaying it now.");
+        }
         
         setConnectionError(null);
 

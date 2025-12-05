@@ -383,27 +383,61 @@ class UnifiedAIBrain {
     let aiResponse: string;
     
     if (options?.useStreaming && options.onChunk) {
+      console.log("[AIBrain] 🌊 Starting streaming response...");
       aiResponse = "";
-      await openAiService.sendMessageStream(
-        message,
-        userContext,
-        conversationHistory,
-        (chunk) => {
-          aiResponse += chunk;
-          options.onChunk!(chunk);
-        },
-        {
-          temperature: options.temperature,
-          customPrompt: systemPrompt
+      let chunkCount = 0;
+      
+      try {
+        await openAiService.sendMessageStream(
+          message,
+          userContext,
+          conversationHistory,
+          (chunk) => {
+            chunkCount++;
+            aiResponse += chunk;
+            options.onChunk!(chunk);
+          },
+          {
+            temperature: options.temperature,
+            customPrompt: systemPrompt
+          }
+        );
+        
+        console.log(`[AIBrain] ✅ Streaming complete: ${chunkCount} chunks, ${aiResponse.length} chars`);
+        
+        // If no chunks received, this is an error
+        if (chunkCount === 0 || !aiResponse.trim()) {
+          throw new Error("No response chunks received from streaming");
         }
-      );
+        
+      } catch (streamError) {
+        console.error("[AIBrain] ❌ Streaming failed, falling back to non-streaming:", streamError);
+        
+        // Fallback to non-streaming
+        const response = await openAiService.sendMessage(
+          message,
+          userContext,
+          conversationHistory,
+          {
+            temperature: options.temperature,
+            customPrompt: systemPrompt
+          }
+        );
+        aiResponse = response.message;
+        
+        // Send as single chunk to maintain consistency
+        if (options.onChunk) {
+          options.onChunk(aiResponse);
+        }
+      }
     } else {
+      console.log("[AIBrain] 📝 Using non-streaming response...");
       const response = await openAiService.sendMessage(
         message,
         userContext,
         conversationHistory,
         {
-          temperature: options?.temperature,
+          temperature: options.temperature,
           customPrompt: systemPrompt
         }
       );
