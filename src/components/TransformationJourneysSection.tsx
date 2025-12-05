@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,109 +14,32 @@ import {
   ChevronLeft,
   ChevronRight,
   Target,
-  Zap
+  Zap,
+  Compass // Add Compass for fallback icon
 } from "lucide-react";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { journeySessionService } from "@/services/journeySessionService";
 import { moodService } from "@/services/moodService";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useRouter } from "next/router";
+import { transformationJourneysService } from "@/services/transformationJourneysService"; // Import service
+import type { Database } from "@/integrations/supabase/types"; // Import Database type
 
-interface Journey {
-  id: string;
-  name: string;
-  title: string;
-  description: string;
-  duration: number;
-  icon: React.ElementType;
-  gradient: string;
-  tags: string[];
-  recommended: string;
-  solves: string[];
-  steps: string[];
-  cover_image_url?: string | null; // Added optional property
-}
+// Use Database type for Journey
+type Journey = Database["public"]["Tables"]["transformation_journeys"]["Row"];
 
-const TRANSFORMATION_JOURNEYS: Journey[] = [
-  {
-    id: "DailyAlignment",
-    name: "DailyAlignment",
-    title: "Daily Alignment",
-    description: "Start your day with clarity, calm, intention, and inner strength",
-    duration: 15,
-    icon: Sunrise,
-    gradient: "from-secondary via-accent to-primary",
-    tags: ["Morning", "Daily"],
-    recommended: "Every Morning",
-    solves: ["Stress", "Confusion", "Lack of clarity", "Low motivation", "Emotional heaviness", "Lack of focus"],
-    steps: ["Meditation", "Affirmation", "Innercise", "Journal", "Insight", "Action"]
-  },
-  {
-    id: "EmotionalReset",
-    name: "EmotionalReset",
-    title: "Emotional Reset",
-    description: "Shift negative emotions instantly - creates massive retention!",
-    duration: 8,
-    icon: Heart,
-    gradient: "from-primary via-accent to-secondary",
-    tags: ["Quick", "High Impact"],
-    recommended: "Anytime You Feel Stuck",
-    solves: ["Anxiety", "Anger", "Sadness", "Overwhelm", "Overthinking", "Emotional blocks"],
-    steps: ["Check Emotion", "Calming Breath", "Innercise", "Reframe", "Insight", "Anchor"]
-  },
-  {
-    id: "MentalClarity",
-    name: "MentalClarity",
-    title: "Mental Clarity",
-    description: "Remove mental fog and make confident decisions",
-    duration: 10,
-    icon: Brain,
-    gradient: "from-accent via-primary to-secondary",
-    tags: ["Decision-Making", "Focus"],
-    recommended: "When Feeling Stuck",
-    solves: ["Indecision", "Procrastination", "Confusion", "Stuckness", "Overthinking", "Fear of action"],
-    steps: ["Scan", "Thought Reframe", "Clarity Innercise", "Micro-Visualization", "Action Step"]
-  },
-  {
-    id: "WealthAlignment",
-    name: "WealthAlignment",
-    title: "Wealth Alignment",
-    description: "Transform your money mindset and attract abundance",
-    duration: 12,
-    icon: DollarSign,
-    gradient: "from-secondary via-primary to-accent",
-    tags: ["Money", "Abundance"],
-    recommended: "Daily or Weekly",
-    solves: ["Scarcity thinking", "Fear of money", "Money blocks", "Lack of opportunity mindset", "Lack of direction"],
-    steps: ["Belief Scan", "Reframe", "Daily Money Action", "Opportunity Lens", "Anchor"]
-  },
-  {
-    id: "NightReset",
-    name: "NightReset",
-    title: "Night Reset",
-    description: "Release the day and sleep with deep peace",
-    duration: 10,
-    icon: Moon,
-    gradient: "from-primary via-secondary to-accent",
-    tags: ["Evening", "Sleep"],
-    recommended: "Every Night",
-    solves: ["Stress", "Overthinking at night", "Heaviness", "Insomnia", "Unresolved thoughts"],
-    steps: ["Breathing", "Letting Go Innercise", "Reflection", "Gratitude", "Sleep Affirmation"]
-  },
-  {
-    id: "QuantumAlignment",
-    name: "QuantumAlignment",
-    title: "Quantum Alignment",
-    description: "Advanced manifestation - align with your highest vibration",
-    duration: 15,
-    icon: Sparkles,
-    gradient: "from-accent via-secondary to-primary",
-    tags: ["Advanced", "Manifestation"],
-    recommended: "For Advanced Users",
-    solves: ["Limiting identity", "Weak manifestation", "Misalignment", "Low vibrational states", "Lack of belief"],
-    steps: ["State Shift", "Visualization", "Identity Innercise", "Emotion Elevation", "Gratitude", "Anchor"]
-  }
-];
+// Map icon names to Lucide components
+const ICON_MAP: Record<string, React.ElementType> = {
+  "Sunrise": Sunrise,
+  "Heart": Heart,
+  "Brain": Brain,
+  "DollarSign": DollarSign,
+  "Moon": Moon,
+  "Sparkles": Sparkles,
+  "Zap": Zap,
+  "Target": Target,
+  "Compass": Compass
+};
 
 interface TransformationJourneysSectionProps {
   onStartJourney: (journeyName: string) => void;
@@ -125,9 +48,28 @@ interface TransformationJourneysSectionProps {
 export function TransformationJourneysSection({ onStartJourney }: TransformationJourneysSectionProps) {
   const { user } = useUniversalAuth();
   const router = useRouter();
+  const [journeys, setJourneys] = useState<Journey[]>([]); // Use state for journeys
+  const [loading, setLoading] = useState(true); // Add loading state
   const [selectedJourney, setSelectedJourney] = useState<Journey | null>(null);
   const [showAllJourneys, setShowAllJourneys] = useState(false);
   const [startingJourney, setStartingJourney] = useState<string | null>(null);
+
+  // Fetch journeys from database on mount
+  useEffect(() => {
+    const loadJourneys = async () => {
+      try {
+        // Only fetch active journeys for display
+        const activeJourneys = await transformationJourneysService.getActive();
+        setJourneys(activeJourneys);
+      } catch (error) {
+        console.error("Failed to load transformation journeys:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadJourneys();
+  }, []);
 
   // Start journey with proper error handling and feedback
   const handleStartJourney = async (journey: Journey) => {
@@ -148,6 +90,24 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
       setStartingJourney(null);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div className="h-8 w-64 bg-muted/30 rounded-lg animate-pulse" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-[320px] bg-muted/20 rounded-xl animate-pulse" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // Fallback if no journeys found (e.g. db empty)
+  if (journeys.length === 0) {
+    return null; 
+  }
 
   return (
     <>
@@ -174,12 +134,15 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
             className="w-full"
           >
             <CarouselContent className="-ml-2 md:-ml-4">
-              {TRANSFORMATION_JOURNEYS.map((journey) => {
-                const Icon = journey.icon;
+              {journeys.map((journey) => {
+                // Get icon component dynamically, default to Compass
+                const Icon = ICON_MAP[journey.icon || "Compass"] || Compass;
+                
                 return (
                   <CarouselItem key={journey.id} className="pl-2 md:pl-4 basis-full md:basis-1/2 lg:basis-1/3">
                     <Card 
-                      className="h-full flex flex-col border-0 shadow-lg hover:shadow-xl transition-all group hover:scale-[1.02] relative overflow-hidden text-white h-[320px]"
+                      className="h-full flex flex-col border-0 shadow-lg hover:shadow-xl transition-all group hover:scale-[1.02] relative overflow-hidden text-white h-[320px] cursor-pointer"
+                      onClick={() => setSelectedJourney(journey)}
                     >
                       {/* Background Image or Gradient Fallback */}
                       <div className="absolute inset-0 z-0">
@@ -190,7 +153,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                             className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                           />
                         ) : (
-                          <div className={`w-full h-full bg-gradient-to-br ${journey.gradient}`} />
+                          <div className={`w-full h-full bg-gradient-to-br ${journey.gradient || "from-primary to-secondary"}`} />
                         )}
                         {/* Overlay Gradient for Text Readability */}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
@@ -216,7 +179,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                         </div>
 
                         <div className="flex flex-wrap gap-1.5 pt-1">
-                          {journey.tags.slice(0, 2).map((tag) => (
+                          {(journey.tags || []).slice(0, 2).map((tag) => (
                             <Badge 
                               key={tag} 
                               variant="outline"
@@ -271,11 +234,19 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
             <>
               <DialogHeader className="space-y-4">
                 <div className="flex items-start gap-4">
-                  <div className={`p-4 rounded-2xl bg-gradient-to-br ${selectedJourney.gradient} shadow-xl`}>
-                    {(() => {
-                      const Icon = selectedJourney.icon;
-                      return <Icon className="h-8 w-8 text-white" />;
-                    })()}
+                  <div className={`p-4 rounded-2xl shadow-xl relative overflow-hidden ${!selectedJourney.cover_image_url ? `bg-gradient-to-br ${selectedJourney.gradient || "from-primary to-secondary"}` : ""}`}>
+                    {selectedJourney.cover_image_url && (
+                       <div className="absolute inset-0">
+                         <img src={selectedJourney.cover_image_url} className="w-full h-full object-cover opacity-50" alt="" />
+                         <div className="absolute inset-0 bg-black/30" />
+                       </div>
+                    )}
+                    <div className="relative z-10">
+                      {(() => {
+                        const Icon = ICON_MAP[selectedJourney.icon || "Compass"] || Compass;
+                        return <Icon className="h-8 w-8 text-white" />;
+                      })()}
+                    </div>
                   </div>
                   <div className="flex-1 space-y-2">
                     <DialogTitle className="text-3xl font-black">
@@ -289,10 +260,12 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                         <Clock className="h-3.5 w-3.5 mr-1.5" />
                         {selectedJourney.duration} minutes
                       </Badge>
-                      <Badge variant="secondary" className="text-sm px-3 py-1">
-                        <Target className="h-3.5 w-3.5 mr-1.5" />
-                        {selectedJourney.recommended}
-                      </Badge>
+                      {selectedJourney.recommended && (
+                        <Badge variant="secondary" className="text-sm px-3 py-1">
+                          <Target className="h-3.5 w-3.5 mr-1.5" />
+                          {selectedJourney.recommended}
+                        </Badge>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -300,38 +273,42 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
 
               <div className="space-y-6 pt-4">
                 {/* What It Solves */}
-                <div className="space-y-3">
-                  <h3 className="font-bold text-lg flex items-center gap-2">
-                    <Zap className="h-5 w-5 text-secondary" />
-                    What This Journey Solves
-                  </h3>
-                  <div className="grid grid-cols-2 gap-2">
-                    {selectedJourney.solves.map((item) => (
-                      <div key={item} className="flex items-center gap-2 text-sm">
-                        <div className="h-1.5 w-1.5 rounded-full bg-secondary" />
-                        <span>{item}</span>
-                      </div>
-                    ))}
+                {selectedJourney.solves && selectedJourney.solves.length > 0 && (
+                  <div className="space-y-3">
+                    <h3 className="font-bold text-lg flex items-center gap-2">
+                      <Zap className="h-5 w-5 text-secondary" />
+                      What This Journey Solves
+                    </h3>
+                    <div className="grid grid-cols-2 gap-2">
+                      {selectedJourney.solves.map((item) => (
+                        <div key={item} className="flex items-center gap-2 text-sm">
+                          <div className="h-1.5 w-1.5 rounded-full bg-secondary" />
+                          <span>{item}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Journey Steps */}
-                <div className="space-y-3">
-                  <h3 className="font-bold text-lg flex items-center gap-2">
-                    <Target className="h-5 w-5 text-accent" />
-                    Journey Steps
-                  </h3>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                    {selectedJourney.steps.map((step, index) => (
-                      <div key={step} className="flex items-center gap-2">
-                        <Badge variant="outline" className="text-xs font-mono">
-                          {index + 1}
-                        </Badge>
-                        <span className="text-sm font-medium">{step}</span>
-                      </div>
-                    ))}
+                {selectedJourney.steps && selectedJourney.steps.length > 0 && (
+                  <div className="space-y-3">
+                    <h3 className="font-bold text-lg flex items-center gap-2">
+                      <Target className="h-5 w-5 text-accent" />
+                      Journey Steps
+                    </h3>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
+                      {selectedJourney.steps.map((step, index) => (
+                        <div key={step} className="flex items-center gap-2">
+                          <Badge variant="outline" className="text-xs font-mono">
+                            {index + 1}
+                          </Badge>
+                          <span className="text-sm font-medium">{step}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
+                )}
 
                 {/* Start Button */}
                 <Button
@@ -341,10 +318,15 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                   }}
                   disabled={startingJourney === selectedJourney.id}
                   size="lg"
-                  className={`w-full bg-gradient-to-r ${selectedJourney.gradient} hover:opacity-90 text-white font-bold py-6 text-lg shadow-xl`}
+                  className={`w-full hover:opacity-90 text-white font-bold py-6 text-lg shadow-xl relative overflow-hidden`}
                 >
-                  <Sparkles className="h-5 w-5 mr-2" />
-                  {startingJourney === selectedJourney.id ? "Starting..." : `Start ${selectedJourney.title}`}
+                  {/* Button Background */}
+                  <div className={`absolute inset-0 bg-gradient-to-r ${selectedJourney.gradient || "from-primary to-secondary"}`} />
+                  
+                  <div className="relative z-10 flex items-center justify-center">
+                    <Sparkles className="h-5 w-5 mr-2" />
+                    {startingJourney === selectedJourney.id ? "Starting..." : `Start ${selectedJourney.title}`}
+                  </div>
                 </Button>
               </div>
             </>
@@ -365,28 +347,37 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
           </DialogHeader>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4">
-            {TRANSFORMATION_JOURNEYS.map((journey) => {
-              const Icon = journey.icon;
+            {journeys.map((journey) => {
+              const Icon = ICON_MAP[journey.icon || "Compass"] || Compass;
               return (
                 <Card 
                   key={journey.id}
-                  className="hover:shadow-lg transition-all group"
+                  className="hover:shadow-lg transition-all group cursor-pointer"
+                  onClick={() => setSelectedJourney(journey)}
                 >
                   <CardHeader className="space-y-3 pb-3">
                     <div className="flex items-start gap-3">
-                      <div className={`p-3 rounded-xl bg-gradient-to-br ${journey.gradient} shadow-lg`}>
-                        <Icon className="h-6 w-6 text-white" />
+                      <div className={`p-3 rounded-xl shadow-lg relative overflow-hidden ${!journey.cover_image_url ? `bg-gradient-to-br ${journey.gradient || "from-primary to-secondary"}` : ""}`}>
+                        {journey.cover_image_url && (
+                          <div className="absolute inset-0">
+                            <img src={journey.cover_image_url} className="w-full h-full object-cover opacity-60" alt="" />
+                            <div className="absolute inset-0 bg-black/20" />
+                          </div>
+                        )}
+                        <div className="relative z-10">
+                          <Icon className="h-6 w-6 text-white" />
+                        </div>
                       </div>
                       <div className="flex-1 space-y-1">
                         <CardTitle className="text-lg">{journey.title}</CardTitle>
-                        <CardDescription className="text-xs">
+                        <CardDescription className="text-xs line-clamp-2">
                           {journey.description}
                         </CardDescription>
                       </div>
                     </div>
                     <div className="flex items-center justify-between">
                       <Badge variant="secondary" className="text-xs">
-                        {journey.recommended}
+                        {journey.recommended || "Recommended"}
                       </Badge>
                       <span className="text-xs text-muted-foreground flex items-center gap-1">
                         <Clock className="h-3 w-3" />
@@ -402,9 +393,10 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                         setShowAllJourneys(false);
                       }}
                       disabled={startingJourney === journey.id}
-                      className={`w-full bg-gradient-to-r ${journey.gradient} hover:opacity-90 text-white font-semibold`}
+                      className={`w-full hover:opacity-90 text-white font-semibold relative overflow-hidden`}
                     >
-                      {startingJourney === journey.id ? "Starting..." : "Start Journey"}
+                      <div className={`absolute inset-0 bg-gradient-to-r ${journey.gradient || "from-primary to-secondary"}`} />
+                      <span className="relative z-10">{startingJourney === journey.id ? "Starting..." : "Start Journey"}</span>
                     </Button>
                   </CardContent>
                 </Card>
