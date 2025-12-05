@@ -12,6 +12,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useRouter } from "next/router";
 import { voiceChatService } from "@/services/voiceChatService";
 import { hybridTtsService, TTSPreferences } from "@/services/hybridTtsService";
+import { unifiedAIBrain, CoachingTask } from "@/services/unifiedAIBrain";
+import { StreamAdapter } from "@/lib/stream-adapter";
 
 export type AICoachMessage = Omit<UIMessage, "role"> & {
   role: ServiceMessage["role"];
@@ -90,122 +92,146 @@ export default function AICoachPage() {
         timestamp: new Date().toISOString(),
       };
 
-      const newMessages: AICoachMessage[] = [...messages, userMessage];
-      setMessages(newMessages);
+      // Optimistically add user message
+      setMessages((prev) => [...prev, userMessage]);
+      
+      // Add placeholder for assistant message that we'll stream into
+      const assistantPlaceholder: AICoachMessage = {
+        role: "assistant",
+        content: "",
+        timestamp: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, assistantPlaceholder]);
+      
       setInput("");
       setIsLoading(true);
       setShowSlowWarning(false);
       setConnectionError(null);
 
       // CRITICAL: Pause voice chat while processing to prevent loops
-      if (listening) {
+      // But keep it "active" so we know to resume later
+      const wasListening = listening;
+      if (wasListening) {
         await voiceChatService.pauseForSpeech();
       }
 
       const abortController = new AbortController();
       abortControllerRef.current = abortController;
-
-      const timeout = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("Request timeout")), 30000)
-      );
+      
+      // Initialize stream adapter for Voice Chat
+      const voiceStreamAdapter = new StreamAdapter();
 
       try {
-        const responsePromise = openAiService.sendMessage(
-          message,
-          { userId: user.id, userName: profile.full_name || "User" },
-          newMessages as ServiceMessage[]
+        // 1. Start Audio Streaming immediately if voice is active
+        if (wasListening) {
+          console.log("[AI Coach] Starting audio stream pipe...");
+          // We don't await this - it runs in parallel consuming the stream
+          voiceChatService.streamAIResponse(voiceStreamAdapter, undefined, message)
+            .catch(err => console.error("[AI Coach] Audio streaming error:", err));
+        }
+
+        // 2. Call Unified AI Brain with streaming
+        let accumulatedResponse = "";
+        
+        const response = await unifiedAIBrain.processMessage(
+          message, 
+          user.id,
+          {
+            useStreaming: true,
+            onChunk: (chunk) => {
+              if (abortController.signal.aborted) return;
+              
+              accumulatedResponse += chunk;
+              
+              // Update UI message in real-time
+              setMessages((prev) => {
+                const newMessages = [...prev];
+                const lastMsg = newMessages[newMessages.length - 1];
+                if (lastMsg.role === "assistant") {
+                  lastMsg.content = accumulatedResponse;
+                }
+                return newMessages;
+              });
+              
+              // Pipe to voice stream if active
+              if (wasListening) {
+                voiceStreamAdapter.push(chunk);
+              }
+            },
+            onTaskDetected: (task, confidence) => {
+              console.log(`[AI Coach] Task detected: ${task} (${confidence.toFixed(2)})`);
+              
+              // Auto-switch to meditation mode (background music) for specific tasks
+              const meditativeTasks: CoachingTask[] = [
+                "meditation", 
+                "affirmation", 
+                "visualization", 
+                "breathing_exercise", 
+                "innercise"
+              ];
+              
+              const shouldEnterMeditationMode = meditativeTasks.includes(task);
+              
+              // Only change mode if confident enough
+              if (confidence > 0.5) {
+                if (shouldEnterMeditationMode && !voiceChatService.isMeditationMode()) {
+                  console.log("[AI Coach] 🧘 Entering Meditation Mode");
+                  voiceChatService.setMeditationMode(true);
+                } else if (!shouldEnterMeditationMode && voiceChatService.isMeditationMode()) {
+                  console.log("[AI Coach] 👋 Exiting Meditation Mode");
+                  voiceChatService.setMeditationMode(false);
+                }
+              }
+            }
+          }
         );
 
-        const response = await Promise.race([responsePromise, timeout]);
+        if (abortController.signal.aborted) return;
 
-        if (abortController.signal.aborted) {
-          console.log("[AI Coach] Request was aborted");
-          return;
-        }
+        // Close the voice stream
+        voiceStreamAdapter.close();
 
-        if (response.metadata?.error) {
-          throw new Error(response.message);
-        }
-
-        const assistantMessage: AICoachMessage = {
-          role: "assistant",
-          content: response.message,
-          timestamp: new Date().toISOString(),
-        };
-        setMessages((prev) => [...prev, assistantMessage]);
+        // Final update to ensure message is complete and correct
+        setMessages((prev) => {
+          const newMessages = [...prev];
+          const lastMsg = newMessages[newMessages.length - 1];
+          if (lastMsg.role === "assistant") {
+            lastMsg.content = response.message; // Use authoritative final message
+          }
+          return newMessages;
+        });
+        
         setConnectionError(null);
 
-        // CRITICAL: Speak response if voice chat is active
-        // BUFFERING STRATEGY: Wait for complete response, then speak all at once
-        // This prevents cutting the first part while audio is being generated
-        const activePrefs = voiceChatService.getCachedTTSPreferences();
-        
-        if (listening && activePrefs) {
-          console.log("[AI Coach] 🎙️ Complete response received, now speaking with", activePrefs.provider);
-          
-          // Wait a moment for UI to update, then speak the COMPLETE response
-          await new Promise(resolve => setTimeout(resolve, 100));
-          
-          await hybridTtsService.speak(response.message, activePrefs, "general");
-          
-          // Wait for TTS to finish before resuming listening
-          await new Promise<void>((resolve) => {
-            const checkTTS = setInterval(() => {
-              if (!hybridTtsService.isSpeaking()) {
-                clearInterval(checkTTS);
-                resolve();
-              }
-            }, 100);
-            
-            // Timeout after 10 seconds
-            setTimeout(() => {
-              clearInterval(checkTTS);
-              resolve();
-            }, 10000);
-          });
-
-          // Resume listening after TTS finishes
-          await voiceChatService.resumeAfterSpeech();
-        }
       } catch (error) {
+        // Close stream on error to prevent hanging
+        voiceStreamAdapter.close();
+        
         if (abortController.signal.aborted) {
           return;
         }
+        
+        console.error("[AI Coach] Error:", error);
 
-        let errorContent =
-          "I'm having trouble connecting right now. Please try again in a moment.";
-        let errorDetails = "";
-
+        let errorContent = "I'm having trouble connecting right now. Please try again in a moment.";
         if (error instanceof Error) {
-          if (error.message === "Request timeout") {
-            errorContent =
-              "The request took too long to process. This might be due to high server load.";
-            errorDetails = "Try again with a shorter message or wait a moment.";
-          } else if (error.message.includes("Network") || error.message.includes("connect")) {
-            errorContent = "Unable to connect to the AI service.";
-            errorDetails = "Please check your internet connection and try again.";
-          } else if (
-            error.message.includes("API key") ||
-            error.message.includes("authentication")
-          ) {
-            errorContent = "There's a configuration issue with the AI service.";
-            errorDetails = "Please contact support if this persists.";
-          } else {
-            errorContent = error.message;
-          }
+           errorContent = error.message;
         }
 
-        setConnectionError(`${errorContent} ${errorDetails}`.trim());
+        setConnectionError(errorContent);
+        
+        // Update the placeholder with error message
+        setMessages((prev) => {
+          const newMessages = [...prev];
+          const lastMsg = newMessages[newMessages.length - 1];
+          if (lastMsg.role === "assistant") {
+            lastMsg.content = errorContent;
+          }
+          return newMessages;
+        });
 
-        const errorMessage: AICoachMessage = {
-          role: "assistant",
-          content: errorContent,
-          timestamp: new Date().toISOString(),
-        };
-        setMessages((prev) => [...prev, errorMessage]);
-
-        // Resume listening after error
-        if (listening) {
+        // Resume listening after error if we were listening
+        if (wasListening) {
           await voiceChatService.resumeAfterSpeech();
         }
       } finally {
