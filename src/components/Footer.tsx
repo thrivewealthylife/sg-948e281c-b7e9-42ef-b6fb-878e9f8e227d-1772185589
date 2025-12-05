@@ -161,7 +161,7 @@ export function Footer({ className }: FooterProps) {
         {/* Bottom Footer */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           {/* Copyright */}
-          <p className="text-sm text-muted-foreground text-center md:text-left">
+          <p className="text-sm text-muted-foreground text-center md:text-left" suppressHydrationWarning>
             {t('footer.copyright', { year: currentYear.toString() })}
           </p>
 

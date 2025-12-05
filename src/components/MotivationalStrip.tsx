@@ -6,6 +6,8 @@ import { Flame, Sparkles, Trophy, TrendingUp, ChevronRight, Star } from "lucide-
 import { cn } from "@/lib/utils";
 import confetti from "canvas-confetti";
 import Link from "next/link";
+import { useI18n } from "@/i18n";
+import { useRouter } from "next/navigation";
 
 interface MotivationalStripProps {
   completedSessions: number;
