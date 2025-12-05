@@ -88,6 +88,7 @@ class UnifiedAIBrain {
       temperature?: number;
       useStreaming?: boolean;
       onChunk?: (chunk: string) => void;
+      onTaskDetected?: (task: CoachingTask, confidence: number) => void;
     }
   ): Promise<AIBrainResponse> {
     try {
@@ -100,6 +101,11 @@ class UnifiedAIBrain {
         : await this.detectTask(message, memoryContext);
 
       console.log(`[AIBrain] Task detected: ${taskDetection.task} (confidence: ${taskDetection.confidence})`);
+
+      // Notify via callback if provided
+      if (options?.onTaskDetected) {
+        options.onTaskDetected(taskDetection.task, taskDetection.confidence);
+      }
 
       // 3. Route to specialized handler
       const response = await this.routeToHandler(
