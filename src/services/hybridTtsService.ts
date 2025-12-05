@@ -67,6 +67,7 @@ class HybridTTSService {
   private audioQueue: Array<{ text: string; preferences: TTSPreferences; usage: Usage }> = [];
   private isPlaying = false;
   private elevenVoicesCache: ElevenLabsVoice[] | null = null;
+  private elevenVoicesFetchedAt: number = 0;
 
   public isSpeaking(): boolean {
     return this.isPlaying || (this.browserTtsService ? window.speechSynthesis.speaking : false);

@@ -40,7 +40,7 @@ class VoiceChatService {
     interimResults: true,
     maxAlternatives: 1,
     continuous: true,
-    confidenceThreshold: 0.5, // Ignore results below 50% confidence
+    confidenceThreshold: 0.65, // Increased to reduce background noise capture
   };
   private lastSpeechTimestamp = 0;
   private speechTimeoutId: number | null = null;
