@@ -388,31 +388,59 @@ class HybridTTSService {
       if (!admin && effectiveProvider === "browser" && this.browserTtsService) {
         chunks.forEach(chunk => this.speakWithBrowser(chunk, finalPrefs));
       } else if (effectiveProvider === "openai" || effectiveProvider === "openai-hd") {
-        // Add small delay between chunks to prevent race conditions
-        for (let i = 0; i < chunks.length; i++) {
-          this.speakWithOpenAI(chunks[i], { ...finalPrefs, provider: effectiveProvider }, usage);
-          // Small delay to ensure proper queuing order
-          if (i < chunks.length - 1) {
-            await new Promise(resolve => setTimeout(resolve, 50));
+        // CRITICAL FIX: Process chunks sequentially, not all at once
+        // Queue first chunk to start playback immediately
+        if (chunks.length > 0) {
+          console.log("[TTS] 🎬 Starting sequential OpenAI playback with", chunks.length, "chunks");
+          this.speakWithOpenAI(chunks[0], { ...finalPrefs, provider: effectiveProvider }, usage);
+          
+          // Queue remaining chunks with delays to ensure proper order
+          if (chunks.length > 1) {
+            // Use a longer delay to ensure first chunk has time to generate
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            for (let i = 1; i < chunks.length; i++) {
+              this.speakWithOpenAI(chunks[i], { ...finalPrefs, provider: effectiveProvider }, usage);
+              // Delay between subsequent chunks
+              if (i < chunks.length - 1) {
+                await new Promise(resolve => setTimeout(resolve, 200));
+              }
+            }
           }
         }
       } else if (effectiveProvider === "elevenlabs") {
-        // Add small delay between chunks to prevent race conditions
-        for (let i = 0; i < chunks.length; i++) {
-          this.speakWithElevenLabs(chunks[i], { ...finalPrefs, provider: "elevenlabs" }, usage);
-          // Small delay to ensure proper queuing order
-          if (i < chunks.length - 1) {
-            await new Promise(resolve => setTimeout(resolve, 50));
+        // CRITICAL FIX: Process chunks sequentially for ElevenLabs too
+        if (chunks.length > 0) {
+          console.log("[TTS] 🎬 Starting sequential ElevenLabs playback with", chunks.length, "chunks");
+          this.speakWithElevenLabs(chunks[0], { ...finalPrefs, provider: "elevenlabs" }, usage);
+          
+          if (chunks.length > 1) {
+            await new Promise(resolve => setTimeout(resolve, 500));
+            
+            for (let i = 1; i < chunks.length; i++) {
+              this.speakWithElevenLabs(chunks[i], { ...finalPrefs, provider: "elevenlabs" }, usage);
+              if (i < chunks.length - 1) {
+                await new Promise(resolve => setTimeout(resolve, 200));
+              }
+            }
           }
         }
       } else {
         // Fallback for admins if ElevenLabs/OpenAI fail: try OpenAI, but never browser
         if (admin) {
           console.warn("[TTS] Admin fallback: forcing OpenAI provider");
-          for (let i = 0; i < chunks.length; i++) {
-            this.speakWithOpenAI(chunks[i], { ...finalPrefs, provider: "openai" }, usage);
-            if (i < chunks.length - 1) {
-              await new Promise(resolve => setTimeout(resolve, 50));
+          if (chunks.length > 0) {
+            this.speakWithOpenAI(chunks[0], { ...finalPrefs, provider: "openai" }, usage);
+            
+            if (chunks.length > 1) {
+              await new Promise(resolve => setTimeout(resolve, 500));
+              
+              for (let i = 1; i < chunks.length; i++) {
+                this.speakWithOpenAI(chunks[i], { ...finalPrefs, provider: "openai" }, usage);
+                if (i < chunks.length - 1) {
+                  await new Promise(resolve => setTimeout(resolve, 200));
+                }
+              }
             }
           }
         } else if (this.browserTtsService) {
