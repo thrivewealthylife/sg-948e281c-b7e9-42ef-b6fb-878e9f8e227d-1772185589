@@ -68,15 +68,16 @@ export default function PipelineSessionPage() {
 
         // Load TTS preferences from user profile
         const userPrefs = await profileService.getPreferences(user.id);
+        const ttsSettings = userPrefs.tts as any; // Cast to any to avoid strict type errors
         
-        if (userPrefs.tts) {
+        if (ttsSettings) {
           const prefs: TTSPreferences = {
-            provider: (userPrefs.tts.provider as any) || "browser",
-            voiceGender: (userPrefs.tts.voiceGender as any) || "female",
-            voiceName: userPrefs.tts.voiceName,
-            speed: userPrefs.tts.rate || 0.95,
-            volume: userPrefs.tts.volume || 0.95,
-            pitch: userPrefs.tts.pitch || 1.0,
+            provider: ttsSettings.provider || "browser",
+            voiceGender: ttsSettings.voiceGender || "female",
+            voiceName: ttsSettings.voiceName,
+            speed: ttsSettings.rate || 0.95,
+            volume: ttsSettings.volume || 0.95,
+            pitch: ttsSettings.pitch || 1.0,
           };
           
           console.log("[Journey] Loaded TTS preferences:", prefs);
@@ -234,13 +235,13 @@ export default function PipelineSessionPage() {
         await profileService.updatePreferences(user.id, {
           tts: {
             enabled: true,
-            provider: updatedPrefs.provider,
+            provider: updatedPrefs.provider as any, // Cast to any to support openai-hd
             voiceGender: updatedPrefs.voiceGender,
             voiceName: voiceId,
             rate: updatedPrefs.speed,
             volume: updatedPrefs.volume,
             pitch: updatedPrefs.pitch,
-          }
+          } as any // Cast object to any to avoid missing property errors in profileService types
         });
         console.log("[Journey] Voice preference saved:", voiceId);
       } catch (error) {
