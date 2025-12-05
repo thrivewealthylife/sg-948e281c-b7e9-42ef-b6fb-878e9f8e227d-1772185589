@@ -82,7 +82,7 @@ class VoiceChatService {
    * Fetch and cache user's TTS preferences with smart tier-based defaults
    * Now with direct database query for faster, more reliable access
    * 
-   * VOICE CHAT OPTIMIZATION: Always prefer browser TTS for real-time conversation
+   * RESPECTS USER PREFERENCE: Uses their selected TTS provider (OpenAI/ElevenLabs/Browser)
    */
   private async fetchTTSPreferences(userId: string, retryCount = 0): Promise<TTSPreferences> {
     const maxRetries = 3;
@@ -125,17 +125,21 @@ class VoiceChatService {
             isAdmin,
           });
           
-          // 🎙️ VOICE CHAT OPTIMIZATION: Ignore saved preferences for voice chat
-          // Always use browser TTS for real-time conversation (instant, no cutting)
-          // High-quality TTS is too slow for chat and causes delays/cutting
-          console.log("[VoiceChat] 🎙️ Forcing browser TTS for voice chat (instant response)");
+          // Use saved preferences if available, otherwise create tier-based defaults
+          if (savedPrefs && typeof savedPrefs === 'object') {
+            console.log("[VoiceChat] ✅ Using saved TTS preferences:", savedPrefs);
+            return {
+              provider: savedPrefs.provider || "browser",
+              voiceGender: savedPrefs.voiceGender || "female",
+              voiceName: savedPrefs.voiceName,
+              speed: savedPrefs.speed || 1.0,
+              volume: savedPrefs.volume || 1.0,
+            };
+          }
           
-          return {
-            provider: "browser",
-            voiceGender: "female",
-            speed: 1.1, // Slightly faster for responsiveness
-            volume: 1.0,
-          };
+          // No saved preferences - create tier-based defaults
+          console.log("[VoiceChat] No saved preferences, creating defaults for tier:", tier);
+          return this.createTierBasedDefaults(tier);
         }
       } catch (directQueryError) {
         console.warn("[VoiceChat] ⚠️ Direct query failed, trying hybridTtsService fallback:", directQueryError);
@@ -152,14 +156,7 @@ class VoiceChatService {
           voiceName: savedPrefs.voiceName
         });
         
-        // 🎙️ VOICE CHAT OPTIMIZATION: Still force browser TTS
-        console.log("[VoiceChat] 🎙️ Overriding saved preferences for voice chat (forcing browser TTS)");
-        return {
-          provider: "browser",
-          voiceGender: "female",
-          speed: 1.1,
-          volume: 1.0,
-        };
+        return savedPrefs;
       }
 
       throw new Error("Both direct query and hybridTtsService failed");
@@ -179,7 +176,7 @@ class VoiceChatService {
       return {
         provider: "browser",
         voiceGender: "female",
-        speed: 1.1,
+        speed: 1.0,
         volume: 1.0,
       };
     }
@@ -187,20 +184,27 @@ class VoiceChatService {
 
   /**
    * Create tier-based default TTS preferences
-   * VOICE CHAT OPTIMIZATION: Always use browser TTS for real-time conversation
+   * Respects user tier and admin status
    */
   private createTierBasedDefaults(tier: string): TTSPreferences {
     console.log("[VoiceChat] Creating tier-based defaults for:", tier);
     
-    // 🎙️ VOICE CHAT OPTIMIZATION: Always use browser TTS for instant responses
-    // High-quality TTS (OpenAI/ElevenLabs) is too slow for real-time conversation
-    // It causes cutting and delays. Browser TTS is instant and perfect for chat.
-    console.log("[VoiceChat] Using browser TTS for voice chat (instant, no delays)");
+    // Free users: Browser TTS only
+    if (tier === "free") {
+      return {
+        provider: "browser",
+        voiceGender: "female",
+        speed: 1.0,
+        volume: 1.0,
+      };
+    }
     
+    // Premium/VIP/Admin users: OpenAI by default (good quality, faster than ElevenLabs)
     return {
-      provider: "browser",
+      provider: "openai",
       voiceGender: "female",
-      speed: 1.1, // Slightly faster for responsiveness
+      voiceName: "nova", // OpenAI female voice
+      speed: 1.0,
       volume: 1.0,
     };
   }

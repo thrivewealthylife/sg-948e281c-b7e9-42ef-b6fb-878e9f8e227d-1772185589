@@ -136,11 +136,16 @@ export default function AICoachPage() {
         setConnectionError(null);
 
         // CRITICAL: Speak response if voice chat is active
-        // Use cached preferences from service which are validated against user tier
+        // BUFFERING STRATEGY: Wait for complete response, then speak all at once
+        // This prevents cutting the first part while audio is being generated
         const activePrefs = voiceChatService.getCachedTTSPreferences();
         
         if (listening && activePrefs) {
-          console.log("[AI Coach] Speaking response via TTS", activePrefs.provider, "voice:", activePrefs.voiceName);
+          console.log("[AI Coach] 🎙️ Complete response received, now speaking with", activePrefs.provider);
+          
+          // Wait a moment for UI to update, then speak the COMPLETE response
+          await new Promise(resolve => setTimeout(resolve, 100));
+          
           await hybridTtsService.speak(response.message, activePrefs, "general");
           
           // Wait for TTS to finish before resuming listening
@@ -152,6 +157,7 @@ export default function AICoachPage() {
               }
             }, 100);
             
+            // Timeout after 10 seconds
             setTimeout(() => {
               clearInterval(checkTTS);
               resolve();
