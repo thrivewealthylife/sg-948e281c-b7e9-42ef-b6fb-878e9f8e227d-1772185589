@@ -251,11 +251,26 @@ class HybridTTSService {
       return true;
     }
     
-    // Regular tier-based checks
-    if (userTier === "free") return provider === "browser";
-    if (userTier === "premium") return provider === "browser" || provider === "openai" || provider === "elevenlabs";
-    if (userTier === "vip") return true;
-    return false;
+    // Normalize tier to lowercase
+    const tier = (userTier || "free").toLowerCase();
+    
+    // Free users: Browser only
+    if (tier === "free") {
+      return provider === "browser";
+    }
+    
+    // Member/Basic users: Browser + OpenAI
+    if (tier === "member" || tier === "basic") {
+      return provider === "browser" || provider === "openai" || provider === "openai-hd";
+    }
+    
+    // Premium/VIP users: All providers (including ElevenLabs)
+    if (tier === "premium" || tier === "vip") {
+      return true;
+    }
+    
+    // Default fallback
+    return provider === "browser";
   }
 
   stop() {

@@ -150,9 +150,12 @@ export default function AICoachPage() {
         setConnectionError(null);
 
         // CRITICAL: Speak response if voice chat is active
-        if (listening && ttsPreferences) {
-          console.log("[AI Coach] Speaking response via TTS");
-          await hybridTtsService.speak(response.message, ttsPreferences, "general");
+        // Use cached preferences from service which are validated against user tier
+        const activePrefs = voiceChatService.getCachedTTSPreferences() || ttsPreferences;
+        
+        if (listening && activePrefs) {
+          console.log("[AI Coach] Speaking response via TTS", activePrefs.provider);
+          await hybridTtsService.speak(response.message, activePrefs, "general");
           
           // Wait for TTS to finish before resuming listening
           await new Promise<void>((resolve) => {
@@ -355,15 +358,16 @@ export default function AICoachPage() {
       }
     } else {
       // Start listening with greeting
+      // Pass null for preferences to force service to fetch and validate based on user tier
       try {
-        await voiceChatService.start(user?.id, ttsPreferences);
+        await voiceChatService.start(user?.id, null);
         setListening(true);
       } catch (error) {
         console.error("[AI Coach] Failed to start voice chat:", error);
         setListening(false);
       }
     }
-  }, [listening, user?.id, ttsPreferences]);
+  }, [listening, user?.id]);
 
   const onSend = () => {
     // Clear any pending transcript timeout
