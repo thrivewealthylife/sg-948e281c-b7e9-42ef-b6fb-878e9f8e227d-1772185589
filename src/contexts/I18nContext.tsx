@@ -38,16 +38,25 @@ interface I18nProviderProps {
 
 export function I18nProvider({ children, defaultLang = "en" }: I18nProviderProps) {
   const [lang, setLangState] = useState<Language>(defaultLang);
+  const [mounted, setMounted] = useState(false);
   const dir: Direction = lang === "ar" ? "rtl" : "ltr";
   const isRtl = dir === "rtl";
 
+  // Mark as mounted on client-side only
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Load language from localStorage only after mounting (client-side only)
+  useEffect(() => {
+    if (!mounted) return;
     if (typeof window === "undefined") return;
+    
     const stored = window.localStorage.getItem("app_lang") as Language | null;
     if (stored && ["en", "fr", "es", "ar"].includes(stored)) {
       setLangState(stored);
     }
-  }, []);
+  }, [mounted]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
