@@ -85,7 +85,7 @@ class HybridTTSService {
       const byRole = isAdminRole(role);
       const isAdmin = byEmail || byRole;
       if (isAdmin) {
-        console.log("[TTS] 🚀 Current user is admin - forcing non-browser TTS", { email, role });
+        console.log("[TTS] 🚀 Current user is admin - preferring non-browser TTS", { email, role });
       }
       return isAdmin;
     } catch (e) {
@@ -363,8 +363,8 @@ class HybridTTSService {
     let effectiveProvider = finalPrefs.provider;
 
     if (admin && effectiveProvider === "browser") {
-      console.log("[TTS] Admin override: changing provider from 'browser' to 'openai' (faster than elevenlabs)");
-      effectiveProvider = "openai"; // Changed from "elevenlabs" - OpenAI is 2-3x faster
+      console.log("[TTS] Admin override: preferring OpenAI over browser");
+      effectiveProvider = "openai";
     }
 
     // CRITICAL FIX: For voice chat, DO NOT CHUNK - speak entire message as one piece
@@ -398,23 +398,18 @@ class HybridTTSService {
           this.speakWithElevenLabs(chunk, { ...finalPrefs, provider: "elevenlabs" }, usage);
         });
       } else {
-        // Fallback for admins if ElevenLabs/OpenAI fail: try OpenAI, but never browser
-        if (admin) {
-          console.warn("[TTS] Admin fallback: forcing OpenAI provider");
-          chunks.forEach(chunk => {
-            this.speakWithOpenAI(chunk, { ...finalPrefs, provider: "openai" }, usage);
-          });
+        if (admin && this.browserTtsService) {
+          console.warn("[TTS] Unsupported provider for admin, falling back to browser TTS");
+          chunks.forEach(chunk => this.speakWithBrowser(chunk, { ...finalPrefs, provider: "browser" }));
         } else if (this.browserTtsService) {
           console.warn(`[TTS] Unsupported provider: ${effectiveProvider}, falling back to browser`);
           chunks.forEach(chunk => this.speakWithBrowser(chunk, { ...finalPrefs, provider: "browser" }));
         }
       }
     } catch (error) {
-      console.error("[TTS] Provider call failed, attempting fallback:", error);
-      if (admin) {
-        // Admin fallback: OpenAI only
-        chunks.forEach(chunk => this.speakWithOpenAI(chunk, { ...finalPrefs, provider: "openai" }, usage));
-      } else if (this.browserTtsService) {
+      console.error("[TTS] Provider call threw, attempting fallback:", error);
+      if (this.browserTtsService) {
+        console.warn("[TTS] Fallback to browser TTS after error");
         chunks.forEach(chunk => this.speakWithBrowser(chunk, { ...finalPrefs, provider: "browser" }));
       }
     }
@@ -503,19 +498,19 @@ class HybridTTSService {
       }
       return;
     }
-    
+
     this.isPlaying = true;
     const { text, preferences, usage } = this.audioQueue.shift()!;
-    
+
     console.log("[TTS] 🎵 Playing OpenAI chunk:", {
       chunkPreview: text.substring(0, 50) + "...",
       chunkLength: text.length,
       remainingInQueue: this.audioQueue.length
     });
-    
+
     try {
       if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:start"));
-      
+
       const selectedVoice = this.getVoiceForUsage("openai", preferences, usage);
       const model = preferences.provider === "openai-hd" ? "tts-1-hd" : "tts-1";
       const { data: { session } } = await supabase.auth.getSession();
@@ -524,47 +519,48 @@ class HybridTTSService {
       const controller = new AbortController();
       const timeoutId = window.setTimeout(() => {
         console.warn("[TTS] OpenAI TTS request timeout (6s), skipping chunk");
-        // Pass explicit error object to avoid "aborted without reason"
         controller.abort(new Error("TTS_TIMEOUT"));
-      }, 6000); // Reduced to 6s for faster failure recovery
-      
+      }, 6000);
+
       const response = await fetch("/api/openai/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { "Authorization": `Bearer ${token}` } : {}) },
         body: JSON.stringify({ text, voice: selectedVoice, model, speed: preferences.speed }),
         signal: controller.signal
       }).catch(err => {
-        // Handle abort/timeout specifically
-        if (err.name === 'AbortError' || err.message === 'TTS_TIMEOUT') {
+        if (err.name === "AbortError" || err.message === "TTS_TIMEOUT") {
           throw new Error("TTS_TIMEOUT");
         }
         console.error("[TTS] OpenAI TTS fetch error:", err);
         throw err;
       }) as Response;
-      
+
       window.clearTimeout(timeoutId);
-      
+
       if (!response || !response.ok) {
-        console.error("[TTS] Failed to generate OpenAI TTS audio, skipping chunk", {
+        console.error("[TTS] Failed to generate OpenAI TTS audio, falling back to browser if available", {
           status: response?.status,
           statusText: response?.statusText
         });
+        if (this.browserTtsService) {
+          this.speakWithBrowser(text, { ...preferences, provider: "browser" });
+        }
         this.isPlaying = false;
         return this.playNextOpenAI();
       }
-      
+
       const audioBlob = await response.blob();
       const audioUrl = URL.createObjectURL(audioBlob);
-      
+
       console.log("[TTS] 🔊 Starting audio playback for chunk:", {
         chunkPreview: text.substring(0, 50) + "...",
         queueLength: this.audioQueue.length,
         isFirstChunk: this.audioQueue.length === 0 && !this.isPlaying
       });
-      
+
       this.currentAudio = new Audio(audioUrl);
       this.currentAudio.volume = preferences.volume || 1.0;
-      
+
       this.currentAudio.onended = () => {
         console.log("[TTS] ✅ Chunk finished, moving to next");
         URL.revokeObjectURL(audioUrl);
@@ -573,16 +569,16 @@ class HybridTTSService {
           this.playNextOpenAI();
         }, 150);
       };
-      
+
       this.currentAudio.onerror = () => {
         URL.revokeObjectURL(audioUrl);
         this.currentAudio = null;
-        console.error("Error playing OpenAI TTS audio, skipping to next chunk");
+        console.error("[TTS] Error playing OpenAI TTS audio, skipping to next chunk");
         if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:end"));
         this.isPlaying = false;
         this.playNextOpenAI();
       };
-      
+
       await this.currentAudio.play().catch(err => {
         console.error("[TTS] Audio play error (OpenAI), skipping chunk:", err);
         URL.revokeObjectURL(audioUrl);
@@ -591,17 +587,20 @@ class HybridTTSService {
         this.playNextOpenAI();
       });
     } catch (error: any) {
-      // Graceful handling of timeouts
       if (error.message === "TTS_TIMEOUT" || error.name === "AbortError") {
         console.warn("[TTS] Chunk timed out, moving to next one immediately.");
       } else {
-        console.error("Error with OpenAI TTS:", error);
+        console.error("[TTS] Error with OpenAI TTS:", error);
       }
-      
+
+      if (this.browserTtsService) {
+        console.warn("[TTS] Falling back to browser TTS after OpenAI error");
+        this.speakWithBrowser(text, { ...preferences, provider: "browser" });
+      }
+
       if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:end"));
       this.isPlaying = false;
-      // Continue queue even on error
-      this.playNextOpenAI().catch(e => console.error("Error processing next chunk:", e));
+      this.playNextOpenAI().catch(e => console.error("[TTS] Error processing next chunk:", e));
     }
   }
 
