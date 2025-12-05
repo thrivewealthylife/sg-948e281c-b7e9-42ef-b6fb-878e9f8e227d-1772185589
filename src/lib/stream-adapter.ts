@@ -37,9 +37,9 @@ export class StreamAdapter implements AsyncIterable<string> {
   /**
    * Async Iterator implementation
    */
-  [Symbol.asyncIterator]() {
+  [Symbol.asyncIterator](): AsyncIterator<string> {
     return {
-      next: () => {
+      next: (): Promise<IteratorResult<string>> => {
         // Return queued data immediately
         if (this.queue.length > 0) {
           return Promise.resolve({ value: this.queue.shift()!, done: false });
