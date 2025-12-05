@@ -3353,6 +3353,63 @@ export type Database = {
         }
         Relationships: []
       }
+      transformation_journeys: {
+        Row: {
+          cover_image_url: string | null
+          created_at: string | null
+          description: string
+          display_order: number | null
+          duration: number
+          gradient: string | null
+          icon: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          recommended: string | null
+          solves: string[] | null
+          steps: string[] | null
+          tags: string[] | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          cover_image_url?: string | null
+          created_at?: string | null
+          description: string
+          display_order?: number | null
+          duration: number
+          gradient?: string | null
+          icon?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          recommended?: string | null
+          solves?: string[] | null
+          steps?: string[] | null
+          tags?: string[] | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          cover_image_url?: string | null
+          created_at?: string | null
+          description?: string
+          display_order?: number | null
+          duration?: number
+          gradient?: string | null
+          icon?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          recommended?: string | null
+          solves?: string[] | null
+          steps?: string[] | null
+          tags?: string[] | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       user_backups: {
         Row: {
           created_at: string
@@ -4233,8 +4290,18 @@ export type Database = {
         | { Args: { p_code: string }; Returns: undefined }
         | { Args: { coupon_id_arg: string }; Returns: undefined }
       is_admin:
-        | { Args: { user_id: string }; Returns: boolean }
         | { Args: never; Returns: boolean }
+        | { Args: { user_id: string }; Returns: boolean }
+      log_role_change: {
+        Args: {
+          p_changed_by: string
+          p_new_role: Database["public"]["Enums"]["user_role"]
+          p_old_role: Database["public"]["Enums"]["user_role"]
+          p_reason: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       reset_daily_tokens: { Args: never; Returns: undefined }
       reset_monthly_tokens: { Args: never; Returns: undefined }
     }
