@@ -306,8 +306,10 @@ class VoiceChatService {
       console.log("[VoiceChat] Fetching TTS preferences for user:", userId);
       ttsPreferences = await this.fetchTTSPreferences(userId);
       this.cachedTTSPreferences = ttsPreferences;
+      console.log("[VoiceChat] Cached TTS preferences:", JSON.stringify(ttsPreferences, null, 2));
     } else if (!ttsPreferences && this.cachedTTSPreferences) {
       ttsPreferences = this.cachedTTSPreferences;
+      console.log("[VoiceChat] Using existing cached preferences:", JSON.stringify(ttsPreferences, null, 2));
     } else if (!ttsPreferences) {
       // Ultimate fallback
       ttsPreferences = {
@@ -316,13 +318,14 @@ class VoiceChatService {
         speed: 1.0,
         volume: 1.0,
       };
+      console.log("[VoiceChat] Using fallback preferences:", JSON.stringify(ttsPreferences, null, 2));
     }
 
-    console.log("[VoiceChat] Using TTS provider:", ttsPreferences.provider);
+    console.log("[VoiceChat] Using TTS provider:", ttsPreferences.provider, "with voice:", ttsPreferences.voiceName);
 
     // Start with a greeting using proper TTS
     this.setState("speaking");
-    console.log("[VoiceChat] Speaking greeting with", ttsPreferences.provider);
+    console.log("[VoiceChat] Speaking greeting with", ttsPreferences.provider, "voice:", ttsPreferences.voiceName, "gender:", ttsPreferences.voiceGender);
     
     try {
       await hybridTtsService.speak(this.greetingText, ttsPreferences, "general");
