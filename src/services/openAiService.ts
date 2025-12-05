@@ -457,59 +457,97 @@ export const openAiService = {
       content: message
     });
 
-    console.log(`[openAiService] Stream intent: ${intent.type}`);
+    console.log(`[openAiService] 🌊 Starting stream request - intent: ${intent.type}, model: ${selectedModel}`);
 
-    const response = await fetch(`${this.config.baseUrl}/chat-stream`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        messages,
-        model: selectedModel,
-        temperature: options?.temperature || 0.7,
-        stream: true,
-        user: userContext.userId,
-      }),
-    });
+    try {
+      const response = await fetch(`${this.config.baseUrl}/chat-stream`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messages,
+          model: selectedModel,
+          temperature: options?.temperature || 0.7,
+          stream: true,
+          user: userContext.userId,
+        }),
+      });
 
-    if (!response.ok) {
-      throw new Error(`OpenAI API error: ${response.status}`);
-    }
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("[openAiService] ❌ Stream request failed:", {
+          status: response.status,
+          statusText: response.statusText,
+          body: errorText
+        });
+        throw new Error(`OpenAI API error: ${response.status} - ${errorText}`);
+      }
 
-    const reader = response.body?.getReader();
-    if (!reader) {
-      throw new Error("Response body is not readable");
-    }
+      console.log("[openAiService] ✅ Stream connection established");
 
-    const decoder = new TextDecoder();
-    let buffer = "";
+      const reader = response.body?.getReader();
+      if (!reader) {
+        throw new Error("Response body is not readable");
+      }
 
-    while (true) {
-      const { done, value } = await reader.read();
-      
-      if (done) break;
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let chunkCount = 0;
 
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || "";
+      while (true) {
+        const { done, value } = await reader.read();
+        
+        if (done) {
+          console.log(`[openAiService] ✅ Stream completed - received ${chunkCount} chunks`);
+          break;
+        }
 
-      for (const line of lines) {
-        if (line.startsWith("data: ")) {
-          const data = line.slice(6);
-          if (data === "[DONE]") continue;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
 
-          try {
-            const parsed = JSON.parse(data);
-            const content = parsed.choices?.[0]?.delta?.content;
-            if (content) {
-              onChunk(content);
+        for (const line of lines) {
+          if (line.startsWith("data: ")) {
+            const data = line.slice(6).trim();
+            
+            if (data === "[DONE]") {
+              console.log("[openAiService] 📝 Stream [DONE] marker received");
+              continue;
             }
-          } catch {
-            // Ignore parse errors
+
+            try {
+              const parsed = JSON.parse(data);
+              
+              // Handle both formats: {content: "..."} and {choices: [{delta: {content: "..."}}]}
+              let content = parsed.content;
+              if (!content && parsed.choices?.[0]?.delta?.content) {
+                content = parsed.choices[0].delta.content;
+              }
+              
+              if (content) {
+                chunkCount++;
+                if (chunkCount <= 3 || chunkCount % 10 === 0) {
+                  console.log(`[openAiService] 📦 Chunk ${chunkCount}: "${content.substring(0, 30)}..."`);
+                }
+                onChunk(content);
+              }
+            } catch (parseError) {
+              console.warn("[openAiService] ⚠️ Failed to parse chunk:", data.substring(0, 100));
+              // Continue processing other chunks
+            }
           }
         }
       }
+
+      if (chunkCount === 0) {
+        console.error("[openAiService] ❌ No chunks received from stream!");
+        throw new Error("No chunks received from streaming endpoint");
+      }
+
+    } catch (error) {
+      console.error("[openAiService] ❌ Streaming error:", error);
+      throw error;
     }
   }
 };
