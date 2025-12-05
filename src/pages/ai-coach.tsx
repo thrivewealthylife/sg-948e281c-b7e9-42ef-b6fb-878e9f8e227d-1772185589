@@ -356,14 +356,14 @@ export default function AICoachPage() {
     } else {
       // Start listening with greeting
       try {
-        await voiceChatService.start(ttsPreferences);
+        await voiceChatService.start(user?.id, ttsPreferences);
         setListening(true);
       } catch (error) {
         console.error("[AI Coach] Failed to start voice chat:", error);
         setListening(false);
       }
     }
-  }, [listening, ttsPreferences]);
+  }, [listening, user?.id, ttsPreferences]);
 
   const onSend = () => {
     // Clear any pending transcript timeout

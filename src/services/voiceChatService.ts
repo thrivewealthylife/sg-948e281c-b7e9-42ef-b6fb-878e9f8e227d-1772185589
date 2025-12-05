@@ -6,9 +6,11 @@
  * - Strict state management: NEVER listen and speak simultaneously
  * - Improved speech recognition with noise reduction
  * - Confidence threshold filtering for better accuracy
+ * - Smart TTS provider selection based on user tier
  */
 
 import { hybridTtsService, TTSPreferences } from "./hybridTtsService";
+import { supabase } from "@/integrations/supabase/client";
 
 type VoiceChatState = "idle" | "listening" | "speaking" | "processing";
 
@@ -40,12 +42,13 @@ class VoiceChatService {
     interimResults: true,
     maxAlternatives: 1,
     continuous: true,
-    confidenceThreshold: 0.65, // Increased to reduce background noise capture
+    confidenceThreshold: 0.65,
   };
   private lastSpeechTimestamp = 0;
   private speechTimeoutId: number | null = null;
   private isInitialized = false;
   private greetingText = "Hi! I'm listening. How can I help you today?";
+  private cachedTTSPreferences: TTSPreferences | null = null;
 
   isSupported(): boolean {
     return (
@@ -71,6 +74,86 @@ class VoiceChatService {
 
   isActive(): boolean {
     return this.state !== "idle";
+  }
+
+  /**
+   * Fetch and cache user's TTS preferences with smart tier-based defaults
+   */
+  private async fetchTTSPreferences(userId: string): Promise<TTSPreferences> {
+    try {
+      // Fetch user profile to get tier and saved preferences
+      const { data: profile, error } = await supabase
+        .from("profiles")
+        .select("plan, role, tts_preferences")
+        .eq("id", userId)
+        .single();
+
+      if (error) throw error;
+
+      const tier = profile?.plan || "free";
+      const role = profile?.role || "";
+      const savedPrefs = profile?.tts_preferences as any;
+
+      console.log("[VoiceChat] User tier:", tier, "role:", role);
+
+      // If user has saved preferences, use them
+      if (savedPrefs && savedPrefs.provider) {
+        // Verify they can still use this provider
+        const canUse = await hybridTtsService.canUseProvider(
+          savedPrefs.provider,
+          tier,
+          role
+        );
+
+        if (canUse) {
+          console.log("[VoiceChat] Using saved TTS preferences:", savedPrefs.provider);
+          return savedPrefs as TTSPreferences;
+        }
+      }
+
+      // Otherwise, assign best available provider based on tier
+      let provider: TTSPreferences["provider"] = "browser";
+      let voiceGender: TTSPreferences["voiceGender"] = "female";
+      let voiceName: string | undefined;
+
+      // VIP/Premium: ElevenLabs (best quality)
+      if (tier === "vip" || tier === "premium") {
+        provider = "elevenlabs";
+        voiceName = "21m00Tcm4TlvDq8ikWAM"; // Rachel - calm, articulate
+        console.log("[VoiceChat] Assigning ElevenLabs for premium/VIP user");
+      }
+      // Basic/Member: OpenAI TTS (good quality)
+      else if (tier === "basic" || tier === "member") {
+        provider = "openai";
+        voiceName = "nova"; // Energetic, engaging female voice
+        console.log("[VoiceChat] Assigning OpenAI TTS for member user");
+      }
+      // Free: Browser TTS (basic quality)
+      else {
+        provider = "browser";
+        console.log("[VoiceChat] Assigning Browser TTS for free user");
+      }
+
+      const preferences: TTSPreferences = {
+        provider,
+        voiceGender,
+        voiceName,
+        speed: 1.0,
+        volume: 1.0,
+      };
+
+      return preferences;
+    } catch (error) {
+      console.error("[VoiceChat] Error fetching TTS preferences:", error);
+      
+      // Safe fallback
+      return {
+        provider: "browser",
+        voiceGender: "female",
+        speed: 1.0,
+        volume: 1.0,
+      };
+    }
   }
 
   async initialize(config?: Partial<VoiceChatConfig>, callbacks?: VoiceChatCallbacks): Promise<void> {
@@ -191,7 +274,7 @@ class VoiceChatService {
     this.isInitialized = true;
   }
 
-  async start(ttsPreferences?: TTSPreferences | null): Promise<void> {
+  async start(userId?: string, customTTSPreferences?: TTSPreferences | null): Promise<void> {
     if (!this.isInitialized) {
       await this.initialize();
     }
@@ -204,14 +287,35 @@ class VoiceChatService {
     // CRITICAL: Stop any ongoing TTS before starting to listen
     console.log("[VoiceChat] Stopping any ongoing TTS before starting");
     hybridTtsService.stop();
-    await new Promise(resolve => setTimeout(resolve, 300)); // Wait for TTS to fully stop
+    await new Promise(resolve => setTimeout(resolve, 300));
 
-    // Start with a greeting
+    // Fetch TTS preferences if not provided
+    let ttsPreferences: TTSPreferences | null = customTTSPreferences || null;
+    
+    if (!ttsPreferences && userId) {
+      console.log("[VoiceChat] Fetching TTS preferences for user:", userId);
+      ttsPreferences = await this.fetchTTSPreferences(userId);
+      this.cachedTTSPreferences = ttsPreferences;
+    } else if (!ttsPreferences && this.cachedTTSPreferences) {
+      ttsPreferences = this.cachedTTSPreferences;
+    } else if (!ttsPreferences) {
+      // Ultimate fallback
+      ttsPreferences = {
+        provider: "browser",
+        voiceGender: "female",
+        speed: 1.0,
+        volume: 1.0,
+      };
+    }
+
+    console.log("[VoiceChat] Using TTS provider:", ttsPreferences.provider);
+
+    // Start with a greeting using proper TTS
     this.setState("speaking");
-    console.log("[VoiceChat] Speaking greeting");
+    console.log("[VoiceChat] Speaking greeting with", ttsPreferences.provider);
     
     try {
-      await hybridTtsService.speak(this.greetingText, ttsPreferences || null, "general");
+      await hybridTtsService.speak(this.greetingText, ttsPreferences, "general");
       
       // Wait for TTS to finish before starting to listen
       await new Promise<void>((resolve) => {
@@ -365,6 +469,20 @@ class VoiceChatService {
 
   setGreeting(text: string) {
     this.greetingText = text;
+  }
+
+  /**
+   * Get cached TTS preferences for external use (e.g., AI responses)
+   */
+  getCachedTTSPreferences(): TTSPreferences | null {
+    return this.cachedTTSPreferences;
+  }
+
+  /**
+   * Update cached TTS preferences
+   */
+  setCachedTTSPreferences(preferences: TTSPreferences) {
+    this.cachedTTSPreferences = preferences;
   }
 }
 
