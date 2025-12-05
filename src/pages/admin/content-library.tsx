@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -928,12 +929,27 @@ export default function ContentLibraryAdminPage() {
                                               <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500" />
                                             )}
                                           </div>
-                                          <div className="flex-1 min-w-0">
-                                            <p className="font-medium text-sm line-clamp-1">{m.title}</p>
-                                            <div className="flex items-center gap-2 mt-1">
-                                              <Badge variant="outline" className="text-xs">{m.duration || "—"}</Badge>
-                                              <span className="text-xs text-muted-foreground">ID: {m.id.slice(0, 6)}…</span>
+                                          <div className="flex-1 min-w-0 space-y-2">
+                                            <div>
+                                              <p className="font-medium text-sm line-clamp-1">{m.title}</p>
+                                              <div className="flex items-center gap-2 mt-1">
+                                                <Badge variant="outline" className="text-xs">{m.duration || "—"}</Badge>
+                                                <span className="text-xs text-muted-foreground">ID: {m.id.slice(0, 6)}…</span>
+                                              </div>
                                             </div>
+                                            <Select
+                                              value={m.category || ""}
+                                              onValueChange={(val) => handleAssignCategory("meditation", m.id, val)}
+                                            >
+                                              <SelectTrigger className="w-full h-8 text-xs">
+                                                <SelectValue placeholder="Assign subcategory" />
+                                              </SelectTrigger>
+                                              <SelectContent>
+                                                {categoryNames.map((name) => (
+                                                  <SelectItem key={name} value={name}>{name}</SelectItem>
+                                                ))}
+                                              </SelectContent>
+                                            </Select>
                                           </div>
                                         </div>
                                       ))}
