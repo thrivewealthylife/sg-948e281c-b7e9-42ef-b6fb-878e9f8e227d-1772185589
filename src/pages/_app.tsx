@@ -13,28 +13,24 @@ import { initializePreloading } from "@/lib/preload";
 import SEO from "@/components/SEO";
 
 function AuthInitializer({ children }: { children: React.ReactNode }) {
-  const [initialized, setInitialized] = useState(false);
-
+  // We don't block rendering anymore - we let the app render in 'loading' state
+  // This eliminates the white screen on initial load
   useEffect(() => {
     console.log("[AuthInitializer] Starting auth initialization...");
+    
+    // Run initialization in background
     initializeAuth()
       .then(() => {
         console.log("[AuthInitializer] Auth initialization complete");
-        setInitialized(true);
-        
-        // Start preloading after auth is ready
+        // Start preloading resources once auth is settled
         initializePreloading();
       })
       .catch((error: any) => {
         console.error("[AuthInitializer] Initialization failed:", error);
-        setInitialized(true);
       });
   }, []);
 
-  if (!initialized) {
-    return null;
-  }
-
+  // Render children immediately so skeleton UIs can show
   return <>{children}</>;
 }
 
