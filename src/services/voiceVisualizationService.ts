@@ -110,9 +110,11 @@ export class VoiceVisualizationService {
     const rms = Math.sqrt(sum / this.dataArray.length);
 
     // Create visualization data
+    // Use Array.from to convert TypedArray to regular array, then create new Uint8Array
+    // This resolves the ArrayBuffer vs ArrayBufferLike type mismatch in stricter TS environments
     const vizData: VisualizationData = {
-      waveform: new Uint8Array(this.dataArray),
-      frequency: new Uint8Array(this.frequencyData),
+      waveform: new Uint8Array(Array.from(this.dataArray)),
+      frequency: new Uint8Array(Array.from(this.frequencyData)),
       rms,
       progress: 0, // Updated by external progress tracker
       currentSentence: "", // Updated by external tracker

@@ -34,7 +34,7 @@ export class BackgroundSoundsService {
   private backgroundGain: GainNode | null = null;
   private voiceGain: GainNode | null = null;
   private currentSoundscape: Soundscape = "none";
-  private oscillators: OscillatorNode[] = [];
+  private oscillators: (OscillatorNode | AudioBufferSourceNode)[] = [];
   private isPlaying = false;
   private fadeInterval: number | null = null;
 
@@ -439,7 +439,8 @@ export class BackgroundSoundsService {
    * Fade in background sound over 3 seconds
    */
   private async fadeIn(): Promise<void> {
-    if (!this.backgroundGain) return;
+    const bgGain = this.backgroundGain;
+    if (!bgGain) return;
 
     return new Promise((resolve) => {
       const startGain = 0;
@@ -450,14 +451,12 @@ export class BackgroundSoundsService {
       const gainStep = (targetGain - startGain) / steps;
 
       let currentStep = 0;
-      this.backgroundGain.gain.value = startGain;
+      bgGain.gain.value = startGain;
 
       this.fadeInterval = window.setInterval(() => {
         currentStep++;
         
-        if (this.backgroundGain) {
-          this.backgroundGain.gain.value = startGain + (gainStep * currentStep);
-        }
+        bgGain.gain.value = startGain + (gainStep * currentStep);
 
         if (currentStep >= steps) {
           if (this.fadeInterval) {

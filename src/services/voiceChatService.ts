@@ -13,6 +13,10 @@ import { hybridTtsService, TTSPreferences } from "./hybridTtsService";
 import { supabase } from "@/integrations/supabase/client";
 import { isAdminRole, isHardcodedAdmin } from "@/lib/admin-whitelist";
 import { getStreamingTtsService, StreamingTtsService } from "./streamingTtsService";
+import { getBackgroundSoundsService } from "./backgroundSoundsService";
+import { getBinauralBeatsService } from "./binauralBeatsService";
+import { getEmotionDetectionService } from "./emotionDetectionService";
+import { getVoiceVisualizationService } from "./voiceVisualizationService";
 
 type VoiceChatState = "idle" | "listening" | "speaking" | "processing";
 
@@ -55,6 +59,12 @@ class VoiceChatService {
   private streamingTts: StreamingTtsService;
   private streamingCleanup: (() => void) | null = null;
   private meditationMode = false;
+  
+  // New services
+  private backgroundSounds = getBackgroundSoundsService();
+  private binauralBeats = getBinauralBeatsService();
+  private emotionDetection = getEmotionDetectionService();
+  private visualization = getVoiceVisualizationService();
 
   constructor() {
     this.streamingTts = getStreamingTtsService();
@@ -93,6 +103,17 @@ class VoiceChatService {
   setMeditationMode(enabled: boolean) {
     console.log("[VoiceChat] Meditation mode:", enabled);
     this.meditationMode = enabled;
+    
+    // Auto-manage background sounds and binaural beats
+    if (enabled) {
+      // Start calming background by default in meditation mode
+      this.backgroundSounds.start("ocean-waves");
+      this.binauralBeats.start("alpha"); // Alpha for relaxed focus
+    } else {
+      // Stop background sounds when exiting meditation mode
+      this.backgroundSounds.stop();
+      this.binauralBeats.stop();
+    }
   }
 
   isMeditationMode(): boolean {
@@ -391,6 +412,9 @@ class VoiceChatService {
 
     console.log("[VoiceChat] Using TTS provider:", ttsPreferences.provider, "with voice:", ttsPreferences.voiceName);
 
+    // Start visualization if not already active
+    this.visualization.start();
+
     // Start with a greeting using proper TTS
     this.setState("speaking");
     console.log("[VoiceChat] Speaking greeting with", ttsPreferences.provider, "voice:", ttsPreferences.voiceName, "gender:", ttsPreferences.voiceGender);
@@ -459,6 +483,11 @@ class VoiceChatService {
     // Stop TTS (both streaming and non-streaming)
     this.stopStreamingTts();
     hybridTtsService.stop();
+    
+    // Stop background services
+    this.backgroundSounds.stop();
+    this.binauralBeats.stop();
+    this.visualization.stop();
 
     // Stop volume monitoring
     this.stopVolumeMonitoring();
@@ -556,6 +585,10 @@ class VoiceChatService {
 
     // Stop streaming TTS
     this.stopStreamingTts();
+    
+    await this.backgroundSounds.cleanup();
+    await this.binauralBeats.cleanup();
+    await this.visualization.cleanup();
 
     if (this.mediaStream) {
       this.mediaStream.getTracks().forEach(track => track.stop());
@@ -598,7 +631,8 @@ class VoiceChatService {
    */
   async streamAIResponse(
     textStream: AsyncIterable<string>,
-    ttsPreferences?: TTSPreferences
+    ttsPreferences?: TTSPreferences,
+    userMessageContext?: string // Optional: user's message to analyze emotion
   ): Promise<void> {
     if (this.state !== "listening") {
       console.warn("[VoiceChat] Not in listening state, ignoring stream request");
@@ -608,13 +642,31 @@ class VoiceChatService {
     // Pause listening while speaking
     await this.pauseForSpeech();
 
-    const prefs = ttsPreferences || this.cachedTTSPreferences || {
+    let prefs = ttsPreferences || this.cachedTTSPreferences || {
       provider: "openai",
       voiceGender: "female",
       voiceName: "nova",
       speed: 1.0,
       volume: 1.0,
     };
+    
+    // Analyze emotion if user message is provided
+    if (userMessageContext) {
+      const emotion = this.emotionDetection.analyzeEmotion(userMessageContext);
+      
+      // Adjust TTS based on emotion
+      prefs = this.emotionDetection.applyEmotionToTTS(prefs, emotion);
+      
+      // Adjust background sounds based on emotion (if in meditation mode)
+      if (this.meditationMode) {
+        const soundscape = this.emotionDetection.getRecommendedSoundscape(emotion.state);
+        // Only switch if different from current
+        if (this.backgroundSounds.getCurrentSoundscape() !== soundscape) {
+           // Use type assertion as the return type is string but method expects Soundscape
+           this.backgroundSounds.start(soundscape as any);
+        }
+      }
+    }
 
     console.log("[VoiceChat] Starting streaming TTS with provider:", prefs.provider);
 
@@ -625,6 +677,8 @@ class VoiceChatService {
         provider: prefs.provider === "browser" ? "openai" : prefs.provider as "openai" | "elevenlabs",
         onChunkStart: (chunk) => {
           console.log("[VoiceChat] TTS chunk starting:", chunk.text.substring(0, 50) + "...");
+          // Note: We can't easily attach visualization to StreamingTtsService's audio yet
+          // as it handles audio creation internally. Future improvement: add onAudioCreated callback
         },
         onChunkComplete: (chunk) => {
           console.log("[VoiceChat] TTS chunk complete");

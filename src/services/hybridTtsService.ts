@@ -13,14 +13,15 @@ export type TTSProvider = "browser" | "openai" | "openai-hd" | "elevenlabs";
 export type VoiceGender = "male" | "female" | "neutral";
 
 export interface TTSPreferences {
-  provider: TTSProvider;
-  voiceGender: VoiceGender;
-  voiceName?: string;
+  provider: "openai" | "elevenlabs" | "browser" | "openai-hd";
+  voiceGender: "male" | "female";
+  voiceName?: string; // Specific voice ID (e.g., "alloy", "nova", or ElevenLabs ID)
   meditationVoiceName?: string;
   affirmationVoiceName?: string;
-  speed: number;
-  pitch?: number;
+  speed?: number;
   volume?: number;
+  pitch?: number; // For browser TTS
+  stability?: number; // For ElevenLabs (0.0 - 1.0)
 }
 
 type Usage = "general" | "meditation" | "affirmation";

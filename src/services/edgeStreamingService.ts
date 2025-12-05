@@ -27,6 +27,7 @@ export interface StreamCallbacks {
   onText?: (chunk: string) => void;
   onSentenceComplete?: (sentence: string, isMeditation: boolean, isQuestion: boolean) => void;
   onAudioChunk?: (audioData: string, text: string, format: string) => void;
+  onAudioStart?: (audioElement: HTMLAudioElement) => void; // New callback
   onPause?: (duration: number) => void;
   onComplete?: (fullResponse: string) => void;
   onError?: (error: string) => void;
@@ -196,6 +197,11 @@ export class EdgeStreamingService {
 
       // Create and play audio
       this.currentAudio = new Audio(audioUrl);
+      this.currentAudio.crossOrigin = "anonymous"; // Enable Web Audio API access
+      
+      // Notify visualization service
+      callbacks.onAudioStart?.(this.currentAudio);
+
       await this.currentAudio.play();
 
       // Wait for audio to complete
