@@ -5,12 +5,21 @@ import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Home, Send, Sparkles, Loader2, Volume2, VolumeX } from "lucide-react";
+import { Home, Send, Sparkles, Loader2, Volume2, VolumeX, Settings } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { pipelineFlowService, type PipelineSession, type Pipeline } from "@/services/pipelineFlowService";
-import { hybridTtsService } from "@/services/hybridTtsService";
+import { hybridTtsService, TTSPreferences } from "@/services/hybridTtsService";
 import { VoiceVisualizer } from "@/components/chat/VoiceVisualizer";
+import { profileService } from "@/services/profileService";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function PipelineSessionPage() {
   const router = useRouter();
@@ -28,6 +37,9 @@ export default function PipelineSessionPage() {
   // Voice state
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(false);
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
+  const [ttsPreferences, setTtsPreferences] = useState<TTSPreferences | null>(null);
+  const [availableVoices, setAvailableVoices] = useState<Array<{ id: string; name: string }>>([]);
+  const [loadingVoices, setLoadingVoices] = useState(false);
 
   // Helper to resolve the current step from session + pipeline
   const getCurrentStep = (s?: PipelineSession | null, p?: Pipeline | null) => {
@@ -44,20 +56,119 @@ export default function PipelineSessionPage() {
     return pipelineRef.steps[index];
   };
 
-  // Load voice preference from localStorage
+  // Load voice preference and TTS settings from user profile
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("journey_voice_enabled");
-      setVoiceEnabled(stored === "true");
-    }
-  }, []);
+    const loadTTSSettings = async () => {
+      if (!user?.id) return;
+
+      try {
+        // Load voice enabled preference from localStorage
+        const voiceEnabledStored = localStorage.getItem("journey_voice_enabled");
+        setVoiceEnabled(voiceEnabledStored === "true");
+
+        // Load TTS preferences from user profile
+        const userPrefs = await profileService.getPreferences(user.id);
+        
+        if (userPrefs.tts) {
+          const prefs: TTSPreferences = {
+            provider: (userPrefs.tts.provider as any) || "browser",
+            voiceGender: (userPrefs.tts.voiceGender as any) || "female",
+            voiceName: userPrefs.tts.voiceName,
+            speed: userPrefs.tts.rate || 0.95,
+            volume: userPrefs.tts.volume || 0.95,
+            pitch: userPrefs.tts.pitch || 1.0,
+          };
+          
+          console.log("[Journey] Loaded TTS preferences:", prefs);
+          setTtsPreferences(prefs);
+        } else {
+          // Fallback to browser TTS with female voice
+          const fallbackPrefs: TTSPreferences = {
+            provider: "browser",
+            voiceGender: "female",
+            speed: 0.95,
+            volume: 0.95,
+            pitch: 1.0,
+          };
+          console.log("[Journey] Using fallback TTS preferences");
+          setTtsPreferences(fallbackPrefs);
+        }
+      } catch (error) {
+        console.error("[Journey] Error loading TTS settings:", error);
+        // Fallback
+        setTtsPreferences({
+          provider: "browser",
+          voiceGender: "female",
+          speed: 0.95,
+          volume: 0.95,
+        });
+      }
+    };
+
+    loadTTSSettings();
+  }, [user?.id]);
+
+  // Load available voices when TTS preferences change
+  useEffect(() => {
+    const fetchVoices = async () => {
+      if (!ttsPreferences || !voiceEnabled) {
+        setAvailableVoices([]);
+        return;
+      }
+
+      setLoadingVoices(true);
+      try {
+        let voices: Array<{ id: string; name: string }> = [];
+
+        if (ttsPreferences.provider === "browser") {
+          const browserVoices = window.speechSynthesis.getVoices();
+          voices = browserVoices.map(v => ({ 
+            id: v.name, 
+            name: `${v.name} (${v.lang})` 
+          }));
+
+          // Handle voices not loaded yet
+          if (voices.length === 0) {
+            window.speechSynthesis.onvoiceschanged = () => {
+              const updatedVoices = window.speechSynthesis.getVoices();
+              setAvailableVoices(updatedVoices.map(v => ({ 
+                id: v.name, 
+                name: `${v.name} (${v.lang})` 
+              })));
+            };
+          }
+        } else if (ttsPreferences.provider === "openai") {
+          voices = [
+            { id: "alloy", name: "Alloy (Neutral)" },
+            { id: "echo", name: "Echo (Male)" },
+            { id: "fable", name: "Fable (Storyteller)" },
+            { id: "onyx", name: "Onyx (Deep Male)" },
+            { id: "nova", name: "Nova (Female)" },
+            { id: "shimmer", name: "Shimmer (Expressive Female)" },
+          ];
+        } else if (ttsPreferences.provider === "elevenlabs") {
+          const elevenVoices = await hybridTtsService.fetchElevenLabsVoices();
+          voices = elevenVoices.map(v => ({ id: v.id, name: v.name }));
+        }
+
+        setAvailableVoices(voices);
+      } catch (error) {
+        console.error("[Journey] Error fetching voices:", error);
+        setAvailableVoices([]);
+      } finally {
+        setLoadingVoices(false);
+      }
+    };
+
+    fetchVoices();
+  }, [ttsPreferences, voiceEnabled]);
 
   // Auto-speak when currentMessage changes (if voice is enabled)
   useEffect(() => {
-    if (voiceEnabled && currentMessage && !processing) {
+    if (voiceEnabled && currentMessage && !processing && ttsPreferences) {
       speakMessage(currentMessage);
     }
-  }, [currentMessage, voiceEnabled, processing]);
+  }, [currentMessage, voiceEnabled, processing, ttsPreferences]);
 
   // Listen for TTS events
   useEffect(() => {
@@ -78,22 +189,13 @@ export default function PipelineSessionPage() {
   }, []);
 
   const speakMessage = async (text: string) => {
-    if (!text || !voiceEnabled) return;
+    if (!text || !voiceEnabled || !ttsPreferences) return;
     
     try {
-      // Force browser TTS for journey to avoid any backend / token issues
-      const finalPrefs = {
-        provider: "browser" as const,
-        voiceGender: "female" as const,
-        speed: 0.95,
-        volume: 0.95,
-      };
-
-      console.log("[Journey Voice] Forcing browser TTS with prefs:", finalPrefs);
-
-      await hybridTtsService.speak(text, finalPrefs, "meditation");
+      console.log("[Journey Voice] Speaking with preferences:", ttsPreferences);
+      await hybridTtsService.speak(text, ttsPreferences, "meditation");
     } catch (error) {
-      console.error("[Journey Voice] Error speaking message with browser TTS:", error);
+      console.error("[Journey Voice] Error speaking message:", error);
     }
   };
 
@@ -110,9 +212,46 @@ export default function PipelineSessionPage() {
     if (!newValue) {
       hybridTtsService.stop();
       setIsSpeaking(false);
-    } else if (currentMessage) {
+    } else if (currentMessage && ttsPreferences) {
       // Start speaking current message if turning on
       speakMessage(currentMessage);
+    }
+  };
+
+  const changeVoice = async (voiceId: string) => {
+    if (!ttsPreferences) return;
+
+    const updatedPrefs: TTSPreferences = {
+      ...ttsPreferences,
+      voiceName: voiceId,
+    };
+
+    setTtsPreferences(updatedPrefs);
+
+    // Save to user profile
+    if (user?.id) {
+      try {
+        await profileService.updatePreferences(user.id, {
+          tts: {
+            enabled: true,
+            provider: updatedPrefs.provider,
+            voiceGender: updatedPrefs.voiceGender,
+            voiceName: voiceId,
+            rate: updatedPrefs.speed,
+            volume: updatedPrefs.volume,
+            pitch: updatedPrefs.pitch,
+          }
+        });
+        console.log("[Journey] Voice preference saved:", voiceId);
+      } catch (error) {
+        console.error("[Journey] Error saving voice preference:", error);
+      }
+    }
+
+    // Re-speak current message with new voice
+    if (voiceEnabled && currentMessage) {
+      hybridTtsService.stop();
+      setTimeout(() => speakMessage(currentMessage), 100);
     }
   };
 
@@ -313,6 +452,8 @@ export default function PipelineSessionPage() {
       currentStep.type === "action_planning" ||
       currentStep.type === "gratitude");
 
+  const currentVoice = availableVoices.find(v => v.id === ttsPreferences?.voiceName);
+
   return (
     <AppLayout>
       <div className="container max-w-3xl mx-auto px-4 py-8 flex flex-col h-[calc(100vh-80px)]">
@@ -336,6 +477,49 @@ export default function PipelineSessionPage() {
                   <VolumeX className="h-4 w-4" />
                 )}
               </Button>
+              
+              {/* Voice Selection Dropdown */}
+              {voiceEnabled && ttsPreferences && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm" disabled={loadingVoices}>
+                      {loadingVoices ? (
+                        <Loader2 className="h-3 w-3 animate-spin mr-2" />
+                      ) : (
+                        <Settings className="h-3 w-3 mr-2" />
+                      )}
+                      <span className="hidden sm:inline">
+                        {currentVoice?.name.split("(")[0].trim() || "Select Voice"}
+                      </span>
+                      <span className="sm:hidden">Voice</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuLabel>
+                      {ttsPreferences.provider === "browser" && "Browser Voices"}
+                      {ttsPreferences.provider === "openai" && "OpenAI Voices"}
+                      {ttsPreferences.provider === "elevenlabs" && "ElevenLabs Voices"}
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {availableVoices.length === 0 ? (
+                      <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                        {loadingVoices ? "Loading voices..." : "No voices available"}
+                      </div>
+                    ) : (
+                      availableVoices.map((voice) => (
+                        <DropdownMenuItem
+                          key={voice.id}
+                          onClick={() => changeVoice(voice.id)}
+                          className={ttsPreferences.voiceName === voice.id ? "bg-accent" : ""}
+                        >
+                          {voice.name}
+                        </DropdownMenuItem>
+                      ))
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+
               <Badge variant="secondary" className="transition-all duration-300">
                 Step {currentIndex + 1} of {totalSteps}
               </Badge>
