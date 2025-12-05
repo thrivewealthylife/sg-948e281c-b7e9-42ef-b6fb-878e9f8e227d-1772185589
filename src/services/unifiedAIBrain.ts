@@ -147,15 +147,18 @@ class UnifiedAIBrain {
     const lower = message.toLowerCase();
     const words = lower.split(/\s+/);
 
-    // Check for explicit task keywords
+    // Check for explicit task keywords with improved patterns
     const taskPatterns: Record<CoachingTask, RegExp[]> = {
       meditation: [
         /\b(meditat|mindful|breath|calm|center|ground|present)\w*\b/i,
-        /\b(meditation|meditate|breathing exercise)\b/i
+        /\b(meditation|meditate|breathing exercise)\b/i,
+        /\b(guide me through|lead me|take me through).*\b(meditation|breathing|calming)\b/i
       ],
       affirmation: [
         /\b(affirm|affirmation|mantra|declaration|statement)\w*\b/i,
-        /\b(positive thinking|self-talk|belief)\b/i
+        /\b(positive thinking|self-talk|belief)\b/i,
+        /\b(share|give me|create).*\b(affirmation|mantra)\b/i,
+        /\b(powerful|daily) (affirmation|statement)\b/i
       ],
       journaling: [
         /\b(journal|write|reflect|diary|entry|record)\w*\b/i,
@@ -175,7 +178,9 @@ class UnifiedAIBrain {
       ],
       visualization: [
         /\b(visualiz|imagine|picture|see yourself|envision)\w*\b/i,
-        /\b(mental imagery|vision)\b/i
+        /\b(mental imagery|vision)\b/i,
+        /\b(guide me through|lead me|create).*\b(visualization|vision)\b/i,
+        /\b(vivid|clear) (visualization|picture|image)\b/i
       ],
       course_question: [
         /\b(what is|explain|teach|lesson|according to)\b/i,
@@ -187,7 +192,8 @@ class UnifiedAIBrain {
       ],
       breathing_exercise: [
         /\b(breath|breathe|breathing)\w*\b/i,
-        /box breathing|4-7-8/i
+        /box breathing|4-7-8/i,
+        /\b(breathing|breath) (exercise|practice|technique)\b/i
       ],
       general_chat: []
     };
@@ -215,6 +221,12 @@ class UnifiedAIBrain {
       }
     }
 
+    // 🎯 BOOST scores for meditation-related tasks to ensure they activate meditation mode
+    if (scores.meditation > 0) scores.meditation += 0.5;
+    if (scores.affirmation > 0) scores.affirmation += 0.5;
+    if (scores.visualization > 0) scores.visualization += 0.5;
+    if (scores.breathing_exercise > 0) scores.breathing_exercise += 0.5;
+
     // Boost score if pillar context is active
     if (memoryContext.pillarContext) {
       scores.pillar_guidance += 0.5;
@@ -241,6 +253,8 @@ class UnifiedAIBrain {
     const reasoning = `Detected "${topTask}" with score ${topScore.toFixed(2)}. ${
       requiresGrounding ? "Course grounding enabled." : "Using general coaching."
     }`;
+
+    console.log(`[AIBrain] Task detection: ${topTask} (score: ${topScore.toFixed(2)}, confidence: ${Math.min(topScore / 2, 1.0).toFixed(2)})`);
 
     return {
       task: topTask === "general_chat" && topScore === 0 ? "general_chat" : topTask,

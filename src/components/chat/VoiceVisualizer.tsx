@@ -62,6 +62,8 @@ export function VoiceVisualizer({
     };
   }, [active, inputLevel, bars]);
 
+  // 🎯 Show visualizer even when not receiving audio input
+  // This ensures it's visible during voice chat
   if (!active) {
     return null;
   }

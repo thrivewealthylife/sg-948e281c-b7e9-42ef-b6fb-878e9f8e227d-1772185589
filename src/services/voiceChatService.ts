@@ -408,7 +408,7 @@ class VoiceChatService {
       return;
     }
 
-    // CRITICAL: Stop any ongoing TTS before starting to listen
+    // CRITICAL: Stop any ongoing TTS before starting
     console.log("[VoiceChat] Stopping any ongoing TTS before starting");
     hybridTtsService.stop();
     await new Promise(resolve => setTimeout(resolve, 300));
@@ -425,7 +425,6 @@ class VoiceChatService {
       ttsPreferences = this.cachedTTSPreferences;
       console.log("[VoiceChat] Using existing cached preferences:", JSON.stringify(ttsPreferences, null, 2));
     } else if (!ttsPreferences) {
-      // Ultimate fallback
       ttsPreferences = {
         provider: "browser",
         voiceGender: "female",
@@ -437,7 +436,9 @@ class VoiceChatService {
 
     console.log("[VoiceChat] Using TTS provider:", ttsPreferences.provider, "with voice:", ttsPreferences.voiceName);
 
-    // Start visualization if not already active
+    // 🎯 CRITICAL FIX: Start visualization IMMEDIATELY when voice chat starts
+    // This ensures the visualizer is ready to receive audio
+    console.log("[VoiceChat] 🎨 Starting voice visualizer...");
     this.visualization.start();
 
     // Start with a greeting using proper TTS
@@ -456,7 +457,6 @@ class VoiceChatService {
           }
         }, 100);
         
-        // Timeout after 5 seconds
         setTimeout(() => {
           clearInterval(checkTTS);
           resolve();
@@ -472,7 +472,6 @@ class VoiceChatService {
     this.setState("listening");
     this.startVolumeMonitoring();
     
-    // Check if recognition is already active before starting
     if (this.recognitionActive) {
       console.log("[VoiceChat] Recognition already active, skipping start");
       return;

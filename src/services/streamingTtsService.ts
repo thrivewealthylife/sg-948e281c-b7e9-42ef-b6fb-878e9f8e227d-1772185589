@@ -33,6 +33,39 @@ export class StreamingTtsService {
   private abortController: AbortController | null = null;
 
   /**
+   * Clean text before TTS - remove markdown formatting
+   */
+  private cleanTextForSpeech(text: string): string {
+    let cleaned = text;
+    
+    // Remove markdown headers (###, ##, #)
+    cleaned = cleaned.replace(/^#{1,6}\s+/gm, "");
+    
+    // Remove bold/italic markers
+    cleaned = cleaned.replace(/\*\*([^*]+)\*\*/g, "$1");
+    cleaned = cleaned.replace(/\*([^*]+)\*/g, "$1");
+    cleaned = cleaned.replace(/__([^_]+)__/g, "$1");
+    cleaned = cleaned.replace(/_([^_]+)_/g, "$1");
+    
+    // Remove list markers (-, *, +, 1., 2., etc.)
+    cleaned = cleaned.replace(/^[\-\*\+]\s+/gm, "");
+    cleaned = cleaned.replace(/^\d+\.\s+/gm, "");
+    
+    // Remove links [text](url)
+    cleaned = cleaned.replace(/\[([^\]]+)\]\([^\)]+\)/g, "$1");
+    
+    // Remove code blocks
+    cleaned = cleaned.replace(/```[^`]*```/g, "");
+    cleaned = cleaned.replace(/`([^`]+)`/g, "$1");
+    
+    // Normalize whitespace
+    cleaned = cleaned.replace(/\s{2,}/g, " ");
+    cleaned = cleaned.trim();
+    
+    return cleaned;
+  }
+
+  /**
    * Stream TTS for text chunks as they arrive
    * Returns cleanup function to stop streaming
    */
@@ -43,7 +76,7 @@ export class StreamingTtsService {
     const {
       voice = "alloy",
       provider = "openai",
-      speed = 1.0, // 🎯 Default speed
+      speed = 1.0,
       onChunkStart,
       onChunkComplete,
       onError,
@@ -77,12 +110,20 @@ export class StreamingTtsService {
               if (signal.aborted) break;
               
               sentencesProcessed++;
-              console.log(`[StreamingTTS] 📝 Processing sentence ${sentencesProcessed}: "${sentence.substring(0, 50)}..."`);
+              
+              // 🎯 CRITICAL FIX: Clean markdown before TTS
+              const cleanedSentence = this.cleanTextForSpeech(sentence);
+              
+              if (!cleanedSentence.trim()) {
+                console.log(`[StreamingTTS] Skipping empty sentence after cleaning`);
+                continue;
+              }
+              
+              console.log(`[StreamingTTS] 📝 Processing sentence ${sentencesProcessed}: "${cleanedSentence.substring(0, 50)}..."`);
               
               const ttsChunk: StreamingTtsChunk = {
-                text: sentence,
+                text: cleanedSentence,
                 timestamp: Date.now(),
-                // 🎯 CRITICAL: Apply client-side speed for ElevenLabs (OpenAI handles it server-side)
                 playbackRate: provider === "elevenlabs" ? speed : 1.0
               };
               
@@ -91,10 +132,10 @@ export class StreamingTtsService {
               try {
                 // Generate audio for this sentence with speed adjustment
                 const audio = await this.generateAudioChunk(
-                  sentence,
+                  cleanedSentence,
                   voice,
                   provider,
-                  speed, // 🎯 Pass speed parameter
+                  speed,
                   signal
                 );
                 
@@ -112,47 +153,51 @@ export class StreamingTtsService {
               } catch (error) {
                 console.error(`[StreamingTTS] ❌ Sentence ${sentencesProcessed} generation failed:`, error);
                 onError?.(error as Error, ttsChunk);
-                // Continue with next chunk instead of failing completely
               }
             }
           }
         }
         
-        // CRITICAL FIX: Process any remaining buffer content
+        // Process any remaining buffer content
         if (buffer.trim() && !signal.aborted) {
           sentencesProcessed++;
-          console.log(`[StreamingTTS] 📝 Processing final buffer: "${buffer.substring(0, 50)}..."`);
           
-          const finalChunk: StreamingTtsChunk = {
-            text: buffer.trim(),
-            timestamp: Date.now(),
-            // 🎯 CRITICAL: Apply client-side speed for ElevenLabs
-            playbackRate: provider === "elevenlabs" ? speed : 1.0
-          };
+          // 🎯 CRITICAL FIX: Clean markdown before TTS
+          const cleanedBuffer = this.cleanTextForSpeech(buffer.trim());
           
-          onChunkStart?.(finalChunk);
-          
-          try {
-            const audio = await this.generateAudioChunk(
-              buffer.trim(),
-              voice,
-              provider,
-              speed, // 🎯 Pass speed parameter
-              signal
-            );
+          if (cleanedBuffer) {
+            console.log(`[StreamingTTS] 📝 Processing final buffer: "${cleanedBuffer.substring(0, 50)}..."`);
             
-            finalChunk.audio = audio;
-            this.audioQueue.push(finalChunk);
+            const finalChunk: StreamingTtsChunk = {
+              text: cleanedBuffer,
+              timestamp: Date.now(),
+              playbackRate: provider === "elevenlabs" ? speed : 1.0
+            };
             
-            console.log(`[StreamingTTS] ✅ Final chunk queued for playback`);
+            onChunkStart?.(finalChunk);
             
-            if (!this.isPlaying) {
-              console.log(`[StreamingTTS] 🎵 Starting playback for final chunk...`);
-              this.playNextChunk(onChunkComplete, onError, onAudioStart);
+            try {
+              const audio = await this.generateAudioChunk(
+                cleanedBuffer,
+                voice,
+                provider,
+                speed,
+                signal
+              );
+              
+              finalChunk.audio = audio;
+              this.audioQueue.push(finalChunk);
+              
+              console.log(`[StreamingTTS] ✅ Final chunk queued for playback`);
+              
+              if (!this.isPlaying) {
+                console.log(`[StreamingTTS] 🎵 Starting playback for final chunk...`);
+                this.playNextChunk(onChunkComplete, onError, onAudioStart);
+              }
+            } catch (error) {
+              console.error(`[StreamingTTS] ❌ Final chunk generation failed:`, error);
+              onError?.(error as Error, finalChunk);
             }
-          } catch (error) {
-            console.error(`[StreamingTTS] ❌ Final chunk generation failed:`, error);
-            onError?.(error as Error, finalChunk);
           }
         }
         
@@ -164,12 +209,10 @@ export class StreamingTtsService {
       }
     };
 
-    // Start processing in background
     processChunks().catch((error) => {
       console.error("[StreamingTTS] Fatal error:", error);
     });
 
-    // Return cleanup function
     return () => {
       this.stop();
     };
@@ -391,45 +434,49 @@ export class StreamingTtsService {
 
   /**
    * Extract complete sentences from text buffer
-   * Ensures we don't cut sentences mid-word
+   * IMPROVED: Better handling of lists, abbreviations, and natural breaks
    */
   private extractCompleteSentences(text: string): string[] {
     const sentences: string[] = [];
     
-    // IMPROVED: Match complete sentences, avoiding breaks on:
-    // - List numbers (1. 2. 3.)
-    // - Abbreviations (e.g., i.e., etc.)
-    // - Mid-sentence punctuation
-    const sentenceRegex = /[^.!?]+[.!?]+(?:\s+|$)/g;
+    // Split on sentence-ending punctuation followed by space or newline
+    // But NOT on: abbreviations (e.g., i.e.), decimals (3.14), or list numbers (1. 2. 3.)
+    const parts = text.split(/([.!?]+(?:\s+|$))/);
     
-    // First pass: extract all potential sentences
-    const matches = text.match(sentenceRegex) || [];
+    let currentSentence = "";
     
-    for (const match of matches) {
-      const sentence = match.trim();
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
       
-      // CRITICAL: Skip very short fragments (likely list numbers or abbreviations)
-      if (sentence.length < 10) {
-        // If it's just a number with period (like "1." or "2."), accumulate it
-        if (/^\d+\.\s*$/.test(sentence)) {
-          continue; // Skip standalone numbers
+      if (!part) continue;
+      
+      currentSentence += part;
+      
+      // Check if this is a sentence terminator
+      if (/[.!?]+(?:\s+|$)/.test(part)) {
+        const trimmed = currentSentence.trim();
+        
+        // Skip very short fragments (likely abbreviations or list numbers)
+        if (trimmed.length < 5) {
+          continue;
         }
-      }
-      
-      // CRITICAL: Merge list items with their content
-      // Pattern: "1. Text here." should stay together
-      if (/^\d+\.\s+/.test(sentence)) {
-        sentences.push(sentence);
-        continue;
-      }
-      
-      // Add substantial sentences
-      if (sentence.length > 5) {
-        sentences.push(sentence);
+        
+        // Skip if it's just a number with period (1., 2., 3.)
+        if (/^\d+\.\s*$/.test(trimmed)) {
+          continue;
+        }
+        
+        // Skip common abbreviations
+        if (/\b(e\.g|i\.e|etc|vs|Mr|Mrs|Dr|Prof)\.\s*$/i.test(trimmed)) {
+          continue;
+        }
+        
+        // This is a complete sentence - add it
+        sentences.push(currentSentence);
+        currentSentence = "";
       }
     }
     
-    // If no sentences extracted, return empty array (wait for more text)
     return sentences;
   }
 
