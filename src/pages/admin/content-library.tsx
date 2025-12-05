@@ -41,7 +41,6 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -702,7 +701,7 @@ export default function ContentLibraryAdminPage() {
                             <Label>Cover Image</Label>
                             <MediaUploadInput
                               mediaType="image"
-                              category="journeys"
+                              category={"journeys" as any}
                               currentUrl={journey.cover_image_url || undefined}
                               onUploadComplete={(url) => handleJourneyCoverUploaded(journey, url)}
                               onRemove={() => handleRemoveJourneyCover(journey)}
@@ -713,7 +712,7 @@ export default function ContentLibraryAdminPage() {
                           <div className="flex items-center justify-between pt-2">
                             <div className="flex items-center gap-2">
                               <Switch
-                                checked={journey.is_active}
+                                checked={!!journey.is_active}
                                 onCheckedChange={(checked) => handleToggleJourneyActive(journey.id, checked)}
                               />
                               <Label className="text-sm">Active</Label>
