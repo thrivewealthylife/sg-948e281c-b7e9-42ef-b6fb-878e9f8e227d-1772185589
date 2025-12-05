@@ -267,5 +267,50 @@
     "thisMonth": "هذا الشهر",
     "daysAgo": "منذ {{count}} يوم",
     "weeksAgo": "منذ {{count}} أسبوع"
+  },
+  "footer": {
+    "tagline": "غيّر عقليتك",
+    "description": "رفيقك الشخصي للرفاهية المدعوم بالذكاء الاصطناعي لتحول العقلية، والنمو الشخصي، وتحقيق الحياة التي تستحقها.",
+    "newsletter": {
+      "title": "ابق على اطلاع",
+      "placeholder": "أدخل بريدك الإلكتروني",
+      "ariaLabel": "البريد الإلكتروني للنشرة الإخبارية"
+    },
+    "product": {
+      "title": "المنتج",
+      "transformation": "التحول",
+      "pillars": "الأركان الستة",
+      "aiCoach": "المدرب الذكي",
+      "pricing": "الأسعار"
+    },
+    "resources": {
+      "title": "الموارد",
+      "helpCenter": "مركز المساعدة",
+      "documentation": "التوثيق",
+      "quickReset": "إعادة ضبط سريعة",
+      "wellnessTools": "أدوات الرفاهية"
+    },
+    "company": {
+      "title": "الشركة",
+      "about": "عنا",
+      "contact": "اتصل بنا",
+      "careers": "وظائف",
+      "blog": "المدونة"
+    },
+    "legal": {
+      "title": "قانوني",
+      "terms": "شروط الخدمة",
+      "privacy": "سياسة الخصوصية",
+      "cookies": "سياسة ملفات تعريف الارتباط",
+      "legal": "قانوني"
+    },
+    "copyright": "© {{year}} Thrive Wealthy Life. جميع الحقوق محفوظة."
+  },
+  "loading": {
+    "takingLonger": "يستغرق التحميل وقتاً أطول من المتوقع",
+    "checkConnection": "يرجى التحقق من الاتصال والمحاولة مرة أخرى."
+  },
+  "offline": {
+    "message": "أنت غير متصل بالإنترنت. قد تكون بعض الميزات محدودة."
   }
 }

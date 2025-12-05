@@ -267,5 +267,50 @@
     "thisMonth": "Este mes",
     "daysAgo": "Hace {{count}} días",
     "weeksAgo": "Hace {{count}} semanas"
+  },
+  "footer": {
+    "tagline": "Transforma tu mentalidad",
+    "description": "Tu compañero de bienestar personal impulsado por IA para la transformación de la mentalidad, el crecimiento personal y lograr la vida que mereces.",
+    "newsletter": {
+      "title": "Mantente actualizado",
+      "placeholder": "Ingresa tu correo",
+      "ariaLabel": "Correo para el boletín"
+    },
+    "product": {
+      "title": "Producto",
+      "transformation": "Transformación",
+      "pillars": "6 Pilares",
+      "aiCoach": "Coach IA",
+      "pricing": "Precios"
+    },
+    "resources": {
+      "title": "Recursos",
+      "helpCenter": "Centro de ayuda",
+      "documentation": "Documentación",
+      "quickReset": "Reinicio rápido",
+      "wellnessTools": "Herramientas de bienestar"
+    },
+    "company": {
+      "title": "Empresa",
+      "about": "Nosotros",
+      "contact": "Contacto",
+      "careers": "Carreras",
+      "blog": "Blog"
+    },
+    "legal": {
+      "title": "Legal",
+      "terms": "Términos de servicio",
+      "privacy": "Política de privacidad",
+      "cookies": "Política de cookies",
+      "legal": "Legal"
+    },
+    "copyright": "© {{year}} Thrive Wealthy Life. Todos los derechos reservados."
+  },
+  "loading": {
+    "takingLonger": "La carga está tardando más de lo esperado",
+    "checkConnection": "Por favor verifica tu conexión e intenta actualizar."
+  },
+  "offline": {
+    "message": "Estás desconectado. Algunas funciones pueden estar limitadas."
   }
 }

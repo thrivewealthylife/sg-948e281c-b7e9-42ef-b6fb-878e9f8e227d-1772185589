@@ -10,7 +10,7 @@ import {
 import { useI18n } from "@/contexts/I18nContext";
 
 export function FloatingLanguageSwitcher() {
-  const { language, changeLanguage } = useI18n();
+  const { language, setLanguage } = useI18n();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -32,10 +32,10 @@ export function FloatingLanguageSwitcher() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-[140px]">
-          <DropdownMenuItem onClick={() => changeLanguage("en")}>English</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => changeLanguage("fr")}>Français</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => changeLanguage("es")}>Español</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => changeLanguage("ar")}>العربية</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setLanguage("en")}>English</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setLanguage("fr")}>Français</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setLanguage("es")}>Español</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setLanguage("ar")}>العربية</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <div className="mt-1 text-[10px] text-muted-foreground text-right select-none">

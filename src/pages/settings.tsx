@@ -57,7 +57,7 @@ export default function SettingsPage() {
   const [yearlyAmount, setYearlyAmount] = useState<number | null>(null);
 
   // Language state with confirmation dialog
-  const { language, changeLanguage, t } = useI18n();
+  const { language, setLanguage, t } = useI18n();
   const [showLanguageConfirm, setShowLanguageConfirm] = useState(false);
   const [pendingLanguage, setPendingLanguage] = useState<"en" | "fr" | "es" | "ar" | null>(null);
   
@@ -540,7 +540,7 @@ export default function SettingsPage() {
 
   const confirmLanguageChange = () => {
     if (pendingLanguage) {
-      changeLanguage(pendingLanguage);
+      setLanguage(pendingLanguage);
       setShowLanguageConfirm(false);
       setPendingLanguage(null);
       toast({

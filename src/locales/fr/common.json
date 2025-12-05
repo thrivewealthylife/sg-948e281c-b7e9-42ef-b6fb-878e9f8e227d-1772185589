@@ -267,5 +267,50 @@
     "thisMonth": "Ce mois-ci",
     "daysAgo": "Il y a {{count}} jours",
     "weeksAgo": "Il y a {{count}} semaines"
+  },
+  "footer": {
+    "tagline": "Transformez votre état d'esprit",
+    "description": "Votre compagnon de bien-être personnel alimenté par l'IA pour la transformation de l'état d'esprit, la croissance personnelle et la réalisation de la vie que vous méritez.",
+    "newsletter": {
+      "title": "Restez informé",
+      "placeholder": "Entrez votre e-mail",
+      "ariaLabel": "E-mail pour la newsletter"
+    },
+    "product": {
+      "title": "Produit",
+      "transformation": "Transformation",
+      "pillars": "6 Piliers",
+      "aiCoach": "Coach IA",
+      "pricing": "Tarification"
+    },
+    "resources": {
+      "title": "Ressources",
+      "helpCenter": "Centre d'aide",
+      "documentation": "Documentation",
+      "quickReset": "Réinitialisation rapide",
+      "wellnessTools": "Outils de bien-être"
+    },
+    "company": {
+      "title": "Entreprise",
+      "about": "À propos",
+      "contact": "Contact",
+      "careers": "Carrières",
+      "blog": "Blog"
+    },
+    "legal": {
+      "title": "Légal",
+      "terms": "Conditions d'utilisation",
+      "privacy": "Politique de confidentialité",
+      "cookies": "Politique des cookies",
+      "legal": "Mentions légales"
+    },
+    "copyright": "© {{year}} Thrive Wealthy Life. Tous droits réservés."
+  },
+  "loading": {
+    "takingLonger": "Le chargement prend plus de temps que prévu",
+    "checkConnection": "Veuillez vérifier votre connexion et actualiser."
+  },
+  "offline": {
+    "message": "Vous êtes hors ligne. Certaines fonctionnalités peuvent être limitées."
   }
 }
