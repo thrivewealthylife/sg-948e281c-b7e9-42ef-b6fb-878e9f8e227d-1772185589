@@ -107,12 +107,14 @@ class VoiceChatService {
         );
 
         if (canUse) {
-          console.log("[VoiceChat] Using saved TTS preferences:", savedPrefs.provider);
+          console.log("[VoiceChat] Using saved TTS preferences:", savedPrefs.provider, "voice:", savedPrefs.voiceName);
           return savedPrefs as TTSPreferences;
+        } else {
+          console.log("[VoiceChat] User can no longer use saved provider:", savedPrefs.provider);
         }
       }
 
-      // Otherwise, assign best available provider based on tier
+      // Otherwise, assign best available provider based on tier with defaults
       let provider: TTSPreferences["provider"] = "browser";
       let voiceGender: TTSPreferences["voiceGender"] = "female";
       let voiceName: string | undefined;
@@ -120,18 +122,21 @@ class VoiceChatService {
       // VIP/Premium: ElevenLabs (best quality)
       if (tier === "vip" || tier === "premium") {
         provider = "elevenlabs";
+        voiceGender = "female"; // Default to female, user can change in settings
         voiceName = "21m00Tcm4TlvDq8ikWAM"; // Rachel - calm, articulate
-        console.log("[VoiceChat] Assigning ElevenLabs for premium/VIP user");
+        console.log("[VoiceChat] Assigning ElevenLabs for premium/VIP user (default female voice)");
       }
       // Basic/Member: OpenAI TTS (good quality)
       else if (tier === "basic" || tier === "member") {
         provider = "openai";
+        voiceGender = "female"; // Default to female, user can change in settings
         voiceName = "nova"; // Energetic, engaging female voice
-        console.log("[VoiceChat] Assigning OpenAI TTS for member user");
+        console.log("[VoiceChat] Assigning OpenAI TTS for member user (default female voice)");
       }
       // Free: Browser TTS (basic quality)
       else {
         provider = "browser";
+        voiceGender = "female";
         console.log("[VoiceChat] Assigning Browser TTS for free user");
       }
 
@@ -142,6 +147,8 @@ class VoiceChatService {
         speed: 1.0,
         volume: 1.0,
       };
+
+      console.log("[VoiceChat] Created default preferences:", preferences);
 
       return preferences;
     } catch (error) {
