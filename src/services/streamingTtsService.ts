@@ -18,6 +18,7 @@ interface StreamingTtsChunk {
 interface StreamingTtsOptions {
   voice?: string;
   provider?: "openai" | "elevenlabs";
+  speed?: number; // 🎯 NEW: Support speed adjustment
   onChunkStart?: (chunk: StreamingTtsChunk) => void;
   onChunkComplete?: (chunk: StreamingTtsChunk) => void;
   onError?: (error: Error, chunk: StreamingTtsChunk) => void;
@@ -41,6 +42,7 @@ export class StreamingTtsService {
     const {
       voice = "alloy",
       provider = "openai",
+      speed = 1.0, // 🎯 Default speed
       onChunkStart,
       onChunkComplete,
       onError,
@@ -84,11 +86,12 @@ export class StreamingTtsService {
               onChunkStart?.(ttsChunk);
               
               try {
-                // Generate audio for this sentence
+                // Generate audio for this sentence with speed adjustment
                 const audio = await this.generateAudioChunk(
                   sentence,
                   voice,
                   provider,
+                  speed, // 🎯 Pass speed parameter
                   signal
                 );
                 
@@ -129,6 +132,7 @@ export class StreamingTtsService {
               buffer.trim(),
               voice,
               provider,
+              speed, // 🎯 Pass speed parameter
               signal
             );
             
@@ -173,6 +177,7 @@ export class StreamingTtsService {
     text: string,
     voice: string,
     provider: "openai" | "elevenlabs",
+    speed: number, // 🎯 NEW: Speed parameter
     signal: AbortSignal
   ): Promise<Blob> {
     const timeout = 20000; // 20s timeout per chunk
@@ -183,9 +188,9 @@ export class StreamingTtsService {
 
     try {
       if (provider === "openai") {
-        return await this.generateOpenAIChunk(text, voice, controller.signal);
+        return await this.generateOpenAIChunk(text, voice, speed, controller.signal);
       } else {
-        return await this.generateElevenLabsChunk(text, voice, controller.signal);
+        return await this.generateElevenLabsChunk(text, voice, speed, controller.signal);
       }
     } finally {
       clearTimeout(timeoutId);
@@ -198,6 +203,7 @@ export class StreamingTtsService {
   private async generateOpenAIChunk(
     text: string,
     voice: string,
+    speed: number, // 🎯 NEW: Speed parameter
     signal: AbortSignal
   ): Promise<Blob> {
     // Get auth token from Supabase with retry
@@ -246,7 +252,7 @@ export class StreamingTtsService {
         text,
         voice,
         format: "mp3",
-        speed: 1.0,
+        speed: speed, // 🎯 Pass speed to API
       }),
       signal,
     });
@@ -266,6 +272,7 @@ export class StreamingTtsService {
   private async generateElevenLabsChunk(
     text: string,
     voice: string,
+    speed: number, // 🎯 NEW: Speed parameter (not used by ElevenLabs API directly)
     signal: AbortSignal
   ): Promise<Blob> {
     // Get auth token from Supabase
@@ -286,6 +293,8 @@ export class StreamingTtsService {
         text,
         voice_id: voice,
         model_id: "eleven_turbo_v2_5",
+        // Note: ElevenLabs doesn't support speed parameter directly
+        // Speed adjustment would need to be done via audio manipulation
       }),
       signal,
     });
@@ -358,7 +367,7 @@ export class StreamingTtsService {
 
       // Play next chunk if available
       if (this.audioQueue.length > 0) {
-        // Small delay between chunks for natural flow
+        // 🎯 Small delay between chunks for natural flow
         setTimeout(() => {
           this.playNextChunk(onComplete, onError, onAudioStart);
         }, 50);

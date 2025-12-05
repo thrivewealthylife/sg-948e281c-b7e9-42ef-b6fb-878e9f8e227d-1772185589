@@ -181,13 +181,21 @@ class VoiceChatService {
           // Use saved preferences if available, otherwise create tier-based defaults
           if (savedPrefs && typeof savedPrefs === 'object') {
             console.log("[VoiceChat] ✅ Using saved TTS preferences:", savedPrefs);
-            return {
+            const prefs: TTSPreferences = {
               provider: savedPrefs.provider || "browser",
               voiceGender: savedPrefs.voiceGender || "female",
               voiceName: savedPrefs.voiceName,
               speed: savedPrefs.speed || 1.0,
               volume: savedPrefs.volume || 1.0,
             };
+            
+            // 🎯 CRITICAL FIX: Apply meditation mode speed adjustment
+            if (this.meditationMode) {
+              console.log("[VoiceChat] 🧘 Meditation mode active - slowing speech to 0.8x");
+              prefs.speed = 0.8;
+            }
+            
+            return prefs;
           }
           
           // No saved preferences - create tier-based defaults
@@ -209,6 +217,12 @@ class VoiceChatService {
           voiceName: savedPrefs.voiceName
         });
         
+        // 🎯 CRITICAL FIX: Apply meditation mode speed adjustment
+        if (this.meditationMode) {
+          console.log("[VoiceChat] 🧘 Meditation mode active - slowing speech to 0.8x");
+          savedPrefs.speed = 0.8;
+        }
+        
         return savedPrefs;
       }
 
@@ -229,7 +243,7 @@ class VoiceChatService {
       return {
         provider: "browser",
         voiceGender: "female",
-        speed: 1.0,
+        speed: this.meditationMode ? 0.8 : 1.0, // Apply meditation speed
         volume: 1.0,
       };
     }
@@ -663,12 +677,26 @@ class VoiceChatService {
       volume: 1.0,
     };
     
+    // 🎯 CRITICAL FIX: Apply meditation mode speed adjustment
+    if (this.meditationMode) {
+      console.log("[VoiceChat] 🧘 Meditation mode - adjusting speech to 0.8x speed");
+      prefs = { ...prefs, speed: 0.8 };
+    }
+    
     // Analyze emotion if user message is provided
     if (userMessageContext) {
       const emotion = this.emotionDetection.analyzeEmotion(userMessageContext);
       
-      // Adjust TTS based on emotion
-      prefs = this.emotionDetection.applyEmotionToTTS(prefs, emotion);
+      // Adjust TTS based on emotion (but don't override meditation mode speed)
+      const emotionAdjustedPrefs = this.emotionDetection.applyEmotionToTTS(prefs, emotion);
+      
+      // If in meditation mode, keep meditation speed even if emotion suggests faster
+      if (this.meditationMode) {
+        emotionAdjustedPrefs.speed = Math.min(emotionAdjustedPrefs.speed, 0.8);
+        console.log("[VoiceChat] 🧘 Meditation mode enforced - capping speed at 0.8x");
+      }
+      
+      prefs = emotionAdjustedPrefs;
       
       // Adjust background sounds based on emotion (if in meditation mode)
       if (this.meditationMode) {
@@ -681,7 +709,7 @@ class VoiceChatService {
       }
     }
 
-    console.log("[VoiceChat] Using TTS provider:", prefs.provider, "voice:", prefs.voiceName);
+    console.log("[VoiceChat] Using TTS provider:", prefs.provider, "voice:", prefs.voiceName, "speed:", prefs.speed);
 
     try {
       // Attempt streaming TTS first
@@ -689,6 +717,7 @@ class VoiceChatService {
       this.streamingCleanup = await this.streamingTts.streamTextToSpeech(textStream, {
         voice: prefs.voiceName || (prefs.provider === "openai" ? "nova" : "EXAVITQu4vr4xnSDxMaL"),
         provider: prefs.provider === "browser" ? "openai" : prefs.provider as "openai" | "elevenlabs",
+        speed: prefs.speed, // 🎯 Pass adjusted speed to streaming service
         onChunkStart: (chunk) => {
           console.log("[VoiceChat] 🔊 TTS chunk starting:", chunk.text.substring(0, 50) + "...");
         },
@@ -698,8 +727,14 @@ class VoiceChatService {
             console.error("[VoiceChat] Visualization init error:", err)
           );
         },
-        onChunkComplete: (chunk) => {
+        onChunkComplete: async (chunk) => {
           console.log("[VoiceChat] ✅ TTS chunk complete");
+          
+          // 🎯 CRITICAL FIX: Add natural pause between sentences in meditation mode
+          if (this.meditationMode) {
+            console.log("[VoiceChat] 🧘 Meditation mode - adding 2s pause between sentences");
+            await new Promise(resolve => setTimeout(resolve, 2000)); // 2 second pause
+          }
         },
         onError: (error, chunk) => {
           console.error("[VoiceChat] ❌ TTS chunk error:", error.message);
