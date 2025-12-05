@@ -43,6 +43,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { useToast } from "@/hooks/use-toast";
 import {
   Plus,
   Image as ImageIcon,
@@ -95,7 +96,6 @@ export default function ContentLibraryAdminPage() {
   // Transformation Journeys state
   const [journeys, setJourneys] = useState<TransformationJourney[]>([]);
   const [loadingJourneys, setLoadingJourneys] = useState<boolean>(true);
-  const [editingJourney, setEditingJourney] = useState<string | null>(null);
 
   // ENHANCED: Add initialized state to track when auth check is complete
   const [authInitialized, setAuthInitialized] = useState(false);
@@ -142,30 +142,12 @@ export default function ContentLibraryAdminPage() {
     }
   }, [loading, isAuthenticated]);
 
-  // ENHANCED: Debug logging
-  useEffect(() => {
-    console.log("[ContentLibrary] Auth state:", {
-      isLoading: loading,
-      isAuthenticated,
-      hasProfile: !!profile,
-      role: profile?.role,
-      isAdmin,
-      authInitialized
-    });
-  }, [loading, isAuthenticated, profile, isAdmin, authInitialized]);
-
   // ENHANCED: Redirect if not authenticated after loading completes
   useEffect(() => {
     if (!loading && !isAuthenticated) {
       router.push("/login");
     }
   }, [loading, isAuthenticated, router]);
-
-  useEffect(() => {
-    if (!loading && !isAdmin) {
-      // Soft guard; page shows restricted card below
-    }
-  }, [loading, isAdmin]);
 
   useEffect(() => {
     let mounted = true;
@@ -411,36 +393,11 @@ export default function ContentLibraryAdminPage() {
 
   // Assign content helpers
   type AssignableType = "meditation" | "gratitude" | "visualization";
-  type Assignable = (MeditationItem | GratitudeItem | VisualizationItem) & { _type: AssignableType };
-
+  
   const categoryNames = useMemo(
     () => categories.map(c => c.name).sort((a, b) => a.localeCompare(b)),
     [categories]
   );
-
-  const filteredMeditations = useMemo(() => {
-    const q = searchAssign.trim().toLowerCase();
-    if (!q) return meditations;
-    return meditations.filter(m =>
-      [m.title, m.description, m.category].some(v => (v || "").toLowerCase().includes(q))
-    );
-  }, [meditations, searchAssign]);
-
-  const filteredGratitudes = useMemo(() => {
-    const q = searchAssign.trim().toLowerCase();
-    if (!q) return gratitudes;
-    return gratitudes.filter(g =>
-      [g.prompt, g.category].some(v => (v || "").toLowerCase().includes(q))
-    );
-  }, [gratitudes, searchAssign]);
-
-  const filteredVisualizations = useMemo(() => {
-    const q = searchAssign.trim().toLowerCase();
-    if (!q) return visualizations;
-    return visualizations.filter(v =>
-      [v.title, v.description, v.category].some(vv => (vv || "").toLowerCase().includes(q))
-    );
-  }, [visualizations, searchAssign]);
 
   const handleAssignCategory = async (type: AssignableType, id: string, newCategory: string) => {
     try {
@@ -502,6 +459,29 @@ export default function ContentLibraryAdminPage() {
     } catch (e) {
       console.error(e);
       toast({ title: "Error", description: "Failed to remove content from pillar", variant: "destructive" });
+    }
+  };
+
+  // Pillar cover image handlers
+  const handlePillarCoverUploaded = async (pillarId: string, url: string) => {
+    try {
+      await pillarsService.updatePillar(pillarId, { cover_image_url: url });
+      setPillars(prev => prev.map(p => p.id === pillarId ? { ...p, cover_image_url: url } : p));
+      toast({ title: "Cover saved", description: "Pillar cover image updated" });
+    } catch (e) {
+      console.error(e);
+      toast({ title: "Error", description: "Failed to save cover", variant: "destructive" });
+    }
+  };
+
+  const handleRemovePillarCover = async (pillarId: string) => {
+    try {
+      await pillarsService.updatePillar(pillarId, { cover_image_url: null });
+      setPillars(prev => prev.map(p => p.id === pillarId ? { ...p, cover_image_url: null } : p));
+      toast({ title: "Cover removed" });
+    } catch (e) {
+      console.error(e);
+      toast({ title: "Error", description: "Failed to remove cover", variant: "destructive" });
     }
   };
 
@@ -812,7 +792,7 @@ export default function ContentLibraryAdminPage() {
                             <Label>Cover image</Label>
                             <MediaUploadInput
                               mediaType="image"
-                              category="categories"
+                              category={"categories" as any}
                               currentUrl={cat.cover_image_url || undefined}
                               onUploadComplete={(url) => handleCoverUploaded(cat, url)}
                               onRemove={() => handleRemoveCover(cat)}
@@ -1582,7 +1562,7 @@ export default function ContentLibraryAdminPage() {
                       </div>
                     )}
                   </div>
-                )}
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
