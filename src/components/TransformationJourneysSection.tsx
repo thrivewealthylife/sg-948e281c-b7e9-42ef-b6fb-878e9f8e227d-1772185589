@@ -178,35 +178,48 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                 return (
                   <CarouselItem key={journey.id} className="pl-2 md:pl-4 basis-full md:basis-1/2 lg:basis-1/3">
                     <Card 
-                      className="h-full flex flex-col border-2 hover:shadow-xl transition-all group hover:scale-[1.02] relative overflow-hidden"
+                      className="h-full flex flex-col border-0 shadow-lg hover:shadow-xl transition-all group hover:scale-[1.02] relative overflow-hidden text-white h-[320px]"
                     >
-                      <div className={`absolute inset-0 bg-gradient-to-br ${journey.gradient} opacity-5 group-hover:opacity-10 transition-opacity`} />
+                      {/* Background Image or Gradient Fallback */}
+                      <div className="absolute inset-0 z-0">
+                        {journey.cover_image_url ? (
+                          <img 
+                            src={journey.cover_image_url} 
+                            alt={journey.title}
+                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                          />
+                        ) : (
+                          <div className={`w-full h-full bg-gradient-to-br ${journey.gradient}`} />
+                        )}
+                        {/* Overlay Gradient for Text Readability */}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                      </div>
                       
-                      <CardHeader className="relative space-y-3 pb-3 flex-grow">
+                      <CardHeader className="relative z-10 space-y-3 pb-3 flex-grow flex flex-col justify-end">
                         <div className="flex items-start justify-between gap-3">
-                          <div className={`p-3 rounded-xl bg-gradient-to-br ${journey.gradient} shadow-lg transform group-hover:scale-110 transition-transform`}>
-                            <Icon className="h-6 w-6 text-white" />
+                          <div className="p-2 rounded-lg bg-white/10 backdrop-blur-md border border-white/20">
+                            <Icon className="h-5 w-5 text-white" />
                           </div>
-                          <Badge className="bg-foreground/90 text-background backdrop-blur text-xs font-semibold">
+                          <Badge className="bg-black/60 backdrop-blur text-white border-white/20 text-xs font-medium hover:bg-black/70">
                             {journey.duration} min
                           </Badge>
                         </div>
                         
-                        <div className="space-y-2">
-                          <CardTitle className="text-xl font-bold">
+                        <div className="space-y-1">
+                          <CardTitle className="text-2xl font-bold text-white leading-tight drop-shadow-md">
                             {journey.title}
                           </CardTitle>
-                          <CardDescription className="text-sm leading-relaxed line-clamp-2">
+                          <CardDescription className="text-white/80 text-sm leading-snug line-clamp-2 font-medium">
                             {journey.description}
                           </CardDescription>
                         </div>
 
-                        <div className="flex flex-wrap gap-1.5">
-                          {journey.tags.map((tag) => (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {journey.tags.slice(0, 2).map((tag) => (
                             <Badge 
                               key={tag} 
                               variant="outline"
-                              className="text-xs px-2 py-0.5 font-medium"
+                              className="text-[10px] px-2 py-0.5 border-white/30 text-white/90"
                             >
                               {tag}
                             </Badge>
@@ -214,14 +227,14 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                         </div>
                       </CardHeader>
 
-                      <CardContent className="relative pt-0 mt-auto">
+                      <CardContent className="relative z-10 pt-0 mt-auto pb-4 px-6">
                         <Button 
                           onClick={(e) => {
                             e.stopPropagation();
                             handleStartJourney(journey);
                           }}
                           disabled={startingJourney === journey.id}
-                          className={`w-full bg-gradient-to-r ${journey.gradient} hover:opacity-90 text-white font-bold shadow-md`}
+                          className="w-full bg-white text-black hover:bg-white/90 font-bold shadow-lg border-0"
                         >
                           {startingJourney === journey.id ? "Starting..." : "Start Journey"}
                         </Button>

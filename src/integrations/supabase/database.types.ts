@@ -2455,6 +2455,7 @@ export type Database = {
       }
       pillars: {
         Row: {
+          cover_image_url: string | null
           created_at: string | null
           description: string
           icon: string | null
@@ -2465,6 +2466,7 @@ export type Database = {
           total_levels: number
         }
         Insert: {
+          cover_image_url?: string | null
           created_at?: string | null
           description: string
           icon?: string | null
@@ -2475,6 +2477,7 @@ export type Database = {
           total_levels?: number
         }
         Update: {
+          cover_image_url?: string | null
           created_at?: string | null
           description?: string
           icon?: string | null

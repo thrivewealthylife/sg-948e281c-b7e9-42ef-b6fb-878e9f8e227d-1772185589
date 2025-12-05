@@ -41,7 +41,6 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -1318,246 +1317,271 @@ export default function ContentLibraryAdminPage() {
               </CardHeader>
               <CardContent className="space-y-6">
                 {/* Pillar Selection */}
-                <div className="space-y-3">
-                  <Label htmlFor="pillar-select">Select Pillar</Label>
-                  {loadingPillars ? (
-                    <Skeleton className="h-10 w-full" />
-                  ) : (
-                    <Select value={selectedPillar} onValueChange={setSelectedPillar}>
-                      <SelectTrigger id="pillar-select">
-                        <SelectValue placeholder="Choose a pillar..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {pillars.map((pillar) => (
-                          <SelectItem key={pillar.id} value={pillar.id}>
-                            {pillar.icon} {pillar.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="md:col-span-1 space-y-4">
+                    <div className="space-y-3">
+                      <Label htmlFor="pillar-select">Select Pillar</Label>
+                      {loadingPillars ? (
+                        <Skeleton className="h-10 w-full" />
+                      ) : (
+                        <Select value={selectedPillar} onValueChange={setSelectedPillar}>
+                          <SelectTrigger id="pillar-select">
+                            <SelectValue placeholder="Choose a pillar..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {pillars.map((pillar) => (
+                              <SelectItem key={pillar.id} value={pillar.id}>
+                                {pillar.icon} {pillar.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    </div>
 
-                <Separator />
-
-                {/* Selected Pillar Content */}
-                {selectedPillar && (
-                  <div className="space-y-6">
-                    {loadingPillarContent ? (
-                      <div className="grid grid-cols-1 gap-4">
-                        {[...Array(3)].map((_, i) => (
-                          <Card key={i}>
-                            <CardContent className="p-4">
-                              <Skeleton className="h-32 w-full" />
-                            </CardContent>
-                          </Card>
-                        ))}
+                    {selectedPillar && (
+                      <div className="space-y-2 pt-2">
+                        <Label>Pillar Cover Image</Label>
+                        {(() => {
+                          const p = pillars.find(px => px.id === selectedPillar);
+                          if (!p) return null;
+                          return (
+                            <MediaUploadInput
+                              mediaType="image"
+                              category={"pillars" as any}
+                              currentUrl={(p as any).cover_image_url || undefined}
+                              onUploadComplete={(url) => handlePillarCoverUploaded(p.id, url)}
+                              onRemove={() => handleRemovePillarCover(p.id)}
+                              description="1200x800+ JPG/PNG"
+                            />
+                          );
+                        })()}
                       </div>
-                    ) : (
-                      <>
-                        {/* Meditations for this Pillar */}
-                        <Card className="border-2">
-                          <CardHeader className="bg-muted/30">
-                            <div className="flex items-center justify-between">
-                              <CardTitle className="flex items-center gap-2">
-                                <Brain className="w-5 h-5 text-purple-600" />
-                                Meditations
-                              </CardTitle>
-                              <Badge variant="secondary">{pillarMeditations.length} assigned</Badge>
-                            </div>
-                          </CardHeader>
-                          <CardContent className="p-4">
-                            {pillarMeditations.length === 0 ? (
-                              <p className="text-sm text-muted-foreground text-center py-8">
-                                No meditations assigned to this pillar yet
-                              </p>
-                            ) : (
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                {pillarMeditations.map((m) => (
-                                  <div key={m.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card">
-                                    <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
-                                      {m.image_url ? (
-                                        <img src={m.image_url} alt={m.title} className="w-full h-full object-cover" />
-                                      ) : (
-                                        <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500" />
-                                      )}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <p className="font-medium text-sm line-clamp-1">{m.title}</p>
-                                      <div className="flex items-center gap-2 mt-1">
-                                        <Badge variant="outline" className="text-xs">{m.duration || "—"}</Badge>
-                                        {m.category && <Badge variant="outline" className="text-xs">{m.category}</Badge>}
+                    )}
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <Separator className="md:hidden my-4" />
+                    {/* Selected Pillar Content */}
+                    {selectedPillar && (
+                      <div className="space-y-6">
+                        {loadingPillarContent ? (
+                          <div className="grid grid-cols-1 gap-4">
+                            {[...Array(3)].map((_, i) => (
+                              <Card key={i}>
+                                <CardContent className="p-4">
+                                  <Skeleton className="h-32 w-full" />
+                                </CardContent>
+                              </Card>
+                            ))}
+                          </div>
+                        ) : (
+                          <>
+                            {/* Meditations for this Pillar */}
+                            <Card className="border-2">
+                              <CardHeader className="bg-muted/30">
+                                <div className="flex items-center justify-between">
+                                  <CardTitle className="flex items-center gap-2">
+                                    <Brain className="w-5 h-5 text-purple-600" />
+                                    Meditations
+                                  </CardTitle>
+                                  <Badge variant="secondary">{pillarMeditations.length} assigned</Badge>
+                                </div>
+                              </CardHeader>
+                              <CardContent className="p-4">
+                                {pillarMeditations.length === 0 ? (
+                                  <p className="text-sm text-muted-foreground text-center py-8">
+                                    No meditations assigned to this pillar yet
+                                  </p>
+                                ) : (
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    {pillarMeditations.map((m) => (
+                                      <div key={m.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card">
+                                        <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
+                                          {m.image_url ? (
+                                            <img src={m.image_url} alt={m.title} className="w-full h-full object-cover" />
+                                          ) : (
+                                            <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500" />
+                                          )}
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                          <p className="font-medium text-sm line-clamp-1">{m.title}</p>
+                                          <div className="flex items-center gap-2 mt-1">
+                                            <Badge variant="outline" className="text-xs">{m.duration || "—"}</Badge>
+                                            {m.category && <Badge variant="outline" className="text-xs">{m.category}</Badge>}
+                                          </div>
+                                        </div>
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          onClick={() => handleRemoveFromPillar("meditation", m.id)}
+                                          title="Remove from pillar"
+                                        >
+                                          <Trash2 className="w-4 h-4 text-destructive" />
+                                        </Button>
                                       </div>
-                                    </div>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      onClick={() => handleRemoveFromPillar("meditation", m.id)}
-                                      title="Remove from pillar"
-                                    >
-                                      <Trash2 className="w-4 h-4 text-destructive" />
-                                    </Button>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-
-                            {/* Add meditation to pillar */}
-                            <div className="mt-4 p-4 border-2 border-dashed rounded-lg">
-                              <p className="text-sm font-medium mb-3">Assign Meditation to this Pillar</p>
-                              <Select onValueChange={(val) => handleAssignToPillar("meditation", val, selectedPillar)}>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select a meditation..." />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {meditations
-                                    .filter(m => !m.pillar_id || m.pillar_id !== selectedPillar)
-                                    .map((m) => (
-                                      <SelectItem key={m.id} value={m.id}>
-                                        {m.title}
-                                      </SelectItem>
                                     ))}
-                                </SelectContent>
-                              </Select>
-                            </div>
-                          </CardContent>
-                        </Card>
+                                  </div>
+                                )}
 
-                        {/* Gratitude Prompts for this Pillar */}
-                        <Card className="border-2">
-                          <CardHeader className="bg-muted/30">
-                            <div className="flex items-center justify-between">
-                              <CardTitle className="flex items-center gap-2">
-                                <Heart className="w-5 h-5 text-rose-600" />
-                                Gratitude Prompts
-                              </CardTitle>
-                              <Badge variant="secondary">{pillarGratitudes.length} assigned</Badge>
-                            </div>
-                          </CardHeader>
-                          <CardContent className="p-4">
-                            {pillarGratitudes.length === 0 ? (
-                              <p className="text-sm text-muted-foreground text-center py-8">
-                                No gratitude prompts assigned to this pillar yet
-                              </p>
-                            ) : (
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                {pillarGratitudes.map((g) => (
-                                  <div key={g.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card">
-                                    <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
-                                      {g.image_url ? (
-                                        <img src={g.image_url} alt={g.prompt} className="w-full h-full object-cover" />
-                                      ) : (
-                                        <div className="w-full h-full bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400" />
-                                      )}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <p className="font-medium text-sm line-clamp-2">{g.prompt}</p>
-                                      <div className="flex items-center gap-2 mt-1">
-                                        {g.category && <Badge variant="outline" className="text-xs">{g.category}</Badge>}
+                                {/* Add meditation to pillar */}
+                                <div className="mt-4 p-4 border-2 border-dashed rounded-lg">
+                                  <p className="text-sm font-medium mb-3">Assign Meditation to this Pillar</p>
+                                  <Select onValueChange={(val) => handleAssignToPillar("meditation", val, selectedPillar)}>
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Select a meditation..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {meditations
+                                        .filter(m => !m.pillar_id || m.pillar_id !== selectedPillar)
+                                        .map((m) => (
+                                          <SelectItem key={m.id} value={m.id}>
+                                            {m.title}
+                                          </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                              </CardContent>
+                            </Card>
+
+                            {/* Gratitude Prompts for this Pillar */}
+                            <Card className="border-2">
+                              <CardHeader className="bg-muted/30">
+                                <div className="flex items-center justify-between">
+                                  <CardTitle className="flex items-center gap-2">
+                                    <Heart className="w-5 h-5 text-rose-600" />
+                                    Gratitude Prompts
+                                  </CardTitle>
+                                  <Badge variant="secondary">{pillarGratitudes.length} assigned</Badge>
+                                </div>
+                              </CardHeader>
+                              <CardContent className="p-4">
+                                {pillarGratitudes.length === 0 ? (
+                                  <p className="text-sm text-muted-foreground text-center py-8">
+                                    No gratitude prompts assigned to this pillar yet
+                                  </p>
+                                ) : (
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    {pillarGratitudes.map((g) => (
+                                      <div key={g.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card">
+                                        <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
+                                          {g.image_url ? (
+                                            <img src={g.image_url} alt={g.prompt} className="w-full h-full object-cover" />
+                                          ) : (
+                                            <div className="w-full h-full bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400" />
+                                          )}
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                          <p className="font-medium text-sm line-clamp-2">{g.prompt}</p>
+                                          <div className="flex items-center gap-2 mt-1">
+                                            {g.category && <Badge variant="outline" className="text-xs">{g.category}</Badge>}
+                                          </div>
+                                        </div>
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          onClick={() => handleRemoveFromPillar("gratitude", g.id)}
+                                          title="Remove from pillar"
+                                        >
+                                          <Trash2 className="w-4 h-4 text-destructive" />
+                                        </Button>
                                       </div>
-                                    </div>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      onClick={() => handleRemoveFromPillar("gratitude", g.id)}
-                                      title="Remove from pillar"
-                                    >
-                                      <Trash2 className="w-4 h-4 text-destructive" />
-                                    </Button>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-
-                            {/* Add gratitude to pillar */}
-                            <div className="mt-4 p-4 border-2 border-dashed rounded-lg">
-                              <p className="text-sm font-medium mb-3">Assign Gratitude Prompt to this Pillar</p>
-                              <Select onValueChange={(val) => handleAssignToPillar("gratitude", val, selectedPillar)}>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select a gratitude prompt..." />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {gratitudes
-                                    .filter(g => !g.pillar_id || g.pillar_id !== selectedPillar)
-                                    .map((g) => (
-                                      <SelectItem key={g.id} value={g.id}>
-                                        {g.prompt}
-                                      </SelectItem>
                                     ))}
-                                </SelectContent>
-                              </Select>
-                            </div>
-                          </CardContent>
-                        </Card>
+                                  </div>
+                                )}
 
-                        {/* Visualizations for this Pillar */}
-                        <Card className="border-2">
-                          <CardHeader className="bg-muted/30">
-                            <div className="flex items-center justify-between">
-                              <CardTitle className="flex items-center gap-2">
-                                <Eye className="w-5 h-5 text-blue-600" />
-                                Visualizations
-                              </CardTitle>
-                              <Badge variant="secondary">{pillarVisualizations.length} assigned</Badge>
-                            </div>
-                          </CardHeader>
-                          <CardContent className="p-4">
-                            {pillarVisualizations.length === 0 ? (
-                              <p className="text-sm text-muted-foreground text-center py-8">
-                                No visualizations assigned to this pillar yet
-                              </p>
-                            ) : (
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                {pillarVisualizations.map((v) => (
-                                  <div key={v.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card">
-                                    <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
-                                      {v.image_url ? (
-                                        <img src={v.image_url} alt={v.title} className="w-full h-full object-cover" />
-                                      ) : (
-                                        <div className="w-full h-full bg-gradient-to-br from-purple-400 to-indigo-500" />
-                                      )}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                      <p className="font-medium text-sm line-clamp-1">{v.title}</p>
-                                      <div className="flex items-center gap-2 mt-1">
-                                        <Badge variant="outline" className="text-xs">{v.duration || "—"}</Badge>
-                                        {v.category && <Badge variant="outline" className="text-xs">{v.category}</Badge>}
+                                {/* Add gratitude to pillar */}
+                                <div className="mt-4 p-4 border-2 border-dashed rounded-lg">
+                                  <p className="text-sm font-medium mb-3">Assign Gratitude Prompt to this Pillar</p>
+                                  <Select onValueChange={(val) => handleAssignToPillar("gratitude", val, selectedPillar)}>
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Select a gratitude prompt..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {gratitudes
+                                        .filter(g => !g.pillar_id || g.pillar_id !== selectedPillar)
+                                        .map((g) => (
+                                          <SelectItem key={g.id} value={g.id}>
+                                            {g.prompt}
+                                          </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                              </CardContent>
+                            </Card>
+
+                            {/* Visualizations for this Pillar */}
+                            <Card className="border-2">
+                              <CardHeader className="bg-muted/30">
+                                <div className="flex items-center justify-between">
+                                  <CardTitle className="flex items-center gap-2">
+                                    <Eye className="w-5 h-5 text-blue-600" />
+                                    Visualizations
+                                  </CardTitle>
+                                  <Badge variant="secondary">{pillarVisualizations.length} assigned</Badge>
+                                </div>
+                              </CardHeader>
+                              <CardContent className="p-4">
+                                {pillarVisualizations.length === 0 ? (
+                                  <p className="text-sm text-muted-foreground text-center py-8">
+                                    No visualizations assigned to this pillar yet
+                                  </p>
+                                ) : (
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    {pillarVisualizations.map((v) => (
+                                      <div key={v.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card">
+                                        <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
+                                          {v.image_url ? (
+                                            <img src={v.image_url} alt={v.title} className="w-full h-full object-cover" />
+                                          ) : (
+                                            <div className="w-full h-full bg-gradient-to-br from-purple-400 to-indigo-500" />
+                                          )}
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                          <p className="font-medium text-sm line-clamp-1">{v.title}</p>
+                                          <div className="flex items-center gap-2 mt-1">
+                                            <Badge variant="outline" className="text-xs">{v.duration || "—"}</Badge>
+                                            {v.category && <Badge variant="outline" className="text-xs">{v.category}</Badge>}
+                                          </div>
+                                        </div>
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          onClick={() => handleRemoveFromPillar("visualization", v.id)}
+                                          title="Remove from pillar"
+                                        >
+                                          <Trash2 className="w-4 h-4 text-destructive" />
+                                        </Button>
                                       </div>
-                                    </div>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      onClick={() => handleRemoveFromPillar("visualization", v.id)}
-                                      title="Remove from pillar"
-                                    >
-                                      <Trash2 className="w-4 h-4 text-destructive" />
-                                    </Button>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-
-                            {/* Add visualization to pillar */}
-                            <div className="mt-4 p-4 border-2 border-dashed rounded-lg">
-                              <p className="text-sm font-medium mb-3">Assign Visualization to this Pillar</p>
-                              <Select onValueChange={(val) => handleAssignToPillar("visualization", val, selectedPillar)}>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select a visualization..." />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {visualizations
-                                    .filter(v => !v.pillar_id || v.pillar_id !== selectedPillar)
-                                    .map((v) => (
-                                      <SelectItem key={v.id} value={v.id}>
-                                        {v.title}
-                                      </SelectItem>
                                     ))}
-                                </SelectContent>
-                              </Select>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      </>
+                                  </div>
+                                )}
+
+                                {/* Add visualization to pillar */}
+                                <div className="mt-4 p-4 border-2 border-dashed rounded-lg">
+                                  <p className="text-sm font-medium mb-3">Assign Visualization to this Pillar</p>
+                                  <Select onValueChange={(val) => handleAssignToPillar("visualization", val, selectedPillar)}>
+                                    <SelectTrigger>
+                                      <SelectValue placeholder="Select a visualization..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {visualizations
+                                        .filter(v => !v.pillar_id || v.pillar_id !== selectedPillar)
+                                        .map((v) => (
+                                          <SelectItem key={v.id} value={v.id}>
+                                            {v.title}
+                                          </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          </>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}

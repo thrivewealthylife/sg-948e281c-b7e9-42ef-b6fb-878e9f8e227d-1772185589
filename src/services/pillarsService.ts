@@ -120,5 +120,20 @@ export const pillarsService = {
 
     const total = progress.reduce((sum, p) => sum + p.progress_percentage, 0);
     return Math.round(total / progress.length);
+  },
+
+  /**
+   * Update a pillar by its ID
+   */
+  async updatePillar(id: string, updates: Partial<Pillar>): Promise<void> {
+    const { error } = await supabase
+      .from("pillars")
+      .update(updates)
+      .eq("id", id);
+
+    if (error) {
+      console.error("[Pillars] Error updating pillar:", error);
+      throw error;
+    }
   }
 };
