@@ -466,7 +466,7 @@ class HybridTTSService {
   private async speakWithOpenAI(text: string, preferences: TTSPreferences, usage: Usage) {
     this.audioQueue.push({ text, preferences, usage });
     if (!this.isPlaying) {
-      this.playNextOpenAI();
+      this.playNextOpenAI().catch(e => console.error("Critical error in OpenAI loop:", e));
     }
   }
 
@@ -474,7 +474,7 @@ class HybridTTSService {
     this.audioQueue.push({ text, preferences, usage });
     if (!this.isPlaying) {
       this.fetchElevenLabsVoices().catch(() => {});
-      this.playNextElevenLabs();
+      this.playNextElevenLabs().catch(e => console.error("Critical error in ElevenLabs loop:", e));
     }
   }
 
@@ -500,9 +500,10 @@ class HybridTTSService {
 
       const controller = new AbortController();
       const timeoutId = window.setTimeout(() => {
-        console.warn("[TTS] OpenAI TTS request timeout, skipping chunk");
-        controller.abort();
-      }, 8000); // 8s per-chunk timeout
+        console.warn("[TTS] OpenAI TTS request timeout (6s), skipping chunk");
+        // Pass explicit error object to avoid "aborted without reason"
+        controller.abort(new Error("TTS_TIMEOUT"));
+      }, 6000); // Reduced to 6s for faster failure recovery
       
       const response = await fetch("/api/openai/tts", {
         method: "POST",
@@ -510,6 +511,10 @@ class HybridTTSService {
         body: JSON.stringify({ text, voice: selectedVoice, model, speed: preferences.speed }),
         signal: controller.signal
       }).catch(err => {
+        // Handle abort/timeout specifically
+        if (err.name === 'AbortError' || err.message === 'TTS_TIMEOUT') {
+          throw new Error("TTS_TIMEOUT");
+        }
         console.error("[TTS] OpenAI TTS fetch error:", err);
         throw err;
       }) as Response;
@@ -555,11 +560,18 @@ class HybridTTSService {
         this.isPlaying = false;
         this.playNextOpenAI();
       });
-    } catch (error) {
-      console.error("Error with OpenAI TTS:", error);
+    } catch (error: any) {
+      // Graceful handling of timeouts
+      if (error.message === "TTS_TIMEOUT" || error.name === "AbortError") {
+        console.warn("[TTS] Chunk timed out, moving to next one immediately.");
+      } else {
+        console.error("Error with OpenAI TTS:", error);
+      }
+      
       if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:end"));
       this.isPlaying = false;
-      this.playNextOpenAI();
+      // Continue queue even on error
+      this.playNextOpenAI().catch(e => console.error("Error processing next chunk:", e));
     }
   }
 
@@ -589,9 +601,10 @@ class HybridTTSService {
 
       const controller = new AbortController();
       const timeoutId = window.setTimeout(() => {
-        console.warn("[TTS] ElevenLabs TTS request timeout, skipping chunk");
-        controller.abort();
-      }, 8000); // 8s per-chunk timeout
+        console.warn("[TTS] ElevenLabs TTS request timeout (6s), skipping chunk");
+        // Pass explicit error object to avoid "aborted without reason"
+        controller.abort(new Error("TTS_TIMEOUT"));
+      }, 6000); // Reduced to 6s for faster failure recovery
       
       const response = await fetch("/api/elevenlabs/tts", {
         method: "POST",
@@ -599,6 +612,10 @@ class HybridTTSService {
         body: JSON.stringify({ text, voice_id: selectedVoiceId, model_id, stability: 0.5, similarity_boost: 0.75, lang, gender: preferences.voiceGender }),
         signal: controller.signal
       }).catch(err => {
+        // Handle abort/timeout specifically
+        if (err.name === 'AbortError' || err.message === 'TTS_TIMEOUT') {
+          throw new Error("TTS_TIMEOUT");
+        }
         console.error("[TTS] ElevenLabs TTS fetch error:", err);
         throw err;
       }) as Response;
@@ -648,11 +665,18 @@ class HybridTTSService {
         this.isPlaying = false;
         this.playNextElevenLabs();
       });
-    } catch (error) {
-      console.error("Error with ElevenLabs TTS:", error);
+    } catch (error: any) {
+      // Graceful handling of timeouts
+      if (error.message === "TTS_TIMEOUT" || error.name === "AbortError") {
+        console.warn("[TTS] Chunk timed out, moving to next one immediately.");
+      } else {
+        console.error("Error with ElevenLabs TTS:", error);
+      }
+
       if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("tts:end"));
       this.isPlaying = false;
-      this.playNextElevenLabs();
+      // Continue queue even on error
+      this.playNextElevenLabs().catch(e => console.error("Error processing next chunk:", e));
     }
   }
 
