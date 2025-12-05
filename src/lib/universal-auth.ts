@@ -396,67 +396,62 @@ export async function initialize(): Promise<void> {
       console.log("[Universal Auth] Starting initialization...");
       updateAuthState({ loading: true });
 
-      // Setup listener first to catch all events
-      if (!authStateChangeListener) {
-        authStateChangeListener = supabase.auth.onAuthStateChange(async (event, session) => {
-          console.log("[UAC] 🔔 Auth state changed:", event, { hasSession: !!session });
+      // Get session with timeout
+      const sessionPromise = supabase.auth.getSession();
+      const timeoutPromise = new Promise((_, reject) => 
+        setTimeout(() => reject(new Error("Session fetch timeout")), 5000)
+      );
 
-          if (session?.user) {
-            updateAuthState({
-              user: session.user,
-              session: session,
-              loading: !authState.profile || authState.profile.id !== session.user.id,
-            });
-            
-            // Fetch profile for these events
-            if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED" || event === "INITIAL_SESSION") {
-              await fetchProfile(session.user.id);
-            }
-          } else if (event === "SIGNED_OUT") {
-            // Only clear on explicit sign out
-            profileService.clearCache();
-            updateAuthState({ user: null, profile: null, session: null, loading: false });
-          }
-        });
+      const { data: { session }, error } = await Promise.race([
+        sessionPromise,
+        timeoutPromise
+      ]) as { data: { session: Session | null }, error: any };
+
+      if (error) {
+        console.error("[Universal Auth] Session fetch error:", error);
+        updateAuthState({ session: null, user: null, profile: null, loading: false });
+        return;
       }
 
-      // CRITICAL: Get current session with retries for OAuth callback
-      let session = null;
-      let attempts = 0;
-      const maxAttempts = 3;
-
-      while (!session && attempts < maxAttempts) {
-        attempts++;
-        console.log(`[UAC] Attempting to get session (attempt ${attempts}/${maxAttempts})...`);
-        
-        const { data: { session: currentSession }, error } = await supabase.auth.getSession();
-        
-        if (error) {
-          console.error(`[UAC] ❌ Error getting session (attempt ${attempts}):`, error);
-          if (attempts < maxAttempts) {
-            // Wait before retrying
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            continue;
-          }
-        }
-
-        session = currentSession;
-        break;
-      }
+      const updates: Partial<AuthState> = {
+        session: session,
+        user: session?.user || null
+      };
 
       if (session?.user) {
-        console.log("[UAC] ✅ Session restored:", { email: session.user.email });
-        updateAuthState({ user: session.user, session: session, loading: true });
-        await fetchProfile(session.user.id);
+        console.log("[Universal Auth] Session found, fetching profile...");
+        try {
+          // Fetch profile with timeout
+          const profilePromise = profileService.getProfile(session.user.id);
+          const profileTimeoutPromise = new Promise((_, reject) => 
+            setTimeout(() => reject(new Error("Profile fetch timeout")), 3000)
+          );
+
+          updates.profile = await Promise.race([
+            profilePromise,
+            profileTimeoutPromise
+          ]) as Profile | null;
+
+          console.log("[Universal Auth] Profile loaded successfully");
+        } catch (profileError) {
+          console.error("[Universal Auth] Profile fetch failed:", profileError);
+          updates.profile = null;
+        }
       } else {
-        console.log("[UAC] ℹ️ No active session on initial load.");
-        updateAuthState({ user: null, profile: null, session: null, loading: false });
+        console.log("[Universal Auth] No session found");
+        updates.profile = null;
       }
-      
-      console.log("[UAC] ✅ Initialization complete.");
+
+      updateAuthState({ ...updates, loading: false });
+
+      // Update cache
+      authStateCache = { ...authState };
+      lastCacheTime = Date.now();
+
+      console.log("[Universal Auth] Initialization complete");
     } catch (error) {
-      console.error("[UAC] ❌ Auth initialization failed:", error);
-      updateAuthState({ user: null, profile: null, session: null, loading: false });
+      console.error("[Universal Auth] Initialization error:", error);
+      updateAuthState({ session: null, user: null, profile: null, loading: false });
     } finally {
       initializePromise = null;
     }

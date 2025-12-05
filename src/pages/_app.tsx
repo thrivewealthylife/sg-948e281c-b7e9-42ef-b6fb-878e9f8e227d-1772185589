@@ -12,12 +12,12 @@ import { initializePreloading } from "@/lib/preload";
 
 import SEO from "@/components/SEO";
 
-function AuthInitializer() {
+function AuthInitializer({ children }: { children: React.ReactNode }) {
   const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
     console.log("[AuthInitializer] Starting auth initialization...");
-    initialize()
+    initializeAuth()
       .then(() => {
         console.log("[AuthInitializer] Auth initialization complete");
         setInitialized(true);
@@ -25,7 +25,7 @@ function AuthInitializer() {
         // Start preloading after auth is ready
         initializePreloading();
       })
-      .catch((error) => {
+      .catch((error: any) => {
         console.error("[AuthInitializer] Initialization failed:", error);
         setInitialized(true);
       });
@@ -35,7 +35,7 @@ function AuthInitializer() {
     return null;
   }
 
-  return null;
+  return <>{children}</>;
 }
 
 
