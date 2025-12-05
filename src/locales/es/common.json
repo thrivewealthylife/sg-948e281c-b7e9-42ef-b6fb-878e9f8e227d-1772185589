@@ -3,23 +3,20 @@
     "appName": "Thrive Wealthy Life",
     "signIn": "Iniciar sesión",
     "signOut": "Cerrar sesión",
-    "cancel": "Cancelar",
-    "save": "Guardar",
-    "saveEntry": "Guardar entrada",
-    "newEntry": "Nueva entrada del diario",
-    "loading": "Cargando...",
-    "error": "Error",
-    "tryAgain": "Intentar de nuevo",
     "getStarted": "Comenzar",
-    "dashboard": "Panel de control",
-    "settings": "Configuración",
-    "loadMore": "Cargar más",
-    "search": "Buscar",
-    "filter": "Filtrar",
-    "all": "Todo",
+    "save": "Guardar",
+    "cancel": "Cancelar",
     "delete": "Eliminar",
     "edit": "Editar",
-    "saveChanges": "Guardar cambios"
+    "create": "Crear",
+    "loading": "Cargando...",
+    "error": "Ocurrió un error",
+    "success": "Éxito",
+    "tryAgain": "Intentar de nuevo",
+    "saveChanges": "Guardar cambios",
+    "saveEntry": "Guardar entrada",
+    "loadMore": "Cargar más",
+    "close": "Cerrar"
   },
   "nav": {
     "home": "Inicio",
@@ -27,128 +24,120 @@
     "today": "Hoy",
     "journeys": "Viajes",
     "explore": "Explorar",
-    "habits": "Hábitos",
-    "gratitude": "Gratitud",
-    "journaling": "Diario",
-    "meditation": "Meditación",
-    "affirmations": "Afirmaciones",
-    "visualization": "Visualización",
-    "visionBoard": "Tablero de visión",
-    "quickReset": "Reinicio rápido",
     "menu": "Menú",
     "main": "Principal",
-    "dailyExercises": "Ejercicios diarios",
-    "tagline": "Tu santuario digital"
-  },
-  "journaling": {
-    "title": "Diario",
-    "subtitle": "Captura pensamientos, reflexiona y crece",
-    "authRequired": "Inicia sesión para acceder a tu diario y empezar a escribir.",
-    "newEntry": "Nueva entrada del diario",
-    "startJourney": "Comienza tu viaje de escritura en el diario",
-    "writeFirst": "Escribe tu primera entrada de diario para comenzar a reflexionar",
-    "noMatches": "No hay entradas que coincidan con tus filtros",
-    "adjustFilters": "Intenta ajustar tus criterios de búsqueda o filtro",
-    "searchPlaceholder": "Busca en tus entradas...",
-    "filterByMood": "Filtrar por estado de ánimo",
-    "totalEntries": "Total de entradas",
-    "daysJournaling": "Días escribiendo",
-    "thisWeek": "Esta semana",
-    "avgWords": "Palabras promedio",
-    "writingPrompt": "Sugerencia de escritura",
-    "newPrompt": "Nueva",
-    "startWriting": "Comienza a escribir tus pensamientos... ¡La sugerencia de IA de arriba puede inspirarte!",
-    "attachImage": "Adjuntar imagen (opcional)",
-    "uploadPhoto": "Sube una foto e insértala en tu entrada",
-    "insertImage": "Insertar imagen en la entrada",
-    "addImage": "Agregar imagen",
-    "changeBackground": "Cambiar fondo",
-    "voiceInput": "Entrada de voz",
-    "stopRecording": "Detener grabación",
-    "addList": "Agregar lista",
-    "bulletList": "Lista con viñetas",
-    "numberedList": "Lista numerada",
-    "listening": "Escuchando... Habla naturalmente y tus palabras aparecerán arriba.",
-    "enhanceEntry": "Usa la barra de herramientas para mejorar tu entrada de diario con imágenes, voz y formato.",
-    "editEntry": "Editar entrada del diario",
-    "updateThoughts": "Actualiza tus pensamientos y opcionalmente adjunta una imagen",
-    "updateEntry": "Actualiza tu entrada...",
-    "deleteConfirm": "¿Estás seguro de que quieres eliminar esta entrada?",
-    "entrySaved": "Entrada guardada",
-    "entryAdded": "Tu entrada de diario ha sido agregada",
-    "entryUpdated": "Entrada actualizada",
-    "changesSaved": "Tus cambios han sido guardados",
-    "journalingTips": "Consejos para escribir en el diario",
-    "tip1": "Escribe sin juzgar - deja que tus pensamientos fluyan libremente",
-    "tip2": "Sé honesto y auténtico contigo mismo",
-    "tip3": "Reflexiona sobre tus emociones y experiencias",
-    "tip4": "Sigue patrones y crecimiento a lo largo del tiempo",
-    "moods": {
-      "all": "Todos los estados de ánimo",
-      "neutral": "Neutral",
-      "happy": "Feliz",
-      "sad": "Triste",
-      "reflective": "Reflexivo"
-    },
-    "backgrounds": {
-      "default": "Predeterminado",
-      "calm": "Azul tranquilo",
-      "warm": "Atardecer cálido",
-      "nature": "Verde naturaleza",
-      "lavender": "Lavanda"
-    },
-    "prompts": {
-      "gratitude": "¿Por qué estás agradecido hoy?",
-      "challenge": "Describe un desafío que superaste recientemente...",
-      "joy": "¿Qué te trajo alegría hoy?",
-      "goals": "¿Cuáles son tus objetivos para esta semana?",
-      "lesson": "Reflexiona sobre una lección que aprendiste...",
-      "smile": "¿Qué te hizo sonreír hoy?",
-      "feelings": "¿Cómo te sientes ahora mismo y por qué?",
-      "improve": "¿Qué es una cosa que te gustaría mejorar?"
-    }
-  },
-  "exercises": {
-    "meditation": {
-      "title": "Meditación",
-      "description": "Sesiones de meditación guiada"
-    },
-    "affirmations": {
-      "title": "Afirmaciones",
-      "description": "Afirmaciones positivas diarias"
-    },
-    "visualization": {
-      "title": "Visualización",
-      "description": "Ejercicios de visualización creativa"
-    },
-    "gratitude": {
-      "title": "Gratitud",
-      "description": "Diario de gratitud"
-    },
-    "visionBoard": {
-      "title": "Tablero de visión",
-      "description": "Establecimiento de objetivos visuales"
-    },
-    "habits": {
-      "title": "Hábitos",
-      "description": "Seguimiento de hábitos diarios"
-    },
-    "journaling": {
-      "title": "Diario",
-      "description": "Diario personal"
-    },
-    "quickReset": {
-      "title": "Reinicio rápido",
-      "description": "Impulso de energía de 5 minutos"
-    }
+    "dailyExercises": "Ejercicios Diarios",
+    "tagline": "Transforma Tu Vida"
   },
   "user": {
     "profile": "Perfil",
     "settings": "Configuración",
     "signOut": "Cerrar sesión",
-    "adminAccess": "Admin",
-    "freePlan": "Plan gratuito",
-    "premiumPlan": "Plan premium",
-    "proPlan": "Plan pro"
+    "adminAccess": "Acceso Admin",
+    "freePlan": "Gratis",
+    "premiumPlan": "Premium",
+    "yearlyPlan": "Anual"
+  },
+  "exercises": {
+    "meditation": {
+      "title": "Meditación",
+      "description": "Encuentra paz interior"
+    },
+    "affirmations": {
+      "title": "Afirmaciones",
+      "description": "Mentalidad positiva"
+    },
+    "visualization": {
+      "title": "Visualización",
+      "description": "Manifiesta tus sueños"
+    },
+    "gratitude": {
+      "title": "Gratitud",
+      "description": "Practica el agradecimiento"
+    },
+    "visionBoard": {
+      "title": "Tablero de Visión",
+      "description": "Visualiza objetivos"
+    },
+    "habits": {
+      "title": "Hábitos",
+      "description": "Construye consistencia"
+    },
+    "journaling": {
+      "title": "Diario",
+      "description": "Reflexiona y crece"
+    },
+    "quickReset": {
+      "title": "Reinicio Rápido",
+      "description": "Atención plena en 5 min"
+    }
+  },
+  "journaling": {
+    "title": "Diario",
+    "subtitle": "Tu espacio personal para reflexión y crecimiento",
+    "authRequired": "Por favor, inicia sesión para acceder a tu diario",
+    "totalEntries": "Entradas Totales",
+    "daysJournaling": "Días Escribiendo",
+    "thisWeek": "Esta Semana",
+    "avgWords": "Palabras Prom.",
+    "newEntry": "Nueva Entrada",
+    "startWriting": "Comienza a escribir tus pensamientos...",
+    "writingPrompt": "Sugerencia de Escritura",
+    "newPrompt": "Nueva Sugerencia",
+    "entrySaved": "Entrada Guardada",
+    "entryAdded": "Tu entrada de diario ha sido añadida",
+    "entryUpdated": "Entrada Actualizada",
+    "changesSaved": "Tus cambios han sido guardados",
+    "deleteConfirm": "¿Estás seguro de que quieres eliminar esta entrada?",
+    "searchPlaceholder": "Busca en tus entradas...",
+    "filterByMood": "Filtrar por estado de ánimo",
+    "startJourney": "Comienza Tu Viaje de Diario",
+    "writeFirst": "Escribe tu primera entrada para comenzar a capturar tus pensamientos y experiencias.",
+    "noMatches": "No Hay Entradas Coincidentes",
+    "adjustFilters": "Intenta ajustar tu búsqueda o filtros para encontrar lo que buscas.",
+    "editEntry": "Editar Entrada",
+    "updateThoughts": "Actualiza tus pensamientos y sentimientos",
+    "updateEntry": "Actualiza tu entrada...",
+    "attachImage": "Adjuntar Imagen",
+    "uploadPhoto": "Sube una foto a tu entrada",
+    "insertImage": "Insertar Imagen",
+    "addImage": "Añadir Imagen",
+    "changeBackground": "Cambiar Fondo",
+    "voiceInput": "Entrada de Voz",
+    "stopRecording": "Detener Grabación",
+    "addList": "Añadir Lista",
+    "bulletList": "Lista con Viñetas",
+    "numberedList": "Lista Numerada",
+    "listening": "Escuchando... Habla ahora",
+    "enhanceEntry": "Usa voz, imágenes y formato para mejorar tu entrada",
+    "journalingTips": "Consejos de Diario",
+    "tip1": "Escribe libremente sin juzgar",
+    "tip2": "Sé honesto con tus sentimientos",
+    "tip3": "Usa sugerencias cuando estés bloqueado",
+    "tip4": "Revisa entradas pasadas para seguir tu crecimiento",
+    "prompts": {
+      "gratitude": "¿Cuáles son tres cosas por las que estás agradecido hoy?",
+      "challenge": "¿Qué desafío enfrentaste hoy y cómo lo manejaste?",
+      "joy": "¿Qué te trajo alegría hoy?",
+      "goals": "¿Qué progreso hiciste hacia tus objetivos?",
+      "lesson": "¿Cuál es una cosa que aprendiste hoy?",
+      "smile": "Escribe sobre algo que te hizo sonreír",
+      "feelings": "¿Cómo te sientes ahora y por qué?",
+      "improve": "¿Cuál es una cosa que te gustaría mejorar mañana?"
+    },
+    "backgrounds": {
+      "default": "Predeterminado",
+      "calm": "Azul Tranquilo",
+      "warm": "Atardecer Cálido",
+      "nature": "Verde Naturaleza",
+      "lavender": "Sueño Lavanda"
+    },
+    "moods": {
+      "all": "Todos los Estados",
+      "neutral": "Neutral",
+      "happy": "Feliz",
+      "sad": "Triste",
+      "reflective": "Reflexivo"
+    }
   }
 }

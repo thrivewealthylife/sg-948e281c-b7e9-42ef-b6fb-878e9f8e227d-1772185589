@@ -3,23 +3,20 @@
     "appName": "Thrive Wealthy Life",
     "signIn": "Se connecter",
     "signOut": "Se déconnecter",
-    "cancel": "Annuler",
-    "save": "Enregistrer",
-    "saveEntry": "Enregistrer l'entrée",
-    "newEntry": "Nouvelle entrée de journal",
-    "loading": "Chargement...",
-    "error": "Erreur",
-    "tryAgain": "Réessayer",
     "getStarted": "Commencer",
-    "dashboard": "Tableau de bord",
-    "settings": "Paramètres",
-    "loadMore": "Charger plus",
-    "search": "Rechercher",
-    "filter": "Filtrer",
-    "all": "Tout",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
     "delete": "Supprimer",
     "edit": "Modifier",
-    "saveChanges": "Enregistrer les modifications"
+    "create": "Créer",
+    "loading": "Chargement...",
+    "error": "Une erreur s'est produite",
+    "success": "Succès",
+    "tryAgain": "Réessayer",
+    "saveChanges": "Enregistrer les modifications",
+    "saveEntry": "Enregistrer l'entrée",
+    "loadMore": "Charger plus",
+    "close": "Fermer"
   },
   "nav": {
     "home": "Accueil",
@@ -27,128 +24,120 @@
     "today": "Aujourd'hui",
     "journeys": "Parcours",
     "explore": "Explorer",
-    "habits": "Habitudes",
-    "gratitude": "Gratitude",
-    "journaling": "Journal",
-    "meditation": "Méditation",
-    "affirmations": "Affirmations",
-    "visualization": "Visualisation",
-    "visionBoard": "Tableau de vision",
-    "quickReset": "Réinitialisation rapide",
     "menu": "Menu",
     "main": "Principal",
-    "dailyExercises": "Exercices quotidiens",
-    "tagline": "Votre sanctuaire numérique"
-  },
-  "journaling": {
-    "title": "Journal",
-    "subtitle": "Capturez vos pensées, réfléchissez et progressez",
-    "authRequired": "Veuillez vous connecter pour accéder à votre journal et commencer à écrire.",
-    "newEntry": "Nouvelle entrée de journal",
-    "startJourney": "Commencez votre parcours de journalisation",
-    "writeFirst": "Écrivez votre première entrée de journal pour commencer à réfléchir",
-    "noMatches": "Aucune entrée ne correspond à vos filtres",
-    "adjustFilters": "Essayez d'ajuster vos critères de recherche ou de filtre",
-    "searchPlaceholder": "Rechercher dans vos entrées...",
-    "filterByMood": "Filtrer par humeur",
-    "totalEntries": "Total des entrées",
-    "daysJournaling": "Jours de journalisation",
-    "thisWeek": "Cette semaine",
-    "avgWords": "Mots moyens",
-    "writingPrompt": "Suggestion d'écriture",
-    "newPrompt": "Nouveau",
-    "startWriting": "Commencez à écrire vos pensées... La suggestion d'IA ci-dessus peut vous inspirer !",
-    "attachImage": "Joindre une image (facultatif)",
-    "uploadPhoto": "Télécharger une photo et l'insérer dans votre entrée",
-    "insertImage": "Insérer l'image dans l'entrée",
-    "addImage": "Ajouter une image",
-    "changeBackground": "Changer l'arrière-plan",
-    "voiceInput": "Saisie vocale",
-    "stopRecording": "Arrêter l'enregistrement",
-    "addList": "Ajouter une liste",
-    "bulletList": "Liste à puces",
-    "numberedList": "Liste numérotée",
-    "listening": "Écoute... Parlez naturellement et vos mots apparaîtront ci-dessus.",
-    "enhanceEntry": "Utilisez la barre d'outils pour améliorer votre entrée de journal avec des images, la voix et le formatage.",
-    "editEntry": "Modifier l'entrée de journal",
-    "updateThoughts": "Mettez à jour vos pensées et ajoutez éventuellement une image",
-    "updateEntry": "Mettre à jour votre entrée...",
-    "deleteConfirm": "Êtes-vous sûr de vouloir supprimer cette entrée ?",
-    "entrySaved": "Entrée enregistrée",
-    "entryAdded": "Votre entrée de journal a été ajoutée",
-    "entryUpdated": "Entrée mise à jour",
-    "changesSaved": "Vos modifications ont été enregistrées",
-    "journalingTips": "Conseils de journalisation",
-    "tip1": "Écrivez sans jugement - laissez vos pensées couler librement",
-    "tip2": "Soyez honnête et authentique avec vous-même",
-    "tip3": "Réfléchissez à vos émotions et expériences",
-    "tip4": "Suivez les modèles et la croissance au fil du temps",
-    "moods": {
-      "all": "Toutes les humeurs",
-      "neutral": "Neutre",
-      "happy": "Heureux",
-      "sad": "Triste",
-      "reflective": "Réfléchi"
-    },
-    "backgrounds": {
-      "default": "Par défaut",
-      "calm": "Bleu calme",
-      "warm": "Coucher de soleil chaud",
-      "nature": "Vert nature",
-      "lavender": "Lavande"
-    },
-    "prompts": {
-      "gratitude": "Pour quoi êtes-vous reconnaissant aujourd'hui ?",
-      "challenge": "Décrivez un défi que vous avez surmonté récemment...",
-      "joy": "Qu'est-ce qui vous a apporté de la joie aujourd'hui ?",
-      "goals": "Quels sont vos objectifs pour cette semaine ?",
-      "lesson": "Réfléchissez à une leçon que vous avez apprise...",
-      "smile": "Qu'est-ce qui vous a fait sourire aujourd'hui ?",
-      "feelings": "Comment vous sentez-vous en ce moment et pourquoi ?",
-      "improve": "Quelle est une chose que vous aimeriez améliorer ?"
-    }
-  },
-  "exercises": {
-    "meditation": {
-      "title": "Méditation",
-      "description": "Séances de méditation guidée"
-    },
-    "affirmations": {
-      "title": "Affirmations",
-      "description": "Affirmations positives quotidiennes"
-    },
-    "visualization": {
-      "title": "Visualisation",
-      "description": "Exercices de visualisation créative"
-    },
-    "gratitude": {
-      "title": "Gratitude",
-      "description": "Journal de gratitude"
-    },
-    "visionBoard": {
-      "title": "Tableau de vision",
-      "description": "Définition d'objectifs visuels"
-    },
-    "habits": {
-      "title": "Habitudes",
-      "description": "Suivre les habitudes quotidiennes"
-    },
-    "journaling": {
-      "title": "Journal",
-      "description": "Journal personnel"
-    },
-    "quickReset": {
-      "title": "Réinitialisation rapide",
-      "description": "Boost d'énergie de 5 minutes"
-    }
+    "dailyExercises": "Exercices Quotidiens",
+    "tagline": "Transformez Votre Vie"
   },
   "user": {
     "profile": "Profil",
     "settings": "Paramètres",
     "signOut": "Se déconnecter",
-    "adminAccess": "Admin",
-    "freePlan": "Plan gratuit",
-    "premiumPlan": "Plan premium",
-    "proPlan": "Plan pro"
+    "adminAccess": "Accès Admin",
+    "freePlan": "Gratuit",
+    "premiumPlan": "Premium",
+    "yearlyPlan": "Annuel"
+  },
+  "exercises": {
+    "meditation": {
+      "title": "Méditation",
+      "description": "Trouvez la paix intérieure"
+    },
+    "affirmations": {
+      "title": "Affirmations",
+      "description": "État d'esprit positif"
+    },
+    "visualization": {
+      "title": "Visualisation",
+      "description": "Manifestez vos rêves"
+    },
+    "gratitude": {
+      "title": "Gratitude",
+      "description": "Pratiquez la reconnaissance"
+    },
+    "visionBoard": {
+      "title": "Tableau de Vision",
+      "description": "Visualisez vos objectifs"
+    },
+    "habits": {
+      "title": "Habitudes",
+      "description": "Construisez la constance"
+    },
+    "journaling": {
+      "title": "Journal",
+      "description": "Réfléchissez et grandissez"
+    },
+    "quickReset": {
+      "title": "Réinitialisation Rapide",
+      "description": "Pleine conscience en 5 min"
+    }
+  },
+  "journaling": {
+    "title": "Journal",
+    "subtitle": "Votre espace personnel pour la réflexion et la croissance",
+    "authRequired": "Veuillez vous connecter pour accéder à votre journal",
+    "totalEntries": "Entrées Totales",
+    "daysJournaling": "Jours de Journal",
+    "thisWeek": "Cette Semaine",
+    "avgWords": "Mots Moy.",
+    "newEntry": "Nouvelle Entrée",
+    "startWriting": "Commencez à écrire vos pensées...",
+    "writingPrompt": "Suggestion d'Écriture",
+    "newPrompt": "Nouvelle Suggestion",
+    "entrySaved": "Entrée Enregistrée",
+    "entryAdded": "Votre entrée de journal a été ajoutée",
+    "entryUpdated": "Entrée Mise à Jour",
+    "changesSaved": "Vos modifications ont été enregistrées",
+    "deleteConfirm": "Êtes-vous sûr de vouloir supprimer cette entrée ?",
+    "searchPlaceholder": "Rechercher dans vos entrées...",
+    "filterByMood": "Filtrer par humeur",
+    "startJourney": "Commencez Votre Voyage de Journal",
+    "writeFirst": "Écrivez votre première entrée pour commencer à capturer vos pensées et expériences.",
+    "noMatches": "Aucune Entrée Correspondante",
+    "adjustFilters": "Essayez d'ajuster votre recherche ou vos filtres pour trouver ce que vous cherchez.",
+    "editEntry": "Modifier l'Entrée",
+    "updateThoughts": "Mettez à jour vos pensées et sentiments",
+    "updateEntry": "Mettez à jour votre entrée...",
+    "attachImage": "Joindre une Image",
+    "uploadPhoto": "Téléchargez une photo à votre entrée",
+    "insertImage": "Insérer l'Image",
+    "addImage": "Ajouter une Image",
+    "changeBackground": "Changer l'Arrière-plan",
+    "voiceInput": "Saisie Vocale",
+    "stopRecording": "Arrêter l'Enregistrement",
+    "addList": "Ajouter une Liste",
+    "bulletList": "Liste à Puces",
+    "numberedList": "Liste Numérotée",
+    "listening": "Écoute... Parlez maintenant",
+    "enhanceEntry": "Utilisez la voix, les images et le formatage pour améliorer votre entrée",
+    "journalingTips": "Conseils de Journal",
+    "tip1": "Écrivez librement sans jugement",
+    "tip2": "Soyez honnête avec vos sentiments",
+    "tip3": "Utilisez des suggestions quand vous êtes bloqué",
+    "tip4": "Révisez les entrées passées pour suivre votre croissance",
+    "prompts": {
+      "gratitude": "Quelles sont les trois choses pour lesquelles vous êtes reconnaissant aujourd'hui ?",
+      "challenge": "Quel défi avez-vous affronté aujourd'hui et comment l'avez-vous géré ?",
+      "joy": "Qu'est-ce qui vous a apporté de la joie aujourd'hui ?",
+      "goals": "Quels progrès avez-vous faits vers vos objectifs ?",
+      "lesson": "Quelle est une chose que vous avez apprise aujourd'hui ?",
+      "smile": "Écrivez sur quelque chose qui vous a fait sourire",
+      "feelings": "Comment vous sentez-vous maintenant et pourquoi ?",
+      "improve": "Quelle est une chose que vous aimeriez améliorer demain ?"
+    },
+    "backgrounds": {
+      "default": "Par Défaut",
+      "calm": "Bleu Calme",
+      "warm": "Coucher de Soleil Chaud",
+      "nature": "Vert Nature",
+      "lavender": "Rêve Lavande"
+    },
+    "moods": {
+      "all": "Toutes les Humeurs",
+      "neutral": "Neutre",
+      "happy": "Heureux",
+      "sad": "Triste",
+      "reflective": "Réfléchi"
+    }
   }
 }
