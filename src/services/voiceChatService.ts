@@ -90,7 +90,7 @@ class VoiceChatService {
       // 🚀 DIRECT DATABASE QUERY: Bypass profile service for faster access
       // This is more reliable and won't be affected by profile loading timeouts
       const timeoutPromise = new Promise<never>((_, reject) => 
-        setTimeout(() => reject(new Error('Profile fetch timeout')), 5000) // Shorter timeout for direct query
+        setTimeout(() => reject(new Error('Profile fetch timeout')), 15000) // Increased to 15 seconds
       );
       
       const fetchPromise = supabase
