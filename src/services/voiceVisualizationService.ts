@@ -110,11 +110,18 @@ export class VoiceVisualizationService {
     const rms = Math.sqrt(sum / this.dataArray.length);
 
     // Create visualization data
-    // Fix: Create new Uint8Array with explicit ArrayBuffer to satisfy strict TypeScript
+    // Fix: Create entirely new Uint8Array instances by manually copying values
+    // This avoids the ArrayBufferLike vs ArrayBuffer type mismatch
     const waveformCopy = new Uint8Array(this.dataArray.length);
     const frequencyCopy = new Uint8Array(this.frequencyData.length);
-    waveformCopy.set(this.dataArray);
-    frequencyCopy.set(this.frequencyData);
+    
+    for (let i = 0; i < this.dataArray.length; i++) {
+      waveformCopy[i] = this.dataArray[i];
+    }
+    
+    for (let i = 0; i < this.frequencyData.length; i++) {
+      frequencyCopy[i] = this.frequencyData[i];
+    }
 
     const vizData: VisualizationData = {
       waveform: waveformCopy,
