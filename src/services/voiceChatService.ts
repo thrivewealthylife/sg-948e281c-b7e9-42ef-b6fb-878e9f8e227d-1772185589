@@ -12,6 +12,7 @@
 import { hybridTtsService, TTSPreferences } from "./hybridTtsService";
 import { supabase } from "@/integrations/supabase/client";
 import { isAdminRole, isHardcodedAdmin } from "@/lib/admin-whitelist";
+import { getStreamingTtsService, StreamingTtsService } from "./streamingTtsService";
 
 type VoiceChatState = "idle" | "listening" | "speaking" | "processing";
 
@@ -51,6 +52,13 @@ class VoiceChatService {
   private greetingText = "Hi! I'm listening. How can I help you today?";
   private cachedTTSPreferences: TTSPreferences | null = null;
   private recognitionActive = false; // Track if recognition is actively running
+  private streamingTts: StreamingTtsService;
+  private streamingCleanup: (() => void) | null = null;
+  private meditationMode = false;
+
+  constructor() {
+    this.streamingTts = getStreamingTtsService();
+  }
 
   isSupported(): boolean {
     return (
@@ -76,6 +84,19 @@ class VoiceChatService {
 
   isActive(): boolean {
     return this.state !== "idle";
+  }
+
+  /**
+   * Enable meditation mode for slower, more deliberate speech
+   * Auto-enabled when user taps quick access buttons (affirmation, meditation, gratitude, visualization)
+   */
+  setMeditationMode(enabled: boolean) {
+    console.log("[VoiceChat] Meditation mode:", enabled);
+    this.meditationMode = enabled;
+  }
+
+  isMeditationMode(): boolean {
+    return this.meditationMode;
   }
 
   /**
@@ -435,7 +456,8 @@ class VoiceChatService {
       }
     }
 
-    // Stop TTS
+    // Stop TTS (both streaming and non-streaming)
+    this.stopStreamingTts();
     hybridTtsService.stop();
 
     // Stop volume monitoring
@@ -532,6 +554,9 @@ class VoiceChatService {
   async cleanup(): Promise<void> {
     await this.stop();
 
+    // Stop streaming TTS
+    this.stopStreamingTts();
+
     if (this.mediaStream) {
       this.mediaStream.getTracks().forEach(track => track.stop());
       this.mediaStream = null;
@@ -564,6 +589,111 @@ class VoiceChatService {
    */
   setCachedTTSPreferences(preferences: TTSPreferences) {
     this.cachedTTSPreferences = preferences;
+  }
+
+  /**
+   * Stream AI response with real-time TTS
+   * Starts speaking within 2-3 seconds as text generates
+   * Falls back to non-streaming if streaming fails
+   */
+  async streamAIResponse(
+    textStream: AsyncIterable<string>,
+    ttsPreferences?: TTSPreferences
+  ): Promise<void> {
+    if (this.state !== "listening") {
+      console.warn("[VoiceChat] Not in listening state, ignoring stream request");
+      return;
+    }
+
+    // Pause listening while speaking
+    await this.pauseForSpeech();
+
+    const prefs = ttsPreferences || this.cachedTTSPreferences || {
+      provider: "openai",
+      voiceGender: "female",
+      voiceName: "nova",
+      speed: 1.0,
+      volume: 1.0,
+    };
+
+    console.log("[VoiceChat] Starting streaming TTS with provider:", prefs.provider);
+
+    try {
+      // Attempt streaming TTS first
+      this.streamingCleanup = await this.streamingTts.streamTextToSpeech(textStream, {
+        voice: prefs.voiceName || (prefs.provider === "openai" ? "nova" : "EXAVITQu4vr4xnSDxMaL"),
+        provider: prefs.provider === "browser" ? "openai" : prefs.provider as "openai" | "elevenlabs",
+        onChunkStart: (chunk) => {
+          console.log("[VoiceChat] TTS chunk starting:", chunk.text.substring(0, 50) + "...");
+        },
+        onChunkComplete: (chunk) => {
+          console.log("[VoiceChat] TTS chunk complete");
+        },
+        onError: (error, chunk) => {
+          console.error("[VoiceChat] TTS chunk error:", error.message);
+          // Continue with next chunk - don't fail entire stream
+        },
+      });
+
+      // Wait for streaming to complete
+      await this.waitForStreamingComplete();
+
+      console.log("[VoiceChat] Streaming TTS complete");
+
+    } catch (error) {
+      console.error("[VoiceChat] Streaming TTS failed, falling back to non-streaming:", error);
+      
+      // Fallback: collect full text and use non-streaming TTS
+      try {
+        let fullText = "";
+        for await (const chunk of textStream) {
+          fullText += chunk;
+        }
+        
+        if (fullText.trim()) {
+          await hybridTtsService.speak(fullText, prefs, "general");
+        }
+      } catch (fallbackError) {
+        console.error("[VoiceChat] Non-streaming fallback also failed:", fallbackError);
+        if (this.callbacks.onError) {
+          this.callbacks.onError("Failed to generate speech response");
+        }
+      }
+    } finally {
+      // Resume listening after speaking
+      await this.resumeAfterSpeech();
+    }
+  }
+
+  /**
+   * Wait for streaming TTS to complete
+   */
+  private async waitForStreamingComplete(): Promise<void> {
+    return new Promise<void>((resolve) => {
+      const checkComplete = setInterval(() => {
+        if (!this.streamingTts.isStreaming()) {
+          clearInterval(checkComplete);
+          resolve();
+        }
+      }, 100);
+
+      // Timeout after 60 seconds (max conversation length)
+      setTimeout(() => {
+        clearInterval(checkComplete);
+        resolve();
+      }, 60000);
+    });
+  }
+
+  /**
+   * Stop any ongoing streaming TTS
+   */
+  private stopStreamingTts() {
+    if (this.streamingCleanup) {
+      this.streamingCleanup();
+      this.streamingCleanup = null;
+    }
+    this.streamingTts.stop();
   }
 }
 

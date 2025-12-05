@@ -1,0 +1,352 @@
+/**
+ * Streaming TTS Service
+ * 
+ * Provides real-time text-to-speech streaming for instant voice responses.
+ * - Starts speaking within 2-3 seconds
+ * - Streams audio chunks as AI generates text
+ * - Graceful fallback to non-streaming TTS on failure
+ */
+
+interface StreamingTtsChunk {
+  text: string;
+  audio?: Blob;
+  timestamp: number;
+}
+
+interface StreamingTtsOptions {
+  voice?: string;
+  provider?: "openai" | "elevenlabs";
+  onChunkStart?: (chunk: StreamingTtsChunk) => void;
+  onChunkComplete?: (chunk: StreamingTtsChunk) => void;
+  onError?: (error: Error, chunk: StreamingTtsChunk) => void;
+}
+
+export class StreamingTtsService {
+  private audioQueue: StreamingTtsChunk[] = [];
+  private isPlaying = false;
+  private currentAudio: HTMLAudioElement | null = null;
+  private abortController: AbortController | null = null;
+
+  /**
+   * Stream TTS for text chunks as they arrive
+   * Returns cleanup function to stop streaming
+   */
+  async streamTextToSpeech(
+    textStream: AsyncIterable<string>,
+    options: StreamingTtsOptions = {}
+  ): Promise<() => void> {
+    const {
+      voice = "alloy",
+      provider = "openai",
+      onChunkStart,
+      onChunkComplete,
+      onError,
+    } = options;
+
+    this.abortController = new AbortController();
+    const signal = this.abortController.signal;
+
+    // Process text chunks in parallel
+    const processChunks = async () => {
+      let buffer = "";
+      
+      try {
+        for await (const chunk of textStream) {
+          if (signal.aborted) break;
+          
+          buffer += chunk;
+          
+          // Wait for complete sentences before sending to TTS
+          const sentences = this.extractCompleteSentences(buffer);
+          
+          if (sentences.length > 0) {
+            buffer = buffer.slice(sentences.join("").length);
+            
+            // Process each sentence
+            for (const sentence of sentences) {
+              if (signal.aborted) break;
+              
+              const ttsChunk: StreamingTtsChunk = {
+                text: sentence,
+                timestamp: Date.now(),
+              };
+              
+              onChunkStart?.(ttsChunk);
+              
+              try {
+                // Generate audio for this sentence
+                const audio = await this.generateAudioChunk(
+                  sentence,
+                  voice,
+                  provider,
+                  signal
+                );
+                
+                ttsChunk.audio = audio;
+                this.audioQueue.push(ttsChunk);
+                
+                // Start playing if not already playing
+                if (!this.isPlaying) {
+                  this.playNextChunk(onChunkComplete, onError);
+                }
+                
+              } catch (error) {
+                console.error("[StreamingTTS] Chunk generation failed:", error);
+                onError?.(error as Error, ttsChunk);
+                // Continue with next chunk instead of failing completely
+              }
+            }
+          }
+        }
+        
+        // Process any remaining buffer
+        if (buffer.trim() && !signal.aborted) {
+          const finalChunk: StreamingTtsChunk = {
+            text: buffer.trim(),
+            timestamp: Date.now(),
+          };
+          
+          onChunkStart?.(finalChunk);
+          
+          try {
+            const audio = await this.generateAudioChunk(
+              buffer.trim(),
+              voice,
+              provider,
+              signal
+            );
+            
+            finalChunk.audio = audio;
+            this.audioQueue.push(finalChunk);
+            
+            if (!this.isPlaying) {
+              this.playNextChunk(onChunkComplete, onError);
+            }
+          } catch (error) {
+            console.error("[StreamingTTS] Final chunk failed:", error);
+            onError?.(error as Error, finalChunk);
+          }
+        }
+        
+      } catch (error) {
+        console.error("[StreamingTTS] Stream processing failed:", error);
+        throw error;
+      }
+    };
+
+    // Start processing in background
+    processChunks().catch((error) => {
+      console.error("[StreamingTTS] Fatal error:", error);
+    });
+
+    // Return cleanup function
+    return () => {
+      this.stop();
+    };
+  }
+
+  /**
+   * Generate audio for a single text chunk
+   */
+  private async generateAudioChunk(
+    text: string,
+    voice: string,
+    provider: "openai" | "elevenlabs",
+    signal: AbortSignal
+  ): Promise<Blob> {
+    const timeout = 20000; // 20s timeout per chunk
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => {
+      controller.abort(new Error("TTS_CHUNK_TIMEOUT"));
+    }, timeout);
+
+    try {
+      if (provider === "openai") {
+        return await this.generateOpenAIChunk(text, voice, controller.signal);
+      } else {
+        return await this.generateElevenLabsChunk(text, voice, controller.signal);
+      }
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  /**
+   * Generate audio using OpenAI streaming endpoint
+   */
+  private async generateOpenAIChunk(
+    text: string,
+    voice: string,
+    signal: AbortSignal
+  ): Promise<Blob> {
+    const response = await fetch("/api/openai/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text,
+        voice,
+        format: "mp3",
+        speed: 1.0,
+      }),
+      signal,
+    });
+
+    if (!response.ok) {
+      throw new Error(`OpenAI TTS failed: ${response.status}`);
+    }
+
+    return await response.blob();
+  }
+
+  /**
+   * Generate audio using ElevenLabs streaming endpoint
+   */
+  private async generateElevenLabsChunk(
+    text: string,
+    voice: string,
+    signal: AbortSignal
+  ): Promise<Blob> {
+    const response = await fetch("/api/elevenlabs/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text,
+        voice_id: voice,
+        model_id: "eleven_turbo_v2_5",
+      }),
+      signal,
+    });
+
+    if (!response.ok) {
+      throw new Error(`ElevenLabs TTS failed: ${response.status}`);
+    }
+
+    return await response.blob();
+  }
+
+  /**
+   * Play next audio chunk in queue
+   */
+  private async playNextChunk(
+    onComplete?: (chunk: StreamingTtsChunk) => void,
+    onError?: (error: Error, chunk: StreamingTtsChunk) => void
+  ) {
+    if (this.isPlaying || this.audioQueue.length === 0) {
+      return;
+    }
+
+    this.isPlaying = true;
+    const chunk = this.audioQueue.shift()!;
+
+    if (!chunk.audio) {
+      console.warn("[StreamingTTS] Chunk has no audio, skipping");
+      this.isPlaying = false;
+      this.playNextChunk(onComplete, onError);
+      return;
+    }
+
+    try {
+      // Create audio element from blob
+      const audioUrl = URL.createObjectURL(chunk.audio);
+      this.currentAudio = new Audio(audioUrl);
+
+      // Play audio
+      await this.currentAudio.play();
+
+      // Wait for audio to complete
+      await new Promise<void>((resolve, reject) => {
+        this.currentAudio!.onended = () => {
+          URL.revokeObjectURL(audioUrl);
+          resolve();
+        };
+        this.currentAudio!.onerror = (error) => {
+          URL.revokeObjectURL(audioUrl);
+          reject(error);
+        };
+      });
+
+      onComplete?.(chunk);
+
+    } catch (error) {
+      console.error("[StreamingTTS] Playback error:", error);
+      onError?.(error as Error, chunk);
+    } finally {
+      this.currentAudio = null;
+      this.isPlaying = false;
+
+      // Play next chunk if available
+      if (this.audioQueue.length > 0) {
+        // Small delay between chunks for natural flow
+        setTimeout(() => {
+          this.playNextChunk(onComplete, onError);
+        }, 50);
+      }
+    }
+  }
+
+  /**
+   * Extract complete sentences from text buffer
+   * Ensures we don't cut sentences mid-word
+   */
+  private extractCompleteSentences(text: string): string[] {
+    const sentences: string[] = [];
+    
+    // Match sentence-ending punctuation followed by space or end of string
+    const sentenceRegex = /[^.!?]+[.!?]+(?:\s+|$)/g;
+    let match;
+    
+    while ((match = sentenceRegex.exec(text)) !== null) {
+      const sentence = match[0].trim();
+      if (sentence) {
+        sentences.push(sentence);
+      }
+    }
+    
+    return sentences;
+  }
+
+  /**
+   * Stop streaming and clear queue
+   */
+  stop() {
+    // Abort any in-flight requests
+    if (this.abortController) {
+      this.abortController.abort();
+      this.abortController = null;
+    }
+
+    // Stop current audio
+    if (this.currentAudio) {
+      this.currentAudio.pause();
+      this.currentAudio = null;
+    }
+
+    // Clear queue
+    this.audioQueue = [];
+    this.isPlaying = false;
+  }
+
+  /**
+   * Check if currently streaming
+   */
+  isStreaming(): boolean {
+    return this.isPlaying || this.audioQueue.length > 0;
+  }
+
+  /**
+   * Get queue length
+   */
+  getQueueLength(): number {
+    return this.audioQueue.length;
+  }
+}
+
+// Singleton instance
+let streamingTtsInstance: StreamingTtsService | null = null;
+
+export function getStreamingTtsService(): StreamingTtsService {
+  if (!streamingTtsInstance) {
+    streamingTtsInstance = new StreamingTtsService();
+  }
+  return streamingTtsInstance;
+}
