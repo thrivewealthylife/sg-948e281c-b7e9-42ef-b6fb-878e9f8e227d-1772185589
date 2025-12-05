@@ -309,7 +309,9 @@ export class StreamingTtsService {
       const audioUrl = URL.createObjectURL(chunk.audio);
       this.currentAudio = new Audio(audioUrl);
 
+      // CRITICAL: Call onAudioStart BEFORE playing so visualizer can connect
       if (onAudioStart) {
+        console.log("[StreamingTTS] 🎵 Calling onAudioStart callback with audio element");
         onAudioStart(this.currentAudio);
       }
 
