@@ -367,20 +367,20 @@ class HybridTTSService {
       effectiveProvider = "openai"; // Changed from "elevenlabs" - OpenAI is 2-3x faster
     }
 
-    // CRITICAL FIX: For voice chat (general usage), use LARGER chunks to prevent skipping
-    // For OpenAI/ElevenLabs, use 2000 char chunks (vs 800) to minimize audio file count
-    // This ensures the beginning doesn't get skipped while generating audio files
-    const chunkSize = (effectiveProvider === "openai" || effectiveProvider === "elevenlabs") && usage === "general" 
-      ? 2000  // Large chunks for voice chat to prevent skipping
-      : 800;  // Normal chunks for other uses
+    // CRITICAL FIX: For voice chat, DO NOT CHUNK - speak entire message as one piece
+    // This completely prevents skipping by eliminating all chunking/queueing complexity
+    const shouldChunk = usage !== "general"; // Only chunk for meditation/affirmations, NOT for voice chat
     
-    const chunks = this.chunkText(text, chunkSize);
+    const chunks = shouldChunk 
+      ? this.chunkText(text, 800) 
+      : [this.cleanTextForSpeech(text)]; // Single chunk = entire message
+    
     console.log("[TTS] speak called", {
       requestedProvider: finalPrefs.provider,
       effectiveProvider,
       usage,
+      shouldChunk,
       chunkCount: chunks.length,
-      chunkSize,
       textLength: text.length,
     });
 
@@ -388,61 +388,22 @@ class HybridTTSService {
       if (!admin && effectiveProvider === "browser" && this.browserTtsService) {
         chunks.forEach(chunk => this.speakWithBrowser(chunk, finalPrefs));
       } else if (effectiveProvider === "openai" || effectiveProvider === "openai-hd") {
-        // CRITICAL FIX: Process chunks sequentially, not all at once
-        // Queue first chunk to start playback immediately
-        if (chunks.length > 0) {
-          console.log("[TTS] 🎬 Starting sequential OpenAI playback with", chunks.length, "chunks");
-          this.speakWithOpenAI(chunks[0], { ...finalPrefs, provider: effectiveProvider }, usage);
-          
-          // Queue remaining chunks with delays to ensure proper order
-          if (chunks.length > 1) {
-            // Use a longer delay to ensure first chunk has time to generate
-            await new Promise(resolve => setTimeout(resolve, 500));
-            
-            for (let i = 1; i < chunks.length; i++) {
-              this.speakWithOpenAI(chunks[i], { ...finalPrefs, provider: effectiveProvider }, usage);
-              // Delay between subsequent chunks
-              if (i < chunks.length - 1) {
-                await new Promise(resolve => setTimeout(resolve, 200));
-              }
-            }
-          }
-        }
+        // Single chunk for voice chat - no sequential processing needed
+        chunks.forEach(chunk => {
+          this.speakWithOpenAI(chunk, { ...finalPrefs, provider: effectiveProvider }, usage);
+        });
       } else if (effectiveProvider === "elevenlabs") {
-        // CRITICAL FIX: Process chunks sequentially for ElevenLabs too
-        if (chunks.length > 0) {
-          console.log("[TTS] 🎬 Starting sequential ElevenLabs playback with", chunks.length, "chunks");
-          this.speakWithElevenLabs(chunks[0], { ...finalPrefs, provider: "elevenlabs" }, usage);
-          
-          if (chunks.length > 1) {
-            await new Promise(resolve => setTimeout(resolve, 500));
-            
-            for (let i = 1; i < chunks.length; i++) {
-              this.speakWithElevenLabs(chunks[i], { ...finalPrefs, provider: "elevenlabs" }, usage);
-              if (i < chunks.length - 1) {
-                await new Promise(resolve => setTimeout(resolve, 200));
-              }
-            }
-          }
-        }
+        // Single chunk for voice chat - no sequential processing needed
+        chunks.forEach(chunk => {
+          this.speakWithElevenLabs(chunk, { ...finalPrefs, provider: "elevenlabs" }, usage);
+        });
       } else {
         // Fallback for admins if ElevenLabs/OpenAI fail: try OpenAI, but never browser
         if (admin) {
           console.warn("[TTS] Admin fallback: forcing OpenAI provider");
-          if (chunks.length > 0) {
-            this.speakWithOpenAI(chunks[0], { ...finalPrefs, provider: "openai" }, usage);
-            
-            if (chunks.length > 1) {
-              await new Promise(resolve => setTimeout(resolve, 500));
-              
-              for (let i = 1; i < chunks.length; i++) {
-                this.speakWithOpenAI(chunks[i], { ...finalPrefs, provider: "openai" }, usage);
-                if (i < chunks.length - 1) {
-                  await new Promise(resolve => setTimeout(resolve, 200));
-                }
-              }
-            }
-          }
+          chunks.forEach(chunk => {
+            this.speakWithOpenAI(chunk, { ...finalPrefs, provider: "openai" }, usage);
+          });
         } else if (this.browserTtsService) {
           console.warn(`[TTS] Unsupported provider: ${effectiveProvider}, falling back to browser`);
           chunks.forEach(chunk => this.speakWithBrowser(chunk, { ...finalPrefs, provider: "browser" }));
@@ -597,7 +558,8 @@ class HybridTTSService {
       
       console.log("[TTS] 🔊 Starting audio playback for chunk:", {
         chunkPreview: text.substring(0, 50) + "...",
-        queueLength: this.audioQueue.length
+        queueLength: this.audioQueue.length,
+        isFirstChunk: this.audioQueue.length === 0 && !this.isPlaying
       });
       
       this.currentAudio = new Audio(audioUrl);
