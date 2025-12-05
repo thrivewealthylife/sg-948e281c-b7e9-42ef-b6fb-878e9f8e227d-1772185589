@@ -636,7 +636,15 @@ export default function SettingsPage() {
                 {/* TTS Provider Selection */}
                 <div className="space-y-2">
                   <Label htmlFor="tts-provider">Provider</Label>
-                  <Select value={ttsProvider} onValueChange={(value) => setTtsProvider(value as TTSProvider)} disabled={!ttsEnabled}>
+                  <Select 
+                    value={ttsProvider} 
+                    onValueChange={(value) => {
+                      const provider = value as TTSProvider;
+                      console.log("[Settings] User selected TTS provider:", provider);
+                      setTtsProvider(provider);
+                    }} 
+                    disabled={!ttsEnabled}
+                  >
                     <SelectTrigger id="tts-provider" className="w-full md:w-[300px]">
                       <SelectValue placeholder="Select provider" />
                     </SelectTrigger>

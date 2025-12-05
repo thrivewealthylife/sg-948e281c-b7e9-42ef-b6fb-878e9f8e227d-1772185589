@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import { isAdminRole } from "@/lib/admin-whitelist";
+import { isAdminRole, isHardcodedAdmin } from "@/lib/admin-whitelist";
 
 export type Json =
   | string
@@ -241,18 +241,30 @@ class HybridTTSService {
     }
   }
 
-  async canUseProvider(provider: TTSProvider, userTier: string, userRole?: string): Promise<boolean> {
-    // ADMIN BYPASS: Admins have access to all TTS providers
+  async canUseProvider(provider: TTSProvider, userTier: string, userRole?: string, userEmail?: string): Promise<boolean> {
     const normalizedRole = (userRole || "").toString().trim().toLowerCase();
-    const isAdmin = isAdminRole(normalizedRole);
-    
+    const tier = (userTier || "free").toLowerCase();
+    const email = (userEmail || "").toString().trim().toLowerCase();
+
+    const isAdminByEmail = isHardcodedAdmin(email);
+    const isAdminByRole = isAdminRole(normalizedRole);
+    const isAdmin = isAdminByEmail || isAdminByRole;
+
+    console.log("[TTS] canUseProvider check:", {
+      provider,
+      tier,
+      role: normalizedRole,
+      email,
+      isAdminByEmail,
+      isAdminByRole,
+      isAdmin,
+    });
+
+    // Admins: allow ALL providers, including ElevenLabs and OpenAI
     if (isAdmin) {
-      console.log("[TTS] ✅ Admin user detected - all TTS providers allowed");
+      console.log("[TTS] ✅ Admin detected - all providers allowed for:", email || normalizedRole);
       return true;
     }
-    
-    // Normalize tier to lowercase
-    const tier = (userTier || "free").toLowerCase();
     
     // Free users: Browser only
     if (tier === "free") {

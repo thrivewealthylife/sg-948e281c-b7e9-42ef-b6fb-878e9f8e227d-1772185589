@@ -11,7 +11,7 @@
 
 import { hybridTtsService, TTSPreferences } from "./hybridTtsService";
 import { supabase } from "@/integrations/supabase/client";
-import { isAdminRole } from "@/lib/admin-whitelist";
+import { isAdminRole, isHardcodedAdmin } from "@/lib/admin-whitelist";
 
 type VoiceChatState = "idle" | "listening" | "speaking" | "processing";
 
@@ -105,42 +105,58 @@ class VoiceChatService {
         if (!error && profile) {
           const tier = profile?.plan || "free";
           const role = profile?.role || "";
-          const email = profile?.email || "";
+          const email = (profile?.email || "").toString().trim().toLowerCase();
           const savedPrefs = profile?.tts_preferences as any;
 
           console.log("[VoiceChat] ✅ Direct query succeeded - User tier:", tier, "role:", role, "email:", email);
           console.log("[VoiceChat] Raw saved preferences from DB:", JSON.stringify(savedPrefs, null, 2));
 
-          // 🚀 ADMIN BYPASS: Check if user is admin by email or role
-          const isAdmin = isAdminRole(role) || email === "maf@thrivewealthylife.com" || email === "maf@app.thrivewealthylife.com";
+          const adminByEmail = isHardcodedAdmin(email);
+          const adminByRole = isAdminRole(role);
+          const isAdmin = adminByEmail || adminByRole;
+
+          console.log("[VoiceChat] Admin detection:", {
+            email,
+            role,
+            adminByEmail,
+            adminByRole,
+            isAdmin,
+          });
           
           if (isAdmin) {
-            console.log("[VoiceChat] 🚀 ADMIN DETECTED - Granting VIP-level TTS access");
-            // Override tier to VIP for admin users
-            return this.createTierBasedDefaults("vip");
+            console.log("[VoiceChat] 🚀 ADMIN DETECTED - Granting VIP-level TTS access (ElevenLabs allowed)");
           }
 
-          // If user has saved preferences, use them
+          // If user has saved preferences, try to use them first
           if (savedPrefs && savedPrefs.provider) {
-            // Verify they can still use this provider
+            const provider = savedPrefs.provider as TTSPreferences["provider"];
+            console.log("[VoiceChat] Attempting to use saved TTS provider:", provider);
+
             const canUse = await hybridTtsService.canUseProvider(
-              savedPrefs.provider,
+              provider,
               tier,
-              role
+              role,
+              email
             );
+
+            console.log("[VoiceChat] canUseProvider result:", { provider, canUse });
 
             if (canUse) {
               console.log("[VoiceChat] ✅ Using saved TTS preferences:", {
-                provider: savedPrefs.provider,
+                provider,
                 voiceGender: savedPrefs.voiceGender,
-                voiceName: savedPrefs.voiceName
+                voiceName: savedPrefs.voiceName,
               });
               return savedPrefs as TTSPreferences;
+            } else {
+              console.warn("[VoiceChat] ⚠️ Saved provider not allowed, falling back to tier defaults");
             }
           }
 
-          // Create tier-based defaults
-          return this.createTierBasedDefaults(tier);
+          // If no valid saved prefs, create tier-based defaults (admin will map to VIP)
+          const effectiveTier = isAdmin ? "vip" : tier;
+          console.log("[VoiceChat] Creating tier-based defaults for tier:", effectiveTier);
+          return this.createTierBasedDefaults(effectiveTier);
         }
       } catch (directQueryError) {
         console.warn("[VoiceChat] ⚠️ Direct query failed, trying hybridTtsService fallback:", directQueryError);
