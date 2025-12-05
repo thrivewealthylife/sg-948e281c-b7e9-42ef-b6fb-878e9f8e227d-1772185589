@@ -19,6 +19,7 @@ interface StreamingTtsOptions {
   onChunkStart?: (chunk: StreamingTtsChunk) => void;
   onChunkComplete?: (chunk: StreamingTtsChunk) => void;
   onError?: (error: Error, chunk: StreamingTtsChunk) => void;
+  onAudioStart?: (audio: HTMLAudioElement) => void;
 }
 
 export class StreamingTtsService {
@@ -41,6 +42,7 @@ export class StreamingTtsService {
       onChunkStart,
       onChunkComplete,
       onError,
+      onAudioStart,
     } = options;
 
     this.abortController = new AbortController();
@@ -87,7 +89,7 @@ export class StreamingTtsService {
                 
                 // Start playing if not already playing
                 if (!this.isPlaying) {
-                  this.playNextChunk(onChunkComplete, onError);
+                  this.playNextChunk(onChunkComplete, onError, onAudioStart);
                 }
                 
               } catch (error) {
@@ -120,7 +122,7 @@ export class StreamingTtsService {
             this.audioQueue.push(finalChunk);
             
             if (!this.isPlaying) {
-              this.playNextChunk(onChunkComplete, onError);
+              this.playNextChunk(onChunkComplete, onError, onAudioStart);
             }
           } catch (error) {
             console.error("[StreamingTTS] Final chunk failed:", error);
@@ -229,7 +231,8 @@ export class StreamingTtsService {
    */
   private async playNextChunk(
     onComplete?: (chunk: StreamingTtsChunk) => void,
-    onError?: (error: Error, chunk: StreamingTtsChunk) => void
+    onError?: (error: Error, chunk: StreamingTtsChunk) => void,
+    onAudioStart?: (audio: HTMLAudioElement) => void
   ) {
     if (this.isPlaying || this.audioQueue.length === 0) {
       return;
@@ -241,7 +244,7 @@ export class StreamingTtsService {
     if (!chunk.audio) {
       console.warn("[StreamingTTS] Chunk has no audio, skipping");
       this.isPlaying = false;
-      this.playNextChunk(onComplete, onError);
+      this.playNextChunk(onComplete, onError, onAudioStart);
       return;
     }
 
@@ -249,6 +252,10 @@ export class StreamingTtsService {
       // Create audio element from blob
       const audioUrl = URL.createObjectURL(chunk.audio);
       this.currentAudio = new Audio(audioUrl);
+
+      if (onAudioStart) {
+        onAudioStart(this.currentAudio);
+      }
 
       // Play audio
       await this.currentAudio.play();
@@ -278,7 +285,7 @@ export class StreamingTtsService {
       if (this.audioQueue.length > 0) {
         // Small delay between chunks for natural flow
         setTimeout(() => {
-          this.playNextChunk(onComplete, onError);
+          this.playNextChunk(onComplete, onError, onAudioStart);
         }, 50);
       }
     }
