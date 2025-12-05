@@ -531,9 +531,9 @@ class HybridTTSService {
 
       const controller = new AbortController();
       const timeoutId = window.setTimeout(() => {
-        console.warn("[TTS] OpenAI TTS request timeout (6s), skipping chunk");
+        console.warn("[TTS] OpenAI TTS request timeout (20s), skipping chunk");
         controller.abort(new Error("TTS_TIMEOUT"));
-      }, 6000);
+      }, 20000);
 
       const response = await fetch("/api/openai/tts", {
         method: "POST",
@@ -643,10 +643,10 @@ class HybridTTSService {
 
       const controller = new AbortController();
       const timeoutId = window.setTimeout(() => {
-        console.warn("[TTS] ElevenLabs TTS request timeout (6s), skipping chunk");
+        console.warn("[TTS] ElevenLabs TTS request timeout (20s), skipping chunk");
         // Pass explicit error object to avoid "aborted without reason"
         controller.abort(new Error("TTS_TIMEOUT"));
-      }, 6000); // Reduced to 6s for faster failure recovery
+      }, 20000);
       
       const response = await fetch("/api/elevenlabs/tts", {
         method: "POST",
