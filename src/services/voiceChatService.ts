@@ -87,94 +87,69 @@ class VoiceChatService {
     try {
       console.log(`[VoiceChat] Fetching TTS preferences (attempt ${retryCount + 1}/${maxRetries + 1})`);
       
-      // 🚀 DIRECT DATABASE QUERY: Bypass profile service for faster access
-      // This is more reliable and won't be affected by profile loading timeouts
-      const timeoutPromise = new Promise<never>((_, reject) => 
-        setTimeout(() => reject(new Error('Profile fetch timeout')), 15000) // Increased to 15 seconds
-      );
-      
-      const fetchPromise = supabase
-        .from("profiles")
-        .select("plan, role, tts_preferences")
-        .eq("id", userId)
-        .single();
-      
-      const { data: profile, error } = await Promise.race([fetchPromise, timeoutPromise]) as any;
-
-      if (error) {
-        console.error("[VoiceChat] Error fetching profile:", error);
-        throw error;
-      }
-
-      const tier = profile?.plan || "free";
-      const role = profile?.role || "";
-      const savedPrefs = profile?.tts_preferences as any;
-
-      console.log("[VoiceChat] User tier:", tier, "role:", role);
-      console.log("[VoiceChat] Raw saved preferences from DB:", JSON.stringify(savedPrefs, null, 2));
-
-      // If user has saved preferences, use them
-      if (savedPrefs && savedPrefs.provider) {
-        // Verify they can still use this provider
-        const canUse = await hybridTtsService.canUseProvider(
-          savedPrefs.provider,
-          tier,
-          role
+      // 🚀 TRY 1: Direct database query (fastest)
+      try {
+        const timeoutPromise = new Promise<never>((_, reject) => 
+          setTimeout(() => reject(new Error('Direct query timeout')), 8000) // 8 second timeout
         );
+        
+        const fetchPromise = supabase
+          .from("profiles")
+          .select("plan, role, tts_preferences")
+          .eq("id", userId)
+          .single();
+        
+        const { data: profile, error } = await Promise.race([fetchPromise, timeoutPromise]) as any;
 
-        if (canUse) {
-          console.log("[VoiceChat] ✅ Using saved TTS preferences:", {
-            provider: savedPrefs.provider,
-            voiceGender: savedPrefs.voiceGender,
-            voiceName: savedPrefs.voiceName,
-            meditationVoice: savedPrefs.meditationVoiceName,
-            affirmationVoice: savedPrefs.affirmationVoiceName
-          });
-          return savedPrefs as TTSPreferences;
-        } else {
-          console.log("[VoiceChat] ⚠️ User can no longer use saved provider:", savedPrefs.provider);
+        if (!error && profile) {
+          const tier = profile?.plan || "free";
+          const role = profile?.role || "";
+          const savedPrefs = profile?.tts_preferences as any;
+
+          console.log("[VoiceChat] ✅ Direct query succeeded - User tier:", tier, "role:", role);
+          console.log("[VoiceChat] Raw saved preferences from DB:", JSON.stringify(savedPrefs, null, 2));
+
+          // If user has saved preferences, use them
+          if (savedPrefs && savedPrefs.provider) {
+            // Verify they can still use this provider
+            const canUse = await hybridTtsService.canUseProvider(
+              savedPrefs.provider,
+              tier,
+              role
+            );
+
+            if (canUse) {
+              console.log("[VoiceChat] ✅ Using saved TTS preferences:", {
+                provider: savedPrefs.provider,
+                voiceGender: savedPrefs.voiceGender,
+                voiceName: savedPrefs.voiceName
+              });
+              return savedPrefs as TTSPreferences;
+            }
+          }
+
+          // Create tier-based defaults
+          return this.createTierBasedDefaults(tier);
         }
-      } else {
-        console.log("[VoiceChat] ℹ️ No saved preferences found, will use tier-based defaults");
+      } catch (directQueryError) {
+        console.warn("[VoiceChat] ⚠️ Direct query failed, trying hybridTtsService fallback:", directQueryError);
       }
 
-      // Otherwise, assign best available provider based on tier with defaults
-      let provider: TTSPreferences["provider"] = "browser";
-      let voiceGender: TTSPreferences["voiceGender"] = "female";
-      let voiceName: string | undefined;
-
-      // VIP/Premium: ElevenLabs (best quality)
-      if (tier === "vip" || tier === "premium") {
-        provider = "elevenlabs";
-        voiceGender = "female"; // Default to female, user can change in settings
-        voiceName = "21m00Tcm4TlvDq8ikWAM"; // Rachel - calm, articulate
-        console.log("[VoiceChat] Assigning ElevenLabs for premium/VIP user (default female voice)");
-      }
-      // Basic/Member: OpenAI TTS (good quality)
-      else if (tier === "basic" || tier === "member") {
-        provider = "openai";
-        voiceGender = "female"; // Default to female, user can change in settings
-        voiceName = "nova"; // Energetic, engaging female voice
-        console.log("[VoiceChat] Assigning OpenAI TTS for member user (default female voice)");
-      }
-      // Free: Browser TTS (basic quality)
-      else {
-        provider = "browser";
-        voiceGender = "female";
-        console.log("[VoiceChat] Assigning Browser TTS for free user");
+      // 🚀 TRY 2: Use hybridTtsService.getUserTTSPreferences() as fallback
+      console.log("[VoiceChat] Trying hybridTtsService.getUserTTSPreferences() fallback...");
+      const savedPrefs = await hybridTtsService.getUserTTSPreferences(userId);
+      
+      if (savedPrefs) {
+        console.log("[VoiceChat] ✅ Got preferences from hybridTtsService:", {
+          provider: savedPrefs.provider,
+          voiceGender: savedPrefs.voiceGender,
+          voiceName: savedPrefs.voiceName
+        });
+        return savedPrefs;
       }
 
-      const preferences: TTSPreferences = {
-        provider,
-        voiceGender,
-        voiceName,
-        speed: 1.0,
-        volume: 1.0,
-      };
+      throw new Error("Both direct query and hybridTtsService failed");
 
-      console.log("[VoiceChat] Created default preferences:", preferences);
-
-      return preferences;
     } catch (error) {
       console.error(`[VoiceChat] Error fetching TTS preferences (attempt ${retryCount + 1}):`, error);
       
@@ -186,7 +161,7 @@ class VoiceChatService {
       }
       
       // If all retries failed, use safe fallback
-      console.warn("[VoiceChat] All retries failed, using safe fallback");
+      console.warn("[VoiceChat] ⚠️ All retries failed, using safe browser fallback");
       return {
         provider: "browser",
         voiceGender: "female",
@@ -194,6 +169,46 @@ class VoiceChatService {
         volume: 1.0,
       };
     }
+  }
+
+  /**
+   * Create tier-based default TTS preferences
+   */
+  private createTierBasedDefaults(tier: string): TTSPreferences {
+    console.log("[VoiceChat] Creating tier-based defaults for:", tier);
+    
+    let provider: TTSPreferences["provider"] = "browser";
+    let voiceGender: TTSPreferences["voiceGender"] = "female";
+    let voiceName: string | undefined;
+
+    // VIP/Premium: ElevenLabs (best quality)
+    if (tier === "vip" || tier === "premium") {
+      provider = "elevenlabs";
+      voiceGender = "female";
+      voiceName = "21m00Tcm4TlvDq8ikWAM"; // Rachel - calm, articulate
+      console.log("[VoiceChat] Assigning ElevenLabs for premium/VIP user");
+    }
+    // Basic/Member: OpenAI TTS (good quality)
+    else if (tier === "basic" || tier === "member") {
+      provider = "openai";
+      voiceGender = "female";
+      voiceName = "nova"; // Energetic, engaging female voice
+      console.log("[VoiceChat] Assigning OpenAI TTS for member user");
+    }
+    // Free: Browser TTS (basic quality)
+    else {
+      provider = "browser";
+      voiceGender = "female";
+      console.log("[VoiceChat] Assigning Browser TTS for free user");
+    }
+
+    return {
+      provider,
+      voiceGender,
+      voiceName,
+      speed: 1.0,
+      volume: 1.0,
+    };
   }
 
   async initialize(config?: Partial<VoiceChatConfig>, callbacks?: VoiceChatCallbacks): Promise<void> {
