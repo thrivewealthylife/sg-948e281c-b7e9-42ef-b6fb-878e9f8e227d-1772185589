@@ -2,38 +2,40 @@ import Link from "next/link";
 import { Facebook, Twitter, Instagram, Linkedin, Youtube, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/contexts/I18nContext";
 
 interface FooterProps {
   className?: string;
 }
 
 export function Footer({ className }: FooterProps) {
+  const { t } = useI18n();
   const currentYear = new Date().getFullYear();
 
   const footerLinks = {
     product: [
-      { label: "Transformation", href: "/transformation-journeys" },
-      { label: "6 Pillars", href: "/pillars" },
-      { label: "AI Coach", href: "/ai-coach" },
-      { label: "Pricing", href: "/pricing" },
+      { label: t('footer.product.transformation', "Transformation"), href: "/transformation-journeys" },
+      { label: t('footer.product.pillars', "6 Pillars"), href: "/pillars" },
+      { label: t('footer.product.aiCoach', "AI Coach"), href: "/ai-coach" },
+      { label: t('footer.product.pricing', "Pricing"), href: "/pricing" },
     ],
     resources: [
-      { label: "Help Center", href: "/help" },
-      { label: "Documentation", href: "/documents" },
-      { label: "Quick Reset", href: "/quick-reset" },
-      { label: "Wellness Tools", href: "/explore" },
+      { label: t('footer.resources.helpCenter', "Help Center"), href: "/help" },
+      { label: t('footer.resources.documentation', "Documentation"), href: "/documents" },
+      { label: t('footer.resources.quickReset', "Quick Reset"), href: "/quick-reset" },
+      { label: t('footer.resources.wellnessTools', "Wellness Tools"), href: "/explore" },
     ],
     company: [
-      { label: "About Us", href: "/about" },
-      { label: "Contact", href: "/help" },
-      { label: "Careers", href: "/careers" },
-      { label: "Blog", href: "/blog" },
+      { label: t('footer.company.about', "About Us"), href: "/about" },
+      { label: t('footer.company.contact', "Contact"), href: "/help" },
+      { label: t('footer.company.careers', "Careers"), href: "/careers" },
+      { label: t('footer.company.blog', "Blog"), href: "/blog" },
     ],
     legal: [
-      { label: "Terms of Service", href: "/terms" },
-      { label: "Privacy Policy", href: "/privacy" },
-      { label: "Cookie Policy", href: "/cookies" },
-      { label: "Legal", href: "/legal" },
+      { label: t('footer.legal.terms', "Terms of Service"), href: "/terms" },
+      { label: t('footer.legal.privacy', "Privacy Policy"), href: "/privacy" },
+      { label: t('footer.legal.cookies', "Cookie Policy"), href: "/cookies" },
+      { label: t('footer.legal.legal', "Legal"), href: "/legal" },
     ],
   };
 
@@ -58,25 +60,24 @@ export function Footer({ className }: FooterProps) {
                   <span className="text-sm">TWL</span>
                 </div>
                 <div>
-                  <h3 className="font-bold text-lg leading-none">Thrive Wealthy Life</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">Transform Your Mindset</p>
+                  <h3 className="font-bold text-lg leading-none">{t('common.appName', "Thrive Wealthy Life")}</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">{t('footer.tagline', "Transform Your Mindset")}</p>
                 </div>
               </div>
             </Link>
             <p className="text-sm text-muted-foreground leading-relaxed max-w-sm">
-              Your personal AI-powered wellness companion for mindset transformation, 
-              personal growth, and achieving the life you deserve.
+              {t('footer.description', "Your personal AI-powered wellness companion for mindset transformation, personal growth, and achieving the life you deserve.")}
             </p>
             
             {/* Newsletter Signup */}
             <div className="space-y-2">
-              <p className="text-sm font-medium">Stay Updated</p>
+              <p className="text-sm font-medium">{t('footer.newsletter.title', "Stay Updated")}</p>
               <div className="flex gap-2 max-w-sm">
                 <input
                   type="email"
-                  placeholder="Enter your email"
+                  placeholder={t('footer.newsletter.placeholder', "Enter your email")}
                   className="flex-1 px-3 py-2 text-sm rounded-lg border bg-background"
-                  aria-label="Email for newsletter"
+                  aria-label={t('footer.newsletter.ariaLabel', "Email for newsletter")}
                 />
                 <Button size="sm" className="bg-gradient-to-r from-brand-primary to-brand-secondary">
                   <Mail className="w-4 h-4" />
@@ -87,7 +88,7 @@ export function Footer({ className }: FooterProps) {
 
           {/* Product Links */}
           <div className="space-y-4">
-            <h4 className="font-semibold text-sm">Product</h4>
+            <h4 className="font-semibold text-sm">{t('footer.product.title', "Product")}</h4>
             <ul className="space-y-3">
               {footerLinks.product.map((link) => (
                 <li key={link.href}>
@@ -104,7 +105,7 @@ export function Footer({ className }: FooterProps) {
 
           {/* Resources Links */}
           <div className="space-y-4">
-            <h4 className="font-semibold text-sm">Resources</h4>
+            <h4 className="font-semibold text-sm">{t('footer.resources.title', "Resources")}</h4>
             <ul className="space-y-3">
               {footerLinks.resources.map((link) => (
                 <li key={link.href}>
@@ -121,7 +122,7 @@ export function Footer({ className }: FooterProps) {
 
           {/* Company Links */}
           <div className="space-y-4">
-            <h4 className="font-semibold text-sm">Company</h4>
+            <h4 className="font-semibold text-sm">{t('footer.company.title', "Company")}</h4>
             <ul className="space-y-3">
               {footerLinks.company.map((link) => (
                 <li key={link.href}>
@@ -138,7 +139,7 @@ export function Footer({ className }: FooterProps) {
 
           {/* Legal Links */}
           <div className="space-y-4">
-            <h4 className="font-semibold text-sm">Legal</h4>
+            <h4 className="font-semibold text-sm">{t('footer.legal.title', "Legal")}</h4>
             <ul className="space-y-3">
               {footerLinks.legal.map((link) => (
                 <li key={link.href}>
@@ -161,7 +162,7 @@ export function Footer({ className }: FooterProps) {
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           {/* Copyright */}
           <p className="text-sm text-muted-foreground text-center md:text-left">
-            © {currentYear} Thrive Wealthy Life. All rights reserved.
+            {t('footer.copyright', "© {{year}} Thrive Wealthy Life. All rights reserved.", { year: currentYear.toString() })}
           </p>
 
           {/* Social Links */}

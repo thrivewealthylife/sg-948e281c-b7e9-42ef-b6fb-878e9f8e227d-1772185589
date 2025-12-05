@@ -81,40 +81,14 @@ interface NavItem {
   isAdmin?: boolean;
 }
 
-const navigationItems: NavItem[] = [
-  { href: "/explore", icon: Compass, label: "Explore" },
-  { href: "/ai-coach", icon: Sparkles, label: "TWL AI", isPrimary: true },
-  { href: "/pillars", icon: Target, label: "6 Pillars" },
-];
-
-const mainNavLinks = [
-  {
-    href: "/",
-    icon: Sunrise,
-    label: "Today",
-  },
-  {
-    href: "/explore",
-    icon: Compass,
-    label: "Explore",
-  },
-];
-
-const secondaryNavLinks = [
-  {
-    href: "/gratitude",
-    icon: Sparkles,
-    label: "Gratitude Journal",
-  },
-];
-
 // Memoize heavy components to prevent unnecessary re-renders
 const MemoizedDropdownMenu = memo(function UserDropdown({ 
   profile, 
   user, 
   isRefreshingProfile,
   handleRefreshProfile, 
-  handleLogout 
+  handleLogout,
+  t
 }: any) {
   const isAdminRole = (role?: string | null) => {
     const r = (role || "").toString().trim().toLowerCase();
@@ -126,30 +100,29 @@ const MemoizedDropdownMenu = memo(function UserDropdown({
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="rounded-full">
           <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white font-bold ring-2 ring-background">
-            {profile?.full_name?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || "U"}
-          </div>
+            {profile?.full_name?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || t('user.profile', "User")}</div>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         <div className="px-3 py-2 space-y-1">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-foreground">{profile?.full_name || user?.email?.split('@')[0] || "User"}</p>
-            <button onClick={handleRefreshProfile} disabled={isRefreshingProfile} className="p-1 hover:bg-muted rounded-md" title="Refresh profile">
+            <p className="text-sm font-semibold text-foreground">{profile?.full_name || user?.email?.split('@')[0] || t('user.profile', "User")}</p>
+            <button onClick={handleRefreshProfile} disabled={isRefreshingProfile} className="p-1 hover:bg-muted rounded-md" title={t('user.refreshProfile', "Refresh profile")}>
               <RefreshCw className={cn("w-3 h-3 text-muted-foreground", isRefreshingProfile && "animate-spin")} />
             </button>
           </div>
-          <p className="text-xs text-muted-foreground">{user?.email || "Loading..."}</p>
+          <p className="text-xs text-muted-foreground">{user?.email || t('common.loading', "Loading...")}</p>
           <Badge variant="outline" className="mt-2 gap-1">
             {(isAdminRole(profile?.role) || (profile?.plan && profile.plan !== "free") || profile?.subscription_type === "lifetime") && (
               <Crown className="w-3 h-3" />
             )}
             <span className="capitalize">
               {isAdminRole(profile?.role) 
-                ? "Admin (Full Access)" 
+                ? t('user.adminAccess', "Admin (Full Access)")
                 : profile?.subscription_type === "lifetime" || profile?.plan === "lifetime"
-                ? "Lifetime Plan"
-                : profile?.subscription_type || profile?.plan || "free"} 
-              {!isAdminRole(profile?.role) && profile?.subscription_type !== "lifetime" && profile?.plan !== "lifetime" && " Plan"}
+                ? t('user.lifetimePlan', "Lifetime Plan")
+                : profile?.subscription_type || profile?.plan || t('user.freePlan', "free")} 
+              {!isAdminRole(profile?.role) && profile?.subscription_type !== "lifetime" && profile?.plan !== "lifetime" && " " + t('user.plan', "Plan")}
             </span>
           </Badge>
         </div>
@@ -157,19 +130,19 @@ const MemoizedDropdownMenu = memo(function UserDropdown({
         <DropdownMenuItem asChild>
           <Link href="/profile" className="flex items-center gap-3 cursor-pointer">
             <User className="w-4 h-4" />
-            <span>My Profile</span>
+            <span>{t('user.profile', "My Profile")}</span>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/settings" className="flex items-center gap-3 cursor-pointer">
             <Settings className="w-4 h-4" />
-            <span>Settings</span>
+            <span>{t('user.settings', "Settings")}</span>
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={handleLogout} className="flex items-center gap-3 cursor-pointer text-red-600">
           <LogOut className="w-4 h-4" />
-          <span>Log Out</span>
+          <span>{t('user.signOut', "Log Out")}</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -180,10 +153,37 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   const router = useRouter();
   const { user, profile, logout, loading, refreshProfile } = useUniversalAuth();
   const isOnline = useOnlineStatus();
-  const { language, dir } = useI18n();
+  const { t, language, dir } = useI18n();
   const [loadingTimedOut, setLoadingTimedOut] = useState(false);
   const [isRefreshingProfile, setIsRefreshingProfile] = useState(false);
   const { toast } = useToast();
+
+  const navigationItems: NavItem[] = [
+    { href: "/explore", icon: Compass, label: t('nav.explore', "Explore") },
+    { href: "/ai-coach", icon: Sparkles, label: t('nav.aiCoach', "TWL AI"), isPrimary: true },
+    { href: "/pillars", icon: Target, label: t('nav.pillars', "6 Pillars") },
+  ];
+
+  const mainNavLinks = [
+    {
+      href: "/",
+      icon: Sunrise,
+      label: t('nav.today', "Today"),
+    },
+    {
+      href: "/explore",
+      icon: Compass,
+      label: t('nav.explore', "Explore"),
+    },
+  ];
+
+  const secondaryNavLinks = [
+    {
+      href: "/gratitude",
+      icon: Sparkles,
+      label: t('nav.journal', "Journal"),
+    },
+  ];
 
   // Reduce timeout to show content faster
   useEffect(() => {
@@ -191,7 +191,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     if (loading && !user) {
       timer = setTimeout(() => {
         setLoadingTimedOut(true);
-      }, 5000); // Reduced from 8000ms
+      }, 5000);
     } else {
       setLoadingTimedOut(false);
     }
@@ -212,13 +212,13 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     try {
       await refreshProfile();
       toast({
-        title: "Profile updated",
-        description: "Your plan information has been refreshed"
+        title: t('user.profileUpdated', "Profile updated"),
+        description: t('user.profileUpdatedDesc', "Your plan information has been refreshed")
       });
     } catch (error) {
       toast({
-        title: "Refresh failed",
-        description: "Could not refresh profile. Please try again.",
+        title: t('user.refreshFailed', "Refresh failed"),
+        description: t('user.refreshFailedDesc', "Could not refresh profile. Please try again."),
         variant: "destructive"
       });
     } finally {
@@ -264,7 +264,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   useEffect(() => {
     if (!user?.id) return;
     
-    // Load pinned tools asynchronously without blocking
     (async () => {
       try {
         const prefs = await profileService.getPreferences(user.id);
@@ -288,14 +287,14 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
 
   type ToolItem = { href: string; label: string; icon: React.ElementType };
   const wellnessTools: ToolItem[] = [
-    { href: "/quick-reset", label: "Quick Reset", icon: Zap },
-    { href: "/journaling", label: "Journaling", icon: BookOpen },
-    { href: "/habits", label: "Habits", icon: Calendar },
-    { href: "/gratitude", label: "Gratitude", icon: Heart },
-    { href: "/visualization", label: "Visualization", icon: Eye },
-    { href: "/affirmations", label: "Affirmations", icon: Sparkles },
-    { href: "/meditation", label: "Meditation", icon: Brain },
-    { href: "/vision-board", label: "Vision Board", icon: ImageIcon }
+    { href: "/quick-reset", label: t('exercises.quickReset.title', "Quick Reset"), icon: Zap },
+    { href: "/journaling", label: t('exercises.journaling.title', "Journaling"), icon: BookOpen },
+    { href: "/habits", label: t('exercises.habits.title', "Habits"), icon: Calendar },
+    { href: "/gratitude", label: t('exercises.gratitude.title', "Gratitude"), icon: Heart },
+    { href: "/visualization", label: t('exercises.visualization.title', "Visualization"), icon: Eye },
+    { href: "/affirmations", label: t('exercises.affirmations.title', "Affirmations"), icon: Sparkles },
+    { href: "/meditation", label: t('exercises.meditation.title', "Meditation"), icon: Brain },
+    { href: "/vision-board", label: t('exercises.visionBoard.title', "Vision Board"), icon: ImageIcon }
   ];
 
   const normalizedQuery = toolQuery.trim().toLowerCase();
@@ -360,24 +359,23 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     router.push("/login");
   };
 
-  // Show loading state faster
   if (loading && !user) {
     return (
       <div className="min-h-screen w-full flex flex-col items-center justify-center bg-background text-foreground" dir={dir}>
         {loadingTimedOut ? (
            <div className="text-center p-4">
              <AlertTriangle className="mx-auto h-12 w-12 text-destructive" />
-             <h2 className="mt-4 text-xl font-semibold">Loading is taking longer than expected</h2>
-             <p className="mt-2 text-muted-foreground">Please check your connection and try refreshing.</p>
+             <h2 className="mt-4 text-xl font-semibold">{t('loading.takingLonger', "Loading is taking longer than expected")}</h2>
+             <p className="mt-2 text-muted-foreground">{t('loading.checkConnection', "Please check your connection and try refreshing.")}</p>
              <Button onClick={handleRetry} className="mt-6">
                <RefreshCw className="mr-2 h-4 w-4" />
-               Retry
+               {t('common.retry', "Retry")}
              </Button>
            </div>
         ) : (
           <>
             <Loader2 className="h-10 w-10 animate-spin text-brand-primary" />
-            <p className="mt-4 text-muted-foreground">Loading...</p>
+            <p className="mt-4 text-muted-foreground">{t('common.loading', "Loading...")}</p>
           </>
         )}
       </div>
@@ -390,7 +388,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
         <Alert variant="destructive" className="fixed top-16 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-2rem)] max-w-md rounded-lg shadow-lg">
           <WifiOff className="h-4 w-4" />
           <AlertDescription className="ml-2">
-            You're offline. Some features may be limited.
+            {t('offline.message', "You're offline. Some features may be limited.")}
           </AlertDescription>
         </Alert>
       )}
@@ -403,8 +401,8 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                   <span className="text-sm">TWL</span>
                 </div>
                 <div className="hidden sm:block">
-                  <h2 className="text-base font-bold leading-none">Thrive Wealthy Life</h2>
-                  <p className="text-xs text-muted-foreground">Transform Your Mindset</p>
+                  <h2 className="text-base font-bold leading-none">{t('common.appName', "Thrive Wealthy Life")}</h2>
+                  <p className="text-xs text-muted-foreground">{t('nav.tagline', "Transform Your Mindset")}</p>
                 </div>
               </Link>
             </div>
@@ -433,16 +431,16 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                 <SheetTrigger asChild>
                   <Button variant="ghost" size="sm" className="gap-2">
                     <Menu className="w-4 h-4" />
-                    <span>More</span>
+                    <span>{t('nav.more', "More")}</span>
                   </Button>
                 </SheetTrigger>
                 <SheetContent side="right" className="w-[500px] sm:w-[600px]">
                   <SheetHeader>
                     <SheetTitle className="text-2xl bg-clip-text text-transparent bg-gradient-to-r from-brand-primary to-brand-secondary">
-                      Wellness & Coaching Tools
+                      {t('nav.wellnessTools', "Wellness & Coaching Tools")}
                     </SheetTitle>
                     <SheetDescription>
-                      Explore our comprehensive suite of mindset and wellness tools
+                      {t('nav.wellnessToolsDesc', "Explore our comprehensive suite of mindset and wellness tools")}
                     </SheetDescription>
                   </SheetHeader>
                   <div className="mt-6">
@@ -451,8 +449,8 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                       <Input
                         value={toolQuery}
                         onChange={(e) => setToolQuery(e.target.value)}
-                        placeholder="Search tools..."
-                        aria-label="Search tools"
+                        placeholder={t('nav.searchTools', "Search tools...")}
+                        aria-label={t('nav.searchTools', "Search tools")}
                         className="pl-10 h-11"
                       />
                     </div>
@@ -468,7 +466,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                     className={cn("gap-2", isActive("/admin") && "bg-brand-primary/10 text-brand-primary")}
                   >
                     <ShieldAlert className="w-4 h-4" />
-                    <span>Admin</span>
+                    <span>{t('user.adminAccess', "Admin")}</span>
                   </Button>
                 </Link>
               )}
@@ -481,6 +479,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                 isRefreshingProfile={isRefreshingProfile}
                 handleRefreshProfile={handleRefreshProfile}
                 handleLogout={handleLogout}
+                t={t}
               />
             </div>
           </div>
@@ -513,7 +512,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
              <Link key={item.href} href={item.href} className="flex-1">
              <Button variant="ghost" className={cn("flex flex-col items-center justify-center h-full gap-1 w-full rounded-lg", isActive(item.href) && "text-brand-primary bg-brand-primary/10")}>
                <item.icon className="w-6 h-6" />
-               <span className="text-xs">Journal</span>
+               <span className="text-xs">{item.label}</span>
              </Button>
            </Link>
           ))}
@@ -522,12 +521,12 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
               <SheetTrigger asChild>
                 <Button variant="ghost" className="flex flex-col items-center justify-center h-full gap-1 w-full rounded-lg">
                   <Menu className="w-6 h-6" />
-                  <span className="text-xs">More</span>
+                  <span className="text-xs">{t('nav.more', "More")}</span>
                 </Button>
               </SheetTrigger>
               <SheetContent side="bottom" className="rounded-t-2xl pb-[env(safe-area-inset-bottom)+20px]">
                 <SheetHeader className="text-center">
-                  <SheetTitle>Wellness Tools</SheetTitle>
+                  <SheetTitle>{t('nav.wellnessTools', "Wellness Tools")}</SheetTitle>
                 </SheetHeader>
                 <div className="grid grid-cols-4 gap-4 p-4">
                   {wellnessTools.map(tool => (
