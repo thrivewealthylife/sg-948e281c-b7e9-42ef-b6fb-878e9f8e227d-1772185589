@@ -14,7 +14,8 @@ import {
   Brain,
   Zap,
   MessageCircle,
-  ChevronRight
+  ChevronRight,
+  ChevronLeft
 } from "lucide-react";
 import { pipelineFlowService } from "@/services/pipelineFlowService";
 import type { PipelineSessionWithPipeline } from "@/services/pipelineFlowService";
@@ -402,7 +403,7 @@ export default function HomePage() {
               </div>
             </CardHeader>
             
-            <CardContent className="px-5 pb-5">
+            <CardContent className="px-5 pb-5 space-y-4">
               <Carousel className="w-full">
                 <CarouselContent>
                   {activeSessions.map((session) => {
@@ -445,9 +446,42 @@ export default function HomePage() {
                     );
                   })}
                 </CarouselContent>
-                <CarouselPrevious className="hidden md:flex" />
-                <CarouselNext className="hidden md:flex" />
+                {/* Hide default side arrows */}
+                <CarouselPrevious className="hidden" />
+                <CarouselNext className="hidden" />
               </Carousel>
+              
+              {/* Custom navigation arrows below */}
+              <div className="flex justify-center gap-2">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-10 w-10 rounded-full"
+                  onClick={() => {
+                    const carousel = document.querySelector('[data-carousel]');
+                    if (carousel) {
+                      const prev = carousel.querySelector('[data-carousel-prev]') as HTMLButtonElement;
+                      prev?.click();
+                    }
+                  }}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-10 w-10 rounded-full"
+                  onClick={() => {
+                    const carousel = document.querySelector('[data-carousel]');
+                    if (carousel) {
+                      const next = carousel.querySelector('[data-carousel-next]') as HTMLButtonElement;
+                      next?.click();
+                    }
+                  }}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
             </CardContent>
           </Card>
         )}

@@ -12,6 +12,7 @@ import {
   Zap, 
   Sparkles,
   ChevronRight,
+  ChevronLeft,
   TrendingUp
 } from "lucide-react";
 import { pillarsService, type Pillar, type PillarProgress } from "@/services/pillarsService";
@@ -213,9 +214,42 @@ export function SixPillarsSection() {
               );
             })}
           </CarouselContent>
-          <CarouselPrevious className="-left-4 h-10 w-10" />
-          <CarouselNext className="-right-4 h-10 w-10" />
+          {/* Hide default side arrows */}
+          <CarouselPrevious className="hidden" />
+          <CarouselNext className="hidden" />
         </Carousel>
+        
+        {/* Custom navigation arrows below */}
+        <div className="flex justify-center gap-2 mt-6">
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-10 w-10 rounded-full"
+            onClick={() => {
+              const carousel = document.querySelector('[data-carousel]');
+              if (carousel) {
+                const prev = carousel.querySelector('[data-carousel-prev]') as HTMLButtonElement;
+                prev?.click();
+              }
+            }}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-10 w-10 rounded-full"
+            onClick={() => {
+              const carousel = document.querySelector('[data-carousel]');
+              if (carousel) {
+                const next = carousel.querySelector('[data-carousel-next]') as HTMLButtonElement;
+                next?.click();
+              }
+            }}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
 
       {/* Overall Progress Card (Mobile) */}

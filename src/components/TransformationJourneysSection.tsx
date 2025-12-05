@@ -15,7 +15,7 @@ import {
   ChevronRight,
   Target,
   Zap,
-  Compass // Add Compass for fallback icon
+  Compass
 } from "lucide-react";
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { journeySessionService } from "@/services/journeySessionService";
@@ -208,9 +208,42 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                 );
               })}
             </CarouselContent>
-            <CarouselPrevious className="-left-4 h-10 w-10" />
-            <CarouselNext className="-right-4 h-10 w-10" />
+            {/* Hide default side arrows */}
+            <CarouselPrevious className="hidden" />
+            <CarouselNext className="hidden" />
           </Carousel>
+          
+          {/* Custom navigation arrows below */}
+          <div className="flex justify-center gap-2 mt-6">
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-10 w-10 rounded-full"
+              onClick={() => {
+                const carousel = document.querySelector('[data-carousel]');
+                if (carousel) {
+                  const prev = carousel.querySelector('[data-carousel-prev]') as HTMLButtonElement;
+                  prev?.click();
+                }
+              }}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-10 w-10 rounded-full"
+              onClick={() => {
+                const carousel = document.querySelector('[data-carousel]');
+                if (carousel) {
+                  const next = carousel.querySelector('[data-carousel-next]') as HTMLButtonElement;
+                  next?.click();
+                }
+              }}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
 
         {/* View All Button */}
