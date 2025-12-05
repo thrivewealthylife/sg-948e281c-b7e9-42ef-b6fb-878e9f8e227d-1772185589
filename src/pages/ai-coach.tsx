@@ -362,8 +362,11 @@ export default function AICoachPage() {
       return;
     }
 
+    console.log("[AI Coach] 🎤 toggleListening called, current state:", listening);
+
     if (listening) {
       // Stop listening
+      console.log("[AI Coach] Stopping voice chat...");
       await voiceChatService.stop();
       setListening(false);
       setInput("");
@@ -372,14 +375,17 @@ export default function AICoachPage() {
         clearTimeout(transcriptTimeout.current);
         transcriptTimeout.current = null;
       }
+      console.log("[AI Coach] ✅ Voice chat stopped");
     } else {
       // Start listening with greeting
+      console.log("[AI Coach] Starting voice chat for user:", user?.id);
       // Pass null for preferences to force service to fetch and validate based on user tier
       try {
         await voiceChatService.start(user?.id, null);
         setListening(true);
+        console.log("[AI Coach] ✅ Voice chat started successfully");
       } catch (error) {
-        console.error("[AI Coach] Failed to start voice chat:", error);
+        console.error("[AI Coach] ❌ Failed to start voice chat:", error);
         setListening(false);
       }
     }
