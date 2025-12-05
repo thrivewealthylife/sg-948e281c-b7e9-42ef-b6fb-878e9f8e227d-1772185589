@@ -106,10 +106,21 @@ class VoiceChatService {
     
     // Auto-manage background sounds and binaural beats
     if (enabled) {
+      console.log("[VoiceChat] 🎵 Starting meditation background sounds...");
       // Start calming background by default in meditation mode
-      this.backgroundSounds.start("ocean-waves");
-      this.binauralBeats.start("alpha"); // Alpha for relaxed focus
+      this.backgroundSounds.start("ocean-waves").then(() => {
+        console.log("[VoiceChat] ✅ Background sounds started");
+      }).catch(err => {
+        console.error("[VoiceChat] ❌ Failed to start background sounds:", err);
+      });
+      
+      this.binauralBeats.start("alpha").then(() => {
+        console.log("[VoiceChat] ✅ Binaural beats started");
+      }).catch(err => {
+        console.error("[VoiceChat] ❌ Failed to start binaural beats:", err);
+      });
     } else {
+      console.log("[VoiceChat] 🔇 Stopping meditation background sounds...");
       // Stop background sounds when exiting meditation mode
       this.backgroundSounds.stop();
       this.binauralBeats.stop();

@@ -80,9 +80,11 @@ export class VoiceVisualizationService {
     if (!this.audioContext || !this.analyser) return;
 
     try {
-      // Disconnect previous source if exists to prevent memory leaks
+      // CRITICAL FIX: Don't disconnect if we already have a source connected
+      // This prevents the visualizer from stopping mid-playback
       if (this.currentSource) {
-        this.currentSource.disconnect();
+        console.log("[VoiceVisualization] ⚠️ Source already connected, keeping existing connection");
+        return;
       }
 
       this.currentSource = this.audioContext.createMediaElementSource(audioElement);
@@ -91,9 +93,14 @@ export class VoiceVisualizationService {
       // CRITICAL FIX: Connect analyser to destination (speakers) so audio can be heard
       this.analyser.connect(this.audioContext.destination);
       
-      console.log("[VoiceVisualization] Source connected and routed to speakers");
+      console.log("[VoiceVisualization] ✅ Source connected and routed to speakers");
     } catch (error) {
-      console.warn("[VoiceVisualization] Error connecting source:", error);
+      // If we get "already connected" error, that's actually fine - we can reuse the connection
+      if (error instanceof Error && error.message.includes("already")) {
+        console.log("[VoiceVisualization] ℹ️ Audio element already has a source, reusing connection");
+      } else {
+        console.warn("[VoiceVisualization] ⚠️ Error connecting source:", error);
+      }
     }
   }
 

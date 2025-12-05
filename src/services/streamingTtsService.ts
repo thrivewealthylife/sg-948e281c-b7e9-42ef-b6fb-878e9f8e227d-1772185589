@@ -53,6 +53,7 @@ export class StreamingTtsService {
     // Process text chunks in parallel
     const processChunks = async () => {
       let buffer = "";
+      let sentencesProcessed = 0;
       
       try {
         for await (const chunk of textStream) {
@@ -64,11 +65,16 @@ export class StreamingTtsService {
           const sentences = this.extractCompleteSentences(buffer);
           
           if (sentences.length > 0) {
-            buffer = buffer.slice(sentences.join("").length);
+            // Update buffer to remove processed sentences
+            const processedText = sentences.join("");
+            buffer = buffer.slice(processedText.length);
             
             // Process each sentence
             for (const sentence of sentences) {
               if (signal.aborted) break;
+              
+              sentencesProcessed++;
+              console.log(`[StreamingTTS] 📝 Processing sentence ${sentencesProcessed}: "${sentence.substring(0, 50)}..."`);
               
               const ttsChunk: StreamingTtsChunk = {
                 text: sentence,
@@ -89,13 +95,16 @@ export class StreamingTtsService {
                 ttsChunk.audio = audio;
                 this.audioQueue.push(ttsChunk);
                 
+                console.log(`[StreamingTTS] ✅ Sentence ${sentencesProcessed} queued for playback`);
+                
                 // Start playing if not already playing
                 if (!this.isPlaying) {
+                  console.log(`[StreamingTTS] 🎵 Starting playback...`);
                   this.playNextChunk(onChunkComplete, onError, onAudioStart);
                 }
                 
               } catch (error) {
-                console.error("[StreamingTTS] Chunk generation failed:", error);
+                console.error(`[StreamingTTS] ❌ Sentence ${sentencesProcessed} generation failed:`, error);
                 onError?.(error as Error, ttsChunk);
                 // Continue with next chunk instead of failing completely
               }
@@ -103,8 +112,11 @@ export class StreamingTtsService {
           }
         }
         
-        // Process any remaining buffer
+        // CRITICAL FIX: Process any remaining buffer content
         if (buffer.trim() && !signal.aborted) {
+          sentencesProcessed++;
+          console.log(`[StreamingTTS] 📝 Processing final buffer: "${buffer.substring(0, 50)}..."`);
+          
           const finalChunk: StreamingTtsChunk = {
             text: buffer.trim(),
             timestamp: Date.now(),
@@ -123,17 +135,22 @@ export class StreamingTtsService {
             finalChunk.audio = audio;
             this.audioQueue.push(finalChunk);
             
+            console.log(`[StreamingTTS] ✅ Final chunk queued for playback`);
+            
             if (!this.isPlaying) {
+              console.log(`[StreamingTTS] 🎵 Starting playback for final chunk...`);
               this.playNextChunk(onChunkComplete, onError, onAudioStart);
             }
           } catch (error) {
-            console.error("[StreamingTTS] Final chunk failed:", error);
+            console.error(`[StreamingTTS] ❌ Final chunk generation failed:`, error);
             onError?.(error as Error, finalChunk);
           }
         }
         
+        console.log(`[StreamingTTS] ✅ Stream processing complete - ${sentencesProcessed} sentences processed`);
+        
       } catch (error) {
-        console.error("[StreamingTTS] Stream processing failed:", error);
+        console.error("[StreamingTTS] ❌ Stream processing failed:", error);
         throw error;
       }
     };
