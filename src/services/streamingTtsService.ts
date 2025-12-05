@@ -7,6 +7,8 @@
  * - Graceful fallback to non-streaming TTS on failure
  */
 
+import { supabase } from "@/integrations/supabase/client";
+
 interface StreamingTtsChunk {
   text: string;
   audio?: Blob;
@@ -181,9 +183,20 @@ export class StreamingTtsService {
     voice: string,
     signal: AbortSignal
   ): Promise<Blob> {
+    // Get auth token from Supabase
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token;
+
+    if (!token) {
+      throw new Error("No authentication token available");
+    }
+
     const response = await fetch("/api/openai/tts", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { 
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
       body: JSON.stringify({
         text,
         voice,
@@ -194,7 +207,9 @@ export class StreamingTtsService {
     });
 
     if (!response.ok) {
-      throw new Error(`OpenAI TTS failed: ${response.status}`);
+      const errorText = await response.text().catch(() => "Unknown error");
+      console.error("[StreamingTTS] OpenAI TTS failed:", response.status, errorText);
+      throw new Error(`OpenAI TTS failed: ${response.status} - ${errorText}`);
     }
 
     return await response.blob();
@@ -208,9 +223,20 @@ export class StreamingTtsService {
     voice: string,
     signal: AbortSignal
   ): Promise<Blob> {
+    // Get auth token from Supabase
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token;
+
+    if (!token) {
+      throw new Error("No authentication token available");
+    }
+
     const response = await fetch("/api/elevenlabs/tts", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { 
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+      },
       body: JSON.stringify({
         text,
         voice_id: voice,
@@ -220,7 +246,9 @@ export class StreamingTtsService {
     });
 
     if (!response.ok) {
-      throw new Error(`ElevenLabs TTS failed: ${response.status}`);
+      const errorText = await response.text().catch(() => "Unknown error");
+      console.error("[StreamingTTS] ElevenLabs TTS failed:", response.status, errorText);
+      throw new Error(`ElevenLabs TTS failed: ${response.status} - ${errorText}`);
     }
 
     return await response.blob();
