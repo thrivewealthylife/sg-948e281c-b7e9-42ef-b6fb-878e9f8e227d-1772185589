@@ -13,6 +13,7 @@ interface StreamingTtsChunk {
   text: string;
   audio?: Blob;
   timestamp: number;
+  playbackRate?: number; // 🎯 NEW: Client-side playback rate
 }
 
 interface StreamingTtsOptions {
@@ -81,6 +82,8 @@ export class StreamingTtsService {
               const ttsChunk: StreamingTtsChunk = {
                 text: sentence,
                 timestamp: Date.now(),
+                // 🎯 CRITICAL: Apply client-side speed for ElevenLabs (OpenAI handles it server-side)
+                playbackRate: provider === "elevenlabs" ? speed : 1.0
               };
               
               onChunkStart?.(ttsChunk);
@@ -123,6 +126,8 @@ export class StreamingTtsService {
           const finalChunk: StreamingTtsChunk = {
             text: buffer.trim(),
             timestamp: Date.now(),
+            // 🎯 CRITICAL: Apply client-side speed for ElevenLabs
+            playbackRate: provider === "elevenlabs" ? speed : 1.0
           };
           
           onChunkStart?.(finalChunk);
@@ -334,6 +339,12 @@ export class StreamingTtsService {
       // Create audio element from blob
       const audioUrl = URL.createObjectURL(chunk.audio);
       this.currentAudio = new Audio(audioUrl);
+      
+      // 🎯 Apply client-side playback rate if specified (critical for ElevenLabs speed control)
+      if (chunk.playbackRate && chunk.playbackRate !== 1.0) {
+        this.currentAudio.playbackRate = chunk.playbackRate;
+        this.currentAudio.preservesPitch = true; // Keep pitch natural
+      }
 
       // CRITICAL: Call onAudioStart BEFORE playing so visualizer can connect
       if (onAudioStart) {
