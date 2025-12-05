@@ -150,7 +150,7 @@ export function ChatComposer({
           disabled={isLoading}
           className={`relative flex-shrink-0 h-8 px-3 rounded-full gap-1.5 text-xs ${
             listening
-              ? "bg-emerald-500/10 border border-emerald-500/40 text-emerald-700 ring-2 ring-emerald-500/20"
+              ? "bg-emerald-500/10 border border-emerald-500/40 text-emerald-700"
               : "hover:bg-muted"
           }`}
           title={listening ? "Stop voice chat" : "Start voice chat"}
@@ -161,18 +161,20 @@ export function ChatComposer({
           <span className="text-xs font-medium hidden sm:inline">
             {listening ? "Stop" : "Voice"}
           </span>
-          {listening && (
-            <span
-              className="pointer-events-none absolute inset-0 rounded-full animate-ping"
-              style={{ boxShadow: "0 0 0 2px rgba(16,185,129,0.35)" }}
-              aria-hidden
-            />
-          )}
         </Button>
       </div>
 
+      {/* Voice Visualizer - Show prominently when voice chat is active */}
       {listening && (
-        <VoiceVisualizer active className="w-full h-8" inputLevel={micLevel} />
+        <div className="mt-3 mb-2">
+          <VoiceVisualizer 
+            active 
+            className="w-full" 
+            height={40}
+            bars={20}
+            inputLevel={micLevel} 
+          />
+        </div>
       )}
     </div>
   );

@@ -10,9 +10,9 @@ export interface VoiceVisualizerProps {
 
 export function VoiceVisualizer({
   active = false,
-  bars = 16,
+  bars = 20,
   className = "",
-  height = 18,
+  height = 40,
   inputLevel
 }: VoiceVisualizerProps) {
   const [levels, setLevels] = useState<number[]>(
@@ -22,8 +22,9 @@ export function VoiceVisualizer({
   const lastTick = useRef<number>(0);
 
   const barWidth = useMemo(() => {
-    if (bars <= 10) return 6;
-    if (bars <= 16) return 4;
+    if (bars <= 10) return 8;
+    if (bars <= 16) return 6;
+    if (bars <= 24) return 4;
     return 3;
   }, [bars]);
 
@@ -61,23 +62,26 @@ export function VoiceVisualizer({
     };
   }, [active, inputLevel, bars]);
 
+  if (!active) {
+    return null;
+  }
+
   return (
     <div
-      className={`w-full overflow-hidden rounded-xl border border-emerald-500/15 bg-emerald-500/[0.06] backdrop-blur-sm ${className}`}
-      aria-hidden={!active}
+      className={`w-full overflow-hidden rounded-xl bg-gradient-to-r from-emerald-500/10 via-blue-500/10 to-purple-500/10 backdrop-blur-sm border border-emerald-500/20 ${className}`}
       role="img"
-      aria-label={active ? "Listening…" : "Idle"}
+      aria-label="Voice activity visualizer"
       style={{ height }}
     >
-      <div className="flex items-end justify-center h-full gap-[2px] px-2">
+      <div className="flex items-end justify-center h-full gap-1 px-3">
         {levels.map((v, i) => (
           <div
             key={i}
-            className="rounded-full bg-gradient-to-b from-emerald-400/80 to-emerald-600/70 shadow-[0_1px_6px_rgba(16,185,129,0.25)]"
+            className="rounded-full bg-gradient-to-t from-emerald-500 via-blue-500 to-purple-500 shadow-lg shadow-emerald-500/30"
             style={{
               width: barWidth,
-              height: `${Math.max(12, Math.min(100, v * 100))}%`,
-              transition: "height 120ms ease"
+              height: `${Math.max(15, Math.min(95, v * 100))}%`,
+              transition: "height 120ms ease-out"
             }}
           />
         ))}
