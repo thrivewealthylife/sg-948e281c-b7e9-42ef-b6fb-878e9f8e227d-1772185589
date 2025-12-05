@@ -51,11 +51,14 @@ import {
 } from "@/components/ui/dialog";
 import { MediaUploadInput } from "@/components/MediaUploadInput";
 import { useToast } from "@/hooks/use-toast";
+import { useI18n } from "@/contexts/I18nContext";
 
 export default function JournalingPage() {
   const router = useRouter();
   const { user } = useUniversalAuth();
   const { toast } = useToast();
+  const { t } = useI18n();
+  
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [newEntry, setNewEntry] = useState("");
   const [showNewEntry, setShowNewEntry] = useState(false);
@@ -73,7 +76,7 @@ export default function JournalingPage() {
   const [isListening, setIsListening] = useState(false);
   const [selectedBackground, setSelectedBackground] = useState("default");
   const [showPromptHelper, setShowPromptHelper] = useState(true);
-  const [currentPrompt, setCurrentPrompt] = useState("");
+  const [currentPromptKey, setCurrentPromptKey] = useState("");
 
   // Image state for new and edit flows
   const [newEntryImageUrl, setNewEntryImageUrl] = useState<string | null>(null);
@@ -84,25 +87,25 @@ export default function JournalingPage() {
   const [editText, setEditText] = useState("");
   const [editImageUrl, setEditImageUrl] = useState<string | null>(null);
 
-  // AI Writing Prompts to help users
-  const writingPrompts = [
-    "What are you grateful for today?",
-    "Describe a challenge you overcame recently...",
-    "What brought you joy today?",
-    "What are your goals for this week?",
-    "Reflect on a lesson you learned...",
-    "What made you smile today?",
-    "How are you feeling right now and why?",
-    "What's one thing you'd like to improve?"
+  // AI Writing Prompts keys
+  const writingPromptKeys = [
+    "gratitude",
+    "challenge",
+    "joy",
+    "goals",
+    "lesson",
+    "smile",
+    "feelings",
+    "improve"
   ];
 
   // Background themes for entries
   const backgroundThemes = [
-    { id: "default", name: "Default", color: "bg-background" },
-    { id: "calm", name: "Calm Blue", color: "bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-950/20 dark:to-cyan-950/20" },
-    { id: "warm", name: "Warm Sunset", color: "bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20" },
-    { id: "nature", name: "Nature Green", color: "bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20" },
-    { id: "lavender", name: "Lavender", color: "bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20" }
+    { id: "default", name: t("journaling.backgrounds.default"), color: "bg-background" },
+    { id: "calm", name: t("journaling.backgrounds.calm"), color: "bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-950/20 dark:to-cyan-950/20" },
+    { id: "warm", name: t("journaling.backgrounds.warm"), color: "bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20" },
+    { id: "nature", name: t("journaling.backgrounds.nature"), color: "bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20" },
+    { id: "lavender", name: t("journaling.backgrounds.lavender"), color: "bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20" }
   ];
 
   // Helper to extract hashtags from entry content
@@ -123,7 +126,7 @@ export default function JournalingPage() {
     }
     
     // Set random writing prompt when component mounts
-    setCurrentPrompt(writingPrompts[Math.floor(Math.random() * writingPrompts.length)]);
+    setCurrentPromptKey(writingPromptKeys[Math.floor(Math.random() * writingPromptKeys.length)]);
   }, [user]);
 
   const loadInitialData = async () => {
@@ -149,9 +152,9 @@ export default function JournalingPage() {
       console.error("Error loading journal entries:", error);
       // Handle authentication errors gracefully
       if (error.message?.includes("Auth session missing") || error.message?.includes("JWT")) {
-        setError("Please sign in to view your journal entries");
+        setError(t("journaling.authRequired"));
       } else {
-        setError("Failed to load journal entries. Please try again.");
+        setError(t("common.error"));
       }
       setEntries([]);
     } finally {
@@ -199,7 +202,7 @@ export default function JournalingPage() {
       setNewEntry("");
       setShowNewEntry(false);
       setNewEntryImageUrl(null);
-      toast({ title: "Entry saved", description: "Your journal entry has been added" });
+      toast({ title: t("journaling.entrySaved"), description: t("journaling.entryAdded") });
     } catch (error: any) {
       console.error("Error adding entry:", error);
       if (error.message?.includes("Auth session missing") || error.message?.includes("JWT")) {
@@ -212,7 +215,7 @@ export default function JournalingPage() {
   };
 
   const deleteEntry = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this entry?")) return;
+    if (!confirm(t("journaling.deleteConfirm"))) return;
     try {
       await journalEntryService.delete(id);
       setEntries(entries.filter(e => e.id !== id));
@@ -273,7 +276,7 @@ export default function JournalingPage() {
     
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.lang = 'en-US';
+    recognition.lang = 'en-US'; // Could adapt to i18n language if supported
 
     recognition.onresult = (event: any) => {
       let transcript = '';
@@ -373,14 +376,14 @@ export default function JournalingPage() {
     try {
       const updated = await journalEntryService.update(editingEntry.id, { content: editText });
       setEntries((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
-      toast({ title: "Entry updated", description: "Your changes have been saved" });
+      toast({ title: t("journaling.entryUpdated"), description: t("journaling.changesSaved") });
       setShowEditDialog(false);
       setEditingEntry(null);
       setEditText("");
       setEditImageUrl(null);
     } catch (error) {
       console.error("Error updating entry:", error);
-      toast({ title: "Error", description: "Failed to update entry", variant: "destructive" });
+      toast({ title: t("common.error"), description: "Failed to update entry", variant: "destructive" });
     }
   };
 
@@ -428,8 +431,8 @@ export default function JournalingPage() {
               <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
             </button>
             <div>
-              <h1 className="text-3xl font-bold text-foreground">Journaling</h1>
-              <p className="text-muted-foreground text-sm mt-1">Express your thoughts with helpful tools</p>
+              <h1 className="text-3xl font-bold text-foreground">{t("journaling.title")}</h1>
+              <p className="text-muted-foreground text-sm mt-1">{t("journaling.subtitle")}</p>
             </div>
           </div>
           
@@ -475,8 +478,8 @@ export default function JournalingPage() {
               <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
             </button>
             <div>
-              <h1 className="text-3xl font-bold text-foreground">Journaling</h1>
-              <p className="text-muted-foreground text-sm mt-1">Express your thoughts with helpful tools</p>
+              <h1 className="text-3xl font-bold text-foreground">{t("journaling.title")}</h1>
+              <p className="text-muted-foreground text-sm mt-1">{t("journaling.subtitle")}</p>
             </div>
           </div>
           <Card className="border-2 border-dashed border-border">
@@ -485,11 +488,11 @@ export default function JournalingPage() {
               <div className="space-y-2">
                 <h4 className="text-lg font-semibold text-foreground">Authentication Required</h4>
                 <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                  Please sign in to access your journal and start writing.
+                  {t("journaling.authRequired")}
                 </p>
               </div>
               <Button onClick={() => router.push("/login")} className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white">
-                Sign In
+                {t("common.signIn")}
               </Button>
             </CardContent>
           </Card>
@@ -511,8 +514,8 @@ export default function JournalingPage() {
               <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
             </button>
             <div>
-              <h1 className="text-3xl font-bold text-foreground">Journaling</h1>
-              <p className="text-muted-foreground text-sm mt-1">Express your thoughts with helpful tools</p>
+              <h1 className="text-3xl font-bold text-foreground">{t("journaling.title")}</h1>
+              <p className="text-muted-foreground text-sm mt-1">{t("journaling.subtitle")}</p>
             </div>
           </div>
           <Card className="border-2 border-red-200 dark:border-red-800">
@@ -521,7 +524,7 @@ export default function JournalingPage() {
                 <p className="font-semibold">{error}</p>
               </div>
               <Button onClick={loadInitialData} variant="outline">
-                Try Again
+                {t("common.tryAgain")}
               </Button>
             </CardContent>
           </Card>
@@ -541,8 +544,8 @@ export default function JournalingPage() {
             <ArrowLeft className="w-6 h-6 text-muted-foreground hover:text-foreground transition-colors" />
           </button>
           <div>
-            <h1 className="text-3xl font-bold text-foreground">Journaling</h1>
-            <p className="text-muted-foreground text-sm mt-1">Capture thoughts, reflect, and grow</p>
+            <h1 className="text-3xl font-bold text-foreground">{t("journaling.title")}</h1>
+            <p className="text-muted-foreground text-sm mt-1">{t("journaling.subtitle")}</p>
           </div>
         </div>
 
@@ -554,7 +557,7 @@ export default function JournalingPage() {
                 <BookOpen className="w-5 h-5 text-white" />
               </div>
               <p className="text-2xl font-bold text-foreground">{totalCount}</p>
-              <p className="text-xs text-muted-foreground">Total Entries</p>
+              <p className="text-xs text-muted-foreground">{t("journaling.totalEntries")}</p>
             </CardContent>
           </Card>
 
@@ -566,7 +569,7 @@ export default function JournalingPage() {
               <p className="text-2xl font-bold text-foreground">
                 {entries.length > 0 ? Math.ceil((Date.now() - new Date(entries[entries.length - 1].date).getTime()) / (1000 * 60 * 60 * 24)) : 0}
               </p>
-              <p className="text-xs text-muted-foreground">Days Journaling</p>
+              <p className="text-xs text-muted-foreground">{t("journaling.daysJournaling")}</p>
             </CardContent>
           </Card>
 
@@ -576,7 +579,7 @@ export default function JournalingPage() {
                 <TrendingUp className="w-5 h-5 text-white" />
               </div>
               <p className="text-2xl font-bold text-foreground">{entriesThisWeek}</p>
-              <p className="text-xs text-muted-foreground">This Week</p>
+              <p className="text-xs text-muted-foreground">{t("journaling.thisWeek")}</p>
             </CardContent>
           </Card>
 
@@ -588,7 +591,7 @@ export default function JournalingPage() {
               <p className="text-2xl font-bold text-foreground">
                 {entries.length > 0 ? Math.round(entries.reduce((sum, e) => sum + e.content.length, 0) / entries.length) : 0}
               </p>
-              <p className="text-xs text-muted-foreground">Avg. Words</p>
+              <p className="text-xs text-muted-foreground">{t("journaling.avgWords")}</p>
             </CardContent>
           </Card>
         </div>
@@ -597,14 +600,14 @@ export default function JournalingPage() {
           onClick={() => {
             setShowNewEntry(!showNewEntry);
             if (!showNewEntry) {
-              setCurrentPrompt(writingPrompts[Math.floor(Math.random() * writingPrompts.length)]);
+              setCurrentPromptKey(writingPromptKeys[Math.floor(Math.random() * writingPromptKeys.length)]);
               setShowPromptHelper(true);
             }
           }}
           className="w-full bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white shadow-lg"
         >
           <Plus className="w-4 h-4 mr-2" />
-          New Journal Entry
+          {t("journaling.newEntry")}
         </Button>
 
         {showNewEntry && (
@@ -613,7 +616,7 @@ export default function JournalingPage() {
               <div className="flex items-center justify-between">
                 <CardTitle className="flex items-center gap-2">
                   <BookOpen className="w-5 h-5" />
-                  New Entry
+                  {t("journaling.newEntry")}
                 </CardTitle>
                 <Button
                   variant="ghost"
@@ -636,17 +639,17 @@ export default function JournalingPage() {
                   <div className="flex items-start gap-3">
                     <Sparkles className="w-5 h-5 text-brand-primary flex-shrink-0 mt-0.5" />
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-foreground mb-1">Writing Prompt</p>
-                      <p className="text-sm text-muted-foreground">{currentPrompt}</p>
+                      <p className="text-sm font-medium text-foreground mb-1">{t("journaling.writingPrompt")}</p>
+                      <p className="text-sm text-muted-foreground">{t(`journaling.prompts.${currentPromptKey}`)}</p>
                     </div>
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => setCurrentPrompt(writingPrompts[Math.floor(Math.random() * writingPrompts.length)])}
+                      onClick={() => setCurrentPromptKey(writingPromptKeys[Math.floor(Math.random() * writingPromptKeys.length)])}
                       className="h-8 gap-2"
                     >
                       <Sparkles className="w-4 h-4" />
-                      New
+                      {t("journaling.newPrompt")}
                     </Button>
                   </div>
                 </div>
@@ -656,7 +659,7 @@ export default function JournalingPage() {
             <CardContent className="space-y-4">
               <Textarea
                 id="journal-textarea"
-                placeholder="Start writing your thoughts... The AI prompt above can help inspire you!"
+                placeholder={t("journaling.startWriting")}
                 value={newEntry}
                 onChange={(e) => setNewEntry(e.target.value)}
                 rows={12}
@@ -673,14 +676,14 @@ export default function JournalingPage() {
                     setNewEntryImageUrl(url);
                   }}
                   onRemove={() => setNewEntryImageUrl(null)}
-                  label="Attach image (optional)"
-                  description="Upload a photo and insert it into your entry"
+                  label={t("journaling.attachImage")}
+                  description={t("journaling.uploadPhoto")}
                 />
                 {newEntryImageUrl && (
                   <div className="flex justify-end">
                     <Button variant="outline" size="sm" onClick={() => insertImageIntoNew(newEntryImageUrl!)} className="gap-2">
                       <ImageIcon className="w-4 h-4" />
-                      Insert image into entry
+                      {t("journaling.insertImage")}
                     </Button>
                   </div>
                 )}
@@ -694,7 +697,7 @@ export default function JournalingPage() {
                     size="sm"
                     onClick={handleImageUpload}
                     className="gap-2 h-9"
-                    title="Add image"
+                    title={t("journaling.addImage")}
                   >
                     <ImageIcon className="w-4 h-4" />
                   </Button>
@@ -704,7 +707,7 @@ export default function JournalingPage() {
                       variant="outline"
                       size="sm"
                       className="gap-2 h-9"
-                      title="Change background"
+                      title={t("journaling.changeBackground")}
                     >
                       <Palette className="w-4 h-4" />
                     </Button>
@@ -730,7 +733,7 @@ export default function JournalingPage() {
                     size="sm"
                     onClick={handleVoiceInput}
                     className={`gap-2 h-9 ${isListening ? 'bg-red-100 dark:bg-red-900/20 border-red-500' : ''}`}
-                    title={isListening ? "Stop recording" : "Voice input"}
+                    title={isListening ? t("journaling.stopRecording") : t("journaling.voiceInput")}
                   >
                     <Mic className={`w-4 h-4 ${isListening ? 'text-red-600 animate-pulse' : ''}`} />
                   </Button>
@@ -740,7 +743,7 @@ export default function JournalingPage() {
                       variant="outline"
                       size="sm"
                       className="gap-2 h-9"
-                      title="Add list"
+                      title={t("journaling.addList")}
                     >
                       <List className="w-4 h-4" />
                     </Button>
@@ -751,14 +754,14 @@ export default function JournalingPage() {
                         className="w-full text-left px-3 py-2 rounded-md text-sm hover:bg-muted transition-colors flex items-center gap-2"
                       >
                         <List className="w-4 h-4" />
-                        Bullet List
+                        {t("journaling.bulletList")}
                       </button>
                       <button
                         onClick={insertNumberedList}
                         className="w-full text-left px-3 py-2 rounded-md text-sm hover:bg-muted transition-colors flex items-center gap-2"
                       >
                         <ListOrdered className="w-4 h-4" />
-                        Numbered List
+                        {t("journaling.numberedList")}
                       </button>
                     </div>
                   </div>
@@ -770,12 +773,12 @@ export default function JournalingPage() {
                   className="bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90 text-white gap-2 h-9"
                 >
                   <Send className="w-4 h-4" />
-                  Save Entry
+                  {t("common.saveEntry")}
                 </Button>
               </div>
 
               <p className="text-xs text-muted-foreground text-center">
-                {isListening ? 'Listening... Speak naturally and your words will appear above.' : 'Use the toolbar to enhance your journal entry with images, voice, and formatting.'}
+                {isListening ? t("journaling.listening") : t("journaling.enhanceEntry")}
               </p>
             </CardContent>
           </Card>
@@ -789,7 +792,7 @@ export default function JournalingPage() {
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
-                    placeholder="Search your entries..."
+                    placeholder={t("journaling.searchPlaceholder")}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="pl-10"
@@ -798,14 +801,14 @@ export default function JournalingPage() {
                 <Select value={filterMood} onValueChange={setFilterMood}>
                   <SelectTrigger className="w-full sm:w-[180px]">
                     <Filter className="w-4 h-4 mr-2" />
-                    <SelectValue placeholder="Filter by mood" />
+                    <SelectValue placeholder={t("journaling.filterByMood")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Moods</SelectItem>
-                    <SelectItem value="neutral">Neutral</SelectItem>
-                    <SelectItem value="happy">Happy</SelectItem>
-                    <SelectItem value="sad">Sad</SelectItem>
-                    <SelectItem value="reflective">Reflective</SelectItem>
+                    <SelectItem value="all">{t("journaling.moods.all")}</SelectItem>
+                    <SelectItem value="neutral">{t("journaling.moods.neutral")}</SelectItem>
+                    <SelectItem value="happy">{t("journaling.moods.happy")}</SelectItem>
+                    <SelectItem value="sad">{t("journaling.moods.sad")}</SelectItem>
+                    <SelectItem value="reflective">{t("journaling.moods.reflective")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -821,12 +824,12 @@ export default function JournalingPage() {
                 <BookOpen className="w-16 h-16 text-muted-foreground/30 mx-auto" />
                 <div className="space-y-2">
                   <h4 className="text-lg font-semibold text-foreground">
-                    {entries.length === 0 ? "Start your journaling journey" : "No entries match your filters"}
+                    {entries.length === 0 ? t("journaling.startJourney") : t("journaling.noMatches")}
                   </h4>
                   <p className="text-sm text-muted-foreground max-w-md mx-auto">
                     {entries.length === 0 
-                      ? "Write your first journal entry to begin reflecting"
-                      : "Try adjusting your search or filter criteria"}
+                      ? t("journaling.writeFirst")
+                      : t("journaling.adjustFilters")}
                   </p>
                 </div>
               </CardContent>
@@ -948,10 +951,10 @@ export default function JournalingPage() {
               {isLoadingMore ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  Loading...
+                  {t("common.loading")}
                 </>
               ) : (
-                <>Load More Entries</>
+                <>{t("common.loadMore")}</>
               )}
             </Button>
           </div>
@@ -968,9 +971,9 @@ export default function JournalingPage() {
         }}>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle className="text-2xl">Edit Journal Entry</DialogTitle>
+              <DialogTitle className="text-2xl">{t("journaling.editEntry")}</DialogTitle>
               <DialogDescription>
-                Update your thoughts and optionally attach an image
+                {t("journaling.updateThoughts")}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-2">
@@ -979,7 +982,7 @@ export default function JournalingPage() {
                 value={editText}
                 onChange={(e) => setEditText(e.target.value)}
                 className="min-h-[220px]"
-                placeholder="Update your entry..."
+                placeholder={t("journaling.updateEntry")}
               />
 
               <div className="space-y-2">
@@ -991,14 +994,14 @@ export default function JournalingPage() {
                     setEditImageUrl(url);
                   }}
                   onRemove={() => setEditImageUrl(null)}
-                  label="Attach image (optional)"
-                  description="Upload a photo and insert it into your entry"
+                  label={t("journaling.attachImage")}
+                  description={t("journaling.uploadPhoto")}
                 />
                 {editImageUrl && (
                   <div className="flex justify-end">
                     <Button variant="outline" size="sm" onClick={() => insertImageIntoEdit(editImageUrl!)} className="gap-2">
                       <ImageIcon className="w-4 h-4" />
-                      Insert image into entry
+                      {t("journaling.insertImage")}
                     </Button>
                   </div>
                 )}
@@ -1006,10 +1009,10 @@ export default function JournalingPage() {
 
               <div className="flex gap-3 pt-2">
                 <Button onClick={saveEditEntry} className="flex-1 bg-gradient-to-r from-brand-primary to-brand-secondary hover:opacity-90">
-                  Save Changes
+                  {t("common.saveChanges")}
                 </Button>
                 <Button variant="outline" onClick={() => setShowEditDialog(false)}>
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
               </div>
             </div>
@@ -1021,12 +1024,12 @@ export default function JournalingPage() {
             <div className="flex items-start gap-3">
               <Sparkles className="w-5 h-5 text-brand-primary flex-shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <h4 className="font-semibold text-foreground">Journaling Tips</h4>
+                <h4 className="font-semibold text-foreground">{t("journaling.journalingTips")}</h4>
                 <ul className="text-sm text-muted-foreground space-y-1">
-                  <li>• Write without judgment - let your thoughts flow freely</li>
-                  <li>• Be honest and authentic with yourself</li>
-                  <li>• Reflect on your emotions and experiences</li>
-                  <li>• Track patterns and growth over time</li>
+                  <li>• {t("journaling.tip1")}</li>
+                  <li>• {t("journaling.tip2")}</li>
+                  <li>• {t("journaling.tip3")}</li>
+                  <li>• {t("journaling.tip4")}</li>
                 </ul>
               </div>
             </div>
