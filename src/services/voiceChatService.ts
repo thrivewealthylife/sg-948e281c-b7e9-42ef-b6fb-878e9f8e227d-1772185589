@@ -79,7 +79,7 @@ class VoiceChatService {
 
   /**
    * Fetch and cache user's TTS preferences with smart tier-based defaults
-   * Now with retry logic for profile loading issues
+   * Now with direct database query for faster, more reliable access
    */
   private async fetchTTSPreferences(userId: string, retryCount = 0): Promise<TTSPreferences> {
     const maxRetries = 3;
@@ -87,9 +87,10 @@ class VoiceChatService {
     try {
       console.log(`[VoiceChat] Fetching TTS preferences (attempt ${retryCount + 1}/${maxRetries + 1})`);
       
-      // Fetch user profile to get tier and saved preferences with timeout
+      // 🚀 DIRECT DATABASE QUERY: Bypass profile service for faster access
+      // This is more reliable and won't be affected by profile loading timeouts
       const timeoutPromise = new Promise<never>((_, reject) => 
-        setTimeout(() => reject(new Error('Profile fetch timeout')), 8000)
+        setTimeout(() => reject(new Error('Profile fetch timeout')), 5000) // Shorter timeout for direct query
       );
       
       const fetchPromise = supabase
@@ -110,6 +111,7 @@ class VoiceChatService {
       const savedPrefs = profile?.tts_preferences as any;
 
       console.log("[VoiceChat] User tier:", tier, "role:", role);
+      console.log("[VoiceChat] Raw saved preferences from DB:", JSON.stringify(savedPrefs, null, 2));
 
       // If user has saved preferences, use them
       if (savedPrefs && savedPrefs.provider) {
@@ -121,11 +123,19 @@ class VoiceChatService {
         );
 
         if (canUse) {
-          console.log("[VoiceChat] Using saved TTS preferences:", savedPrefs.provider, "voice:", savedPrefs.voiceName);
+          console.log("[VoiceChat] ✅ Using saved TTS preferences:", {
+            provider: savedPrefs.provider,
+            voiceGender: savedPrefs.voiceGender,
+            voiceName: savedPrefs.voiceName,
+            meditationVoice: savedPrefs.meditationVoiceName,
+            affirmationVoice: savedPrefs.affirmationVoiceName
+          });
           return savedPrefs as TTSPreferences;
         } else {
-          console.log("[VoiceChat] User can no longer use saved provider:", savedPrefs.provider);
+          console.log("[VoiceChat] ⚠️ User can no longer use saved provider:", savedPrefs.provider);
         }
+      } else {
+        console.log("[VoiceChat] ℹ️ No saved preferences found, will use tier-based defaults");
       }
 
       // Otherwise, assign best available provider based on tier with defaults
