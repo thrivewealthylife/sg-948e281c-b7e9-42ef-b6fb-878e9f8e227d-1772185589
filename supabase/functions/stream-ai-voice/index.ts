@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import { encode as base64Encode } from "https://deno.land/std@0.168.0/encoding/base64.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -45,7 +46,7 @@ function extractCompleteSentences(
   while ((match = sentenceRegex.exec(buffer)) !== null) {
     const sentence = match[0].trim();
     
-    if (sentence.length > 5) { // Ignore very short fragments
+    if (sentence.length > 5) {
       const isQuestion = sentence.includes("?");
       const hasMeditationContent = meditationKeywords.test(sentence);
 
@@ -76,11 +77,9 @@ async function generateTTSChunk(
   elevenLabsKey: string
 ): Promise<Uint8Array | null> {
   try {
-    // Adjust speed based on meditation mode
     const speed = sentence.isMeditation ? 0.85 : 1.0;
 
     if (provider === "openai") {
-      // OpenAI TTS streaming
       const response = await fetch("https://api.openai.com/v1/audio/speech", {
         method: "POST",
         headers: {
@@ -104,7 +103,6 @@ async function generateTTSChunk(
       return new Uint8Array(audioBuffer);
 
     } else {
-      // ElevenLabs streaming
       const response = await fetch(
         `https://api.elevenlabs.io/v1/text-to-speech/${voiceName}/stream`,
         {
@@ -183,8 +181,7 @@ async function* streamOpenAIChat(
     if (done) break;
 
     buffer += decoder.decode(value, { stream: true });
-    const lines = buffer.split("
-");
+    const lines = buffer.split("\n");
     buffer = lines.pop() || "";
 
     for (const line of lines) {
@@ -233,7 +230,6 @@ async function handler(req: Request): Promise<Response> {
       voiceName = "nova",
     } = await req.json() as StreamRequest;
 
-    // Validate user
     const { data: profile } = await supabase
       .from("profiles")
       .select("plan")
@@ -247,7 +243,6 @@ async function handler(req: Request): Promise<Response> {
       );
     }
 
-    // Get API keys
     const openaiKey = Deno.env.get("OPENAI_API_KEY");
     const elevenLabsKey = Deno.env.get("ELEVENLABS_API_KEY");
 
@@ -255,31 +250,24 @@ async function handler(req: Request): Promise<Response> {
       throw new Error("OpenAI API key not configured");
     }
 
-    // Create SSE stream
     const encoder = new TextEncoder();
     const stream = new ReadableStream({
       async start(controller) {
         let textBuffer = "";
         let fullResponse = "";
 
-        // Helper to send SSE event
         const sendEvent = (type: string, data: any) => {
-          const event = `data: ${JSON.stringify({ type, data })}
-
-`;
+          const event = `data: ${JSON.stringify({ type, data })}\n\n`;
           controller.enqueue(encoder.encode(event));
         };
 
         try {
-          // Stream AI response
           for await (const chunk of streamOpenAIChat(message, conversationHistory, openaiKey)) {
             textBuffer += chunk;
             fullResponse += chunk;
 
-            // Send partial text
             sendEvent("text", chunk);
 
-            // Check for complete sentences
             const { sentences, remaining } = extractCompleteSentences(
               textBuffer,
               meditationMode
@@ -287,16 +275,13 @@ async function handler(req: Request): Promise<Response> {
 
             textBuffer = remaining;
 
-            // Process each complete sentence
             for (const sentence of sentences) {
-              // Send sentence completion event
               sendEvent("sentence_complete", {
                 text: sentence.text,
                 isMeditation: sentence.isMeditation,
                 isQuestion: sentence.isQuestion,
               });
 
-              // Generate TTS if enabled
               if (ttsProvider !== "none" && (openaiKey || elevenLabsKey)) {
                 const audioData = await generateTTSChunk(
                   sentence,
@@ -307,10 +292,7 @@ async function handler(req: Request): Promise<Response> {
                 );
 
                 if (audioData) {
-                  // Convert to base64 for JSON transport
-                  const base64Audio = btoa(
-                    String.fromCharCode(...audioData)
-                  );
+                  const base64Audio = base64Encode(audioData);
 
                   sendEvent("audio_chunk", {
                     audio: base64Audio,
@@ -320,18 +302,15 @@ async function handler(req: Request): Promise<Response> {
                 }
               }
 
-              // Add pause after questions (800ms)
               if (sentence.isQuestion) {
                 sendEvent("pause", { duration: 800 });
               }
 
-              // Add breath pause between sentences (200ms for normal, 1000ms for meditation)
               const pauseDuration = sentence.isMeditation ? 1000 : 200;
               sendEvent("pause", { duration: pauseDuration });
             }
           }
 
-          // Process any remaining buffer
           if (textBuffer.trim()) {
             sendEvent("sentence_complete", {
               text: textBuffer.trim(),
@@ -356,9 +335,7 @@ async function handler(req: Request): Promise<Response> {
               );
 
               if (audioData) {
-                const base64Audio = btoa(
-                  String.fromCharCode(...audioData)
-                );
+                const base64Audio = base64Encode(audioData);
 
                 sendEvent("audio_chunk", {
                   audio: base64Audio,
@@ -369,7 +346,6 @@ async function handler(req: Request): Promise<Response> {
             }
           }
 
-          // Send completion event
           sendEvent("complete", { fullResponse });
 
         } catch (error) {
