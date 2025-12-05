@@ -38,6 +38,17 @@ export function ChatComposer({
       {/* Text input + Send button */}
       <div className="flex gap-2 items-end">
         <div className="flex-1 relative">
+          {listening && (
+            <div className="absolute inset-0 pointer-events-none z-0">
+              <VoiceVisualizer 
+                active 
+                inputLevel={micLevel} 
+                bars={20} 
+                height="100%" 
+                className="w-full h-full rounded-xl opacity-50" 
+              />
+            </div>
+          )}
           <Textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -49,7 +60,11 @@ export function ChatComposer({
                   ? "Waiting for response..."
                   : "Ask me anything about your Thrive Wealthy Life journey..."
             }
-            className="min-h-[44px] max-h-20 resize-none bg-muted/50 border-muted rounded-xl text-sm leading-relaxed overflow-y-auto px-3 py-2 pr-12"
+            className={`min-h-[44px] max-h-20 resize-none rounded-xl text-sm leading-relaxed overflow-y-auto px-3 py-2 pr-12 relative z-10 transition-colors duration-200 ${
+              listening 
+                ? "bg-transparent border-emerald-500/50 placeholder:text-emerald-700/70 dark:placeholder:text-emerald-300/70" 
+                : "bg-muted/50 border-muted"
+            }`}
             disabled={isLoading || listening}
           />
         </div>
@@ -163,19 +178,6 @@ export function ChatComposer({
           </span>
         </Button>
       </div>
-
-      {/* Voice Visualizer - Show prominently when voice chat is active */}
-      {listening && (
-        <div className="mt-3 mb-2">
-          <VoiceVisualizer 
-            active 
-            className="w-full" 
-            height={40}
-            bars={20}
-            inputLevel={micLevel} 
-          />
-        </div>
-      )}
     </div>
   );
 }

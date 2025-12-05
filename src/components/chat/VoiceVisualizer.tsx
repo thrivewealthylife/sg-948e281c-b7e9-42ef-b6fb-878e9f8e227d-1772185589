@@ -4,7 +4,7 @@ export interface VoiceVisualizerProps {
   active?: boolean;
   bars?: number;
   className?: string;
-  height?: number;
+  height?: number | string;
   inputLevel?: number;
 }
 
