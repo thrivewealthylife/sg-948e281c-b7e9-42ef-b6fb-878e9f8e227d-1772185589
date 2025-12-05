@@ -25,8 +25,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Camera,
-  Loader2,
-  RotateCcw
+  Loader2
 } from "lucide-react";
 import Link from "next/link";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
