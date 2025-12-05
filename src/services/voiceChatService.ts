@@ -79,17 +79,31 @@ class VoiceChatService {
 
   /**
    * Fetch and cache user's TTS preferences with smart tier-based defaults
+   * Now with retry logic for profile loading issues
    */
-  private async fetchTTSPreferences(userId: string): Promise<TTSPreferences> {
+  private async fetchTTSPreferences(userId: string, retryCount = 0): Promise<TTSPreferences> {
+    const maxRetries = 3;
+    
     try {
-      // Fetch user profile to get tier and saved preferences
-      const { data: profile, error } = await supabase
+      console.log(`[VoiceChat] Fetching TTS preferences (attempt ${retryCount + 1}/${maxRetries + 1})`);
+      
+      // Fetch user profile to get tier and saved preferences with timeout
+      const timeoutPromise = new Promise<never>((_, reject) => 
+        setTimeout(() => reject(new Error('Profile fetch timeout')), 8000)
+      );
+      
+      const fetchPromise = supabase
         .from("profiles")
         .select("plan, role, tts_preferences")
         .eq("id", userId)
         .single();
+      
+      const { data: profile, error } = await Promise.race([fetchPromise, timeoutPromise]) as any;
 
-      if (error) throw error;
+      if (error) {
+        console.error("[VoiceChat] Error fetching profile:", error);
+        throw error;
+      }
 
       const tier = profile?.plan || "free";
       const role = profile?.role || "";
@@ -152,9 +166,17 @@ class VoiceChatService {
 
       return preferences;
     } catch (error) {
-      console.error("[VoiceChat] Error fetching TTS preferences:", error);
+      console.error(`[VoiceChat] Error fetching TTS preferences (attempt ${retryCount + 1}):`, error);
       
-      // Safe fallback
+      // Retry if we haven't exceeded max retries
+      if (retryCount < maxRetries) {
+        console.log(`[VoiceChat] Retrying in ${(retryCount + 1) * 1000}ms...`);
+        await new Promise(resolve => setTimeout(resolve, (retryCount + 1) * 1000));
+        return this.fetchTTSPreferences(userId, retryCount + 1);
+      }
+      
+      // If all retries failed, use safe fallback
+      console.warn("[VoiceChat] All retries failed, using safe fallback");
       return {
         provider: "browser",
         voiceGender: "female",
@@ -260,7 +282,7 @@ class VoiceChatService {
       }
     };
 
-    // Initialize audio context for volume monitoring
+    // Initialize audio context for volume monitoring (non-blocking, optional)
     try {
       this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
       this.mediaStream = await navigator.mediaDevices.getUserMedia({ 
@@ -271,14 +293,16 @@ class VoiceChatService {
         } 
       });
       
-      const source = this.audioContext.createMediaStreamSource(this.mediaStream);
-      this.analyser = this.audioContext.createAnalyser();
-      this.analyser.fftSize = 256;
-      source.connect(this.analyser);
-
-      console.log("[VoiceChat] Audio context initialized with noise reduction");
+      if (this.audioContext && this.mediaStream) {
+        const source = this.audioContext.createMediaStreamSource(this.mediaStream);
+        this.analyser = this.audioContext.createAnalyser();
+        this.analyser.fftSize = 256;
+        source.connect(this.analyser);
+        console.log("[VoiceChat] Audio context initialized with noise reduction");
+      }
     } catch (error) {
-      console.warn("[VoiceChat] Failed to initialize audio monitoring:", error);
+      console.warn("[VoiceChat] Audio monitoring not available (not critical):", error);
+      // Don't throw - audio monitoring is optional, voice chat can work without it
     }
 
     this.isInitialized = true;
