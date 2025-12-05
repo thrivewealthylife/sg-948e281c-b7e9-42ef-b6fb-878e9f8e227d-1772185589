@@ -75,8 +75,8 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
       console.log("[UAC] 🚀 SUPER ADMIN DETECTED - Fetching real profile with admin privileges");
     }
 
-    // 🚀 TIMEOUT PROTECTION: Prevent indefinite hangs
-    const PROFILE_FETCH_TIMEOUT = 10000; // 10 seconds max
+    // 🚀 TIMEOUT PROTECTION: Increased to 15 seconds for slow connections
+    const PROFILE_FETCH_TIMEOUT = 15000; // 15 seconds max
     
     const fetchPromise = profileService.getProfile(targetUserId);
     const timeoutPromise = new Promise<null>((_, reject) => 
@@ -121,8 +121,9 @@ export async function fetchProfile(userId?: string): Promise<Profile | null> {
 
   } catch (error) {
     if (error instanceof Error && error.message === "Profile fetch timeout") {
-      console.error("[UAC] ⏱️ Profile fetch timed out after 10 seconds");
-      updateAuthState({ profile: null, loading: false });
+      console.error("[UAC] ⏱️ Profile fetch timed out after 15 seconds");
+      // Don't clear the profile completely - keep loading state so retries can happen
+      updateAuthState({ loading: false });
     } else {
       console.error("[UAC] ❌ Fetch profile error:", error);
       updateAuthState({ profile: null, loading: false });
