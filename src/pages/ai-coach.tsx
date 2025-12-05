@@ -184,9 +184,12 @@ export default function AICoachPage() {
           }
         );
 
-        if (abortController.signal.aborted) return;
+        if (abortController.signal.aborted) {
+          voiceStreamAdapter.close();
+          return;
+        }
 
-        // Close the voice stream
+        // Close the voice stream after AI response completes
         voiceStreamAdapter.close();
 
         // Final update to ensure message is complete and correct

@@ -639,6 +639,8 @@ class VoiceChatService {
       return;
     }
 
+    console.log("[VoiceChat] 🎙️ Starting AI response streaming...");
+
     // Pause listening while speaking
     await this.pauseForSpeech();
 
@@ -668,54 +670,63 @@ class VoiceChatService {
       }
     }
 
-    console.log("[VoiceChat] Starting streaming TTS with provider:", prefs.provider);
+    console.log("[VoiceChat] Using TTS provider:", prefs.provider, "voice:", prefs.voiceName);
 
     try {
       // Attempt streaming TTS first
+      console.log("[VoiceChat] Calling streamingTts.streamTextToSpeech...");
       this.streamingCleanup = await this.streamingTts.streamTextToSpeech(textStream, {
         voice: prefs.voiceName || (prefs.provider === "openai" ? "nova" : "EXAVITQu4vr4xnSDxMaL"),
         provider: prefs.provider === "browser" ? "openai" : prefs.provider as "openai" | "elevenlabs",
         onChunkStart: (chunk) => {
-          console.log("[VoiceChat] TTS chunk starting:", chunk.text.substring(0, 50) + "...");
+          console.log("[VoiceChat] 🔊 TTS chunk starting:", chunk.text.substring(0, 50) + "...");
         },
         onAudioStart: (audio) => {
-          this.visualization.initialize(audio).catch(console.error);
+          console.log("[VoiceChat] 🎵 Audio element created, initializing visualization");
+          this.visualization.initialize(audio).catch(err => 
+            console.error("[VoiceChat] Visualization init error:", err)
+          );
         },
         onChunkComplete: (chunk) => {
-          console.log("[VoiceChat] TTS chunk complete");
+          console.log("[VoiceChat] ✅ TTS chunk complete");
         },
         onError: (error, chunk) => {
-          console.error("[VoiceChat] TTS chunk error:", error.message);
+          console.error("[VoiceChat] ❌ TTS chunk error:", error.message);
           // Continue with next chunk - don't fail entire stream
         },
       });
 
       // Wait for streaming to complete
+      console.log("[VoiceChat] Waiting for streaming to complete...");
       await this.waitForStreamingComplete();
 
-      console.log("[VoiceChat] Streaming TTS complete");
+      console.log("[VoiceChat] ✅ Streaming TTS complete");
 
     } catch (error) {
-      console.error("[VoiceChat] Streaming TTS failed, falling back to non-streaming:", error);
+      console.error("[VoiceChat] ❌ Streaming TTS failed, falling back to non-streaming:", error);
       
       // Fallback: collect full text and use non-streaming TTS
       try {
+        console.log("[VoiceChat] Collecting full text for fallback...");
         let fullText = "";
         for await (const chunk of textStream) {
           fullText += chunk;
         }
         
+        console.log("[VoiceChat] Collected text length:", fullText.length, "- using hybridTtsService");
+        
         if (fullText.trim()) {
           await hybridTtsService.speak(fullText, prefs, "general");
         }
       } catch (fallbackError) {
-        console.error("[VoiceChat] Non-streaming fallback also failed:", fallbackError);
+        console.error("[VoiceChat] ❌ Non-streaming fallback also failed:", fallbackError);
         if (this.callbacks.onError) {
           this.callbacks.onError("Failed to generate speech response");
         }
       }
     } finally {
       // Resume listening after speaking
+      console.log("[VoiceChat] Resuming listening after speech...");
       await this.resumeAfterSpeech();
     }
   }
