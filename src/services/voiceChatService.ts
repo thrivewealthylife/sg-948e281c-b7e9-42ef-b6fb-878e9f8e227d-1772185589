@@ -11,6 +11,7 @@
 
 import { hybridTtsService, TTSPreferences } from "./hybridTtsService";
 import { supabase } from "@/integrations/supabase/client";
+import { isAdminRole } from "@/lib/admin-whitelist";
 
 type VoiceChatState = "idle" | "listening" | "speaking" | "processing";
 
@@ -95,7 +96,7 @@ class VoiceChatService {
         
         const fetchPromise = supabase
           .from("profiles")
-          .select("plan, role, tts_preferences")
+          .select("plan, role, tts_preferences, email")
           .eq("id", userId)
           .single();
         
@@ -104,10 +105,20 @@ class VoiceChatService {
         if (!error && profile) {
           const tier = profile?.plan || "free";
           const role = profile?.role || "";
+          const email = profile?.email || "";
           const savedPrefs = profile?.tts_preferences as any;
 
-          console.log("[VoiceChat] ✅ Direct query succeeded - User tier:", tier, "role:", role);
+          console.log("[VoiceChat] ✅ Direct query succeeded - User tier:", tier, "role:", role, "email:", email);
           console.log("[VoiceChat] Raw saved preferences from DB:", JSON.stringify(savedPrefs, null, 2));
+
+          // 🚀 ADMIN BYPASS: Check if user is admin by email or role
+          const isAdmin = isAdminRole(role) || email === "maf@thrivewealthylife.com" || email === "maf@app.thrivewealthylife.com";
+          
+          if (isAdmin) {
+            console.log("[VoiceChat] 🚀 ADMIN DETECTED - Granting VIP-level TTS access");
+            // Override tier to VIP for admin users
+            return this.createTierBasedDefaults("vip");
+          }
 
           // If user has saved preferences, use them
           if (savedPrefs && savedPrefs.provider) {
