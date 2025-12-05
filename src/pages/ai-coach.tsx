@@ -9,8 +9,9 @@ import { useChatPreferences } from "@/hooks/useChatPreferences";
 import { Loader2, AlertCircle, RefreshCw, Wifi } from "lucide-react";
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { useRouter } from "next/router";
+import { voiceChatService } from "@/services/voiceChatService";
+import { hybridTtsService, TTSPreferences } from "@/services/hybridTtsService";
 
 export type AICoachMessage = Omit<UIMessage, "role"> & {
   role: ServiceMessage["role"];
@@ -30,12 +31,32 @@ export default function AICoachPage() {
 
   const [input, setInput] = useState("");
   const [listening, setListening] = useState(false);
+  const [micLevel, setMicLevel] = useState(0);
   const [isDrawerOpen, setDrawerOpen] = useState(false);
+  const [ttsPreferences, setTtsPreferences] = useState<TTSPreferences | null>(null);
   
-  // CRITICAL FIX: Request queuing and cancellation
+  // Voice chat state management
+  const voiceChatInitialized = useRef(false);
+  const pendingTranscript = useRef("");
+  const transcriptTimeout = useRef<number | null>(null);
+
+  // Request queuing and cancellation
   const abortControllerRef = useRef<AbortController | null>(null);
   const messageQueueRef = useRef<string[]>([]);
   const isProcessingRef = useRef(false);
+
+  // Load TTS preferences
+  useEffect(() => {
+    if (!user) return;
+
+    hybridTtsService.getUserTTSPreferences(user.id).then(prefs => {
+      if (prefs) {
+        setTtsPreferences(prefs);
+      }
+    }).catch(err => {
+      console.error("[AI Coach] Failed to load TTS preferences:", err);
+    });
+  }, [user]);
 
   useEffect(() => {
     if (!isLoading) {
@@ -61,7 +82,7 @@ export default function AICoachPage() {
     async (message: string) => {
       if (!message.trim() || !user || !profile) return;
 
-      // CRITICAL FIX: Cancel previous request if still in flight
+      // Cancel previous request if still in flight
       if (abortControllerRef.current) {
         console.log("[AI Coach] Cancelling previous request");
         abortControllerRef.current.abort();
@@ -90,7 +111,11 @@ export default function AICoachPage() {
       setShowSlowWarning(false);
       setConnectionError(null);
 
-      // Create new abort controller for this request
+      // CRITICAL: Pause voice chat while processing to prevent loops
+      if (listening) {
+        await voiceChatService.pauseForSpeech();
+      }
+
       const abortController = new AbortController();
       abortControllerRef.current = abortController;
 
@@ -107,7 +132,6 @@ export default function AICoachPage() {
 
         const response = await Promise.race([responsePromise, timeout]);
 
-        // Check if request was aborted
         if (abortController.signal.aborted) {
           console.log("[AI Coach] Request was aborted");
           return;
@@ -124,8 +148,31 @@ export default function AICoachPage() {
         };
         setMessages((prev) => [...prev, assistantMessage]);
         setConnectionError(null);
+
+        // CRITICAL: Speak response if voice chat is active
+        if (listening && ttsPreferences) {
+          console.log("[AI Coach] Speaking response via TTS");
+          await hybridTtsService.speak(response.message, ttsPreferences, "general");
+          
+          // Wait for TTS to finish before resuming listening
+          await new Promise<void>((resolve) => {
+            const checkTTS = setInterval(() => {
+              if (!(hybridTtsService as any).isPlaying) {
+                clearInterval(checkTTS);
+                resolve();
+              }
+            }, 100);
+            
+            setTimeout(() => {
+              clearInterval(checkTTS);
+              resolve();
+            }, 10000);
+          });
+
+          // Resume listening after TTS finishes
+          await voiceChatService.resumeAfterSpeech();
+        }
       } catch (error) {
-        // Don't show error if request was aborted
         if (abortController.signal.aborted) {
           return;
         }
@@ -161,6 +208,11 @@ export default function AICoachPage() {
           timestamp: new Date().toISOString(),
         };
         setMessages((prev) => [...prev, errorMessage]);
+
+        // Resume listening after error
+        if (listening) {
+          await voiceChatService.resumeAfterSpeech();
+        }
       } finally {
         setIsLoading(false);
         setShowSlowWarning(false);
@@ -175,11 +227,10 @@ export default function AICoachPage() {
         }
       }
     },
-    [messages, user, profile]
+    [messages, user, profile, listening, ttsPreferences]
   );
 
   useEffect(() => {
-    // CRITICAL FIX: Wait for BOTH user AND profile to be loaded
     if (user && profile) {
       const userContext: UserContext = {
         userId: user.id,
@@ -202,7 +253,6 @@ export default function AICoachPage() {
 
       setInitialLoading(false);
     } else if (user && !profile) {
-      // User is authenticated but profile hasn't loaded yet - keep showing loading
       console.log("[AI Coach] Waiting for profile to load...");
     }
   }, [user, profile]);
@@ -223,7 +273,106 @@ export default function AICoachPage() {
     }
   }, [messages.length, handleSendMessage]);
 
+  // Initialize voice chat service
+  useEffect(() => {
+    if (!voiceChatService.isSupported() || voiceChatInitialized.current) return;
+
+    voiceChatService.initialize(
+      {
+        language: "en-US",
+        confidenceThreshold: 0.6, // Higher threshold for better accuracy
+      },
+      {
+        onTranscript: (text, isFinal) => {
+          console.log(`[AI Coach] Transcript (final: ${isFinal}): "${text}"`);
+          
+          if (!isFinal) {
+            // Show interim results
+            setInput(text);
+            pendingTranscript.current = text;
+            return;
+          }
+
+          // Final transcript - accumulate and wait for silence
+          if (transcriptTimeout.current) {
+            clearTimeout(transcriptTimeout.current);
+          }
+
+          pendingTranscript.current = text;
+          setInput(text);
+
+          // Wait 1.5 seconds of silence before sending
+          transcriptTimeout.current = window.setTimeout(() => {
+            if (pendingTranscript.current.trim()) {
+              console.log("[AI Coach] Sending accumulated transcript:", pendingTranscript.current);
+              handleSendMessage(pendingTranscript.current);
+              pendingTranscript.current = "";
+              setInput("");
+            }
+          }, 1500);
+        },
+        onVolumeChange: (level) => {
+          setMicLevel(level);
+        },
+        onStateChange: (state) => {
+          console.log("[AI Coach] Voice chat state:", state);
+          setListening(state === "listening" || state === "speaking");
+        },
+        onError: (error) => {
+          console.error("[AI Coach] Voice chat error:", error);
+          setListening(false);
+        },
+      }
+    ).then(() => {
+      voiceChatInitialized.current = true;
+      console.log("[AI Coach] Voice chat service initialized");
+    }).catch(err => {
+      console.error("[AI Coach] Failed to initialize voice chat:", err);
+    });
+
+    return () => {
+      voiceChatService.cleanup().catch(err => {
+        console.error("[AI Coach] Error cleaning up voice chat:", err);
+      });
+    };
+  }, [handleSendMessage]);
+
+  const toggleListening = useCallback(async () => {
+    if (!voiceChatService.isSupported()) {
+      console.warn("[AI Coach] Voice chat not supported");
+      return;
+    }
+
+    if (listening) {
+      // Stop listening
+      await voiceChatService.stop();
+      setListening(false);
+      setInput("");
+      pendingTranscript.current = "";
+      if (transcriptTimeout.current) {
+        clearTimeout(transcriptTimeout.current);
+        transcriptTimeout.current = null;
+      }
+    } else {
+      // Start listening with greeting
+      try {
+        await voiceChatService.start(ttsPreferences);
+        setListening(true);
+      } catch (error) {
+        console.error("[AI Coach] Failed to start voice chat:", error);
+        setListening(false);
+      }
+    }
+  }, [listening, ttsPreferences]);
+
   const onSend = () => {
+    // Clear any pending transcript timeout
+    if (transcriptTimeout.current) {
+      clearTimeout(transcriptTimeout.current);
+      transcriptTimeout.current = null;
+    }
+    pendingTranscript.current = "";
+    
     handleSendMessage(input);
   };
 
@@ -311,14 +460,14 @@ export default function AICoachPage() {
         </div>
       )}
 
-      {/* Message list - takes all available space between header and composer */}
+      {/* Message list */}
       <div className="flex-1 overflow-hidden">
         <div className="h-full max-w-4xl mx-auto">
           <MessageList messages={displayMessages} isLoading={isLoading} />
         </div>
       </div>
 
-      {/* ChatComposer - compact, max 20vh, fixed at bottom */}
+      {/* ChatComposer */}
       <div className="flex-shrink-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90">
         <div className="max-w-4xl mx-auto">
           <ChatComposer
@@ -327,13 +476,14 @@ export default function AICoachPage() {
             onSend={onSend}
             isLoading={isLoading}
             listening={listening}
-            toggleListening={() => setListening((l) => !l)}
+            toggleListening={toggleListening}
             onQuickExercise={handleQuickExercise}
+            micLevel={micLevel}
           />
         </div>
       </div>
 
-      {/* Disclaimer footer - separate from composer, at very bottom */}
+      {/* Disclaimer footer */}
       <div className="flex-shrink-0 border-t bg-background/80 backdrop-blur">
         <div className="max-w-4xl mx-auto px-4 py-2">
           <p className="text-[9px] sm:text-[10px] text-center text-muted-foreground/60 leading-tight">

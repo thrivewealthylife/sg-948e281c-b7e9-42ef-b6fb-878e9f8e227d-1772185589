@@ -1,0 +1,371 @@
+/**
+ * Voice Chat Service - Manages voice input/output with loop prevention
+ * 
+ * Key Features:
+ * - Auto-greeting when voice chat starts
+ * - Strict state management: NEVER listen and speak simultaneously
+ * - Improved speech recognition with noise reduction
+ * - Confidence threshold filtering for better accuracy
+ */
+
+import { hybridTtsService, TTSPreferences } from "./hybridTtsService";
+
+type VoiceChatState = "idle" | "listening" | "speaking" | "processing";
+
+export interface VoiceChatConfig {
+  language?: string;
+  interimResults?: boolean;
+  maxAlternatives?: number;
+  continuous?: boolean;
+  confidenceThreshold?: number;
+}
+
+export interface VoiceChatCallbacks {
+  onTranscript?: (text: string, isFinal: boolean) => void;
+  onVolumeChange?: (level: number) => void;
+  onStateChange?: (state: VoiceChatState) => void;
+  onError?: (error: string) => void;
+}
+
+class VoiceChatService {
+  private recognition: any = null;
+  private audioContext: AudioContext | null = null;
+  private mediaStream: MediaStream | null = null;
+  private analyser: AnalyserNode | null = null;
+  private volumeCheckInterval: number | null = null;
+  private state: VoiceChatState = "idle";
+  private callbacks: VoiceChatCallbacks = {};
+  private config: VoiceChatConfig = {
+    language: "en-US",
+    interimResults: true,
+    maxAlternatives: 1,
+    continuous: true,
+    confidenceThreshold: 0.5, // Ignore results below 50% confidence
+  };
+  private lastSpeechTimestamp = 0;
+  private speechTimeoutId: number | null = null;
+  private isInitialized = false;
+  private greetingText = "Hi! I'm listening. How can I help you today?";
+
+  isSupported(): boolean {
+    return (
+      typeof window !== "undefined" &&
+      ("webkitSpeechRecognition" in window || "SpeechRecognition" in window)
+    );
+  }
+
+  private setState(newState: VoiceChatState) {
+    if (this.state === newState) return;
+    
+    console.log(`[VoiceChat] State transition: ${this.state} → ${newState}`);
+    this.state = newState;
+    
+    if (this.callbacks.onStateChange) {
+      this.callbacks.onStateChange(newState);
+    }
+  }
+
+  getState(): VoiceChatState {
+    return this.state;
+  }
+
+  isActive(): boolean {
+    return this.state !== "idle";
+  }
+
+  async initialize(config?: Partial<VoiceChatConfig>, callbacks?: VoiceChatCallbacks): Promise<void> {
+    if (!this.isSupported()) {
+      throw new Error("Speech recognition is not supported in this browser");
+    }
+
+    this.config = { ...this.config, ...config };
+    this.callbacks = { ...callbacks };
+
+    // Initialize speech recognition
+    const SpeechRecognition = (window as any).webkitSpeechRecognition || (window as any).SpeechRecognition;
+    this.recognition = new SpeechRecognition();
+    
+    // Configure recognition for better accuracy
+    this.recognition.continuous = this.config.continuous;
+    this.recognition.interimResults = this.config.interimResults;
+    this.recognition.maxAlternatives = this.config.maxAlternatives;
+    this.recognition.lang = this.config.language;
+
+    // Setup event handlers
+    this.recognition.onstart = () => {
+      console.log("[VoiceChat] Recognition started");
+      this.setState("listening");
+    };
+
+    this.recognition.onresult = (event: any) => {
+      const result = event.results[event.results.length - 1];
+      const transcript = result[0].transcript;
+      const confidence = result[0].confidence;
+      const isFinal = result.isFinal;
+
+      // Filter out low-confidence results to improve accuracy
+      if (confidence < (this.config.confidenceThreshold || 0.5)) {
+        console.log(`[VoiceChat] Ignoring low-confidence result: ${confidence.toFixed(2)} - "${transcript}"`);
+        return;
+      }
+
+      console.log(`[VoiceChat] Transcript (confidence: ${confidence.toFixed(2)}): "${transcript}"`);
+
+      if (this.callbacks.onTranscript) {
+        this.callbacks.onTranscript(transcript.trim(), isFinal);
+      }
+
+      // Update last speech timestamp
+      if (isFinal) {
+        this.lastSpeechTimestamp = Date.now();
+      }
+    };
+
+    this.recognition.onerror = (event: any) => {
+      console.error("[VoiceChat] Recognition error:", event.error);
+      
+      // Don't treat "no-speech" as a critical error
+      if (event.error === "no-speech") {
+        console.log("[VoiceChat] No speech detected, continuing to listen...");
+        return;
+      }
+
+      if (this.callbacks.onError) {
+        this.callbacks.onError(event.error);
+      }
+
+      // Auto-restart on non-critical errors
+      if (event.error !== "aborted" && this.state === "listening") {
+        console.log("[VoiceChat] Auto-restarting recognition after error");
+        setTimeout(() => {
+          if (this.state === "listening") {
+            try {
+              this.recognition?.start();
+            } catch (e) {
+              console.error("[VoiceChat] Failed to restart recognition:", e);
+            }
+          }
+        }, 100);
+      }
+    };
+
+    this.recognition.onend = () => {
+      console.log("[VoiceChat] Recognition ended");
+      
+      // Auto-restart if we're still in listening state
+      if (this.state === "listening") {
+        console.log("[VoiceChat] Auto-restarting recognition");
+        setTimeout(() => {
+          if (this.state === "listening") {
+            try {
+              this.recognition?.start();
+            } catch (e) {
+              console.error("[VoiceChat] Failed to restart recognition:", e);
+            }
+          }
+        }, 100);
+      }
+    };
+
+    // Initialize audio context for volume monitoring
+    try {
+      this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      this.mediaStream = await navigator.mediaDevices.getUserMedia({ 
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        } 
+      });
+      
+      const source = this.audioContext.createMediaStreamSource(this.mediaStream);
+      this.analyser = this.audioContext.createAnalyser();
+      this.analyser.fftSize = 256;
+      source.connect(this.analyser);
+
+      console.log("[VoiceChat] Audio context initialized with noise reduction");
+    } catch (error) {
+      console.warn("[VoiceChat] Failed to initialize audio monitoring:", error);
+    }
+
+    this.isInitialized = true;
+  }
+
+  async start(ttsPreferences?: TTSPreferences | null): Promise<void> {
+    if (!this.isInitialized) {
+      await this.initialize();
+    }
+
+    if (this.state !== "idle") {
+      console.warn("[VoiceChat] Already active, ignoring start request");
+      return;
+    }
+
+    // CRITICAL: Stop any ongoing TTS before starting to listen
+    console.log("[VoiceChat] Stopping any ongoing TTS before starting");
+    hybridTtsService.stop();
+    await new Promise(resolve => setTimeout(resolve, 300)); // Wait for TTS to fully stop
+
+    // Start with a greeting
+    this.setState("speaking");
+    console.log("[VoiceChat] Speaking greeting");
+    
+    try {
+      await hybridTtsService.speak(this.greetingText, ttsPreferences || null, "general");
+      
+      // Wait for TTS to finish before starting to listen
+      await new Promise<void>((resolve) => {
+        const checkTTS = setInterval(() => {
+          if (!hybridTtsService["isPlaying"]) {
+            clearInterval(checkTTS);
+            resolve();
+          }
+        }, 100);
+        
+        // Timeout after 5 seconds
+        setTimeout(() => {
+          clearInterval(checkTTS);
+          resolve();
+        }, 5000);
+      });
+      
+      console.log("[VoiceChat] Greeting finished, starting to listen");
+    } catch (error) {
+      console.error("[VoiceChat] Error speaking greeting:", error);
+    }
+
+    // Now start listening
+    this.setState("listening");
+    this.startVolumeMonitoring();
+    
+    try {
+      this.recognition?.start();
+    } catch (error) {
+      console.error("[VoiceChat] Failed to start recognition:", error);
+      if (this.callbacks.onError) {
+        this.callbacks.onError("Failed to start voice recognition");
+      }
+      this.setState("idle");
+    }
+  }
+
+  async stop(): Promise<void> {
+    console.log("[VoiceChat] Stopping voice chat");
+    
+    // Stop recognition
+    if (this.recognition) {
+      try {
+        this.recognition.stop();
+      } catch (e) {
+        console.warn("[VoiceChat] Error stopping recognition:", e);
+      }
+    }
+
+    // Stop TTS
+    hybridTtsService.stop();
+
+    // Stop volume monitoring
+    this.stopVolumeMonitoring();
+
+    // Clear speech timeout
+    if (this.speechTimeoutId) {
+      clearTimeout(this.speechTimeoutId);
+      this.speechTimeoutId = null;
+    }
+
+    this.setState("idle");
+  }
+
+  /**
+   * CRITICAL: Pause listening while agent is speaking to prevent voice loops
+   */
+  async pauseForSpeech(): Promise<void> {
+    if (this.state !== "listening") return;
+
+    console.log("[VoiceChat] Pausing listening for speech output");
+    this.setState("speaking");
+    
+    // Stop recognition temporarily
+    if (this.recognition) {
+      try {
+        this.recognition.stop();
+      } catch (e) {
+        console.warn("[VoiceChat] Error stopping recognition:", e);
+      }
+    }
+  }
+
+  /**
+   * Resume listening after agent finishes speaking
+   */
+  async resumeAfterSpeech(): Promise<void> {
+    if (this.state !== "speaking") return;
+
+    console.log("[VoiceChat] Resuming listening after speech");
+    
+    // Wait a moment for audio to fully clear
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    this.setState("listening");
+    
+    // Restart recognition
+    if (this.recognition) {
+      try {
+        this.recognition.start();
+      } catch (e) {
+        console.warn("[VoiceChat] Error restarting recognition:", e);
+      }
+    }
+  }
+
+  private startVolumeMonitoring() {
+    if (!this.analyser || this.volumeCheckInterval !== null) return;
+
+    const dataArray = new Uint8Array(this.analyser.frequencyBinCount);
+    
+    this.volumeCheckInterval = window.setInterval(() => {
+      if (!this.analyser || this.state !== "listening") return;
+
+      this.analyser.getByteFrequencyData(dataArray);
+      
+      // Calculate average volume (0-1)
+      const average = dataArray.reduce((sum, value) => sum + value, 0) / dataArray.length;
+      const normalizedLevel = average / 255;
+
+      if (this.callbacks.onVolumeChange) {
+        this.callbacks.onVolumeChange(normalizedLevel);
+      }
+    }, 50);
+  }
+
+  private stopVolumeMonitoring() {
+    if (this.volumeCheckInterval !== null) {
+      clearInterval(this.volumeCheckInterval);
+      this.volumeCheckInterval = null;
+    }
+  }
+
+  async cleanup(): Promise<void> {
+    await this.stop();
+
+    if (this.mediaStream) {
+      this.mediaStream.getTracks().forEach(track => track.stop());
+      this.mediaStream = null;
+    }
+
+    if (this.audioContext) {
+      await this.audioContext.close();
+      this.audioContext = null;
+    }
+
+    this.analyser = null;
+    this.recognition = null;
+    this.isInitialized = false;
+  }
+
+  setGreeting(text: string) {
+    this.greetingText = text;
+  }
+}
+
+export const voiceChatService = new VoiceChatService();

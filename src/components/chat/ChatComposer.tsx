@@ -2,7 +2,6 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Mic, MicOff, ArrowUp, Loader2, Sparkles, Moon, Heart, Eye } from "lucide-react";
 import { VoiceVisualizer } from "@/components/chat/VoiceVisualizer";
-import { useEffect, useRef } from "react";
 
 interface ChatComposerProps {
   input: string;
@@ -27,55 +26,10 @@ export function ChatComposer({
   compact = false,
   micLevel = 0,
 }: ChatComposerProps) {
-  const ttsPlayingRef = useRef(false);
-  const shouldResumeListeningRef = useRef(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const handleTTSStart = () => {
-      ttsPlayingRef.current = true;
-      if (listening) {
-        shouldResumeListeningRef.current = true;
-        toggleListening();
-      }
-    };
-
-    const handleTTSEnd = () => {
-      ttsPlayingRef.current = false;
-      if (shouldResumeListeningRef.current) {
-        shouldResumeListeningRef.current = false;
-        toggleListening();
-      }
-    };
-
-    window.addEventListener("tts:start", handleTTSStart);
-    window.addEventListener("tts:end", handleTTSEnd);
-
-    return () => {
-      window.removeEventListener("tts:start", handleTTSStart);
-      window.removeEventListener("tts:end", handleTTSEnd);
-    };
-  }, [listening, toggleListening]);
-
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !isLoading) {
       e.preventDefault();
       onSend();
-    }
-  };
-
-  const handleVoiceChatToggle = () => {
-    const newListeningState = !listening;
-    
-    if (newListeningState && ttsPlayingRef.current) {
-      return;
-    }
-    
-    toggleListening();
-    
-    if (!newListeningState) {
-      shouldResumeListeningRef.current = false;
     }
   };
 
@@ -96,13 +50,13 @@ export function ChatComposer({
                   : "Ask me anything about your Thrive Wealthy Life journey..."
             }
             className="min-h-[44px] max-h-20 resize-none bg-muted/50 border-muted rounded-xl text-sm leading-relaxed overflow-y-auto px-3 py-2 pr-12"
-            disabled={isLoading}
+            disabled={isLoading || listening}
           />
         </div>
 
         <Button
           onClick={onSend}
-          disabled={!input.trim() || isLoading}
+          disabled={!input.trim() || isLoading || listening}
           size="icon"
           className="flex-shrink-0 h-10 w-10 rounded-full bg-gradient-to-r from-emerald-600 to-blue-600 hover:opacity-90 text-white disabled:opacity-50 shadow-md"
           aria-label="Send message"
@@ -192,7 +146,7 @@ export function ChatComposer({
         <Button
           type="button"
           variant={listening ? "secondary" : "ghost"}
-          onClick={handleVoiceChatToggle}
+          onClick={toggleListening}
           disabled={isLoading}
           className={`relative flex-shrink-0 h-8 px-3 rounded-full gap-1.5 text-xs ${
             listening
