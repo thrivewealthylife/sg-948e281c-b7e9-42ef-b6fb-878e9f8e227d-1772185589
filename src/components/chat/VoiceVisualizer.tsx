@@ -37,7 +37,7 @@ export function VoiceVisualizer({
           if (inputLevel !== undefined && active) {
             const base = Math.max(0.02, Math.min(1, inputLevel));
             return prev.map((v, i) => {
-              const spread = 0.6 + ((i % 5) * 0.08); // gentle variation across bars
+              const spread = 0.6 + ((i % 5) * 0.08);
               const target = Math.max(0.08, Math.min(1, base * spread * (0.85 + Math.random() * 0.25)));
               return v + (target - v) * 0.4;
             });

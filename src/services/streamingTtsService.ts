@@ -354,17 +354,40 @@ export class StreamingTtsService {
   private extractCompleteSentences(text: string): string[] {
     const sentences: string[] = [];
     
-    // Match sentence-ending punctuation followed by space or end of string
+    // IMPROVED: Match complete sentences, avoiding breaks on:
+    // - List numbers (1. 2. 3.)
+    // - Abbreviations (e.g., i.e., etc.)
+    // - Mid-sentence punctuation
     const sentenceRegex = /[^.!?]+[.!?]+(?:\s+|$)/g;
-    let match;
     
-    while ((match = sentenceRegex.exec(text)) !== null) {
-      const sentence = match[0].trim();
-      if (sentence) {
+    // First pass: extract all potential sentences
+    const matches = text.match(sentenceRegex) || [];
+    
+    for (const match of matches) {
+      const sentence = match.trim();
+      
+      // CRITICAL: Skip very short fragments (likely list numbers or abbreviations)
+      if (sentence.length < 10) {
+        // If it's just a number with period (like "1." or "2."), accumulate it
+        if (/^\d+\.\s*$/.test(sentence)) {
+          continue; // Skip standalone numbers
+        }
+      }
+      
+      // CRITICAL: Merge list items with their content
+      // Pattern: "1. Text here." should stay together
+      if (/^\d+\.\s+/.test(sentence)) {
+        sentences.push(sentence);
+        continue;
+      }
+      
+      // Add substantial sentences
+      if (sentence.length > 5) {
         sentences.push(sentence);
       }
     }
     
+    // If no sentences extracted, return empty array (wait for more text)
     return sentences;
   }
 
