@@ -61,6 +61,10 @@
     "editProfile": "Modifier le profil",
     "changePhoto": "Changer la photo",
     "dayStreak": "{{count}} jours consécutifs",
+    "uploadError": "Veuillez sélectionner un fichier image (JPG, PNG, GIF, etc.)",
+    "fileTooLarge": "Veuillez sélectionner une image de moins de 5 Mo",
+    "photoUpdated": "Votre photo de profil a été mise à jour",
+    "uploadFailed": "Une erreur inattendue s'est produite",
     "stats": {
       "totalStreakDays": "Total de jours consécutifs",
       "meditationStreak": "Série de méditations",
@@ -70,6 +74,7 @@
     "activities": {
       "yourActivities": "Vos activités",
       "trackProgress": "Suivez vos progrès dans toutes vos pratiques",
+      "tools": "Outils",
       "affirmations": "Affirmations",
       "meditations": "Méditations",
       "gratitude": "Gratitude",
@@ -83,19 +88,39 @@
       "subtitle": "Débloquez des récompenses en progressant",
       "percentComplete": "{{percent}}% complété",
       "locked": "Verrouillé",
-      "unlocked": "Débloqué"
+      "unlocked": "Débloqué",
+      "firstSteps": "Premiers pas",
+      "firstStepsDesc": "Vous avez créé votre première affirmation",
+      "meditationMaster": "Maître de la méditation",
+      "meditationMasterDesc": "7 jours de méditation consécutifs",
+      "gratefulHeart": "Cœur reconnaissant",
+      "gratefulHeartDesc": "10 entrées de gratitude",
+      "journalingPro": "Pro du journal",
+      "journalingProDesc": "Écrivez 20 entrées de journal",
+      "habitHero": "Héros des habitudes",
+      "habitHeroDesc": "30 jours d'habitude consécutifs",
+      "visionArchitect": "Architecte de vision",
+      "visionArchitectDesc": "Créez 5 tableaux de vision"
     },
     "upgrade": {
       "unlockPotential": "Libérez votre plein potentiel",
-      "premiumFeatures": "Accédez au coaching IA illimité, aux analyses avancées et à l'accompagnement personnalisé",
+      "premiumFeatures": "Passez à Premium pour des séances de visualisation avancées, des analyses de journal propulsées par l'IA, un créateur de tableau de vision, un suivi des habitudes et un stockage cloud illimité.",
       "upgradeToPremium": "Passer à Premium"
     },
-    "planStatus": {
-      "updating": "Mise à jour de votre plan",
-      "processingPayment": "Nous confirmons votre abonnement",
+    "plan": {
       "free": "Gratuit",
       "premium": "Premium",
-      "lifetime": "À vie"
+      "lifetime": "À vie",
+      "member": "Membre"
+    },
+    "planStatus": {
+      "updating": "Mise à jour de votre plan...",
+      "processingPayment": "Nous confirmons votre abonnement. Cela prend généralement quelques secondes."
+    },
+    "updatingPlan": {
+      "title": "Mise à jour de votre plan...",
+      "description": "Nous confirmons votre abonnement. Cela prend généralement quelques secondes.",
+      "checking": "Vérification... (Tentative {{count}}/5)"
     }
   },
 

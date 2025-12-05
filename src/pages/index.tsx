@@ -28,6 +28,7 @@ import {
   CarouselItem,
   type CarouselApi,
 } from "@/components/ui/carousel";
+import { useI18n } from "@/contexts/I18nContext";
 
 // Lazy load heavy components that are below the fold
 const MotivationalStrip = lazy(() => import("@/components/MotivationalStrip").then(m => ({ default: m.MotivationalStrip })));
@@ -71,6 +72,7 @@ function SectionSkeleton() {
 export default function HomePage() {
   const { user, profile, loading: authLoading } = useUniversalAuth();
   const router = useRouter();
+  const { t } = useI18n();
   const [activeSessions, setActiveSessions] = useState<PipelineSessionWithPipeline[]>([]);
   const [todayStats, setTodayStats] = useState({
     completedSessions: 0,
@@ -174,7 +176,7 @@ export default function HomePage() {
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
       console.error("Error starting journey:", error);
-      alert(`Failed to start journey: ${errorMessage}`);
+      alert(t('common.error') + `: ${errorMessage}`);
     }
   };
 
@@ -196,10 +198,10 @@ export default function HomePage() {
     const hour = new Date().getHours();
     const name = profile?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "there";
     
-    if (hour >= 5 && hour < 12) return { text: "Good Morning", name };
-    if (hour >= 12 && hour < 18) return { text: "Good Afternoon", name };
-    if (hour >= 18 && hour < 22) return { text: "Good Evening", name };
-    return { text: "Still up", name };
+    if (hour >= 5 && hour < 12) return { text: t('home.greeting.morning'), name };
+    if (hour >= 12 && hour < 18) return { text: t('home.greeting.afternoon'), name };
+    if (hour >= 18 && hour < 22) return { text: t('home.greeting.evening'), name };
+    return { text: t('home.greeting.morning'), name }; // Fallback
   };
 
   const getContextualMessage = () => {
@@ -208,74 +210,42 @@ export default function HomePage() {
     const hasCompletedToday = todayStats.completedSessions > 0;
     const hasStreak = todayStats.streak > 0;
 
-    const randomMessage = (messages: Array<{primary: string; secondary: string}>) => {
-      return messages[Math.floor(Math.random() * messages.length)];
-    };
+    // Note: For a fully rigorous implementation, these complex logic strings should be moved to translation files.
+    // For now, we'll translate the CTAs and main headers, but dynamic logic strings might need a larger refactor
+    // or extensive localization keys.
 
     if (selectedMood === "stressed" || selectedMood === "anxious" || selectedMood === "overwhelmed") {
-      const messages = [
-        {
-          primary: "I see you're feeling tense. Let's shift that energy right now.",
-          secondary: "An 8-minute Emotional Reset will help you feel calm and centered again."
-        },
-        {
-          primary: "Feeling overwhelmed? You're about to feel so much lighter.",
-          secondary: "Take 8 minutes to release that tension and find your center."
-        },
-      ];
-      const selected = randomMessage(messages);
       return {
-        primary: selected.primary,
-        secondary: selected.secondary,
-        cta: "Start Emotional Reset",
+        primary: t('home.moodResponse.stressed.primary', "I see you're feeling tense. Let's shift that energy right now."),
+        secondary: t('home.moodResponse.stressed.secondary', "An 8-minute Emotional Reset will help you feel calm and centered again."),
+        cta: t('home.moodResponse.stressed.cta', "Start Emotional Reset"),
         action: () => startJourney("EmotionalReset")
       };
     }
 
     if (selectedMood === "tired") {
-      const messages = [
-        {
-          primary: "Feeling low energy? Let's recharge your mind and body.",
-          secondary: "A quick energizing practice will help you feel refreshed and ready."
-        },
-      ];
-      const selected = randomMessage(messages);
       return {
-        primary: selected.primary,
-        secondary: selected.secondary,
-        cta: "Recharge Now",
+        primary: t('home.moodResponse.tired.primary', "Feeling low energy? Let's recharge your mind and body."),
+        secondary: t('home.moodResponse.tired.secondary', "A quick energizing practice will help you feel refreshed and ready."),
+        cta: t('home.moodResponse.tired.cta', "Recharge Now"),
         action: () => startJourney("DailyAlignment")
       };
     }
 
     if (selectedMood === "energized" || selectedMood === "focused") {
-      const messages = [
-        {
-          primary: "You're in a powerful state! Let's channel this energy into transformation.",
-          secondary: "Your mind is sharp - perfect time for deep inner work."
-        },
-      ];
-      const selected = randomMessage(messages);
       return {
-        primary: selected.primary,
-        secondary: selected.secondary,
-        cta: "Start Deep Practice",
+        primary: t('home.moodResponse.energized.primary', "You're in a powerful state! Let's channel this energy into transformation."),
+        secondary: t('home.moodResponse.energized.secondary', "Your mind is sharp - perfect time for deep inner work."),
+        cta: t('home.moodResponse.energized.cta', "Start Deep Practice"),
         action: () => startJourney("QuantumAlignment")
       };
     }
 
     if (selectedMood === "grateful" || selectedMood === "peaceful") {
-      const messages = [
-        {
-          primary: "Beautiful energy! Let's amplify this gratitude and peace.",
-          secondary: "Deepening this state will create lasting transformation."
-        },
-      ];
-      const selected = randomMessage(messages);
       return {
-        primary: selected.primary,
-        secondary: selected.secondary,
-        cta: "Deepen Your Peace",
+        primary: t('home.moodResponse.peaceful.primary', "Beautiful energy! Let's amplify this gratitude and peace."),
+        secondary: t('home.moodResponse.peaceful.secondary', "Deepening this state will create lasting transformation."),
+        cta: t('home.moodResponse.peaceful.cta', "Deepen Your Peace"),
         action: () => startJourney("NightReset")
       };
     }
@@ -285,54 +255,60 @@ export default function HomePage() {
       const steps = session.pipeline.steps || [];
       const stepsLeft = steps.length - (session.state?.completed_steps?.length || 0);
       return {
-        primary: "You started your transformation earlier — let's finish what you began.",
-        secondary: `${stepsLeft} more ${stepsLeft === 1 ? "step" : "steps"} to complete today's journey.`,
-        cta: "Continue Session",
+        primary: t('home.contextual.activeSession.primary', "You started your transformation earlier — let's finish what you began."),
+        secondary: t('home.contextual.activeSession.secondary', { count: stepsLeft }, `${stepsLeft} more steps to complete today's journey.`),
+        cta: t('home.contextual.activeSession.cta', "Continue Session"),
         action: () => resumeSession(session.id)
       };
     }
 
     if (hasCompletedToday) {
       return {
-        primary: `You crushed it today! Completed ${todayStats.completedSessions} ${todayStats.completedSessions === 1 ? "session" : "sessions"}, ${todayStats.totalMinutes} minutes invested.`,
-        secondary: "Ready for more transformation work, or shall we celebrate your wins?",
-        cta: "Explore More",
+        primary: t('home.contextual.completed.primary', { count: todayStats.completedSessions, minutes: todayStats.totalMinutes }, `You crushed it today! Completed ${todayStats.completedSessions} sessions, ${todayStats.totalMinutes} minutes invested.`),
+        secondary: t('home.contextual.completed.secondary', "Ready for more transformation work, or shall we celebrate your wins?"),
+        cta: t('home.contextual.completed.cta', "Explore More"),
         action: () => startJourney("MentalClarity")
       };
     }
 
     if (hour >= 5 && hour < 12) {
-      const time = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+      const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
       return {
-        primary: `It's ${time} — Perfect time to align your energy for the day ahead.`,
-        secondary: hasStreak ? `Start your Morning Routine and keep your ${todayStats.streak}-day streak alive` : "Start your Morning Routine and set the tone for success",
-        cta: "Start Morning Routine",
+        primary: t('home.contextual.morning.primary', { time }, `It's ${time} — Perfect time to align your energy for the day ahead.`),
+        secondary: hasStreak 
+          ? t('home.contextual.morning.streak', { count: todayStats.streak }, `Start your Morning Routine and keep your ${todayStats.streak}-day streak alive`)
+          : t('home.contextual.morning.secondary', "Start your Morning Routine and set the tone for success"),
+        cta: t('home.contextual.morning.cta', "Start Morning Routine"),
         action: () => startJourney("DailyAlignment")
       };
     }
 
     if (hour >= 12 && hour < 18) {
       return {
-        primary: "Midday energy dip? Time to recharge and refocus.",
-        secondary: hasStreak ? `A quick reset will keep your ${todayStats.streak}-day streak alive` : "A 5-minute reset can transform your afternoon.",
-        cta: "Start Quick Reset",
+        primary: t('home.contextual.afternoon.primary', "Midday energy dip? Time to recharge and refocus."),
+        secondary: hasStreak 
+          ? t('home.contextual.afternoon.streak', { count: todayStats.streak }, `A quick reset will keep your ${todayStats.streak}-day streak alive`)
+          : t('home.contextual.afternoon.secondary', "A 5-minute reset can transform your afternoon."),
+        cta: t('home.contextual.afternoon.cta', "Start Quick Reset"),
         action: () => startJourney("EmotionalReset")
       };
     }
 
     if (hour >= 18 && hour < 22) {
       return {
-        primary: "Time to transition from doing to being.",
-        secondary: hasStreak ? `End your day strong with an evening practice and maintain that ${todayStats.streak}-day streak` : "An evening practice helps you release and restore.",
-        cta: "Start Evening Practice",
+        primary: t('home.contextual.evening.primary', "Time to transition from doing to being."),
+        secondary: hasStreak 
+          ? t('home.contextual.evening.streak', { count: todayStats.streak }, `End your day strong with an evening practice and maintain that ${todayStats.streak}-day streak`)
+          : t('home.contextual.evening.secondary', "An evening practice helps you release and restore."),
+        cta: t('home.contextual.evening.cta', "Start Evening Practice"),
         action: () => startJourney("NightReset")
       };
     }
 
     return {
-      primary: "Rest is part of the transformation.",
-      secondary: "Perhaps a gentle reflection before sleep?",
-      cta: "Gentle Reflection",
+      primary: t('home.contextual.night.primary', "Rest is part of the transformation."),
+      secondary: t('home.contextual.night.secondary', "Perhaps a gentle reflection before sleep?"),
+      cta: t('home.contextual.night.cta', "Gentle Reflection"),
       action: () => startJourney("NightReset")
     };
   };
@@ -427,9 +403,9 @@ export default function HomePage() {
                 </div>
                 <div>
                   <CardTitle className="text-xl font-bold text-foreground">
-                    Continue Your Journey
+                    {t('home.continueJourney')}
                   </CardTitle>
-                  <CardDescription className="text-sm">Pick up where you left off</CardDescription>
+                  <CardDescription className="text-sm">{t('home.pickUpWhereLeft', "Pick up where you left off")}</CardDescription>
                 </div>
               </div>
             </CardHeader>
@@ -454,7 +430,7 @@ export default function HomePage() {
                                 <span className="text-foreground">{pipeline.name}</span>
                               </h3>
                               <p className="text-sm text-muted-foreground">
-                                {(session as any).current_step || 0} of {pipeline.steps.length} steps • {Math.round(progress)}% done
+                                {t('home.stepsProgress', { current: (session as any).current_step || 0, total: pipeline.steps.length, percent: Math.round(progress) }, `${(session as any).current_step || 0} of ${pipeline.steps.length} steps • ${Math.round(progress)}% done`)}
                               </p>
                             </div>
                           </div>
@@ -470,7 +446,7 @@ export default function HomePage() {
                             className="w-full bg-secondary hover:bg-primary text-secondary-foreground hover:text-primary-foreground font-bold shadow-md group-hover:shadow-primary/40 transition-colors"
                           >
                             <Play className="h-4 w-4 mr-1.5" />
-                            Continue
+                            {t('common.continue', "Continue")}
                           </Button>
                         </div>
                       </CarouselItem>

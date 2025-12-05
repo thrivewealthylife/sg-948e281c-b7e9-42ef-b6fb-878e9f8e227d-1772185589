@@ -26,7 +26,7 @@ interface I18nContextValue {
   language: Language;
   dir: Direction;
   changeLanguage: (lang: Language) => void;
-  t: (key: string, fallback?: string) => string;
+  t: (key: string, params?: Record<string, string | number> | string, fallback?: string) => string;
 }
 
 const I18nContext = createContext<I18nContextValue | undefined>(undefined);
@@ -63,10 +63,24 @@ export function I18nProvider({ children, defaultLang = "en" }: I18nProviderProps
   }, []);
 
   const t = useCallback(
-    (key: string, fallback?: string) => {
+    (key: string, params?: Record<string, string | number> | string, fallback?: string) => {
       const dict = dictionaries[lang] || dictionaries.en;
-      const val = getNested(dict, key);
-      return typeof val === "string" ? val : fallback ?? key;
+      let val = getNested(dict, key);
+      
+      // Handle fallback if val is missing
+      if (typeof val !== "string") {
+        if (typeof params === 'string') return params; // params is fallback
+        return fallback ?? key;
+      }
+
+      // Handle interpolation
+      if (params && typeof params === 'object') {
+        Object.entries(params).forEach(([k, v]) => {
+          val = val.replace(new RegExp(`{{${k}}}`, "g"), String(v));
+        });
+      }
+
+      return val;
     },
     [lang]
   );

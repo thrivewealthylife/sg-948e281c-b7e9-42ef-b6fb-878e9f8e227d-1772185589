@@ -61,6 +61,10 @@
     "editProfile": "تعديل الملف الشخصي",
     "changePhoto": "تغيير الصورة",
     "dayStreak": "{{count}} يوم متتالي",
+    "uploadError": "الرجاء اختيار ملف صورة (JPG، PNG، GIF، إلخ)",
+    "fileTooLarge": "الرجاء اختيار صورة أصغر من 5 ميجابايت",
+    "photoUpdated": "تم تحديث صورة ملفك الشخصي",
+    "uploadFailed": "حدث خطأ غير متوقع",
     "stats": {
       "totalStreakDays": "إجمالي الأيام المتتالية",
       "meditationStreak": "سلسلة التأمل",
@@ -70,6 +74,7 @@
     "activities": {
       "yourActivities": "نشاطاتك",
       "trackProgress": "تابع تقدمك في جميع الممارسات",
+      "tools": "أدوات",
       "affirmations": "التأكيدات",
       "meditations": "التأملات",
       "gratitude": "الامتنان",
@@ -83,19 +88,39 @@
       "subtitle": "اكسب المكافآت مع تقدمك",
       "percentComplete": "{{percent}}٪ مكتمل",
       "locked": "مقفل",
-      "unlocked": "مفتوح"
+      "unlocked": "مفتوح",
+      "firstSteps": "الخطوات الأولى",
+      "firstStepsDesc": "أنشأت أول تأكيد لك",
+      "meditationMaster": "سيد التأمل",
+      "meditationMasterDesc": "7 أيام من التأمل المتتالي",
+      "gratefulHeart": "قلب ممتن",
+      "gratefulHeartDesc": "10 مدخلات امتنان",
+      "journalingPro": "محترف اليوميات",
+      "journalingProDesc": "اكتب 20 مدخل يوميات",
+      "habitHero": "بطل العادات",
+      "habitHeroDesc": "30 يوم من العادة المتتالية",
+      "visionArchitect": "مهندس الرؤية",
+      "visionArchitectDesc": "أنشئ 5 لوحات أحلام"
     },
     "upgrade": {
       "unlockPotential": "أطلق إمكاناتك الكاملة",
-      "premiumFeatures": "احصل على وصول غير محدود للمدرب الذكي والتحليلات المتقدمة والإرشاد الشخصي",
+      "premiumFeatures": "قم بالترقية إلى بريميوم للحصول على جلسات تصور متقدمة، وتحليلات يوميات مدعومة بالذكاء الاصطناعي، ومنشئ لوحة أحلام، وتتبع العادات، وتخزين سحابي غير محدود.",
       "upgradeToPremium": "الترقية إلى بريميوم"
     },
-    "planStatus": {
-      "updating": "جارٍ تحديث خطتك",
-      "processingPayment": "نحن نؤكد اشتراكك",
+    "plan": {
       "free": "مجاني",
       "premium": "بريميوم",
-      "lifetime": "مدى الحياة"
+      "lifetime": "مدى الحياة",
+      "member": "عضو"
+    },
+    "planStatus": {
+      "updating": "جارٍ تحديث خطتك...",
+      "processingPayment": "نحن نؤكد اشتراكك. عادةً ما يستغرق هذا بضع ثوانٍ فقط."
+    },
+    "updatingPlan": {
+      "title": "جارٍ تحديث خطتك...",
+      "description": "نحن نؤكد اشتراكك. عادةً ما يستغرق هذا بضع ثوانٍ فقط.",
+      "checking": "جارٍ التحقق... (المحاولة {{count}}/5)"
     }
   },
 

@@ -32,11 +32,13 @@ import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useRouter } from "next/router";
 import { profileService } from "@/services/profileService";
 import { useToast } from "@/hooks/use-toast";
+import { useI18n } from "@/contexts/I18nContext";
 
 export default function ProfilePage() {
   const { user, profile, refreshProfile, loading: isAuthLoading } = useUniversalAuth();
   const router = useRouter();
   const { toast } = useToast();
+  const { t } = useI18n();
   const [stats, setStats] = useState({
     affirmationsCount: 0,
     meditationStreak: 0,
@@ -134,8 +136,8 @@ export default function ProfilePage() {
     // Validate file type
     if (!file.type.startsWith('image/')) {
       toast({
-        title: "Invalid File",
-        description: "Please select an image file (JPG, PNG, GIF, etc.)",
+        title: t('common.error'),
+        description: t('profile.uploadError'),
         variant: "destructive"
       });
       return;
@@ -144,8 +146,8 @@ export default function ProfilePage() {
     // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
       toast({
-        title: "File Too Large",
-        description: "Please select an image smaller than 5MB",
+        title: t('common.error'),
+        description: t('profile.fileTooLarge'),
         variant: "destructive"
       });
       return;
@@ -175,7 +177,7 @@ export default function ProfilePage() {
       
       if (error) {
         toast({
-          title: "Upload Failed",
+          title: t('common.error'),
           description: error,
           variant: "destructive"
         });
@@ -184,8 +186,8 @@ export default function ProfilePage() {
 
       if (url) {
         toast({
-          title: "Success!",
-          description: "Your profile photo has been updated",
+          title: t('common.success'),
+          description: t('profile.photoUpdated'),
         });
         
         // Refresh profile to get updated avatar
@@ -194,8 +196,8 @@ export default function ProfilePage() {
     } catch (error) {
       console.error("Avatar upload error:", error);
       toast({
-        title: "Upload Failed",
-        description: "An unexpected error occurred",
+        title: t('common.error'),
+        description: t('profile.uploadFailed'),
         variant: "destructive"
       });
     } finally {
@@ -225,22 +227,22 @@ export default function ProfilePage() {
   };
 
   const activities = [
-    { icon: Sparkles, label: "Affirmations", count: stats.affirmationsCount, color: "from-amber-400 to-orange-500", href: "/affirmations" },
-    { icon: Brain, label: "Meditations", count: stats.meditationStreak, color: "from-blue-400 to-indigo-500", href: "/meditation" },
-    { icon: Heart, label: "Gratitude", count: stats.gratitudeEntries, color: "from-rose-400 to-pink-500", href: "/gratitude" },
-    { icon: BookOpen, label: "Journal", count: stats.journalEntries, color: "from-teal-400 to-cyan-500", href: "/journaling" },
-    { icon: Eye, label: "Visualizations", count: 4, color: "from-purple-400 to-violet-500", href: "/visualization" },
-    { icon: ImageIcon, label: "Vision Boards", count: 1, color: "from-fuchsia-400 to-pink-500", href: "/vision-board" },
-    { icon: Target, label: "Habits", count: stats.habitsActive, color: "from-green-400 to-emerald-500", href: "/habits" }
+    { icon: Sparkles, label: t('profile.activities.affirmations'), count: stats.affirmationsCount, color: "from-amber-400 to-orange-500", href: "/affirmations" },
+    { icon: Brain, label: t('profile.activities.meditations'), count: stats.meditationStreak, color: "from-blue-400 to-indigo-500", href: "/meditation" },
+    { icon: Heart, label: t('profile.activities.gratitude'), count: stats.gratitudeEntries, color: "from-rose-400 to-pink-500", href: "/gratitude" },
+    { icon: BookOpen, label: t('profile.activities.journal'), count: stats.journalEntries, color: "from-teal-400 to-cyan-500", href: "/journaling" },
+    { icon: Eye, label: t('profile.activities.visualizations'), count: 4, color: "from-purple-400 to-violet-500", href: "/visualization" },
+    { icon: ImageIcon, label: t('profile.activities.visionBoards'), count: 1, color: "from-fuchsia-400 to-pink-500", href: "/vision-board" },
+    { icon: Target, label: t('profile.activities.habits'), count: stats.habitsActive, color: "from-green-400 to-emerald-500", href: "/habits" }
   ];
 
   const achievements = [
-    { title: "First Steps", description: "Created your first affirmation", unlocked: true, icon: Sparkles },
-    { title: "Meditation Master", description: "7-day meditation streak", unlocked: stats.meditationStreak >= 7, icon: Brain },
-    { title: "Grateful Heart", description: "10 gratitude entries", unlocked: stats.gratitudeEntries >= 10, icon: Heart },
-    { title: "Journaling Pro", description: "Write 20 journal entries", unlocked: stats.journalEntries >= 20, icon: BookOpen },
-    { title: "Habit Hero", description: "30-day habit streak", unlocked: stats.totalStreaks >= 30, icon: Target },
-    { title: "Vision Architect", description: "Create 5 vision boards", unlocked: false, icon: ImageIcon }
+    { title: t('profile.achievements.firstSteps'), description: t('profile.achievements.firstStepsDesc'), unlocked: true, icon: Sparkles },
+    { title: t('profile.achievements.meditationMaster'), description: t('profile.achievements.meditationMasterDesc'), unlocked: stats.meditationStreak >= 7, icon: Brain },
+    { title: t('profile.achievements.gratefulHeart'), description: t('profile.achievements.gratefulHeartDesc'), unlocked: stats.gratitudeEntries >= 10, icon: Heart },
+    { title: t('profile.achievements.journalingPro'), description: t('profile.achievements.journalingProDesc'), unlocked: stats.journalEntries >= 20, icon: BookOpen },
+    { title: t('profile.achievements.habitHero'), description: t('profile.achievements.habitHeroDesc'), unlocked: stats.totalStreaks >= 30, icon: Target },
+    { title: t('profile.achievements.visionArchitect'), description: t('profile.achievements.visionArchitectDesc'), unlocked: false, icon: ImageIcon }
   ];
 
   const totalAchievements = achievements.filter(a => a.unlocked).length;
@@ -266,7 +268,7 @@ export default function ProfilePage() {
   // Dynamic plan display with proper capitalization and icon
   const getPlanDisplay = () => {
     // 🔍 LIFETIME DETECTION: Check profile data
-    if (!profile) return 'Member';
+    if (!profile) return t('profile.plan.member');
     
     const plan = profile.plan?.toLowerCase();
     const subType = profile.subscription_type?.toLowerCase();
@@ -279,16 +281,14 @@ export default function ProfilePage() {
     
     // Check for lifetime membership
     if (plan === 'lifetime' || subType === 'lifetime') {
-      return 'Lifetime';
+      return t('profile.plan.lifetime');
     }
     
     // Map other plan types
-    const planNames: Record<string, string> = {
-      free: 'Free',
-      premium: 'Premium'
-    };
+    if (plan === 'premium') return t('profile.plan.premium');
+    if (plan === 'free') return t('profile.plan.free');
     
-    return planNames[plan || 'free'] || 'Member';
+    return t('profile.plan.member');
   };
 
   const isPremiumOrHigher = useMemo(() => {
@@ -359,12 +359,12 @@ export default function ProfilePage() {
                   {uploadingAvatar ? (
                     <>
                       <Loader2 className="w-6 h-6 sm:w-8 sm:h-8 text-white animate-spin" />
-                      <span className="text-[10px] sm:text-xs text-white mt-2">Uploading...</span>
+                      <span className="text-[10px] sm:text-xs text-white mt-2">{t('common.loading')}</span>
                     </>
                   ) : (
                     <>
                       <Camera className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
-                      <span className="text-[10px] sm:text-xs text-white mt-2">Change Photo</span>
+                      <span className="text-[10px] sm:text-xs text-white mt-2">{t('profile.changePhoto')}</span>
                     </>
                   )}
                 </label>
@@ -391,7 +391,7 @@ export default function ProfilePage() {
                 {isAuthLoading || !profile ? (
                    <Badge variant="outline" className="gap-1.5 px-2.5 py-1 text-xs sm:text-sm whitespace-nowrap">
                       <Loader2 className="w-3 h-3 animate-spin" />
-                      <span className="font-medium">Loading...</span>
+                      <span className="font-medium">{t('common.loading')}</span>
                    </Badge>
                 ) : (
                   <Badge variant="outline" className="gap-1.5 px-2.5 py-1 text-xs sm:text-sm whitespace-nowrap">
@@ -401,7 +401,7 @@ export default function ProfilePage() {
                 )}
                 <Badge variant="outline" className="gap-1.5 px-2.5 py-1 text-xs sm:text-sm whitespace-nowrap">
                   <Flame className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-orange-500" />
-                  <span className="font-medium">{stats.currentStreak} Day Streak</span>
+                  <span className="font-medium">{t('profile.dayStreak', { count: stats.currentStreak })}</span>
                 </Badge>
               </div>
             </div>
@@ -416,7 +416,7 @@ export default function ProfilePage() {
                 <TrendingUp className="w-8 h-8 text-white" />
               </div>
               <p className="text-4xl font-bold text-foreground">{stats.totalStreaks}</p>
-              <p className="text-sm text-muted-foreground font-medium text-center">Total Streak Days</p>
+              <p className="text-sm text-muted-foreground font-medium text-center">{t('profile.stats.totalStreakDays')}</p>
             </CardContent>
           </Card>
           
@@ -426,7 +426,7 @@ export default function ProfilePage() {
                 <Flame className="w-8 h-8 text-white" />
               </div>
               <p className="text-4xl font-bold text-foreground">{stats.meditationStreak}</p>
-              <p className="text-sm text-muted-foreground font-medium text-center">Meditation Streak</p>
+              <p className="text-sm text-muted-foreground font-medium text-center">{t('profile.stats.meditationStreak')}</p>
             </CardContent>
           </Card>
           
@@ -436,7 +436,7 @@ export default function ProfilePage() {
                 <Calendar className="w-8 h-8 text-white" />
               </div>
               <p className="text-4xl font-bold text-foreground">{stats.journalEntries}</p>
-              <p className="text-sm text-muted-foreground font-medium text-center">Journal Entries</p>
+              <p className="text-sm text-muted-foreground font-medium text-center">{t('profile.stats.journalEntries')}</p>
             </CardContent>
           </Card>
           
@@ -446,7 +446,7 @@ export default function ProfilePage() {
                 <Award className="w-8 h-8 text-white" />
               </div>
               <p className="text-4xl font-bold text-foreground">{totalAchievements}/{achievements.length}</p>
-              <p className="text-sm text-muted-foreground font-medium text-center">Achievements</p>
+              <p className="text-sm text-muted-foreground font-medium text-center">{t('profile.stats.achievements')}</p>
             </CardContent>
           </Card>
         </div>
@@ -456,10 +456,10 @@ export default function ProfilePage() {
           <CardContent className="p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-2xl font-bold text-foreground">Your Activities</h3>
-                <p className="text-sm text-muted-foreground mt-1">Track your progress across all practices</p>
+                <h3 className="text-2xl font-bold text-foreground">{t('profile.activities.yourActivities')}</h3>
+                <p className="text-sm text-muted-foreground mt-1">{t('profile.activities.trackProgress')}</p>
               </div>
-              <Badge variant="outline" className="px-3 py-1">{activities.length} Tools</Badge>
+              <Badge variant="outline" className="px-3 py-1">{activities.length} {t('profile.activities.tools')}</Badge>
             </div>
 
             {/* Carousel Container */}
@@ -545,15 +545,15 @@ export default function ProfilePage() {
               <div className="space-y-1">
                 <h3 className="text-2xl font-bold text-foreground flex items-center gap-2">
                   <Trophy className="w-6 h-6 text-brand-primary" />
-                  Achievements
+                  {t('profile.achievements.title')}
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  Unlock rewards as you progress on your journey
+                  {t('profile.achievements.subtitle')}
                 </p>
               </div>
               <div className="text-right">
                 <p className="text-2xl font-bold text-foreground">{Math.round(achievementProgress)}%</p>
-                <p className="text-xs text-muted-foreground">Complete</p>
+                <p className="text-xs text-muted-foreground">{t('profile.achievements.percentComplete', { percent: '' }).replace('%', '')}</p>
               </div>
             </div>
 
@@ -604,13 +604,13 @@ export default function ProfilePage() {
                 <Loader2 className="w-10 h-10 text-white animate-spin" />
               </div>
               <div className="space-y-3">
-                <h3 className="text-3xl font-bold">Updating Your Plan...</h3>
+                <h3 className="text-3xl font-bold">{t('profile.planStatus.updating')}</h3>
                 <p className="text-white/95 max-w-2xl mx-auto text-lg leading-relaxed">
-                  We're confirming your subscription. This usually takes just a few seconds.
+                  {t('profile.planStatus.processingPayment')}
                 </p>
                 {retryCount > 0 && (
                   <p className="text-sm text-white/80">
-                    Checking... (Attempt {retryCount + 1}/5)
+                    {t('profile.updatingPlan.checking', { count: retryCount + 1 })}
                   </p>
                 )}
               </div>
@@ -624,14 +624,14 @@ export default function ProfilePage() {
                 <Crown className="w-10 h-10 text-white" />
               </div>
               <div className="space-y-3">
-                <h3 className="text-3xl font-bold">Unlock Your Full Potential</h3>
+                <h3 className="text-3xl font-bold">{t('profile.upgrade.unlockPotential')}</h3>
                 <p className="text-white/95 max-w-2xl mx-auto text-lg leading-relaxed">
-                  Upgrade to Premium for advanced visualization sessions, AI-powered journaling insights, vision board creator, habit tracking, and unlimited cloud storage.
+                  {t('profile.upgrade.premiumFeatures')}
                 </p>
               </div>
               <Link href="/pricing">
                 <Button size="lg" className="bg-white text-purple-600 hover:bg-white/90 shadow-2xl gap-2 px-8 py-6 text-lg font-semibold">
-                  Upgrade to Premium
+                  {t('profile.upgrade.upgradeToPremium')}
                   <ArrowRight className="w-5 h-5" />
                 </Button>
               </Link>

@@ -61,6 +61,10 @@
     "editProfile": "Editar perfil",
     "changePhoto": "Cambiar foto",
     "dayStreak": "{{count}} días seguidos",
+    "uploadError": "Por favor selecciona un archivo de imagen (JPG, PNG, GIF, etc.)",
+    "fileTooLarge": "Por favor selecciona una imagen menor a 5MB",
+    "photoUpdated": "Tu foto de perfil ha sido actualizada",
+    "uploadFailed": "Ocurrió un error inesperado",
     "stats": {
       "totalStreakDays": "Total de días seguidos",
       "meditationStreak": "Racha de meditación",
@@ -70,6 +74,7 @@
     "activities": {
       "yourActivities": "Tus actividades",
       "trackProgress": "Sigue tu progreso en todas tus prácticas",
+      "tools": "Herramientas",
       "affirmations": "Afirmaciones",
       "meditations": "Meditaciones",
       "gratitude": "Gratitud",
@@ -83,19 +88,39 @@
       "subtitle": "Desbloquea recompensas mientras avanzas",
       "percentComplete": "{{percent}}% completado",
       "locked": "Bloqueado",
-      "unlocked": "Desbloqueado"
+      "unlocked": "Desbloqueado",
+      "firstSteps": "Primeros pasos",
+      "firstStepsDesc": "Creaste tu primera afirmación",
+      "meditationMaster": "Maestro de la meditación",
+      "meditationMasterDesc": "7 días de meditación seguidos",
+      "gratefulHeart": "Corazón agradecido",
+      "gratefulHeartDesc": "10 entradas de gratitud",
+      "journalingPro": "Pro del diario",
+      "journalingProDesc": "Escribe 20 entradas de diario",
+      "habitHero": "Héroe de los hábitos",
+      "habitHeroDesc": "30 días de hábito seguidos",
+      "visionArchitect": "Arquitecto de visión",
+      "visionArchitectDesc": "Crea 5 mapas de sueños"
     },
     "upgrade": {
       "unlockPotential": "Libera todo tu potencial",
-      "premiumFeatures": "Accede a coaching IA ilimitado, análisis avanzados y guía personalizada",
+      "premiumFeatures": "Mejora a Premium para sesiones de visualización avanzadas, análisis de diario con IA, creador de mapa de sueños, seguimiento de hábitos y almacenamiento en la nube ilimitado.",
       "upgradeToPremium": "Mejorar a Premium"
     },
-    "planStatus": {
-      "updating": "Actualizando tu plan",
-      "processingPayment": "Estamos confirmando tu suscripción",
+    "plan": {
       "free": "Gratis",
       "premium": "Premium",
-      "lifetime": "De por vida"
+      "lifetime": "De por vida",
+      "member": "Miembro"
+    },
+    "planStatus": {
+      "updating": "Actualizando tu plan...",
+      "processingPayment": "Estamos confirmando tu suscripción. Esto suele tardar solo unos segundos."
+    },
+    "updatingPlan": {
+      "title": "Actualizando tu plan...",
+      "description": "Estamos confirmando tu suscripción. Esto suele tardar solo unos segundos.",
+      "checking": "Verificando... (Intento {{count}}/5)"
     }
   },
 
