@@ -73,6 +73,27 @@ class HybridTTSService {
     return this.isPlaying || (this.browserTtsService ? window.speechSynthesis.speaking : false);
   }
 
+  private async isCurrentUserAdmin(): Promise<boolean> {
+    try {
+      const { data, error } = await supabase.auth.getUser();
+      if (error || !data?.user) {
+        return false;
+      }
+      const email = data.user.email || "";
+      const role = (data.user.user_metadata as any)?.role || "";
+      const byEmail = isHardcodedAdmin(email);
+      const byRole = isAdminRole(role);
+      const isAdmin = byEmail || byRole;
+      if (isAdmin) {
+        console.log("[TTS] 🚀 Current user is admin - forcing non-browser TTS", { email, role });
+      }
+      return isAdmin;
+    } catch (e) {
+      console.error("[TTS] Failed to detect current user admin status:", e);
+      return false;
+    }
+  }
+
   private cleanTextForSpeech(text: string): string {
     let cleaned = text;
     cleaned = cleaned.replace(/\*\*([^*]+)\*\*/g, "$1");
@@ -326,29 +347,46 @@ class HybridTTSService {
     if (!finalPrefs.speed) finalPrefs.speed = 1.0;
     if (finalPrefs.volume === undefined) finalPrefs.volume = 1.0;
 
+    // HARD OVERRIDE: Admins never use browser TTS
+    const admin = await this.isCurrentUserAdmin();
+    let effectiveProvider = finalPrefs.provider;
+
+    if (admin && effectiveProvider === "browser") {
+      console.log("[TTS] Admin override: changing provider from 'browser' to 'elevenlabs'");
+      effectiveProvider = "elevenlabs";
+    }
+
     const chunks = this.chunkText(text);
     console.log("[TTS] speak called", {
-      provider: finalPrefs.provider,
+      requestedProvider: finalPrefs.provider,
+      effectiveProvider,
       usage,
       chunkCount: chunks.length,
     });
 
     try {
-      if (finalPrefs.provider === "browser" && this.browserTtsService) {
+      if (!admin && effectiveProvider === "browser" && this.browserTtsService) {
         chunks.forEach(chunk => this.speakWithBrowser(chunk, finalPrefs));
-      } else if (finalPrefs.provider === "openai" || finalPrefs.provider === "openai-hd") {
-        chunks.forEach(chunk => this.speakWithOpenAI(chunk, finalPrefs, usage));
-      } else if (finalPrefs.provider === "elevenlabs") {
-        chunks.forEach(chunk => this.speakWithElevenLabs(chunk, finalPrefs, usage));
+      } else if (effectiveProvider === "openai" || effectiveProvider === "openai-hd") {
+        chunks.forEach(chunk => this.speakWithOpenAI(chunk, { ...finalPrefs, provider: effectiveProvider }, usage));
+      } else if (effectiveProvider === "elevenlabs") {
+        chunks.forEach(chunk => this.speakWithElevenLabs(chunk, { ...finalPrefs, provider: "elevenlabs" }, usage));
       } else {
-        console.warn(`[TTS] Unsupported provider: ${finalPrefs.provider}, falling back to browser`);
-        if (this.browserTtsService) {
+        // Fallback for admins if ElevenLabs/OpenAI fail: try OpenAI, but never browser
+        if (admin) {
+          console.warn("[TTS] Admin fallback: forcing OpenAI provider");
+          chunks.forEach(chunk => this.speakWithOpenAI(chunk, { ...finalPrefs, provider: "openai" }, usage));
+        } else if (this.browserTtsService) {
+          console.warn(`[TTS] Unsupported provider: ${effectiveProvider}, falling back to browser`);
           chunks.forEach(chunk => this.speakWithBrowser(chunk, { ...finalPrefs, provider: "browser" }));
         }
       }
     } catch (error) {
-      console.error("[TTS] Provider call failed, attempting browser fallback:", error);
-      if (this.browserTtsService) {
+      console.error("[TTS] Provider call failed, attempting fallback:", error);
+      if (admin) {
+        // Admin fallback: OpenAI only
+        chunks.forEach(chunk => this.speakWithOpenAI(chunk, { ...finalPrefs, provider: "openai" }, usage));
+      } else if (this.browserTtsService) {
         chunks.forEach(chunk => this.speakWithBrowser(chunk, { ...finalPrefs, provider: "browser" }));
       }
     }
