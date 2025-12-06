@@ -27,6 +27,10 @@
     "removed": "Item removed successfully",
     "retry": "Retry",
     "tryAgain": "Try Again",
+    "continue": "Continue",
+    "signIn": "Sign In",
+    "tryRefresh": "Try refreshing the page",
+    "updateFailed": "Update failed",
     "itemCount": "{{count}} item",
     "itemCount_plural": "{{count}} items",
     "dayCount": "{{count}} day",
@@ -61,7 +65,12 @@
     "menu": "Menu",
     "main": "Main",
     "dailyExercises": "Daily Exercises",
-    "tagline": "Transform Your Life"
+    "tagline": "Transform Your Life",
+    "journal": "Journal",
+    "more": "More",
+    "searchTools": "Search Tools",
+    "wellnessTools": "Wellness Tools",
+    "wellnessToolsDesc": "Your daily wellness practices"
   },
   "exercises": {
     "meditation": {
@@ -104,7 +113,13 @@
     "adminAccess": "Admin Access",
     "freePlan": "Free Plan",
     "premiumPlan": "Premium",
-    "lifetimePlan": "Lifetime"
+    "lifetimePlan": "Lifetime",
+    "plan": "Plan",
+    "profileUpdated": "Profile Updated",
+    "profileUpdatedDesc": "Your profile has been updated successfully",
+    "refreshProfile": "Refresh Profile",
+    "refreshFailed": "Refresh Failed",
+    "refreshFailedDesc": "Could not refresh your profile. Please try again."
   },
 
   "home": {
@@ -119,6 +134,7 @@
     "pickUpWhereLeft": "Pick up where you left off",
     "continueJourney": "Continue Your Journey",
     "stepsProgress": "{{current}} of {{total}} steps • {{percent}}% done",
+    "howFeeling": "How are you feeling?",
     "moodResponse": {
       "stressed": {
         "primary": "I see you're feeling tense. Let's shift that energy right now.",
@@ -383,6 +399,9 @@
     "entryUpdated": "Entry Updated",
     "changesSaved": "Your changes have been saved.",
     "authRequired": "Please sign in to access your journal",
+    "browserNotSupported": "Voice input is not supported in your browser",
+    "voiceInputError": "Voice input error. Please try again.",
+    "updateFailed": "Failed to update entry",
     "moods": {
       "all": "All Moods",
       "neutral": "Neutral",
@@ -462,6 +481,7 @@
     "language": {
       "title": "Language",
       "description": "Choose your preferred language",
+      "selectLanguage": "Select Language",
       "confirmChange": "Would you like to change the language to",
       "confirm": "Yes, Change Language",
       "cancel": "Cancel",
