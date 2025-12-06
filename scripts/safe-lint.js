@@ -10,15 +10,19 @@
 const { execSync } = require('child_process');
 
 try {
-  console.log('Running Next.js lint...\n');
+  console.log('Running Next.js lint (filtering unsupported flags)...\n');
   
-  // Filter out any --quiet flags from process.argv
-  // The error checking tool may pass these automatically
-  const args = process.argv.slice(2).filter(arg => arg !== '--quiet');
+  // Get all arguments passed to this script
+  const args = process.argv.slice(2);
   
-  // Build the command with filtered args
-  const command = args.length > 0 
-    ? `next lint ${args.join(' ')}`
+  // Filter out problematic flags that Next.js 16 doesn't support
+  const filteredArgs = args.filter(arg => {
+    return arg !== '--quiet' && arg !== '-q';
+  });
+  
+  // If no args provided or only problematic flags were passed, use default
+  const command = filteredArgs.length > 0 
+    ? `next lint ${filteredArgs.join(' ')}`
     : 'next lint --fix';
   
   console.log(`Executing: ${command}\n`);
