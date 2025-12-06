@@ -89,6 +89,7 @@ class UnifiedAIBrain {
       useStreaming?: boolean;
       onChunk?: (chunk: string) => void;
       onTaskDetected?: (task: CoachingTask, confidence: number) => void;
+      language?: 'en' | 'fr' | 'es' | 'ar'; // NEW: User's language for AI responses
     }
   ): Promise<AIBrainResponse> {
     try {
@@ -115,7 +116,8 @@ class UnifiedAIBrain {
         {
           temperature: options?.temperature,
           useStreaming: options?.useStreaming,
-          onChunk: options?.onChunk
+          onChunk: options?.onChunk,
+          language: options?.language // NEW: Pass language to handler
         }
       );
 
@@ -276,6 +278,7 @@ class UnifiedAIBrain {
       temperature?: number;
       useStreaming?: boolean;
       onChunk?: (chunk: string) => void;
+      language?: 'en' | 'fr' | 'es' | 'ar'; // NEW: User's language
     }
   ): Promise<AIBrainResponse> {
     const { task, pillarSlug, requiresGrounding } = taskDetection;
@@ -350,10 +353,12 @@ class UnifiedAIBrain {
           memoryContext.pillarContext?.pillarId || pillarSlug
         );
         if (agentConfig) {
+          // 🌍 CRITICAL: Pass user's language to generate responses in their language
           systemPrompt = await pillarAgentService.buildGroundedSystemPrompt(
             agentConfig,
             userContext.userName,
-            memoryContext.pillarContext?.pillarId || ""
+            memoryContext.pillarContext?.pillarId || "",
+            options?.language || 'en' // NEW: Use user's language (default to English)
           );
         }
       }
@@ -388,6 +393,16 @@ class UnifiedAIBrain {
           userContext.userName,
           taskEnhancements[task]
         );
+      }
+      
+      // 🌍 NEW: Add language instruction to master agent prompt if language specified
+      if (options?.language && options.language !== 'en') {
+        const languageInstructions = {
+          'fr': '\n\n**CRITICAL: Respond in French. All your messages must be in French.**',
+          'es': '\n\n**CRITICAL: Respond in Spanish. All your messages must be in Spanish.**',
+          'ar': '\n\n**CRITICAL: Respond in Arabic. All your messages must be in Arabic.**'
+        };
+        systemPrompt += languageInstructions[options.language];
       }
     } else {
       systemPrompt += taskEnhancements[task];

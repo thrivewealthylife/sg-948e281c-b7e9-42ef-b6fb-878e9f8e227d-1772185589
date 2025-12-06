@@ -14,6 +14,7 @@ import { voiceChatService } from "@/services/voiceChatService";
 import { hybridTtsService, TTSPreferences } from "@/services/hybridTtsService";
 import { unifiedAIBrain, CoachingTask } from "@/services/unifiedAIBrain";
 import { StreamAdapter } from "@/lib/stream-adapter";
+import { useI18n } from "@/contexts/I18nContext";
 
 export type AICoachMessage = Omit<UIMessage, "role"> & {
   role: ServiceMessage["role"];
@@ -23,6 +24,7 @@ export type AICoachMessage = Omit<UIMessage, "role"> & {
 export default function AICoachPage() {
   const router = useRouter();
   const { user, profile } = useUniversalAuth();
+  const { language } = useI18n();
   const chatPrefs = useChatPreferences();
   const [messages, setMessages] = useState<AICoachMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -133,12 +135,14 @@ export default function AICoachPage() {
         let chunkCount = 0;
         
         console.log("[AI Coach] Calling unifiedAIBrain.processMessage with streaming...");
+        console.log("[AI Coach] User language:", language);
         
         const response = await unifiedAIBrain.processMessage(
           message, 
           user.id,
           {
             useStreaming: true,
+            language,
             onChunk: (chunk) => {
               if (abortController.signal.aborted) return;
               
@@ -281,9 +285,16 @@ export default function AICoachPage() {
 
       const systemMessage = openAiService.buildSystemPrompt(userContext);
 
+      const welcomeMessages = {
+        'en': `Hi ${userContext.userName}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
+        'fr': `Bonjour ${userContext.userName} ! Je suis votre coach IA Thrive Wealthy Life. Comment puis-je vous aider aujourd'hui ?`,
+        'es': `¡Hola ${userContext.userName}! Soy tu coach de IA Thrive Wealthy Life. ¿Cómo puedo apoyarte hoy?`,
+        'ar': `مرحباً ${userContext.userName}! أنا مدربك الذكي في Thrive Wealthy Life. كيف يمكنني مساعدتك اليوم؟`
+      };
+
       const welcomeMessage: AICoachMessage = {
         role: "assistant",
-        content: `Hi ${userContext.userName}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
+        content: welcomeMessages[language] || welcomeMessages['en'],
         timestamp: new Date().toISOString(),
       };
 
@@ -296,7 +307,7 @@ export default function AICoachPage() {
     } else if (user && !profile) {
       console.log("[AI Coach] Waiting for profile to load...");
     }
-  }, [user, profile]);
+  }, [user, profile, language]);
 
   useEffect(() => {
     if (typeof window === "undefined" || messages.length <= 1) return;
