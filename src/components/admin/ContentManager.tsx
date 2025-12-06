@@ -263,14 +263,12 @@ export function ContentManager() {
       } as any;
 
       if (editMode && editingItemId) {
-        // Update existing item
         await meditationLibraryService.update(editingItemId, contentData);
         toast({
           title: "Meditation updated",
           description: `"${enTranslation.title}" has been updated`
         });
       } else {
-        // Create new item
         await meditationLibraryService.create(contentData);
         toast({
           title: "Meditation created",
@@ -278,7 +276,6 @@ export function ContentManager() {
         });
       }
 
-      // Reset form and reload content
       handleCancelEdit();
       loadContent();
     } catch (error) {
@@ -286,6 +283,119 @@ export function ContentManager() {
       toast({
         title: "Error",
         description: editMode ? "Failed to update meditation" : "Failed to create meditation",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleCreateOrUpdateGratitude = async () => {
+    const enTranslation = newContentTranslations.en;
+    if (!enTranslation?.title || !enTranslation?.description) {
+      toast({
+        title: "Missing required fields",
+        description: "English prompt and description are required",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+
+      const contentData = {
+        prompt: enTranslation.title,
+        description: enTranslation.description,
+        transcript: enTranslation.transcript || "",
+        audio_url: enTranslation.audio_url || "",
+        category: newContentCategory,
+        image_url: "",
+        translations: JSON.stringify({
+          fr: newContentTranslations.fr || {},
+          es: newContentTranslations.es || {},
+          ar: newContentTranslations.ar || {}
+        })
+      } as any;
+
+      if (editMode && editingItemId) {
+        await gratitudeLibraryService.update(editingItemId, contentData);
+        toast({
+          title: "Gratitude prompt updated",
+          description: `"${enTranslation.title}" has been updated`
+        });
+      } else {
+        await gratitudeLibraryService.create(contentData);
+        toast({
+          title: "Gratitude prompt created",
+          description: `"${enTranslation.title}" has been added to the library`
+        });
+      }
+
+      handleCancelEdit();
+      loadContent();
+    } catch (error) {
+      console.error("Error saving gratitude prompt:", error);
+      toast({
+        title: "Error",
+        description: editMode ? "Failed to update gratitude prompt" : "Failed to create gratitude prompt",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleCreateOrUpdateVisualization = async () => {
+    const enTranslation = newContentTranslations.en;
+    if (!enTranslation?.title || !enTranslation?.description) {
+      toast({
+        title: "Missing required fields",
+        description: "English title and description are required",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+
+      const contentData = {
+        title: enTranslation.title,
+        description: enTranslation.description,
+        transcript: enTranslation.transcript || "",
+        audio_url: enTranslation.audio_url || "",
+        duration: newContentDuration,
+        category: newContentCategory,
+        image_url: "",
+        translations: JSON.stringify({
+          fr: newContentTranslations.fr || {},
+          es: newContentTranslations.es || {},
+          ar: newContentTranslations.ar || {}
+        })
+      } as any;
+
+      if (editMode && editingItemId) {
+        await visualizationLibraryService.update(editingItemId, contentData);
+        toast({
+          title: "Visualization updated",
+          description: `"${enTranslation.title}" has been updated`
+        });
+      } else {
+        await visualizationLibraryService.create(contentData);
+        toast({
+          title: "Visualization created",
+          description: `"${enTranslation.title}" has been added to the library`
+        });
+      }
+
+      handleCancelEdit();
+      loadContent();
+    } catch (error) {
+      console.error("Error saving visualization:", error);
+      toast({
+        title: "Error",
+        description: editMode ? "Failed to update visualization" : "Failed to create visualization",
         variant: "destructive"
       });
     } finally {
@@ -354,20 +464,41 @@ export function ContentManager() {
     setShowBulkTranslateDialog(false);
 
     try {
-      const itemsToTranslate = meditations.filter(m => selectedItems.has(m.id));
+      // Get items based on active tab
+      let itemsToTranslate: any[] = [];
+      if (activeTab === "meditation") {
+        itemsToTranslate = meditations.filter(m => selectedItems.has(m.id));
+      } else if (activeTab === "gratitude") {
+        itemsToTranslate = gratitudes.filter(g => selectedItems.has(g.id));
+      } else if (activeTab === "visualization") {
+        itemsToTranslate = visualizations.filter(v => selectedItems.has(v.id));
+      }
+
       const targetLanguages = Array.from(bulkTranslateLanguages);
+
+      // Prepare items for translation
+      const translationItems = itemsToTranslate.map(item => {
+        const title = (item as any).title || (item as any).prompt || "";
+        const description = (item as any).description || "";
+        const transcript = (item as any).transcript || "";
+        
+        return {
+          id: item.id,
+          title,
+          description,
+          transcript
+        };
+      });
 
       // Call bulk translation API
       const response = await fetch('/api/admin/bulk-translate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`
+        },
         body: JSON.stringify({
-          items: itemsToTranslate.map(item => ({
-            id: item.id,
-            title: item.title,
-            description: item.description,
-            transcript: item.transcript || ""
-          })),
+          items: translationItems,
           targetLanguages
         })
       });
@@ -398,16 +529,29 @@ export function ContentManager() {
     try {
       setIsSaving(true);
 
-      // Apply translations to each item
+      // Apply translations based on active tab
       for (const result of bulkTranslationResults) {
-        const item = meditations.find(m => m.id === result.itemId);
-        if (!item) continue;
+        let item: any = null;
+        let service: any = null;
+
+        if (activeTab === "meditation") {
+          item = meditations.find(m => m.id === result.itemId);
+          service = meditationLibraryService;
+        } else if (activeTab === "gratitude") {
+          item = gratitudes.find(g => g.id === result.itemId);
+          service = gratitudeLibraryService;
+        } else if (activeTab === "visualization") {
+          item = visualizations.find(v => v.id === result.itemId);
+          service = visualizationLibraryService;
+        }
+
+        if (!item || !service) continue;
 
         // Parse existing translations
         let existingTranslations: any = {};
         try {
-          existingTranslations = item.translations 
-            ? (typeof item.translations === 'string' ? JSON.parse(item.translations) : item.translations)
+          existingTranslations = (item as any).translations 
+            ? (typeof (item as any).translations === 'string' ? JSON.parse((item as any).translations) : (item as any).translations)
             : {};
         } catch (e) {
           console.error("Error parsing translations:", e);
@@ -420,7 +564,7 @@ export function ContentManager() {
         };
 
         // Update item
-        await meditationLibraryService.update(result.itemId, {
+        await service.update(result.itemId, {
           translations: JSON.stringify(updatedTranslations)
         } as any);
       }
@@ -888,20 +1032,543 @@ export function ContentManager() {
               </div>
             </TabsContent>
 
-            {/* Similar structure for gratitude and visualization tabs */}
             <TabsContent value="gratitude" className="space-y-6 mt-6">
-              <div className="p-12 text-center text-muted-foreground">
-                <Heart className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p>Gratitude content manager coming soon...</p>
-                <p className="text-sm mt-2">Use the same multilingual structure as meditation</p>
+              {/* Language Selection */}
+              <div className="space-y-3">
+                <Label className="text-base font-semibold">Translation Language</Label>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                  {SUPPORTED_LANGUAGES.map(lang => {
+                    const isComplete = status.languages.find(l => l.code === lang.code)?.complete;
+                    return (
+                      <Button
+                        key={lang.code}
+                        variant={selectedLanguage === lang.code ? "default" : "outline"}
+                        className="justify-start gap-2 h-auto py-3"
+                        onClick={() => setSelectedLanguage(lang.code)}
+                      >
+                        <span className="text-xl">{lang.flag}</span>
+                        <div className="flex flex-col items-start">
+                          <span className="text-sm font-medium">{lang.name}</span>
+                          {isComplete ? (
+                            <CheckCircle2 className="w-3 h-3 text-green-600" />
+                          ) : (
+                            <AlertCircle className="w-3 h-3 text-orange-400" />
+                          )}
+                        </div>
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Translation Fields for Selected Language */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold flex items-center gap-2">
+                    <span className="text-2xl">
+                      {SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.flag}
+                    </span>
+                    {SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name} Translation
+                  </h3>
+                  {selectedLanguage === 'en' && (
+                    <Badge variant="secondary">Primary Language</Badge>
+                  )}
+                </div>
+
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor={`prompt-${selectedLanguage}`}>
+                      Gratitude Prompt {selectedLanguage === 'en' && <span className="text-red-500">*</span>}
+                    </Label>
+                    <Input
+                      id={`prompt-${selectedLanguage}`}
+                      placeholder={`Gratitude prompt in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}`}
+                      value={newContentTranslations[selectedLanguage]?.title || ""}
+                      onChange={(e) => updateTranslationField(selectedLanguage, 'title', e.target.value)}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor={`description-${selectedLanguage}`}>
+                      Description {selectedLanguage === 'en' && <span className="text-red-500">*</span>}
+                    </Label>
+                    <Textarea
+                      id={`description-${selectedLanguage}`}
+                      placeholder={`Brief description in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}`}
+                      value={newContentTranslations[selectedLanguage]?.description || ""}
+                      onChange={(e) => updateTranslationField(selectedLanguage, 'description', e.target.value)}
+                      rows={3}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor={`transcript-${selectedLanguage}`}>
+                      Extended Reflection / Script
+                    </Label>
+                    <Textarea
+                      id={`transcript-${selectedLanguage}`}
+                      placeholder={`Complete gratitude reflection in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}...`}
+                      value={newContentTranslations[selectedLanguage]?.transcript || ""}
+                      onChange={(e) => updateTranslationField(selectedLanguage, 'transcript', e.target.value)}
+                      rows={6}
+                      className="font-mono text-sm"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <Volume2 className="w-4 h-4" />
+                      Audio File (Optional)
+                    </Label>
+                    <MediaUploadInput
+                      mediaType="audio"
+                      category="gratitude"
+                      currentUrl={newContentTranslations[selectedLanguage]?.audio_url}
+                      onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'audio_url', url)}
+                      onRemove={() => updateTranslationField(selectedLanguage, 'audio_url', "")}
+                      description={`Upload pre-recorded ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name} audio (MP3/M4A)`}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Metadata (Language-Independent) */}
+              {selectedLanguage === 'en' && (
+                <>
+                  <Separator />
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-semibold">Metadata</h3>
+                    
+                    <div className="space-y-2">
+                      <Label htmlFor="category">Category</Label>
+                      <Input
+                        id="category"
+                        placeholder="Daily Gratitude, Relationships, Abundance..."
+                        value={newContentCategory}
+                        onChange={(e) => setNewContentCategory(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <Separator />
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <p className="text-sm font-medium">Translation Progress</p>
+                  <div className="flex gap-2">
+                    {status.languages.map(lang => (
+                      <div key={lang.code} className="flex items-center gap-1">
+                        {lang.complete ? (
+                          <CheckCircle2 className="w-4 h-4 text-green-600" />
+                        ) : (
+                          <AlertCircle className="w-4 h-4 text-orange-400" />
+                        )}
+                        <span className="text-xs uppercase">{lang.code}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <Button
+                  onClick={handleCreateOrUpdateGratitude}
+                  disabled={isSaving || !newContentTranslations.en?.title}
+                  size="lg"
+                  className="gap-2"
+                >
+                  {isSaving ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+                      {editMode ? "Updating..." : "Creating..."}
+                    </>
+                  ) : (
+                    <>
+                      {editMode ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                      {editMode ? "Update Gratitude Prompt" : "Create Gratitude Prompt"}
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              {selectedLanguage !== 'en' && !newContentTranslations.en?.title && (
+                <div className="p-4 bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800 rounded-lg">
+                  <p className="text-sm text-orange-800 dark:text-orange-200">
+                    ⚠️ Please complete the English (primary) translation first before adding other languages
+                  </p>
+                </div>
+              )}
+
+              <Separator />
+
+              {/* Existing Content List */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold">Existing Gratitude Prompts</h3>
+                  {selectedItems.size > 0 && (
+                    <Button
+                      variant="default"
+                      size="sm"
+                      onClick={() => setShowBulkTranslateDialog(true)}
+                      disabled={isTranslating}
+                      className="gap-2"
+                    >
+                      {isTranslating ? (
+                        <>
+                          <div className="animate-spin rounded-full h-3 w-3 border-2 border-white border-t-transparent" />
+                          Translating...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-4 h-4" />
+                          Bulk Translate ({selectedItems.size})
+                        </>
+                      )}
+                    </Button>
+                  )}
+                </div>
+
+                {isLoading ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    Loading content...
+                  </div>
+                ) : gratitudes.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    No gratitude prompts yet. Create your first one above!
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {gratitudes.map((gratitude) => (
+                      <Card key={gratitude.id} className="p-4">
+                        <div className="flex items-start gap-4">
+                          <Checkbox
+                            checked={selectedItems.has(gratitude.id)}
+                            onCheckedChange={() => toggleItemSelection(gratitude.id)}
+                          />
+                          <div className="flex-1 space-y-1">
+                            <h4 className="font-semibold">{gratitude.prompt}</h4>
+                            {(gratitude as any).description && (
+                              <p className="text-sm text-muted-foreground line-clamp-2">
+                                {(gratitude as any).description}
+                              </p>
+                            )}
+                            <div className="flex gap-2">
+                              {gratitude.category && (
+                                <Badge variant="outline" className="text-xs">
+                                  {gratitude.category}
+                                </Badge>
+                              )}
+                              {(gratitude as any).translations && (
+                                <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100">
+                                  <Languages className="w-3 h-3 mr-1" />
+                                  Translated
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleEditItem(gratitude)}
+                            >
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDeleteItem(gratitude.id)}
+                            >
+                              <Trash2 className="w-4 h-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                )}
               </div>
             </TabsContent>
 
             <TabsContent value="visualization" className="space-y-6 mt-6">
-              <div className="p-12 text-center text-muted-foreground">
-                <Eye className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p>Visualization content manager coming soon...</p>
-                <p className="text-sm mt-2">Use the same multilingual structure as meditation</p>
+              {/* Language Selection */}
+              <div className="space-y-3">
+                <Label className="text-base font-semibold">Translation Language</Label>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                  {SUPPORTED_LANGUAGES.map(lang => {
+                    const isComplete = status.languages.find(l => l.code === lang.code)?.complete;
+                    return (
+                      <Button
+                        key={lang.code}
+                        variant={selectedLanguage === lang.code ? "default" : "outline"}
+                        className="justify-start gap-2 h-auto py-3"
+                        onClick={() => setSelectedLanguage(lang.code)}
+                      >
+                        <span className="text-xl">{lang.flag}</span>
+                        <div className="flex flex-col items-start">
+                          <span className="text-sm font-medium">{lang.name}</span>
+                          {isComplete ? (
+                            <CheckCircle2 className="w-4 h-4 text-green-600" />
+                          ) : (
+                            <AlertCircle className="w-4 h-4 text-orange-400" />
+                          )}
+                        </div>
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Translation Fields for Selected Language */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold flex items-center gap-2">
+                    <span className="text-2xl">
+                      {SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.flag}
+                    </span>
+                    {SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name} Translation
+                  </h3>
+                  {selectedLanguage === 'en' && (
+                    <Badge variant="secondary">Primary Language</Badge>
+                  )}
+                </div>
+
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor={`viz-title-${selectedLanguage}`}>
+                      Title {selectedLanguage === 'en' && <span className="text-red-500">*</span>}
+                    </Label>
+                    <Input
+                      id={`viz-title-${selectedLanguage}`}
+                      placeholder={`Visualization title in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}`}
+                      value={newContentTranslations[selectedLanguage]?.title || ""}
+                      onChange={(e) => updateTranslationField(selectedLanguage, 'title', e.target.value)}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor={`viz-description-${selectedLanguage}`}>
+                      Description {selectedLanguage === 'en' && <span className="text-red-500">*</span>}
+                    </Label>
+                    <Textarea
+                      id={`viz-description-${selectedLanguage}`}
+                      placeholder={`Brief description in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}`}
+                      value={newContentTranslations[selectedLanguage]?.description || ""}
+                      onChange={(e) => updateTranslationField(selectedLanguage, 'description', e.target.value)}
+                      rows={3}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor={`viz-transcript-${selectedLanguage}`}>
+                      Full Visualization Script
+                    </Label>
+                    <Textarea
+                      id={`viz-transcript-${selectedLanguage}`}
+                      placeholder={`Complete visualization script in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}...`}
+                      value={newContentTranslations[selectedLanguage]?.transcript || ""}
+                      onChange={(e) => updateTranslationField(selectedLanguage, 'transcript', e.target.value)}
+                      rows={8}
+                      className="font-mono text-sm"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      This will be used for AI-generated TTS if no audio file is uploaded
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <Volume2 className="w-4 h-4" />
+                      Audio File (Optional)
+                    </Label>
+                    <MediaUploadInput
+                      mediaType="audio"
+                      category="visualizations"
+                      currentUrl={newContentTranslations[selectedLanguage]?.audio_url}
+                      onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'audio_url', url)}
+                      onRemove={() => updateTranslationField(selectedLanguage, 'audio_url', "")}
+                      description={`Upload pre-recorded ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name} audio (MP3/M4A)`}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Metadata (Language-Independent) */}
+              {selectedLanguage === 'en' && (
+                <>
+                  <Separator />
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-semibold">Metadata</h3>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="duration">Duration</Label>
+                        <Input
+                          id="duration"
+                          placeholder="15 minutes"
+                          value={newContentDuration}
+                          onChange={(e) => setNewContentDuration(e.target.value)}
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="category">Category</Label>
+                        <Input
+                          id="category"
+                          placeholder="Success, Health, Abundance..."
+                          value={newContentCategory}
+                          onChange={(e) => setNewContentCategory(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              <Separator />
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <p className="text-sm font-medium">Translation Progress</p>
+                  <div className="flex gap-2">
+                    {status.languages.map(lang => (
+                      <div key={lang.code} className="flex items-center gap-1">
+                        {lang.complete ? (
+                          <CheckCircle2 className="w-4 h-4 text-green-600" />
+                        ) : (
+                          <AlertCircle className="w-4 h-4 text-orange-400" />
+                        )}
+                        <span className="text-xs uppercase">{lang.code}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <Button
+                  onClick={handleCreateOrUpdateVisualization}
+                  disabled={isSaving || !newContentTranslations.en?.title}
+                  size="lg"
+                  className="gap-2"
+                >
+                  {isSaving ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+                      {editMode ? "Updating..." : "Creating..."}
+                    </>
+                  ) : (
+                    <>
+                      {editMode ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                      {editMode ? "Update Visualization" : "Create Visualization"}
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              {selectedLanguage !== 'en' && !newContentTranslations.en?.title && (
+                <div className="p-4 bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800 rounded-lg">
+                  <p className="text-sm text-orange-800 dark:text-orange-200">
+                    ⚠️ Please complete the English (primary) translation first before adding other languages
+                  </p>
+                </div>
+              )}
+
+              <Separator />
+
+              {/* Existing Content List */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold">Existing Visualizations</h3>
+                  {selectedItems.size > 0 && (
+                    <Button
+                      variant="default"
+                      size="sm"
+                      onClick={() => setShowBulkTranslateDialog(true)}
+                      disabled={isTranslating}
+                      className="gap-2"
+                    >
+                      {isTranslating ? (
+                        <>
+                          <div className="animate-spin rounded-full h-3 w-3 border-2 border-white border-t-transparent" />
+                          Translating...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-4 h-4" />
+                          Bulk Translate ({selectedItems.size})
+                        </>
+                      )}
+                    </Button>
+                  )}
+                </div>
+
+                {isLoading ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    Loading content...
+                  </div>
+                ) : visualizations.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    No visualizations yet. Create your first one above!
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {visualizations.map((visualization) => (
+                      <Card key={visualization.id} className="p-4">
+                        <div className="flex items-start gap-4">
+                          <Checkbox
+                            checked={selectedItems.has(visualization.id)}
+                            onCheckedChange={() => toggleItemSelection(visualization.id)}
+                          />
+                          <div className="flex-1 space-y-1">
+                            <h4 className="font-semibold">{visualization.title}</h4>
+                            <p className="text-sm text-muted-foreground line-clamp-2">
+                              {visualization.description}
+                            </p>
+                            <div className="flex gap-2">
+                              {visualization.duration && (
+                                <Badge variant="secondary" className="text-xs">
+                                  {visualization.duration}
+                                </Badge>
+                              )}
+                              {visualization.category && (
+                                <Badge variant="outline" className="text-xs">
+                                  {visualization.category}
+                                </Badge>
+                              )}
+                              {(visualization as any).translations && (
+                                <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100">
+                                  <Languages className="w-3 h-3 mr-1" />
+                                  Translated
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleEditItem(visualization)}
+                            >
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDeleteItem(visualization.id)}
+                            >
+                              <Trash2 className="w-4 h-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                )}
               </div>
             </TabsContent>
           </Tabs>

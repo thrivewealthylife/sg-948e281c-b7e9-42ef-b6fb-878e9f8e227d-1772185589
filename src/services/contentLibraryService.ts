@@ -333,6 +333,7 @@ export interface GratitudeItem {
   created_at: string;
   pillar_id?: string | null;
   description?: string | null;
+  transcript?: string | null;
   translations?: any | null;
 }
 
@@ -340,7 +341,7 @@ export const gratitudeLibraryService = {
   async getAll() {
     const { data, error } = await supabase
       .from("gratitude_library")
-      .select("id, prompt, category, image_url, audio_url, has_audio, is_active, display_order, created_at")
+      .select("id, prompt, category, image_url, audio_url, has_audio, is_active, display_order, created_at, description, transcript, translations")
       .eq("is_active", true)
       .order("display_order", { ascending: true });
     
@@ -376,7 +377,7 @@ export const gratitudeLibraryService = {
       .from("gratitude_library")
       .update({ ...cleanedUpdates, updated_at: new Date().toISOString() })
       .eq("id", id)
-      .select("id, prompt, category, image_url, audio_url, has_audio, is_active, display_order, created_at")
+      .select("id, prompt, category, image_url, audio_url, has_audio, is_active, display_order, created_at, description, transcript, translations")
       .single();
     
     if (error) throw error;
