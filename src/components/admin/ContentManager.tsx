@@ -715,6 +715,62 @@ export function ContentManager() {
 
   const status = getTranslationStatus(newContentTranslations);
 
+  // Recommendations state
+  const [showRecommendations, setShowRecommendations] = useState(false);
+  const [recommendations, setRecommendations] = useState<any[]>([]);
+  const [loadingRecommendations, setLoadingRecommendations] = useState(false);
+
+  const generateRecommendations = async () => {
+    const enTranslation = newContentTranslations.en;
+    if (!enTranslation?.title || !enTranslation?.description) return;
+
+    setLoadingRecommendations(true);
+    try {
+      // Generate auto-tags
+      const tags = await contentRecommendationsService.generateTags(
+        enTranslation.title,
+        enTranslation.description,
+        enTranslation.transcript
+      );
+
+      // Suggest category if missing
+      let suggestedCategory = null;
+      if (!newContentCategory) {
+        suggestedCategory = await contentRecommendationsService.suggestCategory(
+          enTranslation.title,
+          enTranslation.description
+        );
+      }
+
+      // Find related content
+      const related = editingItemId
+        ? await contentRecommendationsService.findRelatedContent(
+            editingItemId,
+            activeTab as any,
+            enTranslation.title,
+            enTranslation.description,
+            3
+          )
+        : [];
+
+      setRecommendations([
+        ...(tags.length > 0 ? [{ type: 'tags', data: tags }] : []),
+        ...(suggestedCategory ? [{ type: 'category', data: suggestedCategory }] : []),
+        ...(related.length > 0 ? [{ type: 'related', data: related }] : [])
+      ]);
+      setShowRecommendations(true);
+    } catch (error) {
+      console.error("Error generating recommendations:", error);
+      toast({
+        title: "Recommendations failed",
+        description: "Could not generate AI recommendations",
+        variant: "destructive"
+      });
+    } finally {
+      setLoadingRecommendations(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Bulk Translation Dialog */}
@@ -987,6 +1043,109 @@ export function ContentManager() {
                   </div>
                 </div>
               </div>
+
+              <Separator />
+
+              {/* AI Recommendations Section */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-semibold flex items-center gap-2">
+                      <Sparkles className="w-5 h-5 text-purple-600" />
+                      AI Content Intelligence
+                    </h3>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Get smart suggestions for tags, categories, and related content
+                    </p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={generateRecommendations}
+                    disabled={loadingRecommendations || !newContentTranslations.en?.title}
+                    className="gap-2"
+                  >
+                    {loadingRecommendations ? (
+                      <>
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-primary border-t-transparent" />
+                        Analyzing...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-4 h-4" />
+                        Generate Recommendations
+                      </>
+                    )}
+                  </Button>
+                </div>
+
+                {showRecommendations && recommendations.length > 0 && (
+                  <div className="space-y-3">
+                    {recommendations.map((rec, idx) => (
+                      <Card key={idx} className="bg-purple-50 dark:bg-purple-950/20 border-purple-200 dark:border-purple-800">
+                        <CardContent className="p-4">
+                          {rec.type === 'tags' && (
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-2 text-sm font-medium text-purple-700 dark:text-purple-300">
+                                <Sparkles className="w-4 h-4" />
+                                Suggested Tags
+                              </div>
+                              <div className="flex flex-wrap gap-2">
+                                {rec.data.map((tag: any) => (
+                                  <Badge key={tag.tag} variant="secondary" className="gap-1">
+                                    {tag.tag}
+                                    <span className="text-xs opacity-70">({Math.round(tag.confidence * 100)}%)</span>
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {rec.type === 'category' && (
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-2 text-sm font-medium text-purple-700 dark:text-purple-300">
+                                <Sparkles className="w-4 h-4" />
+                                Suggested Category
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Badge variant="default" className="text-sm">{rec.data}</Badge>
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() => setNewContentCategory(rec.data)}
+                                >
+                                  <Check className="w-4 h-4 mr-1" />
+                                  Apply
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+
+                          {rec.type === 'related' && (
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-2 text-sm font-medium text-purple-700 dark:text-purple-300">
+                                <Sparkles className="w-4 h-4" />
+                                Related Content
+                              </div>
+                              <div className="space-y-2">
+                                {rec.data.map((item: any) => (
+                                  <div key={item.content_id} className="flex items-center justify-between text-sm p-2 bg-white dark:bg-gray-900 rounded">
+                                    <span className="font-medium">{item.title}</span>
+                                    <Badge variant="outline" className="text-xs">
+                                      {Math.round(item.similarity_score * 100)}% match
+                                    </Badge>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <Separator />
 
               {/* Metadata (Language-Independent) */}
               {selectedLanguage === 'en' && (
