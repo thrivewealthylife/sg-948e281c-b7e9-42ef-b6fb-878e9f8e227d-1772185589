@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 
 export function useOnlineStatus() {
+  // Start with true (online) to match server rendering
+  // This prevents hydration mismatch as server always assumes online
   const [isOnline, setIsOnline] = useState(true);
 
   useEffect(() => {

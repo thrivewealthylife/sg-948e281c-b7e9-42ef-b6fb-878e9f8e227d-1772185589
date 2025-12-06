@@ -386,7 +386,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   return (
     <div className="min-h-screen bg-background app-shell" dir={dir}>
       {!isOnline && (
-        <Alert variant="destructive" className="fixed top-16 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-2rem)] max-w-md rounded-lg shadow-lg">
+        <Alert variant="destructive" className="fixed top-16 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-2rem)] max-w-md rounded-lg shadow-lg" suppressHydrationWarning>
           <WifiOff className="h-4 w-4" />
           <AlertDescription className="ml-2">
             {t('offline.message', "You're offline. Some features may be limited.")}
