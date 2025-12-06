@@ -19,7 +19,8 @@ import {
   Play,
   CheckCircle,
   Star,
-  Globe
+  Globe,
+  AlertCircle
 } from "lucide-react";
 
 interface DashboardData {
@@ -99,8 +100,29 @@ export function ContentAnalyticsDashboard() {
     );
   }
 
+  // Check if we have any data
+  const hasData = dashboardData.total_views > 0 || dashboardData.total_plays > 0;
+
   return (
     <div className="space-y-6">
+      {/* Data Status Banner */}
+      {!hasData && (
+        <Card className="border-2 border-blue-200 bg-blue-50 dark:bg-blue-950/20">
+          <CardContent className="pt-6">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5" />
+              <div>
+                <h3 className="font-semibold text-blue-900 dark:text-blue-100">No Analytics Data Yet</h3>
+                <p className="text-sm text-blue-700 dark:text-blue-300 mt-1">
+                  Analytics tracking is active! Data will appear here once users start viewing and interacting with your content.
+                  The system automatically tracks views, plays, completions, and favorites.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Content Type Filter */}
       <Tabs value={selectedType} onValueChange={(v) => setSelectedType(v as ContentType | 'all')}>
         <TabsList className="grid w-full grid-cols-5">
@@ -115,7 +137,7 @@ export function ContentAnalyticsDashboard() {
       {/* Key Metrics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Content */}
-        <Card>
+        <Card className="relative">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Content</CardTitle>
             <BarChart3 className="h-4 w-4 text-muted-foreground" />
@@ -123,49 +145,93 @@ export function ContentAnalyticsDashboard() {
           <CardContent>
             <div className="text-2xl font-bold">{dashboardData.total_content}</div>
             <p className="text-xs text-muted-foreground">
-              {dashboardData.recent_activity} updated this week
+              {dashboardData.recent_activity > 0 ? (
+                <span className="text-green-600 dark:text-green-400">
+                  {dashboardData.recent_activity} updated this week
+                </span>
+              ) : (
+                <span>Across all types</span>
+              )}
             </p>
           </CardContent>
+          {hasData && (
+            <div className="absolute top-2 right-2">
+              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" title="Live data" />
+            </div>
+          )}
         </Card>
 
         {/* Total Views */}
-        <Card>
+        <Card className="relative">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Views</CardTitle>
             <Eye className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{dashboardData.total_views.toLocaleString()}</div>
+            <div className="text-2xl font-bold">
+              {hasData ? dashboardData.total_views.toLocaleString() : (
+                <span className="text-muted-foreground">0</span>
+              )}
+            </div>
             <p className="text-xs text-muted-foreground">
-              Across all content
+              {hasData ? "Content impressions" : "Waiting for first view"}
             </p>
           </CardContent>
+          {hasData && (
+            <div className="absolute top-2 right-2">
+              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" title="Live data" />
+            </div>
+          )}
         </Card>
 
         {/* Total Plays */}
-        <Card>
+        <Card className="relative">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Plays</CardTitle>
             <Play className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{dashboardData.total_plays.toLocaleString()}</div>
+            <div className="text-2xl font-bold">
+              {hasData ? dashboardData.total_plays.toLocaleString() : (
+                <span className="text-muted-foreground">0</span>
+              )}
+            </div>
             <p className="text-xs text-muted-foreground">
-              Audio/video playback
+              {hasData ? "Audio/video playback" : "Waiting for first play"}
             </p>
           </CardContent>
+          {hasData && (
+            <div className="absolute top-2 right-2">
+              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" title="Live data" />
+            </div>
+          )}
         </Card>
 
         {/* Completion Rate */}
-        <Card>
+        <Card className="relative">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Completion Rate</CardTitle>
             <CheckCircle className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{dashboardData.avg_completion_rate.toFixed(1)}%</div>
-            <Progress value={dashboardData.avg_completion_rate} className="mt-2" />
+            <div className="text-2xl font-bold">
+              {hasData ? `${dashboardData.avg_completion_rate.toFixed(1)}%` : (
+                <span className="text-muted-foreground">--</span>
+              )}
+            </div>
+            <Progress 
+              value={hasData ? dashboardData.avg_completion_rate : 0} 
+              className="mt-2" 
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              {hasData ? "Average across all content" : "No completion data yet"}
+            </p>
           </CardContent>
+          {hasData && (
+            <div className="absolute top-2 right-2">
+              <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" title="Live data" />
+            </div>
+          )}
         </Card>
       </div>
 
