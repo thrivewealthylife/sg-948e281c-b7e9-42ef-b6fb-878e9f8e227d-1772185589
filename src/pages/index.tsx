@@ -351,7 +351,7 @@ export default function HomePage() {
           <div className="relative px-5 py-8 md:px-8 md:py-12 space-y-6">
             <div className="space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700" suppressHydrationWarning>
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-foreground leading-tight">
+                <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-foreground leading-tight" suppressHydrationWarning>
                   {greeting.text}, {greeting.name}
                 </h1>
                 <MoodSelector 
@@ -361,10 +361,10 @@ export default function HomePage() {
               </div>
 
               <div className="max-w-2xl space-y-2">
-                <p className="text-base md:text-lg font-semibold text-foreground leading-snug">
+                <p className="text-base md:text-lg font-semibold text-foreground leading-snug" suppressHydrationWarning>
                   {contextMessage.primary}
                 </p>
-                <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
+                <p className="text-sm md:text-base text-muted-foreground leading-relaxed" suppressHydrationWarning>
                   {contextMessage.secondary}
                 </p>
               </div>
@@ -438,11 +438,11 @@ export default function HomePage() {
                                 <span className="text-foreground">{pipeline.name}</span>
                               </h3>
                               <p className="text-sm text-muted-foreground">
-                                {t('home.stepsProgress', { 
+                                {String(t('home.stepsProgress', { 
                                   current: (session as any).current_step || 0, 
                                   total: pipeline.steps.length, 
                                   percent: Math.round(progress) 
-                                })}
+                                }))}
                               </p>
                             </div>
                           </div>
