@@ -1,10 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
-import OpenAI from "openai";
 
 /**
  * SMART CONTENT RECOMMENDATIONS SERVICE
  * 
  * AI-powered content intelligence and recommendations
+ * All AI operations are done server-side via API routes for security
  */
 
 export type ContentType = 'meditation' | 'affirmation' | 'gratitude' | 'visualization';
@@ -34,11 +34,6 @@ export interface ContentTag {
   confidence: number;
   source: 'ai' | 'manual';
 }
-
-const openai = new OpenAI({
-  apiKey: process.env.NEXT_PUBLIC_OPENAI_API_KEY!,
-  dangerouslyAllowBrowser: true // Only for admin operations
-});
 
 export const contentRecommendationsService = {
   /**
@@ -88,7 +83,7 @@ export const contentRecommendationsService = {
   },
 
   /**
-   * Generate tags using AI
+   * Generate tags using AI (server-side)
    */
   async generateTags(title: string, description: string, transcript?: string): Promise<ContentTag[]> {
     try {
@@ -127,7 +122,7 @@ export const contentRecommendationsService = {
   },
 
   /**
-   * Suggest category using AI
+   * Suggest category using AI (server-side)
    */
   async suggestCategory(title: string, description: string): Promise<string | null> {
     try {
