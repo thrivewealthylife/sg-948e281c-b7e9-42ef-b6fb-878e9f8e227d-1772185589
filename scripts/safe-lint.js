@@ -3,7 +3,7 @@
 /**
  * Safe Lint Script
  * 
- * Runs Next.js linting while filtering out unsupported flags like --quiet
+ * Runs Next.js linting while filtering out unsupported flags like --quiet and --fix
  * which cause errors in Next.js 16.
  */
 
@@ -16,13 +16,13 @@ try {
   const args = process.argv.slice(2);
   
   // Filter out flags that Next.js 16 doesn't support
-  const unsupportedFlags = ['--quiet', '-q'];
+  const unsupportedFlags = ['--quiet', '-q', '--fix'];
   const filteredArgs = args.filter(arg => !unsupportedFlags.includes(arg));
   
   // Build the lint command with only supported flags
   const lintCommand = filteredArgs.length > 0 
     ? `next lint ${filteredArgs.join(' ')}`
-    : 'next lint --fix';
+    : 'next lint';
   
   console.log(`Command: ${lintCommand}\n`);
   
