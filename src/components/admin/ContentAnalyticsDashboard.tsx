@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { contentAnalyticsService, type ContentType } from "@/services/contentAnalyticsService";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 import {
   Card,
   CardContent,
@@ -8,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -20,7 +23,10 @@ import {
   CheckCircle,
   Star,
   Globe,
-  AlertCircle
+  AlertCircle,
+  Database,
+  Trash2,
+  RefreshCw
 } from "lucide-react";
 
 interface DashboardData {
@@ -33,7 +39,10 @@ interface DashboardData {
 }
 
 export function ContentAnalyticsDashboard() {
+  const { toast } = useToast();
   const [loading, setLoading] = useState(true);
+  const [seeding, setSeeding] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [selectedType, setSelectedType] = useState<ContentType | 'all'>('all');
   const [dashboardData, setDashboardData] = useState<DashboardData>({
     total_content: 0,
@@ -62,6 +71,116 @@ export function ContentAnalyticsDashboard() {
     }
   };
 
+  const handleSeedTestData = async () => {
+    try {
+      setSeeding(true);
+      
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+
+      if (!token) {
+        toast({
+          title: "Authentication required",
+          description: "Please log in to generate test data",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      const response = await fetch('/api/admin/seed-analytics', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          eventCount: 500,
+          daysBack: 30
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to seed data');
+      }
+
+      toast({
+        title: "Test data generated!",
+        description: `Created ${result.stats.events_generated} analytics events across ${result.stats.content_items} content items`,
+      });
+
+      // Reload dashboard
+      await loadDashboardData();
+    } catch (error) {
+      console.error('Seed error:', error);
+      toast({
+        title: "Failed to generate test data",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    } finally {
+      setSeeding(false);
+    }
+  };
+
+  const handleClearData = async (testOnly: boolean = true) => {
+    const confirmMsg = testOnly
+      ? "Clear test data only? Real user analytics will be preserved."
+      : "⚠️ Clear ALL analytics data? This cannot be undone!";
+    
+    if (!confirm(confirmMsg)) return;
+
+    try {
+      setClearing(true);
+      
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+
+      if (!token) {
+        toast({
+          title: "Authentication required",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      const response = await fetch('/api/admin/clear-analytics', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          clearTestOnly: testOnly
+        })
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Failed to clear data');
+      }
+
+      toast({
+        title: testOnly ? "Test data cleared" : "All data cleared",
+        description: `Removed ${result.deleted_events} analytics events`,
+      });
+
+      // Reload dashboard
+      await loadDashboardData();
+    } catch (error) {
+      console.error('Clear error:', error);
+      toast({
+        title: "Failed to clear data",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    } finally {
+      setClearing(false);
+    }
+  };
+
   const getLanguageFlag = (lang: string) => {
     const flags: Record<string, string> = {
       en: '🇺🇸',
@@ -82,12 +201,6 @@ export function ContentAnalyticsDashboard() {
     return names[lang] || lang;
   };
 
-  const getTrendIcon = (value: number) => {
-    if (value > 0) return <TrendingUp className="w-4 h-4 text-green-600" />;
-    if (value < 0) return <TrendingDown className="w-4 h-4 text-red-600" />;
-    return <Minus className="w-4 h-4 text-gray-400" />;
-  };
-
   if (loading) {
     return (
       <Card>
@@ -105,6 +218,83 @@ export function ContentAnalyticsDashboard() {
 
   return (
     <div className="space-y-6">
+      {/* Admin Tools */}
+      <Card className="border-2 border-purple-200 bg-purple-50 dark:bg-purple-950/20">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Database className="w-5 h-5 text-purple-600" />
+                Analytics Test Tools
+              </CardTitle>
+              <CardDescription>Generate sample data to test the analytics dashboard</CardDescription>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={loadDashboardData}
+              disabled={loading}
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              onClick={handleSeedTestData}
+              disabled={seeding}
+              className="gap-2"
+            >
+              {seeding ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <Database className="w-4 h-4" />
+                  Generate 500 Test Events
+                </>
+              )}
+            </Button>
+
+            <Button
+              variant="outline"
+              onClick={() => handleClearData(true)}
+              disabled={clearing || !hasData}
+              className="gap-2"
+            >
+              {clearing ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-2 border-current border-t-transparent" />
+                  Clearing...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-4 h-4" />
+                  Clear Test Data
+                </>
+              )}
+            </Button>
+
+            <Button
+              variant="destructive"
+              onClick={() => handleClearData(false)}
+              disabled={clearing || !hasData}
+              className="gap-2"
+            >
+              <Trash2 className="w-4 h-4" />
+              Clear All Data
+            </Button>
+          </div>
+
+          <p className="text-xs text-muted-foreground mt-3">
+            💡 Generate test events to see the dashboard in action. Test data is tagged and can be cleared separately from real user analytics.
+          </p>
+        </CardContent>
+      </Card>
+
       {/* Data Status Banner */}
       {!hasData && (
         <Card className="border-2 border-blue-200 bg-blue-50 dark:bg-blue-950/20">
@@ -115,7 +305,7 @@ export function ContentAnalyticsDashboard() {
                 <h3 className="font-semibold text-blue-900 dark:text-blue-100">No Analytics Data Yet</h3>
                 <p className="text-sm text-blue-700 dark:text-blue-300 mt-1">
                   Analytics tracking is active! Data will appear here once users start viewing and interacting with your content.
-                  The system automatically tracks views, plays, completions, and favorites.
+                  Click "Generate Test Events" above to see sample data.
                 </p>
               </div>
             </div>
