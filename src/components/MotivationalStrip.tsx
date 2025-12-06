@@ -30,12 +30,13 @@ export function MotivationalStrip({
   streak, 
   weekProgress 
 }: MotivationalStripProps) {
+  const { t } = useI18n();
   const [displayedText, setDisplayedText] = useState("");
   const [isTyping, setIsTyping] = useState(true);
   const [showCelebration, setShowCelebration] = useState(false);
   const [mounted, setMounted] = useState(false);
   
-  const milestone = getMilestoneMessage(completedSessions, totalMinutes, streak, weekProgress, mounted);
+  const milestone = getMilestoneMessage(completedSessions, totalMinutes, streak, weekProgress, mounted, t);
 
   // Prevent hydration errors from time-based rendering
   useEffect(() => {
@@ -141,7 +142,7 @@ export function MotivationalStrip({
                     size="sm"
                     className="hidden md:flex items-center gap-1 text-muted-foreground group-hover:text-purple-600 transition-colors"
                   >
-                    <span className="text-xs">View Stats</span>
+                    <span className="text-xs">{t('milestones.viewStats')}</span>
                     <ChevronRight className="h-4 w-4" />
                   </Button>
                 </div>
@@ -157,7 +158,7 @@ export function MotivationalStrip({
             {!isTyping && (
               <div className="space-y-2 animate-in fade-in slide-in-from-bottom-3 duration-700">
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span>Progress to next milestone</span>
+                  <span>{t('milestones.progressToNext')}</span>
                   <span className="font-semibold">{Math.round(milestone.progress)}%</span>
                 </div>
                 <div className="relative h-2 bg-muted rounded-full overflow-hidden">
@@ -184,7 +185,7 @@ export function MotivationalStrip({
                 size="sm"
                 className="text-xs text-muted-foreground group-hover:text-purple-600 transition-colors"
               >
-                View detailed stats
+                {t('milestones.viewDetailedStats')}
                 <ChevronRight className="h-3 w-3 ml-1" />
               </Button>
             </div>
@@ -200,107 +201,109 @@ function getMilestoneMessage(
   totalMinutes: number,
   streak: number,
   weekProgress: number,
-  mounted: boolean
+  mounted: boolean,
+  t: (key: string, options?: any) => string
 ): MilestoneMessage {
   // Use fallback for SSR - will be corrected on client mount
   const hour = mounted ? new Date().getHours() : 12;
 
   if (completedSessions === 1 && totalMinutes > 0) {
     return {
-      message: "Congratulations! You've completed your first transformation session",
+      message: t('milestones.firstSession.message'),
       icon: <Trophy className="h-7 w-7 md:h-8 md:w-8 text-white" />,
       progress: 100,
-      nextMilestone: "You're officially on the path to transformation. Next: Build a 3-day streak",
+      nextMilestone: t('milestones.firstSession.next'),
       celebratory: true
     };
   }
 
   if (streak === 3) {
     return {
-      message: "Amazing! You're on a 3-day streak. Consistency is power",
+      message: t('milestones.streak3.message'),
       icon: <Flame className="h-7 w-7 md:h-8 md:w-8 text-white" />,
       progress: 43,
-      nextMilestone: "Keep going! Just 4 more days to unlock Week Warrior status",
+      nextMilestone: t('milestones.streak3.next'),
       celebratory: true
     };
   }
 
   if (streak === 7) {
     return {
-      message: "Week Warrior unlocked! You've practiced 7 days in a row",
+      message: t('milestones.streak7.message'),
       icon: <Star className="h-7 w-7 md:h-8 md:w-8 text-white" />,
       progress: 23,
-      nextMilestone: "Incredible momentum! Next milestone: 14-day streak",
+      nextMilestone: t('milestones.streak7.next'),
       celebratory: true
     };
   }
 
   if (streak === 14) {
     return {
-      message: "Two weeks strong! You're unstoppable",
+      message: t('milestones.streak14.message'),
       icon: <Sparkles className="h-7 w-7 md:h-8 md:w-8 text-white" />,
       progress: 47,
-      nextMilestone: "Halfway to Monthly Maven! Keep this incredible momentum going",
+      nextMilestone: t('milestones.streak14.next'),
       celebratory: true
     };
   }
 
   if (streak >= 30) {
     return {
-      message: "Monthly Maven! 30+ days of dedication. You're a transformation legend",
+      message: t('milestones.streak30.message'),
       icon: <Trophy className="h-7 w-7 md:h-8 md:w-8 text-white" />,
       progress: 100,
-      nextMilestone: "You've mastered consistency. Now, deepen your practice",
+      nextMilestone: t('milestones.streak30.next'),
       celebratory: true
     };
   }
 
   if (totalMinutes >= 60 && totalMinutes < 65) {
     return {
-      message: "Hour of Power achieved! You've invested 60+ minutes in yourself",
+      message: t('milestones.hourOfPower.message'),
       icon: <TrendingUp className="h-7 w-7 md:h-8 md:w-8 text-white" />,
       progress: 20,
-      nextMilestone: "Next: Reach 120 minutes (2 hours) of total practice time",
+      nextMilestone: t('milestones.hourOfPower.next'),
       celebratory: true
     };
   }
 
   if (totalMinutes >= 300 && totalMinutes < 310) {
     return {
-      message: "Time Traveler unlocked! 5+ hours invested in transformation",
+      message: t('milestones.timeTraveler.message'),
       icon: <Sparkles className="h-7 w-7 md:h-8 md:w-8 text-white" />,
       progress: 100,
-      nextMilestone: "You're in the top tier! Keep exploring deeper practices",
+      nextMilestone: t('milestones.timeTraveler.next'),
       celebratory: true
     };
   }
 
   if (completedSessions === 10) {
     return {
-      message: "Dedicated Practitioner! 10 programs completed",
+      message: t('milestones.sessions10.message'),
       icon: <Trophy className="h-7 w-7 md:h-8 md:w-8 text-white" />,
       progress: 20,
-      nextMilestone: "You're building real momentum. Next: 25 sessions completed",
+      nextMilestone: t('milestones.sessions10.next'),
       celebratory: true
     };
   }
 
   if (completedSessions === 50) {
     return {
-      message: "Transformation Master! 50 programs completed",
+      message: t('milestones.sessions50.message'),
       icon: <Star className="h-7 w-7 md:h-8 md:w-8 text-white" />,
       progress: 100,
-      nextMilestone: "You've mastered the fundamentals. Time to level up",
+      nextMilestone: t('milestones.sessions50.next'),
       celebratory: true
     };
   }
 
   if (weekProgress >= 80 && weekProgress < 100) {
+    const sessionsLeft = Math.ceil((100 - weekProgress) / 14);
     return {
-      message: "So close! One more session and you'll hit your weekly goal",
+      message: t('milestones.weeklyGoalClose.message'),
       icon: <TrendingUp className="h-7 w-7 md:h-8 md:w-8 text-purple-600" />,
       progress: weekProgress,
-      nextMilestone: `Just ${Math.ceil((100 - weekProgress) / 14)} more session${Math.ceil((100 - weekProgress) / 14) === 1 ? '' : 's'} to complete this week`,
+      nextMilestone: t('milestones.weeklyGoalClose.next', { count: sessionsLeft }),
       celebratory: false
     };
   }
@@ -309,10 +312,10 @@ function getMilestoneMessage(
     const daysToWeek = 7 - streak;
     const progressToWeek = (streak / 7) * 100;
     return {
-      message: `You're ${daysToWeek} day${daysToWeek === 1 ? '' : 's'} away from a 7-day streak! Keep going`,
+      message: t('milestones.toStreak7.message', { count: daysToWeek }),
       icon: <Flame className="h-7 w-7 md:h-8 md:w-8 text-orange-600" />,
       progress: progressToWeek,
-      nextMilestone: `Practice ${daysToWeek} more day${daysToWeek === 1 ? '' : 's'} to unlock Week Warrior badge`,
+      nextMilestone: t('milestones.toStreak7.next', { count: daysToWeek }),
       celebratory: false
     };
   }
@@ -321,10 +324,10 @@ function getMilestoneMessage(
     const daysTo14 = 14 - streak;
     const progressTo14 = (streak / 14) * 100;
     return {
-      message: `${daysTo14} more day${daysTo14 === 1 ? '' : 's'} to 14-day streak! You're doing amazing`,
+      message: t('milestones.toStreak14.message', { count: daysTo14 }),
       icon: <Flame className="h-7 w-7 md:h-8 md:w-8 text-orange-600" />,
       progress: progressTo14,
-      nextMilestone: "Two weeks of consistency will unlock Diamond level",
+      nextMilestone: t('milestones.toStreak14.next'),
       celebratory: false
     };
   }
@@ -333,10 +336,10 @@ function getMilestoneMessage(
     const daysTo30 = 30 - streak;
     const progressTo30 = (streak / 30) * 100;
     return {
-      message: `${daysTo30} days to Monthly Maven! Your dedication is inspiring`,
+      message: t('milestones.toStreak30.message', { count: daysTo30 }),
       icon: <Flame className="h-7 w-7 md:h-8 md:w-8 text-orange-600" />,
       progress: progressTo30,
-      nextMilestone: "30-day streaks unlock exclusive practices and insights",
+      nextMilestone: t('milestones.toStreak30.next'),
       celebratory: false
     };
   }
@@ -345,10 +348,10 @@ function getMilestoneMessage(
     const sessionsTo10 = 10 - completedSessions;
     const progressTo10 = (completedSessions / 10) * 100;
     return {
-      message: `${sessionsTo10} more session${sessionsTo10 === 1 ? '' : 's'} to Dedicated Practitioner level`,
+      message: t('milestones.toSessions10.message', { count: sessionsTo10 }),
       icon: <TrendingUp className="h-7 w-7 md:h-8 md:w-8 text-purple-600" />,
       progress: progressTo10,
-      nextMilestone: "Unlock special practices at 10 sessions completed",
+      nextMilestone: t('milestones.toSessions10.next'),
       celebratory: false
     };
   }
@@ -357,10 +360,10 @@ function getMilestoneMessage(
     const sessionsTo50 = 50 - completedSessions;
     const progressTo50 = (completedSessions / 50) * 100;
     return {
-      message: `Halfway there! ${sessionsTo50} sessions until Transformation Master`,
+      message: t('milestones.toSessions50.message', { count: sessionsTo50 }),
       icon: <Sparkles className="h-7 w-7 md:h-8 md:w-8 text-purple-600" />,
       progress: progressTo50,
-      nextMilestone: "50 sessions unlocks advanced transformation techniques",
+      nextMilestone: t('milestones.toSessions50.next'),
       celebratory: false
     };
   }
@@ -368,44 +371,44 @@ function getMilestoneMessage(
   if (completedSessions === 0) {
     if (hour >= 5 && hour < 12) {
       return {
-        message: "You're ready to create an amazing day. Let's begin with intention and power!",
+        message: t('milestones.morningStart.message'),
         icon: <Sparkles className="h-7 w-7 md:h-8 md:w-8 text-amber-600" />,
         progress: 0,
-        nextMilestone: "Your first session today starts a powerful momentum",
+        nextMilestone: t('milestones.morningStart.next'),
         celebratory: false
       };
     } else if (hour >= 12 && hour < 18) {
       return {
-        message: "You have the power to shift your afternoon energy right now!",
+        message: t('milestones.afternoonStart.message'),
         icon: <Sparkles className="h-7 w-7 md:h-8 md:w-8 text-blue-600" />,
         progress: 0,
-        nextMilestone: "Every practice amplifies your transformation",
+        nextMilestone: t('milestones.afternoonStart.next'),
         celebratory: false
       };
     } else if (hour >= 18 && hour < 22) {
       return {
-        message: "You're ending today with wisdom and gratitude. That's true growth!",
+        message: t('milestones.eveningStart.message'),
         icon: <Sparkles className="h-7 w-7 md:h-8 md:w-8 text-purple-600" />,
         progress: 0,
-        nextMilestone: "This evening practice deepens your transformation",
+        nextMilestone: t('milestones.eveningStart.next'),
         celebratory: false
       };
     } else {
       return {
-        message: "You've earned this rest. Every moment of reflection strengthens your transformation!",
+        message: t('milestones.nightStart.message'),
         icon: <Sparkles className="h-7 w-7 md:h-8 md:w-8 text-indigo-600" />,
         progress: 0,
-        nextMilestone: "Even brief mindfulness amplifies tomorrow's success",
+        nextMilestone: t('milestones.nightStart.next'),
         celebratory: false
       };
     }
   }
 
   return {
-    message: `You're making real progress! ${completedSessions} session${completedSessions === 1 ? '' : 's'} completed, ${totalMinutes} minutes invested in your transformation`,
+    message: t('milestones.progress.message', { sessions: completedSessions, minutes: totalMinutes }),
     icon: <TrendingUp className="h-7 w-7 md:h-8 md:w-8 text-purple-600" />,
     progress: Math.min((completedSessions / 10) * 100, 100),
-    nextMilestone: "Your consistency is building unstoppable momentum!",
+    nextMilestone: t('milestones.progress.next'),
     celebratory: false
   };
 }

@@ -499,7 +499,88 @@
 
   "milestones": {
     "viewStats": "Voir les Statistiques",
-    "progressToNext": "Progression vers le prochain objectif"
+    "progressToNext": "Progression vers le prochain objectif",
+    "viewDetailedStats": "Voir les statistiques détaillées",
+    "firstSession": {
+      "message": "Félicitations ! Vous avez terminé votre première session de transformation",
+      "next": "Vous êtes officiellement sur la voie de la transformation. Prochain : Créez une série de 3 jours"
+    },
+    "streak3": {
+      "message": "Incroyable ! Vous avez une série de 3 jours. La constance est le pouvoir",
+      "next": "Continuez ! Seulement 4 jours de plus pour débloquer le statut de Guerrier de la Semaine"
+    },
+    "streak7": {
+      "message": "Guerrier de la Semaine débloqué ! Vous avez pratiqué 7 jours d'affilée",
+      "next": "Élan incroyable ! Prochain jalon : série de 14 jours"
+    },
+    "streak14": {
+      "message": "Deux semaines solides ! Vous êtes inarrêtable",
+      "next": "À mi-chemin vers Maven Mensuel ! Maintenez cet élan incroyable"
+    },
+    "streak30": {
+      "message": "Maven Mensuel ! 30+ jours de dévouement. Vous êtes une légende de la transformation",
+      "next": "Vous avez maîtrisé la constance. Maintenant, approfondissez votre pratique"
+    },
+    "hourOfPower": {
+      "message": "Heure de Puissance accomplie ! Vous avez investi 60+ minutes en vous-même",
+      "next": "Prochain : Atteignez 120 minutes (2 heures) de temps de pratique total"
+    },
+    "timeTraveler": {
+      "message": "Voyageur du Temps débloqué ! 5+ heures investies dans la transformation",
+      "next": "Vous êtes au sommet ! Continuez à explorer des pratiques plus profondes"
+    },
+    "sessions10": {
+      "message": "Praticien Dévoué ! 10 programmes terminés",
+      "next": "Vous construisez un véritable élan. Prochain : 25 sessions terminées"
+    },
+    "sessions50": {
+      "message": "Maître de la Transformation ! 50 programmes terminés",
+      "next": "Vous avez maîtrisé les fondamentaux. Il est temps de passer au niveau supérieur"
+    },
+    "weeklyGoalClose": {
+      "message": "Si proche ! Une session de plus et vous atteindrez votre objectif hebdomadaire",
+      "next": "Seulement {{count}} session de plus pour terminer cette semaine"
+    },
+    "toStreak7": {
+      "message": "Vous êtes à {{count}} jour d'une série de 7 jours ! Continuez",
+      "next": "Pratiquez {{count}} jour de plus pour débloquer le badge Guerrier de la Semaine"
+    },
+    "toStreak14": {
+      "message": "{{count}} jour de plus pour une série de 14 jours ! Vous êtes incroyable",
+      "next": "Deux semaines de constance débloqueront le niveau Diamant"
+    },
+    "toStreak30": {
+      "message": "{{count}} jours jusqu'à Maven Mensuel ! Votre dévouement est inspirant",
+      "next": "Les séries de 30 jours débloquent des pratiques et des perspectives exclusives"
+    },
+    "toSessions10": {
+      "message": "{{count}} session de plus jusqu'au niveau Praticien Dévoué",
+      "next": "Débloquez des pratiques spéciales à 10 sessions terminées"
+    },
+    "toSessions50": {
+      "message": "À mi-chemin ! {{count}} sessions jusqu'à Maître de la Transformation",
+      "next": "50 sessions débloquent des techniques de transformation avancées"
+    },
+    "morningStart": {
+      "message": "Vous êtes prêt à créer une journée incroyable. Commençons avec intention et pouvoir !",
+      "next": "Votre première session aujourd'hui lance un élan puissant"
+    },
+    "afternoonStart": {
+      "message": "Vous avez le pouvoir de changer votre énergie de l'après-midi maintenant !",
+      "next": "Chaque pratique amplifie votre transformation"
+    },
+    "eveningStart": {
+      "message": "Vous terminez aujourd'hui avec sagesse et gratitude. C'est une vraie croissance !",
+      "next": "Cette pratique du soir approfondit votre transformation"
+    },
+    "nightStart": {
+      "message": "Vous avez mérité ce repos. Chaque moment de réflexion renforce votre transformation !",
+      "next": "Même une brève pleine conscience amplifie le succès de demain"
+    },
+    "progress": {
+      "message": "Vous faites de vrais progrès ! {{sessions}} session terminée, {{minutes}} minutes investies dans votre transformation",
+      "next": "Votre constance construit un élan imparable !"
+    }
   },
 
   "time": {
