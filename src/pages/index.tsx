@@ -431,30 +431,18 @@ export default function HomePage() {
                               </h3>
                               <p className="text-sm text-muted-foreground">
                                 {(() => {
-                                  // Calculate progress values
                                   const currentVal = (session as any).current_step || 0;
                                   const totalVal = pipeline.steps.length;
                                   const percentVal = Math.round(progress);
-                                  
-                                  // Create fallback string
                                   const fallbackStr = `${currentVal} of ${totalVal} steps • ${percentVal}% done`;
                                   
-                                  // Safe translation call
-                                  try {
-                                    const translated = t('home.stepsProgress', { 
-                                      current: currentVal, 
-                                      total: totalVal, 
-                                      percent: percentVal 
-                                    });
-                                    
-                                    // Strict type check
-                                    if (typeof translated === 'string') {
-                                      return translated;
-                                    }
-                                    return fallbackStr;
-                                  } catch (e) {
-                                    return fallbackStr;
-                                  }
+                                  const result = t('home.stepsProgress', { 
+                                    current: currentVal, 
+                                    total: totalVal, 
+                                    percent: percentVal 
+                                  }, fallbackStr);
+                                  
+                                  return String(result || fallbackStr);
                                 })()}
                               </p>
                             </div>
