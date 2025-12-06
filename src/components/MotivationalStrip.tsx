@@ -30,13 +30,14 @@ export function MotivationalStrip({
   streak, 
   weekProgress 
 }: MotivationalStripProps) {
-  const { t } = useI18n();
+  const { t, formatNumber } = useI18n();
   const [displayedText, setDisplayedText] = useState("");
   const [isTyping, setIsTyping] = useState(true);
   const [showCelebration, setShowCelebration] = useState(false);
   const [mounted, setMounted] = useState(false);
   
-  const milestone = getMilestoneMessage(completedSessions, totalMinutes, streak, weekProgress, mounted, t);
+  // Pass formatNumber to helper
+  const milestone = getMilestoneMessage(completedSessions, totalMinutes, streak, weekProgress, mounted, t, formatNumber);
 
   // Prevent hydration errors from time-based rendering
   useEffect(() => {
@@ -202,7 +203,8 @@ function getMilestoneMessage(
   streak: number,
   weekProgress: number,
   mounted: boolean,
-  t: (key: string, options?: any) => string
+  t: (key: string, options?: any) => string,
+  formatNumber: (num: number) => string
 ): MilestoneMessage {
   // Use fallback for SSR - will be corrected on client mount
   const hour = mounted ? new Date().getHours() : 12;
@@ -405,7 +407,7 @@ function getMilestoneMessage(
   }
 
   return {
-    message: t('milestones.progress.message', { sessions: completedSessions, minutes: totalMinutes }),
+    message: t('milestones.progress.message', { sessions: formatNumber(completedSessions), minutes: formatNumber(totalMinutes) }),
     icon: <TrendingUp className="h-7 w-7 md:h-8 md:w-8 text-purple-600" />,
     progress: Math.min((completedSessions / 10) * 100, 100),
     nextMilestone: t('milestones.progress.next'),

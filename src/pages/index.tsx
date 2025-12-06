@@ -29,7 +29,6 @@ import {
   type CarouselApi,
 } from "@/components/ui/carousel";
 import { useI18n } from "@/contexts/I18nContext";
-import { formatTime } from "@/utils/formatTime";
 
 // Lazy load heavy components that are below the fold
 const MotivationalStrip = lazy(() => import("@/components/MotivationalStrip").then(m => ({ default: m.MotivationalStrip })));
@@ -73,7 +72,7 @@ function SectionSkeleton() {
 export default function HomePage() {
   const { user, profile, loading: authLoading } = useUniversalAuth();
   const router = useRouter();
-  const { t, language } = useI18n(); // Get current language
+  const { t, language, formatTime } = useI18n(); // Get current language and formatTime
   const [activeSessions, setActiveSessions] = useState<PipelineSessionWithPipeline[]>([]);
   const [todayStats, setTodayStats] = useState({
     completedSessions: 0,
@@ -289,7 +288,7 @@ export default function HomePage() {
     }
 
     if (hour >= 5 && hour < 12) {
-      const time = mounted ? new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "Morning";
+      const time = mounted ? formatTime(new Date(), { hour: "numeric", minute: "2-digit" }) : "Morning";
       return {
         primary: t('home.contextual.morning.primary', { time }),
         secondary: hasStreak 

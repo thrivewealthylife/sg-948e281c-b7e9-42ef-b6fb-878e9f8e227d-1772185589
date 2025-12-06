@@ -41,7 +41,7 @@ const PILLAR_GRADIENTS: Record<string, string> = {
 export function SixPillarsSection() {
   const router = useRouter();
   const { user } = useUniversalAuth();
-  const { t } = useI18n();
+  const { t, formatNumber } = useI18n();
   const [pillars, setPillars] = useState<Pillar[]>([]);
   const [progress, setProgress] = useState<PillarProgress[]>([]);
   const [loading, setLoading] = useState(true);
@@ -122,7 +122,7 @@ export function SixPillarsSection() {
               <div className="space-y-1">
                 <p className="text-xs font-medium text-muted-foreground">{t('pillars.overallProgress')}</p>
                 <p className="text-2xl font-black text-brand-gradient">
-                  {t('pillars.formatNumber', { value: getOverallProgress() })}
+                  {formatNumber(getOverallProgress())}%
                 </p>
               </div>
               <TrendingUp className="h-8 w-8 text-primary" />
@@ -186,7 +186,7 @@ export function SixPillarsSection() {
                         </div>
                         {hasProgress && (
                           <Badge className="bg-brand-primary text-white border-0 text-xs font-bold">
-                            {t('pillars.formatNumber', { value: pillarProgress })}
+                            {formatNumber(pillarProgress)}%
                           </Badge>
                         )}
                       </div>
@@ -261,7 +261,7 @@ export function SixPillarsSection() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-2xl font-black text-brand-gradient">
-                  {t('pillars.formatNumber', { value: getOverallProgress() })}
+                  {formatNumber(getOverallProgress())}%
                 </span>
               </div>
               <Progress value={getOverallProgress()} className="h-3" />

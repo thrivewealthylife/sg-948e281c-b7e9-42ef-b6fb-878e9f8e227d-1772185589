@@ -49,7 +49,7 @@ interface TransformationJourneysSectionProps {
 export function TransformationJourneysSection({ onStartJourney }: TransformationJourneysSectionProps) {
   const { user } = useUniversalAuth();
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, formatNumber } = useI18n();
   const [journeys, setJourneys] = useState<Journey[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedJourney, setSelectedJourney] = useState<Journey | null>(null);
@@ -280,7 +280,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                     <div className="flex items-center gap-4 pt-2">
                       <Badge className="text-sm px-3 py-1">
                         <Clock className="h-3.5 w-3.5 mr-1.5" />
-                        {selectedJourney.duration} {t('journeys.minutes')}
+                        {formatNumber(selectedJourney.duration)} {t('journeys.minutes')}
                       </Badge>
                       {selectedJourney.recommended && (
                         <Badge variant="secondary" className="text-sm px-3 py-1">
@@ -403,7 +403,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                       </Badge>
                       <span className="text-xs text-muted-foreground flex items-center gap-1">
                         <Clock className="h-3 w-3" />
-                        {journey.duration} min
+                        {formatNumber(journey.duration)} min
                       </span>
                     </div>
                   </CardHeader>
