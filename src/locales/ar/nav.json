@@ -1,15 +1,15 @@
 {
-  "home": "Home",
-  "today": "Today",
-  "pillars": "Pillars",
-  "journeys": "Journeys",
-  "explore": "Explore",
-  "aiCoach": "AI Coach",
-  "stats": "Stats",
-  "profile": "Profile",
-  "settings": "Settings",
-  "menu": "Menu",
-  "main": "Main",
-  "dailyExercises": "Daily Exercises",
-  "tagline": "Transform Your Life"
+  "home": "الرئيسية",
+  "today": "اليوم",
+  "pillars": "الركائز",
+  "journeys": "الرحلات",
+  "explore": "استكشف",
+  "aiCoach": "مدرب الذكاء الاصطناعي",
+  "stats": "الإحصائيات",
+  "profile": "الملف الشخصي",
+  "settings": "الإعدادات",
+  "menu": "القائمة",
+  "main": "الرئيسي",
+  "dailyExercises": "التمارين اليومية",
+  "tagline": "حوّل حياتك"
 }

@@ -1,15 +1,15 @@
 {
-  "home": "Home",
-  "today": "Today",
-  "pillars": "Pillars",
-  "journeys": "Journeys",
-  "explore": "Explore",
-  "aiCoach": "AI Coach",
-  "stats": "Stats",
-  "profile": "Profile",
-  "settings": "Settings",
-  "menu": "Menu",
-  "main": "Main",
-  "dailyExercises": "Daily Exercises",
-  "tagline": "Transform Your Life"
+  "home": "Inicio",
+  "today": "Hoy",
+  "pillars": "Pilares",
+  "journeys": "Viajes",
+  "explore": "Explorar",
+  "aiCoach": "Entrenador IA",
+  "stats": "Estadísticas",
+  "profile": "Perfil",
+  "settings": "Configuración",
+  "menu": "Menú",
+  "main": "Principal",
+  "dailyExercises": "Ejercicios Diarios",
+  "tagline": "Transforma Tu Vida"
 }
