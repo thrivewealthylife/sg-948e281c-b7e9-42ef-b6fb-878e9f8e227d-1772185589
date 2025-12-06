@@ -16,14 +16,29 @@
     "viewAll": "عرض الكل",
     "success": "نجح!",
     "error": "حدث خطأ ما",
+    "audio": "صوت",
+    "text": "نص",
     "loadMore": "تحميل المزيد",
-    "saveEntry": "حفظ",
+    "saveEntry": "حفظ الإدخال",
     "saveChanges": "حفظ التغييرات",
     "deleteConfirm": "هل أنت متأكد أنك تريد حذف هذا؟",
     "deleted": "تم الحذف",
-    "removed": "تمت إزالة العنصر بنجاح",
+    "removed": "تم إزالة العنصر بنجاح",
     "retry": "إعادة المحاولة",
-    "tryAgain": "حاول مرة أخرى"
+    "tryAgain": "حاول مرة أخرى",
+    "continue": "متابعة",
+    "itemCount_zero": "لا توجد عناصر",
+    "itemCount_one": "عنصر واحد",
+    "itemCount_two": "عنصران",
+    "itemCount_few": "{{count}} عناصر",
+    "itemCount_many": "{{count}} عنصراً",
+    "itemCount_other": "{{count}} عنصر",
+    "dayCount_zero": "لا توجد أيام",
+    "dayCount_one": "يوم واحد",
+    "dayCount_two": "يومان",
+    "dayCount_few": "{{count}} أيام",
+    "dayCount_many": "{{count}} يوماً",
+    "dayCount_other": "{{count}} يوم"
   },
 
   "auth": {
@@ -32,11 +47,13 @@
     "signOut": "تسجيل الخروج",
     "email": "البريد الإلكتروني",
     "password": "كلمة المرور",
-    "forgotPassword": "نسيت كلمة المرور؟",
+    "forgotPassword": "هل نسيت كلمة المرور؟",
     "noAccount": "ليس لديك حساب؟",
-    "hasAccount": "لديك حساب بالفعل؟",
+    "hasAccount": "هل لديك حساب بالفعل؟",
     "continueWithGoogle": "المتابعة مع جوجل",
-    "continueWithFacebook": "المتابعة مع فيسبوك"
+    "continueWithFacebook": "المتابعة مع فيسبوك",
+    "signInRequired": "تسجيل الدخول مطلوب",
+    "signInToSave": "يرجى تسجيل الدخول لحفظ المفضلات"
   },
 
   "nav": {
@@ -48,263 +65,237 @@
     "aiCoach": "المدرب الذكي",
     "stats": "الإحصائيات",
     "profile": "الملف الشخصي",
-    "settings": "الإعدادات"
+    "settings": "الإعدادات",
+    "menu": "القائمة",
+    "main": "الرئيسي",
+    "dailyExercises": "التمارين اليومية",
+    "tagline": "حوّل حياتك"
+  },
+
+  "exercises": {
+    "meditation": {
+      "title": "التأمل",
+      "description": "اعثر على السلام الداخلي"
+    },
+    "affirmations": {
+      "title": "التأكيدات",
+      "description": "أعد برمجة عقلك"
+    },
+    "visualization": {
+      "title": "التصور",
+      "description": "حقق أحلامك"
+    },
+    "gratitude": {
+      "title": "الامتنان",
+      "description": "ازرع التقدير"
+    },
+    "visionBoard": {
+      "title": "لوحة الرؤية",
+      "description": "أنشئ أهدافاً بصرية"
+    },
+    "habits": {
+      "title": "العادات",
+      "description": "ابنِ روتيناً إيجابياً"
+    },
+    "journaling": {
+      "title": "التدوين",
+      "description": "تأمل ونمو"
+    },
+    "quickReset": {
+      "title": "إعادة ضبط سريعة",
+      "description": "هدوء فوري"
+    }
+  },
+
+  "user": {
+    "profile": "الملف الشخصي",
+    "settings": "الإعدادات",
+    "signOut": "تسجيل الخروج",
+    "adminAccess": "وصول المسؤول",
+    "freePlan": "الخطة المجانية",
+    "premiumPlan": "بريميوم",
+    "lifetimePlan": "مدى الحياة"
   },
 
   "home": {
     "greeting": {
       "morning": "صباح الخير",
       "afternoon": "مساء الخير",
-      "evening": "مساء الخير"
+      "evening": "مساء الخير",
+      "night": "تصبح على خير"
     },
-    "welcomeBack": "سعداء بعودتك، {{name}}",
-    "howFeeling": "كيف تشعر اليوم؟",
+    "welcome": "مرحباً بعودتك",
+    "newUser": "مرحباً برحلة تحولك",
+    "pickUpWhereLeft": "تابع من حيث توقفت",
     "continueJourney": "تابع رحلتك",
-    "quickActions": "إجراءات سريعة",
-    "dayStreak": "{{count}} يوم متتالي"
+    "stepsProgress": "{{current}} من {{total}} خطوات • {{percent}}% مكتمل",
+    "moodResponse": {
+      "stressed": {
+        "primary": "أرى أنك متوتر. دعنا نغير هذه الطاقة الآن.",
+        "secondary": "إعادة ضبط عاطفية مدتها 8 دقائق ستساعدك على الشعور بالهدوء والتركيز مرة أخرى.",
+        "cta": "ابدأ إعادة الضبط العاطفية"
+      },
+      "tired": {
+        "primary": "تشعر بقلة الطاقة؟ دعنا نعيد شحن عقلك وجسمك.",
+        "secondary": "ممارسة تنشيطية سريعة ستساعدك على الشعور بالانتعاش والجاهزية.",
+        "cta": "أعد الشحن الآن"
+      },
+      "energized": {
+        "primary": "أنت في حالة قوية! دعنا نوجه هذه الطاقة نحو التحول.",
+        "secondary": "عقلك حاد - الوقت المثالي للعمل الداخلي العميق.",
+        "cta": "ابدأ ممارسة عميقة"
+      },
+      "peaceful": {
+        "primary": "طاقة جميلة! دعنا نضخم هذا الامتنان والسلام.",
+        "secondary": "تعميق هذه الحالة سيخلق تحولاً دائماً.",
+        "cta": "عمّق سلامك"
+      }
+    },
+    "contextual": {
+      "activeSession": {
+        "primary": "لقد بدأت تحولك في وقت سابق — دعنا ننهي ما بدأته.",
+        "secondary": "{{count}} خطوة أخرى لإكمال رحلة اليوم.",
+        "cta": "تابع الجلسة"
+      },
+      "completed": {
+        "primary": "لقد نجحت اليوم! أكملت {{count}} جلسة، {{minutes}} دقيقة مستثمرة.",
+        "secondary": "هل أنت مستعد للمزيد من عمل التحول، أم نحتفل بإنجازاتك؟",
+        "cta": "استكشف المزيد"
+      },
+      "morning": {
+        "primary": "الساعة {{time}} — الوقت المثالي لمواءمة طاقتك لليوم القادم.",
+        "secondary": "ابدأ روتينك الصباحي وحدد نبرة النجاح",
+        "streak": "ابدأ روتينك الصباحي وحافظ على سلسلة {{count}} يوم",
+        "cta": "ابدأ الروتين الصباحي"
+      },
+      "afternoon": {
+        "primary": "انخفاض الطاقة في منتصف النهار؟ حان الوقت لإعادة الشحن وإعادة التركيز.",
+        "secondary": "إعادة ضبط لمدة 5 دقائق يمكن أن تحول بعد ظهرك.",
+        "streak": "إعادة ضبط سريعة ستحافظ على سلسلة {{count}} يوم",
+        "cta": "ابدأ إعادة ضبط سريعة"
+      },
+      "evening": {
+        "primary": "حان الوقت للانتقال من الفعل إلى الكينونة.",
+        "secondary": "ممارسة مسائية تساعدك على الإفراج والاستعادة.",
+        "streak": "أنهِ يومك بقوة مع ممارسة مسائية وحافظ على سلسلة {{count}} يوم",
+        "cta": "ابدأ ممارسة مسائية"
+      },
+      "night": {
+        "primary": "الراحة جزء من التحول.",
+        "secondary": "ربما تأمل لطيف قبل النوم؟",
+        "cta": "تأمل لطيف"
+      }
+    },
+    "mood": {
+      "question": "كيف تشعر اليوم؟",
+      "grateful": "ممتن",
+      "motivated": "متحمس",
+      "peaceful": "مسالم",
+      "anxious": "قلق",
+      "tired": "متعب",
+      "excited": "متحمس"
+    }
   },
 
   "profile": {
     "myProfile": "ملفي الشخصي",
     "editProfile": "تعديل الملف الشخصي",
     "changePhoto": "تغيير الصورة",
-    "dayStreak": "{{count}} يوم متتالي",
-    "uploadError": "الرجاء اختيار ملف صورة (JPG، PNG، GIF، إلخ)",
-    "fileTooLarge": "الرجاء اختيار صورة أصغر من 5 ميجابايت",
+    "dayStreak": "سلسلة {{count}} يوم",
+    "uploadError": "يرجى اختيار ملف صورة (JPG، PNG، GIF، إلخ)",
+    "fileTooLarge": "يرجى اختيار صورة أصغر من 5 ميجابايت",
     "photoUpdated": "تم تحديث صورة ملفك الشخصي",
     "uploadFailed": "حدث خطأ غير متوقع",
     "stats": {
-      "totalStreakDays": "إجمالي الأيام المتتالية",
+      "totalStreakDays": "إجمالي أيام السلسلة",
       "meditationStreak": "سلسلة التأمل",
-      "journalEntries": "مدخلات اليوميات",
-      "achievements": "الإنجازات"
-    },
-    "activities": {
-      "yourActivities": "نشاطاتك",
-      "trackProgress": "تابع تقدمك في جميع الممارسات",
-      "tools": "أدوات",
-      "affirmations": "التأكيدات",
-      "meditations": "التأملات",
-      "gratitude": "الامتنان",
-      "journal": "اليوميات",
-      "visualizations": "التصورات",
-      "visionBoards": "لوحة الأحلام",
-      "habits": "العادات"
-    },
-    "achievements": {
-      "title": "الإنجازات",
-      "subtitle": "اكسب المكافآت مع تقدمك",
-      "percentComplete": "{{percent}}٪ مكتمل",
-      "locked": "مقفل",
-      "unlocked": "مفتوح",
-      "firstSteps": "الخطوات الأولى",
-      "firstStepsDesc": "أنشأت أول تأكيد لك",
-      "meditationMaster": "سيد التأمل",
-      "meditationMasterDesc": "7 أيام من التأمل المتتالي",
-      "gratefulHeart": "قلب ممتن",
-      "gratefulHeartDesc": "10 مدخلات امتنان",
-      "journalingPro": "محترف اليوميات",
-      "journalingProDesc": "اكتب 20 مدخل يوميات",
-      "habitHero": "بطل العادات",
-      "habitHeroDesc": "30 يوم من العادة المتتالية",
-      "visionArchitect": "مهندس الرؤية",
-      "visionArchitectDesc": "أنشئ 5 لوحات أحلام"
-    },
-    "upgrade": {
-      "unlockPotential": "أطلق إمكاناتك الكاملة",
-      "premiumFeatures": "قم بالترقية إلى بريميوم للحصول على جلسات تصور متقدمة، وتحليلات يوميات مدعومة بالذكاء الاصطناعي، ومنشئ لوحة أحلام، وتتبع العادات، وتخزين سحابي غير محدود.",
-      "upgradeToPremium": "الترقية إلى بريميوم"
-    },
-    "plan": {
-      "free": "مجاني",
-      "premium": "بريميوم",
-      "lifetime": "مدى الحياة",
-      "member": "عضو"
-    },
-    "planStatus": {
-      "updating": "جارٍ تحديث خطتك...",
-      "processingPayment": "نحن نؤكد اشتراكك. عادةً ما يستغرق هذا بضع ثوانٍ فقط."
-    },
-    "updatingPlan": {
-      "title": "جارٍ تحديث خطتك...",
-      "description": "نحن نؤكد اشتراكك. عادةً ما يستغرق هذا بضع ثوانٍ فقط.",
-      "checking": "جارٍ التحقق... (المحاولة {{count}}/5)"
+      "journalEntries": "إدخالات اليوميات",
+      "achievements": "الإنجازات",
+      "dayStreak": "سلسلة الأيام",
+      "totalEntries": "إجمالي الإدخالات",
+      "bestStreak": "أفضل سلسلة"
     }
   },
 
-  "affirmations": {
-    "title": "التأكيدات",
-    "subtitle": "أعد برمجة عقلك بتأكيدات قوية",
-    "yourStats": "إحصائياتك",
-    "playsToday": "المشاهدات اليوم",
-    "totalPlays": "إجمالي المشاهدات",
-    "favorited": "المفضلة",
-    "categories": "الفئات",
-    "allCategories": "جميع الفئات",
-    "playNow": "تشغيل",
-    "addToFavorites": "إضافة للمفضلة",
-    "removeFromFavorites": "إزالة من المفضلة",
-    "shareAffirmation": "مشاركة"
-  },
-
-  "meditation": {
-    "title": "التأمل",
-    "subtitle": "اعثر على السلام الداخلي من خلال جلسات موجهة",
-    "yourStreak": "سلسلتك",
-    "minutesToday": "دقائق اليوم",
-    "totalSessions": "إجمالي الجلسات",
-    "selectDuration": "اختر المدة",
-    "minutes": "{{count}} دقيقة",
-    "startSession": "ابدأ",
-    "pauseSession": "إيقاف مؤقت",
-    "resumeSession": "استئناف",
-    "endSession": "إنهاء"
-  },
-
-  "gratitude": {
-    "title": "يوميات الامتنان",
-    "subtitle": "نمِّ الامتنان لنعم الحياة",
-    "whatGratefulFor": "ما الذي تشعر بالامتنان له اليوم؟",
-    "addEntry": "إضافة مدخل",
-    "yourEntries": "مدخلاتك",
-    "entriesThisWeek": "{{count}} مدخلات هذا الأسبوع",
-    "noEntries": "ابدأ ممارسة الامتنان اليوم",
-    "myJournal": "يومياتي",
-    "promptLibrary": "مكتبة الأسئلة",
-    "startJourney": "ابدأ رحلة الامتنان",
-    "clickPlus": "اضغط على زر + لكتابة أول مدخل امتنان",
-    "editEntry": "تعديل المدخل",
-    "newEntry": "مدخل جديد",
-    "dialogDesc": "خذ لحظة للتفكير فيما تشعر بالامتنان له اليوم",
-    "placeholder": "اكتب أفكارك هنا... خذ وقتك وكن محدداً.",
-    "tags": "الوسوم (اختياري)",
-    "tagsPlaceholder": "عائلة، صحة، عمل، أصدقاء (مفصولة بفاصلة)",
-    "tagsHelp": "تساعد الوسوم في تنظيم مدخلاتك",
-    "entrySaved": "تم حفظ المدخل!",
-    "entryUpdated": "تم تحديث المدخل!",
-    "entrySavedDesc": "تم حفظ مدخل الامتنان الخاص بك",
-    "entryRecorded": "تم تسجيل امتنانك",
-    "practice": "ممارسة الامتنان",
-    "signInDesc": "أنشئ حساباً لكتابة وتتبع امتنانك اليومي"
-  },
-
-  "journaling": {
-    "title": "اليوميات",
-    "subtitle": "تأمل في أفكارك وتجاربك",
-    "newEntry": "مدخل جديد",
-    "yourEntries": "مدخلاتك",
-    "searchEntries": "ابحث في يومياتك",
-    "entriesCount": "{{count}} مدخلات",
-    "writeYourThoughts": "اكتب أفكارك...",
-    "saveEntry": "حفظ",
-    "deleteEntry": "حذف",
-    "editEntry": "تعديل",
-    "totalEntries": "إجمالي المدخلات",
-    "daysJournaling": "أيام التدوين",
-    "thisWeek": "هذا الأسبوع",
-    "avgWords": "متوسط الكلمات",
-    "startWriting": "ابدأ الكتابة هنا...",
-    "attachImage": "إرفاق صورة",
-    "uploadPhoto": "رفع صورة",
-    "insertImage": "إدراج صورة",
-    "addImage": "إضافة صورة",
-    "changeBackground": "تغيير الخلفية",
-    "voiceInput": "إدخال صوتي",
-    "stopRecording": "إيقاف التسجيل",
-    "addList": "إضافة قائمة",
-    "bulletList": "قائمة نقطية",
-    "numberedList": "قائمة مرقمة",
-    "listening": "جارٍ الاستماع...",
-    "enhanceEntry": "حسن مدخلك بالوسائط أو الصوت",
-    "filterByMood": "تصفية حسب المزاج",
-    "startJourney": "ابدأ يومياتك",
-    "noMatches": "لا توجد نتائج",
-    "writeFirst": "اضغط على + لكتابة أول مدخل لك",
-    "adjustFilters": "حاول تعديل المرشحات",
-    "updateThoughts": "حدث أفكارك",
-    "updateEntry": "تحديث النص...",
-    "journalingTips": "نصائح التدوين",
-    "tip1": "اكتب بحرية دون حكم",
-    "tip2": "ركز على مشاعرك",
-    "tip3": "حاول الكتابة يومياً",
-    "tip4": "راجع المدخلات السابقة",
-    "writingPrompt": "اقتراح للكتابة",
-    "newPrompt": "اقتراح جديد",
-    "featureComingSoon": "ميزة رفع الصور قريباً!",
-    "entrySaved": "تم حفظ المدخل",
-    "entryAdded": "تمت إضافة مدخلك الجديد.",
-    "entryUpdated": "تم تحديث المدخل",
-    "changesSaved": "تم حفظ تغييراتك.",
-    "authRequired": "يرجى تسجيل الدخول للوصول إلى يومياتك",
-    "moods": {
-      "all": "الكل",
-      "neutral": "محايد",
-      "happy": "سعيد",
-      "sad": "حزين",
-      "reflective": "متأمل"
+  "milestones": {
+    "viewStats": "عرض الإحصائيات",
+    "progressToNext": "التقدم نحو المعلم التالي",
+    "viewDetailedStats": "عرض إحصائيات مفصلة",
+    "daysToStreak_zero": "لا توجد أيام للسلسلة",
+    "daysToStreak_one": "يوم واحد للسلسلة",
+    "daysToStreak_two": "يومان للسلسلة",
+    "daysToStreak_few": "{{count}} أيام للسلسلة",
+    "daysToStreak_many": "{{count}} يوماً للسلسلة",
+    "daysToStreak_other": "{{count}} يوم للسلسلة",
+    "sessionsRemaining_zero": "لا توجد جلسات متبقية",
+    "sessionsRemaining_one": "جلسة واحدة متبقية",
+    "sessionsRemaining_two": "جلستان متبقيتان",
+    "sessionsRemaining_few": "{{count}} جلسات متبقية",
+    "sessionsRemaining_many": "{{count}} جلسة متبقية",
+    "sessionsRemaining_other": "{{count}} جلسة متبقية",
+    "firstSession": {
+      "message": "تهانينا! لقد أكملت أول جلسة تحول لك",
+      "next": "أنت رسمياً على طريق التحول. التالي: ابنِ سلسلة 3 أيام"
     },
-    "prompts": {
-      "gratitude": "ما الذي جعلك تبتسم اليوم؟",
-      "challenge": "ما التحدي الذي تغلبت عليه مؤخراً؟",
-      "joy": "صف لحظة من الفرح الخالص.",
-      "goals": "ما هي خطوة صغيرة نحو هدفك؟",
-      "lesson": "ماذا تعلمت عن نفسك اليوم؟",
-      "smile": "من جعلك تبتسم اليوم ولماذا؟",
-      "feelings": "كيف تشعر الآن؟",
-      "improve": "ما الذي يمكنك تحسينه غداً؟"
+    "streak3": {
+      "message": "رائع! لديك سلسلة 3 أيام. الاستمرارية هي القوة",
+      "next": "استمر! 4 أيام فقط للحصول على حالة محارب الأسبوع"
     },
-    "backgrounds": {
-      "default": "افتراضي",
-      "calm": "هادئ",
-      "warm": "دافئ",
-      "nature": "طبيعة",
-      "lavender": "خزامى"
+    "streak7": {
+      "message": "تم فتح محارب الأسبوع! لقد مارست 7 أيام على التوالي",
+      "next": "زخم لا يصدق! المعلم التالي: سلسلة 14 يوماً"
+    },
+    "streak14": {
+      "message": "أسبوعان قويان! أنت لا تُقهر",
+      "next": "في منتصف الطريق إلى خبير الشهر! حافظ على هذا الزخم المذهل"
+    },
+    "streak30": {
+      "message": "خبير الشهر! 30+ يوم من التفاني. أنت أسطورة التحول",
+      "next": "لقد أتقنت الاستمرارية. الآن، عمّق ممارستك"
+    },
+    "progress": {
+      "message_zero": "لم تكمل أي جلسات بعد",
+      "message_one": "أنت تحرز تقدماً حقيقياً! {{sessions}} جلسة مكتملة، {{minutes}} دقيقة مستثمرة في تحولك",
+      "message_two": "أنت تحرز تقدماً حقيقياً! {{sessions}} جلستان مكتملتان، {{minutes}} دقيقة مستثمرة في تحولك",
+      "message_few": "أنت تحرز تقدماً حقيقياً! {{sessions}} جلسات مكتملة، {{minutes}} دقيقة مستثمرة في تحولك",
+      "message_many": "أنت تحرز تقدماً حقيقياً! {{sessions}} جلسة مكتملة، {{minutes}} دقيقة مستثمرة في تحولك",
+      "message_other": "أنت تحرز تقدماً حقيقياً! {{sessions}} جلسة مكتملة، {{minutes}} دقيقة مستثمرة في تحولك",
+      "next": "استمراريتك تبني زخماً لا يمكن إيقافه!"
     }
   },
 
-  "habits": {
-    "title": "العادات",
-    "subtitle": "ابنِ عادات إيجابية دائمة",
-    "addHabit": "عادة جديدة",
-    "yourHabits": "عاداتك",
-    "activeHabits": "{{count}} عادات نشطة",
-    "todayProgress": "تقدم اليوم",
-    "markComplete": "وضع علامة كمكتمل",
-    "habitName": "اسم العادة",
-    "frequency": "التكرار",
-    "daily": "يومي",
-    "weekly": "أسبوعي",
-    "currentStreak": "{{count}} يوم متتالي"
+  "pillars": {
+    "sectionTitle": "الأركان الستة للتحول",
+    "sectionSubtitle": "إطار عملك الكامل لإتقان العقل والثروة والحياة",
+    "overallProgress": "التقدم الإجمالي",
+    "yourProgress": "تقدم تحولك",
+    "overallCompletion": "الإنجاز الإجمالي عبر الأركان الستة",
+    "continue": "متابعة",
+    "explore": "استكشف",
+    "pillar": "الركن",
+    "frameworkTitle": "إطار عمل التحول TWL",
+    "frameworkDescription": "كل ركن يبني على السابق، مما يخلق نظاماً كاملاً لتحويل عقلك وعواطفك ومعتقداتك وواقعك. أتقن هذه الأركان الستة لإطلاق إمكاناتك الكاملة وخلق ثروة دائمة في جميع مجالات الحياة."
   },
 
-  "visualization": {
-    "title": "التصور",
-    "subtitle": "حقق أحلامك من خلال الصور الموجهة",
-    "selectScenario": "اختر سيناريو",
-    "startVisualization": "ابدأ",
-    "yourGoal": "ما هي رؤيتك؟",
-    "saveVisualization": "حفظ"
+  "journeys": {
+    "sectionTitle": "رحلات التحول",
+    "sectionSubtitle": "تجارب موجهة تغير حالتك وتحول حياتك",
+    "startJourney": "ابدأ الرحلة",
+    "starting": "جارٍ البدء...",
+    "start": "ابدأ",
+    "viewAll": "عرض جميع الرحلات",
+    "allJourneys": "جميع رحلات التحول",
+    "chooseJourney": "اختر الرحلة التي تتردد صداها مع مكانك الآن",
+    "minutes": "دقائق",
+    "whatItSolves": "ما تحله هذه الرحلة",
+    "journeySteps": "خطوات الرحلة"
   },
 
-  "visionBoard": {
-    "title": "لوحة الأحلام",
-    "subtitle": "أنشئ خريطة بصرية لأحلامك",
-    "createNew": "لوحة جديدة",
-    "yourBoards": "لوحات أحلامك",
-    "addImage": "إضافة صورة",
-    "addText": "إضافة نص",
-    "saveBoard": "حفظ",
-    "deleteBoard": "حذف"
-  },
-
-  "aiCoach": {
-    "title": "المدرب الذكي",
-    "subtitle": "رفيقك في النمو الشخصي",
-    "startConversation": "ابدأ محادثة",
-    "typeMessage": "اسألني أي شيء...",
-    "send": "إرسال",
-    "thinking": "أفكر...",
-    "suggestedTopics": "مواضيع مقترحة"
+  "languageNames": {
+    "en": "English",
+    "fr": "Français",
+    "es": "Español",
+    "ar": "العربية"
   },
 
   "settings": {
@@ -316,34 +307,10 @@
       "title": "اللغة",
       "description": "اختر لغتك المفضلة",
       "confirmChange": "هل تريد تغيير اللغة إلى",
-      "confirm": "نعم، غيّر اللغة",
+      "confirm": "نعم، غير اللغة",
       "cancel": "إلغاء",
       "changed": "تم تغيير اللغة بنجاح"
-    },
-    "theme": {
-      "title": "المظهر",
-      "light": "فاتح",
-      "dark": "داكن",
-      "system": "النظام"
-    },
-    "notifications": {
-      "title": "الإشعارات",
-      "email": "إشعارات البريد",
-      "push": "الإشعارات الفورية"
-    },
-    "subscription": {
-      "title": "الاشتراك",
-      "currentPlan": "الخطة الحالية",
-      "managePlan": "إدارة الخطة",
-      "billingHistory": "سجل الفواتير"
     }
-  },
-
-  "languageNames": {
-    "en": "English",
-    "fr": "Français",
-    "es": "Español",
-    "ar": "العربية"
   },
 
   "time": {
@@ -351,52 +318,32 @@
     "yesterday": "أمس",
     "thisWeek": "هذا الأسبوع",
     "thisMonth": "هذا الشهر",
-    "daysAgo": "منذ {{count}} يوم",
-    "weeksAgo": "منذ {{count}} أسبوع"
+    "daysAgo_zero": "اليوم",
+    "daysAgo_one": "منذ يوم واحد",
+    "daysAgo_two": "منذ يومين",
+    "daysAgo_few": "منذ {{count}} أيام",
+    "daysAgo_many": "منذ {{count}} يوماً",
+    "daysAgo_other": "منذ {{count}} يوم",
+    "weeksAgo_zero": "هذا الأسبوع",
+    "weeksAgo_one": "منذ أسبوع واحد",
+    "weeksAgo_two": "منذ أسبوعين",
+    "weeksAgo_few": "منذ {{count}} أسابيع",
+    "weeksAgo_many": "منذ {{count}} أسبوعاً",
+    "weeksAgo_other": "منذ {{count}} أسبوع"
   },
-  "footer": {
-    "tagline": "غيّر عقليتك",
-    "description": "رفيقك الشخصي للرفاهية المدعوم بالذكاء الاصطناعي لتحول العقلية، والنمو الشخصي، وتحقيق الحياة التي تستحقها.",
-    "newsletter": {
-      "title": "ابق على اطلاع",
-      "placeholder": "أدخل بريدك الإلكتروني",
-      "ariaLabel": "البريد الإلكتروني للنشرة الإخبارية"
-    },
-    "product": {
-      "title": "المنتج",
-      "transformation": "التحول",
-      "pillars": "الأركان الستة",
-      "aiCoach": "المدرب الذكي",
-      "pricing": "الأسعار"
-    },
-    "resources": {
-      "title": "الموارد",
-      "helpCenter": "مركز المساعدة",
-      "documentation": "التوثيق",
-      "quickReset": "إعادة ضبط سريعة",
-      "wellnessTools": "أدوات الرفاهية"
-    },
-    "company": {
-      "title": "الشركة",
-      "about": "عنا",
-      "contact": "اتصل بنا",
-      "careers": "وظائف",
-      "blog": "المدونة"
-    },
-    "legal": {
-      "title": "قانوني",
-      "terms": "شروط الخدمة",
-      "privacy": "سياسة الخصوصية",
-      "cookies": "سياسة ملفات تعريف الارتباط",
-      "legal": "قانوني"
-    },
-    "copyright": "جميع الحقوق محفوظة"
-  },
+
   "loading": {
     "takingLonger": "يستغرق التحميل وقتاً أطول من المتوقع",
-    "checkConnection": "يرجى التحقق من الاتصال والمحاولة مرة أخرى."
+    "checkConnection": "يرجى التحقق من اتصالك وحاول التحديث."
   },
+
   "offline": {
-    "message": "أنت غير متصل بالإنترنت. قد تكون بعض الميزات محدودة."
+    "message": "أنت غير متصل. قد تكون بعض الميزات محدودة."
+  },
+
+  "footer": {
+    "tagline": "حوّل عقليتك",
+    "description": "رفيقك الشخصي للعافية مدعوم بالذكاء الاصطناعي لتحويل العقلية والنمو الشخصي وتحقيق الحياة التي تستحقها.",
+    "copyright": "جميع الحقوق محفوظة"
   }
 }
