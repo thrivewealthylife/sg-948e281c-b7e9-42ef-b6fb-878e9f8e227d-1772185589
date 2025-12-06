@@ -16,15 +16,17 @@
     "viewAll": "Tout voir",
     "success": "Succès !",
     "error": "Une erreur s'est produite",
+    "audio": "Audio",
+    "text": "Texte",
     "loadMore": "Charger plus",
     "saveEntry": "Enregistrer",
     "saveChanges": "Enregistrer les modifications",
-    "cancel": "Annuler",
     "deleteConfirm": "Êtes-vous sûr de vouloir supprimer ceci ?",
     "deleted": "Supprimé",
     "removed": "Élément supprimé avec succès",
     "retry": "Réessayer",
-    "tryAgain": "Réessayer"
+    "tryAgain": "Réessayer",
+    "continue": "Continuer"
   },
 
   "auth": {
@@ -37,7 +39,9 @@
     "noAccount": "Pas encore de compte ?",
     "hasAccount": "Déjà un compte ?",
     "continueWithGoogle": "Continuer avec Google",
-    "continueWithFacebook": "Continuer avec Facebook"
+    "continueWithFacebook": "Continuer avec Facebook",
+    "signInRequired": "Connexion requise",
+    "signInToSave": "Veuillez vous connecter pour enregistrer les favoris"
   },
 
   "nav": {
@@ -49,20 +53,136 @@
     "aiCoach": "Coach IA",
     "stats": "Statistiques",
     "profile": "Profil",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "menu": "Menu",
+    "main": "Principal",
+    "dailyExercises": "Exercices quotidiens",
+    "tagline": "Transformez votre vie"
+  },
+
+  "exercises": {
+    "meditation": {
+      "title": "Méditation",
+      "description": "Trouvez la paix intérieure"
+    },
+    "affirmations": {
+      "title": "Affirmations",
+      "description": "Reprogrammez votre esprit"
+    },
+    "visualization": {
+      "title": "Visualisation",
+      "description": "Manifestez vos rêves"
+    },
+    "gratitude": {
+      "title": "Gratitude",
+      "description": "Cultivez l'appréciation"
+    },
+    "visionBoard": {
+      "title": "Tableau de vision",
+      "description": "Créez des objectifs visuels"
+    },
+    "habits": {
+      "title": "Habitudes",
+      "description": "Créez des routines positives"
+    },
+    "journaling": {
+      "title": "Journal",
+      "description": "Réfléchissez et grandissez"
+    },
+    "quickReset": {
+      "title": "Réinitialisation rapide",
+      "description": "Calme instantané"
+    }
+  },
+
+  "user": {
+    "profile": "Profil",
+    "settings": "Paramètres",
+    "signOut": "Se déconnecter",
+    "adminAccess": "Accès administrateur",
+    "freePlan": "Plan gratuit",
+    "premiumPlan": "Premium",
+    "lifetimePlan": "À vie"
   },
 
   "home": {
     "greeting": {
       "morning": "Bonjour",
       "afternoon": "Bon après-midi",
-      "evening": "Bonsoir"
+      "evening": "Bonsoir",
+      "night": "Bonne nuit"
     },
-    "welcomeBack": "Ravi de vous revoir, {{name}}",
-    "howFeeling": "Comment vous sentez-vous aujourd'hui ?",
-    "continueJourney": "Poursuivre votre parcours",
-    "quickActions": "Actions rapides",
-    "dayStreak": "{{count}} jours consécutifs"
+    "welcome": "Ravi de vous revoir",
+    "newUser": "Bienvenue dans votre parcours de transformation",
+    "pickUpWhereLeft": "Reprenez là où vous vous êtes arrêté",
+    "continueJourney": "Continuez votre parcours",
+    "stepsProgress": "{{current}} sur {{total}} étapes • {{percent}}% terminé",
+    "moodResponse": {
+      "stressed": {
+        "primary": "Je vois que vous êtes tendu. Changeons cette énergie maintenant.",
+        "secondary": "Une réinitialisation émotionnelle de 8 minutes vous aidera à vous sentir calme et centré.",
+        "cta": "Commencer la réinitialisation émotionnelle"
+      },
+      "tired": {
+        "primary": "Vous manquez d'énergie ? Rechargeons votre esprit et votre corps.",
+        "secondary": "Une pratique énergisante rapide vous aidera à vous sentir rafraîchi et prêt.",
+        "cta": "Recharger maintenant"
+      },
+      "energized": {
+        "primary": "Vous êtes dans un état puissant ! Canalisons cette énergie vers la transformation.",
+        "secondary": "Votre esprit est vif - moment parfait pour un travail intérieur profond.",
+        "cta": "Commencer une pratique profonde"
+      },
+      "peaceful": {
+        "primary": "Belle énergie ! Amplifions cette gratitude et cette paix.",
+        "secondary": "Approfondir cet état créera une transformation durable.",
+        "cta": "Approfondir votre paix"
+      }
+    },
+    "contextual": {
+      "activeSession": {
+        "primary": "Vous avez commencé votre transformation plus tôt — finissons ce que vous avez commencé.",
+        "secondary": "{{count}} étapes supplémentaires pour terminer le parcours d'aujourd'hui.",
+        "cta": "Continuer la session"
+      },
+      "completed": {
+        "primary": "Vous avez tout déchiré aujourd'hui ! Terminé {{count}} sessions, {{minutes}} minutes investies.",
+        "secondary": "Prêt pour plus de travail de transformation, ou célébrons vos victoires ?",
+        "cta": "Explorer plus"
+      },
+      "morning": {
+        "primary": "Il est {{time}} — Moment parfait pour aligner votre énergie pour la journée à venir.",
+        "secondary": "Commencez votre routine matinale et donnez le ton pour le succès",
+        "streak": "Commencez votre routine matinale et maintenez votre série de {{count}} jours",
+        "cta": "Commencer la routine matinale"
+      },
+      "afternoon": {
+        "primary": "Baisse d'énergie à midi ? Il est temps de recharger et de se recentrer.",
+        "secondary": "Une réinitialisation de 5 minutes peut transformer votre après-midi.",
+        "streak": "Une réinitialisation rapide maintiendra votre série de {{count}} jours",
+        "cta": "Commencer une réinitialisation rapide"
+      },
+      "evening": {
+        "primary": "Il est temps de passer de l'action à l'être.",
+        "secondary": "Une pratique du soir vous aide à relâcher et à vous restaurer.",
+        "streak": "Terminez votre journée en beauté avec une pratique du soir et maintenez cette série de {{count}} jours",
+        "cta": "Commencer une pratique du soir"
+      },
+      "night": {
+        "primary": "Le repos fait partie de la transformation.",
+        "secondary": "Peut-être une réflexion douce avant de dormir ?",
+        "cta": "Réflexion douce"
+      }
+    },
+    "mood": {
+      "question": "Comment vous sentez-vous aujourd'hui ?",
+      "grateful": "Reconnaissant",
+      "motivated": "Motivé",
+      "peaceful": "Paisible",
+      "anxious": "Anxieux",
+      "tired": "Fatigué",
+      "excited": "Excité"
+    }
   },
 
   "profile": {
