@@ -182,7 +182,6 @@ i18n
     
     // Namespace loading
     partialBundledLanguages: false, // Load all namespaces for a language at once
-    ns: ["common", "auth", "exercises", "home", "pillars", "journeys", "profile", "milestones", "nav", "settings", "aiCoach", "user", "time", "footer", "misc"]
   });
 
 // Initialize client-side language detection after hydration
