@@ -1,0 +1,188 @@
+#!/usr/bin/env node
+
+/**
+ * Translation Sync Utility
+ * 
+ * Synchronizes translation files across languages
+ * - Finds missing keys in non-English translations
+ * - Creates placeholder entries for missing keys
+ * - Maintains structure consistency
+ * 
+ * Usage:
+ *   node scripts/translations/sync-translations.js
+ *   node scripts/translations/sync-translations.js --dry-run
+ */
+
+const fs = require('fs');
+const path = require('path');
+
+const LOCALES_DIR = path.join(process.cwd(), 'src/locales');
+const LANGUAGES = ['en', 'fr', 'es', 'ar'];
+const BASE_LANGUAGE = 'en';
+
+/**
+ * Load JSON file safely
+ */
+function loadJSON(filePath) {
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch (error) {
+    console.error(`Error loading ${filePath}:`, error.message);
+    return null;
+  }
+}
+
+/**
+ * Save JSON file with formatting
+ */
+function saveJSON(filePath, data) {
+  fs.writeFileSync(filePath, JSON.stringify(data, null, 2) + '\n', 'utf8');
+}
+
+/**
+ * Get all JSON files in a language directory
+ */
+function getNamespaceFiles(language) {
+  const langDir = path.join(LOCALES_DIR, language);
+  
+  if (!fs.existsSync(langDir)) {
+    console.warn(`Language directory not found: ${langDir}`);
+    return [];
+  }
+  
+  return fs.readdirSync(langDir)
+    .filter(file => file.endsWith('.json'))
+    .map(file => ({
+      name: file.replace('.json', ''),
+      path: path.join(langDir, file)
+    }));
+}
+
+/**
+ * Deep merge objects, keeping target values when present
+ */
+function deepMerge(target, source, prefix = '') {
+  const missing = [];
+  
+  Object.keys(source).forEach(key => {
+    const fullKey = prefix ? `${prefix}.${key}` : key;
+    
+    if (!(key in target)) {
+      // Key missing in target
+      missing.push(fullKey);
+      target[key] = `[MISSING: ${fullKey}]`;
+    } else if (
+      typeof source[key] === 'object' && 
+      source[key] !== null && 
+      !Array.isArray(source[key])
+    ) {
+      // Recursively merge nested objects
+      if (typeof target[key] !== 'object' || target[key] === null) {
+        target[key] = {};
+      }
+      const nestedMissing = deepMerge(target[key], source[key], fullKey);
+      missing.push(...nestedMissing);
+    }
+  });
+  
+  return missing;
+}
+
+/**
+ * Sync translations for a specific namespace
+ */
+function syncNamespace(namespace, dryRun = false) {
+  console.log(`\n📄 Syncing namespace: ${namespace}`);
+  
+  // Load base language (English)
+  const baseFile = path.join(LOCALES_DIR, BASE_LANGUAGE, `${namespace}.json`);
+  const baseData = loadJSON(baseFile);
+  
+  if (!baseData) {
+    console.error(`   ❌ Could not load base file: ${baseFile}`);
+    return;
+  }
+  
+  // Sync each target language
+  LANGUAGES.forEach(lang => {
+    if (lang === BASE_LANGUAGE) return;
+    
+    const targetFile = path.join(LOCALES_DIR, lang, `${namespace}.json`);
+    
+    // Create file if it doesn't exist
+    if (!fs.existsSync(targetFile)) {
+      console.log(`   ⚠️  Creating new file: ${targetFile}`);
+      
+      if (!dryRun) {
+        const langDir = path.join(LOCALES_DIR, lang);
+        if (!fs.existsSync(langDir)) {
+          fs.mkdirSync(langDir, { recursive: true });
+        }
+        saveJSON(targetFile, baseData);
+      }
+      return;
+    }
+    
+    // Load target language file
+    const targetData = loadJSON(targetFile);
+    
+    if (!targetData) {
+      console.error(`   ❌ Could not load target file: ${targetFile}`);
+      return;
+    }
+    
+    // Find missing keys
+    const missingKeys = deepMerge(targetData, baseData);
+    
+    if (missingKeys.length > 0) {
+      console.log(`   ⚠️  ${lang}: ${missingKeys.length} missing keys`);
+      missingKeys.forEach(key => console.log(`      - ${key}`));
+      
+      if (!dryRun) {
+        saveJSON(targetFile, targetData);
+        console.log(`   ✅ Updated: ${targetFile}`);
+      }
+    } else {
+      console.log(`   ✅ ${lang}: No missing keys`);
+    }
+  });
+}
+
+/**
+ * Main execution
+ */
+function main() {
+  const args = process.argv.slice(2);
+  const dryRun = args.includes('--dry-run');
+  
+  if (dryRun) {
+    console.log('🔍 DRY RUN MODE - No files will be modified\n');
+  }
+  
+  console.log('🌍 Synchronizing translations across languages...');
+  console.log(`   Base language: ${BASE_LANGUAGE}`);
+  console.log(`   Target languages: ${LANGUAGES.filter(l => l !== BASE_LANGUAGE).join(', ')}`);
+  
+  // Get all namespaces from base language
+  const namespaces = getNamespaceFiles(BASE_LANGUAGE);
+  
+  if (namespaces.length === 0) {
+    console.error('❌ No namespace files found in base language');
+    return;
+  }
+  
+  console.log(`   Namespaces: ${namespaces.map(n => n.name).join(', ')}`);
+  
+  // Sync each namespace
+  namespaces.forEach(namespace => {
+    syncNamespace(namespace.name, dryRun);
+  });
+  
+  console.log('\n✅ Translation sync complete!\n');
+  
+  if (dryRun) {
+    console.log('💡 Run without --dry-run to apply changes\n');
+  }
+}
+
+main();
