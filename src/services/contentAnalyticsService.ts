@@ -97,7 +97,7 @@ export const contentAnalyticsService = {
       // Calculate average completion percentage
       const completionPercentages = analytics
         .filter(a => a.completion_percentage !== null)
-        .map(a => a.completion_percentage);
+        .map(a => a.completion_percentage as number);
       const avgCompletion = completionPercentages.length > 0
         ? completionPercentages.reduce((sum, pct) => sum + pct, 0) / completionPercentages.length
         : 0;
@@ -172,12 +172,17 @@ export const contentAnalyticsService = {
       const metricsMap = new Map<string, PerformanceMetrics>();
 
       data?.forEach(item => {
-        const completionRate = item.total_plays > 0
-          ? (item.total_completions / item.total_plays) * 100
+        const totalPlays = item.total_plays || 0;
+        const totalCompletions = item.total_completions || 0;
+        const totalViews = item.total_views || 0;
+        const totalFavorites = item.total_favorites || 0;
+
+        const completionRate = totalPlays > 0
+          ? (totalCompletions / totalPlays) * 100
           : 0;
 
-        const favoriteRate = item.total_views > 0
-          ? (item.total_favorites / item.total_views) * 100
+        const favoriteRate = totalViews > 0
+          ? (totalFavorites / totalViews) * 100
           : 0;
 
         const popularLanguages = Object.entries(item.views_by_language || {})
@@ -186,8 +191,8 @@ export const contentAnalyticsService = {
           .slice(0, 3);
 
         metricsMap.set(item.content_id, {
-          total_views: item.total_views || 0,
-          total_plays: item.total_plays || 0,
+          total_views: totalViews,
+          total_plays: totalPlays,
           completion_rate: Math.round(completionRate * 10) / 10,
           favorite_rate: Math.round(favoriteRate * 10) / 10,
           avg_completion_percentage: item.avg_completion_percentage || 0,
@@ -296,7 +301,7 @@ export const contentAnalyticsService = {
       const sevenDaysAgo = new Date();
       sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
       const recentActivity = items.filter(item => 
-        new Date(item.last_updated) > sevenDaysAgo
+        item.last_updated ? new Date(item.last_updated) > sevenDaysAgo : false
       ).length;
 
       return {

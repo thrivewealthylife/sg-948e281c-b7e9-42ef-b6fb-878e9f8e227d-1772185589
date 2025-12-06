@@ -64,7 +64,7 @@ export const translationMemoryService = {
         await supabase
           .from('translation_memory')
           .update({
-            usage_count: existing.usage_count + 1,
+            usage_count: (existing.usage_count || 0) + 1,
             last_used_at: new Date().toISOString()
           })
           .eq('id', existing.id);

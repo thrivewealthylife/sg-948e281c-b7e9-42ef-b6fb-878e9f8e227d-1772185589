@@ -113,7 +113,7 @@ export const contentRecommendationsService = {
       const result = JSON.parse(completion.choices[0]?.message?.content || '{"tags":[]}');
       const tags = Array.isArray(result.tags) ? result.tags : [];
 
-      return tags.map(tag => ({
+      return tags.map((tag: string) => ({
         tag: tag.toLowerCase(),
         confidence: 0.85,
         source: 'ai' as const
@@ -305,9 +305,12 @@ export const contentRecommendationsService = {
       // Calculate similarity scores
       const related: RelatedContent[] = [];
 
-      for (const item of data) {
-        const itemTitle = item.title || '';
-        const itemDescription = (item as any).description || '';
+      // Type assertion needed because we're querying different tables with slightly different schemas
+      const items = data as any[];
+
+      for (const item of items) {
+        const itemTitle = item.title || item.prompt || '';
+        const itemDescription = item.description || item.content || '';
         
         // Simple similarity based on common words
         const similarity = this.calculateTextSimilarity(
