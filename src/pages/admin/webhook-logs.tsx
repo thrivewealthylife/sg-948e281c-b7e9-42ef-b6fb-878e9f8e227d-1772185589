@@ -48,6 +48,12 @@ export default function WebhookLogsPage() {
   const [webhooks, setWebhooks] = useState<WebhookConfig[]>([]);
   const [selectedLog, setSelectedLog] = useState<WebhookLog | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [mounted, setMounted] = useState(false);
+
+  // Prevent hydration errors from date rendering
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     // Wait for auth to finish loading before checking user
@@ -188,7 +194,7 @@ export default function WebhookLogsPage() {
                           <Badge variant={log.success ? "default" : "destructive"}>{log.status_code}</Badge>
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          {new Date(log.created_at).toLocaleString()}
+                          {mounted ? new Date(log.created_at).toLocaleString() : "Loading..."}
                         </p>
                         {log.error_message && (
                           <p className="text-xs text-destructive mt-1">{log.error_message}</p>
@@ -233,7 +239,7 @@ export default function WebhookLogsPage() {
                     </div>
                     <div>
                       <p className="text-muted-foreground">Timestamp</p>
-                      <p className="font-medium">{new Date(selectedLog.created_at).toLocaleString()}</p>
+                      <p className="font-medium">{mounted ? new Date(selectedLog.created_at).toLocaleString() : "Loading..."}</p>
                     </div>
                   </div>
                 </div>

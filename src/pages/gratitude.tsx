@@ -119,6 +119,12 @@ export default function GratitudePage() {
   const [activeView, setActiveView] = useState<"journal" | "library">("journal");
   const [searchTerm, setSearchTerm] = useState("");
   const [filterMood, setFilterMood] = useState<string>("all");
+  const [mounted, setMounted] = useState(false);
+
+  // Prevent hydration errors from date rendering
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Read category from query string for deep-link view
   const categoryParamRaw = typeof router.query.category === "string" ? router.query.category : undefined;
@@ -670,10 +676,10 @@ export default function GratitudePage() {
                                         </div>
                                         <div className="flex items-center gap-1 text-xs text-muted-foreground">
                                           <Clock className="w-3 h-3" />
-                                          {entry.created_at ? new Date(entry.created_at).toLocaleDateString("en-US", { 
+                                          {mounted && entry.created_at ? new Date(entry.created_at).toLocaleDateString("en-US", { 
                                             month: "short", 
                                             day: "numeric" 
-                                          }) : ""}
+                                          }) : "Loading..."}
                                         </div>
                                       </div>
                                     </div>

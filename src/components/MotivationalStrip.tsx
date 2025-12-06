@@ -35,7 +35,7 @@ export function MotivationalStrip({
   const [showCelebration, setShowCelebration] = useState(false);
   const [mounted, setMounted] = useState(false);
   
-  const milestone = getMilestoneMessage(completedSessions, totalMinutes, streak, weekProgress);
+  const milestone = getMilestoneMessage(completedSessions, totalMinutes, streak, weekProgress, mounted);
 
   // Prevent hydration errors from time-based rendering
   useEffect(() => {
@@ -199,10 +199,11 @@ function getMilestoneMessage(
   completedSessions: number,
   totalMinutes: number,
   streak: number,
-  weekProgress: number
+  weekProgress: number,
+  mounted: boolean
 ): MilestoneMessage {
   // Use fallback for SSR - will be corrected on client mount
-  const hour = typeof window !== 'undefined' ? new Date().getHours() : 12;
+  const hour = mounted ? new Date().getHours() : 12;
 
   if (completedSessions === 1 && totalMinutes > 0) {
     return {

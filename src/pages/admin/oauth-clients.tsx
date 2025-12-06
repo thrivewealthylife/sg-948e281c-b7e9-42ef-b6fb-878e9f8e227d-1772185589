@@ -35,6 +35,7 @@ export default function OAuthClientsPage() {
   const [clients, setClients] = useState<OAuthClient[]>([]);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
+  const [mounted, setMounted] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -43,6 +44,10 @@ export default function OAuthClientsPage() {
     icon_url: "",
     website_url: "",
   });
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!user) {
@@ -467,7 +472,7 @@ export default function OAuthClientsPage() {
                   )}
 
                   <div className="text-xs text-muted-foreground">
-                    Created {new Date(client.created_at).toLocaleDateString()}
+                    Created {mounted ? new Date(client.created_at).toLocaleDateString() : "Loading..."}
                   </div>
                 </CardContent>
               </Card>

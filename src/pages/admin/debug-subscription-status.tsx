@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,11 @@ export default function DebugSubscriptionStatusPage() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const debugSubscription = async () => {
     if (!email.trim()) {
@@ -142,7 +147,7 @@ export default function DebugSubscriptionStatusPage() {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm font-medium">Last Updated:</span>
-                    <span className="text-sm">{new Date(result.user.profile.updated_at).toLocaleString()}</span>
+                    <span className="text-sm">{mounted ? new Date(result.user.profile.updated_at).toLocaleString() : "Loading..."}</span>
                   </div>
                 </div>
               </CardContent>
@@ -190,7 +195,7 @@ export default function DebugSubscriptionStatusPage() {
                             <div>ID: <code className="bg-muted px-1 rounded">{session.id}</code></div>
                             <div>Payment: <Badge variant={session.payment_status === "paid" ? "default" : "secondary"}>{session.payment_status}</Badge></div>
                             <div>Amount: {session.amount_total ? `${(session.amount_total / 100).toFixed(2)} ${session.currency.toUpperCase()}` : "N/A"}</div>
-                            <div>Created: {new Date(session.created).toLocaleString()}</div>
+                            <div>Created: {mounted ? new Date(session.created).toLocaleString() : "Loading..."}</div>
                             <div>Metadata: {session.metadata ? JSON.stringify(session.metadata) : "None"}</div>
                           </div>
                         </div>
@@ -218,8 +223,8 @@ export default function DebugSubscriptionStatusPage() {
                           </div>
                           <div className="text-xs space-y-1">
                             <div>ID: <code className="bg-muted px-1 rounded">{sub.id}</code></div>
-                            <div>Created: {new Date(sub.created).toLocaleString()}</div>
-                            <div>Period: {new Date(sub.current_period_start).toLocaleDateString()} - {new Date(sub.current_period_end).toLocaleDateString()}</div>
+                            <div>Created: {mounted ? new Date(sub.created).toLocaleString() : "Loading..."}</div>
+                            <div>Period: {mounted ? `${new Date(sub.current_period_start).toLocaleDateString()} - ${new Date(sub.current_period_end).toLocaleDateString()}` : "Loading..."}</div>
                           </div>
                         </div>
                       </div>

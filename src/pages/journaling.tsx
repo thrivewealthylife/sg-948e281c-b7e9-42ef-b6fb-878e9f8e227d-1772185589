@@ -392,6 +392,13 @@ export default function JournalingPage() {
   oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
   const entriesThisWeek = entries.filter((e) => new Date(e.date) >= oneWeekAgo).length;
 
+  // Add mounted state for time-based calculations
+  const [mounted, setMounted] = useState(false);
+  
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   // Filtering logic (same approach as Gratitude)
   const filteredEntries = entries.filter((entry) => {
     const matchesSearch = searchTerm
@@ -566,8 +573,8 @@ export default function JournalingPage() {
               <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center mx-auto shadow-md">
                 <Calendar className="w-5 h-5 text-white" />
               </div>
-              <p className="text-2xl font-bold text-foreground">
-                {entries.length > 0 ? Math.ceil((Date.now() - new Date(entries[entries.length - 1].date).getTime()) / (1000 * 60 * 60 * 24)) : 0}
+              <p className="text-2xl font-bold text-foreground" suppressHydrationWarning>
+                {mounted && entries.length > 0 ? Math.ceil((Date.now() - new Date(entries[entries.length - 1].date).getTime()) / (1000 * 60 * 60 * 24)) : 0}
               </p>
               <p className="text-xs text-muted-foreground">{t("journaling.daysJournaling", "Days Journaling")}</p>
             </CardContent>

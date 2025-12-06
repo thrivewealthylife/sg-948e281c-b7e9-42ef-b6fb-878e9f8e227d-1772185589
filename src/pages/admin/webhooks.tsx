@@ -60,6 +60,12 @@ export default function WebhooksAdminPage() {
   const [editingWebhook, setEditingWebhook] = useState<WebhookConfig | null>(null);
   const [deletingWebhook, setDeletingWebhook] = useState<WebhookConfig | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  // Prevent hydration errors from date rendering
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (authIsLoading) {
@@ -302,7 +308,7 @@ export default function WebhooksAdminPage() {
                           {log.webhook_id ? webhooks.find((w) => w.id === log.webhook_id)?.name : "Callback"}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {new Date(log.created_at).toLocaleString()}
+                          {mounted ? new Date(log.created_at).toLocaleString() : "Loading..."}
                         </p>
                       </div>
                     </div>

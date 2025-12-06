@@ -58,12 +58,17 @@ export default function StatsPage() {
   const { user } = useUniversalAuth();
   const [loading, setLoading] = useState(true);
   const [timelinePeriod, setTimelinePeriod] = useState<"daily" | "weekly" | "monthly">("weekly");
+  const [mounted, setMounted] = useState(false);
   
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [timeline, setTimeline] = useState<ActivityTimelineEntry[]>([]);
   const [categories, setCategories] = useState<CategoryUsage[]>([]);
   const [progress, setProgress] = useState<ProgressIndicator[]>([]);
   const [insights, setInsights] = useState<UserInsight[]>([]);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -401,11 +406,11 @@ export default function StatsPage() {
                         <div className="flex-1 pt-1">
                           <div className="flex items-center justify-between mb-1">
                             <p className="font-medium">
-                              {new Date(entry.date).toLocaleDateString("en-US", {
+                              {mounted ? new Date(entry.date).toLocaleDateString("en-US", {
                                 weekday: "short",
                                 month: "short",
                                 day: "numeric"
-                              })}
+                              }) : "Loading..."}
                             </p>
                             <Badge variant="secondary">{entry.count} activities</Badge>
                           </div>
@@ -451,7 +456,7 @@ export default function StatsPage() {
                           <div className="flex items-center gap-2">
                             <Badge variant="outline">{category.count} uses</Badge>
                             <span className="text-xs text-muted-foreground">
-                              Last: {new Date(category.lastUsed).toLocaleDateString()}
+                              Last: {mounted ? new Date(category.lastUsed).toLocaleDateString() : "Loading..."}
                             </span>
                           </div>
                         </div>

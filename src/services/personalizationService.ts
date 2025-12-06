@@ -114,16 +114,17 @@ export const personalizationService = {
   /**
    * Get time-based recommendations
    */
-  getTimeBasedFilter(): { categories: string[], durations: string[] } {
-    const hour = new Date().getHours();
+  getTimeBasedFilter(hour?: number): { categories: string[], durations: string[] } {
+    // Use provided hour or default to noon (12) for SSR consistency
+    const currentHour = hour ?? 12;
 
-    if (hour >= 5 && hour < 12) {
+    if (currentHour >= 5 && currentHour < 12) {
       // Morning: Energizing content
       return {
         categories: ["Morning", "Energy", "Focus", "Motivation"],
         durations: ["5 min", "10 min"]
       };
-    } else if (hour >= 12 && hour < 18) {
+    } else if (currentHour >= 12 && currentHour < 18) {
       // Afternoon: Focus and stress relief
       return {
         categories: ["Focus", "Stress Relief", "Quick Reset"],
@@ -176,7 +177,10 @@ export const personalizationService = {
     try {
       // Get user preferences (may be null if profile doesn't exist yet)
       const preferences = await this.getUserPreferences(userId);
-      const timeFilter = this.getTimeBasedFilter();
+      
+      // Get current hour only on client-side (typeof window check)
+      const currentHour = typeof window !== 'undefined' ? new Date().getHours() : undefined;
+      const timeFilter = this.getTimeBasedFilter(currentHour);
       const dailySeed = this.getDailyRotationSeed();
 
       // Get user's active goals and pillars (may be empty if user is new)
