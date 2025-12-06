@@ -410,11 +410,11 @@ export default function AICoachPage() {
       }
       console.log("[AI Coach] ✅ Voice chat stopped");
     } else {
-      // Start listening with greeting
-      console.log("[AI Coach] Starting voice chat for user:", user?.id);
-      // Pass null for preferences to force service to fetch and validate based on user tier
+      // Start listening with language support
+      console.log("[AI Coach] Starting voice chat for user:", user?.id, "language:", language);
       try {
-        await voiceChatService.start(user?.id, null);
+        // Pass language to voice chat service
+        await voiceChatService.start(user?.id, null, language as 'en' | 'fr' | 'es' | 'ar');
         setListening(true);
         console.log("[AI Coach] ✅ Voice chat started successfully");
       } catch (error) {
@@ -422,7 +422,7 @@ export default function AICoachPage() {
         setListening(false);
       }
     }
-  }, [listening, user?.id]);
+  }, [listening, user?.id, language]);
 
   const onSend = () => {
     // Clear any pending transcript timeout

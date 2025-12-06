@@ -17,6 +17,7 @@ import { getBackgroundSoundsService } from "./backgroundSoundsService";
 import { getBinauralBeatsService } from "./binauralBeatsService";
 import { getEmotionDetectionService } from "./emotionDetectionService";
 import { getVoiceVisualizationService } from "./voiceVisualizationService";
+import { useI18n } from "@/contexts/I18nContext";
 
 type VoiceChatState = "idle" | "listening" | "speaking" | "processing";
 
@@ -132,147 +133,85 @@ class VoiceChatService {
   }
 
   /**
-   * Fetch and cache user's TTS preferences with smart tier-based defaults
-   * Now with direct database query for faster, more reliable access
-   * 
-   * RESPECTS USER PREFERENCE: Uses their selected TTS provider (OpenAI/ElevenLabs/Browser)
+   * Fetch and cache user's TTS preferences with language support
    */
-  private async fetchTTSPreferences(userId: string, retryCount = 0): Promise<TTSPreferences> {
+  private async fetchTTSPreferences(userId: string, language?: 'en' | 'fr' | 'es' | 'ar', retryCount = 0): Promise<TTSPreferences> {
     const maxRetries = 3;
     
     try {
       console.log(`[VoiceChat] Fetching TTS preferences (attempt ${retryCount + 1}/${maxRetries + 1})`);
       
-      // 🚀 TRY 1: Direct database query (fastest)
-      try {
-        const timeoutPromise = new Promise<never>((_, reject) => 
-          setTimeout(() => reject(new Error('Direct query timeout')), 8000) // 8 second timeout
-        );
+      // Try direct database query first
+      const { data: profile, error } = await supabase
+        .from("profiles")
+        .select("plan, role, tts_preferences, email")
+        .eq("id", userId)
+        .single();
+
+      if (!error && profile) {
+        const tier = profile?.plan || "free";
+        const savedPrefs = profile?.tts_preferences as any;
+
+        console.log("[VoiceChat] ✅ Direct query succeeded - User tier:", tier);
         
-        const fetchPromise = supabase
-          .from("profiles")
-          .select("plan, role, tts_preferences, email")
-          .eq("id", userId)
-          .single();
-        
-        const { data: profile, error } = await Promise.race([fetchPromise, timeoutPromise]) as any;
-
-        if (!error && profile) {
-          const tier = profile?.plan || "free";
-          const role = profile?.role || "";
-          const email = (profile?.email || "").toString().trim().toLowerCase();
-          const savedPrefs = profile?.tts_preferences as any;
-
-          console.log("[VoiceChat] ✅ Direct query succeeded - User tier:", tier, "role:", role, "email:", email);
-          console.log("[VoiceChat] Raw saved preferences from DB:", JSON.stringify(savedPrefs, null, 2));
-
-          const adminByEmail = isHardcodedAdmin(email);
-          const adminByRole = isAdminRole(role);
-          const isAdmin = adminByEmail || adminByRole;
-
-          console.log("[VoiceChat] Admin detection:", {
-            email,
-            role,
-            adminByEmail,
-            adminByRole,
-            isAdmin,
-          });
-          
-          // Use saved preferences if available, otherwise create tier-based defaults
-          if (savedPrefs && typeof savedPrefs === 'object') {
-            console.log("[VoiceChat] ✅ Using saved TTS preferences:", savedPrefs);
-            const prefs: TTSPreferences = {
-              provider: savedPrefs.provider || "browser",
-              voiceGender: savedPrefs.voiceGender || "female",
-              voiceName: savedPrefs.voiceName,
-              speed: savedPrefs.speed || 1.0,
-              volume: savedPrefs.volume || 1.0,
-            };
-            
-            // 🎯 CRITICAL FIX: Apply meditation mode speed adjustment
-            if (this.meditationMode) {
-              console.log("[VoiceChat] 🧘 Meditation mode active - slowing speech to 0.8x");
-              prefs.speed = 0.8;
-            }
-            
-            return prefs;
-          }
-          
-          // No saved preferences - create tier-based defaults
-          console.log("[VoiceChat] No saved preferences, creating defaults for tier:", tier);
-          return this.createTierBasedDefaults(tier);
-        }
-      } catch (directQueryError) {
-        console.warn("[VoiceChat] ⚠️ Direct query failed, trying hybridTtsService fallback:", directQueryError);
-      }
-
-      // 🚀 TRY 2: Use hybridTtsService.getUserTTSPreferences() as fallback
-      console.log("[VoiceChat] Trying hybridTtsService.getUserTTSPreferences() fallback...");
-      const savedPrefs = await hybridTtsService.getUserTTSPreferences(userId);
-      
-      if (savedPrefs) {
-        console.log("[VoiceChat] ✅ Got preferences from hybridTtsService:", {
-          provider: savedPrefs.provider,
-          voiceGender: savedPrefs.voiceGender,
-          voiceName: savedPrefs.voiceName
-        });
-        
-        // 🎯 CRITICAL FIX: Apply meditation mode speed adjustment
-        if (this.meditationMode) {
-          console.log("[VoiceChat] 🧘 Meditation mode active - slowing speech to 0.8x");
-          savedPrefs.speed = 0.8;
+        // Use saved preferences if available
+        if (savedPrefs && typeof savedPrefs === 'object') {
+          const prefs: TTSPreferences = {
+            provider: savedPrefs.provider || "browser",
+            voiceGender: savedPrefs.voiceGender || "female",
+            voiceName: savedPrefs.voiceName,
+            speed: this.meditationMode ? 0.8 : (savedPrefs.speed || 1.0),
+            volume: savedPrefs.volume || 1.0,
+            language: language || savedPrefs.language || 'en' // NEW: Language support
+          };
+          return prefs;
         }
         
-        return savedPrefs;
+        // Create tier-based defaults with language
+        return this.createTierBasedDefaults(tier, language);
       }
-
-      throw new Error("Both direct query and hybridTtsService failed");
-
     } catch (error) {
-      console.error(`[VoiceChat] Error fetching TTS preferences (attempt ${retryCount + 1}):`, error);
+      console.error(`[VoiceChat] Error fetching TTS preferences:`, error);
       
-      // Retry if we haven't exceeded max retries
       if (retryCount < maxRetries) {
-        console.log(`[VoiceChat] Retrying in ${(retryCount + 1) * 1000}ms...`);
         await new Promise(resolve => setTimeout(resolve, (retryCount + 1) * 1000));
-        return this.fetchTTSPreferences(userId, retryCount + 1);
+        return this.fetchTTSPreferences(userId, language, retryCount + 1);
       }
-      
-      // If all retries failed, use safe fallback (browser TTS)
-      console.warn("[VoiceChat] ⚠️ All retries failed, using browser TTS fallback");
-      return {
-        provider: "browser",
-        voiceGender: "female",
-        speed: this.meditationMode ? 0.8 : 1.0, // Apply meditation speed
-        volume: 1.0,
-      };
     }
+    
+    // Fallback
+    return {
+      provider: "browser",
+      voiceGender: "female",
+      speed: this.meditationMode ? 0.8 : 1.0,
+      volume: 1.0,
+      language: language || 'en'
+    };
   }
 
   /**
-   * Create tier-based default TTS preferences
-   * Respects user tier and admin status
+   * Create tier-based defaults with language support
    */
-  private createTierBasedDefaults(tier: string): TTSPreferences {
+  private createTierBasedDefaults(tier: string, language?: 'en' | 'fr' | 'es' | 'ar'): TTSPreferences {
     console.log("[VoiceChat] Creating tier-based defaults for:", tier);
     
-    // Free users: Browser TTS only
     if (tier === "free") {
       return {
         provider: "browser",
         voiceGender: "female",
-        speed: 1.0,
+        speed: this.meditationMode ? 0.8 : 1.0,
         volume: 1.0,
+        language: language || 'en'
       };
     }
     
-    // Premium/VIP/Admin users: OpenAI by default (good quality, faster than ElevenLabs)
     return {
       provider: "openai",
       voiceGender: "female",
-      voiceName: "nova", // OpenAI female voice
-      speed: 1.0,
+      voiceName: "nova",
+      speed: this.meditationMode ? 0.8 : 1.0,
       volume: 1.0,
+      language: language || 'en'
     };
   }
 
@@ -398,7 +337,10 @@ class VoiceChatService {
     this.isInitialized = true;
   }
 
-  async start(userId?: string, customTTSPreferences?: TTSPreferences | null): Promise<void> {
+  /**
+   * Start voice chat with language support
+   */
+  async start(userId?: string, customTTSPreferences?: TTSPreferences | null, language?: 'en' | 'fr' | 'es' | 'ar'): Promise<void> {
     if (!this.isInitialized) {
       await this.initialize();
     }
@@ -408,47 +350,40 @@ class VoiceChatService {
       return;
     }
 
-    // CRITICAL: Stop any ongoing TTS before starting
-    console.log("[VoiceChat] Stopping any ongoing TTS before starting");
+    // Stop any ongoing TTS
     hybridTtsService.stop();
     await new Promise(resolve => setTimeout(resolve, 300));
 
-    // Fetch TTS preferences if not provided
+    // Fetch TTS preferences with language
     let ttsPreferences: TTSPreferences | null = customTTSPreferences || null;
     
     if (!ttsPreferences && userId) {
-      console.log("[VoiceChat] Fetching TTS preferences for user:", userId);
-      ttsPreferences = await this.fetchTTSPreferences(userId);
+      console.log("[VoiceChat] Fetching TTS preferences for user:", userId, "language:", language);
+      ttsPreferences = await this.fetchTTSPreferences(userId, language);
       this.cachedTTSPreferences = ttsPreferences;
-      console.log("[VoiceChat] Cached TTS preferences:", JSON.stringify(ttsPreferences, null, 2));
-    } else if (!ttsPreferences && this.cachedTTSPreferences) {
-      ttsPreferences = this.cachedTTSPreferences;
-      console.log("[VoiceChat] Using existing cached preferences:", JSON.stringify(ttsPreferences, null, 2));
     } else if (!ttsPreferences) {
       ttsPreferences = {
         provider: "browser",
         voiceGender: "female",
-        speed: 1.0,
+        speed: this.meditationMode ? 0.8 : 1.0,
         volume: 1.0,
+        language: language || 'en'
       };
-      console.log("[VoiceChat] Using fallback preferences:", JSON.stringify(ttsPreferences, null, 2));
     }
 
-    console.log("[VoiceChat] Using TTS provider:", ttsPreferences.provider, "with voice:", ttsPreferences.voiceName);
+    console.log("[VoiceChat] Using TTS preferences:", ttsPreferences);
 
-    // 🎯 CRITICAL FIX: Start visualization IMMEDIATELY when voice chat starts
-    // This ensures the visualizer is ready to receive audio
-    console.log("[VoiceChat] 🎨 Starting voice visualizer...");
+    // Start visualization
     this.visualization.start();
 
-    // Start with a greeting using proper TTS
+    // Speak greeting with language-aware TTS
     this.setState("speaking");
-    console.log("[VoiceChat] Speaking greeting with", ttsPreferences.provider, "voice:", ttsPreferences.voiceName, "gender:", ttsPreferences.voiceGender);
+    console.log("[VoiceChat] Speaking greeting with", ttsPreferences.provider);
     
     try {
+      // Use "general" content type for greeting
       await hybridTtsService.speak(this.greetingText, ttsPreferences, "general");
       
-      // Wait for TTS to finish before starting to listen
       await new Promise<void>((resolve) => {
         const checkTTS = setInterval(() => {
           if (!hybridTtsService.isSpeaking()) {

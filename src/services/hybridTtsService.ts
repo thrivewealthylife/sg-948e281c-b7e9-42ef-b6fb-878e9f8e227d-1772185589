@@ -13,15 +13,174 @@ export type TTSProvider = "browser" | "openai" | "openai-hd" | "elevenlabs";
 export type VoiceGender = "male" | "female" | "neutral";
 
 export interface TTSPreferences {
-  provider: "openai" | "elevenlabs" | "browser" | "openai-hd";
-  voiceGender: "male" | "female";
-  voiceName?: string; // Specific voice ID (e.g., "alloy", "nova", or ElevenLabs ID)
-  meditationVoiceName?: string;
-  affirmationVoiceName?: string;
+  provider: "openai" | "elevenlabs" | "browser";
+  voiceGender?: "male" | "female";
+  voiceName?: string;
   speed?: number;
   volume?: number;
-  pitch?: number; // For browser TTS
-  stability?: number; // For ElevenLabs (0.0 - 1.0)
+  language?: 'en' | 'fr' | 'es' | 'ar'; // NEW: Language support
+}
+
+export type ContentType = "general" | "meditation" | "affirmation" | "breathing" | "visualization";
+
+// NEW: SSML Templates per Language
+const SSML_TEMPLATES = {
+  meditation: {
+    en: {
+      pauseShort: '<break time="800ms"/>',
+      pauseMedium: '<break time="1500ms"/>',
+      pauseLong: '<break time="2500ms"/>',
+      pauseBreath: '<break time="3000ms"/>',
+      emphasis: (text: string) => `<emphasis level="moderate">${text}</emphasis>`,
+      slow: (text: string) => `<prosody rate="0.85">${text}</prosody>`,
+      calm: (text: string) => `<prosody rate="0.90" pitch="-5%">${text}</prosody>`
+    },
+    fr: {
+      pauseShort: '<break time="900ms"/>', // Slightly longer for French
+      pauseMedium: '<break time="1700ms"/>',
+      pauseLong: '<break time="2800ms"/>',
+      pauseBreath: '<break time="3200ms"/>',
+      emphasis: (text: string) => `<emphasis level="moderate">${text}</emphasis>`,
+      slow: (text: string) => `<prosody rate="0.82">${text}</prosody>`, // Slower for French
+      calm: (text: string) => `<prosody rate="0.88" pitch="-5%">${text}</prosody>`
+    },
+    es: {
+      pauseShort: '<break time="850ms"/>',
+      pauseMedium: '<break time="1600ms"/>',
+      pauseLong: '<break time="2600ms"/>',
+      pauseBreath: '<break time="3100ms"/>',
+      emphasis: (text: string) => `<emphasis level="moderate">${text}</emphasis>`,
+      slow: (text: string) => `<prosody rate="0.87">${text}</prosody>`,
+      calm: (text: string) => `<prosody rate="0.92" pitch="-5%">${text}</prosody>`
+    },
+    ar: {
+      pauseShort: '<break time="950ms"/>', // Longer for Arabic
+      pauseMedium: '<break time="1800ms"/>',
+      pauseLong: '<break time="3000ms"/>',
+      pauseBreath: '<break time="3500ms"/>',
+      emphasis: (text: string) => `<emphasis level="moderate">${text}</emphasis>`,
+      slow: (text: string) => `<prosody rate="0.80">${text}</prosody>`, // Slowest for Arabic
+      calm: (text: string) => `<prosody rate="0.85" pitch="-5%">${text}</prosody>`
+    }
+  },
+  general: {
+    en: {
+      pauseShort: '<break time="300ms"/>',
+      pauseMedium: '<break time="500ms"/>',
+      pauseLong: '<break time="800ms"/>',
+      emphasis: (text: string) => `<emphasis level="strong">${text}</emphasis>`,
+      slow: (text: string) => `<prosody rate="0.95">${text}</prosody>`,
+      calm: (text: string) => text // No modification for general
+    },
+    fr: {
+      pauseShort: '<break time="350ms"/>',
+      pauseMedium: '<break time="550ms"/>',
+      pauseLong: '<break time="850ms"/>',
+      emphasis: (text: string) => `<emphasis level="strong">${text}</emphasis>`,
+      slow: (text: string) => `<prosody rate="0.93">${text}</prosody>`,
+      calm: (text: string) => text
+    },
+    es: {
+      pauseShort: '<break time="320ms"/>',
+      pauseMedium: '<break time="520ms"/>',
+      pauseLong: '<break time="820ms"/>',
+      emphasis: (text: string) => `<emphasis level="strong">${text}</emphasis>`,
+      slow: (text: string) => `<prosody rate="0.94">${text}</prosody>`,
+      calm: (text: string) => text
+    },
+    ar: {
+      pauseShort: '<break time="400ms"/>',
+      pauseMedium: '<break time="600ms"/>',
+      pauseLong: '<break time="900ms"/>',
+      emphasis: (text: string) => `<emphasis level="strong">${text}</emphasis>`,
+      slow: (text: string) => `<prosody rate="0.90">${text}</prosody>`,
+      calm: (text: string) => text
+    }
+  }
+};
+
+// NEW: Language-specific voice mapping
+const VOICE_MAPPING = {
+  openai: {
+    en: { male: "onyx", female: "nova" },
+    fr: { male: "onyx", female: "nova" }, // OpenAI voices support multiple languages
+    es: { male: "onyx", female: "nova" },
+    ar: { male: "onyx", female: "nova" }
+  },
+  elevenlabs: {
+    en: { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+    fr: { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+    es: { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+    ar: { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" }
+  }
+};
+
+/**
+ * Apply SSML enhancements based on content type and language
+ */
+function applySSML(
+  text: string, 
+  contentType: ContentType,
+  language: 'en' | 'fr' | 'es' | 'ar' = 'en'
+): string {
+  const templateSet = contentType === 'meditation' || contentType === 'breathing' 
+    ? SSML_TEMPLATES.meditation 
+    : SSML_TEMPLATES.general;
+  
+  const templates = templateSet[language] || templateSet.en;
+  
+  let enhancedText = text;
+  
+  // Apply content-type specific enhancements
+  if (contentType === 'meditation' || contentType === 'breathing') {
+    // Wrap entire meditation in calm, slow prosody
+    enhancedText = templates.calm(enhancedText);
+    
+    // Add breathing pauses at sentence endings
+    enhancedText = enhancedText.replace(/\.\s+/g, `.${templates.pauseBreath} `);
+    
+    // Add medium pauses at commas
+    enhancedText = enhancedText.replace(/,\s+/g, `,${templates.pauseMedium} `);
+    
+  } else if (contentType === 'affirmation') {
+    // Emphasize key affirmation phrases
+    enhancedText = enhancedText.replace(
+      /\b(I am|I have|I create|I deserve|Je suis|J'ai|Je crée|Je mérite|Soy|Tengo|Creo|Merezco|أنا)\b/gi,
+      (match) => templates.emphasis(match)
+    );
+    
+    // Add short pauses between affirmations
+    enhancedText = enhancedText.replace(/\.\s+/g, `.${templates.pauseShort} `);
+    
+  } else if (contentType === 'visualization') {
+    // Slow pace for visualization
+    enhancedText = templates.slow(enhancedText);
+    
+    // Add medium pauses for scene transitions
+    enhancedText = enhancedText.replace(/\.\s+/g, `.${templates.pauseMedium} `);
+  }
+  
+  // Wrap in SSML speak tag (if provider supports SSML)
+  return `<speak>${enhancedText}</speak>`;
+}
+
+/**
+ * Get optimal voice for language and preferences
+ */
+function getVoiceForLanguage(
+  preferences: TTSPreferences,
+  language: 'en' | 'fr' | 'es' | 'ar'
+): string {
+  const provider = preferences.provider === 'browser' ? 'openai' : preferences.provider;
+  const gender = preferences.voiceGender || 'female';
+  
+  // If voice explicitly specified, use it
+  if (preferences.voiceName) {
+    return preferences.voiceName;
+  }
+  
+  // Otherwise, get language-appropriate voice
+  return VOICE_MAPPING[provider][language][gender];
 }
 
 type Usage = "general" | "meditation" | "affirmation";
@@ -751,6 +910,98 @@ class HybridTTSService {
   getBrowserVoices(): SpeechSynthesisVoice[] {
     if (!this.browserTtsService) return [];
     return this.browserTtsService.getVoices();
+  }
+
+  /**
+   * Enhanced speak method with SSML and language support
+   */
+  async speak(
+    text: string, 
+    preferences: TTSPreferences, 
+    contentType: ContentType = "general"
+  ): Promise<void> {
+    const language = preferences.language || 'en';
+    
+    // Apply SSML enhancements
+    const ssmlText = applySSML(text, contentType, language);
+    
+    // Get appropriate voice for language
+    const voiceName = getVoiceForLanguage(preferences, language);
+    
+    // Update preferences with language-specific voice
+    const enhancedPreferences = {
+      ...preferences,
+      voiceName,
+      language
+    };
+    
+    // Check cache first (NEW: Cache by language)
+    const cacheKey = `tts-${language}-${contentType}-${this.hashText(ssmlText)}`;
+    const cached = await this.getCachedAudio(cacheKey);
+    
+    if (cached) {
+      console.log("[HybridTTS] Using cached audio for", language, contentType);
+      return this.playAudio(cached);
+    }
+    
+    // Generate new audio with SSML
+    try {
+      const audioData = await this.generateAudio(ssmlText, enhancedPreferences, contentType);
+      
+      // Cache for future use
+      await this.cacheAudio(cacheKey, audioData);
+      
+      return this.playAudio(audioData);
+    } catch (error) {
+      console.error("[HybridTTS] Error generating SSML audio:", error);
+      throw error;
+    }
+  }
+
+  /**
+   * NEW: Hash text for cache key generation
+   */
+  private hashText(text: string): string {
+    let hash = 0;
+    for (let i = 0; i < text.length; i++) {
+      const char = text.charCodeAt(i);
+      hash = ((hash << 5) - hash) + char;
+      hash = hash & hash; // Convert to 32bit integer
+    }
+    return Math.abs(hash).toString(36);
+  }
+
+  /**
+   * NEW: Cache management
+   */
+  private async getCachedAudio(key: string): Promise<Blob | null> {
+    try {
+      if (typeof window === 'undefined' || !('caches' in window)) return null;
+      
+      const cache = await caches.open('tts-audio-cache');
+      const response = await cache.match(key);
+      
+      if (response) {
+        return await response.blob();
+      }
+    } catch (error) {
+      console.warn("[HybridTTS] Cache retrieval failed:", error);
+    }
+    return null;
+  }
+
+  private async cacheAudio(key: string, audioData: Blob): Promise<void> {
+    try {
+      if (typeof window === 'undefined' || !('caches' in window)) return;
+      
+      const cache = await caches.open('tts-audio-cache');
+      const response = new Response(audioData);
+      await cache.put(key, response);
+      
+      console.log("[HybridTTS] Cached audio:", key);
+    } catch (error) {
+      console.warn("[HybridTTS] Cache storage failed:", error);
+    }
   }
 }
 
