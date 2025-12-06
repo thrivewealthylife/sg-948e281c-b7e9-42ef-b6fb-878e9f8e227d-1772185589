@@ -29,15 +29,25 @@ const I18nContext = createContext<I18nContextValue | undefined>(undefined);
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const { t, i18n: i18nInstance } = useTranslation("common");
-  const [language, setLanguageState] = useState<SupportedLanguage>(
-    (i18nInstance.language as SupportedLanguage) || "en"
-  );
+  const [language, setLanguageState] = useState<SupportedLanguage>("en"); // Always start with English for SSR
   const [mounted, setMounted] = useState(false);
 
   // Mark as mounted on client
   useEffect(() => {
     setMounted(true);
-  }, []);
+    
+    // Detect and set language only on client after mount
+    const currentLang = i18nInstance.language as SupportedLanguage;
+    if (supportedLanguages.includes(currentLang)) {
+      setLanguageState(currentLang);
+      
+      // Update HTML attributes
+      if (typeof document !== "undefined") {
+        document.documentElement.lang = currentLang;
+        document.documentElement.dir = languageConfig[currentLang].dir;
+      }
+    }
+  }, [i18nInstance]);
 
   // Sync with i18next language changes
   useEffect(() => {
@@ -55,16 +65,11 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     };
 
     i18nInstance.on("languageChanged", handleLanguageChange);
-    
-    // Set initial HTML attributes
-    if (mounted) {
-      handleLanguageChange(i18nInstance.language);
-    }
 
     return () => {
       i18nInstance.off("languageChanged", handleLanguageChange);
     };
-  }, [i18nInstance, mounted]);
+  }, [i18nInstance]);
 
   const setLanguage = (lang: SupportedLanguage) => {
     if (supportedLanguages.includes(lang)) {

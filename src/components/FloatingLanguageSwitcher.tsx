@@ -17,7 +17,15 @@ export function FloatingLanguageSwitcher() {
     setMounted(true);
   }, []);
 
+  // Don't render anything until client-side mount to prevent hydration mismatch
   if (!mounted) return null;
+
+  const languageLabels = {
+    en: "English",
+    fr: "Français",
+    es: "Español",
+    ar: "العربية"
+  };
 
   return (
     <div className="fixed bottom-5 right-4 z-50">
@@ -25,10 +33,7 @@ export function FloatingLanguageSwitcher() {
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm" className="shadow-md bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
             <Globe className="w-4 h-4 mr-2" />
-            {language === "en" && "English"}
-            {language === "fr" && "Français"}
-            {language === "es" && "Español"}
-            {language === "ar" && "العربية"}
+            {languageLabels[language]}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-[140px]">

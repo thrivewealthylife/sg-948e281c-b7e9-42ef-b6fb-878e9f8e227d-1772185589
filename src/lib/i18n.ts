@@ -130,11 +130,16 @@ i18n
     // Supported languages
     supportedLngs: supportedLanguages,
     
-    // Language detection order
+    // CRITICAL FIX: Always start with English on SSR to prevent hydration mismatch
+    lng: typeof window === 'undefined' ? 'en' : undefined,
+    
+    // Language detection order - only on client side
     detection: {
       order: ["localStorage", "navigator"],
       caches: ["localStorage"],
-      lookupLocalStorage: "twl-language"
+      lookupLocalStorage: "twl-language",
+      // Don't detect on server
+      checkWhitelist: true
     },
     
     // Interpolation options
@@ -149,7 +154,7 @@ i18n
     },
     
     // Debug in development
-    debug: process.env.NODE_ENV === "development",
+    debug: false, // Disabled to reduce console noise
     
     // Missing key handling
     saveMissing: true,
@@ -168,5 +173,26 @@ i18n
     returnEmptyString: false,
     returnNull: false
   });
+
+// Initialize client-side language detection after hydration
+if (typeof window !== 'undefined') {
+  // Delay detection until after initial render to prevent hydration mismatch
+  const initClientLanguage = () => {
+    const storedLang = localStorage.getItem('twl-language');
+    const browserLang = navigator.language.split('-')[0];
+    const targetLang = storedLang || browserLang;
+    
+    if (supportedLanguages.includes(targetLang as SupportedLanguage)) {
+      i18n.changeLanguage(targetLang);
+    }
+  };
+  
+  // Run after first paint
+  if (document.readyState === 'complete') {
+    initClientLanguage();
+  } else {
+    window.addEventListener('load', initClientLanguage);
+  }
+}
 
 export default i18n;
