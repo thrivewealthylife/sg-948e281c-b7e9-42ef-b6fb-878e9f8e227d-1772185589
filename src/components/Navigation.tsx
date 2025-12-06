@@ -103,6 +103,7 @@ export function Navigation() {
     { href: "/", label: t("nav.home"), icon: Home },
     { href: "/pillars", label: t("nav.pillars"), icon: BookOpen },
     { href: "/today", label: t("nav.today"), icon: Calendar },
+    { href: "/journaling", label: t("nav.journal"), icon: BookText },
   ];
 
   return (

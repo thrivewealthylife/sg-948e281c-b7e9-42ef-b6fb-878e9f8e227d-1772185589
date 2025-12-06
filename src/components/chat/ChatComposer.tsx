@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Mic, MicOff, ArrowUp, Loader2, Sparkles, Moon, Heart, Eye } from "lucide-react";
 import { VoiceVisualizer } from "@/components/chat/VoiceVisualizer";
+import { useI18n } from "@/contexts/I18nContext";
 
 interface ChatComposerProps {
   input: string;
@@ -26,6 +27,7 @@ export function ChatComposer({
   compact = false,
   micLevel = 0,
 }: ChatComposerProps) {
+  const { t } = useI18n();
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !isLoading) {
       e.preventDefault();
@@ -58,7 +60,7 @@ export function ChatComposer({
                 ? "Listening… speak now"
                 : isLoading
                   ? "Waiting for response..."
-                  : "Ask me anything about your Thrive Wealthy Life journey..."
+                  : t("aiCoach.messagePlaceholder", { ns: "aiCoach" })
             }
             className={`min-h-[44px] max-h-20 resize-none rounded-xl text-sm leading-relaxed overflow-y-auto px-3 py-2 pr-12 relative z-10 transition-colors duration-200 ${
               listening 

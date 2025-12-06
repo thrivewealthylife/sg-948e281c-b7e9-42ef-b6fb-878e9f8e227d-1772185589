@@ -1,9 +1,9 @@
 {
-  "title": "AI Coach",
-  "subtitle": "Your personal growth companion",
-  "startConversation": "Start a conversation",
-  "typeMessage": "Ask me anything...",
-  "send": "Send",
+  "title": "AI Life Coach",
+  "subtitle": "Your personal guide to transformation",
+  "messagePlaceholder": "Type your message...",
+  "voiceInputLabel": "Voice input",
+  "sendMessage": "Send message",
   "thinking": "Thinking...",
-  "suggestedTopics": "Suggested Topics"
+  "speakResponse": "Speak response"
 }

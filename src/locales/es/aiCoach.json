@@ -1,9 +1,9 @@
 {
-  "title": "AI Coach",
-  "subtitle": "Your personal growth companion",
-  "startConversation": "Start a conversation",
-  "typeMessage": "Ask me anything...",
-  "send": "Send",
-  "thinking": "Thinking...",
-  "suggestedTopics": "Suggested Topics"
+  "title": "Entrenador de Vida IA",
+  "subtitle": "Tu guía personal hacia la transformación",
+  "messagePlaceholder": "Escribe tu mensaje...",
+  "voiceInputLabel": "Entrada de voz",
+  "sendMessage": "Enviar mensaje",
+  "thinking": "Pensando...",
+  "speakResponse": "Escuchar respuesta"
 }
