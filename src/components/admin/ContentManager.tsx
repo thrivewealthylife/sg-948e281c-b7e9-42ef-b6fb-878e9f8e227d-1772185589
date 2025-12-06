@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import {
   meditationLibraryService,
@@ -1124,7 +1125,7 @@ export function ContentManager() {
                     </Label>
                     <MediaUploadInput
                       mediaType="audio"
-                      category="gratitude"
+                      category="gratitude-prompts"
                       currentUrl={newContentTranslations[selectedLanguage]?.audio_url}
                       onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'audio_url', url)}
                       onRemove={() => updateTranslationField(selectedLanguage, 'audio_url', "")}

@@ -1102,6 +1102,7 @@ export type Database = {
           program_week: number | null
           prompt: string
           sequence_order: number | null
+          transcript: string | null
           translations: Json | null
           updated_at: string | null
         }
@@ -1124,6 +1125,7 @@ export type Database = {
           program_week?: number | null
           prompt: string
           sequence_order?: number | null
+          transcript?: string | null
           translations?: Json | null
           updated_at?: string | null
         }
@@ -1146,6 +1148,7 @@ export type Database = {
           program_week?: number | null
           prompt?: string
           sequence_order?: number | null
+          transcript?: string | null
           translations?: Json | null
           updated_at?: string | null
         }
