@@ -30,8 +30,14 @@ export function BackupRecoveryPanel() {
   const [cloudBackups, setCloudBackups] = useState<BackupMetadata[]>([]);
   const [isRestoringCloudId, setIsRestoringCloudId] = useState<string | null>(null);
   const [isDeletingCloudId, setIsDeletingCloudId] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
 
   const connectedToDrive = useMemo(() => !!googleToken, [googleToken]);
+
+  // Prevent hydration errors from date rendering
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -299,7 +305,7 @@ export function BackupRecoveryPanel() {
                       {cloudBackups.map((b) => (
                         <div key={b.id} className="flex items-center justify-between rounded-lg border p-3">
                           <div className="space-y-0.5">
-                            <p className="text-sm font-medium text-foreground">{new Date(b.timestamp).toLocaleString()}</p>
+                            <p className="text-sm font-medium text-foreground">{mounted ? new Date(b.timestamp).toLocaleString() : "Loading..."}</p>
                             <p className="text-xs text-muted-foreground">
                               Size: {b.size ? `${Math.ceil(b.size / 1024)} KB` : "Unknown"} • Items: {b.itemCount ?? 0} {b.encrypted ? "• Encrypted" : ""}
                             </p>

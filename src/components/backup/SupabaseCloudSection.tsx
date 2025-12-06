@@ -15,6 +15,12 @@ export function SupabaseCloudSection({ passphrase }: Props) {
   const [backups, setBackups] = useState<BackupMetadata[]>([]);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  // Prevent hydration errors from date rendering
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const refresh = async () => {
     setIsListing(true);
@@ -110,7 +116,7 @@ export function SupabaseCloudSection({ passphrase }: Props) {
                   <div className="space-y-0.5">
                     <p className="text-sm font-medium text-foreground">{b.name || id}</p>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(b.timestamp).toLocaleString()} • {b.provider} • {b.encrypted ? "Encrypted" : "Plain"} • {b.size ? `${Math.ceil(b.size / 1024)} KB` : "Unknown"}
+                      {mounted ? new Date(b.timestamp).toLocaleString() : "Loading..."} • {b.provider} • {b.encrypted ? "Encrypted" : "Plain"} • {b.size ? `${Math.ceil(b.size / 1024)} KB` : "Unknown"}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
