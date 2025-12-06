@@ -101,7 +101,7 @@ export function ContentManager() {
       const hasContent = trans?.transcript && trans.transcript.trim().length > 0;
       return {
         code: lang.code,
-        complete: hasTitle && hasDescription && hasContent
+        complete: !!(hasTitle && hasDescription && hasContent)
       };
     });
 
@@ -299,7 +299,7 @@ export function ContentManager() {
                   </Label>
                   <MediaUploadInput
                     mediaType="audio"
-                    category="meditation"
+                    category="meditations"
                     currentUrl={newContentTranslations[selectedLanguage]?.audio_url}
                     onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'audio_url', url)}
                     onRemove={() => updateTranslationField(selectedLanguage, 'audio_url', "")}
