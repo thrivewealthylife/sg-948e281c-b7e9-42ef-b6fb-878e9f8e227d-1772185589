@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import {
   meditationLibraryService,
@@ -38,9 +38,23 @@ import {
   Languages,
   Volume2,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  Edit,
+  X,
+  Sparkles,
+  Check
 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 const SUPPORTED_LANGUAGES = [
   { code: 'en', name: 'English', flag: '🇺🇸' },
@@ -62,18 +76,78 @@ type ContentTranslations = {
   [K in SupportedLanguage]?: TranslationFields;
 };
 
+interface BulkTranslationResult {
+  itemId: string;
+  originalTitle: string;
+  translations: {
+    [lang: string]: {
+      title: string;
+      description: string;
+      transcript: string;
+    };
+  };
+}
+
 export function ContentManager() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<"meditation" | "gratitude" | "visualization">("meditation");
   const [selectedLanguage, setSelectedLanguage] = useState<SupportedLanguage>("en");
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  // Form state for new content
+  // Edit mode state
+  const [editMode, setEditMode] = useState(false);
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+
+  // Content lists
+  const [meditations, setMeditations] = useState<MeditationItem[]>([]);
+  const [gratitudes, setGratitudes] = useState<GratitudeItem[]>([]);
+  const [visualizations, setVisualizations] = useState<VisualizationItem[]>([]);
+
+  // Bulk translation state
+  const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
+  const [showBulkTranslateDialog, setShowBulkTranslateDialog] = useState(false);
+  const [bulkTranslateLanguages, setBulkTranslateLanguages] = useState<Set<SupportedLanguage>>(new Set());
+  const [bulkTranslationResults, setBulkTranslationResults] = useState<BulkTranslationResult[]>([]);
+  const [isTranslating, setIsTranslating] = useState(false);
+  const [showReviewDialog, setShowReviewDialog] = useState(false);
+
+  // Form state for new/edit content
   const [newContentTranslations, setNewContentTranslations] = useState<ContentTranslations>({
     en: { title: "", description: "", transcript: "", audio_url: "" }
   });
   const [newContentDuration, setNewContentDuration] = useState("");
   const [newContentCategory, setNewContentCategory] = useState("");
+
+  // Load existing content
+  useEffect(() => {
+    loadContent();
+  }, [activeTab]);
+
+  const loadContent = async () => {
+    setIsLoading(true);
+    try {
+      if (activeTab === "meditation") {
+        const items = await meditationLibraryService.getAll();
+        setMeditations(items);
+      } else if (activeTab === "gratitude") {
+        const items = await gratitudeLibraryService.getAll();
+        setGratitudes(items);
+      } else if (activeTab === "visualization") {
+        const items = await visualizationLibraryService.getAll();
+        setVisualizations(items);
+      }
+    } catch (error) {
+      console.error("Error loading content:", error);
+      toast({
+        title: "Error",
+        description: "Failed to load content",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const updateTranslationField = (
     lang: SupportedLanguage,
@@ -109,7 +183,53 @@ export function ContentManager() {
     return { completed, total: SUPPORTED_LANGUAGES.length, languages };
   };
 
-  const handleCreateMeditation = async () => {
+  const handleEditItem = (item: MeditationItem | GratitudeItem | VisualizationItem) => {
+    setEditMode(true);
+    setEditingItemId(item.id);
+    
+    // Parse translations from metadata
+    let translations: ContentTranslations = {
+      en: {
+        title: item.title || "",
+        description: item.description || "",
+        transcript: item.transcript || "",
+        audio_url: item.audio_url || ""
+      }
+    };
+
+    // Parse stored translations if they exist
+    if (item.translations) {
+      try {
+        const storedTranslations = typeof item.translations === 'string' 
+          ? JSON.parse(item.translations) 
+          : item.translations;
+        translations = { ...translations, ...storedTranslations };
+      } catch (e) {
+        console.error("Error parsing translations:", e);
+      }
+    }
+
+    setNewContentTranslations(translations);
+    setNewContentDuration((item as MeditationItem).duration || "");
+    setNewContentCategory((item as MeditationItem).category || "");
+    setSelectedLanguage("en");
+    
+    // Scroll to form
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleCancelEdit = () => {
+    setEditMode(false);
+    setEditingItemId(null);
+    setNewContentTranslations({
+      en: { title: "", description: "", transcript: "", audio_url: "" }
+    });
+    setNewContentDuration("");
+    setNewContentCategory("");
+    setSelectedLanguage("en");
+  };
+
+  const handleCreateOrUpdateMeditation = async () => {
     const enTranslation = newContentTranslations.en;
     if (!enTranslation?.title || !enTranslation?.description) {
       toast({
@@ -123,8 +243,7 @@ export function ContentManager() {
     try {
       setIsSaving(true);
 
-      // Create with English as base, store other translations in metadata
-      const created = await meditationLibraryService.create({
+      const contentData = {
         title: enTranslation.title,
         description: enTranslation.description,
         transcript: enTranslation.transcript || "",
@@ -132,31 +251,192 @@ export function ContentManager() {
         duration: newContentDuration,
         category: newContentCategory,
         image_url: "",
-        // Store translations in metadata
         translations: JSON.stringify({
           fr: newContentTranslations.fr || {},
           es: newContentTranslations.es || {},
           ar: newContentTranslations.ar || {}
         })
-      } as any);
+      } as any;
 
-      toast({
-        title: "Meditation created",
-        description: `"${enTranslation.title}" has been added to the library`
-      });
+      if (editMode && editingItemId) {
+        // Update existing item
+        await meditationLibraryService.update(editingItemId, contentData);
+        toast({
+          title: "Meditation updated",
+          description: `"${enTranslation.title}" has been updated`
+        });
+      } else {
+        // Create new item
+        await meditationLibraryService.create(contentData);
+        toast({
+          title: "Meditation created",
+          description: `"${enTranslation.title}" has been added to the library`
+        });
+      }
 
-      // Reset form
-      setNewContentTranslations({
-        en: { title: "", description: "", transcript: "", audio_url: "" }
-      });
-      setNewContentDuration("");
-      setNewContentCategory("");
-      setSelectedLanguage("en");
+      // Reset form and reload content
+      handleCancelEdit();
+      loadContent();
     } catch (error) {
-      console.error("Error creating meditation:", error);
+      console.error("Error saving meditation:", error);
       toast({
         title: "Error",
-        description: "Failed to create meditation",
+        description: editMode ? "Failed to update meditation" : "Failed to create meditation",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDeleteItem = async (itemId: string) => {
+    if (!confirm("Are you sure you want to delete this item?")) return;
+
+    try {
+      if (activeTab === "meditation") {
+        await meditationLibraryService.delete(itemId);
+      } else if (activeTab === "gratitude") {
+        await gratitudeLibraryService.delete(itemId);
+      } else if (activeTab === "visualization") {
+        await visualizationLibraryService.delete(itemId);
+      }
+
+      toast({
+        title: "Item deleted",
+        description: "Content has been removed from the library"
+      });
+      
+      loadContent();
+    } catch (error) {
+      console.error("Error deleting item:", error);
+      toast({
+        title: "Error",
+        description: "Failed to delete item",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const toggleItemSelection = (itemId: string) => {
+    const newSelection = new Set(selectedItems);
+    if (newSelection.has(itemId)) {
+      newSelection.delete(itemId);
+    } else {
+      newSelection.add(itemId);
+    }
+    setSelectedItems(newSelection);
+  };
+
+  const handleBulkTranslate = async () => {
+    if (selectedItems.size === 0) {
+      toast({
+        title: "No items selected",
+        description: "Please select items to translate",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (bulkTranslateLanguages.size === 0) {
+      toast({
+        title: "No languages selected",
+        description: "Please select target languages",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsTranslating(true);
+    setShowBulkTranslateDialog(false);
+
+    try {
+      const itemsToTranslate = meditations.filter(m => selectedItems.has(m.id));
+      const targetLanguages = Array.from(bulkTranslateLanguages);
+
+      // Call bulk translation API
+      const response = await fetch('/api/admin/bulk-translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: itemsToTranslate.map(item => ({
+            id: item.id,
+            title: item.title,
+            description: item.description,
+            transcript: item.transcript
+          })),
+          targetLanguages
+        })
+      });
+
+      if (!response.ok) throw new Error('Translation failed');
+
+      const results = await response.json();
+      setBulkTranslationResults(results.translations);
+      setShowReviewDialog(true);
+
+      toast({
+        title: "Translations generated",
+        description: `Successfully translated ${itemsToTranslate.length} items into ${targetLanguages.length} languages`
+      });
+    } catch (error) {
+      console.error("Error in bulk translation:", error);
+      toast({
+        title: "Translation failed",
+        description: "Failed to translate items. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsTranslating(false);
+    }
+  };
+
+  const handleApplyBulkTranslations = async () => {
+    try {
+      setIsSaving(true);
+
+      // Apply translations to each item
+      for (const result of bulkTranslationResults) {
+        const item = meditations.find(m => m.id === result.itemId);
+        if (!item) continue;
+
+        // Parse existing translations
+        let existingTranslations: any = {};
+        try {
+          existingTranslations = item.translations 
+            ? (typeof item.translations === 'string' ? JSON.parse(item.translations) : item.translations)
+            : {};
+        } catch (e) {
+          console.error("Error parsing translations:", e);
+        }
+
+        // Merge new translations
+        const updatedTranslations = {
+          ...existingTranslations,
+          ...result.translations
+        };
+
+        // Update item
+        await meditationLibraryService.update(result.itemId, {
+          translations: JSON.stringify(updatedTranslations)
+        } as any);
+      }
+
+      toast({
+        title: "Translations saved",
+        description: `Updated ${bulkTranslationResults.length} items with new translations`
+      });
+
+      // Reset state
+      setShowReviewDialog(false);
+      setBulkTranslationResults([]);
+      setSelectedItems(new Set());
+      setBulkTranslateLanguages(new Set());
+      loadContent();
+    } catch (error) {
+      console.error("Error applying translations:", error);
+      toast({
+        title: "Error",
+        description: "Failed to save translations",
         variant: "destructive"
       });
     } finally {
@@ -167,253 +447,456 @@ export function ContentManager() {
   const status = getTranslationStatus(newContentTranslations);
 
   return (
-    <Card className="border-2 border-brand-primary/20">
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <Upload className="w-5 h-5" />
-              Multilingual Content Manager
-            </CardTitle>
-            <CardDescription>
-              Create and manage content with translations for all supported languages
-            </CardDescription>
-          </div>
-          <Badge variant="secondary" className="gap-1">
-            <Languages className="w-3 h-3" />
-            {status.completed}/{status.total} languages
-          </Badge>
-        </div>
-      </CardHeader>
+    <div className="space-y-6">
+      {/* Bulk Translation Dialog */}
+      <Dialog open={showBulkTranslateDialog} onOpenChange={setShowBulkTranslateDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Sparkles className="w-5 h-5" />
+              Bulk Translate with AI
+            </DialogTitle>
+            <DialogDescription>
+              Select target languages for AI-powered translation of {selectedItems.size} selected items
+            </DialogDescription>
+          </DialogHeader>
 
-      <CardContent className="space-y-6">
-        {/* Content Type Selection */}
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="meditation" className="gap-2">
-              <Brain className="w-4 h-4" />
-              Meditation
-            </TabsTrigger>
-            <TabsTrigger value="gratitude" className="gap-2">
-              <Heart className="w-4 h-4" />
-              Gratitude
-            </TabsTrigger>
-            <TabsTrigger value="visualization" className="gap-2">
-              <Eye className="w-4 h-4" />
-              Visualization
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="meditation" className="space-y-6 mt-6">
-            {/* Language Selection */}
-            <div className="space-y-3">
-              <Label className="text-base font-semibold">Translation Language</Label>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                {SUPPORTED_LANGUAGES.map(lang => {
-                  const isComplete = status.languages.find(l => l.code === lang.code)?.complete;
-                  return (
-                    <Button
-                      key={lang.code}
-                      variant={selectedLanguage === lang.code ? "default" : "outline"}
-                      className="justify-start gap-2 h-auto py-3"
-                      onClick={() => setSelectedLanguage(lang.code)}
-                    >
-                      <span className="text-xl">{lang.flag}</span>
-                      <div className="flex flex-col items-start">
-                        <span className="text-sm font-medium">{lang.name}</span>
-                        {isComplete ? (
-                          <CheckCircle2 className="w-3 h-3 text-green-600" />
-                        ) : (
-                          <AlertCircle className="w-3 h-3 text-orange-400" />
-                        )}
-                      </div>
-                    </Button>
-                  );
-                })}
-              </div>
+          <div className="space-y-4 py-4">
+            <Label>Target Languages</Label>
+            <div className="grid grid-cols-2 gap-2">
+              {SUPPORTED_LANGUAGES.filter(lang => lang.code !== 'en').map(lang => (
+                <div key={lang.code} className="flex items-center space-x-2">
+                  <Checkbox
+                    id={`bulk-${lang.code}`}
+                    checked={bulkTranslateLanguages.has(lang.code)}
+                    onCheckedChange={(checked) => {
+                      const newSet = new Set(bulkTranslateLanguages);
+                      if (checked) {
+                        newSet.add(lang.code);
+                      } else {
+                        newSet.delete(lang.code);
+                      }
+                      setBulkTranslateLanguages(newSet);
+                    }}
+                  />
+                  <label htmlFor={`bulk-${lang.code}`} className="flex items-center gap-2 cursor-pointer">
+                    <span className="text-xl">{lang.flag}</span>
+                    <span>{lang.name}</span>
+                  </label>
+                </div>
+              ))}
             </div>
+          </div>
 
-            <Separator />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowBulkTranslateDialog(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleBulkTranslate} disabled={bulkTranslateLanguages.size === 0}>
+              <Sparkles className="w-4 h-4 mr-2" />
+              Translate {selectedItems.size} Items
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-            {/* Translation Fields for Selected Language */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold flex items-center gap-2">
-                  <span className="text-2xl">
-                    {SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.flag}
-                  </span>
-                  {SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name} Translation
-                </h3>
-                {selectedLanguage === 'en' && (
-                  <Badge variant="secondary">Primary Language</Badge>
-                )}
+      {/* Review Translations Dialog */}
+      <Dialog open={showReviewDialog} onOpenChange={setShowReviewDialog}>
+        <DialogContent className="max-w-4xl">
+          <DialogHeader>
+            <DialogTitle>Review AI Translations</DialogTitle>
+            <DialogDescription>
+              Review and approve translations before applying them to your content
+            </DialogDescription>
+          </DialogHeader>
+
+          <ScrollArea className="h-[500px] pr-4">
+            <div className="space-y-6">
+              {bulkTranslationResults.map((result, idx) => (
+                <Card key={idx}>
+                  <CardHeader>
+                    <CardTitle className="text-base">{result.originalTitle}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {Object.entries(result.translations).map(([lang, trans]) => {
+                      const langInfo = SUPPORTED_LANGUAGES.find(l => l.code === lang);
+                      return (
+                        <div key={lang} className="space-y-2 p-3 bg-muted rounded-lg">
+                          <div className="flex items-center gap-2 font-semibold">
+                            <span className="text-xl">{langInfo?.flag}</span>
+                            <span>{langInfo?.name}</span>
+                          </div>
+                          <div className="space-y-1 text-sm">
+                            <div><strong>Title:</strong> {trans.title}</div>
+                            <div><strong>Description:</strong> {trans.description}</div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </ScrollArea>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowReviewDialog(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleApplyBulkTranslations} disabled={isSaving}>
+              {isSaving ? "Applying..." : "Apply Translations"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Main Content Card */}
+      <Card className="border-2 border-brand-primary/20">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Upload className="w-5 h-5" />
+                {editMode ? "Edit Content" : "Multilingual Content Manager"}
+              </CardTitle>
+              <CardDescription>
+                {editMode 
+                  ? "Update existing content and translations"
+                  : "Create and manage content with translations for all supported languages"
+                }
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              {editMode && (
+                <Button variant="ghost" size="sm" onClick={handleCancelEdit}>
+                  <X className="w-4 h-4 mr-1" />
+                  Cancel Edit
+                </Button>
+              )}
+              <Badge variant="secondary" className="gap-1">
+                <Languages className="w-3 h-3" />
+                {status.completed}/{status.total} languages
+              </Badge>
+            </div>
+          </div>
+        </CardHeader>
+
+        <CardContent className="space-y-6">
+          {/* Content Type Selection */}
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="meditation" className="gap-2">
+                <Brain className="w-4 h-4" />
+                Meditation
+              </TabsTrigger>
+              <TabsTrigger value="gratitude" className="gap-2">
+                <Heart className="w-4 h-4" />
+                Gratitude
+              </TabsTrigger>
+              <TabsTrigger value="visualization" className="gap-2">
+                <Eye className="w-4 h-4" />
+                Visualization
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="meditation" className="space-y-6 mt-6">
+              {/* Language Selection */}
+              <div className="space-y-3">
+                <Label className="text-base font-semibold">Translation Language</Label>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                  {SUPPORTED_LANGUAGES.map(lang => {
+                    const isComplete = status.languages.find(l => l.code === lang.code)?.complete;
+                    return (
+                      <Button
+                        key={lang.code}
+                        variant={selectedLanguage === lang.code ? "default" : "outline"}
+                        className="justify-start gap-2 h-auto py-3"
+                        onClick={() => setSelectedLanguage(lang.code)}
+                      >
+                        <span className="text-xl">{lang.flag}</span>
+                        <div className="flex flex-col items-start">
+                          <span className="text-sm font-medium">{lang.name}</span>
+                          {isComplete ? (
+                            <CheckCircle2 className="w-3 h-3 text-green-600" />
+                          ) : (
+                            <AlertCircle className="w-3 h-3 text-orange-400" />
+                          )}
+                        </div>
+                      </Button>
+                    );
+                  })}
+                </div>
               </div>
 
+              <Separator />
+
+              {/* Translation Fields for Selected Language */}
               <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor={`title-${selectedLanguage}`}>
-                    Title {selectedLanguage === 'en' && <span className="text-red-500">*</span>}
-                  </Label>
-                  <Input
-                    id={`title-${selectedLanguage}`}
-                    placeholder={`Meditation title in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}`}
-                    value={newContentTranslations[selectedLanguage]?.title || ""}
-                    onChange={(e) => updateTranslationField(selectedLanguage, 'title', e.target.value)}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor={`description-${selectedLanguage}`}>
-                    Description {selectedLanguage === 'en' && <span className="text-red-500">*</span>}
-                  </Label>
-                  <Textarea
-                    id={`description-${selectedLanguage}`}
-                    placeholder={`Brief description in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}`}
-                    value={newContentTranslations[selectedLanguage]?.description || ""}
-                    onChange={(e) => updateTranslationField(selectedLanguage, 'description', e.target.value)}
-                    rows={3}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor={`transcript-${selectedLanguage}`}>
-                    Full Transcript / Script
-                  </Label>
-                  <Textarea
-                    id={`transcript-${selectedLanguage}`}
-                    placeholder={`Complete meditation script in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}...`}
-                    value={newContentTranslations[selectedLanguage]?.transcript || ""}
-                    onChange={(e) => updateTranslationField(selectedLanguage, 'transcript', e.target.value)}
-                    rows={8}
-                    className="font-mono text-sm"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    This will be used for AI-generated TTS if no audio file is uploaded
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  <Label className="flex items-center gap-2">
-                    <Volume2 className="w-4 h-4" />
-                    Audio File (Optional)
-                  </Label>
-                  <MediaUploadInput
-                    mediaType="audio"
-                    category="meditations"
-                    currentUrl={newContentTranslations[selectedLanguage]?.audio_url}
-                    onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'audio_url', url)}
-                    onRemove={() => updateTranslationField(selectedLanguage, 'audio_url', "")}
-                    description={`Upload pre-recorded ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name} audio (MP3/M4A)`}
-                  />
-                  {!newContentTranslations[selectedLanguage]?.audio_url && 
-                   newContentTranslations[selectedLanguage]?.transcript && (
-                    <p className="text-xs text-blue-600 dark:text-blue-400">
-                      ✨ AI TTS will generate audio from transcript automatically
-                    </p>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold flex items-center gap-2">
+                    <span className="text-2xl">
+                      {SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.flag}
+                    </span>
+                    {SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name} Translation
+                  </h3>
+                  {selectedLanguage === 'en' && (
+                    <Badge variant="secondary">Primary Language</Badge>
                   )}
                 </div>
-              </div>
-            </div>
 
-            {/* Metadata (Language-Independent) */}
-            {selectedLanguage === 'en' && (
-              <>
-                <Separator />
                 <div className="space-y-4">
-                  <h3 className="text-lg font-semibold">Metadata</h3>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="duration">Duration</Label>
-                      <Input
-                        id="duration"
-                        placeholder="10 minutes"
-                        value={newContentDuration}
-                        onChange={(e) => setNewContentDuration(e.target.value)}
-                      />
-                    </div>
+                  <div className="space-y-2">
+                    <Label htmlFor={`title-${selectedLanguage}`}>
+                      Title {selectedLanguage === 'en' && <span className="text-red-500">*</span>}
+                    </Label>
+                    <Input
+                      id={`title-${selectedLanguage}`}
+                      placeholder={`Meditation title in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}`}
+                      value={newContentTranslations[selectedLanguage]?.title || ""}
+                      onChange={(e) => updateTranslationField(selectedLanguage, 'title', e.target.value)}
+                    />
+                  </div>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="category">Category</Label>
-                      <Input
-                        id="category"
-                        placeholder="Stress Relief, Sleep, Focus..."
-                        value={newContentCategory}
-                        onChange={(e) => setNewContentCategory(e.target.value)}
-                      />
-                    </div>
+                  <div className="space-y-2">
+                    <Label htmlFor={`description-${selectedLanguage}`}>
+                      Description {selectedLanguage === 'en' && <span className="text-red-500">*</span>}
+                    </Label>
+                    <Textarea
+                      id={`description-${selectedLanguage}`}
+                      placeholder={`Brief description in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}`}
+                      value={newContentTranslations[selectedLanguage]?.description || ""}
+                      onChange={(e) => updateTranslationField(selectedLanguage, 'description', e.target.value)}
+                      rows={3}
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor={`transcript-${selectedLanguage}`}>
+                      Full Transcript / Script
+                    </Label>
+                    <Textarea
+                      id={`transcript-${selectedLanguage}`}
+                      placeholder={`Complete meditation script in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}...`}
+                      value={newContentTranslations[selectedLanguage]?.transcript || ""}
+                      onChange={(e) => updateTranslationField(selectedLanguage, 'transcript', e.target.value)}
+                      rows={8}
+                      className="font-mono text-sm"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      This will be used for AI-generated TTS if no audio file is uploaded
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <Volume2 className="w-4 h-4" />
+                      Audio File (Optional)
+                    </Label>
+                    <MediaUploadInput
+                      mediaType="audio"
+                      category="meditations"
+                      currentUrl={newContentTranslations[selectedLanguage]?.audio_url}
+                      onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'audio_url', url)}
+                      onRemove={() => updateTranslationField(selectedLanguage, 'audio_url', "")}
+                      description={`Upload pre-recorded ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name} audio (MP3/M4A)`}
+                    />
+                    {!newContentTranslations[selectedLanguage]?.audio_url && 
+                     newContentTranslations[selectedLanguage]?.transcript && (
+                      <p className="text-xs text-blue-600 dark:text-blue-400">
+                        ✨ AI TTS will generate audio from transcript automatically
+                      </p>
+                    )}
                   </div>
                 </div>
-              </>
-            )}
+              </div>
 
-            <Separator />
+              {/* Metadata (Language-Independent) */}
+              {selectedLanguage === 'en' && (
+                <>
+                  <Separator />
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-semibold">Metadata</h3>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="duration">Duration</Label>
+                        <Input
+                          id="duration"
+                          placeholder="10 minutes"
+                          value={newContentDuration}
+                          onChange={(e) => setNewContentDuration(e.target.value)}
+                        />
+                      </div>
 
-            {/* Action Buttons */}
-            <div className="flex items-center justify-between">
-              <div className="space-y-1">
-                <p className="text-sm font-medium">Translation Progress</p>
-                <div className="flex gap-2">
-                  {status.languages.map(lang => (
-                    <div key={lang.code} className="flex items-center gap-1">
-                      {lang.complete ? (
-                        <CheckCircle2 className="w-4 h-4 text-green-600" />
-                      ) : (
-                        <AlertCircle className="w-4 h-4 text-orange-400" />
-                      )}
-                      <span className="text-xs uppercase">{lang.code}</span>
+                      <div className="space-y-2">
+                        <Label htmlFor="category">Category</Label>
+                        <Input
+                          id="category"
+                          placeholder="Stress Relief, Sleep, Focus..."
+                          value={newContentCategory}
+                          onChange={(e) => setNewContentCategory(e.target.value)}
+                        />
+                      </div>
                     </div>
-                  ))}
+                  </div>
+                </>
+              )}
+
+              <Separator />
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <p className="text-sm font-medium">Translation Progress</p>
+                  <div className="flex gap-2">
+                    {status.languages.map(lang => (
+                      <div key={lang.code} className="flex items-center gap-1">
+                        {lang.complete ? (
+                          <CheckCircle2 className="w-4 h-4 text-green-600" />
+                        ) : (
+                          <AlertCircle className="w-4 h-4 text-orange-400" />
+                        )}
+                        <span className="text-xs uppercase">{lang.code}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
+
+                <Button
+                  onClick={handleCreateOrUpdateMeditation}
+                  disabled={isSaving || !newContentTranslations.en?.title}
+                  size="lg"
+                  className="gap-2"
+                >
+                  {isSaving ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+                      {editMode ? "Updating..." : "Creating..."}
+                    </>
+                  ) : (
+                    <>
+                      {editMode ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                      {editMode ? "Update Meditation" : "Create Meditation"}
+                    </>
+                  )}
+                </Button>
               </div>
 
-              <Button
-                onClick={handleCreateMeditation}
-                disabled={isSaving || !newContentTranslations.en?.title}
-                size="lg"
-                className="gap-2"
-              >
-                {isSaving ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
-                    Creating...
-                  </>
+              {selectedLanguage !== 'en' && !newContentTranslations.en?.title && (
+                <div className="p-4 bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800 rounded-lg">
+                  <p className="text-sm text-orange-800 dark:text-orange-200">
+                    ⚠️ Please complete the English (primary) translation first before adding other languages
+                  </p>
+                </div>
+              )}
+
+              <Separator />
+
+              {/* Existing Content List */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold">Existing Meditations</h3>
+                  {selectedItems.size > 0 && (
+                    <Button
+                      variant="default"
+                      size="sm"
+                      onClick={() => setShowBulkTranslateDialog(true)}
+                      disabled={isTranslating}
+                      className="gap-2"
+                    >
+                      {isTranslating ? (
+                        <>
+                          <div className="animate-spin rounded-full h-3 w-3 border-2 border-white border-t-transparent" />
+                          Translating...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-4 h-4" />
+                          Bulk Translate ({selectedItems.size})
+                        </>
+                      )}
+                    </Button>
+                  )}
+                </div>
+
+                {isLoading ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    Loading content...
+                  </div>
+                ) : meditations.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    No meditations yet. Create your first one above!
+                  </div>
                 ) : (
-                  <>
-                    <Plus className="w-4 h-4" />
-                    Create Meditation
-                  </>
+                  <div className="space-y-2">
+                    {meditations.map((meditation) => (
+                      <Card key={meditation.id} className="p-4">
+                        <div className="flex items-start gap-4">
+                          <Checkbox
+                            checked={selectedItems.has(meditation.id)}
+                            onCheckedChange={() => toggleItemSelection(meditation.id)}
+                          />
+                          <div className="flex-1 space-y-1">
+                            <h4 className="font-semibold">{meditation.title}</h4>
+                            <p className="text-sm text-muted-foreground line-clamp-2">
+                              {meditation.description}
+                            </p>
+                            <div className="flex gap-2">
+                              {meditation.duration && (
+                                <Badge variant="secondary" className="text-xs">
+                                  {meditation.duration}
+                                </Badge>
+                              )}
+                              {meditation.category && (
+                                <Badge variant="outline" className="text-xs">
+                                  {meditation.category}
+                                </Badge>
+                              )}
+                            </div>
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleEditItem(meditation)}
+                            >
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDeleteItem(meditation.id)}
+                            >
+                              <Trash2 className="w-4 h-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
                 )}
-              </Button>
-            </div>
-
-            {selectedLanguage !== 'en' && !newContentTranslations.en?.title && (
-              <div className="p-4 bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800 rounded-lg">
-                <p className="text-sm text-orange-800 dark:text-orange-200">
-                  ⚠️ Please complete the English (primary) translation first before adding other languages
-                </p>
               </div>
-            )}
-          </TabsContent>
+            </TabsContent>
 
-          {/* Similar structure for gratitude and visualization tabs */}
-          <TabsContent value="gratitude" className="space-y-6 mt-6">
-            <div className="p-12 text-center text-muted-foreground">
-              <Heart className="w-12 h-12 mx-auto mb-4 opacity-50" />
-              <p>Gratitude content manager coming soon...</p>
-              <p className="text-sm mt-2">Use the same multilingual structure as meditation</p>
-            </div>
-          </TabsContent>
+            {/* Similar structure for gratitude and visualization tabs */}
+            <TabsContent value="gratitude" className="space-y-6 mt-6">
+              <div className="p-12 text-center text-muted-foreground">
+                <Heart className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                <p>Gratitude content manager coming soon...</p>
+                <p className="text-sm mt-2">Use the same multilingual structure as meditation</p>
+              </div>
+            </TabsContent>
 
-          <TabsContent value="visualization" className="space-y-6 mt-6">
-            <div className="p-12 text-center text-muted-foreground">
-              <Eye className="w-12 h-12 mx-auto mb-4 opacity-50" />
-              <p>Visualization content manager coming soon...</p>
-              <p className="text-sm mt-2">Use the same multilingual structure as meditation</p>
-            </div>
-          </TabsContent>
-        </Tabs>
-      </CardContent>
-    </Card>
+            <TabsContent value="visualization" className="space-y-6 mt-6">
+              <div className="p-12 text-center text-muted-foreground">
+                <Eye className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                <p>Visualization content manager coming soon...</p>
+                <p className="text-sm mt-2">Use the same multilingual structure as meditation</p>
+              </div>
+            </TabsContent>
+          </Tabs>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
