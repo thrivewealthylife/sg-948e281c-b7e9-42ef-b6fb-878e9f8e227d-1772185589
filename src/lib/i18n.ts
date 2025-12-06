@@ -186,18 +186,22 @@ i18n
 
 // Initialize client-side language detection after hydration
 if (typeof window !== 'undefined') {
-  // Delay detection until after initial render to prevent hydration mismatch
+  // Wait for React hydration to complete before detecting language
   const initClientLanguage = () => {
     const storedLang = localStorage.getItem('twl-language');
     const browserLang = navigator.language.split('-')[0];
     const targetLang = storedLang || browserLang;
     
-    if (supportedLanguages.includes(targetLang as SupportedLanguage)) {
-      i18n.changeLanguage(targetLang);
+    // Only change if different from default 'en' and is supported
+    if (targetLang !== 'en' && supportedLanguages.includes(targetLang as SupportedLanguage)) {
+      // Use setTimeout to ensure this happens after hydration
+      setTimeout(() => {
+        i18n.changeLanguage(targetLang);
+      }, 0);
     }
   };
   
-  // Run after first paint
+  // Run after hydration is complete
   if (document.readyState === 'complete') {
     initClientLanguage();
   } else {

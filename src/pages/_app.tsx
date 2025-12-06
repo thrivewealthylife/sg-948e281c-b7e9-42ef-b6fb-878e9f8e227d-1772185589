@@ -97,9 +97,7 @@ function MyApp({ Component, pageProps }: AppProps) {
           <CurrencyProvider>
             <AuthInitializer>
               <UniversalAuthProvider>
-                <div suppressHydrationWarning>
-                  <Component {...pageProps} />
-                </div>
+                <Component {...pageProps} />
                 <Toaster />
                 <PWAInstallPrompt />
               </UniversalAuthProvider>
