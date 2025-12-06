@@ -658,10 +658,18 @@ const SidebarMenuSkeleton = React.forwardRef<
     showIcon?: boolean
   }
 >(({ className, showIcon = false, ...props }, ref) => {
-  // Random width between 50 to 90%.
+  // Stable width for SSR/CSR consistency - only randomize on client after mount
+  const [mounted, setMounted] = React.useState(false);
+  
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const width = React.useMemo(() => {
-    return `${Math.floor(Math.random() * 40) + 50}%`
-  }, [])
+    // Use fixed width during SSR, random after mount
+    if (!mounted) return "70%";
+    return `${Math.floor(Math.random() * 40) + 50}%`;
+  }, [mounted]);
 
   return (
     <div

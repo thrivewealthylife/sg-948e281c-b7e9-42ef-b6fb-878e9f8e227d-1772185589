@@ -33,8 +33,14 @@ export function MotivationalStrip({
   const [displayedText, setDisplayedText] = useState("");
   const [isTyping, setIsTyping] = useState(true);
   const [showCelebration, setShowCelebration] = useState(false);
+  const [mounted, setMounted] = useState(false);
   
   const milestone = getMilestoneMessage(completedSessions, totalMinutes, streak, weekProgress);
+
+  // Prevent hydration errors from time-based rendering
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     setDisplayedText("");
@@ -90,6 +96,7 @@ export function MotivationalStrip({
   };
 
   const getTimeGradient = () => {
+    if (!mounted) return "from-purple-500/20 via-violet-500/20 to-indigo-500/20";
     const hour = new Date().getHours();
     if (hour >= 5 && hour < 12) return "from-amber-500/20 via-orange-500/20 to-yellow-500/20";
     if (hour >= 12 && hour < 18) return "from-sky-500/20 via-blue-500/20 to-cyan-500/20";
@@ -194,7 +201,8 @@ function getMilestoneMessage(
   streak: number,
   weekProgress: number
 ): MilestoneMessage {
-  const hour = new Date().getHours();
+  // Use fallback for SSR - will be corrected on client mount
+  const hour = typeof window !== 'undefined' ? new Date().getHours() : 12;
 
   if (completedSessions === 1 && totalMinutes > 0) {
     return {

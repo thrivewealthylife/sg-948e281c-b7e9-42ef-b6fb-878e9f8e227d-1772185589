@@ -83,6 +83,12 @@ export default function HomePage() {
   const [dataLoading, setDataLoading] = useState(false);
   const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
   const [api, setApi] = useState<CarouselApi>();
+  const [mounted, setMounted] = useState(false);
+
+  // Prevent hydration errors from time-based content
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Redirect non-authenticated users immediately
   useEffect(() => {
@@ -195,7 +201,8 @@ export default function HomePage() {
   };
 
   const getGreeting = () => {
-    const hour = new Date().getHours();
+    // Use fallback for SSR
+    const hour = mounted ? new Date().getHours() : 12;
     const name = profile?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "there";
     
     if (hour >= 5 && hour < 12) return { text: t('home.greeting.morning'), name };
@@ -205,7 +212,8 @@ export default function HomePage() {
   };
 
   const getContextualMessage = () => {
-    const hour = new Date().getHours();
+    // Use fallback for SSR
+    const hour = mounted ? new Date().getHours() : 12;
     const hasActiveSession = activeSessions.length > 0;
     const hasCompletedToday = todayStats.completedSessions > 0;
     const hasStreak = todayStats.streak > 0;
@@ -272,7 +280,7 @@ export default function HomePage() {
     }
 
     if (hour >= 5 && hour < 12) {
-      const time = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      const time = mounted ? new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "Morning";
       return {
         primary: t('home.contextual.morning.primary', { time }, `It's ${time} — Perfect time to align your energy for the day ahead.`),
         secondary: hasStreak 
