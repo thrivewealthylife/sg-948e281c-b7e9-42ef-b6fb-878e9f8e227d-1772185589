@@ -3,38 +3,39 @@
 /**
  * Safe Lint Script
  * 
- * This script runs Next.js linting and filters out unsupported flags
- * like --quiet which cause errors in Next.js 16
+ * Runs Next.js linting while filtering out unsupported flags like --quiet
+ * which cause errors in Next.js 16.
  */
 
 const { execSync } = require('child_process');
 
 try {
-  console.log('Running Next.js lint (filtering unsupported flags)...\n');
+  console.log('Running Next.js lint (safe mode)...\n');
   
-  // Get all arguments passed to this script
+  // Get arguments from command line
   const args = process.argv.slice(2);
   
-  // Filter out problematic flags that Next.js 16 doesn't support
-  const filteredArgs = args.filter(arg => {
-    return arg !== '--quiet' && arg !== '-q';
-  });
+  // Filter out flags that Next.js 16 doesn't support
+  const unsupportedFlags = ['--quiet', '-q'];
+  const filteredArgs = args.filter(arg => !unsupportedFlags.includes(arg));
   
-  // If no args provided or only problematic flags were passed, use default
-  const command = filteredArgs.length > 0 
+  // Build the lint command with only supported flags
+  const lintCommand = filteredArgs.length > 0 
     ? `next lint ${filteredArgs.join(' ')}`
     : 'next lint --fix';
   
-  console.log(`Executing: ${command}\n`);
+  console.log(`Command: ${lintCommand}\n`);
   
-  execSync(command, {
+  // Execute the lint command
+  execSync(lintCommand, {
     stdio: 'inherit',
     cwd: process.cwd()
   });
   
-  console.log('\n✅ Linting completed successfully!');
+  console.log('\n✅ Linting completed successfully');
   process.exit(0);
+  
 } catch (error) {
-  console.error('\n❌ Linting found errors that need to be fixed.');
+  console.error('\n❌ Linting errors detected');
   process.exit(1);
 }
