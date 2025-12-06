@@ -87,13 +87,22 @@ export function I18nProvider({ children, defaultLang = "en" }: I18nProviderProps
 
       // Handle interpolation - CRITICAL FIX: Ensure we always return a string, never an object
       if (params && typeof params === 'object') {
-        Object.entries(params).forEach(([k, v]) => {
-          result = result.replace(new RegExp(`{{${k}}}`, "g"), String(v));
-        });
+        try {
+          Object.entries(params).forEach(([k, v]) => {
+            result = result.replace(new RegExp(`{{${k}}}`, "g"), String(v));
+          });
+        } catch (e) {
+          // In case of any interpolation error, return the template string as is or simple fallback
+          console.error("Interpolation error", e);
+        }
       }
 
       // Final safety check - ensure we never return an object
-      return typeof result === 'string' ? result : String(result);
+      if (typeof result !== 'string') {
+        return String(result || fallback || key);
+      }
+      
+      return result;
     },
     [lang]
   );
