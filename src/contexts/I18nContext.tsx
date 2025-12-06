@@ -64,7 +64,8 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   const value: I18nContextValue = {
     language,
     setLanguage,
-    t,
+    // Cast t to any to avoid strict type mismatch with simple interface
+    t: t as any,
     dir,
     isRTL
   };
