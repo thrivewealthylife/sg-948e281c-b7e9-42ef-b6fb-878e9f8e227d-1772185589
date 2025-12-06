@@ -72,7 +72,7 @@ function SectionSkeleton() {
 export default function HomePage() {
   const { user, profile, loading: authLoading } = useUniversalAuth();
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, language } = useI18n(); // Get current language
   const [activeSessions, setActiveSessions] = useState<PipelineSessionWithPipeline[]>([]);
   const [todayStats, setTodayStats] = useState({
     completedSessions: 0,
@@ -218,42 +218,47 @@ export default function HomePage() {
     const hasCompletedToday = todayStats.completedSessions > 0;
     const hasStreak = todayStats.streak > 0;
 
-    // Note: For a fully rigorous implementation, these complex logic strings should be moved to translation files.
-    // For now, we'll translate the CTAs and main headers, but dynamic logic strings might need a larger refactor
-    // or extensive localization keys.
+    // IMPORTANT COMMENT FOR FUTURE AI-GENERATED CONTENT:
+    // These contextual messages are currently template-based translations.
+    // For truly dynamic AI-generated feedback (like personalized milestone messages),
+    // you should pass the user's language to the AI prompt system:
+    // Example: pillarAgentService.buildGroundedSystemPrompt(agent, userName, pillarId, language)
+    
+    // The AI will then generate responses directly in the user's language,
+    // making them more natural and context-aware than template translations.
 
     if (selectedMood === "stressed" || selectedMood === "anxious" || selectedMood === "overwhelmed") {
       return {
-        primary: t('home.moodResponse.stressed.primary', "I see you're feeling tense. Let's shift that energy right now."),
-        secondary: t('home.moodResponse.stressed.secondary', "An 8-minute Emotional Reset will help you feel calm and centered again."),
-        cta: t('home.moodResponse.stressed.cta', "Start Emotional Reset"),
+        primary: t('home.moodResponse.stressed.primary'),
+        secondary: t('home.moodResponse.stressed.secondary'),
+        cta: t('home.moodResponse.stressed.cta'),
         action: () => startJourney("EmotionalReset")
       };
     }
 
     if (selectedMood === "tired") {
       return {
-        primary: t('home.moodResponse.tired.primary', "Feeling low energy? Let's recharge your mind and body."),
-        secondary: t('home.moodResponse.tired.secondary', "A quick energizing practice will help you feel refreshed and ready."),
-        cta: t('home.moodResponse.tired.cta', "Recharge Now"),
+        primary: t('home.moodResponse.tired.primary'),
+        secondary: t('home.moodResponse.tired.secondary'),
+        cta: t('home.moodResponse.tired.cta'),
         action: () => startJourney("DailyAlignment")
       };
     }
 
     if (selectedMood === "energized" || selectedMood === "focused") {
       return {
-        primary: t('home.moodResponse.energized.primary', "You're in a powerful state! Let's channel this energy into transformation."),
-        secondary: t('home.moodResponse.energized.secondary', "Your mind is sharp - perfect time for deep inner work."),
-        cta: t('home.moodResponse.energized.cta', "Start Deep Practice"),
+        primary: t('home.moodResponse.energized.primary'),
+        secondary: t('home.moodResponse.energized.secondary'),
+        cta: t('home.moodResponse.energized.cta'),
         action: () => startJourney("QuantumAlignment")
       };
     }
 
     if (selectedMood === "grateful" || selectedMood === "peaceful") {
       return {
-        primary: t('home.moodResponse.peaceful.primary', "Beautiful energy! Let's amplify this gratitude and peace."),
-        secondary: t('home.moodResponse.peaceful.secondary', "Deepening this state will create lasting transformation."),
-        cta: t('home.moodResponse.peaceful.cta', "Deepen Your Peace"),
+        primary: t('home.moodResponse.peaceful.primary'),
+        secondary: t('home.moodResponse.peaceful.secondary'),
+        cta: t('home.moodResponse.peaceful.cta'),
         action: () => startJourney("NightReset")
       };
     }
@@ -263,18 +268,21 @@ export default function HomePage() {
       const steps = session.pipeline.steps || [];
       const stepsLeft = steps.length - (session.state?.completed_steps?.length || 0);
       return {
-        primary: t('home.contextual.activeSession.primary', "You started your transformation earlier — let's finish what you began."),
-        secondary: t('home.contextual.activeSession.secondary', { count: stepsLeft }, `${stepsLeft} more steps to complete today's journey.`),
-        cta: t('home.contextual.activeSession.cta', "Continue Session"),
+        primary: t('home.contextual.activeSession.primary'),
+        secondary: t('home.contextual.activeSession.secondary', { count: stepsLeft }),
+        cta: t('home.contextual.activeSession.cta'),
         action: () => resumeSession(session.id)
       };
     }
 
     if (hasCompletedToday) {
       return {
-        primary: t('home.contextual.completed.primary', { count: todayStats.completedSessions, minutes: todayStats.totalMinutes }, `You crushed it today! Completed ${todayStats.completedSessions} sessions, ${todayStats.totalMinutes} minutes invested.`),
-        secondary: t('home.contextual.completed.secondary', "Ready for more transformation work, or shall we celebrate your wins?"),
-        cta: t('home.contextual.completed.cta', "Explore More"),
+        primary: t('home.contextual.completed.primary', { 
+          count: todayStats.completedSessions, 
+          minutes: todayStats.totalMinutes 
+        }),
+        secondary: t('home.contextual.completed.secondary'),
+        cta: t('home.contextual.completed.cta'),
         action: () => startJourney("MentalClarity")
       };
     }
@@ -282,41 +290,41 @@ export default function HomePage() {
     if (hour >= 5 && hour < 12) {
       const time = mounted ? new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "Morning";
       return {
-        primary: t('home.contextual.morning.primary', { time }, `It's ${time} — Perfect time to align your energy for the day ahead.`),
+        primary: t('home.contextual.morning.primary', { time }),
         secondary: hasStreak 
-          ? t('home.contextual.morning.streak', { count: todayStats.streak }, `Start your Morning Routine and keep your ${todayStats.streak}-day streak alive`)
-          : t('home.contextual.morning.secondary', "Start your Morning Routine and set the tone for success"),
-        cta: t('home.contextual.morning.cta', "Start Morning Routine"),
+          ? t('home.contextual.morning.streak', { count: todayStats.streak })
+          : t('home.contextual.morning.secondary'),
+        cta: t('home.contextual.morning.cta'),
         action: () => startJourney("DailyAlignment")
       };
     }
 
     if (hour >= 12 && hour < 18) {
       return {
-        primary: t('home.contextual.afternoon.primary', "Midday energy dip? Time to recharge and refocus."),
+        primary: t('home.contextual.afternoon.primary'),
         secondary: hasStreak 
-          ? t('home.contextual.afternoon.streak', { count: todayStats.streak }, `A quick reset will keep your ${todayStats.streak}-day streak alive`)
-          : t('home.contextual.afternoon.secondary', "A 5-minute reset can transform your afternoon."),
-        cta: t('home.contextual.afternoon.cta', "Start Quick Reset"),
+          ? t('home.contextual.afternoon.streak', { count: todayStats.streak })
+          : t('home.contextual.afternoon.secondary'),
+        cta: t('home.contextual.afternoon.cta'),
         action: () => startJourney("EmotionalReset")
       };
     }
 
     if (hour >= 18 && hour < 22) {
       return {
-        primary: t('home.contextual.evening.primary', "Time to transition from doing to being."),
+        primary: t('home.contextual.evening.primary'),
         secondary: hasStreak 
-          ? t('home.contextual.evening.streak', { count: todayStats.streak }, `End your day strong with an evening practice and maintain that ${todayStats.streak}-day streak`)
-          : t('home.contextual.evening.secondary', "An evening practice helps you release and restore."),
-        cta: t('home.contextual.evening.cta', "Start Evening Practice"),
+          ? t('home.contextual.evening.streak', { count: todayStats.streak })
+          : t('home.contextual.evening.secondary'),
+        cta: t('home.contextual.evening.cta'),
         action: () => startJourney("NightReset")
       };
     }
 
     return {
-      primary: t('home.contextual.night.primary', "Rest is part of the transformation."),
-      secondary: t('home.contextual.night.secondary', "Perhaps a gentle reflection before sleep?"),
-      cta: t('home.contextual.night.cta', "Gentle Reflection"),
+      primary: t('home.contextual.night.primary'),
+      secondary: t('home.contextual.night.secondary'),
+      cta: t('home.contextual.night.cta'),
       action: () => startJourney("NightReset")
     };
   };

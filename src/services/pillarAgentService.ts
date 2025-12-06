@@ -201,11 +201,13 @@ export const pillarAgentService = {
 
   /**
    * Build system prompt from agent sections WITH course content and content library grounding
+   * NOW WITH LANGUAGE SUPPORT
    */
   async buildGroundedSystemPrompt(
     agent: any,
     userName: string,
-    pillarId: string
+    pillarId: string,
+    userLanguage: 'en' | 'fr' | 'es' | 'ar' = 'en'
   ): Promise<string> {
     const sectionMap: Record<string, string> = {};
     if (agent.sections && Array.isArray(agent.sections)) {
@@ -218,7 +220,16 @@ export const pillarAgentService = {
 
     const parts: string[] = [];
 
-    // 1. Agent Instructions
+    // 1. Language Instruction (CRITICAL - Must be first!)
+    const languageInstructions = {
+      'en': 'You must respond in English. All your messages, feedback, and guidance should be in English.',
+      'fr': 'Tu dois répondre en français. Tous tes messages, retours et conseils doivent être en français.',
+      'es': 'Debes responder en español. Todos tus mensajes, comentarios y orientación deben estar en español.',
+      'ar': 'يجب أن ترد باللغة العربية. يجب أن تكون جميع رسائلك وملاحظاتك وإرشاداتك باللغة العربية.'
+    };
+    parts.push(`**CRITICAL INSTRUCTION - Language:**\n${languageInstructions[userLanguage]}\n\nNEVER switch languages mid-conversation. Maintain consistency.`);
+
+    // 2. Agent Instructions
     const instructionKeys = [
       "identity_role", "core_mission", "coaching_style", "key_principles",
       "conversation_flow", "response_patterns", "tools_practices",
@@ -232,7 +243,7 @@ export const pillarAgentService = {
       }
     });
 
-    // 2. Load and add course content grounding
+    // 3. Load and add course content grounding
     try {
       const { data: coursesData, error: coursesError } = await supabase
         .from("courses").select("id, title").eq("pillar_id", pillarId).eq("is_published", true);
@@ -280,7 +291,7 @@ export const pillarAgentService = {
     } catch(e) { console.error("Error loading course content for grounding:", e); }
 
 
-    // 3. Load and add content library grounding
+    // 4. Load and add content library grounding
     try {
         const { data: pillar } = await supabase.from("pillars").select("name, slug").eq("id", pillarId).single();
         if (pillar) {
@@ -307,8 +318,8 @@ export const pillarAgentService = {
         }
     } catch(e) { console.error("Error loading content library for grounding:", e); }
 
-    // 4. Add user personalization
-    parts.push(`**Current User:** ${userName}`);
+    // 5. Add user personalization with language context
+    parts.push(`**Current User:** ${userName} (Preferred Language: ${userLanguage.toUpperCase()})`);
 
     const OPTIONS_FORMAT_GUIDELINE = `
 Interaction Guidelines for Choices:
