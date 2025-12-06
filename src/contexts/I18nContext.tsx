@@ -1,6 +1,15 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import i18n, { supportedLanguages, type SupportedLanguage, languageConfig } from "@/lib/i18n";
+import i18n, { 
+  supportedLanguages, 
+  type SupportedLanguage, 
+  languageConfig,
+  formatDate,
+  formatTime,
+  formatRelativeTime,
+  formatCurrency,
+  formatNumber
+} from "@/lib/i18n";
 
 interface I18nContextValue {
   language: SupportedLanguage;
@@ -8,6 +17,12 @@ interface I18nContextValue {
   t: (key: string, options?: any) => string;
   dir: "ltr" | "rtl";
   isRTL: boolean;
+  // Formatting utilities
+  formatDate: (date: Date | string, options?: Intl.DateTimeFormatOptions) => string;
+  formatTime: (date: Date | string, options?: Intl.DateTimeFormatOptions) => string;
+  formatRelativeTime: (date: Date | string) => string;
+  formatCurrency: (amount: number, currency?: string) => string;
+  formatNumber: (num: number, options?: Intl.NumberFormatOptions) => string;
 }
 
 const I18nContext = createContext<I18nContextValue | undefined>(undefined);
@@ -67,7 +82,13 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     // Cast t to any to avoid strict type mismatch with simple interface
     t: t as any,
     dir,
-    isRTL
+    isRTL,
+    // Formatting utilities bound to current language
+    formatDate: (date, options) => formatDate(date, language, options),
+    formatTime: (date, options) => formatTime(date, language, options),
+    formatRelativeTime: (date) => formatRelativeTime(date, language),
+    formatCurrency: (amount, currency) => formatCurrency(amount, language, currency),
+    formatNumber: (num, options) => formatNumber(num, language, options)
   };
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
