@@ -92,32 +92,34 @@ export const contentRecommendationsService = {
    */
   async generateTags(title: string, description: string, transcript?: string): Promise<ContentTag[]> {
     try {
-      const content = `Title: ${title}\nDescription: ${description}${transcript ? `\nContent: ${transcript.slice(0, 500)}` : ''}`;
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
 
-      const completion = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [
-          {
-            role: "system",
-            content: "You are a content tagging expert. Generate relevant tags for wellness and meditation content. Return only a JSON array of tags."
-          },
-          {
-            role: "user",
-            content: `Generate 5-10 relevant tags for this content:\n\n${content}\n\nReturn format: ["tag1", "tag2", ...]`
-          }
-        ],
-        temperature: 0.3,
-        response_format: { type: "json_object" }
+      if (!token) {
+        console.error('[Recommendations] No auth token available');
+        return [];
+      }
+
+      const response = await fetch('/api/admin/generate-recommendations', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          type: 'tags',
+          title,
+          description,
+          transcript
+        })
       });
 
-      const result = JSON.parse(completion.choices[0]?.message?.content || '{"tags":[]}');
-      const tags = Array.isArray(result.tags) ? result.tags : [];
+      if (!response.ok) {
+        throw new Error('Failed to generate tags');
+      }
 
-      return tags.map((tag: string) => ({
-        tag: tag.toLowerCase(),
-        confidence: 0.85,
-        source: 'ai' as const
-      }));
+      const result = await response.json();
+      return result.tags || [];
     } catch (error) {
       console.error('[Recommendations] Error generating tags:', error);
       return [];
@@ -129,23 +131,33 @@ export const contentRecommendationsService = {
    */
   async suggestCategory(title: string, description: string): Promise<string | null> {
     try {
-      const completion = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [
-          {
-            role: "system",
-            content: "You are a wellness content categorization expert. Suggest the most appropriate category from: Stress Relief, Sleep, Focus, Confidence, Gratitude, Abundance, Health, Relationships, Success, Mindfulness, Breathing, Relaxation."
-          },
-          {
-            role: "user",
-            content: `Categorize this content:\n\nTitle: ${title}\nDescription: ${description}\n\nReturn only the category name.`
-          }
-        ],
-        temperature: 0.2,
-        max_tokens: 20
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+
+      if (!token) {
+        console.error('[Recommendations] No auth token available');
+        return null;
+      }
+
+      const response = await fetch('/api/admin/generate-recommendations', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          type: 'category',
+          title,
+          description
+        })
       });
 
-      return completion.choices[0]?.message?.content?.trim() || null;
+      if (!response.ok) {
+        throw new Error('Failed to suggest category');
+      }
+
+      const result = await response.json();
+      return result.category || null;
     } catch (error) {
       console.error('[Recommendations] Error suggesting category:', error);
       return null;
