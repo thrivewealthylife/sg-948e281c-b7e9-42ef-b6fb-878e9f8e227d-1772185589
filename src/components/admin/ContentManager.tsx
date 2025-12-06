@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { MediaUploadInput } from "@/components/MediaUploadInput";
+import { AudioPreview } from "@/components/admin/AudioPreview";
 import {
   Brain,
   Heart,
@@ -836,6 +837,15 @@ export function ContentManager() {
                     </p>
                   </div>
 
+                  {/* Audio Preview */}
+                  {newContentTranslations[selectedLanguage]?.transcript && (
+                    <AudioPreview
+                      text={newContentTranslations[selectedLanguage]?.transcript || ""}
+                      language={selectedLanguage}
+                      contentType="meditation"
+                    />
+                  )}
+
                   <div className="space-y-2">
                     <Label className="flex items-center gap-2">
                       <Volume2 className="w-4 h-4" />
@@ -1118,6 +1128,15 @@ export function ContentManager() {
                     />
                   </div>
 
+                  {/* Audio Preview */}
+                  {newContentTranslations[selectedLanguage]?.transcript && (
+                    <AudioPreview
+                      text={newContentTranslations[selectedLanguage]?.transcript || ""}
+                      language={selectedLanguage}
+                      contentType="general"
+                    />
+                  )}
+
                   <div className="space-y-2">
                     <Label className="flex items-center gap-2">
                       <Volume2 className="w-4 h-4" />
@@ -1381,6 +1400,15 @@ export function ContentManager() {
                       This will be used for AI-generated TTS if no audio file is uploaded
                     </p>
                   </div>
+
+                  {/* Audio Preview */}
+                  {newContentTranslations[selectedLanguage]?.transcript && (
+                    <AudioPreview
+                      text={newContentTranslations[selectedLanguage]?.transcript || ""}
+                      language={selectedLanguage}
+                      contentType="visualization"
+                    />
+                  )}
 
                   <div className="space-y-2">
                     <Label className="flex items-center gap-2">
