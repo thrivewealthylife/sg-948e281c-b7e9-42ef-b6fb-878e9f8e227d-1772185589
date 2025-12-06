@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import confetti from "canvas-confetti";
 import Link from "next/link";
 import { useI18n } from "@/contexts/I18nContext";
-import { useRouter } from "next/navigation";
+import { useRouter } from "next/router";
 
 interface MotivationalStripProps {
   completedSessions: number;

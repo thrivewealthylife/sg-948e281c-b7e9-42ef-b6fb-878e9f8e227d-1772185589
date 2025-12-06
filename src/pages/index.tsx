@@ -29,6 +29,7 @@ import {
   type CarouselApi,
 } from "@/components/ui/carousel";
 import { useI18n } from "@/contexts/I18nContext";
+import { formatTime } from "@/utils/formatTime";
 
 // Lazy load heavy components that are below the fold
 const MotivationalStrip = lazy(() => import("@/components/MotivationalStrip").then(m => ({ default: m.MotivationalStrip })));

@@ -122,7 +122,7 @@ export function SixPillarsSection() {
               <div className="space-y-1">
                 <p className="text-xs font-medium text-muted-foreground">{t('pillars.overallProgress')}</p>
                 <p className="text-2xl font-black text-brand-gradient">
-                  {getOverallProgress()}%
+                  {t('pillars.formatNumber', { value: getOverallProgress() })}
                 </p>
               </div>
               <TrendingUp className="h-8 w-8 text-primary" />
@@ -186,7 +186,7 @@ export function SixPillarsSection() {
                         </div>
                         {hasProgress && (
                           <Badge className="bg-brand-primary text-white border-0 text-xs font-bold">
-                            {pillarProgress}%
+                            {t('pillars.formatNumber', { value: pillarProgress })}
                           </Badge>
                         )}
                       </div>
@@ -261,7 +261,7 @@ export function SixPillarsSection() {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-2xl font-black text-brand-gradient">
-                  {getOverallProgress()}%
+                  {t('pillars.formatNumber', { value: getOverallProgress() })}
                 </span>
               </div>
               <Progress value={getOverallProgress()} className="h-3" />
