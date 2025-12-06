@@ -11,19 +11,34 @@
     "close": "Cerrar",
     "next": "Siguiente",
     "back": "Atrás",
-    "getStarted": "Empezar",
+    "getStarted": "Comenzar",
     "learnMore": "Saber más",
     "viewAll": "Ver todo",
     "success": "¡Éxito!",
     "error": "Algo salió mal",
+    "audio": "Audio",
+    "text": "Texto",
     "loadMore": "Cargar más",
-    "saveEntry": "Guardar",
+    "saveEntry": "Guardar entrada",
     "saveChanges": "Guardar cambios",
-    "deleteConfirm": "¿Estás seguro de querer eliminar esto?",
+    "deleteConfirm": "¿Estás seguro de que quieres eliminar esto?",
     "deleted": "Eliminado",
-    "removed": "Elemento eliminado con éxito",
+    "removed": "Elemento eliminado exitosamente",
     "retry": "Reintentar",
-    "tryAgain": "Intentar de nuevo"
+    "tryAgain": "Intentar de nuevo",
+    "continue": "Continuar",
+    "itemCount_zero": "No hay elementos",
+    "itemCount_one": "Un elemento",
+    "itemCount_two": "Dos elementos",
+    "itemCount_few": "{{count}} elementos",
+    "itemCount_many": "{{count}} elemento",
+    "itemCount_other": "{{count}} elemento",
+    "dayCount_zero": "No hay días",
+    "dayCount_one": "Un día",
+    "dayCount_two": "Dos días",
+    "dayCount_few": "{{count}} días",
+    "dayCount_many": "{{count}} día",
+    "dayCount_other": "{{count}} día"
   },
 
   "auth": {
@@ -33,10 +48,12 @@
     "email": "Correo electrónico",
     "password": "Contraseña",
     "forgotPassword": "¿Olvidaste tu contraseña?",
-    "noAccount": "¿No tienes cuenta?",
-    "hasAccount": "¿Ya tienes cuenta?",
+    "noAccount": "¿No tienes una cuenta?",
+    "hasAccount": "¿Ya tienes una cuenta?",
     "continueWithGoogle": "Continuar con Google",
-    "continueWithFacebook": "Continuar con Facebook"
+    "continueWithFacebook": "Continuar con Facebook",
+    "signInRequired": "Se requiere iniciar sesión",
+    "signInToSave": "Por favor inicia sesión para guardar favoritos"
   },
 
   "nav": {
@@ -48,263 +65,237 @@
     "aiCoach": "Coach IA",
     "stats": "Estadísticas",
     "profile": "Perfil",
-    "settings": "Configuración"
+    "settings": "Configuración",
+    "menu": "Menú",
+    "main": "Principal",
+    "dailyExercises": "Ejercicios diarios",
+    "tagline": "Transforma tu vida"
+  },
+
+  "exercises": {
+    "meditation": {
+      "title": "Meditación",
+      "description": "Encuentra la paz interior"
+    },
+    "affirmations": {
+      "title": "Afirmaciones",
+      "description": "Reprograma tu mente"
+    },
+    "visualization": {
+      "title": "Visualización",
+      "description": "Manifiesta tus sueños"
+    },
+    "gratitude": {
+      "title": "Gratitud",
+      "description": "Cultiva el agradecimiento"
+    },
+    "visionBoard": {
+      "title": "Tablero de visión",
+      "description": "Crea metas visuales"
+    },
+    "habits": {
+      "title": "Hábitos",
+      "description": "Construye rutinas positivas"
+    },
+    "journaling": {
+      "title": "Diario",
+      "description": "Reflexiona y crece"
+    },
+    "quickReset": {
+      "title": "Reinicio rápido",
+      "description": "Calma instantánea"
+    }
+  },
+
+  "user": {
+    "profile": "Perfil",
+    "settings": "Configuración",
+    "signOut": "Cerrar sesión",
+    "adminAccess": "Acceso de administrador",
+    "freePlan": "Plan gratuito",
+    "premiumPlan": "Premium",
+    "lifetimePlan": "De por vida"
   },
 
   "home": {
     "greeting": {
       "morning": "Buenos días",
       "afternoon": "Buenas tardes",
-      "evening": "Buenas noches"
+      "evening": "Buenas noches",
+      "night": "Buenas noches"
     },
-    "welcomeBack": "Qué bueno verte, {{name}}",
-    "howFeeling": "¿Cómo te sientes hoy?",
+    "welcome": "Bienvenido de nuevo",
+    "newUser": "Bienvenido a tu viaje de transformación",
+    "pickUpWhereLeft": "Continúa donde lo dejaste",
     "continueJourney": "Continúa tu viaje",
-    "quickActions": "Acciones rápidas",
-    "dayStreak": "{{count}} días seguidos"
+    "stepsProgress": "{{current}} de {{total}} pasos • {{percent}}% completado",
+    "moodResponse": {
+      "stressed": {
+        "primary": "Veo que estás tenso. Cambiemos esa energía ahora mismo.",
+        "secondary": "Un reinicio emocional de 8 minutos te ayudará a sentirte tranquilo y centrado de nuevo.",
+        "cta": "Comenzar reinicio emocional"
+      },
+      "tired": {
+        "primary": "¿Te falta energía? Recarguemos tu mente y cuerpo.",
+        "secondary": "Una práctica energizante rápida te ayudará a sentirte renovado y listo.",
+        "cta": "Recargar ahora"
+      },
+      "energized": {
+        "primary": "¡Estás en un estado poderoso! Canalicemos esta energía hacia la transformación.",
+        "secondary": "Tu mente está aguda - momento perfecto para un trabajo interno profundo.",
+        "cta": "Comenzar práctica profunda"
+      },
+      "peaceful": {
+        "primary": "¡Hermosa energía! Amplifiquemos esta gratitud y paz.",
+        "secondary": "Profundizar este estado creará una transformación duradera.",
+        "cta": "Profundizar tu paz"
+      }
+    },
+    "contextual": {
+      "activeSession": {
+        "primary": "Comenzaste tu transformación antes — terminemos lo que empezaste.",
+        "secondary": "{{count}} pasos más para completar el viaje de hoy.",
+        "cta": "Continuar sesión"
+      },
+      "completed": {
+        "primary": "¡Lo lograste hoy! Completaste {{count}} sesiones, {{minutes}} minutos invertidos.",
+        "secondary": "¿Listo para más trabajo de transformación, o celebramos tus logros?",
+        "cta": "Explorar más"
+      },
+      "morning": {
+        "primary": "Son las {{time}} — Momento perfecto para alinear tu energía para el día.",
+        "secondary": "Comienza tu rutina matutina y establece el tono para el éxito",
+        "streak": "Comienza tu rutina matutina y mantén tu racha de {{count}} días",
+        "cta": "Comenzar rutina matutina"
+      },
+      "afternoon": {
+        "primary": "¿Bajón de energía a mediodía? Es hora de recargar y reenfocar.",
+        "secondary": "Un reinicio de 5 minutos puede transformar tu tarde.",
+        "streak": "Un reinicio rápido mantendrá tu racha de {{count}} días",
+        "cta": "Comenzar reinicio rápido"
+      },
+      "evening": {
+        "primary": "Es hora de transitar del hacer al ser.",
+        "secondary": "Una práctica nocturna te ayuda a liberar y restaurar.",
+        "streak": "Termina tu día con fuerza con una práctica nocturna y mantén esa racha de {{count}} días",
+        "cta": "Comenzar práctica nocturna"
+      },
+      "night": {
+        "primary": "El descanso es parte de la transformación.",
+        "secondary": "¿Quizás una reflexión suave antes de dormir?",
+        "cta": "Reflexión suave"
+      }
+    },
+    "mood": {
+      "question": "¿Cómo te sientes hoy?",
+      "grateful": "Agradecido",
+      "motivated": "Motivado",
+      "peaceful": "En paz",
+      "anxious": "Ansioso",
+      "tired": "Cansado",
+      "excited": "Emocionado"
+    }
   },
 
   "profile": {
     "myProfile": "Mi perfil",
     "editProfile": "Editar perfil",
     "changePhoto": "Cambiar foto",
-    "dayStreak": "{{count}} días seguidos",
+    "dayStreak": "Racha de {{count}} días",
     "uploadError": "Por favor selecciona un archivo de imagen (JPG, PNG, GIF, etc.)",
-    "fileTooLarge": "Por favor selecciona una imagen menor a 5MB",
+    "fileTooLarge": "Por favor selecciona una imagen menor de 5MB",
     "photoUpdated": "Tu foto de perfil ha sido actualizada",
     "uploadFailed": "Ocurrió un error inesperado",
     "stats": {
-      "totalStreakDays": "Total de días seguidos",
+      "totalStreakDays": "Días de racha total",
       "meditationStreak": "Racha de meditación",
       "journalEntries": "Entradas de diario",
-      "achievements": "Logros"
-    },
-    "activities": {
-      "yourActivities": "Tus actividades",
-      "trackProgress": "Sigue tu progreso en todas tus prácticas",
-      "tools": "Herramientas",
-      "affirmations": "Afirmaciones",
-      "meditations": "Meditaciones",
-      "gratitude": "Gratitud",
-      "journal": "Diario",
-      "visualizations": "Visualizaciones",
-      "visionBoards": "Mapas de sueños",
-      "habits": "Hábitos"
-    },
-    "achievements": {
-      "title": "Logros",
-      "subtitle": "Desbloquea recompensas mientras avanzas",
-      "percentComplete": "{{percent}}% completado",
-      "locked": "Bloqueado",
-      "unlocked": "Desbloqueado",
-      "firstSteps": "Primeros pasos",
-      "firstStepsDesc": "Creaste tu primera afirmación",
-      "meditationMaster": "Maestro de la meditación",
-      "meditationMasterDesc": "7 días de meditación seguidos",
-      "gratefulHeart": "Corazón agradecido",
-      "gratefulHeartDesc": "10 entradas de gratitud",
-      "journalingPro": "Pro del diario",
-      "journalingProDesc": "Escribe 20 entradas de diario",
-      "habitHero": "Héroe de los hábitos",
-      "habitHeroDesc": "30 días de hábito seguidos",
-      "visionArchitect": "Arquitecto de visión",
-      "visionArchitectDesc": "Crea 5 mapas de sueños"
-    },
-    "upgrade": {
-      "unlockPotential": "Libera todo tu potencial",
-      "premiumFeatures": "Mejora a Premium para sesiones de visualización avanzadas, análisis de diario con IA, creador de mapa de sueños, seguimiento de hábitos y almacenamiento en la nube ilimitado.",
-      "upgradeToPremium": "Mejorar a Premium"
-    },
-    "plan": {
-      "free": "Gratis",
-      "premium": "Premium",
-      "lifetime": "De por vida",
-      "member": "Miembro"
-    },
-    "planStatus": {
-      "updating": "Actualizando tu plan...",
-      "processingPayment": "Estamos confirmando tu suscripción. Esto suele tardar solo unos segundos."
-    },
-    "updatingPlan": {
-      "title": "Actualizando tu plan...",
-      "description": "Estamos confirmando tu suscripción. Esto suele tardar solo unos segundos.",
-      "checking": "Verificando... (Intento {{count}}/5)"
+      "achievements": "Logros",
+      "dayStreak": "Racha de días",
+      "totalEntries": "Entradas totales",
+      "bestStreak": "Mejor racha"
     }
   },
 
-  "affirmations": {
-    "title": "Afirmaciones",
-    "subtitle": "Reprograma tu mente con afirmaciones poderosas",
-    "yourStats": "Tus estadísticas",
-    "playsToday": "Reproducciones hoy",
-    "totalPlays": "Total de reproducciones",
-    "favorited": "Favoritos",
-    "categories": "Categorías",
-    "allCategories": "Todas las categorías",
-    "playNow": "Reproducir",
-    "addToFavorites": "Agregar a favoritos",
-    "removeFromFavorites": "Quitar de favoritos",
-    "shareAffirmation": "Compartir"
-  },
-
-  "meditation": {
-    "title": "Meditación",
-    "subtitle": "Encuentra paz interior con sesiones guiadas",
-    "yourStreak": "Tu racha",
-    "minutesToday": "Minutos hoy",
-    "totalSessions": "Total de sesiones",
-    "selectDuration": "Elige tu duración",
-    "minutes": "{{count}} min",
-    "startSession": "Comenzar",
-    "pauseSession": "Pausar",
-    "resumeSession": "Continuar",
-    "endSession": "Terminar"
-  },
-
-  "gratitude": {
-    "title": "Diario de gratitud",
-    "subtitle": "Cultiva el agradecimiento por las bendiciones de la vida",
-    "whatGratefulFor": "¿Por qué estás agradecido hoy?",
-    "addEntry": "Agregar entrada",
-    "yourEntries": "Tus entradas",
-    "entriesThisWeek": "{{count}} entradas esta semana",
-    "noEntries": "Comienza tu práctica de gratitud hoy",
-    "myJournal": "Mi diario",
-    "promptLibrary": "Biblioteca de preguntas",
-    "startJourney": "Comienza tu viaje de gratitud",
-    "clickPlus": "Haz clic en el botón + para escribir tu primera entrada",
-    "editEntry": "Editar entrada",
-    "newEntry": "Nueva entrada",
-    "dialogDesc": "Tómate un momento para reflexionar sobre lo que agradeces hoy",
-    "placeholder": "Escribe tus pensamientos aquí... Tómate tu tiempo y sé específico.",
-    "tags": "Etiquetas (opcional)",
-    "tagsPlaceholder": "familia, salud, carrera, amigos (separados por comas)",
-    "tagsHelp": "Las etiquetas ayudan a organizar tus entradas",
-    "entrySaved": "¡Entrada guardada!",
-    "entryUpdated": "¡Entrada actualizada!",
-    "entrySavedDesc": "Tu entrada de gratitud ha sido guardada",
-    "entryRecorded": "Tu gratitud ha sido registrada",
-    "practice": "PRÁCTICA DE GRATITUD",
-    "signInDesc": "Crea una cuenta para escribir y seguir tu gratitud diaria"
-  },
-
-  "journaling": {
-    "title": "Diario",
-    "subtitle": "Reflexiona sobre tus pensamientos y experiencias",
-    "newEntry": "Nueva entrada",
-    "yourEntries": "Tus entradas",
-    "searchEntries": "Buscar en tu diario",
-    "entriesCount": "{{count}} entradas",
-    "writeYourThoughts": "Escribe tus pensamientos...",
-    "saveEntry": "Guardar",
-    "deleteEntry": "Eliminar",
-    "editEntry": "Editar",
-    "totalEntries": "Total entradas",
-    "daysJournaling": "Días de diario",
-    "thisWeek": "Esta semana",
-    "avgWords": "Prom. palabras",
-    "startWriting": "Empieza a escribir aquí...",
-    "attachImage": "Adjuntar imagen",
-    "uploadPhoto": "Subir foto",
-    "insertImage": "Insertar imagen",
-    "addImage": "Agregar imagen",
-    "changeBackground": "Cambiar fondo",
-    "voiceInput": "Entrada de voz",
-    "stopRecording": "Detener grabación",
-    "addList": "Agregar lista",
-    "bulletList": "Lista con viñetas",
-    "numberedList": "Lista numerada",
-    "listening": "Escuchando...",
-    "enhanceEntry": "Mejora tu entrada con medios o voz",
-    "filterByMood": "Filtrar por estado de ánimo",
-    "startJourney": "Comienza tu diario",
-    "noMatches": "No hay coincidencias",
-    "writeFirst": "Haz clic en + para escribir tu primera entrada",
-    "adjustFilters": "Intenta ajustar tus filtros",
-    "updateThoughts": "Actualiza tus pensamientos",
-    "updateEntry": "Actualizar texto...",
-    "journalingTips": "Consejos de diario",
-    "tip1": "Escribe libremente sin juzgar",
-    "tip2": "Concéntrate en tus sentimientos",
-    "tip3": "Intenta escribir diariamente",
-    "tip4": "Revisa entradas pasadas",
-    "writingPrompt": "Sugerencia de escritura",
-    "newPrompt": "Nueva sugerencia",
-    "featureComingSoon": "¡Carga de imágenes próximamente!",
-    "entrySaved": "Entrada guardada",
-    "entryAdded": "Tu nueva entrada ha sido agregada.",
-    "entryUpdated": "Entrada actualizada",
-    "changesSaved": "Tus cambios han sido guardados.",
-    "authRequired": "Por favor inicia sesión para acceder a tu diario",
-    "moods": {
-      "all": "Todos",
-      "neutral": "Neutral",
-      "happy": "Feliz",
-      "sad": "Triste",
-      "reflective": "Reflexivo"
+  "milestones": {
+    "viewStats": "Ver estadísticas",
+    "progressToNext": "Progreso al siguiente hito",
+    "viewDetailedStats": "Ver estadísticas detalladas",
+    "daysToStreak_zero": "No hay días para la racha",
+    "daysToStreak_one": "Un día para la racha",
+    "daysToStreak_two": "Dos días para la racha",
+    "daysToStreak_few": "{{count}} días para la racha",
+    "daysToStreak_many": "{{count}} día para la racha",
+    "daysToStreak_other": "{{count}} día para la racha",
+    "sessionsRemaining_zero": "No hay sesiones restantes",
+    "sessionsRemaining_one": "Una sesión restante",
+    "sessionsRemaining_two": "Dos sesiones restantes",
+    "sessionsRemaining_few": "{{count}} sesiones restantes",
+    "sessionsRemaining_many": "{{count}} sesión restante",
+    "sessionsRemaining_other": "{{count}} sesión restante",
+    "firstSession": {
+      "message": "¡Felicidades! Has completado tu primera sesión de transformación",
+      "next": "Estás oficialmente en el camino de la transformación. Siguiente: Construye una racha de 3 días"
     },
-    "prompts": {
-      "gratitude": "¿Qué te hizo sonreír hoy?",
-      "challenge": "¿Qué desafío superaste recientemente?",
-      "joy": "Describe un momento de pura alegría.",
-      "goals": "¿Cuál es un pequeño paso hacia tu meta?",
-      "lesson": "¿Qué aprendiste sobre ti hoy?",
-      "smile": "¿Quién te hizo sonreír hoy y por qué?",
-      "feelings": "¿Cómo te sientes ahora mismo?",
-      "improve": "¿Qué puedes mejorar mañana?"
+    "streak3": {
+      "message": "¡Increíble! Tienes una racha de 3 días. La constancia es poder",
+      "next": "¡Sigue así! Solo 4 días más para desbloquear el estado de Guerrero de la Semana"
     },
-    "backgrounds": {
-      "default": "Predeterminado",
-      "calm": "Calma",
-      "warm": "Cálido",
-      "nature": "Naturaleza",
-      "lavender": "Lavanda"
+    "streak7": {
+      "message": "¡Guerrero de la Semana desbloqueado! Has practicado 7 días seguidos",
+      "next": "¡Impulso increíble! Siguiente hito: racha de 14 días"
+    },
+    "streak14": {
+      "message": "¡Dos semanas fuertes! Eres imparable",
+      "next": "¡A mitad de camino hacia Maestro Mensual! Mantén este impulso increíble"
+    },
+    "streak30": {
+      "message": "¡Maestro Mensual! 30+ días de dedicación. Eres una leyenda de la transformación",
+      "next": "Has dominado la constancia. Ahora, profundiza tu práctica"
+    },
+    "progress": {
+      "message_zero": "No has completado ninguna sesión aún",
+      "message_one": "¡Estás progresando de verdad! {{sessions}} sesión completada, {{minutes}} minutos invertidos en tu transformación",
+      "message_two": "¡Estás progresando de verdad! {{sessions}} sesiones completadas, {{minutes}} minutos invertidos en tu transformación",
+      "message_few": "¡Estás progresando de verdad! {{sessions}} sesiones completadas, {{minutes}} minutos invertidos en tu transformación",
+      "message_many": "¡Estás progresando de verdad! {{sessions}} sesiones completadas, {{minutes}} minutos invertidos en tu transformación",
+      "message_other": "¡Estás progresando de verdad! {{sessions}} sesiones completadas, {{minutes}} minutos invertidos en tu transformación",
+      "next": "¡Tu constancia está construyendo un impulso imparable!"
     }
   },
 
-  "habits": {
-    "title": "Hábitos",
-    "subtitle": "Construye hábitos positivos duraderos",
-    "addHabit": "Nuevo hábito",
-    "yourHabits": "Tus hábitos",
-    "activeHabits": "{{count}} hábitos activos",
-    "todayProgress": "Progreso de hoy",
-    "markComplete": "Marcar como completado",
-    "habitName": "Nombre del hábito",
-    "frequency": "Frecuencia",
-    "daily": "Diario",
-    "weekly": "Semanal",
-    "currentStreak": "{{count}} días seguidos"
+  "pillars": {
+    "sectionTitle": "Los 6 Pilares de la Transformación",
+    "sectionSubtitle": "Tu marco completo para dominar la mente, la riqueza y la vida",
+    "overallProgress": "Progreso general",
+    "yourProgress": "Tu progreso de transformación",
+    "overallCompletion": "Completitud general en los 6 pilares",
+    "continue": "Continuar",
+    "explore": "Explorar",
+    "pillar": "Pilar",
+    "frameworkTitle": "El Marco de Transformación TWL",
+    "frameworkDescription": "Cada pilar se construye sobre el anterior, creando un sistema completo para transformar tu mente, emociones, creencias y realidad. Domina estos 6 pilares para desbloquear tu máximo potencial y crear riqueza duradera en todas las áreas de la vida."
   },
 
-  "visualization": {
-    "title": "Visualización",
-    "subtitle": "Manifiesta tus sueños a través de imágenes guiadas",
-    "selectScenario": "Elige tu escenario",
-    "startVisualization": "Comenzar",
-    "yourGoal": "¿Cuál es tu visión?",
-    "saveVisualization": "Guardar"
+  "journeys": {
+    "sectionTitle": "Viajes de Transformación",
+    "sectionSubtitle": "Experiencias guiadas que cambian tu estado y transforman tu vida",
+    "startJourney": "Comenzar viaje",
+    "starting": "Iniciando...",
+    "start": "Comenzar",
+    "viewAll": "Ver todos los viajes",
+    "allJourneys": "Todos los viajes de transformación",
+    "chooseJourney": "Elige el viaje que resuene con donde estás ahora",
+    "minutes": "minutos",
+    "whatItSolves": "Lo que este viaje resuelve",
+    "journeySteps": "Pasos del viaje"
   },
 
-  "visionBoard": {
-    "title": "Mapa de sueños",
-    "subtitle": "Crea un mapa visual de tus sueños",
-    "createNew": "Nuevo mapa",
-    "yourBoards": "Tus mapas de sueños",
-    "addImage": "Agregar imagen",
-    "addText": "Agregar texto",
-    "saveBoard": "Guardar",
-    "deleteBoard": "Eliminar"
-  },
-
-  "aiCoach": {
-    "title": "Coach IA",
-    "subtitle": "Tu compañero de crecimiento personal",
-    "startConversation": "Iniciar conversación",
-    "typeMessage": "Pregúntame lo que quieras...",
-    "send": "Enviar",
-    "thinking": "Pensando...",
-    "suggestedTopics": "Temas sugeridos"
+  "languageNames": {
+    "en": "English",
+    "fr": "Français",
+    "es": "Español",
+    "ar": "العربية"
   },
 
   "settings": {
@@ -318,32 +309,8 @@
       "confirmChange": "¿Te gustaría cambiar el idioma a",
       "confirm": "Sí, cambiar idioma",
       "cancel": "Cancelar",
-      "changed": "Idioma cambiado con éxito"
-    },
-    "theme": {
-      "title": "Tema",
-      "light": "Claro",
-      "dark": "Oscuro",
-      "system": "Sistema"
-    },
-    "notifications": {
-      "title": "Notificaciones",
-      "email": "Notificaciones por correo",
-      "push": "Notificaciones push"
-    },
-    "subscription": {
-      "title": "Suscripción",
-      "currentPlan": "Plan actual",
-      "managePlan": "Gestionar plan",
-      "billingHistory": "Historial de facturación"
+      "changed": "Idioma cambiado exitosamente"
     }
-  },
-
-  "languageNames": {
-    "en": "English",
-    "fr": "Français",
-    "es": "Español",
-    "ar": "العربية"
   },
 
   "time": {
@@ -351,52 +318,32 @@
     "yesterday": "Ayer",
     "thisWeek": "Esta semana",
     "thisMonth": "Este mes",
-    "daysAgo": "Hace {{count}} días",
-    "weeksAgo": "Hace {{count}} semanas"
+    "daysAgo_zero": "Hoy",
+    "daysAgo_one": "Hace un día",
+    "daysAgo_two": "Hace dos días",
+    "daysAgo_few": "Hace {{count}} días",
+    "daysAgo_many": "Hace {{count}} día",
+    "daysAgo_other": "Hace {{count}} día",
+    "weeksAgo_zero": "Esta semana",
+    "weeksAgo_one": "Hace una semana",
+    "weeksAgo_two": "Hace dos semanas",
+    "weeksAgo_few": "Hace {{count}} semanas",
+    "weeksAgo_many": "Hace {{count}} semana",
+    "weeksAgo_other": "Hace {{count}} semana"
   },
+
+  "loading": {
+    "takingLonger": "La carga está tomando más tiempo de lo esperado",
+    "checkConnection": "Por favor verifica tu conexión e intenta refrescar."
+  },
+
+  "offline": {
+    "message": "Estás sin conexión. Algunas funciones pueden estar limitadas."
+  },
+
   "footer": {
     "tagline": "Transforma tu mentalidad",
     "description": "Tu compañero de bienestar personal impulsado por IA para la transformación de la mentalidad, el crecimiento personal y lograr la vida que mereces.",
-    "newsletter": {
-      "title": "Mantente actualizado",
-      "placeholder": "Ingresa tu correo",
-      "ariaLabel": "Correo para el boletín"
-    },
-    "product": {
-      "title": "Producto",
-      "transformation": "Transformación",
-      "pillars": "6 Pilares",
-      "aiCoach": "Coach IA",
-      "pricing": "Precios"
-    },
-    "resources": {
-      "title": "Recursos",
-      "helpCenter": "Centro de ayuda",
-      "documentation": "Documentación",
-      "quickReset": "Reinicio rápido",
-      "wellnessTools": "Herramientas de bienestar"
-    },
-    "company": {
-      "title": "Empresa",
-      "about": "Nosotros",
-      "contact": "Contacto",
-      "careers": "Carreras",
-      "blog": "Blog"
-    },
-    "legal": {
-      "title": "Legal",
-      "terms": "Términos de servicio",
-      "privacy": "Política de privacidad",
-      "cookies": "Política de cookies",
-      "legal": "Legal"
-    },
     "copyright": "Todos los derechos reservados"
-  },
-  "loading": {
-    "takingLonger": "La carga está tardando más de lo esperado",
-    "checkConnection": "Por favor verifica tu conexión e intenta actualizar."
-  },
-  "offline": {
-    "message": "Estás desconectado. Algunas funciones pueden estar limitadas."
   }
 }
