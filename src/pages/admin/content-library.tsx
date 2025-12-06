@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/AppLayout";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { categoryService, type ContentCategory } from "@/services/categoryService";
@@ -62,6 +63,8 @@ import {
   Compass
 } from "lucide-react";
 import { ContentManager } from "@/components/admin/ContentManager";
+import { ContentAnalyticsDashboard } from "@/components/admin/ContentAnalyticsDashboard";
+import { TranslationMemoryPanel } from "@/components/admin/TranslationMemoryPanel";
 
 type TransformationJourney = Database["public"]["Tables"]["transformation_journeys"]["Row"];
 

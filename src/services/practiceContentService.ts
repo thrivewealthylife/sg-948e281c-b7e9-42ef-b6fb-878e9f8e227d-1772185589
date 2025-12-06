@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { contentAnalyticsService } from "./contentAnalyticsService";
 
 /**
  * PRACTICE CONTENT SERVICE
@@ -38,6 +39,29 @@ export interface PracticeContent {
 }
 
 export const practiceContentService = {
+  /**
+   * Track content view for analytics
+   */
+  async trackContentView(
+    contentId: string,
+    contentType: 'meditation' | 'affirmation' | 'visualization' | 'gratitude',
+    language?: string
+  ): Promise<void> {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      await contentAnalyticsService.trackEvent({
+        content_id: contentId,
+        content_type: contentType,
+        user_id: user?.id,
+        event_type: 'view',
+        language: language || 'en'
+      });
+    } catch (error) {
+      console.error('[PracticeContent] Error tracking view:', error);
+    }
+  },
+
   /**
    * Get all practice content for a specific pillar
    */
