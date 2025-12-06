@@ -162,7 +162,7 @@ export function Footer({ className }: FooterProps) {
         <div className="flex flex-col md:flex-row items-center justify-between gap-6">
           {/* Copyright */}
           <p className="text-sm text-muted-foreground text-center md:text-left" suppressHydrationWarning>
-            {t('footer.copyright', { year: currentYear.toString() })}
+            © {currentYear} {t('common.appName', "Thrive Wealthy Life")}. {t('footer.copyright', "All rights reserved")}
           </p>
 
           {/* Social Links */}
