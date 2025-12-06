@@ -438,20 +438,11 @@ export default function HomePage() {
                                 <span className="text-foreground">{pipeline.name}</span>
                               </h3>
                               <p className="text-sm text-muted-foreground">
-                                {(() => {
-                                  const currentVal = (session as any).current_step || 0;
-                                  const totalVal = pipeline.steps.length;
-                                  const percentVal = Math.round(progress);
-                                  const fallbackStr = `${currentVal} of ${totalVal} steps • ${percentVal}% done`;
-                                  
-                                  const result = t('home.stepsProgress', { 
-                                    current: currentVal, 
-                                    total: totalVal, 
-                                    percent: percentVal 
-                                  }, fallbackStr);
-                                  
-                                  return String(result || fallbackStr);
-                                })()}
+                                {t('home.stepsProgress', { 
+                                  current: (session as any).current_step || 0, 
+                                  total: pipeline.steps.length, 
+                                  percent: Math.round(progress) 
+                                })}
                               </p>
                             </div>
                           </div>
