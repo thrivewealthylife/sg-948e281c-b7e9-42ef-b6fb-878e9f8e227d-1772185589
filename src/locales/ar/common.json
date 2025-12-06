@@ -228,12 +228,57 @@
       "totalEntries": "إجمالي الإدخالات",
       "bestStreak": "أفضل سلسلة"
     },
-    "activities": "[MISSING: profile.activities]",
-    "achievements": "[MISSING: profile.achievements]",
-    "upgrade": "[MISSING: profile.upgrade]",
-    "plan": "[MISSING: profile.plan]",
-    "planStatus": "[MISSING: profile.planStatus]",
-    "updatingPlan": "[MISSING: profile.updatingPlan]"
+    "activities": {
+      "yourActivities": "[MISSING: profile.activities.yourActivities]",
+      "trackProgress": "[MISSING: profile.activities.trackProgress]",
+      "tools": "[MISSING: profile.activities.tools]",
+      "affirmations": "[MISSING: profile.activities.affirmations]",
+      "meditations": "[MISSING: profile.activities.meditations]",
+      "gratitude": "[MISSING: profile.activities.gratitude]",
+      "journal": "[MISSING: profile.activities.journal]",
+      "visualizations": "[MISSING: profile.activities.visualizations]",
+      "visionBoards": "[MISSING: profile.activities.visionBoards]",
+      "habits": "[MISSING: profile.activities.habits]"
+    },
+    "achievements": {
+      "title": "[MISSING: profile.achievements.title]",
+      "subtitle": "[MISSING: profile.achievements.subtitle]",
+      "percentComplete": "[MISSING: profile.achievements.percentComplete]",
+      "locked": "[MISSING: profile.achievements.locked]",
+      "unlocked": "[MISSING: profile.achievements.unlocked]",
+      "firstSteps": "[MISSING: profile.achievements.firstSteps]",
+      "firstStepsDesc": "[MISSING: profile.achievements.firstStepsDesc]",
+      "meditationMaster": "[MISSING: profile.achievements.meditationMaster]",
+      "meditationMasterDesc": "[MISSING: profile.achievements.meditationMasterDesc]",
+      "gratefulHeart": "[MISSING: profile.achievements.gratefulHeart]",
+      "gratefulHeartDesc": "[MISSING: profile.achievements.gratefulHeartDesc]",
+      "journalingPro": "[MISSING: profile.achievements.journalingPro]",
+      "journalingProDesc": "[MISSING: profile.achievements.journalingProDesc]",
+      "habitHero": "[MISSING: profile.achievements.habitHero]",
+      "habitHeroDesc": "[MISSING: profile.achievements.habitHeroDesc]",
+      "visionArchitect": "[MISSING: profile.achievements.visionArchitect]",
+      "visionArchitectDesc": "[MISSING: profile.achievements.visionArchitectDesc]"
+    },
+    "upgrade": {
+      "unlockPotential": "[MISSING: profile.upgrade.unlockPotential]",
+      "premiumFeatures": "[MISSING: profile.upgrade.premiumFeatures]",
+      "upgradeToPremium": "[MISSING: profile.upgrade.upgradeToPremium]"
+    },
+    "plan": {
+      "free": "[MISSING: profile.plan.free]",
+      "premium": "[MISSING: profile.plan.premium]",
+      "lifetime": "[MISSING: profile.plan.lifetime]",
+      "member": "[MISSING: profile.plan.member]"
+    },
+    "planStatus": {
+      "updating": "[MISSING: profile.planStatus.updating]",
+      "processingPayment": "[MISSING: profile.planStatus.processingPayment]"
+    },
+    "updatingPlan": {
+      "title": "[MISSING: profile.updatingPlan.title]",
+      "description": "[MISSING: profile.updatingPlan.description]",
+      "checking": "[MISSING: profile.updatingPlan.checking]"
+    }
   },
   "milestones": {
     "viewStats": "عرض الإحصائيات",
@@ -286,20 +331,68 @@
     "daysToStreak_plural": "[MISSING: milestones.daysToStreak_plural]",
     "sessionsRemaining": "[MISSING: milestones.sessionsRemaining]",
     "sessionsRemaining_plural": "[MISSING: milestones.sessionsRemaining_plural]",
-    "hourOfPower": "[MISSING: milestones.hourOfPower]",
-    "timeTraveler": "[MISSING: milestones.timeTraveler]",
-    "sessions10": "[MISSING: milestones.sessions10]",
-    "sessions50": "[MISSING: milestones.sessions50]",
-    "weeklyGoalClose": "[MISSING: milestones.weeklyGoalClose]",
-    "toStreak7": "[MISSING: milestones.toStreak7]",
-    "toStreak14": "[MISSING: milestones.toStreak14]",
-    "toStreak30": "[MISSING: milestones.toStreak30]",
-    "toSessions10": "[MISSING: milestones.toSessions10]",
-    "toSessions50": "[MISSING: milestones.toSessions50]",
-    "morningStart": "[MISSING: milestones.morningStart]",
-    "afternoonStart": "[MISSING: milestones.afternoonStart]",
-    "eveningStart": "[MISSING: milestones.eveningStart]",
-    "nightStart": "[MISSING: milestones.nightStart]"
+    "hourOfPower": {
+      "message": "[MISSING: milestones.hourOfPower.message]",
+      "next": "[MISSING: milestones.hourOfPower.next]"
+    },
+    "timeTraveler": {
+      "message": "[MISSING: milestones.timeTraveler.message]",
+      "next": "[MISSING: milestones.timeTraveler.next]"
+    },
+    "sessions10": {
+      "message": "[MISSING: milestones.sessions10.message]",
+      "next": "[MISSING: milestones.sessions10.next]"
+    },
+    "sessions50": {
+      "message": "[MISSING: milestones.sessions50.message]",
+      "next": "[MISSING: milestones.sessions50.next]"
+    },
+    "weeklyGoalClose": {
+      "message": "[MISSING: milestones.weeklyGoalClose.message]",
+      "next": "[MISSING: milestones.weeklyGoalClose.next]"
+    },
+    "toStreak7": {
+      "message": "[MISSING: milestones.toStreak7.message]",
+      "message_plural": "[MISSING: milestones.toStreak7.message_plural]",
+      "next": "[MISSING: milestones.toStreak7.next]",
+      "next_plural": "[MISSING: milestones.toStreak7.next_plural]"
+    },
+    "toStreak14": {
+      "message": "[MISSING: milestones.toStreak14.message]",
+      "message_plural": "[MISSING: milestones.toStreak14.message_plural]",
+      "next": "[MISSING: milestones.toStreak14.next]"
+    },
+    "toStreak30": {
+      "message": "[MISSING: milestones.toStreak30.message]",
+      "message_plural": "[MISSING: milestones.toStreak30.message_plural]",
+      "next": "[MISSING: milestones.toStreak30.next]"
+    },
+    "toSessions10": {
+      "message": "[MISSING: milestones.toSessions10.message]",
+      "message_plural": "[MISSING: milestones.toSessions10.message_plural]",
+      "next": "[MISSING: milestones.toSessions10.next]"
+    },
+    "toSessions50": {
+      "message": "[MISSING: milestones.toSessions50.message]",
+      "message_plural": "[MISSING: milestones.toSessions50.message_plural]",
+      "next": "[MISSING: milestones.toSessions50.next]"
+    },
+    "morningStart": {
+      "message": "[MISSING: milestones.morningStart.message]",
+      "next": "[MISSING: milestones.morningStart.next]"
+    },
+    "afternoonStart": {
+      "message": "[MISSING: milestones.afternoonStart.message]",
+      "next": "[MISSING: milestones.afternoonStart.next]"
+    },
+    "eveningStart": {
+      "message": "[MISSING: milestones.eveningStart.message]",
+      "next": "[MISSING: milestones.eveningStart.next]"
+    },
+    "nightStart": {
+      "message": "[MISSING: milestones.nightStart.message]",
+      "next": "[MISSING: milestones.nightStart.next]"
+    }
   },
   "pillars": {
     "sectionTitle": "الأركان الستة للتحول",
@@ -346,9 +439,23 @@
       "changed": "تم تغيير اللغة بنجاح",
       "selectLanguage": "[MISSING: settings.language.selectLanguage]"
     },
-    "theme": "[MISSING: settings.theme]",
-    "notifications": "[MISSING: settings.notifications]",
-    "subscription": "[MISSING: settings.subscription]"
+    "theme": {
+      "title": "[MISSING: settings.theme.title]",
+      "light": "[MISSING: settings.theme.light]",
+      "dark": "[MISSING: settings.theme.dark]",
+      "system": "[MISSING: settings.theme.system]"
+    },
+    "notifications": {
+      "title": "[MISSING: settings.notifications.title]",
+      "email": "[MISSING: settings.notifications.email]",
+      "push": "[MISSING: settings.notifications.push]"
+    },
+    "subscription": {
+      "title": "[MISSING: settings.subscription.title]",
+      "currentPlan": "[MISSING: settings.subscription.currentPlan]",
+      "managePlan": "[MISSING: settings.subscription.managePlan]",
+      "billingHistory": "[MISSING: settings.subscription.billingHistory]"
+    }
   },
   "time": {
     "today": "اليوم",
@@ -381,18 +488,199 @@
     "tagline": "حوّل عقليتك",
     "description": "رفيقك الشخصي للعافية مدعوم بالذكاء الاصطناعي لتحويل العقلية والنمو الشخصي وتحقيق الحياة التي تستحقها.",
     "copyright": "جميع الحقوق محفوظة",
-    "newsletter": "[MISSING: footer.newsletter]",
-    "product": "[MISSING: footer.product]",
-    "resources": "[MISSING: footer.resources]",
-    "company": "[MISSING: footer.company]",
-    "legal": "[MISSING: footer.legal]"
+    "newsletter": {
+      "title": "[MISSING: footer.newsletter.title]",
+      "placeholder": "[MISSING: footer.newsletter.placeholder]",
+      "ariaLabel": "[MISSING: footer.newsletter.ariaLabel]"
+    },
+    "product": {
+      "title": "[MISSING: footer.product.title]",
+      "transformation": "[MISSING: footer.product.transformation]",
+      "pillars": "[MISSING: footer.product.pillars]",
+      "aiCoach": "[MISSING: footer.product.aiCoach]",
+      "pricing": "[MISSING: footer.product.pricing]"
+    },
+    "resources": {
+      "title": "[MISSING: footer.resources.title]",
+      "helpCenter": "[MISSING: footer.resources.helpCenter]",
+      "documentation": "[MISSING: footer.resources.documentation]",
+      "quickReset": "[MISSING: footer.resources.quickReset]",
+      "wellnessTools": "[MISSING: footer.resources.wellnessTools]"
+    },
+    "company": {
+      "title": "[MISSING: footer.company.title]",
+      "about": "[MISSING: footer.company.about]",
+      "contact": "[MISSING: footer.company.contact]",
+      "careers": "[MISSING: footer.company.careers]",
+      "blog": "[MISSING: footer.company.blog]"
+    },
+    "legal": {
+      "title": "[MISSING: footer.legal.title]",
+      "terms": "[MISSING: footer.legal.terms]",
+      "privacy": "[MISSING: footer.legal.privacy]",
+      "cookies": "[MISSING: footer.legal.cookies]",
+      "legal": "[MISSING: footer.legal.legal]"
+    }
   },
-  "affirmations": "[MISSING: affirmations]",
-  "meditation": "[MISSING: meditation]",
-  "gratitude": "[MISSING: gratitude]",
-  "journaling": "[MISSING: journaling]",
-  "habits": "[MISSING: habits]",
-  "visualization": "[MISSING: visualization]",
-  "visionBoard": "[MISSING: visionBoard]",
-  "aiCoach": "[MISSING: aiCoach]"
+  "affirmations": {
+    "dailyTitle": "[MISSING: affirmations.dailyTitle]",
+    "subtitle": "[MISSING: affirmations.subtitle]",
+    "title": "[MISSING: affirmations.title]",
+    "stats": "[MISSING: affirmations.stats]",
+    "allCategories": "[MISSING: affirmations.allCategories]",
+    "noAffirmations": "[MISSING: affirmations.noAffirmations]",
+    "addedToFavorites": "[MISSING: affirmations.addedToFavorites]",
+    "removedFromFavorites": "[MISSING: affirmations.removedFromFavorites]",
+    "favoriteError": "[MISSING: affirmations.favoriteError]",
+    "playingFrom": "[MISSING: affirmations.playingFrom]",
+    "viewAll": "[MISSING: affirmations.viewAll]",
+    "play": "[MISSING: affirmations.play]",
+    "pause": "[MISSING: affirmations.pause]"
+  },
+  "meditation": {
+    "title": "[MISSING: meditation.title]",
+    "subtitle": "[MISSING: meditation.subtitle]",
+    "library": "[MISSING: meditation.library]",
+    "yourStreak": "[MISSING: meditation.yourStreak]",
+    "minutesToday": "[MISSING: meditation.minutesToday]",
+    "totalSessions": "[MISSING: meditation.totalSessions]",
+    "selectDuration": "[MISSING: meditation.selectDuration]",
+    "minutes": "[MISSING: meditation.minutes]",
+    "startSession": "[MISSING: meditation.startSession]",
+    "pauseSession": "[MISSING: meditation.pauseSession]",
+    "resumeSession": "[MISSING: meditation.resumeSession]",
+    "endSession": "[MISSING: meditation.endSession]",
+    "stats": "[MISSING: meditation.stats]",
+    "allCategories": "[MISSING: meditation.allCategories]",
+    "noMeditations": "[MISSING: meditation.noMeditations]",
+    "defaultDuration": "[MISSING: meditation.defaultDuration]",
+    "addedToFavorites": "[MISSING: meditation.addedToFavorites]",
+    "removedFromFavorites": "[MISSING: meditation.removedFromFavorites]",
+    "addedDescription": "[MISSING: meditation.addedDescription]",
+    "removedDescription": "[MISSING: meditation.removedDescription]",
+    "favoriteError": "[MISSING: meditation.favoriteError]",
+    "playingFrom": "[MISSING: meditation.playingFrom]"
+  },
+  "gratitude": {
+    "title": "[MISSING: gratitude.title]",
+    "subtitle": "[MISSING: gratitude.subtitle]",
+    "whatGratefulFor": "[MISSING: gratitude.whatGratefulFor]",
+    "addEntry": "[MISSING: gratitude.addEntry]",
+    "yourEntries": "[MISSING: gratitude.yourEntries]",
+    "entriesThisWeek": "[MISSING: gratitude.entriesThisWeek]",
+    "noEntries": "[MISSING: gratitude.noEntries]",
+    "myJournal": "[MISSING: gratitude.myJournal]",
+    "promptLibrary": "[MISSING: gratitude.promptLibrary]",
+    "startJourney": "[MISSING: gratitude.startJourney]",
+    "clickPlus": "[MISSING: gratitude.clickPlus]",
+    "editEntry": "[MISSING: gratitude.editEntry]",
+    "newEntry": "[MISSING: gratitude.newEntry]",
+    "dialogDesc": "[MISSING: gratitude.dialogDesc]",
+    "placeholder": "[MISSING: gratitude.placeholder]",
+    "tags": "[MISSING: gratitude.tags]",
+    "tagsPlaceholder": "[MISSING: gratitude.tagsPlaceholder]",
+    "tagsHelp": "[MISSING: gratitude.tagsHelp]",
+    "entrySaved": "[MISSING: gratitude.entrySaved]",
+    "entryUpdated": "[MISSING: gratitude.entryUpdated]",
+    "entrySavedDesc": "[MISSING: gratitude.entrySavedDesc]",
+    "entryRecorded": "[MISSING: gratitude.entryRecorded]",
+    "practice": "[MISSING: gratitude.practice]",
+    "signInDesc": "[MISSING: gratitude.signInDesc]"
+  },
+  "journaling": {
+    "title": "[MISSING: journaling.title]",
+    "subtitle": "[MISSING: journaling.subtitle]",
+    "newEntry": "[MISSING: journaling.newEntry]",
+    "yourEntries": "[MISSING: journaling.yourEntries]",
+    "searchEntries": "[MISSING: journaling.searchEntries]",
+    "entriesCount": "[MISSING: journaling.entriesCount]",
+    "writeYourThoughts": "[MISSING: journaling.writeYourThoughts]",
+    "saveEntry": "[MISSING: journaling.saveEntry]",
+    "deleteEntry": "[MISSING: journaling.deleteEntry]",
+    "editEntry": "[MISSING: journaling.editEntry]",
+    "totalEntries": "[MISSING: journaling.totalEntries]",
+    "daysJournaling": "[MISSING: journaling.daysJournaling]",
+    "thisWeek": "[MISSING: journaling.thisWeek]",
+    "avgWords": "[MISSING: journaling.avgWords]",
+    "startWriting": "[MISSING: journaling.startWriting]",
+    "attachImage": "[MISSING: journaling.attachImage]",
+    "uploadPhoto": "[MISSING: journaling.uploadPhoto]",
+    "insertImage": "[MISSING: journaling.insertImage]",
+    "addImage": "[MISSING: journaling.addImage]",
+    "changeBackground": "[MISSING: journaling.changeBackground]",
+    "voiceInput": "[MISSING: journaling.voiceInput]",
+    "stopRecording": "[MISSING: journaling.stopRecording]",
+    "addList": "[MISSING: journaling.addList]",
+    "bulletList": "[MISSING: journaling.bulletList]",
+    "numberedList": "[MISSING: journaling.numberedList]",
+    "listening": "[MISSING: journaling.listening]",
+    "enhanceEntry": "[MISSING: journaling.enhanceEntry]",
+    "filterByMood": "[MISSING: journaling.filterByMood]",
+    "startJourney": "[MISSING: journaling.startJourney]",
+    "noMatches": "[MISSING: journaling.noMatches]",
+    "writeFirst": "[MISSING: journaling.writeFirst]",
+    "adjustFilters": "[MISSING: journaling.adjustFilters]",
+    "updateThoughts": "[MISSING: journaling.updateThoughts]",
+    "updateEntry": "[MISSING: journaling.updateEntry]",
+    "journalingTips": "[MISSING: journaling.journalingTips]",
+    "tip1": "[MISSING: journaling.tip1]",
+    "tip2": "[MISSING: journaling.tip2]",
+    "tip3": "[MISSING: journaling.tip3]",
+    "tip4": "[MISSING: journaling.tip4]",
+    "writingPrompt": "[MISSING: journaling.writingPrompt]",
+    "newPrompt": "[MISSING: journaling.newPrompt]",
+    "featureComingSoon": "[MISSING: journaling.featureComingSoon]",
+    "entrySaved": "[MISSING: journaling.entrySaved]",
+    "entryAdded": "[MISSING: journaling.entryAdded]",
+    "entryUpdated": "[MISSING: journaling.entryUpdated]",
+    "changesSaved": "[MISSING: journaling.changesSaved]",
+    "authRequired": "[MISSING: journaling.authRequired]",
+    "browserNotSupported": "[MISSING: journaling.browserNotSupported]",
+    "voiceInputError": "[MISSING: journaling.voiceInputError]",
+    "updateFailed": "[MISSING: journaling.updateFailed]",
+    "moods": "[MISSING: journaling.moods]",
+    "prompts": "[MISSING: journaling.prompts]",
+    "backgrounds": "[MISSING: journaling.backgrounds]"
+  },
+  "habits": {
+    "title": "[MISSING: habits.title]",
+    "subtitle": "[MISSING: habits.subtitle]",
+    "addHabit": "[MISSING: habits.addHabit]",
+    "yourHabits": "[MISSING: habits.yourHabits]",
+    "activeHabits": "[MISSING: habits.activeHabits]",
+    "todayProgress": "[MISSING: habits.todayProgress]",
+    "markComplete": "[MISSING: habits.markComplete]",
+    "habitName": "[MISSING: habits.habitName]",
+    "frequency": "[MISSING: habits.frequency]",
+    "daily": "[MISSING: habits.daily]",
+    "weekly": "[MISSING: habits.weekly]",
+    "currentStreak": "[MISSING: habits.currentStreak]"
+  },
+  "visualization": {
+    "title": "[MISSING: visualization.title]",
+    "subtitle": "[MISSING: visualization.subtitle]",
+    "selectScenario": "[MISSING: visualization.selectScenario]",
+    "startVisualization": "[MISSING: visualization.startVisualization]",
+    "yourGoal": "[MISSING: visualization.yourGoal]",
+    "saveVisualization": "[MISSING: visualization.saveVisualization]"
+  },
+  "visionBoard": {
+    "title": "[MISSING: visionBoard.title]",
+    "subtitle": "[MISSING: visionBoard.subtitle]",
+    "createNew": "[MISSING: visionBoard.createNew]",
+    "yourBoards": "[MISSING: visionBoard.yourBoards]",
+    "addImage": "[MISSING: visionBoard.addImage]",
+    "addText": "[MISSING: visionBoard.addText]",
+    "saveBoard": "[MISSING: visionBoard.saveBoard]",
+    "deleteBoard": "[MISSING: visionBoard.deleteBoard]"
+  },
+  "aiCoach": {
+    "title": "[MISSING: aiCoach.title]",
+    "subtitle": "[MISSING: aiCoach.subtitle]",
+    "startConversation": "[MISSING: aiCoach.startConversation]",
+    "typeMessage": "[MISSING: aiCoach.typeMessage]",
+    "send": "[MISSING: aiCoach.send]",
+    "thinking": "[MISSING: aiCoach.thinking]",
+    "suggestedTopics": "[MISSING: aiCoach.suggestedTopics]"
+  }
 }

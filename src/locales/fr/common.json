@@ -282,7 +282,12 @@
     "removeFromFavorites": "Retirer des favoris",
     "shareAffirmation": "Partager",
     "dailyTitle": "[MISSING: affirmations.dailyTitle]",
-    "stats": "[MISSING: affirmations.stats]",
+    "stats": {
+      "played": "[MISSING: affirmations.stats.played]",
+      "favorites": "[MISSING: affirmations.stats.favorites]",
+      "categories": "[MISSING: affirmations.stats.categories]",
+      "activeUsers": "[MISSING: affirmations.stats.activeUsers]"
+    },
     "noAffirmations": "[MISSING: affirmations.noAffirmations]",
     "addedToFavorites": "[MISSING: affirmations.addedToFavorites]",
     "removedFromFavorites": "[MISSING: affirmations.removedFromFavorites]",
@@ -305,7 +310,11 @@
     "resumeSession": "Reprendre",
     "endSession": "Terminer",
     "library": "[MISSING: meditation.library]",
-    "stats": "[MISSING: meditation.stats]",
+    "stats": {
+      "sessions": "[MISSING: meditation.stats.sessions]",
+      "categories": "[MISSING: meditation.stats.categories]",
+      "practitioners": "[MISSING: meditation.stats.practitioners]"
+    },
     "allCategories": "[MISSING: meditation.allCategories]",
     "noMeditations": "[MISSING: meditation.noMeditations]",
     "defaultDuration": "[MISSING: meditation.defaultDuration]",
