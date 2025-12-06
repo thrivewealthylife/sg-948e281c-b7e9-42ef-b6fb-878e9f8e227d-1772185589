@@ -22,8 +22,9 @@ import { journeySessionService } from "@/services/journeySessionService";
 import { moodService } from "@/services/moodService";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useRouter } from "next/router";
-import { transformationJourneysService } from "@/services/transformationJourneysService"; // Import service
-import type { Database } from "@/integrations/supabase/types"; // Import Database type
+import { transformationJourneysService } from "@/services/transformationJourneysService";
+import type { Database } from "@/integrations/supabase/types";
+import { useI18n } from "@/contexts/I18nContext";
 
 // Use Database type for Journey
 type Journey = Database["public"]["Tables"]["transformation_journeys"]["Row"];
@@ -48,8 +49,9 @@ interface TransformationJourneysSectionProps {
 export function TransformationJourneysSection({ onStartJourney }: TransformationJourneysSectionProps) {
   const { user } = useUniversalAuth();
   const router = useRouter();
-  const [journeys, setJourneys] = useState<Journey[]>([]); // Use state for journeys
-  const [loading, setLoading] = useState(true); // Add loading state
+  const { t } = useI18n();
+  const [journeys, setJourneys] = useState<Journey[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedJourney, setSelectedJourney] = useState<Journey | null>(null);
   const [showAllJourneys, setShowAllJourneys] = useState(false);
   const [startingJourney, setStartingJourney] = useState<string | null>(null);
@@ -117,10 +119,10 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
         <div className="space-y-3">
           <div className="flex-1">
             <h2 className="text-3xl md:text-4xl font-black text-brand-gradient">
-              Transformation Journeys
+              {t('journeys.sectionTitle')}
             </h2>
             <p className="text-sm md:text-base text-muted-foreground mt-1">
-              Guided experiences that shift your state and transform your life
+              {t('journeys.sectionSubtitle')}
             </p>
           </div>
         </div>
@@ -202,7 +204,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                           disabled={startingJourney === journey.id}
                           className="w-full bg-white text-black hover:bg-white/90 font-bold shadow-lg border-0"
                         >
-                          {startingJourney === journey.id ? "Starting..." : "Start Journey"}
+                          {startingJourney === journey.id ? t('journeys.starting') : t('journeys.startJourney')}
                         </Button>
                       </CardContent>
                     </Card>
@@ -242,7 +244,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
             className="font-bold border-2 hover:bg-gradient-to-r hover:from-primary/5 hover:to-secondary/5 dark:hover:from-primary/10 dark:hover:to-secondary/10 hover:border-primary/50 dark:hover:border-primary"
           >
             <Sparkles className="h-4 w-4 mr-2" />
-            View All Journeys
+            {t('journeys.viewAll')}
           </Button>
         </div>
       </div>
@@ -278,7 +280,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                     <div className="flex items-center gap-4 pt-2">
                       <Badge className="text-sm px-3 py-1">
                         <Clock className="h-3.5 w-3.5 mr-1.5" />
-                        {selectedJourney.duration} minutes
+                        {selectedJourney.duration} {t('journeys.minutes')}
                       </Badge>
                       {selectedJourney.recommended && (
                         <Badge variant="secondary" className="text-sm px-3 py-1">
@@ -297,7 +299,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                   <div className="space-y-3">
                     <h3 className="font-bold text-lg flex items-center gap-2">
                       <Zap className="h-5 w-5 text-secondary" />
-                      What This Journey Solves
+                      {t('journeys.whatItSolves')}
                     </h3>
                     <div className="grid grid-cols-2 gap-2">
                       {selectedJourney.solves.map((item) => (
@@ -315,7 +317,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                   <div className="space-y-3">
                     <h3 className="font-bold text-lg flex items-center gap-2">
                       <Target className="h-5 w-5 text-accent" />
-                      Journey Steps
+                      {t('journeys.journeySteps')}
                     </h3>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                       {selectedJourney.steps.map((step, index) => (
@@ -345,7 +347,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                   
                   <div className="relative z-10 flex items-center justify-center">
                     <Sparkles className="h-5 w-5 mr-2" />
-                    {startingJourney === selectedJourney.id ? "Starting..." : `Start ${selectedJourney.title}`}
+                    {startingJourney === selectedJourney.id ? t('journeys.starting') : `${t('journeys.start')} ${selectedJourney.title}`}
                   </div>
                 </Button>
               </div>
@@ -359,10 +361,10 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
         <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-3xl font-black text-brand-gradient">
-              All Transformation Journeys
+              {t('journeys.allJourneys')}
             </DialogTitle>
             <DialogDescription>
-              Choose the journey that resonates with where you are right now
+              {t('journeys.chooseJourney')}
             </DialogDescription>
           </DialogHeader>
 
@@ -416,7 +418,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                       className={`w-full hover:opacity-90 text-white font-semibold relative overflow-hidden`}
                     >
                       <div className={`absolute inset-0 bg-gradient-to-r ${journey.gradient || "from-primary to-secondary"}`} />
-                      <span className="relative z-10">{startingJourney === journey.id ? "Starting..." : "Start Journey"}</span>
+                      <span className="relative z-10">{startingJourney === journey.id ? t('journeys.starting') : t('journeys.startJourney')}</span>
                     </Button>
                   </CardContent>
                 </Card>

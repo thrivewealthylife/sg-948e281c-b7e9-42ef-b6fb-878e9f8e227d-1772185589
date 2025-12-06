@@ -470,6 +470,38 @@
     "ar": "العربية"
   },
 
+  "pillars": {
+    "sectionTitle": "Les 6 Piliers de la Transformation",
+    "sectionSubtitle": "Votre cadre complet pour maîtriser l'esprit, la richesse et la vie",
+    "overallProgress": "Progression Globale",
+    "yourProgress": "Votre Progression de Transformation",
+    "overallCompletion": "Complétion globale sur les 6 piliers",
+    "continue": "Continuer",
+    "explore": "Explorer",
+    "pillar": "Pilier",
+    "frameworkTitle": "Le Cadre de Transformation TWL",
+    "frameworkDescription": "Chaque pilier s'appuie sur le précédent, créant un système complet pour transformer votre esprit, vos émotions, vos croyances et votre réalité. Maîtrisez ces 6 piliers pour libérer votre plein potentiel et créer une richesse durable dans tous les domaines de la vie."
+  },
+
+  "journeys": {
+    "sectionTitle": "Parcours de Transformation",
+    "sectionSubtitle": "Expériences guidées qui changent votre état et transforment votre vie",
+    "startJourney": "Commencer le Parcours",
+    "starting": "Démarrage...",
+    "start": "Commencer",
+    "viewAll": "Voir Tous les Parcours",
+    "allJourneys": "Tous les Parcours de Transformation",
+    "chooseJourney": "Choisissez le parcours qui résonne avec où vous êtes maintenant",
+    "minutes": "minutes",
+    "whatItSolves": "Ce que Ce Parcours Résout",
+    "journeySteps": "Étapes du Parcours"
+  },
+
+  "milestones": {
+    "viewStats": "Voir les Statistiques",
+    "progressToNext": "Progression vers le prochain objectif"
+  },
+
   "time": {
     "today": "Aujourd'hui",
     "yesterday": "Hier",

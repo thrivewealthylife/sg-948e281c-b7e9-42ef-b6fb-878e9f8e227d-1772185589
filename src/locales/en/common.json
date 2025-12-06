@@ -489,6 +489,38 @@
     "ar": "العربية"
   },
 
+  "pillars": {
+    "sectionTitle": "The 6 Pillars of Transformation",
+    "sectionSubtitle": "Your complete framework for mastering mind, wealth, and life",
+    "overallProgress": "Overall Progress",
+    "yourProgress": "Your Transformation Progress",
+    "overallCompletion": "Overall completion across all 6 pillars",
+    "continue": "Continue",
+    "explore": "Explore",
+    "pillar": "Pillar",
+    "frameworkTitle": "The TWL Transformation Framework",
+    "frameworkDescription": "Each pillar builds upon the last, creating a complete system for transforming your mind, emotions, beliefs, and reality. Master these 6 pillars to unlock your full potential and create lasting wealth in all areas of life."
+  },
+
+  "journeys": {
+    "sectionTitle": "Transformation Journeys",
+    "sectionSubtitle": "Guided experiences that shift your state and transform your life",
+    "startJourney": "Start Journey",
+    "starting": "Starting...",
+    "start": "Start",
+    "viewAll": "View All Journeys",
+    "allJourneys": "All Transformation Journeys",
+    "chooseJourney": "Choose the journey that resonates with where you are right now",
+    "minutes": "minutes",
+    "whatItSolves": "What This Journey Solves",
+    "journeySteps": "Journey Steps"
+  },
+
+  "milestones": {
+    "viewStats": "View Stats",
+    "progressToNext": "Progress to next milestone"
+  },
+
   "time": {
     "today": "Today",
     "yesterday": "Yesterday",

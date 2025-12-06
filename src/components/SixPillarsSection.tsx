@@ -18,6 +18,7 @@ import {
 import { pillarsService, type Pillar, type PillarProgress } from "@/services/pillarsService";
 import { useRouter } from "next/router";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
+import { useI18n } from "@/contexts/I18nContext";
 
 const PILLAR_ICONS: Record<string, React.ElementType> = {
   "master-your-mind": Brain,
@@ -40,6 +41,7 @@ const PILLAR_GRADIENTS: Record<string, string> = {
 export function SixPillarsSection() {
   const router = useRouter();
   const { user } = useUniversalAuth();
+  const { t } = useI18n();
   const [pillars, setPillars] = useState<Pillar[]>([]);
   const [progress, setProgress] = useState<PillarProgress[]>([]);
   const [loading, setLoading] = useState(true);
@@ -109,16 +111,16 @@ export function SixPillarsSection() {
         <div className="flex items-center justify-between">
           <div className="flex-1">
             <h2 className="text-3xl md:text-4xl font-black text-brand-gradient">
-              The 6 Pillars of Transformation
+              {t('pillars.sectionTitle')}
             </h2>
             <p className="text-sm md:text-base text-muted-foreground mt-1">
-              Your complete framework for mastering mind, wealth, and life
+              {t('pillars.sectionSubtitle')}
             </p>
           </div>
           {user && progress.length > 0 && (
             <div className="hidden md:flex items-center gap-3 px-4 py-3 rounded-xl bg-gradient-to-r from-primary/5 via-accent/5 to-secondary/5 dark:from-primary/10 dark:via-accent/10 dark:to-secondary/10 border border-primary/20 dark:border-primary/30">
               <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Overall Progress</p>
+                <p className="text-xs font-medium text-muted-foreground">{t('pillars.overallProgress')}</p>
                 <p className="text-2xl font-black text-brand-gradient">
                   {getOverallProgress()}%
                 </p>
@@ -207,7 +209,7 @@ export function SixPillarsSection() {
                           handlePillarClick(pillar.slug);
                         }}
                       >
-                        {hasProgress ? "Continue" : "Explore"} Pillar
+                        {hasProgress ? t('pillars.continue') : t('pillars.explore')} {t('pillars.pillar')}
                         <ChevronRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
                       </Button>
                     </CardContent>
@@ -247,9 +249,9 @@ export function SixPillarsSection() {
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div className="space-y-1">
-                <CardTitle className="text-lg">Your Transformation Progress</CardTitle>
+                <CardTitle className="text-lg">{t('pillars.yourProgress')}</CardTitle>
                 <CardDescription className="text-xs">
-                  Overall completion across all 6 pillars
+                  {t('pillars.overallCompletion')}
                 </CardDescription>
               </div>
               <TrendingUp className="h-8 w-8 text-primary" />
@@ -275,9 +277,9 @@ export function SixPillarsSection() {
             <Sparkles className="h-6 w-6 text-primary" />
           </div>
           <div className="flex-1 space-y-2">
-            <h3 className="font-bold text-lg">The TWL Transformation Framework</h3>
+            <h3 className="font-bold text-lg">{t('pillars.frameworkTitle')}</h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Each pillar builds upon the last, creating a complete system for transforming your mind, emotions, beliefs, and reality. Master these 6 pillars to unlock your full potential and create lasting wealth in all areas of life.
+              {t('pillars.frameworkDescription')}
             </p>
           </div>
         </div>
