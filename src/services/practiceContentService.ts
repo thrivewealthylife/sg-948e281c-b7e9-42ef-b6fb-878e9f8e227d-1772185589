@@ -97,10 +97,45 @@ export const practiceContentService = {
       ]);
 
       return {
-        meditations: (meditations as MeditationLibraryRow[] || []).map(item => ({ ...item, duration_minutes: item.duration ? parseInt(item.duration) : undefined, title: item.title || "Untitled", description: item.description || undefined, audio_url: item.audio_url || undefined, image_url: item.image_url || undefined, pillar_id: item.pillar_id || undefined, category: item.category || undefined })),
-        affirmations: (affirmations as AffirmationLibraryRow[] || []).map(item => ({ ...item, text_content: item.content || undefined, title: item.title || "Untitled", audio_url: item.audio_url || undefined, image_url: item.image_url || undefined, pillar_id: item.pillar_id || undefined, category: item.category || undefined })),
-        visualizations: (visualizations as VisualizationLibraryRow[] || []).map(item => ({ ...item, duration_minutes: item.duration ? parseInt(item.duration) : undefined, title: item.title || "Untitled", description: item.description || undefined, audio_url: item.audio_url || undefined, video_url: item.video_url || undefined, image_url: item.image_url || undefined, pillar_id: item.pillar_id || undefined, category: item.category || undefined })),
-        gratitude: (gratitude as GratitudeLibraryRow[] || []).map(item => ({ ...item, prompt: item.prompt || undefined, title: item.prompt || "Untitled", audio_url: item.audio_url || undefined, image_url: item.image_url || undefined, pillar_id: item.pillar_id || undefined, category: item.category || undefined })),
+        meditations: (meditations as MeditationLibraryRow[] || []).map(item => ({
+          id: item.id,
+          title: item.title || "Untitled",
+          description: item.description || undefined,
+          category: item.category || undefined,
+          duration_minutes: item.duration ? parseInt(item.duration) : undefined,
+          audio_url: item.audio_url || undefined,
+          image_url: item.image_url || undefined,
+          pillar_id: item.pillar_id || undefined
+        })),
+        affirmations: (affirmations as AffirmationLibraryRow[] || []).map(item => ({
+          id: item.id,
+          title: item.title || "Untitled",
+          text_content: item.content || undefined,
+          category: item.category || undefined,
+          audio_url: item.audio_url || undefined,
+          image_url: item.image_url || undefined,
+          pillar_id: item.pillar_id || undefined
+        })),
+        visualizations: (visualizations as VisualizationLibraryRow[] || []).map(item => ({
+          id: item.id,
+          title: item.title || "Untitled",
+          description: item.description || undefined,
+          category: item.category || undefined,
+          duration_minutes: item.duration ? parseInt(item.duration) : undefined,
+          audio_url: item.audio_url || undefined,
+          video_url: item.video_url || undefined,
+          image_url: item.image_url || undefined,
+          pillar_id: item.pillar_id || undefined
+        })),
+        gratitude: (gratitude as GratitudeLibraryRow[] || []).map(item => ({
+          id: item.id,
+          title: item.prompt || "Untitled",
+          prompt: item.prompt || undefined,
+          category: item.category || undefined,
+          audio_url: item.audio_url || undefined,
+          image_url: item.image_url || undefined,
+          pillar_id: item.pillar_id || undefined
+        })),
       };
 
     } catch (error) {

@@ -15,6 +15,8 @@ export interface MeditationItem {
   created_at: string;
   pillar_id?: string | null;
   has_audio?: boolean;
+  transcript?: string | null;
+  translations?: any | null;
 }
 
 export const meditationLibraryService = {
@@ -259,6 +261,8 @@ export interface VisualizationItem {
   pillar_id?: string | null;
   icon_name?: string | null;
   color_gradient?: string | null;
+  transcript?: string | null;
+  translations?: any | null;
 }
 
 export const visualizationLibraryService = {
@@ -328,6 +332,8 @@ export interface GratitudeItem {
   image_url: string | null;
   created_at: string;
   pillar_id?: string | null;
+  description?: string | null;
+  translations?: any | null;
 }
 
 export const gratitudeLibraryService = {

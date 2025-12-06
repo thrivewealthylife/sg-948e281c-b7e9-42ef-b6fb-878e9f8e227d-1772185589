@@ -1087,6 +1087,7 @@ export type Database = {
           audio_url: string | null
           category: string
           created_at: string | null
+          description: string | null
           display_order: number | null
           has_audio: boolean | null
           id: string
@@ -1101,12 +1102,14 @@ export type Database = {
           program_week: number | null
           prompt: string
           sequence_order: number | null
+          translations: Json | null
           updated_at: string | null
         }
         Insert: {
           audio_url?: string | null
           category: string
           created_at?: string | null
+          description?: string | null
           display_order?: number | null
           has_audio?: boolean | null
           id?: string
@@ -1121,12 +1124,14 @@ export type Database = {
           program_week?: number | null
           prompt: string
           sequence_order?: number | null
+          translations?: Json | null
           updated_at?: string | null
         }
         Update: {
           audio_url?: string | null
           category?: string
           created_at?: string | null
+          description?: string | null
           display_order?: number | null
           has_audio?: boolean | null
           id?: string
@@ -1141,6 +1146,7 @@ export type Database = {
           program_week?: number | null
           prompt?: string
           sequence_order?: number | null
+          translations?: Json | null
           updated_at?: string | null
         }
         Relationships: [
@@ -1634,6 +1640,8 @@ export type Database = {
           program_week: number | null
           sequence_order: number | null
           title: string
+          transcript: string | null
+          translations: Json | null
           updated_at: string | null
         }
         Insert: {
@@ -1656,6 +1664,8 @@ export type Database = {
           program_week?: number | null
           sequence_order?: number | null
           title: string
+          transcript?: string | null
+          translations?: Json | null
           updated_at?: string | null
         }
         Update: {
@@ -1678,6 +1688,8 @@ export type Database = {
           program_week?: number | null
           sequence_order?: number | null
           title?: string
+          transcript?: string | null
+          translations?: Json | null
           updated_at?: string | null
         }
         Relationships: [
@@ -4121,6 +4133,8 @@ export type Database = {
           lesson_id: string | null
           pillar_id: string | null
           title: string
+          transcript: string | null
+          translations: Json | null
           updated_at: string | null
           video_url: string | null
         }
@@ -4139,6 +4153,8 @@ export type Database = {
           lesson_id?: string | null
           pillar_id?: string | null
           title: string
+          transcript?: string | null
+          translations?: Json | null
           updated_at?: string | null
           video_url?: string | null
         }
@@ -4157,6 +4173,8 @@ export type Database = {
           lesson_id?: string | null
           pillar_id?: string | null
           title?: string
+          transcript?: string | null
+          translations?: Json | null
           updated_at?: string | null
           video_url?: string | null
         }

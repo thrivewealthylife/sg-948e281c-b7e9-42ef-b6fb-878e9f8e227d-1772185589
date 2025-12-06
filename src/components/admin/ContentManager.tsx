@@ -187,22 +187,26 @@ export function ContentManager() {
     setEditMode(true);
     setEditingItemId(item.id);
     
+    // Helper to safely get properties across different types
+    const getTitle = (itm: any) => itm.title || itm.prompt || "";
+    const getDescription = (itm: any) => itm.description || "";
+    
     // Parse translations from metadata
     let translations: ContentTranslations = {
       en: {
-        title: item.title || "",
-        description: item.description || "",
-        transcript: item.transcript || "",
+        title: getTitle(item),
+        description: getDescription(item),
+        transcript: (item as any).transcript || "",
         audio_url: item.audio_url || ""
       }
     };
 
     // Parse stored translations if they exist
-    if (item.translations) {
+    if ((item as any).translations) {
       try {
-        const storedTranslations = typeof item.translations === 'string' 
-          ? JSON.parse(item.translations) 
-          : item.translations;
+        const storedTranslations = typeof (item as any).translations === 'string' 
+          ? JSON.parse((item as any).translations) 
+          : (item as any).translations;
         translations = { ...translations, ...storedTranslations };
       } catch (e) {
         console.error("Error parsing translations:", e);
@@ -210,8 +214,8 @@ export function ContentManager() {
     }
 
     setNewContentTranslations(translations);
-    setNewContentDuration((item as MeditationItem).duration || "");
-    setNewContentCategory((item as MeditationItem).category || "");
+    setNewContentDuration((item as any).duration || "");
+    setNewContentCategory(item.category || "");
     setSelectedLanguage("en");
     
     // Scroll to form
@@ -362,7 +366,7 @@ export function ContentManager() {
             id: item.id,
             title: item.title,
             description: item.description,
-            transcript: item.transcript
+            transcript: item.transcript || ""
           })),
           targetLanguages
         })
@@ -850,6 +854,12 @@ export function ContentManager() {
                               {meditation.category && (
                                 <Badge variant="outline" className="text-xs">
                                   {meditation.category}
+                                </Badge>
+                              )}
+                              {meditation.translations && (
+                                <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100">
+                                  <Languages className="w-3 h-3 mr-1" />
+                                  Translated
                                 </Badge>
                               )}
                             </div>
