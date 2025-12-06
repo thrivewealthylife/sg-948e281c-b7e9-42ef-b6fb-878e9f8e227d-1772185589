@@ -1,0 +1,79 @@
+{
+  "greeting": {
+    "morning": "Good Morning",
+    "afternoon": "Good Afternoon",
+    "evening": "Good Evening",
+    "night": "Good Night"
+  },
+  "welcome": "Welcome back",
+  "newUser": "Welcome to your transformation journey",
+  "pickUpWhereLeft": "Pick up where you left off",
+  "continueJourney": "Continue Your Journey",
+  "stepsProgress": "{{current}} of {{total}} steps • {{percent}}% done",
+  "moodResponse": {
+    "stressed": {
+      "primary": "I see you're feeling tense. Let's shift that energy right now.",
+      "secondary": "An 8-minute Emotional Reset will help you feel calm and centered again.",
+      "cta": "Start Emotional Reset"
+    },
+    "tired": {
+      "primary": "Feeling low energy? Let's recharge your mind and body.",
+      "secondary": "A quick energizing practice will help you feel refreshed and ready.",
+      "cta": "Recharge Now"
+    },
+    "energized": {
+      "primary": "You're in a powerful state! Let's channel this energy into transformation.",
+      "secondary": "Your mind is sharp - perfect time for deep inner work.",
+      "cta": "Start Deep Practice"
+    },
+    "peaceful": {
+      "primary": "Beautiful energy! Let's amplify this gratitude and peace.",
+      "secondary": "Deepening this state will create lasting transformation.",
+      "cta": "Deepen Your Peace"
+    }
+  },
+  "contextual": {
+    "activeSession": {
+      "primary": "You started your transformation earlier — let's finish what you began.",
+      "secondary": "{{count}} more steps to complete today's journey.",
+      "cta": "Continue Session"
+    },
+    "completed": {
+      "primary": "You crushed it today! Completed {{count}} sessions, {{minutes}} minutes invested.",
+      "secondary": "Ready for more transformation work, or shall we celebrate your wins?",
+      "cta": "Explore More"
+    },
+    "morning": {
+      "primary": "It's {{time}} — Perfect time to align your energy for the day ahead.",
+      "secondary": "Start your Morning Routine and set the tone for success",
+      "streak": "Start your Morning Routine and keep your {{count}}-day streak alive",
+      "cta": "Start Morning Routine"
+    },
+    "afternoon": {
+      "primary": "Midday energy dip? Time to recharge and refocus.",
+      "secondary": "A 5-minute reset can transform your afternoon.",
+      "streak": "A quick reset will keep your {{count}}-day streak alive",
+      "cta": "Start Quick Reset"
+    },
+    "evening": {
+      "primary": "Time to transition from doing to being.",
+      "secondary": "An evening practice helps you release and restore.",
+      "streak": "End your day strong with an evening practice and maintain that {{count}}-day streak",
+      "cta": "Start Evening Practice"
+    },
+    "night": {
+      "primary": "Rest is part of the transformation.",
+      "secondary": "Perhaps a gentle reflection before sleep?",
+      "cta": "Gentle Reflection"
+    }
+  },
+  "mood": {
+    "question": "How are you feeling today?",
+    "grateful": "Grateful",
+    "motivated": "Motivated",
+    "peaceful": "Peaceful",
+    "anxious": "Anxious",
+    "tired": "Tired",
+    "excited": "Excited"
+  }
+}

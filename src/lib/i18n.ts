@@ -2,10 +2,30 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 
-// Import translation files
+// Import all namespace translation files for English
 import enCommon from "@/locales/en/common.json";
+import enAuth from "@/locales/en/auth.json";
+import enExercises from "@/locales/en/exercises.json";
+import enHome from "@/locales/en/home.json";
+import enPillars from "@/locales/en/pillars.json";
+import enJourneys from "@/locales/en/journeys.json";
+import enProfile from "@/locales/en/profile.json";
+import enMilestones from "@/locales/en/milestones.json";
+import enNav from "@/locales/en/nav.json";
+import enSettings from "@/locales/en/settings.json";
+import enAiCoach from "@/locales/en/aiCoach.json";
+import enUser from "@/locales/en/user.json";
+import enTime from "@/locales/en/time.json";
+import enFooter from "@/locales/en/footer.json";
+import enMisc from "@/locales/en/misc.json";
+
+// Import French (keeping common for now, will migrate others later)
 import frCommon from "@/locales/fr/common.json";
+
+// Import Spanish (keeping common for now, will migrate others later)
 import esCommon from "@/locales/es/common.json";
+
+// Import Arabic (keeping common for now, will migrate others later)
 import arCommon from "@/locales/ar/common.json";
 
 // Define supported languages
@@ -78,7 +98,23 @@ i18n
   .use(initReactI18next) // Pass i18n instance to react-i18next
   .init({
     resources: {
-      en: { common: enCommon },
+      en: { 
+        common: enCommon,
+        auth: enAuth,
+        exercises: enExercises,
+        home: enHome,
+        pillars: enPillars,
+        journeys: enJourneys,
+        profile: enProfile,
+        milestones: enMilestones,
+        nav: enNav,
+        settings: enSettings,
+        aiCoach: enAiCoach,
+        user: enUser,
+        time: enTime,
+        footer: enFooter,
+        misc: enMisc
+      },
       fr: { common: frCommon },
       es: { common: esCommon },
       ar: { common: arCommon }
@@ -86,7 +122,7 @@ i18n
     
     // Default namespace
     defaultNS: "common",
-    ns: ["common"],
+    ns: ["common", "auth", "exercises", "home", "pillars", "journeys", "profile", "milestones", "nav", "settings", "aiCoach", "user", "time", "footer", "misc"],
     
     // Fallback language
     fallbackLng: "en",
@@ -119,7 +155,7 @@ i18n
     saveMissing: true,
     missingKeyHandler: (lngs, ns, key) => {
       if (process.env.NODE_ENV === "development") {
-        console.warn(`Missing translation key: ${key} for language: ${lngs[0]}`);
+        console.warn(`Missing translation key: ${key} in namespace: ${ns} for language: ${lngs[0]}`);
       }
     },
     

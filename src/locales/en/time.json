@@ -1,0 +1,8 @@
+{
+  "today": "Today",
+  "yesterday": "Yesterday",
+  "thisWeek": "This Week",
+  "thisMonth": "This Month",
+  "daysAgo": "{{count}} days ago",
+  "weeksAgo": "{{count}} weeks ago"
+}

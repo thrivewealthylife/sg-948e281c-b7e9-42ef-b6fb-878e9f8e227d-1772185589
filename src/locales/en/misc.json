@@ -1,0 +1,15 @@
+{
+  "loading": {
+    "takingLonger": "Loading is taking longer than expected",
+    "checkConnection": "Please check your connection and try refreshing."
+  },
+  "offline": {
+    "message": "You're offline. Some features may be limited."
+  },
+  "languageNames": {
+    "en": "English",
+    "fr": "Français",
+    "es": "Español",
+    "ar": "العربية"
+  }
+}
