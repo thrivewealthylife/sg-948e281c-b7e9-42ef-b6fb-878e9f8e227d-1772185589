@@ -31,6 +31,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   const { t, i18n: i18nInstance } = useTranslation("common");
   const [language, setLanguageState] = useState<SupportedLanguage>("en"); // Always start with English for SSR
   const [mounted, setMounted] = useState(false);
+  const [, forceUpdate] = useState({}); // Force re-render trigger
 
   // Mark as mounted on client
   useEffect(() => {
@@ -49,7 +50,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     }
   }, [i18nInstance]);
 
-  // Sync with i18next language changes
+  // Sync with i18next language changes and force re-render
   useEffect(() => {
     const handleLanguageChange = (lng: string) => {
       const newLang = lng as SupportedLanguage;
@@ -61,6 +62,9 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
           document.documentElement.lang = newLang;
           document.documentElement.dir = languageConfig[newLang].dir;
         }
+        
+        // Force all components to re-render with new translations
+        forceUpdate({});
       }
     };
 
@@ -71,10 +75,18 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     };
   }, [i18nInstance]);
 
-  const setLanguage = (lang: SupportedLanguage) => {
+  const setLanguage = async (lang: SupportedLanguage) => {
     if (supportedLanguages.includes(lang)) {
-      i18nInstance.changeLanguage(lang);
-      // i18next will persist to localStorage automatically via LanguageDetector
+      // Change language in i18next (this will trigger the languageChanged event)
+      await i18nInstance.changeLanguage(lang);
+      
+      // Store in localStorage for persistence
+      if (typeof window !== "undefined") {
+        localStorage.setItem("twl-language", lang);
+      }
+      
+      // Force immediate re-render
+      forceUpdate({});
     }
   };
 

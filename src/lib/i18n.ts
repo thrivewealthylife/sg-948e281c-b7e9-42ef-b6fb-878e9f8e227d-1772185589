@@ -148,7 +148,12 @@ i18n
     
     // React options
     react: {
-      useSuspense: false // Disable suspense for SSR compatibility
+      useSuspense: false, // Disable suspense for SSR compatibility
+      bindI18n: "languageChanged loaded", // Bind to language change and resource load events
+      bindI18nStore: "added removed", // Bind to resource store changes
+      transEmptyNodeValue: "", // What to return for empty Trans nodes
+      transSupportBasicHtmlNodes: true, // Support basic HTML nodes in Trans
+      transKeepBasicHtmlNodesFor: ["br", "strong", "i", "p"] // Keep these HTML nodes
     },
     
     // Debug in development
@@ -169,7 +174,15 @@ i18n
     // Return objects for nested translations
     returnObjects: true,
     returnEmptyString: false,
-    returnNull: false
+    returnNull: false,
+    
+    // Load all namespaces at once for better performance
+    load: "currentOnly", // Only load current language, not all fallback chains
+    preload: ["en"], // Preload English for SSR
+    
+    // Namespace loading
+    partialBundledLanguages: false, // Load all namespaces for a language at once
+    ns: ["common", "auth", "exercises", "home", "pillars", "journeys", "profile", "milestones", "nav", "settings", "aiCoach", "user", "time", "footer", "misc"]
   });
 
 // Initialize client-side language detection after hydration
