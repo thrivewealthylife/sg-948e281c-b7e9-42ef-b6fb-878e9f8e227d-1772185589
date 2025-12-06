@@ -26,7 +26,11 @@
     "removed": "Élément supprimé avec succès",
     "retry": "Réessayer",
     "tryAgain": "Réessayer",
-    "continue": "Continuer"
+    "continue": "Continuer",
+    "itemCount": "{{count}} élément",
+    "itemCount_plural": "{{count}} éléments",
+    "dayCount": "{{count}} jour",
+    "dayCount_plural": "{{count}} jours"
   },
 
   "auth": {
@@ -501,6 +505,10 @@
     "viewStats": "Voir les Statistiques",
     "progressToNext": "Progression vers le prochain objectif",
     "viewDetailedStats": "Voir les statistiques détaillées",
+    "daysToStreak": "{{count}} jour jusqu'à la série",
+    "daysToStreak_plural": "{{count}} jours jusqu'à la série",
+    "sessionsRemaining": "{{count}} session restante",
+    "sessionsRemaining_plural": "{{count}} sessions restantes",
     "firstSession": {
       "message": "Félicitations ! Vous avez terminé votre première session de transformation",
       "next": "Vous êtes officiellement sur la voie de la transformation. Prochain : Créez une série de 3 jours"
@@ -543,22 +551,28 @@
     },
     "toStreak7": {
       "message": "Vous êtes à {{count}} jour d'une série de 7 jours ! Continuez",
-      "next": "Pratiquez {{count}} jour de plus pour débloquer le badge Guerrier de la Semaine"
+      "message_plural": "Vous êtes à {{count}} jours d'une série de 7 jours ! Continuez",
+      "next": "Pratiquez {{count}} jour de plus pour débloquer le badge Guerrier de la Semaine",
+      "next_plural": "Pratiquez {{count}} jours de plus pour débloquer le badge Guerrier de la Semaine"
     },
     "toStreak14": {
       "message": "{{count}} jour de plus pour une série de 14 jours ! Vous êtes incroyable",
+      "message_plural": "{{count}} jours de plus pour une série de 14 jours ! Vous êtes incroyable",
       "next": "Deux semaines de constance débloqueront le niveau Diamant"
     },
     "toStreak30": {
-      "message": "{{count}} jours jusqu'à Maven Mensuel ! Votre dévouement est inspirant",
+      "message": "{{count}} jour jusqu'à Maven Mensuel ! Votre dévouement est inspirant",
+      "message_plural": "{{count}} jours jusqu'à Maven Mensuel ! Votre dévouement est inspirant",
       "next": "Les séries de 30 jours débloquent des pratiques et des perspectives exclusives"
     },
     "toSessions10": {
       "message": "{{count}} session de plus jusqu'au niveau Praticien Dévoué",
+      "message_plural": "{{count}} sessions de plus jusqu'au niveau Praticien Dévoué",
       "next": "Débloquez des pratiques spéciales à 10 sessions terminées"
     },
     "toSessions50": {
-      "message": "À mi-chemin ! {{count}} sessions jusqu'à Maître de la Transformation",
+      "message": "À mi-chemin ! {{count}} session jusqu'à Maître de la Transformation",
+      "message_plural": "À mi-chemin ! {{count}} sessions jusqu'à Maître de la Transformation",
       "next": "50 sessions débloquent des techniques de transformation avancées"
     },
     "morningStart": {
@@ -579,6 +593,7 @@
     },
     "progress": {
       "message": "Vous faites de vrais progrès ! {{sessions}} session terminée, {{minutes}} minutes investies dans votre transformation",
+      "message_plural": "Vous faites de vrais progrès ! {{sessions}} sessions terminées, {{minutes}} minutes investies dans votre transformation",
       "next": "Votre constance construit un élan imparable !"
     }
   },
