@@ -9,6 +9,9 @@ import {
   type GratitudeItem,
   type VisualizationItem,
 } from "@/services/contentLibraryService";
+import { contentAnalyticsService } from "@/services/contentAnalyticsService";
+import { translationMemoryService } from "@/services/translationMemoryService";
+import { contentRecommendationsService } from "@/services/contentRecommendationsService";
 import {
   Card,
   CardContent,
@@ -271,11 +274,53 @@ export function ContentManager() {
           description: `"${enTranslation.title}" has been updated`
         });
       } else {
-        await meditationLibraryService.create(contentData);
+        const newItem = await meditationLibraryService.create(contentData);
         toast({
           title: "Meditation created",
           description: `"${enTranslation.title}" has been added to the library`
         });
+        
+        // Track analytics event
+        await contentAnalyticsService.trackEvent({
+          content_id: newItem.id,
+          content_type: 'meditation',
+          event_type: 'view',
+          language: 'en'
+        });
+
+        // Save translations to memory
+        for (const [lang, trans] of Object.entries(newContentTranslations)) {
+          if (lang !== 'en' && trans?.title && trans?.description) {
+            await translationMemoryService.addTranslation(
+              enTranslation.title,
+              'en',
+              trans.title,
+              lang as any,
+              'meditation'
+            );
+            if (trans.transcript && enTranslation.transcript) {
+              await translationMemoryService.addTranslation(
+                enTranslation.transcript,
+                'en',
+                trans.transcript,
+                lang as any,
+                'meditation'
+              );
+            }
+          }
+        }
+
+        // Generate AI recommendations
+        await contentRecommendationsService.generateRecommendations(
+          newItem.id,
+          'meditation',
+          {
+            title: enTranslation.title,
+            description: enTranslation.description,
+            transcript: enTranslation.transcript,
+            category: newContentCategory
+          }
+        );
       }
 
       handleCancelEdit();
@@ -327,11 +372,43 @@ export function ContentManager() {
           description: `"${enTranslation.title}" has been updated`
         });
       } else {
-        await gratitudeLibraryService.create(contentData);
+        const newItem = await gratitudeLibraryService.create(contentData);
         toast({
           title: "Gratitude prompt created",
           description: `"${enTranslation.title}" has been added to the library`
         });
+        
+        // Track analytics event
+        await contentAnalyticsService.trackEvent({
+          content_id: newItem.id,
+          content_type: 'gratitude',
+          event_type: 'view',
+          language: 'en'
+        });
+
+        // Save translations to memory
+        for (const [lang, trans] of Object.entries(newContentTranslations)) {
+          if (lang !== 'en' && trans?.title && trans?.description) {
+            await translationMemoryService.addTranslation(
+              enTranslation.title,
+              'en',
+              trans.title,
+              lang as any,
+              'gratitude'
+            );
+          }
+        }
+
+        // Generate AI recommendations
+        await contentRecommendationsService.generateRecommendations(
+          newItem.id,
+          'gratitude',
+          {
+            title: enTranslation.title,
+            description: enTranslation.description,
+            category: newContentCategory
+          }
+        );
       }
 
       handleCancelEdit();
@@ -384,11 +461,53 @@ export function ContentManager() {
           description: `"${enTranslation.title}" has been updated`
         });
       } else {
-        await visualizationLibraryService.create(contentData);
+        const newItem = await visualizationLibraryService.create(contentData);
         toast({
           title: "Visualization created",
           description: `"${enTranslation.title}" has been added to the library`
         });
+        
+        // Track analytics event
+        await contentAnalyticsService.trackEvent({
+          content_id: newItem.id,
+          content_type: 'visualization',
+          event_type: 'view',
+          language: 'en'
+        });
+
+        // Save translations to memory
+        for (const [lang, trans] of Object.entries(newContentTranslations)) {
+          if (lang !== 'en' && trans?.title && trans?.description) {
+            await translationMemoryService.addTranslation(
+              enTranslation.title,
+              'en',
+              trans.title,
+              lang as any,
+              'visualization'
+            );
+            if (trans.transcript && enTranslation.transcript) {
+              await translationMemoryService.addTranslation(
+                enTranslation.transcript,
+                'en',
+                trans.transcript,
+                lang as any,
+                'visualization'
+              );
+            }
+          }
+        }
+
+        // Generate AI recommendations
+        await contentRecommendationsService.generateRecommendations(
+          newItem.id,
+          'visualization',
+          {
+            title: enTranslation.title,
+            description: enTranslation.description,
+            transcript: enTranslation.transcript,
+            category: newContentCategory
+          }
+        );
       }
 
       handleCancelEdit();
