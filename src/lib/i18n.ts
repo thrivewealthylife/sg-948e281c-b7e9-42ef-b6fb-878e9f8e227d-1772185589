@@ -137,9 +137,7 @@ i18n
     detection: {
       order: ["localStorage", "navigator"],
       caches: ["localStorage"],
-      lookupLocalStorage: "twl-language",
-      // Don't detect on server
-      checkWhitelist: true
+      lookupLocalStorage: "twl-language"
     },
     
     // Interpolation options
