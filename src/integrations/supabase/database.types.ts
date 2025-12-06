@@ -470,6 +470,45 @@ export type Database = {
         }
         Relationships: []
       }
+      content_analytics: {
+        Row: {
+          completion_percentage: number | null
+          content_id: string
+          content_type: string
+          created_at: string | null
+          duration_seconds: number | null
+          event_type: string
+          id: string
+          language: string | null
+          metadata: Json | null
+          user_id: string | null
+        }
+        Insert: {
+          completion_percentage?: number | null
+          content_id: string
+          content_type: string
+          created_at?: string | null
+          duration_seconds?: number | null
+          event_type: string
+          id?: string
+          language?: string | null
+          metadata?: Json | null
+          user_id?: string | null
+        }
+        Update: {
+          completion_percentage?: number | null
+          content_id?: string
+          content_type?: string
+          created_at?: string | null
+          duration_seconds?: number | null
+          event_type?: string
+          id?: string
+          language?: string | null
+          metadata?: Json | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       content_categories: {
         Row: {
           cover_image_url: string | null
@@ -491,6 +530,150 @@ export type Database = {
           id?: string
           name?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      content_performance_summary: {
+        Row: {
+          avg_completion_percentage: number | null
+          content_id: string
+          content_type: string
+          id: string
+          last_updated: string | null
+          total_completions: number | null
+          total_favorites: number | null
+          total_plays: number | null
+          total_views: number | null
+          views_by_language: Json | null
+        }
+        Insert: {
+          avg_completion_percentage?: number | null
+          content_id: string
+          content_type: string
+          id?: string
+          last_updated?: string | null
+          total_completions?: number | null
+          total_favorites?: number | null
+          total_plays?: number | null
+          total_views?: number | null
+          views_by_language?: Json | null
+        }
+        Update: {
+          avg_completion_percentage?: number | null
+          content_id?: string
+          content_type?: string
+          id?: string
+          last_updated?: string | null
+          total_completions?: number | null
+          total_favorites?: number | null
+          total_plays?: number | null
+          total_views?: number | null
+          views_by_language?: Json | null
+        }
+        Relationships: []
+      }
+      content_recommendations: {
+        Row: {
+          confidence_score: number | null
+          content_id: string
+          content_type: string
+          created_at: string | null
+          id: string
+          recommendation_data: Json
+          recommendation_type: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string | null
+        }
+        Insert: {
+          confidence_score?: number | null
+          content_id: string
+          content_type: string
+          created_at?: string | null
+          id?: string
+          recommendation_data: Json
+          recommendation_type: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string | null
+        }
+        Update: {
+          confidence_score?: number | null
+          content_id?: string
+          content_type?: string
+          created_at?: string | null
+          id?: string
+          recommendation_data?: Json
+          recommendation_type?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string | null
+        }
+        Relationships: []
+      }
+      content_relationships: {
+        Row: {
+          content_id_1: string
+          content_id_2: string
+          content_type_1: string
+          content_type_2: string
+          created_at: string | null
+          created_by: string | null
+          id: string
+          relationship_type: string
+          similarity_score: number | null
+        }
+        Insert: {
+          content_id_1: string
+          content_id_2: string
+          content_type_1: string
+          content_type_2: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          relationship_type: string
+          similarity_score?: number | null
+        }
+        Update: {
+          content_id_1?: string
+          content_id_2?: string
+          content_type_1?: string
+          content_type_2?: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          relationship_type?: string
+          similarity_score?: number | null
+        }
+        Relationships: []
+      }
+      content_tags: {
+        Row: {
+          content_id: string
+          content_type: string
+          created_at: string | null
+          created_by: string | null
+          id: string
+          tag: string
+          tag_type: string | null
+        }
+        Insert: {
+          content_id: string
+          content_type: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          tag: string
+          tag_type?: string | null
+        }
+        Update: {
+          content_id?: string
+          content_type?: string
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          tag?: string
+          tag_type?: string | null
         }
         Relationships: []
       }
@@ -3425,6 +3608,90 @@ export type Database = {
           tags?: string[] | null
           title?: string
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      translation_glossary: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          created_by: string | null
+          id: string
+          notes: string | null
+          source_language: string
+          term: string
+          translations: Json
+          updated_at: string | null
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          source_language?: string
+          term: string
+          translations?: Json
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          source_language?: string
+          term?: string
+          translations?: Json
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      translation_memory: {
+        Row: {
+          content_type: string | null
+          context: string | null
+          created_at: string | null
+          created_by: string | null
+          id: string
+          last_used_at: string | null
+          metadata: Json | null
+          quality_score: number | null
+          source_language: string
+          source_text: string
+          target_language: string
+          target_text: string
+          usage_count: number | null
+        }
+        Insert: {
+          content_type?: string | null
+          context?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          last_used_at?: string | null
+          metadata?: Json | null
+          quality_score?: number | null
+          source_language?: string
+          source_text: string
+          target_language: string
+          target_text: string
+          usage_count?: number | null
+        }
+        Update: {
+          content_type?: string | null
+          context?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          id?: string
+          last_used_at?: string | null
+          metadata?: Json | null
+          quality_score?: number | null
+          source_language?: string
+          source_text?: string
+          target_language?: string
+          target_text?: string
+          usage_count?: number | null
         }
         Relationships: []
       }
