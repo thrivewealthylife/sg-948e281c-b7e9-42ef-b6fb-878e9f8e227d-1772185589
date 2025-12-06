@@ -430,7 +430,14 @@ export default function HomePage() {
                                 <span className="text-foreground">{pipeline.name}</span>
                               </h3>
                               <p className="text-sm text-muted-foreground">
-                                {t('home.stepsProgress', { current: (session as any).current_step || 0, total: pipeline.steps.length, percent: Math.round(progress) }, `${(session as any).current_step || 0} of ${pipeline.steps.length} steps • ${Math.round(progress)}% done`)}
+                                {(() => {
+                                  const current = (session as any).current_step || 0;
+                                  const total = pipeline.steps.length;
+                                  const percent = Math.round(progress);
+                                  const fallback = `${current} of ${total} steps • ${percent}% done`;
+                                  const translated = t('home.stepsProgress', { current, total, percent });
+                                  return typeof translated === 'string' ? translated : fallback;
+                                })()}
                               </p>
                             </div>
                           </div>
