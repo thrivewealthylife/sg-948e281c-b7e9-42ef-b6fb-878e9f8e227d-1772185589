@@ -97,7 +97,23 @@ export function useContentLibraryAudio(item: ContentLibraryItem | null) {
     }
     
     // Use hybrid TTS service to get user preferences
-    return hybridTtsService.getUserTTSPreferences(user.id);
+    const userPrefs = await hybridTtsService.getUserTTSPreferences(user.id);
+    
+    if (userPrefs) {
+        return {
+            ...userPrefs,
+            language: (language as 'en' | 'fr' | 'es' | 'ar') || 'en'
+        };
+    }
+
+    // Default fallback if null
+    return {
+        provider: "browser",
+        voiceGender: "female",
+        speed: 1.0,
+        volume: 1.0,
+        language: (language as 'en' | 'fr' | 'es' | 'ar') || 'en'
+    };
   };
   
   // Reload audio when language changes
