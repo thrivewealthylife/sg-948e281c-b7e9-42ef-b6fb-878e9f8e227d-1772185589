@@ -37,17 +37,24 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
 
 
 function MyApp({ Component, pageProps }: AppProps) {
-  // Register service worker
+  // Register service worker with improved error handling
   useEffect(() => {
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      navigator.serviceWorker
-        .register("/service-worker.js", { scope: "/" })
-        .then((registration) => {
-          console.log("[PWA] Service Worker registered:", registration.scope);
+      // Wait a bit before registering to ensure app is fully loaded
+      const registerSW = async () => {
+        try {
+          const registration = await navigator.serviceWorker.register("/service-worker.js", { 
+            scope: "/",
+            type: "classic" // Explicitly use classic type
+          });
+          
+          console.log("[PWA] Service Worker registered successfully:", registration.scope);
 
           // Check for updates periodically
-          setInterval(() => {
-            registration.update();
+          const updateInterval = setInterval(() => {
+            registration.update().catch((err) => {
+              console.warn("[PWA] Update check failed:", err);
+            });
           }, 60000); // Check every minute
 
           // Listen for updates
@@ -56,7 +63,6 @@ function MyApp({ Component, pageProps }: AppProps) {
             if (newWorker) {
               newWorker.addEventListener("statechange", () => {
                 if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-                  // New service worker available, notify user
                   console.log("[PWA] New version available!");
                   
                   // Optional: Show update notification to user
@@ -68,19 +74,34 @@ function MyApp({ Component, pageProps }: AppProps) {
               });
             }
           });
-        })
-        .catch((error) => {
-          console.error("[PWA] Service Worker registration failed:", error);
-        });
 
+          // Cleanup interval on unmount
+          return () => clearInterval(updateInterval);
+        } catch (error) {
+          // Log error but don't crash the app
+          console.warn("[PWA] Service Worker registration failed:", error);
+          // Continue without PWA functionality
+        }
+      };
+
+      // Register after a short delay to ensure proper initialization
+      const timer = setTimeout(registerSW, 1000);
+      
       // Handle service worker updates
       let refreshing = false;
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
+      const handleControllerChange = () => {
         if (!refreshing) {
           refreshing = true;
           window.location.reload();
         }
-      });
+      };
+      
+      navigator.serviceWorker.addEventListener("controllerchange", handleControllerChange);
+
+      return () => {
+        clearTimeout(timer);
+        navigator.serviceWorker.removeEventListener("controllerchange", handleControllerChange);
+      };
     }
   }, []);
 
