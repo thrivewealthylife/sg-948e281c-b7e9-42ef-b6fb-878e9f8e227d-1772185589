@@ -1,572 +1,419 @@
-
-import { useEffect, useMemo, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
-import { MediaUploadInput } from "@/components/MediaUploadInput";
-import {
-  Brain,
-  Eye,
-  Heart,
-  Plus,
-  Save,
-  Edit,
-  Trash2,
-  X
-} from "lucide-react";
+import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import {
   meditationLibraryService,
-  type MeditationItem,
-  affirmationLibraryService,
-  type AffirmationItem,
-  quickFixLibraryService,
-  type QuickFixItem,
-  visualizationLibraryService,
-  type VisualizationItem,
   gratitudeLibraryService,
+  visualizationLibraryService,
+  type MeditationItem,
   type GratitudeItem,
-  shortsLibraryService,
-  type ShortItem
+  type VisualizationItem,
 } from "@/services/contentLibraryService";
-import { categoryService, type ContentCategory } from "@/services/categoryService";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger
+} from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { MediaUploadInput } from "@/components/MediaUploadInput";
+import {
+  Brain,
+  Heart,
+  Eye,
+  Plus,
+  Save,
+  Trash2,
+  Upload,
+  Languages,
+  Volume2,
+  CheckCircle2,
+  AlertCircle
+} from "lucide-react";
+import { Separator } from "@/components/ui/separator";
 
-type ContentType = "meditation" | "affirmation" | "quickfix" | "visualization" | "gratitude" | "short";
+const SUPPORTED_LANGUAGES = [
+  { code: 'en', name: 'English', flag: '🇺🇸' },
+  { code: 'fr', name: 'Français', flag: '🇫🇷' },
+  { code: 'es', name: 'Español', flag: '🇪🇸' },
+  { code: 'ar', name: 'العربية', flag: '🇸🇦' }
+] as const;
+
+type SupportedLanguage = typeof SUPPORTED_LANGUAGES[number]['code'];
+
+interface TranslationFields {
+  title: string;
+  description: string;
+  transcript: string;
+  audio_url: string;
+}
+
+type ContentTranslations = {
+  [K in SupportedLanguage]?: TranslationFields;
+};
 
 export function ContentManager() {
   const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState<"meditation" | "gratitude" | "visualization">("meditation");
+  const [selectedLanguage, setSelectedLanguage] = useState<SupportedLanguage>("en");
+  const [isSaving, setIsSaving] = useState(false);
 
-  const [contentTab, setContentTab] = useState<ContentType>("meditation");
+  // Form state for new content
+  const [newContentTranslations, setNewContentTranslations] = useState<ContentTranslations>({
+    en: { title: "", description: "", transcript: "", audio_url: "" }
+  });
+  const [newContentDuration, setNewContentDuration] = useState("");
+  const [newContentCategory, setNewContentCategory] = useState("");
 
-  const [editingItem, setEditingItem] = useState<any>(null);
-  const [showContentForm, setShowContentForm] = useState(false);
-  const [formData, setFormData] = useState<any>({});
-
-  const [meditations, setMeditations] = useState<MeditationItem[]>([]);
-  const [affirmations, setAffirmations] = useState<AffirmationItem[]>([]);
-  const [quickFixes, setQuickFixes] = useState<QuickFixItem[]>([]);
-  const [visualizations, setVisualizations] = useState<VisualizationItem[]>([]);
-  const [gratitudes, setGratitudes] = useState<GratitudeItem[]>([]);
-  const [shorts, setShorts] = useState<ShortItem[]>([]);
-
-  const [isLoading, setIsLoading] = useState(true);
-
-  // Categories from subcategories table
-  const [categories, setCategories] = useState<ContentCategory[]>([]);
-  const categoryNames = useMemo(
-    () => categories.map(c => c.name).sort((a, b) => a.localeCompare(b)),
-    [categories]
-  );
-
-  useEffect(() => {
-    let mounted = true;
-    const load = async () => {
-      try {
-        setIsLoading(true);
-        const [m, a, q, v, g, s, cats] = await Promise.all([
-          meditationLibraryService.getAll(),
-          affirmationLibraryService.getAll(),
-          quickFixLibraryService.getAll(),
-          visualizationLibraryService.getAll(),
-          gratitudeLibraryService.getAll(),
-          shortsLibraryService.getAll(),
-          categoryService.getAll()
-        ]);
-        if (!mounted) return;
-        setMeditations(m || []);
-        setAffirmations(a || []);
-        setQuickFixes(q || []);
-        setVisualizations(v || []);
-        setGratitudes(g || []);
-        setShorts(s || []);
-        setCategories(cats || []);
-      } catch (e) {
-        console.error("[ContentManager] Load error:", e);
-        toast({ title: "Error", description: "Failed to load content", variant: "destructive" });
-      } finally {
-        if (mounted) setIsLoading(false);
+  const updateTranslationField = (
+    lang: SupportedLanguage,
+    field: keyof TranslationFields,
+    value: string
+  ) => {
+    setNewContentTranslations(prev => ({
+      ...prev,
+      [lang]: {
+        ...prev[lang],
+        [field]: value
       }
-    };
-    load();
-    return () => {
-      mounted = false;
-    };
-  }, [toast]);
-
-  const getEmptyFormData = (type: ContentType) => {
-    const base = { is_active: true, display_order: 0, image_url: "" };
-    switch (type) {
-      case "meditation": return { ...base, title: "", description: "", duration: "", category: "", audio_url: null };
-      case "affirmation": return { ...base, title: "", content: "", category: "", audio_url: null, has_audio: false };
-      case "quickfix": return { ...base, title: "", description: "", duration: "", category: "", icon_name: "", color_gradient: "", audio_url: null, video_url: null };
-      case "visualization": return { ...base, title: "", description: "", duration: "", category: "", icon_name: "", color_gradient: "", video_url: null };
-      case "gratitude": return { ...base, prompt: "", category: "" };
-      case "short": return { ...base, title: "", message: "", author: "", type: "message", duration: "", category: "Wisdom", video_url: null };
-    }
+    }));
   };
 
-  const handleAddContent = (type: ContentType) => {
-    setEditingItem(null);
-    setFormData(getEmptyFormData(type));
-    setShowContentForm(true);
-  };
-
-  const handleEditContent = (item: any) => {
-    setEditingItem(item);
-    setFormData(item);
-    setShowContentForm(true);
-  };
-
-  const createContentItem = async (type: ContentType, data: any) => {
-    switch (type) {
-      case "meditation": return meditationLibraryService.create(data);
-      case "affirmation": return affirmationLibraryService.create(data);
-      case "quickfix": return quickFixLibraryService.create(data);
-      case "visualization": return visualizationLibraryService.create(data);
-      case "gratitude": return gratitudeLibraryService.create(data);
-      case "short": return shortsLibraryService.create(data);
-    }
-  };
-
-  const updateContentItem = async (type: ContentType, id: string, data: any) => {
-    switch (type) {
-      case "meditation": return meditationLibraryService.update(id, data);
-      case "affirmation": return affirmationLibraryService.update(id, data);
-      case "quickfix": return quickFixLibraryService.update(id, data);
-      case "visualization": return visualizationLibraryService.update(id, data);
-      case "gratitude": return gratitudeLibraryService.update(id, data);
-      case "short": return shortsLibraryService.update(id, data);
-    }
-  };
-
-  const deleteContentItem = async (type: ContentType, id: string) => {
-    switch (type) {
-      case "meditation": return meditationLibraryService.delete(id);
-      case "affirmation": return affirmationLibraryService.delete(id);
-      case "quickfix": return quickFixLibraryService.delete(id);
-      case "visualization": return visualizationLibraryService.delete(id);
-      case "gratitude": return gratitudeLibraryService.delete(id);
-      case "short": return shortsLibraryService.delete(id);
-    }
-  };
-
-  const reloadForType = async (type: ContentType) => {
-    switch (type) {
-      case "meditation": setMeditations(await meditationLibraryService.getAll()); break;
-      case "affirmation": setAffirmations(await affirmationLibraryService.getAll()); break;
-      case "quickfix": setQuickFixes(await quickFixLibraryService.getAll()); break;
-      case "visualization": setVisualizations(await visualizationLibraryService.getAll()); break;
-      case "gratitude": setGratitudes(await gratitudeLibraryService.getAll()); break;
-      case "short": setShorts(await shortsLibraryService.getAll()); break;
-    }
-  };
-
-  const handleSaveContent = async () => {
-    try {
-      // Preserve image_url if editing item had it and form cleared it accidentally
-      if (editingItem?.image_url && !formData.image_url) {
-        formData.image_url = editingItem.image_url;
-      }
-
-      const dataToSave = {
-        ...formData,
-        ...(formData.image_url ? { image_url: formData.image_url } : {}),
-        ...(editingItem ? { updated_at: new Date().toISOString() } : {})
+  const getTranslationStatus = (translations: ContentTranslations): {
+    completed: number;
+    total: number;
+    languages: { code: string; complete: boolean }[];
+  } => {
+    const languages = SUPPORTED_LANGUAGES.map(lang => {
+      const trans = translations[lang.code];
+      const hasTitle = trans?.title && trans.title.trim().length > 0;
+      const hasDescription = trans?.description && trans.description.trim().length > 0;
+      const hasContent = trans?.transcript && trans.transcript.trim().length > 0;
+      return {
+        code: lang.code,
+        complete: hasTitle && hasDescription && hasContent
       };
+    });
 
-      if (editingItem && !dataToSave.image_url && editingItem.image_url) {
-        dataToSave.image_url = editingItem.image_url;
-      }
+    const completed = languages.filter(l => l.complete).length;
+    return { completed, total: SUPPORTED_LANGUAGES.length, languages };
+  };
 
-      if (editingItem) {
-        await updateContentItem(contentTab, editingItem.id, dataToSave);
-      } else {
-        await createContentItem(contentTab, dataToSave);
-      }
-      await reloadForType(contentTab);
-
-      setShowContentForm(false);
-      setFormData({});
-      setEditingItem(null);
-
+  const handleCreateMeditation = async () => {
+    const enTranslation = newContentTranslations.en;
+    if (!enTranslation?.title || !enTranslation?.description) {
       toast({
-        title: "Saved",
-        description: `${contentTab.charAt(0).toUpperCase() + contentTab.slice(1)} ${editingItem ? "updated" : "created"} successfully.`
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to save item. Please try again.",
+        title: "Missing required fields",
+        description: "English title and description are required",
         variant: "destructive"
       });
+      return;
     }
-  };
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm(`Delete this ${contentTab} item? This cannot be undone.`)) return;
     try {
-      await deleteContentItem(contentTab, id);
-      await reloadForType(contentTab);
-      toast({ title: "Deleted", description: "Item removed." });
-    } catch {
-      toast({ title: "Error", description: "Failed to delete item.", variant: "destructive" });
+      setIsSaving(true);
+
+      // Create with English as base, store other translations in metadata
+      const created = await meditationLibraryService.create({
+        title: enTranslation.title,
+        description: enTranslation.description,
+        transcript: enTranslation.transcript || "",
+        audio_url: enTranslation.audio_url || "",
+        duration: newContentDuration,
+        category: newContentCategory,
+        image_url: "",
+        // Store translations in metadata
+        translations: JSON.stringify({
+          fr: newContentTranslations.fr || {},
+          es: newContentTranslations.es || {},
+          ar: newContentTranslations.ar || {}
+        })
+      } as any);
+
+      toast({
+        title: "Meditation created",
+        description: `"${enTranslation.title}" has been added to the library`
+      });
+
+      // Reset form
+      setNewContentTranslations({
+        en: { title: "", description: "", transcript: "", audio_url: "" }
+      });
+      setNewContentDuration("");
+      setNewContentCategory("");
+      setSelectedLanguage("en");
+    } catch (error) {
+      console.error("Error creating meditation:", error);
+      toast({
+        title: "Error",
+        description: "Failed to create meditation",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  const listForType = (type: ContentType) => {
-    switch (type) {
-      case "meditation": return meditations;
-      case "affirmation": return affirmations;
-      case "quickfix": return quickFixes;
-      case "visualization": return visualizations;
-      case "gratitude": return gratitudes;
-      case "short": return shorts;
-    }
-  };
-
-  const TypeIcon = (type: ContentType) => {
-    switch (type) {
-      case "meditation": return Brain;
-      case "gratitude": return Heart;
-      case "visualization": return Eye;
-      default: return Brain;
-    }
-  };
+  const status = getTranslationStatus(newContentTranslations);
 
   return (
-    <div className="space-y-6">
-      <Card>
-        <CardHeader className="flex items-center justify-between">
+    <Card className="border-2 border-brand-primary/20">
+      <CardHeader>
+        <div className="flex items-center justify-between">
           <div>
-            <CardTitle>Content Manager</CardTitle>
-            <CardDescription>Create, edit, and delete content items. Categories come from your Subcategories tab.</CardDescription>
+            <CardTitle className="flex items-center gap-2">
+              <Upload className="w-5 h-5" />
+              Multilingual Content Manager
+            </CardTitle>
+            <CardDescription>
+              Create and manage content with translations for all supported languages
+            </CardDescription>
           </div>
-          <Button onClick={() => handleAddContent(contentTab)} className="gap-2">
-            <Plus className="w-4 h-4" />
-            Add {contentTab.charAt(0).toUpperCase() + contentTab.slice(1)}
-          </Button>
-        </CardHeader>
-      </Card>
+          <Badge variant="secondary" className="gap-1">
+            <Languages className="w-3 h-3" />
+            {status.completed}/{status.total} languages
+          </Badge>
+        </div>
+      </CardHeader>
 
-      <Tabs value={contentTab} onValueChange={(v) => setContentTab(v as ContentType)} className="space-y-4">
-        <TabsList className="flex w-full overflow-x-auto gap-2 p-1 rounded-xl bg-muted/60 supports-[backdrop-filter]:backdrop-blur md:grid md:grid-cols-6">
-          <TabsTrigger value="meditation">Meditation</TabsTrigger>
-          <TabsTrigger value="affirmation">Affirmation</TabsTrigger>
-          <TabsTrigger value="quickfix">Quick Fix</TabsTrigger>
-          <TabsTrigger value="visualization">Visualization</TabsTrigger>
-          <TabsTrigger value="gratitude">Gratitude</TabsTrigger>
-          <TabsTrigger value="short">Shorts</TabsTrigger>
-        </TabsList>
+      <CardContent className="space-y-6">
+        {/* Content Type Selection */}
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="meditation" className="gap-2">
+              <Brain className="w-4 h-4" />
+              Meditation
+            </TabsTrigger>
+            <TabsTrigger value="gratitude" className="gap-2">
+              <Heart className="w-4 h-4" />
+              Gratitude
+            </TabsTrigger>
+            <TabsTrigger value="visualization" className="gap-2">
+              <Eye className="w-4 h-4" />
+              Visualization
+            </TabsTrigger>
+          </TabsList>
 
-        <TabsContent value={contentTab}>
-          {isLoading ? (
-            <div className="grid gap-3">
-              {[...Array(3)].map((_, i) => (
-                <Card key={i}><CardContent className="p-4"><Skeleton className="h-20 w-full" /></CardContent></Card>
-              ))}
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="grid gap-3">
-                {listForType(contentTab)?.map((item: any) => {
-                  const Icon = TypeIcon(contentTab);
-                  const title = contentTab === "gratitude" ? item.prompt : (item.title || item.message || "Untitled");
-                  const sub = contentTab === "affirmation" ? item.content : (item.description || item.author || "");
+          <TabsContent value="meditation" className="space-y-6 mt-6">
+            {/* Language Selection */}
+            <div className="space-y-3">
+              <Label className="text-base font-semibold">Translation Language</Label>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                {SUPPORTED_LANGUAGES.map(lang => {
+                  const isComplete = status.languages.find(l => l.code === lang.code)?.complete;
                   return (
-                    <Card key={item.id} className="border-2">
-                      <CardContent className="p-4 flex justify-between gap-4">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <Icon className="w-4 h-4 text-brand-primary" />
-                            <h4 className="font-semibold truncate">{title}</h4>
-                          </div>
-                          {sub && <p className="text-sm text-muted-foreground line-clamp-2 mt-1">{sub}</p>}
-                          <div className="flex items-center gap-2 mt-2 flex-wrap">
-                            <Badge variant={item.is_active ? "default" : "secondary"}>{item.is_active ? "Active" : "Inactive"}</Badge>
-                            {item.category && <Badge variant="outline">{item.category}</Badge>}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Button size="icon" variant="ghost" onClick={() => handleEditContent(item)}>
-                            <Edit className="w-4 h-4" />
-                          </Button>
-                          <Button size="icon" variant="ghost" onClick={() => handleDelete(item.id)}>
-                            <Trash2 className="w-4 h-4 text-red-600" />
-                          </Button>
-                        </div>
-                      </CardContent>
-                    </Card>
+                    <Button
+                      key={lang.code}
+                      variant={selectedLanguage === lang.code ? "default" : "outline"}
+                      className="justify-start gap-2 h-auto py-3"
+                      onClick={() => setSelectedLanguage(lang.code)}
+                    >
+                      <span className="text-xl">{lang.flag}</span>
+                      <div className="flex flex-col items-start">
+                        <span className="text-sm font-medium">{lang.name}</span>
+                        {isComplete ? (
+                          <CheckCircle2 className="w-3 h-3 text-green-600" />
+                        ) : (
+                          <AlertCircle className="w-3 h-3 text-orange-400" />
+                        )}
+                      </div>
+                    </Button>
                   );
                 })}
               </div>
-              {listForType(contentTab)?.length === 0 && (
-                <Card>
-                  <CardContent className="p-8 text-center text-muted-foreground">
-                    No items yet. Click “Add {contentTab.charAt(0).toUpperCase() + contentTab.slice(1)}” to create your first one.
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-          )}
-        </TabsContent>
-      </Tabs>
-
-      <Dialog open={showContentForm} onOpenChange={setShowContentForm}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editingItem ? "Edit" : "Add"} {contentTab.charAt(0).toUpperCase() + contentTab.slice(1)}</DialogTitle>
-            <DialogDescription>Fill the details below then Save.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            {/* Cover image */}
-            <MediaUploadInput
-              mediaType="image"
-              category={
-                contentTab === "meditation" ? "meditations" :
-                contentTab === "affirmation" ? "affirmations" :
-                contentTab === "quickfix" ? "quick-fixes" :
-                contentTab === "visualization" ? "visualizations" :
-                contentTab === "short" ? "shorts" :
-                "gratitude-prompts"
-              }
-              currentUrl={formData.image_url}
-              onUploadComplete={(url) => setFormData({ ...formData, image_url: url })}
-              onRemove={() => setFormData({ ...formData, image_url: null })}
-              label="Cover Image"
-              description="Upload an image for this content item"
-            />
-            {formData.image_url && (
-              <div className="p-3 rounded-lg bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800">
-                <p className="text-xs text-muted-foreground truncate">{formData.image_url}</p>
-              </div>
-            )}
-            <div className="space-y-2">
-              <Label htmlFor="image_url_manual">Or paste image URL</Label>
-              <Input
-                id="image_url_manual"
-                value={formData.image_url || ""}
-                onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                placeholder="https://images.unsplash.com/photo-..."
-              />
             </div>
 
-            {/* Media fields */}
-            {contentTab === "meditation" && (
-              <MediaUploadInput
-                mediaType="audio"
-                category="meditations"
-                currentUrl={formData.audio_url}
-                onUploadComplete={(url) => setFormData({ ...formData, audio_url: url })}
-                onRemove={() => setFormData({ ...formData, audio_url: null })}
-                label="Meditation Audio Track"
-                description="Upload an audio file (MP3, WAV, M4A)"
-              />
-            )}
-            {contentTab === "affirmation" && (
-              <MediaUploadInput
-                mediaType="audio"
-                category="affirmations"
-                currentUrl={formData.audio_url}
-                onUploadComplete={(url) => setFormData({ ...formData, audio_url: url, has_audio: true })}
-                onRemove={() => setFormData({ ...formData, audio_url: null, has_audio: false })}
-                label="Guided Affirmation Audio"
-                description="Upload audio (optional)"
-              />
-            )}
-            {contentTab === "visualization" && (
-              <MediaUploadInput
-                mediaType="video"
-                category="visualizations"
-                currentUrl={formData.video_url}
-                onUploadComplete={(url) => setFormData({ ...formData, video_url: url })}
-                onRemove={() => setFormData({ ...formData, video_url: null })}
-                label="Visualization Video"
-                description="Upload a video guide (MP4, WebM)"
-              />
-            )}
-            {contentTab === "quickfix" && (
-              <>
-                <MediaUploadInput
-                  mediaType="audio"
-                  category="quick-fixes"
-                  currentUrl={formData.audio_url}
-                  onUploadComplete={(url) => setFormData({ ...formData, audio_url: url })}
-                  onRemove={() => setFormData({ ...formData, audio_url: null })}
-                  label="Quick Fix Audio Guide"
-                  description="Upload audio (optional)"
-                />
-                <MediaUploadInput
-                  mediaType="video"
-                  category="quick-fixes"
-                  currentUrl={formData.video_url}
-                  onUploadComplete={(url) => setFormData({ ...formData, video_url: url })}
-                  onRemove={() => setFormData({ ...formData, video_url: null })}
-                  label="Quick Fix Video Demonstration"
-                  description="Upload video (optional)"
-                />
-              </>
-            )}
-            {contentTab === "short" && (
-              <MediaUploadInput
-                mediaType="video"
-                category="shorts"
-                currentUrl={formData.video_url}
-                onUploadComplete={(url) => setFormData({ ...formData, video_url: url })}
-                onRemove={() => setFormData({ ...formData, video_url: null })}
-                label="Short Video (optional)"
-                description="Upload a short video (MP4, WebM)"
-              />
-            )}
+            <Separator />
 
-            {/* Main fields */}
-            {contentTab !== "gratitude" && contentTab !== "short" && (
-              <div className="space-y-2">
-                <Label htmlFor="title">Title</Label>
-                <Input
-                  id="title"
-                  value={formData.title || ""}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  placeholder="Enter title..."
-                />
+            {/* Translation Fields for Selected Language */}
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold flex items-center gap-2">
+                  <span className="text-2xl">
+                    {SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.flag}
+                  </span>
+                  {SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name} Translation
+                </h3>
+                {selectedLanguage === 'en' && (
+                  <Badge variant="secondary">Primary Language</Badge>
+                )}
               </div>
-            )}
-            {contentTab === "gratitude" && (
-              <div className="space-y-2">
-                <Label htmlFor="prompt">Prompt</Label>
-                <Textarea
-                  id="prompt"
-                  value={formData.prompt || ""}
-                  onChange={(e) => setFormData({ ...formData, prompt: e.target.value })}
-                  placeholder="Enter gratitude prompt..."
-                  rows={3}
-                />
-              </div>
-            )}
-            {contentTab === "short" && (
-              <>
+
+              <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="short_message">Message</Label>
+                  <Label htmlFor={`title-${selectedLanguage}`}>
+                    Title {selectedLanguage === 'en' && <span className="text-red-500">*</span>}
+                  </Label>
+                  <Input
+                    id={`title-${selectedLanguage}`}
+                    placeholder={`Meditation title in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}`}
+                    value={newContentTranslations[selectedLanguage]?.title || ""}
+                    onChange={(e) => updateTranslationField(selectedLanguage, 'title', e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor={`description-${selectedLanguage}`}>
+                    Description {selectedLanguage === 'en' && <span className="text-red-500">*</span>}
+                  </Label>
                   <Textarea
-                    id="short_message"
-                    value={formData.message || ""}
-                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                    placeholder="Enter the short message..."
+                    id={`description-${selectedLanguage}`}
+                    placeholder={`Brief description in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}`}
+                    value={newContentTranslations[selectedLanguage]?.description || ""}
+                    onChange={(e) => updateTranslationField(selectedLanguage, 'description', e.target.value)}
                     rows={3}
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="short_author">Author</Label>
-                  <Input
-                    id="short_author"
-                    value={formData.author || ""}
-                    onChange={(e) => setFormData({ ...formData, author: e.target.value })}
-                    placeholder="e.g., TWL Wisdom"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="short_type">Type</Label>
-                  <Select value={formData.type || "message"} onValueChange={(value) => setFormData({ ...formData, type: value })}>
-                    <SelectTrigger><SelectValue placeholder="Select type" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="message">Message</SelectItem>
-                      <SelectItem value="affirmation">Affirmation</SelectItem>
-                      <SelectItem value="video">Video</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="short_duration">Duration (optional)</Label>
-                  <Input
-                    id="short_duration"
-                    value={formData.duration || ""}
-                    onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-                    placeholder="e.g., 30s, 1 min"
-                  />
-                </div>
-              </>
-            )}
 
-            {(contentTab === "meditation" || contentTab === "quickfix" || contentTab === "visualization") && (
+                <div className="space-y-2">
+                  <Label htmlFor={`transcript-${selectedLanguage}`}>
+                    Full Transcript / Script
+                  </Label>
+                  <Textarea
+                    id={`transcript-${selectedLanguage}`}
+                    placeholder={`Complete meditation script in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}...`}
+                    value={newContentTranslations[selectedLanguage]?.transcript || ""}
+                    onChange={(e) => updateTranslationField(selectedLanguage, 'transcript', e.target.value)}
+                    rows={8}
+                    className="font-mono text-sm"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    This will be used for AI-generated TTS if no audio file is uploaded
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="flex items-center gap-2">
+                    <Volume2 className="w-4 h-4" />
+                    Audio File (Optional)
+                  </Label>
+                  <MediaUploadInput
+                    mediaType="audio"
+                    category="meditation"
+                    currentUrl={newContentTranslations[selectedLanguage]?.audio_url}
+                    onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'audio_url', url)}
+                    onRemove={() => updateTranslationField(selectedLanguage, 'audio_url', "")}
+                    description={`Upload pre-recorded ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name} audio (MP3/M4A)`}
+                  />
+                  {!newContentTranslations[selectedLanguage]?.audio_url && 
+                   newContentTranslations[selectedLanguage]?.transcript && (
+                    <p className="text-xs text-blue-600 dark:text-blue-400">
+                      ✨ AI TTS will generate audio from transcript automatically
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Metadata (Language-Independent) */}
+            {selectedLanguage === 'en' && (
               <>
-                <div className="space-y-2">
-                  <Label htmlFor="icon_name">Icon Name</Label>
-                  <Input
-                    id="icon_name"
-                    value={formData.icon_name || ""}
-                    onChange={(e) => setFormData({ ...formData, icon_name: e.target.value })}
-                    placeholder="e.g., Smile, Heart (Lucide icons)"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="color_gradient">Color Gradient</Label>
-                  <Input
-                    id="color_gradient"
-                    value={formData.color_gradient || ""}
-                    onChange={(e) => setFormData({ ...formData, color_gradient: e.target.value })}
-                    placeholder="e.g., from-blue-500 to-cyan-500"
-                  />
+                <Separator />
+                <div className="space-y-4">
+                  <h3 className="text-lg font-semibold">Metadata</h3>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="duration">Duration</Label>
+                      <Input
+                        id="duration"
+                        placeholder="10 minutes"
+                        value={newContentDuration}
+                        onChange={(e) => setNewContentDuration(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="category">Category</Label>
+                      <Input
+                        id="category"
+                        placeholder="Stress Relief, Sleep, Focus..."
+                        value={newContentCategory}
+                        onChange={(e) => setNewContentCategory(e.target.value)}
+                      />
+                    </div>
+                  </div>
                 </div>
               </>
             )}
 
-            <div className="space-y-2">
-              <Label htmlFor="category">Category</Label>
-              <Select
-                value={formData.category || ""}
-                onValueChange={(value) => setFormData({ ...formData, category: value })}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a category" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categoryNames.map((cat) => (
-                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+            <Separator />
+
+            {/* Action Buttons */}
+            <div className="flex items-center justify-between">
+              <div className="space-y-1">
+                <p className="text-sm font-medium">Translation Progress</p>
+                <div className="flex gap-2">
+                  {status.languages.map(lang => (
+                    <div key={lang.code} className="flex items-center gap-1">
+                      {lang.complete ? (
+                        <CheckCircle2 className="w-4 h-4 text-green-600" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 text-orange-400" />
+                      )}
+                      <span className="text-xs uppercase">{lang.code}</span>
+                    </div>
                   ))}
-                </SelectContent>
-              </Select>
+                </div>
+              </div>
+
+              <Button
+                onClick={handleCreateMeditation}
+                disabled={isSaving || !newContentTranslations.en?.title}
+                size="lg"
+                className="gap-2"
+              >
+                {isSaving ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+                    Creating...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-4 h-4" />
+                    Create Meditation
+                  </>
+                )}
+              </Button>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="display_order">Display Order</Label>
-              <Input
-                id="display_order"
-                type="number"
-                value={formData.display_order || 0}
-                onChange={(e) => setFormData({ ...formData, display_order: parseInt(e.target.value) || 0 })}
-                placeholder="0"
-              />
-            </div>
+            {selectedLanguage !== 'en' && !newContentTranslations.en?.title && (
+              <div className="p-4 bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800 rounded-lg">
+                <p className="text-sm text-orange-800 dark:text-orange-200">
+                  ⚠️ Please complete the English (primary) translation first before adding other languages
+                </p>
+              </div>
+            )}
+          </TabsContent>
 
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="is_active"
-                checked={formData.is_active ?? true}
-                onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
-              />
-              <Label htmlFor="is_active">Active</Label>
+          {/* Similar structure for gratitude and visualization tabs */}
+          <TabsContent value="gratitude" className="space-y-6 mt-6">
+            <div className="p-12 text-center text-muted-foreground">
+              <Heart className="w-12 h-12 mx-auto mb-4 opacity-50" />
+              <p>Gratitude content manager coming soon...</p>
+              <p className="text-sm mt-2">Use the same multilingual structure as meditation</p>
             </div>
-          </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => { setShowContentForm(false); setFormData({}); setEditingItem(null); }}>
-              <X className="w-4 h-4 mr-2" />
-              Cancel
-            </Button>
-            <Button onClick={handleSaveContent}>
-              <Save className="w-4 h-4 mr-2" />
-              {editingItem ? "Update" : "Create"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+          </TabsContent>
+
+          <TabsContent value="visualization" className="space-y-6 mt-6">
+            <div className="p-12 text-center text-muted-foreground">
+              <Eye className="w-12 h-12 mx-auto mb-4 opacity-50" />
+              <p>Visualization content manager coming soon...</p>
+              <p className="text-sm mt-2">Use the same multilingual structure as meditation</p>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </CardContent>
+    </Card>
   );
 }
-  
