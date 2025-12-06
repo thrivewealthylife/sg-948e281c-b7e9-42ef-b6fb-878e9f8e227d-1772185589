@@ -38,9 +38,15 @@
     "dayCount_two": "يومان",
     "dayCount_few": "{{count}} أيام",
     "dayCount_many": "{{count}} يوماً",
-    "dayCount_other": "{{count}} يوم"
+    "dayCount_other": "{{count}} يوم",
+    "signIn": "[MISSING: common.signIn]",
+    "tryRefresh": "[MISSING: common.tryRefresh]",
+    "updateFailed": "[MISSING: common.updateFailed]",
+    "itemCount": "[MISSING: common.itemCount]",
+    "itemCount_plural": "[MISSING: common.itemCount_plural]",
+    "dayCount": "[MISSING: common.dayCount]",
+    "dayCount_plural": "[MISSING: common.dayCount_plural]"
   },
-
   "auth": {
     "signIn": "تسجيل الدخول",
     "signUp": "إنشاء حساب",
@@ -55,7 +61,6 @@
     "signInRequired": "تسجيل الدخول مطلوب",
     "signInToSave": "يرجى تسجيل الدخول لحفظ المفضلات"
   },
-
   "nav": {
     "home": "الرئيسية",
     "today": "اليوم",
@@ -69,9 +74,13 @@
     "menu": "القائمة",
     "main": "الرئيسي",
     "dailyExercises": "التمارين اليومية",
-    "tagline": "حوّل حياتك"
+    "tagline": "حوّل حياتك",
+    "journal": "[MISSING: nav.journal]",
+    "more": "[MISSING: nav.more]",
+    "searchTools": "[MISSING: nav.searchTools]",
+    "wellnessTools": "[MISSING: nav.wellnessTools]",
+    "wellnessToolsDesc": "[MISSING: nav.wellnessToolsDesc]"
   },
-
   "exercises": {
     "meditation": {
       "title": "التأمل",
@@ -106,7 +115,6 @@
       "description": "هدوء فوري"
     }
   },
-
   "user": {
     "profile": "الملف الشخصي",
     "settings": "الإعدادات",
@@ -114,9 +122,14 @@
     "adminAccess": "وصول المسؤول",
     "freePlan": "الخطة المجانية",
     "premiumPlan": "بريميوم",
-    "lifetimePlan": "مدى الحياة"
+    "lifetimePlan": "مدى الحياة",
+    "plan": "[MISSING: user.plan]",
+    "profileUpdated": "[MISSING: user.profileUpdated]",
+    "profileUpdatedDesc": "[MISSING: user.profileUpdatedDesc]",
+    "refreshProfile": "[MISSING: user.refreshProfile]",
+    "refreshFailed": "[MISSING: user.refreshFailed]",
+    "refreshFailedDesc": "[MISSING: user.refreshFailedDesc]"
   },
-
   "home": {
     "greeting": {
       "morning": "صباح الخير",
@@ -194,9 +207,9 @@
       "anxious": "قلق",
       "tired": "متعب",
       "excited": "متحمس"
-    }
+    },
+    "howFeeling": "[MISSING: home.howFeeling]"
   },
-
   "profile": {
     "myProfile": "ملفي الشخصي",
     "editProfile": "تعديل الملف الشخصي",
@@ -214,9 +227,14 @@
       "dayStreak": "سلسلة الأيام",
       "totalEntries": "إجمالي الإدخالات",
       "bestStreak": "أفضل سلسلة"
-    }
+    },
+    "activities": "[MISSING: profile.activities]",
+    "achievements": "[MISSING: profile.achievements]",
+    "upgrade": "[MISSING: profile.upgrade]",
+    "plan": "[MISSING: profile.plan]",
+    "planStatus": "[MISSING: profile.planStatus]",
+    "updatingPlan": "[MISSING: profile.updatingPlan]"
   },
-
   "milestones": {
     "viewStats": "عرض الإحصائيات",
     "progressToNext": "التقدم نحو المعلم التالي",
@@ -260,10 +278,29 @@
       "message_few": "أنت تحرز تقدماً حقيقياً! {{sessions}} جلسات مكتملة، {{minutes}} دقيقة مستثمرة في تحولك",
       "message_many": "أنت تحرز تقدماً حقيقياً! {{sessions}} جلسة مكتملة، {{minutes}} دقيقة مستثمرة في تحولك",
       "message_other": "أنت تحرز تقدماً حقيقياً! {{sessions}} جلسة مكتملة، {{minutes}} دقيقة مستثمرة في تحولك",
-      "next": "استمراريتك تبني زخماً لا يمكن إيقافه!"
-    }
+      "next": "استمراريتك تبني زخماً لا يمكن إيقافه!",
+      "message": "[MISSING: milestones.progress.message]",
+      "message_plural": "[MISSING: milestones.progress.message_plural]"
+    },
+    "daysToStreak": "[MISSING: milestones.daysToStreak]",
+    "daysToStreak_plural": "[MISSING: milestones.daysToStreak_plural]",
+    "sessionsRemaining": "[MISSING: milestones.sessionsRemaining]",
+    "sessionsRemaining_plural": "[MISSING: milestones.sessionsRemaining_plural]",
+    "hourOfPower": "[MISSING: milestones.hourOfPower]",
+    "timeTraveler": "[MISSING: milestones.timeTraveler]",
+    "sessions10": "[MISSING: milestones.sessions10]",
+    "sessions50": "[MISSING: milestones.sessions50]",
+    "weeklyGoalClose": "[MISSING: milestones.weeklyGoalClose]",
+    "toStreak7": "[MISSING: milestones.toStreak7]",
+    "toStreak14": "[MISSING: milestones.toStreak14]",
+    "toStreak30": "[MISSING: milestones.toStreak30]",
+    "toSessions10": "[MISSING: milestones.toSessions10]",
+    "toSessions50": "[MISSING: milestones.toSessions50]",
+    "morningStart": "[MISSING: milestones.morningStart]",
+    "afternoonStart": "[MISSING: milestones.afternoonStart]",
+    "eveningStart": "[MISSING: milestones.eveningStart]",
+    "nightStart": "[MISSING: milestones.nightStart]"
   },
-
   "pillars": {
     "sectionTitle": "الأركان الستة للتحول",
     "sectionSubtitle": "إطار عملك الكامل لإتقان العقل والثروة والحياة",
@@ -276,7 +313,6 @@
     "frameworkTitle": "إطار عمل التحول TWL",
     "frameworkDescription": "كل ركن يبني على السابق، مما يخلق نظاماً كاملاً لتحويل عقلك وعواطفك ومعتقداتك وواقعك. أتقن هذه الأركان الستة لإطلاق إمكاناتك الكاملة وخلق ثروة دائمة في جميع مجالات الحياة."
   },
-
   "journeys": {
     "sectionTitle": "رحلات التحول",
     "sectionSubtitle": "تجارب موجهة تغير حالتك وتحول حياتك",
@@ -290,14 +326,12 @@
     "whatItSolves": "ما تحله هذه الرحلة",
     "journeySteps": "خطوات الرحلة"
   },
-
   "languageNames": {
     "en": "English",
     "fr": "Français",
     "es": "Español",
     "ar": "العربية"
   },
-
   "settings": {
     "title": "الإعدادات",
     "general": "عام",
@@ -309,10 +343,13 @@
       "confirmChange": "هل تريد تغيير اللغة إلى",
       "confirm": "نعم، غير اللغة",
       "cancel": "إلغاء",
-      "changed": "تم تغيير اللغة بنجاح"
-    }
+      "changed": "تم تغيير اللغة بنجاح",
+      "selectLanguage": "[MISSING: settings.language.selectLanguage]"
+    },
+    "theme": "[MISSING: settings.theme]",
+    "notifications": "[MISSING: settings.notifications]",
+    "subscription": "[MISSING: settings.subscription]"
   },
-
   "time": {
     "today": "اليوم",
     "yesterday": "أمس",
@@ -329,21 +366,33 @@
     "weeksAgo_two": "منذ أسبوعين",
     "weeksAgo_few": "منذ {{count}} أسابيع",
     "weeksAgo_many": "منذ {{count}} أسبوعاً",
-    "weeksAgo_other": "منذ {{count}} أسبوع"
+    "weeksAgo_other": "منذ {{count}} أسبوع",
+    "daysAgo": "[MISSING: time.daysAgo]",
+    "weeksAgo": "[MISSING: time.weeksAgo]"
   },
-
   "loading": {
     "takingLonger": "يستغرق التحميل وقتاً أطول من المتوقع",
     "checkConnection": "يرجى التحقق من اتصالك وحاول التحديث."
   },
-
   "offline": {
     "message": "أنت غير متصل. قد تكون بعض الميزات محدودة."
   },
-
   "footer": {
     "tagline": "حوّل عقليتك",
     "description": "رفيقك الشخصي للعافية مدعوم بالذكاء الاصطناعي لتحويل العقلية والنمو الشخصي وتحقيق الحياة التي تستحقها.",
-    "copyright": "جميع الحقوق محفوظة"
-  }
+    "copyright": "جميع الحقوق محفوظة",
+    "newsletter": "[MISSING: footer.newsletter]",
+    "product": "[MISSING: footer.product]",
+    "resources": "[MISSING: footer.resources]",
+    "company": "[MISSING: footer.company]",
+    "legal": "[MISSING: footer.legal]"
+  },
+  "affirmations": "[MISSING: affirmations]",
+  "meditation": "[MISSING: meditation]",
+  "gratitude": "[MISSING: gratitude]",
+  "journaling": "[MISSING: journaling]",
+  "habits": "[MISSING: habits]",
+  "visualization": "[MISSING: visualization]",
+  "visionBoard": "[MISSING: visionBoard]",
+  "aiCoach": "[MISSING: aiCoach]"
 }

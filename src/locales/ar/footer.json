@@ -1,0 +1,38 @@
+{
+  "tagline": "Transform Your Mindset",
+  "description": "Your personal AI-powered wellness companion for mindset transformation, personal growth, and achieving the life you deserve.",
+  "newsletter": {
+    "title": "Stay Updated",
+    "placeholder": "Enter your email",
+    "ariaLabel": "Email for newsletter"
+  },
+  "product": {
+    "title": "Product",
+    "transformation": "Transformation",
+    "pillars": "6 Pillars",
+    "aiCoach": "AI Coach",
+    "pricing": "Pricing"
+  },
+  "resources": {
+    "title": "Resources",
+    "helpCenter": "Help Center",
+    "documentation": "Documentation",
+    "quickReset": "Quick Reset",
+    "wellnessTools": "Wellness Tools"
+  },
+  "company": {
+    "title": "Company",
+    "about": "About Us",
+    "contact": "Contact",
+    "careers": "Careers",
+    "blog": "Blog"
+  },
+  "legal": {
+    "title": "Legal",
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy",
+    "cookies": "Cookie Policy",
+    "legal": "Legal"
+  },
+  "copyright": "All rights reserved"
+}

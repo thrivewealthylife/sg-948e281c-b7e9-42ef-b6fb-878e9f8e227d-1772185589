@@ -30,9 +30,11 @@
     "itemCount": "{{count}} élément",
     "itemCount_plural": "{{count}} éléments",
     "dayCount": "{{count}} jour",
-    "dayCount_plural": "{{count}} jours"
+    "dayCount_plural": "{{count}} jours",
+    "signIn": "[MISSING: common.signIn]",
+    "tryRefresh": "[MISSING: common.tryRefresh]",
+    "updateFailed": "[MISSING: common.updateFailed]"
   },
-
   "auth": {
     "signIn": "Se connecter",
     "signUp": "S'inscrire",
@@ -47,7 +49,6 @@
     "signInRequired": "Connexion requise",
     "signInToSave": "Veuillez vous connecter pour enregistrer les favoris"
   },
-
   "nav": {
     "home": "Accueil",
     "today": "Aujourd'hui",
@@ -61,9 +62,13 @@
     "menu": "Menu",
     "main": "Principal",
     "dailyExercises": "Exercices quotidiens",
-    "tagline": "Transformez votre vie"
+    "tagline": "Transformez votre vie",
+    "journal": "[MISSING: nav.journal]",
+    "more": "[MISSING: nav.more]",
+    "searchTools": "[MISSING: nav.searchTools]",
+    "wellnessTools": "[MISSING: nav.wellnessTools]",
+    "wellnessToolsDesc": "[MISSING: nav.wellnessToolsDesc]"
   },
-
   "exercises": {
     "meditation": {
       "title": "Méditation",
@@ -98,7 +103,6 @@
       "description": "Calme instantané"
     }
   },
-
   "user": {
     "profile": "Profil",
     "settings": "Paramètres",
@@ -106,9 +110,14 @@
     "adminAccess": "Accès administrateur",
     "freePlan": "Plan gratuit",
     "premiumPlan": "Premium",
-    "lifetimePlan": "À vie"
+    "lifetimePlan": "À vie",
+    "plan": "[MISSING: user.plan]",
+    "profileUpdated": "[MISSING: user.profileUpdated]",
+    "profileUpdatedDesc": "[MISSING: user.profileUpdatedDesc]",
+    "refreshProfile": "[MISSING: user.refreshProfile]",
+    "refreshFailed": "[MISSING: user.refreshFailed]",
+    "refreshFailedDesc": "[MISSING: user.refreshFailedDesc]"
   },
-
   "home": {
     "greeting": {
       "morning": "Bonjour",
@@ -186,9 +195,9 @@
       "anxious": "Anxieux",
       "tired": "Fatigué",
       "excited": "Excité"
-    }
+    },
+    "howFeeling": "[MISSING: home.howFeeling]"
   },
-
   "profile": {
     "myProfile": "Mon profil",
     "editProfile": "Modifier le profil",
@@ -259,7 +268,6 @@
       "checking": "Vérification... (Tentative {{count}}/5)"
     }
   },
-
   "affirmations": {
     "title": "Affirmations",
     "subtitle": "Reprogrammez votre esprit avec des affirmations puissantes",
@@ -272,9 +280,18 @@
     "playNow": "Écouter",
     "addToFavorites": "Ajouter aux favoris",
     "removeFromFavorites": "Retirer des favoris",
-    "shareAffirmation": "Partager"
+    "shareAffirmation": "Partager",
+    "dailyTitle": "[MISSING: affirmations.dailyTitle]",
+    "stats": "[MISSING: affirmations.stats]",
+    "noAffirmations": "[MISSING: affirmations.noAffirmations]",
+    "addedToFavorites": "[MISSING: affirmations.addedToFavorites]",
+    "removedFromFavorites": "[MISSING: affirmations.removedFromFavorites]",
+    "favoriteError": "[MISSING: affirmations.favoriteError]",
+    "playingFrom": "[MISSING: affirmations.playingFrom]",
+    "viewAll": "[MISSING: affirmations.viewAll]",
+    "play": "[MISSING: affirmations.play]",
+    "pause": "[MISSING: affirmations.pause]"
   },
-
   "meditation": {
     "title": "Méditation",
     "subtitle": "Trouvez la paix intérieure grâce à des séances guidées",
@@ -286,9 +303,19 @@
     "startSession": "Commencer",
     "pauseSession": "Pause",
     "resumeSession": "Reprendre",
-    "endSession": "Terminer"
+    "endSession": "Terminer",
+    "library": "[MISSING: meditation.library]",
+    "stats": "[MISSING: meditation.stats]",
+    "allCategories": "[MISSING: meditation.allCategories]",
+    "noMeditations": "[MISSING: meditation.noMeditations]",
+    "defaultDuration": "[MISSING: meditation.defaultDuration]",
+    "addedToFavorites": "[MISSING: meditation.addedToFavorites]",
+    "removedFromFavorites": "[MISSING: meditation.removedFromFavorites]",
+    "addedDescription": "[MISSING: meditation.addedDescription]",
+    "removedDescription": "[MISSING: meditation.removedDescription]",
+    "favoriteError": "[MISSING: meditation.favoriteError]",
+    "playingFrom": "[MISSING: meditation.playingFrom]"
   },
-
   "gratitude": {
     "title": "Journal de gratitude",
     "subtitle": "Cultivez l'appréciation des bienfaits de la vie",
@@ -315,7 +342,6 @@
     "practice": "PRATIQUE DE GRATITUDE",
     "signInDesc": "Créez un compte pour écrire et suivre votre gratitude quotidienne"
   },
-
   "journaling": {
     "title": "Journal",
     "subtitle": "Réfléchissez sur vos pensées et expériences",
@@ -387,9 +413,11 @@
       "warm": "Chaud",
       "nature": "Nature",
       "lavender": "Lavande"
-    }
+    },
+    "browserNotSupported": "[MISSING: journaling.browserNotSupported]",
+    "voiceInputError": "[MISSING: journaling.voiceInputError]",
+    "updateFailed": "[MISSING: journaling.updateFailed]"
   },
-
   "habits": {
     "title": "Habitudes",
     "subtitle": "Créez des habitudes positives durables",
@@ -404,7 +432,6 @@
     "weekly": "Hebdomadaire",
     "currentStreak": "{{count}} jours consécutifs"
   },
-
   "visualization": {
     "title": "Visualisation",
     "subtitle": "Manifestez vos rêves par l'imagerie guidée",
@@ -413,7 +440,6 @@
     "yourGoal": "Quelle est votre vision ?",
     "saveVisualization": "Enregistrer"
   },
-
   "visionBoard": {
     "title": "Tableau de vision",
     "subtitle": "Créez une carte visuelle de vos rêves",
@@ -424,7 +450,6 @@
     "saveBoard": "Enregistrer",
     "deleteBoard": "Supprimer"
   },
-
   "aiCoach": {
     "title": "Coach IA",
     "subtitle": "Votre compagnon de développement personnel",
@@ -434,7 +459,6 @@
     "thinking": "Je réfléchis...",
     "suggestedTopics": "Sujets suggérés"
   },
-
   "settings": {
     "title": "Paramètres",
     "general": "Général",
@@ -446,7 +470,8 @@
       "confirmChange": "Souhaitez-vous changer la langue en",
       "confirm": "Oui, changer la langue",
       "cancel": "Annuler",
-      "changed": "Langue modifiée avec succès"
+      "changed": "Langue modifiée avec succès",
+      "selectLanguage": "[MISSING: settings.language.selectLanguage]"
     },
     "theme": {
       "title": "Thème",
@@ -466,14 +491,12 @@
       "billingHistory": "Historique de facturation"
     }
   },
-
   "languageNames": {
     "en": "English",
     "fr": "Français",
     "es": "Español",
     "ar": "العربية"
   },
-
   "pillars": {
     "sectionTitle": "Les 6 Piliers de la Transformation",
     "sectionSubtitle": "Votre cadre complet pour maîtriser l'esprit, la richesse et la vie",
@@ -486,7 +509,6 @@
     "frameworkTitle": "Le Cadre de Transformation TWL",
     "frameworkDescription": "Chaque pilier s'appuie sur le précédent, créant un système complet pour transformer votre esprit, vos émotions, vos croyances et votre réalité. Maîtrisez ces 6 piliers pour libérer votre plein potentiel et créer une richesse durable dans tous les domaines de la vie."
   },
-
   "journeys": {
     "sectionTitle": "Parcours de Transformation",
     "sectionSubtitle": "Expériences guidées qui changent votre état et transforment votre vie",
@@ -500,7 +522,6 @@
     "whatItSolves": "Ce que Ce Parcours Résout",
     "journeySteps": "Étapes du Parcours"
   },
-
   "milestones": {
     "viewStats": "Voir les Statistiques",
     "progressToNext": "Progression vers le prochain objectif",
@@ -597,7 +618,6 @@
       "next": "Votre constance construit un élan imparable !"
     }
   },
-
   "time": {
     "today": "Aujourd'hui",
     "yesterday": "Hier",

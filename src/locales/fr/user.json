@@ -1,0 +1,9 @@
+{
+  "profile": "Profile",
+  "settings": "Settings",
+  "signOut": "Sign Out",
+  "adminAccess": "Admin Access",
+  "freePlan": "Free Plan",
+  "premiumPlan": "Premium",
+  "lifetimePlan": "Lifetime"
+}

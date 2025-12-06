@@ -1,0 +1,70 @@
+{
+  "myProfile": "My Profile",
+  "editProfile": "Edit Profile",
+  "changePhoto": "Change Photo",
+  "dayStreak": "{{count}}-day streak",
+  "uploadError": "Please select an image file (JPG, PNG, GIF, etc.)",
+  "fileTooLarge": "Please select an image smaller than 5MB",
+  "photoUpdated": "Your profile photo has been updated",
+  "uploadFailed": "An unexpected error occurred",
+  "stats": {
+    "totalStreakDays": "Total Streak Days",
+    "meditationStreak": "Meditation Streak",
+    "journalEntries": "Journal Entries",
+    "achievements": "Achievements",
+    "dayStreak": "Day Streak",
+    "totalEntries": "Total Entries",
+    "bestStreak": "Best Streak"
+  },
+  "activities": {
+    "yourActivities": "Your Activities",
+    "trackProgress": "Track your progress across all practices",
+    "tools": "Tools",
+    "affirmations": "Affirmations",
+    "meditations": "Meditations",
+    "gratitude": "Gratitude",
+    "journal": "Journal",
+    "visualizations": "Visualizations",
+    "visionBoards": "Vision Boards",
+    "habits": "Habits"
+  },
+  "achievements": {
+    "title": "Achievements",
+    "subtitle": "Unlock rewards as you progress",
+    "percentComplete": "{{percent}}% Complete",
+    "locked": "Locked",
+    "unlocked": "Unlocked",
+    "firstSteps": "First Steps",
+    "firstStepsDesc": "Created your first affirmation",
+    "meditationMaster": "Meditation Master",
+    "meditationMasterDesc": "7-day meditation streak",
+    "gratefulHeart": "Grateful Heart",
+    "gratefulHeartDesc": "10 gratitude entries",
+    "journalingPro": "Journaling Pro",
+    "journalingProDesc": "Write 20 journal entries",
+    "habitHero": "Habit Hero",
+    "habitHeroDesc": "30-day habit streak",
+    "visionArchitect": "Vision Architect",
+    "visionArchitectDesc": "Create 5 vision boards"
+  },
+  "upgrade": {
+    "unlockPotential": "Unlock Your Full Potential",
+    "premiumFeatures": "Upgrade to Premium for advanced visualization sessions, AI-powered journaling insights, vision board creator, habit tracking, and unlimited cloud storage.",
+    "upgradeToPremium": "Upgrade to Premium"
+  },
+  "plan": {
+    "free": "Free",
+    "premium": "Premium",
+    "lifetime": "Lifetime",
+    "member": "Member"
+  },
+  "planStatus": {
+    "updating": "Updating Your Plan...",
+    "processingPayment": "We're confirming your subscription. This usually takes just a few seconds."
+  },
+  "updatingPlan": {
+    "title": "Updating Your Plan...",
+    "description": "We're confirming your subscription. This usually takes just a few seconds.",
+    "checking": "Checking... (Attempt {{count}}/5)"
+  }
+}

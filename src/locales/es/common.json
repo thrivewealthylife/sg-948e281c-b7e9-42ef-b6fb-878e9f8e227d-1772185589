@@ -38,9 +38,15 @@
     "dayCount_two": "Dos días",
     "dayCount_few": "{{count}} días",
     "dayCount_many": "{{count}} día",
-    "dayCount_other": "{{count}} día"
+    "dayCount_other": "{{count}} día",
+    "signIn": "[MISSING: common.signIn]",
+    "tryRefresh": "[MISSING: common.tryRefresh]",
+    "updateFailed": "[MISSING: common.updateFailed]",
+    "itemCount": "[MISSING: common.itemCount]",
+    "itemCount_plural": "[MISSING: common.itemCount_plural]",
+    "dayCount": "[MISSING: common.dayCount]",
+    "dayCount_plural": "[MISSING: common.dayCount_plural]"
   },
-
   "auth": {
     "signIn": "Iniciar sesión",
     "signUp": "Registrarse",
@@ -55,7 +61,6 @@
     "signInRequired": "Se requiere iniciar sesión",
     "signInToSave": "Por favor inicia sesión para guardar favoritos"
   },
-
   "nav": {
     "home": "Inicio",
     "today": "Hoy",
@@ -69,9 +74,13 @@
     "menu": "Menú",
     "main": "Principal",
     "dailyExercises": "Ejercicios diarios",
-    "tagline": "Transforma tu vida"
+    "tagline": "Transforma tu vida",
+    "journal": "[MISSING: nav.journal]",
+    "more": "[MISSING: nav.more]",
+    "searchTools": "[MISSING: nav.searchTools]",
+    "wellnessTools": "[MISSING: nav.wellnessTools]",
+    "wellnessToolsDesc": "[MISSING: nav.wellnessToolsDesc]"
   },
-
   "exercises": {
     "meditation": {
       "title": "Meditación",
@@ -106,7 +115,6 @@
       "description": "Calma instantánea"
     }
   },
-
   "user": {
     "profile": "Perfil",
     "settings": "Configuración",
@@ -114,9 +122,14 @@
     "adminAccess": "Acceso de administrador",
     "freePlan": "Plan gratuito",
     "premiumPlan": "Premium",
-    "lifetimePlan": "De por vida"
+    "lifetimePlan": "De por vida",
+    "plan": "[MISSING: user.plan]",
+    "profileUpdated": "[MISSING: user.profileUpdated]",
+    "profileUpdatedDesc": "[MISSING: user.profileUpdatedDesc]",
+    "refreshProfile": "[MISSING: user.refreshProfile]",
+    "refreshFailed": "[MISSING: user.refreshFailed]",
+    "refreshFailedDesc": "[MISSING: user.refreshFailedDesc]"
   },
-
   "home": {
     "greeting": {
       "morning": "Buenos días",
@@ -194,9 +207,9 @@
       "anxious": "Ansioso",
       "tired": "Cansado",
       "excited": "Emocionado"
-    }
+    },
+    "howFeeling": "[MISSING: home.howFeeling]"
   },
-
   "profile": {
     "myProfile": "Mi perfil",
     "editProfile": "Editar perfil",
@@ -214,9 +227,14 @@
       "dayStreak": "Racha de días",
       "totalEntries": "Entradas totales",
       "bestStreak": "Mejor racha"
-    }
+    },
+    "activities": "[MISSING: profile.activities]",
+    "achievements": "[MISSING: profile.achievements]",
+    "upgrade": "[MISSING: profile.upgrade]",
+    "plan": "[MISSING: profile.plan]",
+    "planStatus": "[MISSING: profile.planStatus]",
+    "updatingPlan": "[MISSING: profile.updatingPlan]"
   },
-
   "milestones": {
     "viewStats": "Ver estadísticas",
     "progressToNext": "Progreso al siguiente hito",
@@ -260,10 +278,29 @@
       "message_few": "¡Estás progresando de verdad! {{sessions}} sesiones completadas, {{minutes}} minutos invertidos en tu transformación",
       "message_many": "¡Estás progresando de verdad! {{sessions}} sesiones completadas, {{minutes}} minutos invertidos en tu transformación",
       "message_other": "¡Estás progresando de verdad! {{sessions}} sesiones completadas, {{minutes}} minutos invertidos en tu transformación",
-      "next": "¡Tu constancia está construyendo un impulso imparable!"
-    }
+      "next": "¡Tu constancia está construyendo un impulso imparable!",
+      "message": "[MISSING: milestones.progress.message]",
+      "message_plural": "[MISSING: milestones.progress.message_plural]"
+    },
+    "daysToStreak": "[MISSING: milestones.daysToStreak]",
+    "daysToStreak_plural": "[MISSING: milestones.daysToStreak_plural]",
+    "sessionsRemaining": "[MISSING: milestones.sessionsRemaining]",
+    "sessionsRemaining_plural": "[MISSING: milestones.sessionsRemaining_plural]",
+    "hourOfPower": "[MISSING: milestones.hourOfPower]",
+    "timeTraveler": "[MISSING: milestones.timeTraveler]",
+    "sessions10": "[MISSING: milestones.sessions10]",
+    "sessions50": "[MISSING: milestones.sessions50]",
+    "weeklyGoalClose": "[MISSING: milestones.weeklyGoalClose]",
+    "toStreak7": "[MISSING: milestones.toStreak7]",
+    "toStreak14": "[MISSING: milestones.toStreak14]",
+    "toStreak30": "[MISSING: milestones.toStreak30]",
+    "toSessions10": "[MISSING: milestones.toSessions10]",
+    "toSessions50": "[MISSING: milestones.toSessions50]",
+    "morningStart": "[MISSING: milestones.morningStart]",
+    "afternoonStart": "[MISSING: milestones.afternoonStart]",
+    "eveningStart": "[MISSING: milestones.eveningStart]",
+    "nightStart": "[MISSING: milestones.nightStart]"
   },
-
   "pillars": {
     "sectionTitle": "Los 6 Pilares de la Transformación",
     "sectionSubtitle": "Tu marco completo para dominar la mente, la riqueza y la vida",
@@ -276,7 +313,6 @@
     "frameworkTitle": "El Marco de Transformación TWL",
     "frameworkDescription": "Cada pilar se construye sobre el anterior, creando un sistema completo para transformar tu mente, emociones, creencias y realidad. Domina estos 6 pilares para desbloquear tu máximo potencial y crear riqueza duradera en todas las áreas de la vida."
   },
-
   "journeys": {
     "sectionTitle": "Viajes de Transformación",
     "sectionSubtitle": "Experiencias guiadas que cambian tu estado y transforman tu vida",
@@ -290,14 +326,12 @@
     "whatItSolves": "Lo que este viaje resuelve",
     "journeySteps": "Pasos del viaje"
   },
-
   "languageNames": {
     "en": "English",
     "fr": "Français",
     "es": "Español",
     "ar": "العربية"
   },
-
   "settings": {
     "title": "Configuración",
     "general": "General",
@@ -309,10 +343,13 @@
       "confirmChange": "¿Te gustaría cambiar el idioma a",
       "confirm": "Sí, cambiar idioma",
       "cancel": "Cancelar",
-      "changed": "Idioma cambiado exitosamente"
-    }
+      "changed": "Idioma cambiado exitosamente",
+      "selectLanguage": "[MISSING: settings.language.selectLanguage]"
+    },
+    "theme": "[MISSING: settings.theme]",
+    "notifications": "[MISSING: settings.notifications]",
+    "subscription": "[MISSING: settings.subscription]"
   },
-
   "time": {
     "today": "Hoy",
     "yesterday": "Ayer",
@@ -329,21 +366,33 @@
     "weeksAgo_two": "Hace dos semanas",
     "weeksAgo_few": "Hace {{count}} semanas",
     "weeksAgo_many": "Hace {{count}} semana",
-    "weeksAgo_other": "Hace {{count}} semana"
+    "weeksAgo_other": "Hace {{count}} semana",
+    "daysAgo": "[MISSING: time.daysAgo]",
+    "weeksAgo": "[MISSING: time.weeksAgo]"
   },
-
   "loading": {
     "takingLonger": "La carga está tomando más tiempo de lo esperado",
     "checkConnection": "Por favor verifica tu conexión e intenta refrescar."
   },
-
   "offline": {
     "message": "Estás sin conexión. Algunas funciones pueden estar limitadas."
   },
-
   "footer": {
     "tagline": "Transforma tu mentalidad",
     "description": "Tu compañero de bienestar personal impulsado por IA para la transformación de la mentalidad, el crecimiento personal y lograr la vida que mereces.",
-    "copyright": "Todos los derechos reservados"
-  }
+    "copyright": "Todos los derechos reservados",
+    "newsletter": "[MISSING: footer.newsletter]",
+    "product": "[MISSING: footer.product]",
+    "resources": "[MISSING: footer.resources]",
+    "company": "[MISSING: footer.company]",
+    "legal": "[MISSING: footer.legal]"
+  },
+  "affirmations": "[MISSING: affirmations]",
+  "meditation": "[MISSING: meditation]",
+  "gratitude": "[MISSING: gratitude]",
+  "journaling": "[MISSING: journaling]",
+  "habits": "[MISSING: habits]",
+  "visualization": "[MISSING: visualization]",
+  "visionBoard": "[MISSING: visionBoard]",
+  "aiCoach": "[MISSING: aiCoach]"
 }
