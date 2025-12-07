@@ -266,12 +266,19 @@ class VoiceChatService {
 
     this.recognition.onresult = (event: any) => {
       // 🎯 CRITICAL: Ignore results while we're speaking to prevent feedback loop
-      // Double-check: both flag AND state must allow listening
-      if (this.isSpeaking || this.state === "speaking") {
-        console.log("[VoiceChat] ⚠️ BLOCKED: Ignoring transcript while speaking", {
+      // Triple-check: flag, state, AND recognition should not be active during speech
+      if (this.isSpeaking || this.state === "speaking" || this.state === "processing") {
+        console.log("[VoiceChat] ⚠️ BLOCKED: Ignoring transcript while speaking/processing", {
           isSpeaking: this.isSpeaking,
-          state: this.state
+          state: this.state,
+          recognitionActive: this.recognitionActive
         });
+        return;
+      }
+
+      // 🎯 NEW: Also block if we're not in listening state
+      if (this.state !== "listening") {
+        console.log("[VoiceChat] ⚠️ BLOCKED: Not in listening state, ignoring transcript");
         return;
       }
 
@@ -756,14 +763,16 @@ class VoiceChatService {
         this.recognition.stop();
         await new Promise(resolve => setTimeout(resolve, 100));
         this.recognition.stop(); // Try again
+        await new Promise(resolve => setTimeout(resolve, 100));
+        this.recognition.stop(); // And once more for safety
         console.log("[VoiceChat] ✅ Recognition stopped successfully");
       } catch (e) {
         console.warn("[VoiceChat] Error stopping recognition:", e);
       }
     }
     
-    // 🎯 Longer delay to ensure recognition is fully stopped (increased from 300ms to 500ms)
-    await new Promise(resolve => setTimeout(resolve, 500));
+    // 🎯 Longer delay to ensure recognition is fully stopped (increased from 500ms to 1000ms)
+    await new Promise(resolve => setTimeout(resolve, 1000));
     console.log("[VoiceChat] 🔇 Pause complete - state is now:", this.state);
   }
 
@@ -780,9 +789,9 @@ class VoiceChatService {
 
     console.log("[VoiceChat] ✅ Resuming listening after speech");
     
-    // 🎯 CRITICAL: Clear speaking flag AFTER longer delay
-    // Wait for audio system to fully clear (increased from 2000ms to 3000ms)
-    await new Promise(resolve => setTimeout(resolve, 3000));
+    // 🎯 CRITICAL: Wait even longer for audio system to fully clear (increased from 3000ms to 4000ms)
+    // This ensures ALL TTS audio has finished playing through speakers
+    await new Promise(resolve => setTimeout(resolve, 4000));
     
     this.isSpeaking = false;
     console.log("[VoiceChat] ✅ Speaking flag cleared");
@@ -808,7 +817,7 @@ class VoiceChatService {
         try {
           this.recognition.stop();
           this.recognitionActive = false;
-          await new Promise(resolve => setTimeout(resolve, 300));
+          await new Promise(resolve => setTimeout(resolve, 500));
         } catch (e) {
           console.log("[VoiceChat] ℹ️ Stop before restart (expected if not running)");
         }
@@ -929,15 +938,15 @@ class VoiceChatService {
     // Pause listening while speaking
     await this.pauseForSpeech();
     
-    // 🎯 CRITICAL: Set up resume timeout as safety net
+    // 🎯 CRITICAL: Set up resume timeout as safety net (increased to 90s for longer responses)
     let timeoutCleared = false;
     const resumeTimeout = setTimeout(() => {
       if (timeoutCleared) return;
-      console.warn("[VoiceChat] ⚠️ Resume timeout triggered - forcing resume after 60s");
+      console.warn("[VoiceChat] ⚠️ Resume timeout triggered - forcing resume after 90s");
       this.resumeAfterSpeech().catch(err => 
         console.error("[VoiceChat] Error in timeout resume:", err)
       );
-    }, 60000);
+    }, 90000);
 
     let prefs = ttsPreferences || this.cachedTTSPreferences || {
       provider: "openai",
@@ -992,6 +1001,10 @@ class VoiceChatService {
       await this.waitForStreamingComplete();
 
       console.log("[VoiceChat] ✅ Streaming TTS complete");
+      
+      // 🎯 NEW: Wait additional time for last audio chunk to finish playing
+      console.log("[VoiceChat] ⏳ Waiting for final audio chunk to finish playing...");
+      await new Promise(resolve => setTimeout(resolve, 2000));
 
     } catch (error) {
       console.error("[VoiceChat] ❌ Streaming TTS failed, falling back to non-streaming:", error);
@@ -1007,6 +1020,8 @@ class VoiceChatService {
         
         if (fullText.trim()) {
           await hybridTtsService.speak(fullText, prefs, "general");
+          // 🎯 NEW: Wait for non-streaming audio to finish too
+          await new Promise(resolve => setTimeout(resolve, 2000));
         }
       } catch (fallbackError) {
         console.error("[VoiceChat] ❌ Non-streaming fallback also failed:", fallbackError);
@@ -1036,7 +1051,7 @@ class VoiceChatService {
           await this.resumeAfterSpeech();
           
           // Verify state actually changed
-          await new Promise(resolve => setTimeout(resolve, 300));
+          await new Promise(resolve => setTimeout(resolve, 500));
           if (this.state === "listening") {
             console.log("[VoiceChat] ✅ Successfully resumed listening");
             resumed = true;
@@ -1046,7 +1061,7 @@ class VoiceChatService {
         } catch (resumeError) {
           console.error(`[VoiceChat] ❌ Resume attempt ${resumeAttempt} failed:`, resumeError);
           if (resumeAttempt < maxResumeAttempts) {
-            await new Promise(resolve => setTimeout(resolve, 500 * resumeAttempt));
+            await new Promise(resolve => setTimeout(resolve, 1000 * resumeAttempt));
           }
         }
       }
@@ -1067,7 +1082,7 @@ class VoiceChatService {
               console.error("[VoiceChat] Emergency start failed:", e);
             }
           }
-        }, 1000);
+        }, 2000);
       }
     }
   }
