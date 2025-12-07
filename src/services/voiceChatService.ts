@@ -41,7 +41,7 @@ class VoiceChatService {
   private config: VoiceChatConfig = {
     language: "en-US",
     interimResults: true,
-    continuous: false, // 🎯 CRITICAL: Set to FALSE to prevent auto-restart
+    continuous: false,
     confidenceThreshold: 0.3,
   };
   private isInitialized = false;
@@ -52,7 +52,8 @@ class VoiceChatService {
   private emotionDetection = getEmotionDetectionService();
   private visualization = getVoiceVisualizationService();
   private isSpeaking = false;
-  private manualStop = false; // 🎯 Track if stop was intentional
+  private manualStop = false;
+  private hasPendingTranscript = false;
 
   constructor() {
     this.streamingTts = getStreamingTtsService();
@@ -170,6 +171,11 @@ class VoiceChatService {
         return;
       }
 
+      if (isFinal) {
+        this.hasPendingTranscript = true;
+        console.log("[VoiceChat] Final transcript - pausing auto-restart");
+      }
+
       if (this.callbacks.onTranscript) {
         this.callbacks.onTranscript(transcript.trim(), isFinal);
       }
@@ -190,11 +196,16 @@ class VoiceChatService {
     this.recognition.onend = () => {
       console.log("[VoiceChat] Recognition ended");
       
-      // 🎯 CRITICAL: Only restart if we're actively listening AND didn't manually stop
+      if (this.hasPendingTranscript) {
+        console.log("[VoiceChat] Paused - waiting for transcript processing");
+        return;
+      }
+      
+      // Only restart if we're actively listening AND didn't manually stop
       if (this.state === "listening" && !this.manualStop && !this.isSpeaking) {
         console.log("[VoiceChat] Auto-restarting...");
         setTimeout(() => {
-          if (this.state === "listening" && !this.manualStop) {
+          if (this.state === "listening" && !this.manualStop && !this.hasPendingTranscript) {
             this.startRecognition();
           }
         }, 100);
@@ -310,7 +321,8 @@ class VoiceChatService {
   private stopRecognition() {
     if (!this.recognition) return;
     
-    this.manualStop = true; // 🎯 Mark as manual stop
+    this.manualStop = true;
+    this.hasPendingTranscript = false;
     
     try {
       this.recognition.stop();
@@ -320,7 +332,7 @@ class VoiceChatService {
     }
     
     setTimeout(() => {
-      this.manualStop = false; // Reset after delay
+      this.manualStop = false;
     }, 500);
   }
 
@@ -351,7 +363,8 @@ class VoiceChatService {
     }
 
     this.visualization.start();
-    this.manualStop = false; // 🎯 Clear manual stop flag
+    this.manualStop = false;
+    this.hasPendingTranscript = false;
     this.setState("listening");
     this.startVolumeMonitoring();
     this.startRecognition();
@@ -370,8 +383,18 @@ class VoiceChatService {
     hybridTtsService.stop();
     this.visualization.stop();
     this.stopVolumeMonitoring();
+    this.hasPendingTranscript = false;
 
     this.setState("idle");
+  }
+
+  resumeListening(): void {
+    console.log("[VoiceChat] Resuming listening after transcript processing");
+    this.hasPendingTranscript = false;
+    
+    if (this.state === "listening" && !this.manualStop && !this.isSpeaking) {
+      this.startRecognition();
+    }
   }
 
   async streamAIResponse(
@@ -382,7 +405,7 @@ class VoiceChatService {
     console.log("[VoiceChat] 🎙️ AI speaking...");
 
     this.isSpeaking = true;
-    this.stopRecognition(); // 🎯 Stop recognition during AI speech
+    this.stopRecognition();
 
     // Duck microphone
     if (this.gainNode && this.audioContext) {
@@ -567,6 +590,7 @@ class VoiceChatService {
     this.isInitialized = false;
     this.isSpeaking = false;
     this.manualStop = false;
+    this.hasPendingTranscript = false;
   }
 
   setGreeting(text: string) {

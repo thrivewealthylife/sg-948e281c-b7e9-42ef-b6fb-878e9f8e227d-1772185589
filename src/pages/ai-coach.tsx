@@ -332,9 +332,20 @@ export default function AICoachPage() {
             const textToSend = pendingTranscript.current.trim();
             
             if (textToSend) {
+              console.log("[AI Coach] Sending transcript and resuming listening");
               handleSendMessage(textToSend);
               pendingTranscript.current = "";
               setInput("");
+              
+              // 🎯 NEW: Resume listening after a short delay to ensure message is sent
+              setTimeout(() => {
+                if (voiceChatService.getState() === "listening") {
+                  voiceChatService.resumeListening();
+                }
+              }, 100);
+            } else {
+              // 🎯 NEW: Resume even if text is empty
+              voiceChatService.resumeListening();
             }
           }, 1500);
         },
