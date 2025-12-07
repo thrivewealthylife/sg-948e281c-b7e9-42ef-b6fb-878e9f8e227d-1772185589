@@ -500,11 +500,10 @@ class VoiceChatService {
 
     this.setState("listening");
     
-    // 🎯 CRITICAL FIX: Always try to restart recognition, even if flag shows active
-    // The flag might be stale from a previous error
-    console.log("[VoiceChat] Attempting to restart recognition (ignoring active flag)");
+    // 🎯 CRITICAL FIX: Always try to restart recognition
+    // Don't check recognitionActive flag - it might be stale
+    console.log("[VoiceChat] Force restarting recognition...");
     
-    // Restart recognition
     if (this.recognition) {
       try {
         // Stop any existing recognition first to ensure clean state
@@ -513,7 +512,8 @@ class VoiceChatService {
           this.recognitionActive = false;
           await new Promise(resolve => setTimeout(resolve, 200));
         } catch (e) {
-          // Ignore stop errors
+          // Ignore stop errors - recognition might not be running
+          console.log("[VoiceChat] Stop before restart (expected if not running)");
         }
         
         // Now start fresh
@@ -630,7 +630,9 @@ class VoiceChatService {
     await this.pauseForSpeech();
     
     // 🎯 CRITICAL: Set up resume timeout as safety net
+    let timeoutCleared = false;
     const resumeTimeout = setTimeout(() => {
+      if (timeoutCleared) return;
       console.warn("[VoiceChat] ⚠️ Resume timeout triggered - forcing resume after 60s");
       this.resumeAfterSpeech().catch(err => 
         console.error("[VoiceChat] Error in timeout resume:", err)
@@ -730,30 +732,53 @@ class VoiceChatService {
         }
       }
     } finally {
-      // 🎯 CRITICAL: Clear timeout and always try to resume
+      // 🎯 CRITICAL: Clear timeout and ALWAYS resume
+      timeoutCleared = true;
       clearTimeout(resumeTimeout);
       
       console.log("[VoiceChat] streamAIResponse finally block - resuming listening...");
       
-      // Force resume even if there were errors
-      try {
-        await this.resumeAfterSpeech();
-        console.log("[VoiceChat] ✅ Successfully resumed listening");
-      } catch (resumeError) {
-        console.error("[VoiceChat] ❌ Error resuming after speech:", resumeError);
-        
-        // Last resort: force state back to listening
-        console.log("[VoiceChat] 🚨 Last resort: forcing state back to listening");
+      // Always attempt resume, with retry logic
+      const maxResumeAttempts = 3;
+      let resumeAttempt = 0;
+      let resumed = false;
+      
+      while (!resumed && resumeAttempt < maxResumeAttempts) {
+        resumeAttempt++;
+        try {
+          console.log(`[VoiceChat] Resume attempt ${resumeAttempt}/${maxResumeAttempts}`);
+          await this.resumeAfterSpeech();
+          
+          // Verify state actually changed
+          await new Promise(resolve => setTimeout(resolve, 300));
+          if (this.state === "listening") {
+            console.log("[VoiceChat] ✅ Successfully resumed listening");
+            resumed = true;
+          } else {
+            console.warn(`[VoiceChat] State is ${this.state}, expected listening. Retrying...`);
+          }
+        } catch (resumeError) {
+          console.error(`[VoiceChat] ❌ Resume attempt ${resumeAttempt} failed:`, resumeError);
+          if (resumeAttempt < maxResumeAttempts) {
+            await new Promise(resolve => setTimeout(resolve, 500 * resumeAttempt));
+          }
+        }
+      }
+      
+      // Last resort if all retries failed
+      if (!resumed) {
+        console.error("[VoiceChat] 🚨 All resume attempts failed - forcing state reset");
+        this.recognitionActive = false;
         this.setState("listening");
         
-        // Try to start recognition one more time
+        // Emergency restart
         setTimeout(() => {
-          if (this.state === "listening" && !this.recognitionActive) {
-            console.log("[VoiceChat] Emergency restart: attempting to start recognition");
+          if (this.state === "listening" && !this.recognitionActive && this.recognition) {
+            console.log("[VoiceChat] Emergency: forcing recognition start");
             try {
-              this.recognition?.start();
+              this.recognition.start();
             } catch (e) {
-              console.error("[VoiceChat] Emergency restart failed:", e);
+              console.error("[VoiceChat] Emergency start failed:", e);
             }
           }
         }, 1000);

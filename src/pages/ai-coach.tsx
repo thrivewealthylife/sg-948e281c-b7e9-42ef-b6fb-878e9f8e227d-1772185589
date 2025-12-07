@@ -129,10 +129,15 @@ export default function AICoachPage() {
           voiceChatService.streamAIResponse(voiceStreamAdapter, undefined, message)
             .catch(err => {
               console.error("[AI Coach] Audio streaming error:", err);
-              // 🎯 CRITICAL: If audio streaming fails, resume listening
-              voiceChatService.resumeAfterSpeech().catch(resumeErr => 
-                console.error("[AI Coach] Failed to resume after audio error:", resumeErr)
-              );
+              // 🎯 CRITICAL: If audio streaming fails, force resume listening
+              console.log("[AI Coach] Forcing resume after audio error...");
+              setTimeout(() => {
+                if (voiceChatService.getState() !== "listening") {
+                  voiceChatService.resumeAfterSpeech().catch(resumeErr => 
+                    console.error("[AI Coach] Failed to resume after audio error:", resumeErr)
+                  );
+                }
+              }, 500);
             });
         }
 
@@ -260,10 +265,16 @@ export default function AICoachPage() {
           return newMessages;
         });
 
-        // Resume listening after error if we were listening
+        // 🎯 Force resume after error
         if (wasListening) {
-          console.log("[AI Coach] Resuming listening after error...");
-          await voiceChatService.resumeAfterSpeech();
+          console.log("[AI Coach] Error occurred - forcing resume...");
+          setTimeout(() => {
+            if (voiceChatService.getState() !== "listening") {
+              voiceChatService.resumeAfterSpeech().catch(err => 
+                console.error("[AI Coach] Failed to resume after error:", err)
+              );
+            }
+          }, 1000);
         }
       } finally {
         setIsLoading(false);
@@ -271,15 +282,46 @@ export default function AICoachPage() {
         abortControllerRef.current = null;
         isProcessingRef.current = false;
 
-        // 🎯 CRITICAL: Always try to resume listening if we were listening before
-        // This catches any edge cases where resume didn't happen in the try/catch
-        if (wasListening && voiceChatService.getState() !== "listening") {
-          console.log("[AI Coach] Finally block: Force resuming listening...");
-          setTimeout(() => {
-            voiceChatService.resumeAfterSpeech().catch(err => 
-              console.error("[AI Coach] Failed to resume in finally block:", err)
-            );
-          }, 500);
+        // 🎯 CRITICAL: Multi-layer safety net for resume
+        if (wasListening) {
+          const currentState = voiceChatService.getState();
+          console.log("[AI Coach] Finally block - current voice state:", currentState);
+          
+          if (currentState !== "listening") {
+            console.log("[AI Coach] State not listening - scheduling forced resume...");
+            
+            // Try immediate resume
+            setTimeout(() => {
+              if (voiceChatService.getState() !== "listening") {
+                console.log("[AI Coach] Immediate resume attempt...");
+                voiceChatService.resumeAfterSpeech().catch(err => 
+                  console.error("[AI Coach] Immediate resume failed:", err)
+                );
+              }
+            }, 500);
+            
+            // Backup resume after 2 seconds
+            setTimeout(() => {
+              if (voiceChatService.getState() !== "listening") {
+                console.log("[AI Coach] 🚨 Backup resume attempt...");
+                voiceChatService.resumeAfterSpeech().catch(err => 
+                  console.error("[AI Coach] Backup resume failed:", err)
+                );
+              }
+            }, 2000);
+            
+            // Last resort after 5 seconds
+            setTimeout(() => {
+              if (voiceChatService.getState() !== "listening") {
+                console.error("[AI Coach] 🚨🚨 LAST RESORT - forcing voice chat restart");
+                voiceChatService.stop().then(() => {
+                  return voiceChatService.start(user?.id, null, language as 'en' | 'fr' | 'es' | 'ar');
+                }).catch(err => {
+                  console.error("[AI Coach] Last resort restart failed:", err);
+                });
+              }
+            }, 5000);
+          }
         }
 
         // Process next message in queue
