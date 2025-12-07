@@ -417,8 +417,16 @@ export default function JournalingPage() {
       const raw = tags[0].replace(/^#/, "");
       category = raw.charAt(0).toUpperCase() + raw.slice(1);
     } else {
+      // FIXED: Use ISO date parsing with explicit formatting to prevent hydration mismatch
       const d = new Date(entry.date);
-      category = d.toLocaleString("en-US", { month: "long", year: "numeric" });
+      if (mounted) {
+        category = d.toLocaleString("en-US", { month: "long", year: "numeric" });
+      } else {
+        // SSR fallback: use consistent ISO format
+        const year = d.getFullYear();
+        const month = d.toLocaleString("en-US", { month: "long", timeZone: "UTC" });
+        category = `${month} ${year}`;
+      }
     }
     if (!acc[category]) acc[category] = [];
     acc[category].push(entry);
@@ -867,7 +875,7 @@ export default function JournalingPage() {
                           className="group hover:shadow-xl transition-all h-full border-2 hover:border-brand-primary/30 overflow-hidden focus-ring cursor-pointer"
                           role="button"
                           tabIndex={0}
-                          aria-label={`Open journal entry from ${new Date(entry.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}`}
+                          aria-label={mounted ? `Open journal entry from ${new Date(entry.date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : `Open journal entry`}
                           onClick={() => openEditEntry(entry)}
                           onKeyDown={(e) => {
                             if (e.key === "Enter" || e.key === " ") {
@@ -894,7 +902,7 @@ export default function JournalingPage() {
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center justify-between gap-2 mb-1">
                                   <Badge variant="outline" className="text-xs">
-                                    {new Date(entry.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                                    {mounted ? new Date(entry.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : new Date(entry.date).toISOString().slice(0, 10)}
                                   </Badge>
                                   <div className="flex items-center gap-1">
                                     <Button
