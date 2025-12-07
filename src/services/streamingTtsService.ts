@@ -31,6 +31,7 @@ export class StreamingTtsService {
   private isPlaying = false;
   private currentAudio: HTMLAudioElement | null = null;
   private abortController: AbortController | null = null;
+  private firstChunkTimestamp: number | null = null; // 🎯 NEW: Track first chunk timing
 
   /**
    * Clean text before TTS - remove markdown formatting
@@ -85,6 +86,10 @@ export class StreamingTtsService {
 
     this.abortController = new AbortController();
     const signal = this.abortController.signal;
+    
+    // 🎯 CRITICAL: Reset timing tracking
+    this.firstChunkTimestamp = null;
+    console.log("[StreamingTTS] 🚀 Stream started - waiting for first chunk...");
 
     // Process text chunks in parallel
     const processChunks = async () => {
@@ -94,6 +99,12 @@ export class StreamingTtsService {
       try {
         for await (const chunk of textStream) {
           if (signal.aborted) break;
+          
+          // 🎯 CRITICAL: Track first chunk timing
+          if (!this.firstChunkTimestamp) {
+            this.firstChunkTimestamp = Date.now();
+            console.log("[StreamingTTS] ⏱️ FIRST CHUNK ARRIVED - starting TTS generation...");
+          }
           
           buffer += chunk;
           
@@ -119,6 +130,12 @@ export class StreamingTtsService {
                 continue;
               }
               
+              // 🎯 CRITICAL: Log timing for first sentence
+              if (sentencesProcessed === 1 && this.firstChunkTimestamp) {
+                const timeSinceFirstChunk = Date.now() - this.firstChunkTimestamp;
+                console.log(`[StreamingTTS] ⏱️ First sentence ready after ${timeSinceFirstChunk}ms: "${cleanedSentence.substring(0, 50)}..."`);
+              }
+              
               console.log(`[StreamingTTS] 📝 Processing sentence ${sentencesProcessed}: "${cleanedSentence.substring(0, 50)}..."`);
               
               const ttsChunk: StreamingTtsChunk = {
@@ -131,6 +148,7 @@ export class StreamingTtsService {
               
               try {
                 // Generate audio for this sentence with speed adjustment
+                const audioGenStart = Date.now();
                 const audio = await this.generateAudioChunk(
                   cleanedSentence,
                   voice,
@@ -138,11 +156,18 @@ export class StreamingTtsService {
                   speed,
                   signal
                 );
+                const audioGenTime = Date.now() - audioGenStart;
                 
                 ttsChunk.audio = audio;
                 this.audioQueue.push(ttsChunk);
                 
-                console.log(`[StreamingTTS] ✅ Sentence ${sentencesProcessed} queued for playback`);
+                // 🎯 CRITICAL: Log timing for first audio generation
+                if (sentencesProcessed === 1 && this.firstChunkTimestamp) {
+                  const totalTime = Date.now() - this.firstChunkTimestamp;
+                  console.log(`[StreamingTTS] ⏱️ FIRST AUDIO READY! Generation took ${audioGenTime}ms, total time since first chunk: ${totalTime}ms`);
+                }
+                
+                console.log(`[StreamingTTS] ✅ Sentence ${sentencesProcessed} queued for playback (generation took ${audioGenTime}ms)`);
                 
                 // Start playing if not already playing
                 if (!this.isPlaying) {
@@ -396,8 +421,13 @@ export class StreamingTtsService {
       }
 
       // Play audio
+      const playStartTime = Date.now();
       await this.currentAudio.play();
-
+      const playStartDelay = Date.now() - playStartTime;
+      
+      // 🎯 CRITICAL: Log when first audio actually starts
+      console.log(`[StreamingTTS] 🔊 Audio PLAYING NOW (play() took ${playStartDelay}ms)`);
+      
       // Wait for audio to complete
       await new Promise<void>((resolve, reject) => {
         this.currentAudio!.onended = () => {

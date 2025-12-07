@@ -908,6 +908,7 @@ class VoiceChatService {
       return;
     }
 
+    const streamStartTime = Date.now();
     console.log("[VoiceChat] 🎙️ Starting AI response streaming...");
 
     // Pause listening while speaking
@@ -962,13 +963,16 @@ class VoiceChatService {
     console.log("[VoiceChat] Using TTS provider:", prefs.provider, "voice:", prefs.voiceName, "speed:", prefs.speed);
 
     try {
-      console.log("[VoiceChat] Calling streamingTts.streamTextToSpeech...");
+      const ttsStartTime = Date.now();
+      console.log(`[VoiceChat] ⏱️ Starting streamingTts.streamTextToSpeech at T+0ms...`);
+      console.log(`[VoiceChat] Calling streamingTts.streamTextToSpeech...`);
       this.streamingCleanup = await this.streamingTts.streamTextToSpeech(textStream, {
         voice: prefs.voiceName || (prefs.provider === "openai" ? "nova" : "EXAVITQu4vr4xnSDxMaL"),
         provider: prefs.provider === "browser" ? "openai" : prefs.provider as "openai" | "elevenlabs",
         speed: prefs.speed,
         onChunkStart: (chunk) => {
-          console.log("[VoiceChat] 🔊 TTS chunk starting:", chunk.text.substring(0, 50) + "...");
+          const elapsed = Date.now() - ttsStartTime;
+          console.log(`[VoiceChat] 🔊 TTS chunk starting at T+${elapsed}ms: ${chunk.text.substring(0, 50)}...`);
         },
         onAudioStart: (audio) => {
           console.log("[VoiceChat] 🎵 Audio element created, initializing visualization");
