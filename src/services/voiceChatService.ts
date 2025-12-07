@@ -202,7 +202,11 @@ class VoiceChatService {
     };
 
     try {
+      // Create AudioContext FIRST
       this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      console.log("[VoiceChat] AudioContext created");
+      
+      // Then get media stream
       this.mediaStream = await navigator.mediaDevices.getUserMedia({ 
         audio: {
           echoCancellation: true,
@@ -210,11 +214,18 @@ class VoiceChatService {
           autoGainControl: true,
         } 
       });
+      console.log("[VoiceChat] Media stream obtained");
+      
+      // Now create analyzer with the valid audioContext
+      if (!this.audioContext) {
+        throw new Error("AudioContext failed to initialize");
+      }
       
       const source = this.audioContext.createMediaStreamSource(this.mediaStream);
       this.analyser = this.audioContext.createAnalyser();
       this.analyser.fftSize = 256;
       source.connect(this.analyser);
+      console.log("[VoiceChat] Audio analyzer connected");
     } catch (error) {
       console.error("[VoiceChat] Microphone setup failed:", error);
       throw error;
