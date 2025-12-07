@@ -406,7 +406,7 @@ export default function AICoachPage() {
     voiceChatService.initialize(
       {
         language: "en-US",
-        confidenceThreshold: 0.6,
+        confidenceThreshold: 0.3, // Lowered from 0.6 to 0.3 for better acceptance
       },
       {
         onTranscript: (text, isFinal) => {

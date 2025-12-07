@@ -49,7 +49,7 @@ class VoiceChatService {
     interimResults: true,
     maxAlternatives: 1,
     continuous: true,
-    confidenceThreshold: 0.65,
+    confidenceThreshold: 0.3, // Lowered from 0.65 to 0.3 for better acceptance rate
   };
   private lastSpeechTimestamp = 0;
   private speechTimeoutId: number | null = null;
@@ -309,8 +309,9 @@ class VoiceChatService {
         length: transcript.length
       });
 
-      // Filter out low-confidence results to improve accuracy
-      if (confidence && confidence < (this.config.confidenceThreshold || 0.5)) {
+      // Only filter by confidence for FINAL results
+      // Interim results naturally have low confidence, so we accept them all
+      if (isFinal && confidence && confidence < (this.config.confidenceThreshold || 0.3)) {
         console.log(`[VoiceChat] ⚠️ REJECTED: Low confidence ${confidence.toFixed(2)} < ${this.config.confidenceThreshold} - "${transcript}"`);
         return;
       }
