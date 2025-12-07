@@ -169,15 +169,10 @@ class VoiceChatService {
       // Check confidence first for final results
       if (isFinal && confidence && confidence < (this.config.confidenceThreshold || 0.3)) {
         console.log(`[VoiceChat] Low confidence: ${confidence.toFixed(2)}`);
-        return; // Don't set pending flag if confidence is low
+        return;
       }
 
-      // NOW set the flag ONLY for valid final transcripts
-      if (isFinal) {
-        this.hasPendingTranscript = true;
-        console.log("[VoiceChat] ⏸️ Final transcript detected - blocking auto-restart");
-      }
-
+      // Pass transcript to callback immediately - let the UI handle timing
       if (this.callbacks.onTranscript) {
         this.callbacks.onTranscript(transcript.trim(), isFinal);
       }
@@ -196,12 +191,7 @@ class VoiceChatService {
     };
 
     this.recognition.onend = () => {
-      console.log("[VoiceChat] Recognition ended", {
-        hasPending: this.hasPendingTranscript,
-        manualStop: this.manualStop,
-        isSpeaking: this.isSpeaking,
-        state: this.state
-      });
+      console.log("[VoiceChat] Recognition ended");
       
       // NO AUTO-RESTART - External code must call resumeListening()
       // This prevents all race conditions and loops
@@ -393,9 +383,6 @@ class VoiceChatService {
 
   resumeListening(): void {
     console.log("[VoiceChat] resumeListening() called");
-    
-    // Clear the pending flag
-    this.hasPendingTranscript = false;
     
     // Always restart - no conditions needed since we're fully manual now
     if (this.state === "listening" && !this.isSpeaking) {
