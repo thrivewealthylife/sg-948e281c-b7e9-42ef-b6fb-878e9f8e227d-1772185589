@@ -3,6 +3,7 @@ import { Facebook, Twitter, Instagram, Linkedin, Youtube, Mail } from "lucide-re
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/contexts/I18nContext";
+import { useState, useEffect } from "react";
 
 interface FooterProps {
   className?: string;
@@ -10,7 +11,11 @@ interface FooterProps {
 
 export function Footer({ className }: FooterProps) {
   const { t } = useI18n();
-  const currentYear = new Date().getFullYear();
+  const [currentYear, setCurrentYear] = useState<number | null>(null);
+
+  useEffect(() => {
+    setCurrentYear(new Date().getFullYear());
+  }, []);
 
   const footerLinks = {
     product: [
