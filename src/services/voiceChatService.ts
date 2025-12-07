@@ -474,8 +474,7 @@ class VoiceChatService {
     if (this.state !== "idle") {
       console.warn("[VoiceChat] ⚠️ Already active (state: " + this.state + "), stopping first...");
       await this.stop();
-      // Wait a bit for cleanup
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise(resolve => setTimeout(resolve, 500));
     }
 
     // Stop any ongoing TTS
@@ -525,28 +524,37 @@ class VoiceChatService {
       try {
         this.recognition.stop();
         this.recognitionActive = false;
-        await new Promise(resolve => setTimeout(resolve, 300));
+        await new Promise(resolve => setTimeout(resolve, 500));
       } catch (e) {
         console.log("[VoiceChat] ℹ️ Stop before start (expected):", e);
       }
     }
 
+    // 🎯 CRITICAL FIX: Start recognition synchronously in try-catch
     try {
-      console.log("[VoiceChat] 🎤 Calling recognition.start()...");
+      console.log("[VoiceChat] 🎤 Starting recognition NOW...");
       console.log("[VoiceChat] 📊 Recognition config:", {
         continuous: this.recognition.continuous,
         interimResults: this.recognition.interimResults,
         lang: this.recognition.lang
       });
       
+      // Start recognition - this MUST be synchronous
       this.recognition.start();
       console.log("[VoiceChat] ✅ Recognition.start() called successfully");
       
-      // Wait a moment to see if onstart fires
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // Wait for onstart event to fire
+      let startCheckAttempts = 0;
+      const maxAttempts = 10; // 2 seconds max wait
+      
+      while (!this.recognitionActive && startCheckAttempts < maxAttempts) {
+        await new Promise(resolve => setTimeout(resolve, 200));
+        startCheckAttempts++;
+        console.log(`[VoiceChat] Waiting for recognition to start... (${startCheckAttempts}/${maxAttempts})`);
+      }
       
       if (!this.recognitionActive) {
-        console.error("[VoiceChat] ❌ Recognition didn't start - onstart never fired!");
+        console.error("[VoiceChat] ❌ Recognition didn't start - onstart never fired after 2 seconds!");
         console.error("[VoiceChat] This could mean:");
         console.error("  - Microphone permission not granted");
         console.error("  - Another app is using the microphone");
@@ -584,6 +592,57 @@ class VoiceChatService {
     });
 
     console.log("[VoiceChat] ✅ Start sequence complete - should be listening now!");
+  }
+
+  /**
+   * Test if microphone is working
+   */
+  async testMicrophone(): Promise<{ working: boolean; error?: string }> {
+    try {
+      console.log("[VoiceChat] 🧪 Testing microphone...");
+      
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        } 
+      });
+      
+      console.log("[VoiceChat] ✅ Microphone access granted");
+      console.log("[VoiceChat] Audio tracks:", stream.getAudioTracks().map(t => ({
+        label: t.label,
+        enabled: t.enabled,
+        muted: t.muted,
+        readyState: t.readyState,
+        settings: t.getSettings()
+      })));
+      
+      // Test audio levels
+      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const source = audioContext.createMediaStreamSource(stream);
+      const analyser = audioContext.createAnalyser();
+      analyser.fftSize = 256;
+      source.connect(analyser);
+      
+      const dataArray = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(dataArray);
+      const average = dataArray.reduce((sum, value) => sum + value, 0) / dataArray.length;
+      
+      console.log("[VoiceChat] 📊 Audio level:", average);
+      
+      // Cleanup
+      stream.getTracks().forEach(track => track.stop());
+      await audioContext.close();
+      
+      return { working: true };
+    } catch (error) {
+      console.error("[VoiceChat] ❌ Microphone test failed:", error);
+      return { 
+        working: false, 
+        error: error instanceof Error ? error.message : String(error) 
+      };
+    }
   }
 
   async stop(): Promise<void> {
