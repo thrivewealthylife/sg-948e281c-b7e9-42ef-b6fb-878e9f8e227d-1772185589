@@ -452,10 +452,16 @@ export default function AICoachPage() {
   const toggleListening = useCallback(async () => {
     if (!voiceChatService.isSupported()) {
       console.warn("[AI Coach] Voice chat not supported");
+      alert("Voice chat is not supported in this browser. Please use Chrome, Edge, or Safari.");
       return;
     }
 
-    console.log("[AI Coach] 🎤 toggleListening called, current state:", listening);
+    console.log("[AI Coach] 🎤 toggleListening called");
+    console.log("[AI Coach] Current state:", {
+      listening,
+      voiceState: voiceChatService.getState(),
+      isActive: voiceChatService.isActive()
+    });
 
     if (listening) {
       // Stop listening
@@ -471,15 +477,37 @@ export default function AICoachPage() {
       console.log("[AI Coach] ✅ Voice chat stopped");
     } else {
       // Start listening with language support
-      console.log("[AI Coach] Starting voice chat for user:", user?.id, "language:", language);
+      console.log("[AI Coach] Starting voice chat...");
+      console.log("[AI Coach] User:", user?.id);
+      console.log("[AI Coach] Language:", language);
+      
       try {
         // Pass language to voice chat service
         await voiceChatService.start(user?.id, null, language as 'en' | 'fr' | 'es' | 'ar');
-        setListening(true);
-        console.log("[AI Coach] ✅ Voice chat started successfully");
+        
+        // Verify it actually started
+        const finalState = voiceChatService.getState();
+        console.log("[AI Coach] Final state after start:", finalState);
+        
+        if (finalState === "listening") {
+          setListening(true);
+          console.log("[AI Coach] ✅ Voice chat started successfully");
+        } else {
+          console.error("[AI Coach] ❌ Voice chat didn't start - state is:", finalState);
+          setListening(false);
+          alert("Failed to start voice chat. Please check microphone permissions and try again.");
+        }
       } catch (error) {
         console.error("[AI Coach] ❌ Failed to start voice chat:", error);
         setListening(false);
+        
+        let errorMessage = "Failed to start voice chat. ";
+        if (error instanceof Error) {
+          errorMessage += error.message;
+        } else {
+          errorMessage += "Please check microphone permissions.";
+        }
+        alert(errorMessage);
       }
     }
   }, [listening, user?.id, language]);
