@@ -1,8 +1,9 @@
 /**
- * Voice Chat Service - SIMPLIFIED VERSION
+ * Voice Chat Service - CORRECTED VERSION
  * 
- * Simple rule: Recognition is ONLY active when state = "listening"
- * During AI speech, recognition is completely OFF.
+ * CORRECT FLOW:
+ * - When USER talks → Recognition ON (we need to hear them!)
+ * - When AI talks → Recognition OFF (don't hear ourselves!)
  */
 
 import { hybridTtsService, TTSPreferences } from "./hybridTtsService";
@@ -100,7 +101,6 @@ class VoiceChatService {
         };
       }
 
-      // Default based on plan
       const tier = profile?.plan || "free";
       return {
         provider: tier === "free" ? "browser" : "openai",
@@ -139,17 +139,16 @@ class VoiceChatService {
       return;
     }
 
-    // Create recognition
     const SpeechRecognition = (window as any).webkitSpeechRecognition || (window as any).SpeechRecognition;
     this.recognition = new SpeechRecognition();
     this.recognition.continuous = true;
     this.recognition.interimResults = true;
     this.recognition.lang = this.config.language || "en-US";
 
-    // SIMPLE RULE: Only process results when state = "listening"
+    // ✅ CORRECT: Only process when LISTENING (user is talking)
     this.recognition.onresult = (event: any) => {
       if (this.state !== "listening") {
-        console.log(`[VoiceChat] Ignoring transcript (state: ${this.state})`);
+        console.log(`[VoiceChat] ⛔ Ignoring transcript - not listening (state: ${this.state})`);
         return;
       }
 
@@ -172,7 +171,7 @@ class VoiceChatService {
       console.error("[VoiceChat] Error:", event.error);
       
       if (event.error === "no-speech") {
-        return; // Normal, just means silence
+        return;
       }
 
       if (this.callbacks.onError) {
@@ -183,7 +182,7 @@ class VoiceChatService {
     this.recognition.onend = () => {
       console.log("[VoiceChat] Recognition ended");
       
-      // Auto-restart ONLY if we're supposed to be listening
+      // ✅ CORRECT: Only restart if we SHOULD be listening
       if (this.state === "listening") {
         if (this.restartTimeout) {
           clearTimeout(this.restartTimeout);
@@ -191,7 +190,7 @@ class VoiceChatService {
         
         this.restartTimeout = window.setTimeout(() => {
           if (this.state === "listening") {
-            console.log("[VoiceChat] Auto-restarting...");
+            console.log("[VoiceChat] Auto-restarting recognition...");
             try {
               this.recognition?.start();
             } catch (e) {
@@ -202,7 +201,6 @@ class VoiceChatService {
       }
     };
 
-    // Setup audio context for visualization
     try {
       this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
       this.mediaStream = await navigator.mediaDevices.getUserMedia({ 
@@ -238,7 +236,6 @@ class VoiceChatService {
       await new Promise(resolve => setTimeout(resolve, 200));
     }
 
-    // Fetch TTS preferences
     let ttsPreferences = customTTSPreferences;
     if (!ttsPreferences && userId) {
       ttsPreferences = await this.fetchTTSPreferences(userId, language);
@@ -253,16 +250,15 @@ class VoiceChatService {
       };
     }
 
-    // Start visualization
     this.visualization.start();
     
-    // Set state and start recognition
+    // ✅ CORRECT: Start in LISTENING state so user can talk
     this.setState("listening");
     this.startVolumeMonitoring();
 
     try {
       this.recognition.start();
-      console.log("[VoiceChat] ✅ Recognition started");
+      console.log("[VoiceChat] ✅ Recognition started - ready to listen");
     } catch (error) {
       console.error("[VoiceChat] Failed to start:", error);
       this.setState("idle");
@@ -300,27 +296,36 @@ class VoiceChatService {
   }
 
   /**
-   * SIMPLE: Stop listening, speak response, resume listening
+   * ✅ CORRECT FLOW:
+   * 1. Switch to "speaking" state (stops listening)
+   * 2. Stop recognition so we don't hear ourselves
+   * 3. Play AI response
+   * 4. Wait for audio to finish
+   * 5. Switch back to "listening" state
+   * 6. Restart recognition so user can talk
    */
   async streamAIResponse(
     textStream: AsyncIterable<string>,
     ttsPreferences?: TTSPreferences,
     userMessageContext?: string
   ): Promise<void> {
-    console.log("[VoiceChat] 🎙️ Starting AI response...");
+    console.log("[VoiceChat] 🎙️ AI starting to speak...");
 
-    // STEP 1: Stop listening
+    // ✅ STEP 1: Switch to speaking state IMMEDIATELY
     this.setState("speaking");
+    
+    // ✅ STEP 2: Stop recognition so we don't hear ourselves
     if (this.recognition) {
       try {
         this.recognition.stop();
+        console.log("[VoiceChat] 🛑 Recognition stopped for AI response");
       } catch (e) {
         // Ignore
       }
     }
 
-    // Wait for recognition to fully stop
-    await new Promise(resolve => setTimeout(resolve, 500));
+    // Wait a moment for recognition to fully stop
+    await new Promise(resolve => setTimeout(resolve, 300));
 
     let prefs = ttsPreferences || this.cachedTTSPreferences || {
       provider: "openai",
@@ -338,7 +343,7 @@ class VoiceChatService {
     const activeAudioElements: HTMLAudioElement[] = [];
 
     try {
-      // STEP 2: Play TTS
+      // ✅ STEP 3: Play TTS
       this.streamingCleanup = await this.streamingTts.streamTextToSpeech(textStream, {
         voice: prefs.voiceName || (prefs.provider === "openai" ? "nova" : "EXAVITQu4vr4xnSDxMaL"),
         provider: prefs.provider === "browser" ? "openai" : prefs.provider as "openai" | "elevenlabs",
@@ -357,7 +362,6 @@ class VoiceChatService {
     } catch (error) {
       console.error("[VoiceChat] TTS failed:", error);
       
-      // Fallback to non-streaming
       try {
         let fullText = "";
         for await (const chunk of textStream) {
@@ -372,23 +376,24 @@ class VoiceChatService {
     } finally {
       this.visualization.stop();
 
-      // STEP 3: Wait for all audio to finish
+      // ✅ STEP 4: Wait for ALL audio to finish
       console.log("[VoiceChat] Waiting for audio to finish...");
       for (const audio of activeAudioElements) {
         await this.waitForAudioToFinish(audio);
       }
 
-      // STEP 4: Wait a bit more for safety
+      // Extra safety delay
       await new Promise(resolve => setTimeout(resolve, 2000));
 
-      // STEP 5: Resume listening
-      console.log("[VoiceChat] Resuming listening...");
+      // ✅ STEP 5: Switch back to listening state
+      console.log("[VoiceChat] 👂 Resuming listening...");
       this.setState("listening");
       
+      // ✅ STEP 6: Restart recognition so user can talk again
       if (this.recognition) {
         try {
           this.recognition.start();
-          console.log("[VoiceChat] ✅ Resumed listening");
+          console.log("[VoiceChat] ✅ Recognition restarted - ready for user input");
         } catch (e) {
           console.error("[VoiceChat] Failed to resume:", e);
         }
