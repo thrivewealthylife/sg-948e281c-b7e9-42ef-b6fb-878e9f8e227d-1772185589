@@ -190,7 +190,7 @@ export const habitsService = {
       // No completions, reset streak
       await supabase
         .from("habits")
-        .update({ current_streak: 0, longest_streak: 0, last_completed: null })
+        .update({ current_streak: 0, longest_streak: 0 })
         .eq("id", habitId);
       return;
     }
@@ -236,13 +236,12 @@ export const habitsService = {
 
     longestStreak = Math.max(longestStreak, currentStreak, 1);
 
-    // Update habit with new streak data
+    // Update habit with new streak data (removed last_completed)
     const { error } = await supabase
       .from("habits")
       .update({
         current_streak: currentStreak,
         longest_streak: longestStreak,
-        last_completed: sortedDates[0],
         updated_at: new Date().toISOString(),
       })
       .eq("id", habitId);
