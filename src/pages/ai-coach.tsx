@@ -412,24 +412,25 @@ export default function AICoachPage() {
         onTranscript: (text, isFinal) => {
           console.log(`[AI Coach] Transcript received: "${text}" (final: ${isFinal})`);
           
-          // Always update input field for live feedback
-          setInput(text);
-          
-          // Only process final results for sending
+          // Show interim results for live feedback
           if (!isFinal) {
+            setInput(text);
             return;
           }
 
-          console.log(`[AI Coach] Final transcript - will send in 1.5s: "${text}"`);
+          // Final result - process it
+          console.log(`[AI Coach] Final transcript received: "${text}"`);
 
           // Clear any existing timeout
           if (transcriptTimeout.current) {
+            console.log("[AI Coach] Clearing existing timeout");
             clearTimeout(transcriptTimeout.current);
             transcriptTimeout.current = null;
           }
 
           // Store the final transcript
           pendingTranscript.current = text;
+          console.log(`[AI Coach] Stored transcript, will send in 1.5s: "${text}"`);
 
           // Wait 1.5s for more speech before sending
           transcriptTimeout.current = window.setTimeout(() => {
