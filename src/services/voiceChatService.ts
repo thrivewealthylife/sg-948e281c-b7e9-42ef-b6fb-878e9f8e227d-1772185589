@@ -210,12 +210,16 @@ class VoiceChatService {
       
       this.audioContext = new AudioContextClass();
       
+      // 🎯 CRITICAL: Verify AudioContext was created successfully
       if (!this.audioContext) {
-        throw new Error("Failed to create AudioContext");
+        throw new Error("Failed to create AudioContext - audioContext is null");
       }
+      
+      console.log("[VoiceChat] AudioContext created, state:", this.audioContext.state);
       
       if (this.audioContext.state === 'suspended') {
         await this.audioContext.resume();
+        console.log("[VoiceChat] AudioContext resumed");
       }
       
       this.mediaStream = await navigator.mediaDevices.getUserMedia({ 
@@ -230,7 +234,19 @@ class VoiceChatService {
         throw new Error("Failed to get media stream");
       }
       
+      console.log("[VoiceChat] Media stream obtained");
+      
+      // 🎯 CRITICAL: Double-check audioContext still exists before using it
+      if (!this.audioContext) {
+        throw new Error("AudioContext became null before creating source");
+      }
+      
       const source = this.audioContext.createMediaStreamSource(this.mediaStream);
+      
+      if (!this.audioContext) {
+        throw new Error("AudioContext became null after creating source");
+      }
+      
       this.analyser = this.audioContext.createAnalyser();
       this.analyser.fftSize = 256;
       
@@ -254,7 +270,7 @@ class VoiceChatService {
         try {
           await this.audioContext.close();
         } catch (e) {
-          // Ignore
+          // Ignore close errors
         }
         this.audioContext = null;
       }
