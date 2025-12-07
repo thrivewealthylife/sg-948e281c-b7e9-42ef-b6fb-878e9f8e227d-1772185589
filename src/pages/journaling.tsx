@@ -611,6 +611,53 @@ export default function JournalingPage() {
           </Card>
         </div>
 
+        {/* 4-up stats in single row - matching gratitude/affirmations format */}
+        <div className="grid grid-cols-4 gap-3">
+          <Card className="shadow-md hover:shadow-lg transition-shadow">
+            <CardContent className="p-4 text-center space-y-1">
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center mx-auto shadow-md">
+                <BookOpen className="w-5 h-5 text-white" />
+              </div>
+              <p className="text-2xl font-bold text-foreground">{totalCount}</p>
+              <p className="text-xs text-muted-foreground">{t("journaling.totalEntries", "Total Entries")}</p>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-md hover:shadow-lg transition-shadow">
+            <CardContent className="p-4 text-center space-y-1">
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center mx-auto shadow-md">
+                <Calendar className="w-5 h-5 text-white" />
+              </div>
+              <p className="text-2xl font-bold text-foreground">
+                {mounted && entries.length > 0 ? Math.ceil((Date.now() - new Date(entries[entries.length - 1].date).getTime()) / (1000 * 60 * 60 * 24)) : 0}
+              </p>
+              <p className="text-xs text-muted-foreground">{t("journaling.daysJournaling", "Days Journaling")}</p>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-md hover:shadow-lg transition-shadow">
+            <CardContent className="p-4 text-center space-y-1">
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center mx-auto shadow-md">
+                <TrendingUp className="w-5 h-5 text-white" />
+              </div>
+              <p className="text-2xl font-bold text-foreground">{entriesThisWeek}</p>
+              <p className="text-xs text-muted-foreground">{t("time.thisWeek", "This Week")}</p>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-md hover:shadow-lg transition-shadow">
+            <CardContent className="p-4 text-center space-y-1">
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center mx-auto shadow-md">
+                <Sparkles className="w-5 h-5 text-white" />
+              </div>
+              <p className="text-2xl font-bold text-foreground">
+                {entries.length > 0 ? Math.round(entries.reduce((sum, e) => sum + e.content.length, 0) / entries.length) : 0}
+              </p>
+              <p className="text-xs text-muted-foreground">{t("journaling.avgWords", "Avg Words")}</p>
+            </CardContent>
+          </Card>
+        </div>
+
         <Button 
           onClick={() => {
             setShowNewEntry(!showNewEntry);
@@ -1051,6 +1098,23 @@ export default function JournalingPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Floating Action Button - Fixed bottom right */}
+      {user && (
+        <button
+          onClick={() => {
+            setShowNewEntry(true);
+            setCurrentPromptKey(writingPromptKeys[Math.floor(Math.random() * writingPromptKeys.length)]);
+            setShowPromptHelper(true);
+            // Scroll to top where the new entry form will appear
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className="fixed bottom-20 right-6 lg:bottom-8 lg:right-8 z-40 w-16 h-16 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary text-white shadow-2xl hover:shadow-3xl hover:scale-110 transition-all duration-300 flex items-center justify-center group"
+          aria-label={t("journaling.newEntry", "New Entry")}
+        >
+          <Plus className="w-8 h-8 group-hover:rotate-90 transition-transform duration-300" />
+        </button>
+      )}
     </AppLayout>
   );
 }
