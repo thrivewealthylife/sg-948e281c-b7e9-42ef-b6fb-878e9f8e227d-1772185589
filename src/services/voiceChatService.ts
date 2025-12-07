@@ -166,16 +166,16 @@ class VoiceChatService {
       const confidence = result[0].confidence;
       const isFinal = result.isFinal;
 
-      // CRITICAL: Set flag IMMEDIATELY on final transcript to block auto-restart
+      // Check confidence first for final results
+      if (isFinal && confidence && confidence < (this.config.confidenceThreshold || 0.3)) {
+        console.log(`[VoiceChat] Low confidence: ${confidence.toFixed(2)}`);
+        return; // Don't set pending flag if confidence is low
+      }
+
+      // NOW set the flag ONLY for valid final transcripts
       if (isFinal) {
         this.hasPendingTranscript = true;
         console.log("[VoiceChat] ⏸️ Final transcript detected - blocking auto-restart");
-      }
-
-      if (isFinal && confidence && confidence < (this.config.confidenceThreshold || 0.3)) {
-        console.log(`[VoiceChat] Low confidence: ${confidence.toFixed(2)}`);
-        this.hasPendingTranscript = false; // Reset if we're rejecting
-        return;
       }
 
       if (this.callbacks.onTranscript) {
@@ -203,20 +203,33 @@ class VoiceChatService {
         state: this.state
       });
       
+      // If we have a pending transcript, DO NOT auto-restart
       if (this.hasPendingTranscript) {
         console.log("[VoiceChat] ⏸️ Paused - waiting for transcript processing");
         return;
       }
       
-      // Only restart if we're actively listening AND didn't manually stop
-      if (this.state === "listening" && !this.manualStop && !this.isSpeaking) {
-        console.log("[VoiceChat] 🔄 Auto-restarting...");
-        setTimeout(() => {
-          if (this.state === "listening" && !this.manualStop && !this.hasPendingTranscript) {
-            this.startRecognition();
-          }
-        }, 100);
+      // If manually stopped, DO NOT auto-restart
+      if (this.manualStop) {
+        console.log("[VoiceChat] ⏸️ Paused - manual stop");
+        return;
       }
+      
+      // If AI is speaking, DO NOT auto-restart
+      if (this.isSpeaking) {
+        console.log("[VoiceChat] ⏸️ Paused - AI speaking");
+        return;
+      }
+      
+      // If state is not listening, DO NOT auto-restart
+      if (this.state !== "listening") {
+        console.log("[VoiceChat] ⏸️ Paused - not in listening state");
+        return;
+      }
+      
+      // Only restart if ALL conditions are met
+      console.log("[VoiceChat] 🔄 Auto-restarting (no pending work)...");
+      this.startRecognition();
     };
 
     // Setup Audio Analysis
@@ -396,11 +409,22 @@ class VoiceChatService {
   }
 
   resumeListening(): void {
-    console.log("[VoiceChat] Resuming listening after transcript processing");
+    console.log("[VoiceChat] resumeListening() called", {
+      hasPending: this.hasPendingTranscript,
+      state: this.state,
+      manualStop: this.manualStop,
+      isSpeaking: this.isSpeaking
+    });
+    
+    // Clear the pending flag
     this.hasPendingTranscript = false;
     
+    // Only restart if conditions are right
     if (this.state === "listening" && !this.manualStop && !this.isSpeaking) {
+      console.log("[VoiceChat] ✅ Restarting recognition...");
       this.startRecognition();
+    } else {
+      console.log("[VoiceChat] ❌ Not restarting - conditions not met");
     }
   }
 
