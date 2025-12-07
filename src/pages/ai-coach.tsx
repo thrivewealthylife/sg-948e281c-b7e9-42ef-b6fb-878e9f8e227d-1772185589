@@ -387,25 +387,37 @@ export default function AICoachPage() {
 
   // Initialize voice chat service
   useEffect(() => {
-    if (!voiceChatService.isSupported() || voiceChatInitialized.current) return;
+    if (!voiceChatService.isSupported()) {
+      console.warn("[AI Coach] Voice chat not supported in this browser");
+      return;
+    }
+    
+    if (voiceChatInitialized.current) {
+      console.log("[AI Coach] Voice chat already initialized");
+      return;
+    }
 
+    console.log("[AI Coach] Setting up voice chat callbacks...");
+    
+    // Just mark as initialized - actual initialization will happen on first start()
+    voiceChatInitialized.current = true;
+    
+    // Set up callbacks only
     voiceChatService.initialize(
       {
         language: "en-US",
-        confidenceThreshold: 0.6, // Higher threshold for better accuracy
+        confidenceThreshold: 0.6,
       },
       {
         onTranscript: (text, isFinal) => {
           console.log(`[AI Coach] Transcript (final: ${isFinal}): "${text}"`);
           
           if (!isFinal) {
-            // Show interim results
             setInput(text);
             pendingTranscript.current = text;
             return;
           }
 
-          // Final transcript - accumulate and wait for silence
           if (transcriptTimeout.current) {
             clearTimeout(transcriptTimeout.current);
           }
@@ -413,7 +425,6 @@ export default function AICoachPage() {
           pendingTranscript.current = text;
           setInput(text);
 
-          // Wait 1.5 seconds of silence before sending
           transcriptTimeout.current = window.setTimeout(() => {
             if (pendingTranscript.current.trim()) {
               console.log("[AI Coach] Sending accumulated transcript:", pendingTranscript.current);
@@ -435,10 +446,7 @@ export default function AICoachPage() {
           setListening(false);
         },
       }
-    ).then(() => {
-      voiceChatInitialized.current = true;
-      console.log("[AI Coach] Voice chat service initialized");
-    }).catch(err => {
+    ).catch(err => {
       console.error("[AI Coach] Failed to initialize voice chat:", err);
     });
 

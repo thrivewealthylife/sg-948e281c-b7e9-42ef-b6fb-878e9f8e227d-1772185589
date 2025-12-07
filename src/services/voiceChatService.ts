@@ -228,7 +228,21 @@ class VoiceChatService {
 
     // Initialize speech recognition
     const SpeechRecognition = (window as any).webkitSpeechRecognition || (window as any).SpeechRecognition;
-    this.recognition = new SpeechRecognition();
+    
+    if (!SpeechRecognition) {
+      console.error("[VoiceChat] ❌ SpeechRecognition API not available!");
+      throw new Error("Speech recognition API not found");
+    }
+    
+    console.log("[VoiceChat] ✅ SpeechRecognition API found, creating instance...");
+    
+    try {
+      this.recognition = new SpeechRecognition();
+      console.log("[VoiceChat] ✅ Recognition object created");
+    } catch (error) {
+      console.error("[VoiceChat] ❌ Failed to create recognition object:", error);
+      throw new Error("Failed to create speech recognition: " + (error instanceof Error ? error.message : String(error)));
+    }
     
     // 🎯 CRITICAL: Configure recognition for reliable continuous listening
     this.recognition.continuous = true; // ALWAYS true for voice chat
@@ -454,14 +468,22 @@ class VoiceChatService {
       language,
       currentState: this.state,
       isInitialized: this.isInitialized,
-      recognitionActive: this.recognitionActive
+      recognitionActive: this.recognitionActive,
+      recognitionExists: !!this.recognition
     });
 
-    if (!this.isInitialized) {
-      console.log("[VoiceChat] Not initialized, initializing now...");
+    // 🎯 CRITICAL: Initialize if not already done
+    if (!this.isInitialized || !this.recognition) {
+      console.log("[VoiceChat] Not initialized or recognition is null, initializing now...");
       try {
         await this.initialize();
         console.log("[VoiceChat] ✅ Initialization complete");
+        
+        // Verify recognition was created
+        if (!this.recognition) {
+          console.error("[VoiceChat] ❌ Recognition still null after initialization!");
+          throw new Error("Failed to create recognition object");
+        }
       } catch (error) {
         console.error("[VoiceChat] ❌ Initialization failed:", error);
         if (this.callbacks.onError) {
