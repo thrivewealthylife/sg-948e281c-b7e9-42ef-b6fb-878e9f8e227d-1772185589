@@ -181,7 +181,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     {
       href: "/journaling",
       icon: Heart,
-      label: t('nav.journal', "Journal"),
+      label: t('nav.journal'),
     },
   ];
 
@@ -547,12 +547,12 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
                   className="flex flex-col items-center justify-center h-full gap-1 w-full rounded-lg"
                 >
                   <Menu className="w-6 h-6" />
-                  <span className="text-xs font-medium">{t('nav.more', "More")}</span>
+                  <span className="text-xs font-medium">{t('nav.more')}</span>
                 </Button>
               </SheetTrigger>
               <SheetContent side="bottom" className="rounded-t-2xl pb-[env(safe-area-inset-bottom)+20px]">
                 <SheetHeader className="text-center">
-                  <SheetTitle>{t('nav.wellnessTools', "Wellness Tools")}</SheetTitle>
+                  <SheetTitle>{t('nav.wellnessTools')}</SheetTitle>
                 </SheetHeader>
                 <div className="grid grid-cols-4 gap-4 p-4">
                   {wellnessTools.map(tool => (
