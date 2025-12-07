@@ -13,8 +13,6 @@ import { hybridTtsService, TTSPreferences } from "./hybridTtsService";
 import { supabase } from "@/integrations/supabase/client";
 import { isAdminRole, isHardcodedAdmin } from "@/lib/admin-whitelist";
 import { getStreamingTtsService, StreamingTtsService } from "./streamingTtsService";
-import { getBackgroundSoundsService } from "./backgroundSoundsService";
-import { getBinauralBeatsService } from "./binauralBeatsService";
 import { getEmotionDetectionService } from "./emotionDetectionService";
 import { getVoiceVisualizationService } from "./voiceVisualizationService";
 import { useI18n } from "@/contexts/I18nContext";
@@ -59,15 +57,12 @@ class VoiceChatService {
   private recognitionActive = false;
   private streamingTts: StreamingTtsService;
   private streamingCleanup: (() => void) | null = null;
-  private meditationMode = false;
   
-  // 🎯 NEW: Audio ducking to prevent feedback loop
+  // 🎯 Audio ducking to prevent feedback loop
   private micGainNode: GainNode | null = null;
   private isSpeaking = false;
   
-  // New services
-  private backgroundSounds = getBackgroundSoundsService();
-  private binauralBeats = getBinauralBeatsService();
+  // Simplified services - only emotion detection and visualization
   private emotionDetection = getEmotionDetectionService();
   private visualization = getVoiceVisualizationService();
 
@@ -99,41 +94,6 @@ class VoiceChatService {
 
   isActive(): boolean {
     return this.state !== "idle";
-  }
-
-  /**
-   * Enable meditation mode for slower, more deliberate speech
-   * Auto-enabled when user taps quick access buttons (affirmation, meditation, gratitude, visualization)
-   */
-  setMeditationMode(enabled: boolean) {
-    console.log("[VoiceChat] Meditation mode:", enabled);
-    this.meditationMode = enabled;
-    
-    // Auto-manage background sounds and binaural beats
-    if (enabled) {
-      console.log("[VoiceChat] 🎵 Starting meditation background sounds...");
-      // Start calming background by default in meditation mode
-      this.backgroundSounds.start("ocean-waves").then(() => {
-        console.log("[VoiceChat] ✅ Background sounds started");
-      }).catch(err => {
-        console.error("[VoiceChat] ❌ Failed to start background sounds:", err);
-      });
-      
-      this.binauralBeats.start("alpha").then(() => {
-        console.log("[VoiceChat] ✅ Binaural beats started");
-      }).catch(err => {
-        console.error("[VoiceChat] ❌ Failed to start binaural beats:", err);
-      });
-    } else {
-      console.log("[VoiceChat] 🔇 Stopping meditation background sounds...");
-      // Stop background sounds when exiting meditation mode
-      this.backgroundSounds.stop();
-      this.binauralBeats.stop();
-    }
-  }
-
-  isMeditationMode(): boolean {
-    return this.meditationMode;
   }
 
   /**
@@ -203,7 +163,7 @@ class VoiceChatService {
       return {
         provider: "browser",
         voiceGender: "female",
-        speed: this.meditationMode ? 0.8 : 1.0,
+        speed: 1.0,
         volume: 1.0,
         language: language || 'en'
       };
@@ -213,7 +173,7 @@ class VoiceChatService {
       provider: "openai",
       voiceGender: "female",
       voiceName: "nova",
-      speed: this.meditationMode ? 0.8 : 1.0,
+      speed: 1.0,
       volume: 1.0,
       language: language || 'en'
     };
@@ -228,9 +188,17 @@ class VoiceChatService {
     console.log("[VoiceChat] Config:", config);
 
     this.config = { ...this.config, ...config };
+    
+    // 🎯 CRITICAL FIX: Preserve existing callbacks and merge with new ones
     if (callbacks) {
       this.callbacks = { ...this.callbacks, ...callbacks };
       console.log("[VoiceChat] ✅ Callbacks updated:", Object.keys(this.callbacks));
+    }
+
+    // Only initialize recognition once
+    if (this.recognition) {
+      console.log("[VoiceChat] Recognition already exists, skipping re-initialization");
+      return;
     }
 
     // Initialize speech recognition
@@ -325,12 +293,14 @@ class VoiceChatService {
         console.log(`[VoiceChat] ✅ ACCEPTED: "${transcript}"`);
       }
 
+      // 🎯 CRITICAL FIX: Always check if callback exists before calling
       if (this.callbacks.onTranscript) {
         console.log(`[VoiceChat] 📞 Calling onTranscript callback (isFinal: ${isFinal})`);
         this.callbacks.onTranscript(transcript.trim(), isFinal);
         console.log(`[VoiceChat] ✅ onTranscript callback completed`);
       } else {
         console.error("[VoiceChat] ❌ onTranscript callback is NOT SET!");
+        console.error("[VoiceChat] Available callbacks:", Object.keys(this.callbacks));
       }
 
       if (isFinal) {
@@ -493,7 +463,8 @@ class VoiceChatService {
       currentState: this.state,
       isInitialized: this.isInitialized,
       recognitionActive: this.recognitionActive,
-      recognitionExists: !!this.recognition
+      recognitionExists: !!this.recognition,
+      callbacksSet: Object.keys(this.callbacks)
     });
 
     // 🎯 CRITICAL: Initialize if not already done
@@ -734,9 +705,7 @@ class VoiceChatService {
     this.stopStreamingTts();
     hybridTtsService.stop();
     
-    // Stop background services
-    this.backgroundSounds.stop();
-    this.binauralBeats.stop();
+    // Stop visualization only
     this.visualization.stop();
 
     // Stop volume monitoring
@@ -894,8 +863,7 @@ class VoiceChatService {
 
     this.stopStreamingTts();
     
-    await this.backgroundSounds.cleanup();
-    await this.binauralBeats.cleanup();
+    // Only cleanup visualization
     await this.visualization.cleanup();
 
     if (this.mediaStream) {
@@ -909,11 +877,11 @@ class VoiceChatService {
     }
 
     this.analyser = null;
-    this.micGainNode = null; // Clean up gain node
+    this.micGainNode = null;
     this.recognition = null;
     this.recognitionActive = false;
     this.isInitialized = false;
-    this.isSpeaking = false; // Reset speaking flag
+    this.isSpeaking = false;
   }
 
   setGreeting(text: string) {
@@ -963,7 +931,7 @@ class VoiceChatService {
       this.resumeAfterSpeech().catch(err => 
         console.error("[VoiceChat] Error in timeout resume:", err)
       );
-    }, 60000); // 60 second safety net
+    }, 60000);
 
     let prefs = ttsPreferences || this.cachedTTSPreferences || {
       provider: "openai",
@@ -973,32 +941,10 @@ class VoiceChatService {
       volume: 1.0,
     };
     
-    // 🎯 Apply meditation mode speed adjustment
-    if (this.meditationMode) {
-      console.log("[VoiceChat] 🧘 Meditation mode - adjusting speech to 0.8x speed");
-      prefs = { ...prefs, speed: 0.8 };
-    }
-    
     // Analyze emotion if user message is provided
     if (userMessageContext) {
       const emotion = this.emotionDetection.analyzeEmotion(userMessageContext);
-      
-      const emotionAdjustedPrefs = this.emotionDetection.applyEmotionToTTS(prefs, emotion);
-      
-      if (this.meditationMode) {
-        const currentSpeed = emotionAdjustedPrefs.speed || 1.0;
-        emotionAdjustedPrefs.speed = Math.min(currentSpeed, 0.8);
-        console.log("[VoiceChat] 🧘 Meditation mode enforced - capping speed at 0.8x");
-      }
-      
-      prefs = emotionAdjustedPrefs;
-      
-      if (this.meditationMode) {
-        const soundscape = this.emotionDetection.getRecommendedSoundscape(emotion.state);
-        if (this.backgroundSounds.getCurrentSoundscape() !== soundscape) {
-           this.backgroundSounds.start(soundscape as any);
-        }
-      }
+      prefs = this.emotionDetection.applyEmotionToTTS(prefs, emotion);
     }
 
     console.log("[VoiceChat] Using TTS provider:", prefs.provider, "voice:", prefs.voiceName, "speed:", prefs.speed);
