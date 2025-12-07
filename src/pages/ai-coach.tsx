@@ -38,20 +38,14 @@ export default function AICoachPage() {
   const [micLevel, setMicLevel] = useState(0);
   const [isDrawerOpen, setDrawerOpen] = useState(false);
   
-  // 🎯 NEW: Exercise completion state - but no popup banner
   const [currentExercise, setCurrentExercise] = useState<CoachingTask | null>(null);
   const [showActionButtons, setShowActionButtons] = useState(false);
   const [actionButtonType, setActionButtonType] = useState<'exercise-followup' | 'redirect' | null>(null);
   
-  // Voice chat state management
   const voiceChatInitialized = useRef(false);
   const pendingTranscript = useRef("");
   const transcriptTimeout = useRef<number | null>(null);
-  
-  // 🎯 NEW: Track TTS completion separately from text streaming
-  const ttsCompletionRef = useRef<Promise<void> | null>(null);
 
-  // Request queuing and cancellation
   const abortControllerRef = useRef<AbortController | null>(null);
   const messageQueueRef = useRef<string[]>([]);
   const isProcessingRef = useRef(false);
@@ -80,14 +74,12 @@ export default function AICoachPage() {
     async (message: string) => {
       if (!message.trim() || !user || !profile) return;
 
-      // Cancel previous request if still in flight
       if (abortControllerRef.current) {
         console.log("[AI Coach] Cancelling previous request");
         abortControllerRef.current.abort();
         abortControllerRef.current = null;
       }
 
-      // Add to queue if already processing
       if (isProcessingRef.current) {
         console.log("[AI Coach] Request queued:", message.substring(0, 50));
         messageQueueRef.current.push(message);
@@ -102,10 +94,8 @@ export default function AICoachPage() {
         timestamp: new Date().toISOString(),
       };
 
-      // Optimistically add user message
       setMessages((prev) => [...prev, userMessage]);
       
-      // Add placeholder for assistant message that we'll stream into
       const assistantPlaceholder: AICoachMessage = {
         role: "assistant",
         content: "",
@@ -121,46 +111,25 @@ export default function AICoachPage() {
       const abortController = new AbortController();
       abortControllerRef.current = abortController;
       
-      // 🎯 Initialize stream adapter for Voice Chat ONLY if voice is active
+      // Simple check: Is voice chat currently active?
+      const isVoiceActive = voiceChatService.getState() === "listening";
       let voiceStreamAdapter: StreamAdapter | null = null;
-      const isVoiceActive = listening || voiceChatService.getState() === "listening" || voiceChatService.getState() === "speaking";
-      
-      console.log("[AI Coach] Voice decision:", {
-        listening,
-        voiceState: voiceChatService.getState(),
-        isVoiceActive
-      });
+
+      console.log("[AI Coach] Voice active:", isVoiceActive);
 
       try {
-        // 1. Start Audio Streaming ONLY if voice chat is active
+        // If voice is active, setup TTS streaming
         if (isVoiceActive) {
-          console.log("[AI Coach] ✅ Voice active - starting audio stream pipe...");
+          console.log("[AI Coach] Setting up voice streaming...");
           voiceStreamAdapter = new StreamAdapter();
           
-          // 🎯 CRITICAL: Store TTS completion promise
-          ttsCompletionRef.current = voiceChatService.streamAIResponse(voiceStreamAdapter, undefined, message)
-            .catch(err => {
-              console.error("[AI Coach] Audio streaming error:", err);
-              // Force resume after audio error
-              setTimeout(() => {
-                if (voiceChatService.getState() !== "listening") {
-                  voiceChatService.resumeAfterSpeech().catch(resumeErr => 
-                    console.error("[AI Coach] Failed to resume after audio error:", resumeErr)
-                  );
-                }
-              }, 500);
-            });
-        } else {
-          console.log("[AI Coach] ⚠️ Voice NOT active - text-only mode");
-          ttsCompletionRef.current = null; // No TTS in text mode
+          // Start TTS streaming (non-blocking)
+          voiceChatService.streamAIResponse(voiceStreamAdapter, undefined, message)
+            .catch(err => console.error("[AI Coach] TTS error:", err));
         }
 
-        // 2. Call Unified AI Brain with streaming
+        // Call AI brain with streaming
         let accumulatedResponse = "";
-        let chunkCount = 0;
-        
-        console.log("[AI Coach] Calling unifiedAIBrain.processMessage with streaming...");
-        console.log("[AI Coach] User language:", language);
         
         const response = await unifiedAIBrain.processMessage(
           message, 
@@ -171,12 +140,9 @@ export default function AICoachPage() {
             onChunk: (chunk) => {
               if (abortController.signal.aborted) return;
               
-              chunkCount++;
               accumulatedResponse += chunk;
               
-              console.log(`[AI Coach] Chunk ${chunkCount}: "${chunk.substring(0, 10)}..." (total: ${accumulatedResponse.length} chars)`);
-              
-              // Update UI message in real-time
+              // Update UI
               setMessages((prev) => {
                 const newMessages = [...prev];
                 const lastMsg = newMessages[newMessages.length - 1];
@@ -186,30 +152,23 @@ export default function AICoachPage() {
                 return newMessages;
               });
               
-              // 🎯 Only push to voice if voice chat is CURRENTLY active
-              const currentlyActive = voiceChatService.getState() === "listening" || voiceChatService.getState() === "speaking";
-              if (voiceStreamAdapter && currentlyActive) {
-                if (chunkCount <= 3) {
-                  console.log(`[AI Coach] 📤 Pushing chunk #${chunkCount} to voice adapter: "${chunk.substring(0, 20)}..."`);
-                }
+              // Send to voice if active
+              if (voiceStreamAdapter && isVoiceActive) {
                 voiceStreamAdapter.push(chunk);
               }
             },
             onTaskDetected: (task, confidence) => {
-              console.log(`[AI Coach] Task detected: ${task} (${confidence.toFixed(2)})`);
+              console.log(`[AI Coach] Task: ${task}`);
               setCurrentExercise(task);
             },
-            // 🎯 NEW: Show action buttons when exercise completes, no popup banner
             onExerciseComplete: (exerciseType) => {
-              console.log(`[AI Coach] ✅ Exercise complete: ${exerciseType}`);
+              console.log(`[AI Coach] Exercise complete: ${exerciseType}`);
               setShowActionButtons(true);
               setActionButtonType('exercise-followup');
               setCurrentExercise(null);
             }
           }
         );
-
-        console.log(`[AI Coach] ✅ Response received: ${chunkCount} chunks, ${response.message.length} chars total`);
 
         if (abortController.signal.aborted) {
           if (voiceStreamAdapter) {
@@ -218,17 +177,14 @@ export default function AICoachPage() {
           return;
         }
 
-        // Close the voice stream after AI response completes
+        // Close voice stream
         if (voiceStreamAdapter) {
           voiceStreamAdapter.close();
         }
 
-        // CRITICAL: Use the final response message, not the accumulated chunks
         const finalMessage = response.message || accumulatedResponse || "I apologize, but I didn't receive a complete response. Please try again.";
-        
-        console.log(`[AI Coach] Final message length: ${finalMessage.length} chars`);
 
-        // Final update to ensure message is complete and correct
+        // Final update
         setMessages((prev) => {
           const newMessages = [...prev];
           const lastMsg = newMessages[newMessages.length - 1];
@@ -238,23 +194,16 @@ export default function AICoachPage() {
           return newMessages;
         });
         
-        // If no chunks were received but we have a final message, show it
-        if (chunkCount === 0 && finalMessage) {
-          console.warn("[AI Coach] ⚠️ No chunks received, but final message exists. Displaying it now.");
-        }
-        
-        // 🎯 NEW: Handle redirect to daily program
         if (response.metadata?.redirectToDailyProgram) {
           setTimeout(() => {
-            console.log("[AI Coach] 🚀 Redirecting to daily program...");
+            console.log("[AI Coach] Redirecting to daily program...");
             router.push("/today");
-          }, 3000); // Redirect after 3 seconds
+          }, 3000);
         }
         
         setConnectionError(null);
 
       } catch (error) {
-        // Close stream on error to prevent hanging
         if (voiceStreamAdapter) {
           voiceStreamAdapter.close();
         }
@@ -272,7 +221,6 @@ export default function AICoachPage() {
 
         setConnectionError(errorContent);
         
-        // Update the placeholder with error message
         setMessages((prev) => {
           const newMessages = [...prev];
           const lastMsg = newMessages[newMessages.length - 1];
@@ -281,40 +229,13 @@ export default function AICoachPage() {
           }
           return newMessages;
         });
-
-        // 🎯 Force resume after error
-        if (listening) {
-          console.log("[AI Coach] Error occurred - forcing resume...");
-          setTimeout(() => {
-            if (voiceChatService.getState() !== "listening") {
-              voiceChatService.resumeAfterSpeech().catch(err => 
-                console.error("[AI Coach] Failed to resume after error:", err)
-              );
-            }
-          }, 1000);
-        }
       } finally {
         setIsLoading(false);
         setShowSlowWarning(false);
         abortControllerRef.current = null;
         isProcessingRef.current = false;
 
-        // 🎯 CRITICAL: Wait for TTS audio to complete before resuming
-        if (ttsCompletionRef.current && listening) {
-          console.log("[AI Coach] ⏳ Text complete - waiting for TTS audio to finish...");
-          try {
-            await ttsCompletionRef.current;
-            console.log("[AI Coach] ✅ TTS audio complete - now safe to resume listening");
-          } catch (ttsError) {
-            console.error("[AI Coach] TTS completion error:", ttsError);
-          } finally {
-            ttsCompletionRef.current = null;
-          }
-        } else if (listening) {
-          console.log("[AI Coach] ℹ️ No TTS was active, resuming immediately");
-        }
-
-        // Process next message in queue
+        // Process queue
         if (messageQueueRef.current.length > 0) {
           const nextMessage = messageQueueRef.current.shift()!;
           console.log("[AI Coach] Processing queued message");
@@ -322,7 +243,7 @@ export default function AICoachPage() {
         }
       }
     },
-    [messages, user, profile, listening, language, router]
+    [messages, user, profile, language, router]
   );
 
   useEffect(() => {
@@ -354,8 +275,6 @@ export default function AICoachPage() {
       ]);
 
       setInitialLoading(false);
-    } else if (user && !profile) {
-      console.log("[AI Coach] Waiting for profile to load...");
     }
   }, [user, profile, language]);
 
@@ -375,64 +294,47 @@ export default function AICoachPage() {
     }
   }, [messages.length, handleSendMessage]);
 
-  // Initialize voice chat service
   useEffect(() => {
     if (!voiceChatService.isSupported()) {
-      console.warn("[AI Coach] Voice chat not supported in this browser");
+      console.warn("[AI Coach] Voice chat not supported");
       return;
     }
     
     if (voiceChatInitialized.current) {
-      console.log("[AI Coach] Voice chat already initialized");
       return;
     }
 
-    console.log("[AI Coach] Setting up voice chat callbacks...");
-    
-    // Just mark as initialized - actual initialization will happen on first start()
+    console.log("[AI Coach] Setting up voice chat...");
     voiceChatInitialized.current = true;
     
-    // Set up callbacks only
     voiceChatService.initialize(
       {
         language: "en-US",
-        confidenceThreshold: 0.3, // Lowered from 0.6 to 0.3 for better acceptance
+        confidenceThreshold: 0.3,
       },
       {
         onTranscript: (text, isFinal) => {
-          console.log(`[AI Coach] Transcript received: "${text}" (final: ${isFinal})`);
-          
-          // Show interim results for live feedback
           if (!isFinal) {
             setInput(text);
             return;
           }
 
-          // Final result - process it
-          console.log(`[AI Coach] Final transcript received: "${text}"`);
+          console.log(`[AI Coach] Final transcript: "${text}"`);
 
-          // Clear any existing timeout
           if (transcriptTimeout.current) {
-            console.log("[AI Coach] Clearing existing timeout");
             clearTimeout(transcriptTimeout.current);
             transcriptTimeout.current = null;
           }
 
-          // Store the final transcript
           pendingTranscript.current = text;
-          console.log(`[AI Coach] Stored transcript, will send in 1.5s: "${text}"`);
 
-          // Wait 1.5s for more speech before sending
           transcriptTimeout.current = window.setTimeout(() => {
             const textToSend = pendingTranscript.current.trim();
-            console.log(`[AI Coach] Timeout triggered - sending: "${textToSend}"`);
             
             if (textToSend) {
               handleSendMessage(textToSend);
               pendingTranscript.current = "";
               setInput("");
-            } else {
-              console.warn("[AI Coach] No text to send after timeout");
             }
           }, 1500);
         },
@@ -440,38 +342,34 @@ export default function AICoachPage() {
           setMicLevel(level);
         },
         onStateChange: (state) => {
-          console.log("[AI Coach] Voice chat state:", state);
-          setListening(state === "listening" || state === "speaking");
+          console.log("[AI Coach] Voice state:", state);
+          setListening(state === "listening");
         },
         onError: (error) => {
-          console.error("[AI Coach] Voice chat error:", error);
+          console.error("[AI Coach] Voice error:", error);
           setListening(false);
         },
       }
     ).catch(err => {
-      console.error("[AI Coach] Failed to initialize voice chat:", err);
+      console.error("[AI Coach] Failed to initialize:", err);
     });
 
     return () => {
       voiceChatService.cleanup().catch(err => {
-        console.error("[AI Coach] Error cleaning up voice chat:", err);
+        console.error("[AI Coach] Cleanup error:", err);
       });
     };
   }, [handleSendMessage]);
 
   const toggleListening = useCallback(async () => {
     if (!voiceChatService.isSupported()) {
-      console.warn("[AI Coach] Voice chat not supported");
       alert("Voice chat is not supported in this browser. Please use Chrome, Edge, or Safari.");
       return;
     }
 
-    console.log("[AI Coach] 🎤 toggleListening called");
-    console.log("[AI Coach] Current state:", voiceChatService.getDebugState());
+    console.log("[AI Coach] Toggle listening");
 
     if (listening) {
-      // Stop listening
-      console.log("[AI Coach] Stopping voice chat...");
       await voiceChatService.stop();
       setListening(false);
       setInput("");
@@ -480,60 +378,27 @@ export default function AICoachPage() {
         clearTimeout(transcriptTimeout.current);
         transcriptTimeout.current = null;
       }
-      console.log("[AI Coach] ✅ Voice chat stopped");
     } else {
-      // Test microphone first
-      console.log("[AI Coach] 🧪 Testing microphone before starting...");
-      const micTest = await voiceChatService.testMicrophone();
-      console.log("[AI Coach] Microphone test result:", micTest);
-      
-      if (!micTest.working) {
-        console.error("[AI Coach] ❌ Microphone not working:", micTest.error);
-        alert(`Microphone not working: ${micTest.error || "Unknown error"}\n\nPlease check:\n1. Microphone is connected\n2. Browser has microphone permission\n3. No other app is using the microphone`);
-        return;
-      }
-
-      // Start listening with language support
-      console.log("[AI Coach] Starting voice chat...");
-      console.log("[AI Coach] User:", user?.id);
-      console.log("[AI Coach] Language:", language);
-      
       try {
-        // Pass language to voice chat service
         await voiceChatService.start(user?.id, null, language as 'en' | 'fr' | 'es' | 'ar');
+        await new Promise(resolve => setTimeout(resolve, 200));
         
-        // Wait a bit for state to settle
-        await new Promise(resolve => setTimeout(resolve, 300));
-        
-        // Verify it actually started
-        const debugState = voiceChatService.getDebugState();
-        console.log("[AI Coach] State after start:", debugState);
-        
-        if (debugState.state === "listening" || debugState.recognitionActive) {
+        if (voiceChatService.getState() === "listening") {
           setListening(true);
-          console.log("[AI Coach] ✅ Voice chat started successfully");
+          console.log("[AI Coach] ✅ Voice started");
         } else {
-          console.error("[AI Coach] ❌ Voice chat didn't start - state:", debugState);
-          setListening(false);
-          alert(`Failed to start voice chat.\n\nDebug info:\n- State: ${debugState.state}\n- Recognition Active: ${debugState.recognitionActive}\n- Initialized: ${debugState.isInitialized}\n\nPlease try again or check console for details.`);
+          console.error("[AI Coach] Failed to start");
+          alert("Failed to start voice chat. Please check microphone permissions.");
         }
       } catch (error) {
-        console.error("[AI Coach] ❌ Failed to start voice chat:", error);
+        console.error("[AI Coach] Start error:", error);
         setListening(false);
-        
-        let errorMessage = "Failed to start voice chat. ";
-        if (error instanceof Error) {
-          errorMessage += error.message;
-        } else {
-          errorMessage += "Please check microphone permissions.";
-        }
-        alert(errorMessage);
+        alert(`Failed to start voice chat: ${error instanceof Error ? error.message : "Unknown error"}`);
       }
     }
   }, [listening, user?.id, language]);
 
   const onSend = () => {
-    // Clear any pending transcript timeout
     if (transcriptTimeout.current) {
       clearTimeout(transcriptTimeout.current);
       transcriptTimeout.current = null;
@@ -569,7 +434,6 @@ export default function AICoachPage() {
     router.push("/today");
   };
 
-  // 🎯 NEW: Action button handlers
   const handleAnotherExercise = () => {
     setShowActionButtons(false);
     handleSendMessage("Yes, I'd like another exercise please.");
@@ -593,7 +457,6 @@ export default function AICoachPage() {
 
   return (
     <div className="flex flex-col h-screen bg-background">
-      {/* Header */}
       <div className="flex-shrink-0 w-full bg-background border-b">
         <div className="max-w-4xl mx-auto">
           <CoachHeader
@@ -604,8 +467,6 @@ export default function AICoachPage() {
           />
         </div>
       </div>
-
-      {/* 🎯 REMOVED: Exercise Complete Banner - too eager and confusing */}
 
       {connectionError && (
         <div className="flex-shrink-0 px-4 py-2">
@@ -633,19 +494,16 @@ export default function AICoachPage() {
           >
             <AlertCircle className="h-4 w-4 text-yellow-600" />
             <AlertDescription className="text-sm text-yellow-800 dark:text-yellow-200">
-              The AI is taking longer than usual ({loadingDuration}s). This might be due to high
-              server load. Your request is still processing...
+              The AI is taking longer than usual ({loadingDuration}s). Your request is still processing...
             </AlertDescription>
           </Alert>
         </div>
       )}
 
-      {/* Message list */}
       <div className="flex-1 overflow-hidden">
         <div className="h-full max-w-4xl mx-auto">
           <MessageList messages={displayMessages} isLoading={isLoading} />
           
-          {/* 🎯 NEW: Interactive action buttons when AI suggests next steps */}
           {showActionButtons && actionButtonType === 'exercise-followup' && (
             <div className="px-4 pb-4 flex gap-2 justify-center">
               <button
@@ -665,7 +523,6 @@ export default function AICoachPage() {
         </div>
       </div>
 
-      {/* ChatComposer */}
       <div className="flex-shrink-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90">
         <div className="max-w-4xl mx-auto">
           <ChatComposer
@@ -681,7 +538,6 @@ export default function AICoachPage() {
         </div>
       </div>
 
-      {/* Disclaimer footer */}
       <div className="flex-shrink-0 border-t bg-background/80 backdrop-blur">
         <div className="max-w-4xl mx-auto px-4 py-2">
           <p className="text-[9px] sm:text-[10px] text-center text-muted-foreground/60 leading-tight">
