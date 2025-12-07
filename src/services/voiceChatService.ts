@@ -302,12 +302,14 @@ class VoiceChatService {
       const confidence = result[0].confidence;
       const isFinal = result.isFinal;
 
-      console.log("[VoiceChat] 🎯 RAW RESULT:", {
-        transcript,
-        confidence: confidence?.toFixed(2) || "N/A",
-        isFinal,
-        length: transcript.length
-      });
+      // Only log final results to reduce console spam
+      if (isFinal) {
+        console.log("[VoiceChat] 🎯 Final result:", {
+          transcript,
+          confidence: confidence?.toFixed(2) || "N/A",
+          length: transcript.length
+        });
+      }
 
       // Only filter by confidence for FINAL results
       // Interim results naturally have low confidence, so we accept them all
@@ -316,7 +318,10 @@ class VoiceChatService {
         return;
       }
 
-      console.log(`[VoiceChat] ✅ ACCEPTED: Transcript (confidence: ${confidence?.toFixed(2) || "N/A"}, final: ${isFinal}): "${transcript}"`);
+      // Only log acceptance for final results
+      if (isFinal) {
+        console.log(`[VoiceChat] ✅ ACCEPTED: "${transcript}"`);
+      }
 
       if (this.callbacks.onTranscript) {
         this.callbacks.onTranscript(transcript.trim(), isFinal);

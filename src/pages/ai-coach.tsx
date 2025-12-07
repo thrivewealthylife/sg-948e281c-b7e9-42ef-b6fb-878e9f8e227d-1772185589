@@ -410,24 +410,32 @@ export default function AICoachPage() {
       },
       {
         onTranscript: (text, isFinal) => {
-          console.log(`[AI Coach] Transcript (final: ${isFinal}): "${text}"`);
+          // Only log final results to reduce console spam
+          if (isFinal) {
+            console.log(`[AI Coach] Final transcript: "${text}"`);
+          }
           
+          // Update input field with current transcript (interim or final)
+          setInput(text);
+          
+          // Only process final results for sending
           if (!isFinal) {
-            setInput(text);
-            pendingTranscript.current = text;
             return;
           }
 
+          // Clear any existing timeout
           if (transcriptTimeout.current) {
             clearTimeout(transcriptTimeout.current);
+            transcriptTimeout.current = null;
           }
 
+          // Accumulate the final transcript
           pendingTranscript.current = text;
-          setInput(text);
 
+          // Wait 1.5s for more speech before sending
           transcriptTimeout.current = window.setTimeout(() => {
             if (pendingTranscript.current.trim()) {
-              console.log("[AI Coach] Sending accumulated transcript:", pendingTranscript.current);
+              console.log("[AI Coach] Sending transcript:", pendingTranscript.current);
               handleSendMessage(pendingTranscript.current);
               pendingTranscript.current = "";
               setInput("");
