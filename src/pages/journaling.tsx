@@ -452,17 +452,19 @@ export default function JournalingPage() {
           </div>
           
           {/* Loading Skeleton */}
-          <div className="grid sm:grid-cols-3 gap-4">
-            {[1, 2, 3].map((i) => (
-              <Card key={i} className="shadow-lg">
-                <CardContent className="pt-6 text-center space-y-2">
-                  <div className="w-12 h-12 rounded-xl bg-muted animate-pulse mx-auto"></div>
-                  <div className="h-8 bg-muted animate-pulse rounded w-16 mx-auto"></div>
-                  <div className="h-4 bg-muted animate-pulse rounded w-24 mx-auto"></div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <Card className="shadow-lg border-2 border-brand-primary/10">
+            <CardContent className="p-6">
+              <div className="grid grid-cols-4 gap-3">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="flex flex-col items-center gap-1">
+                    <div className="w-8 h-8 rounded-xl bg-muted animate-pulse"></div>
+                    <div className="h-8 bg-muted animate-pulse rounded w-16 mt-2"></div>
+                    <div className="h-4 bg-muted animate-pulse rounded w-20 mt-1"></div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
           
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
@@ -564,98 +566,51 @@ export default function JournalingPage() {
           </div>
         </div>
 
-        {/* 4-up stats, same rules as Gratitude */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <Card className="shadow-md hover:shadow-lg transition-shadow">
-            <CardContent className="p-4 text-center space-y-1">
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center mx-auto shadow-md">
-                <BookOpen className="w-5 h-5 text-white" />
-              </div>
-              <p className="text-2xl font-bold text-foreground">{totalCount}</p>
-              <p className="text-xs text-muted-foreground">{t("journaling.totalEntries", "Total Entries")}</p>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-md hover:shadow-lg transition-shadow">
-            <CardContent className="p-4 text-center space-y-1">
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center mx-auto shadow-md">
-                <Calendar className="w-5 h-5 text-white" />
-              </div>
-              <p className="text-2xl font-bold text-foreground">
-                {mounted && entries.length > 0 ? Math.ceil((Date.now() - new Date(entries[entries.length - 1].date).getTime()) / (1000 * 60 * 60 * 24)) : 0}
-              </p>
-              <p className="text-xs text-muted-foreground">{t("journaling.daysJournaling", "Days Journaling")}</p>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-md hover:shadow-lg transition-shadow">
-            <CardContent className="p-4 text-center space-y-1">
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center mx-auto shadow-md">
-                <TrendingUp className="w-5 h-5 text-white" />
-              </div>
-              <p className="text-2xl font-bold text-foreground">{entriesThisWeek}</p>
-              <p className="text-xs text-muted-foreground">{t("time.thisWeek", "This Week")}</p>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-md hover:shadow-lg transition-shadow">
-            <CardContent className="p-4 text-center space-y-1">
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center mx-auto shadow-md">
-                <Sparkles className="w-5 h-5 text-white" />
-              </div>
-              <p className="text-2xl font-bold text-foreground">
-                {entries.length > 0 ? Math.round(entries.reduce((sum, e) => sum + e.content.length, 0) / entries.length) : 0}
-              </p>
-              <p className="text-xs text-muted-foreground">{t("journaling.avgWords", "Avg Words")}</p>
-            </CardContent>
-          </Card>
-        </div>
-
         {/* 4-up stats in single row - matching gratitude/affirmations format */}
         <div className="grid grid-cols-4 gap-3">
-          <Card className="shadow-md hover:shadow-lg transition-shadow">
-            <CardContent className="p-4 text-center space-y-1">
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center mx-auto shadow-md">
-                <BookOpen className="w-5 h-5 text-white" />
-              </div>
+          <div className="flex flex-col items-center gap-1">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center shadow-md">
+              <BookOpen className="w-4 h-4 text-white" />
+            </div>
+            <div className="text-center">
               <p className="text-2xl font-bold text-foreground">{totalCount}</p>
               <p className="text-xs text-muted-foreground">{t("journaling.totalEntries", "Total Entries")}</p>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-md hover:shadow-lg transition-shadow">
-            <CardContent className="p-4 text-center space-y-1">
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center mx-auto shadow-md">
-                <Calendar className="w-5 h-5 text-white" />
-              </div>
+            </div>
+          </div>
+          
+          <div className="flex flex-col items-center gap-1">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-purple-400 to-pink-500 flex items-center justify-center shadow-md">
+              <Calendar className="w-4 h-4 text-white" />
+            </div>
+            <div className="text-center">
               <p className="text-2xl font-bold text-foreground">
                 {mounted && entries.length > 0 ? Math.ceil((Date.now() - new Date(entries[entries.length - 1].date).getTime()) / (1000 * 60 * 60 * 24)) : 0}
               </p>
               <p className="text-xs text-muted-foreground">{t("journaling.daysJournaling", "Days Journaling")}</p>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-md hover:shadow-lg transition-shadow">
-            <CardContent className="p-4 text-center space-y-1">
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center mx-auto shadow-md">
-                <TrendingUp className="w-5 h-5 text-white" />
-              </div>
+            </div>
+          </div>
+          
+          <div className="flex flex-col items-center gap-1">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center shadow-md">
+              <TrendingUp className="w-4 h-4 text-white" />
+            </div>
+            <div className="text-center">
               <p className="text-2xl font-bold text-foreground">{entriesThisWeek}</p>
               <p className="text-xs text-muted-foreground">{t("time.thisWeek", "This Week")}</p>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-md hover:shadow-lg transition-shadow">
-            <CardContent className="p-4 text-center space-y-1">
-              <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center mx-auto shadow-md">
-                <Sparkles className="w-5 h-5 text-white" />
-              </div>
+            </div>
+          </div>
+          
+          <div className="flex flex-col items-center gap-1">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center shadow-md">
+              <Sparkles className="w-4 h-4 text-white" />
+            </div>
+            <div className="text-center">
               <p className="text-2xl font-bold text-foreground">
                 {entries.length > 0 ? Math.round(entries.reduce((sum, e) => sum + e.content.length, 0) / entries.length) : 0}
               </p>
               <p className="text-xs text-muted-foreground">{t("journaling.avgWords", "Avg Words")}</p>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
 
         <Button 
