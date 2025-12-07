@@ -46,6 +46,9 @@ export default function AICoachPage() {
   const voiceChatInitialized = useRef(false);
   const pendingTranscript = useRef("");
   const transcriptTimeout = useRef<number | null>(null);
+  
+  // 🎯 NEW: Track TTS completion separately from text streaming
+  const ttsCompletionRef = useRef<Promise<void> | null>(null);
 
   // Request queuing and cancellation
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -133,8 +136,8 @@ export default function AICoachPage() {
           console.log("[AI Coach] ✅ Voice active - starting audio stream pipe...");
           voiceStreamAdapter = new StreamAdapter();
           
-          // Don't await - runs in parallel
-          voiceChatService.streamAIResponse(voiceStreamAdapter, undefined, message)
+          // 🎯 CRITICAL: Store TTS completion promise
+          ttsCompletionRef.current = voiceChatService.streamAIResponse(voiceStreamAdapter, undefined, message)
             .catch(err => {
               console.error("[AI Coach] Audio streaming error:", err);
               // Force resume after audio error
@@ -148,6 +151,7 @@ export default function AICoachPage() {
             });
         } else {
           console.log("[AI Coach] ⚠️ Voice NOT active - text-only mode");
+          ttsCompletionRef.current = null; // No TTS in text mode
         }
 
         // 2. Call Unified AI Brain with streaming
@@ -295,6 +299,21 @@ export default function AICoachPage() {
         setShowSlowWarning(false);
         abortControllerRef.current = null;
         isProcessingRef.current = false;
+
+        // 🎯 CRITICAL: Wait for TTS audio to complete before resuming
+        if (ttsCompletionRef.current && listening) {
+          console.log("[AI Coach] ⏳ Text complete - waiting for TTS audio to finish...");
+          try {
+            await ttsCompletionRef.current;
+            console.log("[AI Coach] ✅ TTS audio complete - now safe to resume listening");
+          } catch (ttsError) {
+            console.error("[AI Coach] TTS completion error:", ttsError);
+          } finally {
+            ttsCompletionRef.current = null;
+          }
+        } else if (listening) {
+          console.log("[AI Coach] ℹ️ No TTS was active, resuming immediately");
+        }
 
         // Process next message in queue
         if (messageQueueRef.current.length > 0) {
