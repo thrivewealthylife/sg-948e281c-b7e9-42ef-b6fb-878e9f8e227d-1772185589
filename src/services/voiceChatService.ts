@@ -645,6 +645,23 @@ class VoiceChatService {
     }
   }
 
+  /**
+   * Get detailed state information for debugging
+   */
+  getDebugState() {
+    return {
+      state: this.state,
+      recognitionActive: this.recognitionActive,
+      isInitialized: this.isInitialized,
+      recognitionExists: !!this.recognition,
+      recognitionContinuous: this.recognition?.continuous,
+      recognitionLang: this.recognition?.lang,
+      audioContextState: this.audioContext?.state,
+      mediaStreamActive: this.mediaStream?.active,
+      meditationMode: this.meditationMode,
+    };
+  }
+
   async stop(): Promise<void> {
     console.log("[VoiceChat] Stopping voice chat");
     

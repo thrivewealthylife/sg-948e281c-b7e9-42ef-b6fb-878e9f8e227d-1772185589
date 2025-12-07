@@ -457,11 +457,7 @@ export default function AICoachPage() {
     }
 
     console.log("[AI Coach] 🎤 toggleListening called");
-    console.log("[AI Coach] Current state:", {
-      listening,
-      voiceState: voiceChatService.getState(),
-      isActive: voiceChatService.isActive()
-    });
+    console.log("[AI Coach] Current state:", voiceChatService.getDebugState());
 
     if (listening) {
       // Stop listening
@@ -476,6 +472,17 @@ export default function AICoachPage() {
       }
       console.log("[AI Coach] ✅ Voice chat stopped");
     } else {
+      // Test microphone first
+      console.log("[AI Coach] 🧪 Testing microphone before starting...");
+      const micTest = await voiceChatService.testMicrophone();
+      console.log("[AI Coach] Microphone test result:", micTest);
+      
+      if (!micTest.working) {
+        console.error("[AI Coach] ❌ Microphone not working:", micTest.error);
+        alert(`Microphone not working: ${micTest.error || "Unknown error"}\n\nPlease check:\n1. Microphone is connected\n2. Browser has microphone permission\n3. No other app is using the microphone`);
+        return;
+      }
+
       // Start listening with language support
       console.log("[AI Coach] Starting voice chat...");
       console.log("[AI Coach] User:", user?.id);
@@ -485,17 +492,20 @@ export default function AICoachPage() {
         // Pass language to voice chat service
         await voiceChatService.start(user?.id, null, language as 'en' | 'fr' | 'es' | 'ar');
         
-        // Verify it actually started
-        const finalState = voiceChatService.getState();
-        console.log("[AI Coach] Final state after start:", finalState);
+        // Wait a bit for state to settle
+        await new Promise(resolve => setTimeout(resolve, 300));
         
-        if (finalState === "listening") {
+        // Verify it actually started
+        const debugState = voiceChatService.getDebugState();
+        console.log("[AI Coach] State after start:", debugState);
+        
+        if (debugState.state === "listening" || debugState.recognitionActive) {
           setListening(true);
           console.log("[AI Coach] ✅ Voice chat started successfully");
         } else {
-          console.error("[AI Coach] ❌ Voice chat didn't start - state is:", finalState);
+          console.error("[AI Coach] ❌ Voice chat didn't start - state:", debugState);
           setListening(false);
-          alert("Failed to start voice chat. Please check microphone permissions and try again.");
+          alert(`Failed to start voice chat.\n\nDebug info:\n- State: ${debugState.state}\n- Recognition Active: ${debugState.recognitionActive}\n- Initialized: ${debugState.isInitialized}\n\nPlease try again or check console for details.`);
         }
       } catch (error) {
         console.error("[AI Coach] ❌ Failed to start voice chat:", error);
