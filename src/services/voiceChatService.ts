@@ -219,6 +219,11 @@ class VoiceChatService {
       this.audioContext = new AudioContextClass();
       console.log("[VoiceChat] AudioContext created, state:", this.audioContext.state);
       
+      // 🎯 CRITICAL: Verify AudioContext was created successfully
+      if (!this.audioContext) {
+        throw new Error("Failed to create AudioContext");
+      }
+      
       // Resume if suspended (required by some browsers)
       if (this.audioContext.state === 'suspended') {
         await this.audioContext.resume();
@@ -234,6 +239,11 @@ class VoiceChatService {
         } 
       });
       console.log("[VoiceChat] Media stream obtained");
+      
+      // 🎯 CRITICAL: Verify media stream was obtained
+      if (!this.mediaStream) {
+        throw new Error("Failed to obtain media stream");
+      }
       
       // Create audio nodes
       const source = this.audioContext.createMediaStreamSource(this.mediaStream);
@@ -251,7 +261,26 @@ class VoiceChatService {
       console.log("[VoiceChat] Audio analyzer connected with gain control");
     } catch (error) {
       console.error("[VoiceChat] Microphone setup failed:", error);
-      throw error;
+      
+      // Clean up any partially created resources
+      if (this.mediaStream) {
+        this.mediaStream.getTracks().forEach(track => track.stop());
+        this.mediaStream = null;
+      }
+      
+      if (this.audioContext) {
+        try {
+          await this.audioContext.close();
+        } catch (e) {
+          // Ignore close errors
+        }
+        this.audioContext = null;
+      }
+      
+      this.analyser = null;
+      this.gainNode = null;
+      
+      throw new Error(`Failed to initialize audio system: ${error instanceof Error ? error.message : String(error)}`);
     }
 
     this.isInitialized = true;
