@@ -179,7 +179,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
 
   const secondaryNavLinks = [
     {
-      href: "/gratitude",
+      href: "/journaling",
       icon: Heart,
       label: t('nav.journal', "Journal"),
     },
