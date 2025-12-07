@@ -2,10 +2,21 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import Stripe from "stripe";
 import { envStripeSecretKey } from "@/lib/env";
 
+type ValidationResult = {
+  hasRequiredEvents: boolean;
+  missingEvents: string[];
+  isActive: boolean;
+};
+
 type TestResponse = {
   success: boolean;
   message: string;
-  details?: any;
+  details?: {
+    account?: any;
+    webhook?: any;
+    validation?: ValidationResult;
+    [key: string]: any;
+  };
   error?: string;
 };
 
@@ -38,22 +49,26 @@ export default async function handler(
     const webhooks = await stripe.webhookEndpoints.list({ limit: 10 });
     
     // Find the webhook endpoint
-    const productionWebhook = webhooks.data.find(
-      wh => !wh.url.includes("softgen.dev") && !wh.url.includes("localhost")
+    // We look for one that matches a likely production URL pattern or the one recently updated
+    const webhook = webhooks.data.find(
+      wh => !wh.url.includes("localhost") && !wh.url.includes("softgen.dev")
     );
 
-    if (!productionWebhook) {
+    if (!webhook) {
       return res.status(200).json({
         success: false,
-        message: "No production webhook endpoint found",
+        message: "No production webhook endpoint found. Make sure you've updated the URL in Stripe Dashboard to your production domain.",
         details: {
-          account: account.id,
+          account: {
+            id: account.id,
+            email: account.email,
+            country: account.country
+          },
           totalWebhooks: webhooks.data.length,
-          webhooks: webhooks.data.map(wh => ({
+          foundWebhooks: webhooks.data.map(wh => ({
             id: wh.id,
             url: wh.url,
-            status: wh.status,
-            events: wh.enabled_events
+            status: wh.status
           }))
         }
       });
@@ -67,8 +82,14 @@ export default async function handler(
     ];
 
     const missingEvents = requiredEvents.filter(
-      event => !productionWebhook.enabled_events.includes(event)
+      event => !webhook.enabled_events.includes(event as any)
     );
+
+    const validation: ValidationResult = {
+      hasRequiredEvents: missingEvents.length === 0,
+      missingEvents: missingEvents,
+      isActive: webhook.status === "enabled"
+    };
 
     const testResults = {
       account: {
@@ -77,49 +98,23 @@ export default async function handler(
         country: account.country
       },
       webhook: {
-        id: productionWebhook.id,
-        url: productionWebhook.url,
-        status: productionWebhook.status,
-        enabled_events: productionWebhook.enabled_events,
-        api_version: productionWebhook.api_version
+        id: webhook.id,
+        url: webhook.url,
+        status: webhook.status,
+        enabled_events: webhook.enabled_events,
+        api_version: webhook.api_version
       },
-      validation: {
-        hasRequiredEvents: missingEvents.length === 0,
-        missingEvents: missingEvents,
-        isActive: productionWebhook.status === "enabled"
-      }
+      validation
     };
 
-    // Test 4: Send test event to webhook (optional)
-    if (req.query.sendTest === "true") {
-      try {
-        const testEvent = await stripe.webhookEndpoints.createTestEvent(
-          productionWebhook.id,
-          { event_name: "checkout.session.completed" }
-        );
-        
-        testResults.validation = {
-          ...testResults.validation,
-          testEventSent: true,
-          testEventId: testEvent.id
-        };
-      } catch (testError: any) {
-        testResults.validation = {
-          ...testResults.validation,
-          testEventSent: false,
-          testEventError: testError.message
-        };
-      }
-    }
-
     const isFullyConfigured = 
-      testResults.validation.hasRequiredEvents && 
-      testResults.validation.isActive;
+      validation.hasRequiredEvents && 
+      validation.isActive;
 
     return res.status(200).json({
       success: isFullyConfigured,
       message: isFullyConfigured 
-        ? "✅ Webhook is fully configured and ready!"
+        ? "✅ Webhook is fully configured!"
         : "⚠️ Webhook needs configuration adjustments",
       details: testResults
     });
