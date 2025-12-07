@@ -113,26 +113,38 @@ export default function AICoachPage() {
       const abortController = new AbortController();
       abortControllerRef.current = abortController;
       
-      // Initialize stream adapter for Voice Chat
-      const voiceStreamAdapter = new StreamAdapter();
+      // Initialize stream adapter for Voice Chat ONLY if voice is active
+      let voiceStreamAdapter: StreamAdapter | null = null;
+      const shouldUseVoice = listening || voiceChatService.getState() === "listening" || voiceChatService.getState() === "speaking";
+      
+      console.log("[AI Coach] Voice decision:", {
+        listening,
+        voiceState: voiceChatService.getState(),
+        shouldUseVoice
+      });
 
       try {
-        // 1. Start Audio Streaming immediately - adapter will queue chunks
-        console.log("[AI Coach] Starting audio stream pipe...");
-        // We don't await this - it runs in parallel consuming the stream
-        voiceChatService.streamAIResponse(voiceStreamAdapter, undefined, message)
-          .catch(err => {
-            console.error("[AI Coach] Audio streaming error:", err);
-            // 🎯 CRITICAL: If audio streaming fails, force resume listening
-            console.log("[AI Coach] Forcing resume after audio error...");
-            setTimeout(() => {
-              if (voiceChatService.getState() !== "listening") {
-                voiceChatService.resumeAfterSpeech().catch(resumeErr => 
-                  console.error("[AI Coach] Failed to resume after audio error:", resumeErr)
-                );
-              }
-            }, 500);
-          });
+        // 1. Start Audio Streaming ONLY if voice chat is active
+        if (shouldUseVoice) {
+          console.log("[AI Coach] ✅ Voice active - starting audio stream pipe...");
+          voiceStreamAdapter = new StreamAdapter();
+          
+          // Don't await - runs in parallel
+          voiceChatService.streamAIResponse(voiceStreamAdapter, undefined, message)
+            .catch(err => {
+              console.error("[AI Coach] Audio streaming error:", err);
+              // Force resume after audio error
+              setTimeout(() => {
+                if (voiceChatService.getState() !== "listening") {
+                  voiceChatService.resumeAfterSpeech().catch(resumeErr => 
+                    console.error("[AI Coach] Failed to resume after audio error:", resumeErr)
+                  );
+                }
+              }, 500);
+            });
+        } else {
+          console.log("[AI Coach] ⚠️ Voice NOT active - text-only mode");
+        }
 
         // 2. Call Unified AI Brain with streaming
         let accumulatedResponse = "";
@@ -165,32 +177,12 @@ export default function AICoachPage() {
                 return newMessages;
               });
               
-              // 🎯 CRITICAL FIX: Check voice state for EACH chunk dynamically
-              const currentVoiceState = voiceChatService.getState();
-              const isVoiceActive = listening || currentVoiceState === "listening" || currentVoiceState === "speaking";
-              
-              if (chunkCount <= 3) {
-                console.log(`[AI Coach] 🎤 Chunk ${chunkCount} voice check:`, {
-                  listening,
-                  voiceState: currentVoiceState,
-                  isActive: voiceChatService.isActive(),
-                  finalDecision: isVoiceActive
-                });
-              }
-              
-              if (isVoiceActive) {
+              // 🎯 CRITICAL: Only push to voice if voice chat was active at START
+              if (voiceStreamAdapter && shouldUseVoice) {
                 if (chunkCount <= 3) {
                   console.log(`[AI Coach] 📤 Pushing chunk #${chunkCount} to voice adapter: "${chunk.substring(0, 20)}..."`);
                 }
                 voiceStreamAdapter.push(chunk);
-              } else {
-                if (chunkCount === 1) {
-                  console.log(`[AI Coach] ⚠️ NOT pushing to voice adapter:`, {
-                    listening,
-                    currentVoiceState,
-                    isVoiceActive
-                  });
-                }
               }
             },
             onTaskDetected: (task, confidence) => {
@@ -203,12 +195,16 @@ export default function AICoachPage() {
         console.log(`[AI Coach] ✅ Response received: ${chunkCount} chunks, ${response.message.length} chars total`);
 
         if (abortController.signal.aborted) {
-          voiceStreamAdapter.close();
+          if (voiceStreamAdapter) {
+            voiceStreamAdapter.close();
+          }
           return;
         }
 
         // Close the voice stream after AI response completes
-        voiceStreamAdapter.close();
+        if (voiceStreamAdapter) {
+          voiceStreamAdapter.close();
+        }
 
         // CRITICAL: Use the final response message, not the accumulated chunks
         // This ensures we always have the complete, properly formatted response
@@ -235,7 +231,9 @@ export default function AICoachPage() {
 
       } catch (error) {
         // Close stream on error to prevent hanging
-        voiceStreamAdapter.close();
+        if (voiceStreamAdapter) {
+          voiceStreamAdapter.close();
+        }
         
         if (abortController.signal.aborted) {
           return;

@@ -266,8 +266,12 @@ class VoiceChatService {
 
     this.recognition.onresult = (event: any) => {
       // 🎯 CRITICAL: Ignore results while we're speaking to prevent feedback loop
-      if (this.isSpeaking) {
-        console.log("[VoiceChat] ⚠️ BLOCKED: Ignoring transcript while speaking to prevent feedback loop");
+      // Double-check: both flag AND state must allow listening
+      if (this.isSpeaking || this.state === "speaking") {
+        console.log("[VoiceChat] ⚠️ BLOCKED: Ignoring transcript while speaking", {
+          isSpeaking: this.isSpeaking,
+          state: this.state
+        });
         return;
       }
 
@@ -748,15 +752,18 @@ class VoiceChatService {
     
     if (this.recognition) {
       try {
+        // 🎯 NEW: Stop recognition multiple times to ensure it stops
         this.recognition.stop();
+        await new Promise(resolve => setTimeout(resolve, 100));
+        this.recognition.stop(); // Try again
         console.log("[VoiceChat] ✅ Recognition stopped successfully");
       } catch (e) {
         console.warn("[VoiceChat] Error stopping recognition:", e);
       }
     }
     
-    // 🎯 Longer delay to ensure recognition is fully stopped
-    await new Promise(resolve => setTimeout(resolve, 300));
+    // 🎯 Longer delay to ensure recognition is fully stopped (increased from 300ms to 500ms)
+    await new Promise(resolve => setTimeout(resolve, 500));
     console.log("[VoiceChat] 🔇 Pause complete - state is now:", this.state);
   }
 
@@ -774,8 +781,8 @@ class VoiceChatService {
     console.log("[VoiceChat] ✅ Resuming listening after speech");
     
     // 🎯 CRITICAL: Clear speaking flag AFTER longer delay
-    // Wait for audio system to fully clear (increased from 800ms to 2000ms)
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    // Wait for audio system to fully clear (increased from 2000ms to 3000ms)
+    await new Promise(resolve => setTimeout(resolve, 3000));
     
     this.isSpeaking = false;
     console.log("[VoiceChat] ✅ Speaking flag cleared");
