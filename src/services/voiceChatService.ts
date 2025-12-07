@@ -203,33 +203,9 @@ class VoiceChatService {
         state: this.state
       });
       
-      // If we have a pending transcript, DO NOT auto-restart
-      if (this.hasPendingTranscript) {
-        console.log("[VoiceChat] ⏸️ Paused - waiting for transcript processing");
-        return;
-      }
-      
-      // If manually stopped, DO NOT auto-restart
-      if (this.manualStop) {
-        console.log("[VoiceChat] ⏸️ Paused - manual stop");
-        return;
-      }
-      
-      // If AI is speaking, DO NOT auto-restart
-      if (this.isSpeaking) {
-        console.log("[VoiceChat] ⏸️ Paused - AI speaking");
-        return;
-      }
-      
-      // If state is not listening, DO NOT auto-restart
-      if (this.state !== "listening") {
-        console.log("[VoiceChat] ⏸️ Paused - not in listening state");
-        return;
-      }
-      
-      // Only restart if ALL conditions are met
-      console.log("[VoiceChat] 🔄 Auto-restarting (no pending work)...");
-      this.startRecognition();
+      // NO AUTO-RESTART - External code must call resumeListening()
+      // This prevents all race conditions and loops
+      console.log("[VoiceChat] ⏸️ Paused - waiting for external resume");
     };
 
     // Setup Audio Analysis
@@ -409,22 +385,20 @@ class VoiceChatService {
   }
 
   resumeListening(): void {
-    console.log("[VoiceChat] resumeListening() called", {
-      hasPending: this.hasPendingTranscript,
-      state: this.state,
-      manualStop: this.manualStop,
-      isSpeaking: this.isSpeaking
-    });
+    console.log("[VoiceChat] resumeListening() called");
     
     // Clear the pending flag
     this.hasPendingTranscript = false;
     
-    // Only restart if conditions are right
-    if (this.state === "listening" && !this.manualStop && !this.isSpeaking) {
+    // Always restart - no conditions needed since we're fully manual now
+    if (this.state === "listening" && !this.isSpeaking) {
       console.log("[VoiceChat] ✅ Restarting recognition...");
       this.startRecognition();
     } else {
-      console.log("[VoiceChat] ❌ Not restarting - conditions not met");
+      console.log("[VoiceChat] ❌ Cannot restart:", {
+        state: this.state,
+        isSpeaking: this.isSpeaking
+      });
     }
   }
 
