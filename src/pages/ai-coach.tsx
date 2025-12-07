@@ -110,18 +110,6 @@ export default function AICoachPage() {
       setShowSlowWarning(false);
       setConnectionError(null);
 
-      // 🎯 CRITICAL FIX: Check voice chat state MORE carefully
-      const voiceState = voiceChatService.getState();
-      // Check BOTH the component state AND the service state
-      const isVoiceChatActive = listening || voiceState === "listening" || voiceState === "speaking";
-      
-      console.log("[AI Coach] 🎤 Voice chat detection:", {
-        componentListening: listening,
-        serviceState: voiceState,
-        serviceIsActive: voiceChatService.isActive(),
-        finalDecision: isVoiceChatActive
-      });
-
       const abortController = new AbortController();
       abortControllerRef.current = abortController;
       
@@ -129,30 +117,22 @@ export default function AICoachPage() {
       const voiceStreamAdapter = new StreamAdapter();
 
       try {
-        // 1. Start Audio Streaming immediately if voice is active
-        if (isVoiceChatActive) {
-          console.log("[AI Coach] 🎙️ Voice is active, will stream to TTS");
-          console.log("[AI Coach] Starting audio stream pipe...");
-          // We don't await this - it runs in parallel consuming the stream
-          voiceChatService.streamAIResponse(voiceStreamAdapter, undefined, message)
-            .catch(err => {
-              console.error("[AI Coach] Audio streaming error:", err);
-              // 🎯 CRITICAL: If audio streaming fails, force resume listening
-              console.log("[AI Coach] Forcing resume after audio error...");
-              setTimeout(() => {
-                if (voiceChatService.getState() !== "listening") {
-                  voiceChatService.resumeAfterSpeech().catch(resumeErr => 
-                    console.error("[AI Coach] Failed to resume after audio error:", resumeErr)
-                  );
-                }
-              }, 500);
-            });
-        } else {
-          console.warn("[AI Coach] ⚠️ Voice NOT active - text-only mode", {
-            state: voiceState,
-            listening: listening
+        // 1. Start Audio Streaming immediately - adapter will queue chunks
+        console.log("[AI Coach] Starting audio stream pipe...");
+        // We don't await this - it runs in parallel consuming the stream
+        voiceChatService.streamAIResponse(voiceStreamAdapter, undefined, message)
+          .catch(err => {
+            console.error("[AI Coach] Audio streaming error:", err);
+            // 🎯 CRITICAL: If audio streaming fails, force resume listening
+            console.log("[AI Coach] Forcing resume after audio error...");
+            setTimeout(() => {
+              if (voiceChatService.getState() !== "listening") {
+                voiceChatService.resumeAfterSpeech().catch(resumeErr => 
+                  console.error("[AI Coach] Failed to resume after audio error:", resumeErr)
+                );
+              }
+            }, 500);
           });
-        }
 
         // 2. Call Unified AI Brain with streaming
         let accumulatedResponse = "";
@@ -173,7 +153,7 @@ export default function AICoachPage() {
               chunkCount++;
               accumulatedResponse += chunk;
               
-              console.log(`[AI Coach] Chunk ${chunkCount}: "${chunk.substring(0, 30)}..." (total: ${accumulatedResponse.length} chars)`);
+              console.log(`[AI Coach] Chunk ${chunkCount}: "${chunk.substring(0, 10)}..." (total: ${accumulatedResponse.length} chars)`);
               
               // Update UI message in real-time
               setMessages((prev) => {
@@ -185,26 +165,30 @@ export default function AICoachPage() {
                 return newMessages;
               });
               
-              // 🎯 CRITICAL: Check if we should stream to voice
-              // Log detailed reasoning for chunk #1
-              if (chunkCount === 1) {
-                console.log(`[AI Coach] 🎤 Voice streaming decision for chunk #1:`, {
-                  isVoiceChatActive,
+              // 🎯 CRITICAL FIX: Check voice state for EACH chunk dynamically
+              const currentVoiceState = voiceChatService.getState();
+              const isVoiceActive = listening || currentVoiceState === "listening" || currentVoiceState === "speaking";
+              
+              if (chunkCount <= 3) {
+                console.log(`[AI Coach] 🎤 Chunk ${chunkCount} voice check:`, {
                   listening,
-                  voiceState: voiceChatService.getState(),
-                  willPush: isVoiceChatActive
+                  voiceState: currentVoiceState,
+                  isActive: voiceChatService.isActive(),
+                  finalDecision: isVoiceActive
                 });
               }
               
-              if (isVoiceChatActive) {
-                console.log(`[AI Coach] 📤 Pushing chunk #${chunkCount} to voice adapter: "${chunk.substring(0, 20)}..."`);
+              if (isVoiceActive) {
+                if (chunkCount <= 3) {
+                  console.log(`[AI Coach] 📤 Pushing chunk #${chunkCount} to voice adapter: "${chunk.substring(0, 20)}..."`);
+                }
                 voiceStreamAdapter.push(chunk);
               } else {
                 if (chunkCount === 1) {
                   console.log(`[AI Coach] ⚠️ NOT pushing to voice adapter:`, {
-                    isVoiceChatActive,
-                    componentListening: listening,
-                    serviceState: voiceChatService.getState()
+                    listening,
+                    currentVoiceState,
+                    isVoiceActive
                   });
                 }
               }
@@ -298,7 +282,7 @@ export default function AICoachPage() {
         });
 
         // 🎯 Force resume after error
-        if (isVoiceChatActive) {
+        if (listening) {
           console.log("[AI Coach] Error occurred - forcing resume...");
           setTimeout(() => {
             if (voiceChatService.getState() !== "listening") {
@@ -313,48 +297,6 @@ export default function AICoachPage() {
         setShowSlowWarning(false);
         abortControllerRef.current = null;
         isProcessingRef.current = false;
-
-        // 🎯 CRITICAL: Multi-layer safety net for resume
-        if (isVoiceChatActive) {
-          const currentState = voiceChatService.getState();
-          console.log("[AI Coach] Finally block - current voice state:", currentState);
-          
-          if (currentState !== "listening") {
-            console.log("[AI Coach] State not listening - scheduling forced resume...");
-            
-            // Try immediate resume
-            setTimeout(() => {
-              if (voiceChatService.getState() !== "listening") {
-                console.log("[AI Coach] Immediate resume attempt...");
-                voiceChatService.resumeAfterSpeech().catch(err => 
-                  console.error("[AI Coach] Immediate resume failed:", err)
-                );
-              }
-            }, 500);
-            
-            // Backup resume after 2 seconds
-            setTimeout(() => {
-              if (voiceChatService.getState() !== "listening") {
-                console.log("[AI Coach] 🚨 Backup resume attempt...");
-                voiceChatService.resumeAfterSpeech().catch(err => 
-                  console.error("[AI Coach] Backup resume failed:", err)
-                );
-              }
-            }, 2000);
-            
-            // Last resort after 5 seconds
-            setTimeout(() => {
-              if (voiceChatService.getState() !== "listening") {
-                console.error("[AI Coach] 🚨🚨 LAST RESORT - forcing voice chat restart");
-                voiceChatService.stop().then(() => {
-                  return voiceChatService.start(user?.id, null, language as 'en' | 'fr' | 'es' | 'ar');
-                }).catch(err => {
-                  console.error("[AI Coach] Last resort restart failed:", err);
-                });
-              }
-            }, 5000);
-          }
-        }
 
         // Process next message in queue
         if (messageQueueRef.current.length > 0) {
