@@ -224,7 +224,12 @@ class VoiceChatService {
     console.log("[VoiceChat] Config:", config);
 
     this.config = { ...this.config, ...config };
-    this.callbacks = { ...callbacks };
+    // 🎯 CRITICAL FIX: Merge callbacks instead of replacing them
+    // This preserves callbacks from previous initialization
+    if (callbacks) {
+      this.callbacks = { ...this.callbacks, ...callbacks };
+      console.log("[VoiceChat] ✅ Callbacks updated:", Object.keys(this.callbacks));
+    }
 
     // Initialize speech recognition
     const SpeechRecognition = (window as any).webkitSpeechRecognition || (window as any).SpeechRecognition;
@@ -323,8 +328,13 @@ class VoiceChatService {
         console.log(`[VoiceChat] ✅ ACCEPTED: "${transcript}"`);
       }
 
+      // 🎯 CRITICAL: Check if callback exists before calling
       if (this.callbacks.onTranscript) {
+        console.log(`[VoiceChat] 📞 Calling onTranscript callback (isFinal: ${isFinal})`);
         this.callbacks.onTranscript(transcript.trim(), isFinal);
+        console.log(`[VoiceChat] ✅ onTranscript callback completed`);
+      } else {
+        console.error("[VoiceChat] ❌ onTranscript callback is NOT SET!");
       }
 
       // Update last speech timestamp
