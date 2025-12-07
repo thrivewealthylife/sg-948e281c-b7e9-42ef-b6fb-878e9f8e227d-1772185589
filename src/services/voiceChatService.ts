@@ -203,25 +203,28 @@ class VoiceChatService {
 
     // Setup Audio Analysis
     try {
+      // Create AudioContext
       const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioContextClass) {
-        throw new Error("AudioContext not supported");
+        throw new Error("AudioContext not supported in this browser");
       }
       
       this.audioContext = new AudioContextClass();
       
-      // 🎯 CRITICAL: Verify AudioContext was created successfully
+      // CRITICAL: Verify AudioContext was created successfully
       if (!this.audioContext) {
-        throw new Error("Failed to create AudioContext - audioContext is null");
+        throw new Error("Failed to create AudioContext - constructor returned null");
       }
       
       console.log("[VoiceChat] AudioContext created, state:", this.audioContext.state);
       
+      // Resume if suspended
       if (this.audioContext.state === 'suspended') {
         await this.audioContext.resume();
-        console.log("[VoiceChat] AudioContext resumed");
+        console.log("[VoiceChat] AudioContext resumed, state:", this.audioContext.state);
       }
       
+      // Get microphone access
       this.mediaStream = await navigator.mediaDevices.getUserMedia({ 
         audio: {
           echoCancellation: true,
@@ -231,32 +234,37 @@ class VoiceChatService {
       });
       
       if (!this.mediaStream) {
-        throw new Error("Failed to get media stream");
+        throw new Error("Failed to get media stream from microphone");
       }
       
       console.log("[VoiceChat] Media stream obtained");
       
-      // 🎯 CRITICAL: Double-check audioContext still exists before using it
+      // CRITICAL: Double-check audioContext still exists before creating nodes
       if (!this.audioContext) {
-        throw new Error("AudioContext became null before creating source");
+        throw new Error("AudioContext became null after media stream creation");
       }
       
+      // Create audio source from microphone
       const source = this.audioContext.createMediaStreamSource(this.mediaStream);
       
+      // CRITICAL: Verify audioContext again after creating source
       if (!this.audioContext) {
-        throw new Error("AudioContext became null after creating source");
+        throw new Error("AudioContext became null after creating media stream source");
       }
       
+      // Create analyser node
       this.analyser = this.audioContext.createAnalyser();
       this.analyser.fftSize = 256;
       
+      // Create gain node for volume control
       this.gainNode = this.audioContext.createGain();
       this.gainNode.gain.value = 1.0;
       
+      // Connect audio nodes
       source.connect(this.gainNode);
       this.gainNode.connect(this.analyser);
       
-      console.log("[VoiceChat] Audio setup complete");
+      console.log("[VoiceChat] Audio pipeline connected successfully");
     } catch (error) {
       console.error("[VoiceChat] Audio setup failed:", error);
       
@@ -269,11 +277,14 @@ class VoiceChatService {
       if (this.audioContext) {
         try {
           await this.audioContext.close();
-        } catch (e) {
-          // Ignore close errors
+        } catch (closeError) {
+          console.error("[VoiceChat] Failed to close AudioContext:", closeError);
         }
         this.audioContext = null;
       }
+      
+      this.analyser = null;
+      this.gainNode = null;
       
       throw new Error(`Audio initialization failed: ${error instanceof Error ? error.message : String(error)}`);
     }
