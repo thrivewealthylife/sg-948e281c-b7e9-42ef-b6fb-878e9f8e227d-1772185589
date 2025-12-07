@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,8 +22,14 @@ export default function DebugAdminFlow() {
   const [dbProfile, setDbProfile] = useState<any>(null);
   const [authUser, setAuthUser] = useState<any>(null);
   const [logs, setLogs] = useState<string[]>([]);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const addLog = (message: string) => {
+    if (!mounted) return; // Don't generate timestamps during SSR
     const timestamp = new Date().toLocaleTimeString();
     setLogs(prev => [`[${timestamp}] ${message}`, ...prev]);
     console.log(`[Debug] ${message}`);
