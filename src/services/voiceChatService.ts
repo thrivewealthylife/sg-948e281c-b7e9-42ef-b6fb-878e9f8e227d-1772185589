@@ -211,9 +211,9 @@ class VoiceChatService {
       
       this.audioContext = new AudioContextClass();
       
-      // CRITICAL: Verify AudioContext was created successfully
+      // Verify AudioContext was created successfully
       if (!this.audioContext) {
-        throw new Error("Failed to create AudioContext - constructor returned null");
+        throw new Error("Failed to create AudioContext");
       }
       
       console.log("[VoiceChat] AudioContext created, state:", this.audioContext.state);
@@ -221,7 +221,7 @@ class VoiceChatService {
       // Resume if suspended
       if (this.audioContext.state === 'suspended') {
         await this.audioContext.resume();
-        console.log("[VoiceChat] AudioContext resumed, state:", this.audioContext.state);
+        console.log("[VoiceChat] AudioContext resumed");
       }
       
       // Get microphone access
@@ -233,30 +233,12 @@ class VoiceChatService {
         } 
       });
       
-      if (!this.mediaStream) {
-        throw new Error("Failed to get media stream from microphone");
-      }
-      
       console.log("[VoiceChat] Media stream obtained");
       
-      // CRITICAL: Double-check audioContext still exists before creating nodes
-      if (!this.audioContext) {
-        throw new Error("AudioContext became null after media stream creation");
-      }
-      
-      // Create audio source from microphone
+      // Create audio pipeline
       const source = this.audioContext.createMediaStreamSource(this.mediaStream);
-      
-      // CRITICAL: Verify audioContext again after creating source
-      if (!this.audioContext) {
-        throw new Error("AudioContext became null after creating media stream source");
-      }
-      
-      // Create analyser node
       this.analyser = this.audioContext.createAnalyser();
       this.analyser.fftSize = 256;
-      
-      // Create gain node for volume control
       this.gainNode = this.audioContext.createGain();
       this.gainNode.gain.value = 1.0;
       
@@ -264,7 +246,7 @@ class VoiceChatService {
       source.connect(this.gainNode);
       this.gainNode.connect(this.analyser);
       
-      console.log("[VoiceChat] Audio pipeline connected successfully");
+      console.log("[VoiceChat] Audio pipeline connected");
     } catch (error) {
       console.error("[VoiceChat] Audio setup failed:", error);
       
