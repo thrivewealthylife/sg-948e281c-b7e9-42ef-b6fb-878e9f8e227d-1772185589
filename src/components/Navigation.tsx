@@ -271,13 +271,13 @@ export function Navigation() {
                         <Link href="/profile" onClick={() => setMobileMenuOpen(false)}>
                           <Button variant="ghost" className="w-full justify-start gap-3">
                             <User className="w-4 h-4" />
-                            {t("user.profile")}
+                            {t("nav.profile")}
                           </Button>
                         </Link>
                         <Link href="/settings" onClick={() => setMobileMenuOpen(false)}>
                           <Button variant="ghost" className="w-full justify-start gap-3">
                             <Settings className="w-4 h-4" />
-                            {t("user.settings")}
+                            {t("nav.settings")}
                           </Button>
                         </Link>
                         <Button 
