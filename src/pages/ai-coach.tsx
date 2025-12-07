@@ -112,13 +112,14 @@ export default function AICoachPage() {
 
       // 🎯 CRITICAL FIX: Check voice chat state MORE carefully
       const voiceState = voiceChatService.getState();
-      const wasListening = voiceState === "listening" || voiceState === "speaking";
+      // Check BOTH the component state AND the service state
+      const isVoiceChatActive = listening || voiceState === "listening" || voiceState === "speaking";
       
-      console.log("[AI Coach] 🎤 Voice chat status:", {
-        state: voiceState,
-        isActive: voiceChatService.isActive(),
-        wasListening,
-        listening: listening
+      console.log("[AI Coach] 🎤 Voice chat detection:", {
+        componentListening: listening,
+        serviceState: voiceState,
+        serviceIsActive: voiceChatService.isActive(),
+        finalDecision: isVoiceChatActive
       });
 
       const abortController = new AbortController();
@@ -129,7 +130,7 @@ export default function AICoachPage() {
 
       try {
         // 1. Start Audio Streaming immediately if voice is active
-        if (wasListening) {
+        if (isVoiceChatActive) {
           console.log("[AI Coach] 🎙️ Voice is active, will stream to TTS");
           console.log("[AI Coach] Starting audio stream pipe...");
           // We don't await this - it runs in parallel consuming the stream
@@ -184,14 +185,27 @@ export default function AICoachPage() {
                 return newMessages;
               });
               
-              // 🎯 CRITICAL FIX: Push to voice adapter if voice was active
-              if (wasListening) {
+              // 🎯 CRITICAL: Check if we should stream to voice
+              // Log detailed reasoning for chunk #1
+              if (chunkCount === 1) {
+                console.log(`[AI Coach] 🎤 Voice streaming decision for chunk #1:`, {
+                  isVoiceChatActive,
+                  listening,
+                  voiceState: voiceChatService.getState(),
+                  willPush: isVoiceChatActive
+                });
+              }
+              
+              if (isVoiceChatActive) {
                 console.log(`[AI Coach] 📤 Pushing chunk #${chunkCount} to voice adapter: "${chunk.substring(0, 20)}..."`);
                 voiceStreamAdapter.push(chunk);
               } else {
-                // Log why we're NOT pushing to voice
                 if (chunkCount === 1) {
-                  console.log(`[AI Coach] ⚠️ NOT pushing to voice adapter - voice not active at start`);
+                  console.log(`[AI Coach] ⚠️ NOT pushing to voice adapter:`, {
+                    isVoiceChatActive,
+                    componentListening: listening,
+                    serviceState: voiceChatService.getState()
+                  });
                 }
               }
             },
@@ -284,7 +298,7 @@ export default function AICoachPage() {
         });
 
         // 🎯 Force resume after error
-        if (wasListening) {
+        if (isVoiceChatActive) {
           console.log("[AI Coach] Error occurred - forcing resume...");
           setTimeout(() => {
             if (voiceChatService.getState() !== "listening") {
@@ -301,7 +315,7 @@ export default function AICoachPage() {
         isProcessingRef.current = false;
 
         // 🎯 CRITICAL: Multi-layer safety net for resume
-        if (wasListening) {
+        if (isVoiceChatActive) {
           const currentState = voiceChatService.getState();
           console.log("[AI Coach] Finally block - current voice state:", currentState);
           
