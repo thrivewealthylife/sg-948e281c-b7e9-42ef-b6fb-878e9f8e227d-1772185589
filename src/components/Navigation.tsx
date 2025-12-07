@@ -107,6 +107,7 @@ export function Navigation() {
     { href: "/explore", label: t("nav.explore"), icon: BookOpen },
     { href: "/ai-coach", label: t("nav.aiCoach"), icon: Sparkles },
     { href: "/stats", label: t("nav.stats"), icon: Star },
+    { href: "/journaling", label: t("nav.journal"), icon: BookText },
   ];
 
   return (
