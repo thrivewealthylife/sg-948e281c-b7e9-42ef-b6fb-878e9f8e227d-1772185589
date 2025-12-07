@@ -322,35 +322,45 @@ export default function AICoachPage() {
       },
       {
         onTranscript: (text, isFinal) => {
+          console.log(`[AI Coach] Transcript: "${text}", isFinal: ${isFinal}`);
+          
           if (!isFinal) {
+            // Show interim results in input field
             setInput(text);
             return;
           }
 
-          console.log(`[AI Coach] Final transcript: "${text}"`);
-
+          // Clear any existing timeout
           if (transcriptTimeout.current) {
             clearTimeout(transcriptTimeout.current);
             transcriptTimeout.current = null;
           }
 
-          pendingTranscript.current = text;
+          // Store the final transcript
+          pendingTranscript.current = text.trim();
+          console.log(`[AI Coach] Stored final transcript: "${pendingTranscript.current}"`);
 
+          // Send after a brief delay to allow for multiple final results
           transcriptTimeout.current = window.setTimeout(() => {
-            const textToSend = pendingTranscript.current.trim();
+            const textToSend = pendingTranscript.current;
+            
+            console.log(`[AI Coach] Sending transcript: "${textToSend}"`);
             
             if (textToSend) {
-              console.log("[AI Coach] Sending transcript");
+              setInput(textToSend); // Show what we're sending
               handleSendMessage(textToSend);
               pendingTranscript.current = "";
-              setInput("");
-              // NOTE: handleSendMessage will manage resumeListening after AI response
+              
+              // Clear input after sending
+              setTimeout(() => setInput(""), 500);
             } else {
               // If transcript is empty, resume listening immediately
               console.log("[AI Coach] Empty transcript - resuming listening");
               voiceChatService.resumeListening();
             }
-          }, 1500);
+            
+            transcriptTimeout.current = null;
+          }, 1000); // Reduced from 1500ms to 1000ms for faster response
         },
         onVolumeChange: (level) => {
           setMicLevel(level);
@@ -369,6 +379,13 @@ export default function AICoachPage() {
     });
 
     return () => {
+      // Cleanup on unmount
+      if (transcriptTimeout.current) {
+        clearTimeout(transcriptTimeout.current);
+        transcriptTimeout.current = null;
+      }
+      pendingTranscript.current = "";
+      
       voiceChatService.cleanup().catch(err => {
         console.error("[AI Coach] Cleanup error:", err);
       });
