@@ -103,7 +103,10 @@ export function Navigation() {
     { href: "/", label: t("nav.home"), icon: Home },
     { href: "/pillars", label: t("nav.pillars"), icon: BookOpen },
     { href: "/today", label: t("nav.today"), icon: Calendar },
-    { href: "/journaling", label: t("nav.journal"), icon: BookText },
+    { href: "/transformation-journeys", label: t("nav.journeys"), icon: Sparkles },
+    { href: "/explore", label: t("nav.explore"), icon: BookOpen },
+    { href: "/ai-coach", label: t("nav.aiCoach"), icon: Sparkles },
+    { href: "/stats", label: t("nav.stats"), icon: Star },
   ];
 
   return (
@@ -124,31 +127,46 @@ export function Navigation() {
 
         {/* Desktop Navigation */}
         <nav className="hidden lg:flex items-center gap-1">
-          {mainNavItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link key={item.href} href={item.href}>
-                <Button variant="ghost" size="sm" className="gap-2">
-                  <Icon className="w-4 h-4" />
-                  {item.label}
-                </Button>
-              </Link>
-            );
-          })}
-          
-          {/* Journeys Link */}
+          <Link href="/">
+            <Button variant="ghost" size="sm" className="gap-2">
+              <Home className="w-4 h-4" />
+              {t("nav.home")}
+            </Button>
+          </Link>
+          <Link href="/pillars">
+            <Button variant="ghost" size="sm" className="gap-2">
+              <BookOpen className="w-4 h-4" />
+              {t("nav.pillars")}
+            </Button>
+          </Link>
+          <Link href="/today">
+            <Button variant="ghost" size="sm" className="gap-2">
+              <Calendar className="w-4 h-4" />
+              {t("nav.today")}
+            </Button>
+          </Link>
           <Link href="/transformation-journeys">
             <Button variant="ghost" size="sm" className="gap-2">
               <Sparkles className="w-4 h-4" />
               {t("nav.journeys")}
             </Button>
           </Link>
-
-          {/* Explore Link */}
           <Link href="/explore">
             <Button variant="ghost" size="sm" className="gap-2">
               <BookOpen className="w-4 h-4" />
               {t("nav.explore")}
+            </Button>
+          </Link>
+          <Link href="/ai-coach">
+            <Button variant="ghost" size="sm" className="gap-2">
+              <Sparkles className="w-4 h-4" />
+              {t("nav.aiCoach")}
+            </Button>
+          </Link>
+          <Link href="/stats">
+            <Button variant="ghost" size="sm" className="gap-2">
+              <Star className="w-4 h-4" />
+              {t("nav.stats")}
             </Button>
           </Link>
         </nav>
@@ -198,34 +216,6 @@ export function Navigation() {
                           </Link>
                         );
                       })}
-                      
-                      {/* Journeys Link */}
-                      <Link 
-                        href="/transformation-journeys"
-                        onClick={() => setMobileMenuOpen(false)}
-                      >
-                        <Button 
-                          variant="ghost" 
-                          className="w-full justify-start gap-3 h-12"
-                        >
-                          <Sparkles className="w-5 h-5" />
-                          <span className="font-medium">{t("nav.journeys")}</span>
-                        </Button>
-                      </Link>
-
-                      {/* Explore Link */}
-                      <Link 
-                        href="/explore"
-                        onClick={() => setMobileMenuOpen(false)}
-                      >
-                        <Button 
-                          variant="ghost" 
-                          className="w-full justify-start gap-3 h-12"
-                        >
-                          <BookOpen className="w-5 h-5" />
-                          <span className="font-medium">{t("nav.explore")}</span>
-                        </Button>
-                      </Link>
                     </div>
                   </div>
 
