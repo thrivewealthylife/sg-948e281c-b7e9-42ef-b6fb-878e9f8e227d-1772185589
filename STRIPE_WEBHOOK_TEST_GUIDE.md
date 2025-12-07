@@ -9,16 +9,11 @@
 curl -X POST https://YOUR-PRODUCTION-DOMAIN.com/api/test/stripe-webhook-test
 ```
 
-**Test and send a test event:**
-```bash
-curl -X POST "https://YOUR-PRODUCTION-DOMAIN.com/api/test/stripe-webhook-test?sendTest=true"
-```
-
 **Expected Success Response:**
 ```json
 {
   "success": true,
-  "message": "✅ Webhook is fully configured and ready!",
+  "message": "✅ Webhook is fully configured!",
   "details": {
     "account": { "id": "acct_...", "email": "...", "country": "..." },
     "webhook": {
