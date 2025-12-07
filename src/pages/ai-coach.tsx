@@ -127,7 +127,13 @@ export default function AICoachPage() {
           console.log("[AI Coach] Starting audio stream pipe...");
           // We don't await this - it runs in parallel consuming the stream
           voiceChatService.streamAIResponse(voiceStreamAdapter, undefined, message)
-            .catch(err => console.error("[AI Coach] Audio streaming error:", err));
+            .catch(err => {
+              console.error("[AI Coach] Audio streaming error:", err);
+              // 🎯 CRITICAL: If audio streaming fails, resume listening
+              voiceChatService.resumeAfterSpeech().catch(resumeErr => 
+                console.error("[AI Coach] Failed to resume after audio error:", resumeErr)
+              );
+            });
         }
 
         // 2. Call Unified AI Brain with streaming
@@ -256,6 +262,7 @@ export default function AICoachPage() {
 
         // Resume listening after error if we were listening
         if (wasListening) {
+          console.log("[AI Coach] Resuming listening after error...");
           await voiceChatService.resumeAfterSpeech();
         }
       } finally {
@@ -263,6 +270,17 @@ export default function AICoachPage() {
         setShowSlowWarning(false);
         abortControllerRef.current = null;
         isProcessingRef.current = false;
+
+        // 🎯 CRITICAL: Always try to resume listening if we were listening before
+        // This catches any edge cases where resume didn't happen in the try/catch
+        if (wasListening && voiceChatService.getState() !== "listening") {
+          console.log("[AI Coach] Finally block: Force resuming listening...");
+          setTimeout(() => {
+            voiceChatService.resumeAfterSpeech().catch(err => 
+              console.error("[AI Coach] Failed to resume in finally block:", err)
+            );
+          }, 500);
+        }
 
         // Process next message in queue
         if (messageQueueRef.current.length > 0) {

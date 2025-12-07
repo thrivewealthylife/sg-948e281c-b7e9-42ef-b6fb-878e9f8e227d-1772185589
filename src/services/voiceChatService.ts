@@ -486,7 +486,12 @@ class VoiceChatService {
    * Resume listening after agent finishes speaking
    */
   async resumeAfterSpeech(): Promise<void> {
-    if (this.state !== "speaking") return;
+    console.log("[VoiceChat] resumeAfterSpeech called, current state:", this.state);
+    
+    if (this.state !== "speaking") {
+      console.log("[VoiceChat] Not in speaking state, skipping resume");
+      return;
+    }
 
     console.log("[VoiceChat] Resuming listening after speech");
     
@@ -495,19 +500,40 @@ class VoiceChatService {
 
     this.setState("listening");
     
-    // Check if recognition is already active before restarting
-    if (this.recognitionActive) {
-      console.log("[VoiceChat] Recognition already active, skipping restart");
-      return;
-    }
+    // 🎯 CRITICAL FIX: Always try to restart recognition, even if flag shows active
+    // The flag might be stale from a previous error
+    console.log("[VoiceChat] Attempting to restart recognition (ignoring active flag)");
     
     // Restart recognition
     if (this.recognition) {
       try {
+        // Stop any existing recognition first to ensure clean state
+        try {
+          this.recognition.stop();
+          this.recognitionActive = false;
+          await new Promise(resolve => setTimeout(resolve, 200));
+        } catch (e) {
+          // Ignore stop errors
+        }
+        
+        // Now start fresh
         this.recognition.start();
+        console.log("[VoiceChat] ✅ Recognition restarted successfully");
       } catch (e) {
-        console.warn("[VoiceChat] Error restarting recognition:", e);
+        console.error("[VoiceChat] ❌ Failed to restart recognition:", e);
         this.recognitionActive = false;
+        
+        // Try one more time after a delay
+        setTimeout(() => {
+          if (this.state === "listening" && !this.recognitionActive) {
+            console.log("[VoiceChat] Retry: attempting to start recognition again");
+            try {
+              this.recognition?.start();
+            } catch (retryError) {
+              console.error("[VoiceChat] Retry failed:", retryError);
+            }
+          }
+        }, 500);
       }
     }
   }
@@ -591,7 +617,7 @@ class VoiceChatService {
   async streamAIResponse(
     textStream: AsyncIterable<string>,
     ttsPreferences?: TTSPreferences,
-    userMessageContext?: string // Optional: user's message to analyze emotion
+    userMessageContext?: string
   ): Promise<void> {
     if (this.state !== "listening") {
       console.warn("[VoiceChat] Not in listening state, ignoring stream request");
@@ -602,6 +628,14 @@ class VoiceChatService {
 
     // Pause listening while speaking
     await this.pauseForSpeech();
+    
+    // 🎯 CRITICAL: Set up resume timeout as safety net
+    const resumeTimeout = setTimeout(() => {
+      console.warn("[VoiceChat] ⚠️ Resume timeout triggered - forcing resume after 60s");
+      this.resumeAfterSpeech().catch(err => 
+        console.error("[VoiceChat] Error in timeout resume:", err)
+      );
+    }, 60000); // 60 second safety net
 
     let prefs = ttsPreferences || this.cachedTTSPreferences || {
       provider: "openai",
@@ -611,7 +645,7 @@ class VoiceChatService {
       volume: 1.0,
     };
     
-    // 🎯 CRITICAL FIX: Apply meditation mode speed adjustment
+    // 🎯 Apply meditation mode speed adjustment
     if (this.meditationMode) {
       console.log("[VoiceChat] 🧘 Meditation mode - adjusting speech to 0.8x speed");
       prefs = { ...prefs, speed: 0.8 };
@@ -621,10 +655,8 @@ class VoiceChatService {
     if (userMessageContext) {
       const emotion = this.emotionDetection.analyzeEmotion(userMessageContext);
       
-      // Adjust TTS based on emotion (but don't override meditation mode speed)
       const emotionAdjustedPrefs = this.emotionDetection.applyEmotionToTTS(prefs, emotion);
       
-      // If in meditation mode, keep meditation speed even if emotion suggests faster
       if (this.meditationMode) {
         const currentSpeed = emotionAdjustedPrefs.speed || 1.0;
         emotionAdjustedPrefs.speed = Math.min(currentSpeed, 0.8);
@@ -633,12 +665,9 @@ class VoiceChatService {
       
       prefs = emotionAdjustedPrefs;
       
-      // Adjust background sounds based on emotion (if in meditation mode)
       if (this.meditationMode) {
         const soundscape = this.emotionDetection.getRecommendedSoundscape(emotion.state);
-        // Only switch if different from current
         if (this.backgroundSounds.getCurrentSoundscape() !== soundscape) {
-           // Use type assertion as the return type is string but method expects Soundscape
            this.backgroundSounds.start(soundscape as any);
         }
       }
@@ -647,12 +676,11 @@ class VoiceChatService {
     console.log("[VoiceChat] Using TTS provider:", prefs.provider, "voice:", prefs.voiceName, "speed:", prefs.speed);
 
     try {
-      // Attempt streaming TTS first
       console.log("[VoiceChat] Calling streamingTts.streamTextToSpeech...");
       this.streamingCleanup = await this.streamingTts.streamTextToSpeech(textStream, {
         voice: prefs.voiceName || (prefs.provider === "openai" ? "nova" : "EXAVITQu4vr4xnSDxMaL"),
         provider: prefs.provider === "browser" ? "openai" : prefs.provider as "openai" | "elevenlabs",
-        speed: prefs.speed, // 🎯 Pass adjusted speed to streaming service
+        speed: prefs.speed,
         onChunkStart: (chunk) => {
           console.log("[VoiceChat] 🔊 TTS chunk starting:", chunk.text.substring(0, 50) + "...");
         },
@@ -665,19 +693,16 @@ class VoiceChatService {
         onChunkComplete: async (chunk) => {
           console.log("[VoiceChat] ✅ TTS chunk complete");
           
-          // 🎯 CRITICAL FIX: Add natural pause between sentences in meditation mode
           if (this.meditationMode) {
             console.log("[VoiceChat] 🧘 Meditation mode - adding 2s pause between sentences");
-            await new Promise(resolve => setTimeout(resolve, 2000)); // 2 second pause
+            await new Promise(resolve => setTimeout(resolve, 2000));
           }
         },
         onError: (error, chunk) => {
           console.error("[VoiceChat] ❌ TTS chunk error:", error.message);
-          // Continue with next chunk - don't fail entire stream
         },
       });
 
-      // Wait for streaming to complete
       console.log("[VoiceChat] Waiting for streaming to complete...");
       await this.waitForStreamingComplete();
 
@@ -686,7 +711,6 @@ class VoiceChatService {
     } catch (error) {
       console.error("[VoiceChat] ❌ Streaming TTS failed, falling back to non-streaming:", error);
       
-      // Fallback: collect full text and use non-streaming TTS
       try {
         console.log("[VoiceChat] Collecting full text for fallback...");
         let fullText = "";
@@ -706,9 +730,34 @@ class VoiceChatService {
         }
       }
     } finally {
-      // Resume listening after speaking
-      console.log("[VoiceChat] Resuming listening after speech...");
-      await this.resumeAfterSpeech();
+      // 🎯 CRITICAL: Clear timeout and always try to resume
+      clearTimeout(resumeTimeout);
+      
+      console.log("[VoiceChat] streamAIResponse finally block - resuming listening...");
+      
+      // Force resume even if there were errors
+      try {
+        await this.resumeAfterSpeech();
+        console.log("[VoiceChat] ✅ Successfully resumed listening");
+      } catch (resumeError) {
+        console.error("[VoiceChat] ❌ Error resuming after speech:", resumeError);
+        
+        // Last resort: force state back to listening
+        console.log("[VoiceChat] 🚨 Last resort: forcing state back to listening");
+        this.setState("listening");
+        
+        // Try to start recognition one more time
+        setTimeout(() => {
+          if (this.state === "listening" && !this.recognitionActive) {
+            console.log("[VoiceChat] Emergency restart: attempting to start recognition");
+            try {
+              this.recognition?.start();
+            } catch (e) {
+              console.error("[VoiceChat] Emergency restart failed:", e);
+            }
+          }
+        }, 1000);
+      }
     }
   }
 
