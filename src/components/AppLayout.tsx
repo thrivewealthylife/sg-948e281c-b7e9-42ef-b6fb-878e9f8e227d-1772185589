@@ -180,7 +180,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   const secondaryNavLinks = [
     {
       href: "/gratitude",
-      icon: Sparkles,
+      icon: Heart,
       label: t('nav.journal', "Journal"),
     },
   ];
@@ -500,31 +500,54 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
         <div className="flex items-center justify-around h-16 px-2 pb-[env(safe-area-inset-bottom,0px)]">
           {mainNavLinks.map((item) => (
             <Link key={item.href} href={item.href} className="flex-1">
-              <Button variant="ghost" className={cn("flex flex-col items-center justify-center h-full gap-1 w-full rounded-lg", isActive(item.href) && "text-brand-primary bg-brand-primary/10")} suppressHydrationWarning>
+              <Button 
+                variant="ghost" 
+                className={cn(
+                  "flex flex-col items-center justify-center h-full gap-1 w-full rounded-lg",
+                  isActive(item.href) && "text-brand-primary bg-brand-primary/10"
+                )} 
+                suppressHydrationWarning
+              >
                 <item.icon className="w-6 h-6" />
-                <span className="text-xs">{item.label}</span>
+                <span className="text-xs font-medium">{item.label}</span>
               </Button>
             </Link>
           ))}
           <Link href="/ai-coach" className="flex-1 flex justify-center">
-            <Button id="twl-ai" className={cn("w-14 h-14 rounded-full shadow-lg bg-gradient-to-br from-brand-primary to-brand-secondary text-white -mt-4 ring-4 ring-background")} suppressHydrationWarning>
+            <Button 
+              id="twl-ai" 
+              className={cn(
+                "w-14 h-14 rounded-full shadow-lg bg-gradient-to-br from-brand-primary to-brand-secondary text-white -mt-4 ring-4 ring-background"
+              )} 
+              suppressHydrationWarning
+            >
               <Sparkles className="w-7 h-7" />
             </Button>
           </Link>
           {secondaryNavLinks.map((item) => (
              <Link key={item.href} href={item.href} className="flex-1">
-             <Button variant="ghost" className={cn("flex flex-col items-center justify-center h-full gap-1 w-full rounded-lg", isActive(item.href) && "text-brand-primary bg-brand-primary/10")} suppressHydrationWarning>
+             <Button 
+               variant="ghost" 
+               className={cn(
+                 "flex flex-col items-center justify-center h-full gap-1 w-full rounded-lg",
+                 isActive(item.href) && "text-brand-primary bg-brand-primary/10"
+               )} 
+               suppressHydrationWarning
+             >
                <item.icon className="w-6 h-6" />
-               <span className="text-xs">{item.label}</span>
+               <span className="text-xs font-medium">{item.label}</span>
              </Button>
            </Link>
           ))}
            <div className="flex-1">
             <Sheet open={isMoreOpen} onOpenChange={setIsMoreOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" className="flex flex-col items-center justify-center h-full gap-1 w-full rounded-lg">
+                <Button 
+                  variant="ghost" 
+                  className="flex flex-col items-center justify-center h-full gap-1 w-full rounded-lg"
+                >
                   <Menu className="w-6 h-6" />
-                  <span className="text-xs">{t('nav.more', "More")}</span>
+                  <span className="text-xs font-medium">{t('nav.more', "More")}</span>
                 </Button>
               </SheetTrigger>
               <SheetContent side="bottom" className="rounded-t-2xl pb-[env(safe-area-inset-bottom)+20px]">
