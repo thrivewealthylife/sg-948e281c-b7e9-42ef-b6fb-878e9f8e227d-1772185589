@@ -38,9 +38,10 @@ export default function AICoachPage() {
   const [micLevel, setMicLevel] = useState(0);
   const [isDrawerOpen, setDrawerOpen] = useState(false);
   
-  // 🎯 NEW: Exercise completion state
+  // 🎯 NEW: Exercise completion state - but no popup banner
   const [currentExercise, setCurrentExercise] = useState<CoachingTask | null>(null);
-  const [showExerciseComplete, setShowExerciseComplete] = useState(false);
+  const [showActionButtons, setShowActionButtons] = useState(false);
+  const [actionButtonType, setActionButtonType] = useState<'exercise-followup' | 'redirect' | null>(null);
   
   // Voice chat state management
   const voiceChatInitialized = useRef(false);
@@ -198,14 +199,12 @@ export default function AICoachPage() {
               console.log(`[AI Coach] Task detected: ${task} (${confidence.toFixed(2)})`);
               setCurrentExercise(task);
             },
-            // 🎯 NEW: Exercise completion callback
+            // 🎯 NEW: Show action buttons when exercise completes, no popup banner
             onExerciseComplete: (exerciseType) => {
               console.log(`[AI Coach] ✅ Exercise complete: ${exerciseType}`);
-              setShowExerciseComplete(true);
+              setShowActionButtons(true);
+              setActionButtonType('exercise-followup');
               setCurrentExercise(null);
-              
-              // Auto-hide after 5 seconds
-              setTimeout(() => setShowExerciseComplete(false), 5000);
             }
           }
         );
@@ -570,6 +569,17 @@ export default function AICoachPage() {
     router.push("/today");
   };
 
+  // 🎯 NEW: Action button handlers
+  const handleAnotherExercise = () => {
+    setShowActionButtons(false);
+    handleSendMessage("Yes, I'd like another exercise please.");
+  };
+
+  const handleContinueProgram = () => {
+    setShowActionButtons(false);
+    handleSendMessage("Let's continue with my daily program.");
+  };
+
   if (initialLoading) {
     return (
       <div className="flex flex-col items-center justify-center h-screen gap-4 bg-background">
@@ -595,17 +605,7 @@ export default function AICoachPage() {
         </div>
       </div>
 
-      {/* 🎯 NEW: Exercise Complete Banner */}
-      {showExerciseComplete && (
-        <div className="flex-shrink-0 px-4 py-2">
-          <Alert variant="default" className="border-green-500/50 bg-green-50 dark:bg-green-950/20">
-            <AlertCircle className="h-4 w-4 text-green-600" />
-            <AlertDescription className="text-sm text-green-800 dark:text-green-200">
-              ✅ Exercise complete! Great work! 🎉
-            </AlertDescription>
-          </Alert>
-        </div>
-      )}
+      {/* 🎯 REMOVED: Exercise Complete Banner - too eager and confusing */}
 
       {connectionError && (
         <div className="flex-shrink-0 px-4 py-2">
@@ -644,6 +644,24 @@ export default function AICoachPage() {
       <div className="flex-1 overflow-hidden">
         <div className="h-full max-w-4xl mx-auto">
           <MessageList messages={displayMessages} isLoading={isLoading} />
+          
+          {/* 🎯 NEW: Interactive action buttons when AI suggests next steps */}
+          {showActionButtons && actionButtonType === 'exercise-followup' && (
+            <div className="px-4 pb-4 flex gap-2 justify-center">
+              <button
+                onClick={handleAnotherExercise}
+                className="px-6 py-3 bg-brand-primary text-white rounded-lg font-medium hover:bg-brand-primary/90 transition-colors shadow-md"
+              >
+                🔄 Another Exercise
+              </button>
+              <button
+                onClick={handleContinueProgram}
+                className="px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-lg font-medium hover:opacity-90 transition-opacity shadow-md"
+              >
+                ▶️ Continue Daily Program
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

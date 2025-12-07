@@ -237,36 +237,36 @@ class UnifiedAIBrain {
   private generateFollowUpPrompt(exerciseType: CoachingTask, language: 'en' | 'fr' | 'es' | 'ar'): string {
     const prompts = {
       en: {
-        meditation: "🌟 How do you feel? Would you like another meditation, or shall we continue with your daily program?",
-        affirmation: "🌟 Powerful! Would you like more affirmations, or shall we continue with your daily program?",
-        visualization: "🌟 Beautiful visualization! Would you like another one, or shall we continue with your daily program?",
-        breathing_exercise: "🌟 Great breathing! Would you like another exercise, or shall we continue with your daily program?",
-        innercise: "🌟 Well done! Would you like another innercise, or shall we continue with your daily program?",
-        default: "🌟 Great work! Would you like another exercise, or shall we continue with your daily program?"
+        meditation: "How do you feel after that meditation? 🧘‍♀️",
+        affirmation: "How did that affirmation resonate with you? ✨",
+        visualization: "How was that visualization experience? 🌟",
+        breathing_exercise: "How do you feel after the breathing exercise? 🌬️",
+        innercise: "How was that innercise for you? 💪",
+        default: "How did that feel? 💫"
       },
       fr: {
-        meditation: "🌟 Comment vous sentez-vous ? Voulez-vous une autre méditation ou continuer votre programme quotidien ?",
-        affirmation: "🌟 Puissant ! Voulez-vous plus d'affirmations ou continuer votre programme quotidien ?",
-        visualization: "🌟 Belle visualisation ! Voulez-vous une autre ou continuer votre programme quotidien ?",
-        breathing_exercise: "🌟 Excellente respiration ! Voulez-vous un autre exercice ou continuer votre programme quotidien ?",
-        innercise: "🌟 Bien joué ! Voulez-vous un autre innercise ou continuer votre programme quotidien ?",
-        default: "🌟 Excellent travail ! Voulez-vous un autre exercice ou continuer votre programme quotidien ?"
+        meditation: "Comment vous sentez-vous après cette méditation ? 🧘‍♀️",
+        affirmation: "Cette affirmation a-t-elle résonné en vous ? ✨",
+        visualization: "Comment s'est passée cette visualisation ? 🌟",
+        breathing_exercise: "Comment vous sentez-vous après cet exercice de respiration ? 🌬️",
+        innercise: "Comment s'est passé cet innercise ? 💪",
+        default: "Comment vous sentez-vous ? 💫"
       },
       es: {
-        meditation: "🌟 ¿Cómo te sientes? ¿Quieres otra meditación o continuamos con tu programa diario?",
-        affirmation: "🌟 ¡Poderoso! ¿Quieres más afirmaciones o continuamos con tu programa diario?",
-        visualization: "🌟 ¡Hermosa visualización! ¿Quieres otra o continuamos con tu programa diario?",
-        breathing_exercise: "🌟 ¡Excelente respiración! ¿Quieres otro ejercicio o continuamos con tu programa diario?",
-        innercise: "🌟 ¡Bien hecho! ¿Quieres otro innercise o continuamos con tu programa diario?",
-        default: "🌟 ¡Buen trabajo! ¿Quieres otro ejercicio o continuamos con tu programa diario?"
+        meditation: "¿Cómo te sientes después de esa meditación? 🧘‍♀️",
+        affirmation: "¿Cómo resonó esa afirmación contigo? ✨",
+        visualization: "¿Cómo fue esa experiencia de visualización? 🌟",
+        breathing_exercise: "¿Cómo te sientes después del ejercicio de respiración? 🌬️",
+        innercise: "¿Cómo fue ese innercise para ti? 💪",
+        default: "¿Cómo te sentiste? 💫"
       },
       ar: {
-        meditation: "🌟 كيف تشعر؟ هل تريد تأمل آخر أم نواصل برنامجك اليومي؟",
-        affirmation: "🌟 قوي! هل تريد المزيد من التأكيدات أم نواصل برنامجك اليومي؟",
-        visualization: "🌟 تصور جميل! هل تريد آخر أم نواصل برنامجك اليومي؟",
-        breathing_exercise: "🌟 تنفس رائع! هل تريد تمرين آخر أم نواصل برنامجك اليومي؟",
-        innercise: "🌟 أحسنت! هل تريد innercise آخر أم نواصل برنامجك اليومي؟",
-        default: "🌟 عمل رائع! هل تريد تمرين آخر أم نواصل برنامجك اليومي؟"
+        meditation: "كيف تشعر بعد هذا التأمل؟ 🧘‍♀️",
+        affirmation: "كيف كان صدى هذا التأكيد معك؟ ✨",
+        visualization: "كيف كانت تجربة التصور هذه؟ 🌟",
+        breathing_exercise: "كيف تشعر بعد تمرين التنفس؟ 🌬️",
+        innercise: "كيف كان هذا الـ innercise بالنسبة لك؟ 💪",
+        default: "كيف كان شعورك؟ 💫"
       }
     };
 
@@ -274,12 +274,12 @@ class UnifiedAIBrain {
     return langPrompts[exerciseType as keyof typeof langPrompts] || langPrompts.default;
   }
 
-  // 🎯 NEW: Detect if user wants more exercises
+  // 🎯 NEW: Detect if user wants more exercises - look for positive feedback + continuation intent
   private detectUserWantsMore(message: string): boolean {
     const lowerMessage = message.toLowerCase();
     const moreKeywords = [
-      "yes", "yeah", "sure", "another", "more", "again",
-      "oui", "encore", "si", "sí", "más", "نعم", "مرة أخرى"
+      "another", "more", "again", "one more", "repeat",
+      "encore", "más", "otra vez", "مرة أخرى", "المزيد"
     ];
     return moreKeywords.some(keyword => lowerMessage.includes(keyword));
   }
@@ -288,8 +288,8 @@ class UnifiedAIBrain {
   private detectUserWantsToContinue(message: string): boolean {
     const lowerMessage = message.toLowerCase();
     const continueKeywords = [
-      "no", "nope", "continue", "daily program", "move on", "next",
-      "non", "continuer", "programme", "seguir", "programa", "لا", "استمر"
+      "continue", "daily program", "move on", "next", "done", "finished",
+      "continuer", "programme", "seguir", "programa", "siguiente", "استمر", "البرنامج"
     ];
     return continueKeywords.some(keyword => lowerMessage.includes(keyword));
   }
@@ -297,10 +297,10 @@ class UnifiedAIBrain {
   // 🎯 NEW: Generate congratulations message with daily program redirect
   private generateCongratulationsMessage(language: 'en' | 'fr' | 'es' | 'ar'): string {
     const messages = {
-      en: "🎉 Congratulations on completing your exercise! You're making great progress. Let's continue with your daily program to keep the momentum going! 💪✨",
-      fr: "🎉 Félicitations pour avoir terminé votre exercice ! Vous faites de grands progrès. Continuons avec votre programme quotidien pour maintenir l'élan ! 💪✨",
-      es: "🎉 ¡Felicitaciones por completar tu ejercicio! Estás haciendo un gran progreso. ¡Continuemos con tu programa diario para mantener el impulso! 💪✨",
-      ar: "🎉 تهانينا على إكمال تمرينك! أنت تحرز تقدمًا كبيرًا. دعنا نواصل برنامجك اليومي للحفاظ على الزخم! 💪✨"
+      en: "🎉 Amazing work today! You're building incredible momentum. Let's keep that energy going with your daily program! 💪✨",
+      fr: "🎉 Excellent travail aujourd'hui ! Vous construisez un élan incroyable. Continuons avec votre programme quotidien ! 💪✨",
+      es: "🎉 ¡Increíble trabajo hoy! Estás construyendo un impulso increíble. ¡Sigamos con tu programa diario! 💪✨",
+      ar: "🎉 عمل رائع اليوم! أنت تبني زخمًا لا يصدق. دعنا نحافظ على هذه الطاقة مع برنامجك اليومي! 💪✨"
     };
     return messages[language] || messages.en;
   }
