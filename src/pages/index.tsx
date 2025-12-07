@@ -201,7 +201,7 @@ export default function HomePage() {
   };
 
   const getGreeting = () => {
-    // Use fallback for SSR
+    // FIXED: Use fallback for SSR to prevent hydration mismatch
     const hour = mounted ? new Date().getHours() : 12;
     const name = profile?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "there";
     
@@ -212,7 +212,7 @@ export default function HomePage() {
   };
 
   const getContextualMessage = () => {
-    // Use fallback for SSR
+    // FIXED: Use fallback for SSR to prevent hydration mismatch
     const hour = mounted ? new Date().getHours() : 12;
     const hasActiveSession = activeSessions.length > 0;
     const hasCompletedToday = todayStats.completedSessions > 0;
@@ -357,9 +357,9 @@ export default function HomePage() {
           <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgzMCw1OCw5NSwwLjA1KSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+')] opacity-40"></div>
           
           <div className="relative px-5 py-8 md:px-8 md:py-12 space-y-6">
-            <div className="space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700" suppressHydrationWarning>
+            <div className="space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-foreground leading-tight" suppressHydrationWarning>
+                <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-foreground leading-tight">
                   {greeting.text}, {greeting.name}
                 </h1>
                 <MoodSelector 
@@ -369,10 +369,10 @@ export default function HomePage() {
               </div>
 
               <div className="max-w-2xl space-y-2">
-                <p className="text-base md:text-lg font-semibold text-foreground leading-snug" suppressHydrationWarning>
+                <p className="text-base md:text-lg font-semibold text-foreground leading-snug">
                   {contextMessage.primary}
                 </p>
-                <p className="text-sm md:text-base text-muted-foreground leading-relaxed" suppressHydrationWarning>
+                <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
                   {contextMessage.secondary}
                 </p>
               </div>
