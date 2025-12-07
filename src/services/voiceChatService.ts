@@ -220,6 +220,9 @@ class VoiceChatService {
       throw new Error("Speech recognition is not supported in this browser");
     }
 
+    console.log("[VoiceChat] 🎤 Initializing voice chat service...");
+    console.log("[VoiceChat] Config:", config);
+
     this.config = { ...this.config, ...config };
     this.callbacks = { ...callbacks };
 
@@ -228,16 +231,51 @@ class VoiceChatService {
     this.recognition = new SpeechRecognition();
     
     // 🎯 CRITICAL: Configure recognition for reliable continuous listening
-    this.recognition.continuous = true; // Always true for voice chat
+    this.recognition.continuous = true; // ALWAYS true for voice chat
     this.recognition.interimResults = true; // Show live transcription
     this.recognition.maxAlternatives = 1;
-    this.recognition.lang = this.config.language;
+    this.recognition.lang = this.config.language || "en-US";
+
+    console.log("[VoiceChat] ✅ Recognition configured:", {
+      continuous: this.recognition.continuous,
+      interimResults: this.recognition.interimResults,
+      language: this.recognition.lang
+    });
 
     // Setup event handlers
     this.recognition.onstart = () => {
-      console.log("[VoiceChat] 🎤 Recognition started");
+      console.log("[VoiceChat] 🎤 Recognition STARTED successfully");
+      console.log("[VoiceChat] 📊 Recognition state:", {
+        continuous: this.recognition.continuous,
+        lang: this.recognition.lang,
+        interimResults: this.recognition.interimResults
+      });
       this.recognitionActive = true;
       this.setState("listening");
+    };
+
+    this.recognition.onaudiostart = () => {
+      console.log("[VoiceChat] 🎵 Audio input DETECTED - microphone is working!");
+    };
+
+    this.recognition.onsoundstart = () => {
+      console.log("[VoiceChat] 🔊 Sound DETECTED - recognition is hearing audio!");
+    };
+
+    this.recognition.onspeechstart = () => {
+      console.log("[VoiceChat] 🗣️ Speech DETECTED - processing voice input!");
+    };
+
+    this.recognition.onspeechend = () => {
+      console.log("[VoiceChat] 🛑 Speech ended - waiting for more input...");
+    };
+
+    this.recognition.onsoundend = () => {
+      console.log("[VoiceChat] 🔇 Sound ended");
+    };
+
+    this.recognition.onaudioend = () => {
+      console.log("[VoiceChat] 🎵 Audio input ended");
     };
 
     this.recognition.onresult = (event: any) => {
@@ -246,13 +284,20 @@ class VoiceChatService {
       const confidence = result[0].confidence;
       const isFinal = result.isFinal;
 
+      console.log("[VoiceChat] 🎯 RAW RESULT:", {
+        transcript,
+        confidence: confidence?.toFixed(2) || "N/A",
+        isFinal,
+        length: transcript.length
+      });
+
       // Filter out low-confidence results to improve accuracy
-      if (confidence < (this.config.confidenceThreshold || 0.5)) {
-        console.log(`[VoiceChat] ⚠️ Ignoring low-confidence result: ${confidence.toFixed(2)} - "${transcript}"`);
+      if (confidence && confidence < (this.config.confidenceThreshold || 0.5)) {
+        console.log(`[VoiceChat] ⚠️ REJECTED: Low confidence ${confidence.toFixed(2)} < ${this.config.confidenceThreshold} - "${transcript}"`);
         return;
       }
 
-      console.log(`[VoiceChat] 📝 Transcript (confidence: ${confidence.toFixed(2)}, final: ${isFinal}): "${transcript}"`);
+      console.log(`[VoiceChat] ✅ ACCEPTED: Transcript (confidence: ${confidence?.toFixed(2) || "N/A"}, final: ${isFinal}): "${transcript}"`);
 
       if (this.callbacks.onTranscript) {
         this.callbacks.onTranscript(transcript.trim(), isFinal);
@@ -265,18 +310,40 @@ class VoiceChatService {
     };
 
     this.recognition.onerror = (event: any) => {
-      console.error("[VoiceChat] ❌ Recognition error:", event.error);
+      console.error("[VoiceChat] ❌ Recognition ERROR:", {
+        error: event.error,
+        message: event.message,
+        state: this.state,
+        recognitionActive: this.recognitionActive
+      });
       
       // Don't treat "no-speech" as a critical error
       if (event.error === "no-speech") {
-        console.log("[VoiceChat] 💤 No speech detected, continuing to listen...");
+        console.log("[VoiceChat] 💤 No speech detected (this is normal), continuing to listen...");
         // Recognition will auto-restart via onend handler
+        return;
+      }
+
+      // Handle specific errors
+      if (event.error === "audio-capture") {
+        console.error("[VoiceChat] 🎤 MICROPHONE ERROR: Check permissions and hardware");
+        if (this.callbacks.onError) {
+          this.callbacks.onError("Microphone not accessible. Please check permissions.");
+        }
+        return;
+      }
+
+      if (event.error === "not-allowed") {
+        console.error("[VoiceChat] 🚫 PERMISSION DENIED: User blocked microphone access");
+        if (this.callbacks.onError) {
+          this.callbacks.onError("Microphone permission denied. Please allow microphone access.");
+        }
         return;
       }
 
       // Ignore aborted errors (user intentionally stopped)
       if (event.error === "aborted") {
-        console.log("[VoiceChat] Recognition aborted by user");
+        console.log("[VoiceChat] ⏹️ Recognition aborted by user");
         return;
       }
 
@@ -286,13 +353,14 @@ class VoiceChatService {
 
       // Auto-restart on non-critical errors after a short delay
       if (this.state === "listening") {
-        console.log("[VoiceChat] 🔄 Auto-restarting recognition after error");
+        console.log("[VoiceChat] 🔄 Auto-restarting recognition after error in 500ms...");
         setTimeout(() => {
           if (this.state === "listening" && !this.recognitionActive) {
             try {
+              console.log("[VoiceChat] 🔄 Executing error recovery restart...");
               this.recognition?.start();
             } catch (e) {
-              console.error("[VoiceChat] Failed to restart recognition:", e);
+              console.error("[VoiceChat] ❌ Failed to restart recognition:", e);
             }
           }
         }, 500);
@@ -300,20 +368,31 @@ class VoiceChatService {
     };
 
     this.recognition.onend = () => {
-      console.log("[VoiceChat] 🛑 Recognition ended");
+      console.log("[VoiceChat] 🛑 Recognition ENDED", {
+        state: this.state,
+        recognitionActive: this.recognitionActive,
+        shouldRestart: this.state === "listening"
+      });
+      
       this.recognitionActive = false;
       
       // 🎯 CRITICAL: Auto-restart if we're still in listening state
       if (this.state === "listening") {
-        console.log("[VoiceChat] 🔄 Auto-restarting recognition (onend)");
+        console.log("[VoiceChat] 🔄 Auto-restarting recognition (onend) in 100ms...");
         setTimeout(() => {
           if (this.state === "listening" && !this.recognitionActive) {
             try {
+              console.log("[VoiceChat] 🔄 Executing restart...");
               this.recognition?.start();
               console.log("[VoiceChat] ✅ Recognition restarted successfully");
             } catch (e) {
               console.error("[VoiceChat] ❌ Failed to restart recognition:", e);
             }
+          } else {
+            console.log("[VoiceChat] ⚠️ Skip restart:", {
+              state: this.state,
+              recognitionActive: this.recognitionActive
+            });
           }
         }, 100);
       }
@@ -321,6 +400,7 @@ class VoiceChatService {
 
     // Initialize audio context for volume monitoring (non-blocking, optional)
     try {
+      console.log("[VoiceChat] 🎵 Requesting microphone access...");
       this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
       this.mediaStream = await navigator.mediaDevices.getUserMedia({ 
         audio: {
@@ -330,6 +410,14 @@ class VoiceChatService {
         } 
       });
       
+      console.log("[VoiceChat] ✅ Microphone access granted!");
+      console.log("[VoiceChat] 📊 Audio tracks:", this.mediaStream.getAudioTracks().map(t => ({
+        label: t.label,
+        enabled: t.enabled,
+        muted: t.muted,
+        readyState: t.readyState
+      })));
+      
       if (this.audioContext && this.mediaStream) {
         const source = this.audioContext.createMediaStreamSource(this.mediaStream);
         this.analyser = this.audioContext.createAnalyser();
@@ -338,23 +426,38 @@ class VoiceChatService {
         console.log("[VoiceChat] 🎵 Audio context initialized with noise reduction");
       }
     } catch (error) {
-      console.warn("[VoiceChat] ⚠️ Audio monitoring not available (not critical):", error);
-      // Don't throw - audio monitoring is optional, voice chat can work without it
+      console.error("[VoiceChat] ❌ MICROPHONE ACCESS FAILED:", error);
+      console.error("[VoiceChat] This could be due to:");
+      console.error("  - User denied permission");
+      console.error("  - No microphone connected");
+      console.error("  - Microphone in use by another app");
+      console.error("  - Browser security restrictions");
+      throw new Error(`Microphone access failed: ${error instanceof Error ? error.message : String(error)}`);
     }
 
     this.isInitialized = true;
+    console.log("[VoiceChat] ✅ Initialization complete!");
   }
 
   /**
    * Start voice chat with language support
    */
   async start(userId?: string, customTTSPreferences?: TTSPreferences | null, language?: 'en' | 'fr' | 'es' | 'ar'): Promise<void> {
+    console.log("[VoiceChat] 🚀 START called", {
+      userId,
+      language,
+      currentState: this.state,
+      isInitialized: this.isInitialized,
+      recognitionActive: this.recognitionActive
+    });
+
     if (!this.isInitialized) {
+      console.log("[VoiceChat] Not initialized, initializing now...");
       await this.initialize();
     }
 
     if (this.state !== "idle") {
-      console.warn("[VoiceChat] ⚠️ Already active, ignoring start request");
+      console.warn("[VoiceChat] ⚠️ Already active (state: " + this.state + "), ignoring start request");
       return;
     }
 
@@ -384,34 +487,50 @@ class VoiceChatService {
     // Start visualization
     this.visualization.start();
 
-    // 🎯 CRITICAL FIX: Start listening FIRST, then speak greeting in background
-    console.log("[VoiceChat] 🎤 Starting listening immediately...");
+    // 🎯 CRITICAL: Start listening IMMEDIATELY
+    console.log("[VoiceChat] 🎤 Setting state to 'listening' and starting recognition...");
     this.setState("listening");
     this.startVolumeMonitoring();
     
     if (this.recognitionActive) {
-      console.log("[VoiceChat] ⚠️ Recognition already active, skipping start");
-    } else {
+      console.warn("[VoiceChat] ⚠️ Recognition already active, forcing stop first...");
       try {
-        this.recognition?.start();
-        console.log("[VoiceChat] ✅ Recognition started successfully");
-      } catch (error) {
-        console.error("[VoiceChat] ❌ Failed to start recognition:", error);
-        if (this.callbacks.onError) {
-          this.callbacks.onError("Failed to start voice recognition");
-        }
+        this.recognition?.stop();
         this.recognitionActive = false;
-        this.setState("idle");
-        return;
+        await new Promise(resolve => setTimeout(resolve, 200));
+      } catch (e) {
+        console.log("[VoiceChat] ℹ️ Stop before start (expected)");
       }
     }
 
+    try {
+      console.log("[VoiceChat] 🎤 Calling recognition.start()...");
+      this.recognition?.start();
+      console.log("[VoiceChat] ✅ Recognition.start() called successfully");
+      // Note: recognitionActive will be set to true by the onstart handler
+    } catch (error) {
+      console.error("[VoiceChat] ❌ FAILED to start recognition:", error);
+      console.error("[VoiceChat] Error details:", {
+        name: error instanceof Error ? error.name : 'Unknown',
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined
+      });
+      
+      if (this.callbacks.onError) {
+        this.callbacks.onError("Failed to start voice recognition: " + (error instanceof Error ? error.message : String(error)));
+      }
+      this.recognitionActive = false;
+      this.setState("idle");
+      return;
+    }
+
     // Speak greeting in background WITHOUT blocking listening
-    // User can start talking immediately while greeting plays
-    console.log("[VoiceChat] 🔊 Speaking greeting in background (non-blocking)");
+    console.log("[VoiceChat] 🔊 Speaking greeting in background (non-blocking)...");
     hybridTtsService.speak(this.greetingText, ttsPreferences, "general").catch(error => {
       console.error("[VoiceChat] ⚠️ Greeting TTS error (non-critical):", error);
     });
+
+    console.log("[VoiceChat] ✅ Start sequence complete - should be listening now!");
   }
 
   async stop(): Promise<void> {
