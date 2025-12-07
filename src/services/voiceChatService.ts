@@ -209,22 +209,30 @@ class VoiceChatService {
         throw new Error("AudioContext not supported in this browser");
       }
       
+      console.log("[VoiceChat] Creating AudioContext...");
       this.audioContext = new AudioContextClass();
+      console.log("[VoiceChat] AudioContext created successfully:", {
+        state: this.audioContext?.state,
+        sampleRate: this.audioContext?.sampleRate,
+        isNull: this.audioContext === null
+      });
       
       // Verify AudioContext was created successfully
       if (!this.audioContext) {
-        throw new Error("Failed to create AudioContext");
+        throw new Error("Failed to create AudioContext - constructor returned null");
       }
       
-      console.log("[VoiceChat] AudioContext created, state:", this.audioContext.state);
+      console.log("[VoiceChat] AudioContext state:", this.audioContext.state);
       
       // Resume if suspended
       if (this.audioContext.state === 'suspended') {
+        console.log("[VoiceChat] Resuming suspended AudioContext...");
         await this.audioContext.resume();
-        console.log("[VoiceChat] AudioContext resumed");
+        console.log("[VoiceChat] AudioContext resumed, new state:", this.audioContext.state);
       }
       
       // Get microphone access
+      console.log("[VoiceChat] Requesting microphone access...");
       this.mediaStream = await navigator.mediaDevices.getUserMedia({ 
         audio: {
           echoCancellation: true,
@@ -233,9 +241,13 @@ class VoiceChatService {
         } 
       });
       
-      console.log("[VoiceChat] Media stream obtained");
+      console.log("[VoiceChat] Media stream obtained successfully");
+      console.log("[VoiceChat] About to create media stream source, audioContext is:", {
+        isNull: this.audioContext === null,
+        state: this.audioContext?.state
+      });
       
-      // Create audio pipeline
+      // Create audio source from microphone
       const source = this.audioContext.createMediaStreamSource(this.mediaStream);
       this.analyser = this.audioContext.createAnalyser();
       this.analyser.fftSize = 256;
@@ -246,9 +258,15 @@ class VoiceChatService {
       source.connect(this.gainNode);
       this.gainNode.connect(this.analyser);
       
-      console.log("[VoiceChat] Audio pipeline connected");
+      console.log("[VoiceChat] Audio pipeline connected successfully");
     } catch (error) {
       console.error("[VoiceChat] Audio setup failed:", error);
+      console.error("[VoiceChat] Error details:", {
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        audioContextState: this.audioContext?.state,
+        audioContextIsNull: this.audioContext === null
+      });
       
       // Cleanup on failure
       if (this.mediaStream) {
