@@ -166,14 +166,16 @@ class VoiceChatService {
       const confidence = result[0].confidence;
       const isFinal = result.isFinal;
 
-      if (isFinal && confidence && confidence < (this.config.confidenceThreshold || 0.3)) {
-        console.log(`[VoiceChat] Low confidence: ${confidence.toFixed(2)}`);
-        return;
-      }
-
+      // CRITICAL: Set flag IMMEDIATELY on final transcript to block auto-restart
       if (isFinal) {
         this.hasPendingTranscript = true;
-        console.log("[VoiceChat] Final transcript - pausing auto-restart");
+        console.log("[VoiceChat] ⏸️ Final transcript detected - blocking auto-restart");
+      }
+
+      if (isFinal && confidence && confidence < (this.config.confidenceThreshold || 0.3)) {
+        console.log(`[VoiceChat] Low confidence: ${confidence.toFixed(2)}`);
+        this.hasPendingTranscript = false; // Reset if we're rejecting
+        return;
       }
 
       if (this.callbacks.onTranscript) {
@@ -194,16 +196,21 @@ class VoiceChatService {
     };
 
     this.recognition.onend = () => {
-      console.log("[VoiceChat] Recognition ended");
+      console.log("[VoiceChat] Recognition ended", {
+        hasPending: this.hasPendingTranscript,
+        manualStop: this.manualStop,
+        isSpeaking: this.isSpeaking,
+        state: this.state
+      });
       
       if (this.hasPendingTranscript) {
-        console.log("[VoiceChat] Paused - waiting for transcript processing");
+        console.log("[VoiceChat] ⏸️ Paused - waiting for transcript processing");
         return;
       }
       
       // Only restart if we're actively listening AND didn't manually stop
       if (this.state === "listening" && !this.manualStop && !this.isSpeaking) {
-        console.log("[VoiceChat] Auto-restarting...");
+        console.log("[VoiceChat] 🔄 Auto-restarting...");
         setTimeout(() => {
           if (this.state === "listening" && !this.manualStop && !this.hasPendingTranscript) {
             this.startRecognition();

@@ -344,6 +344,7 @@ export default function AICoachPage() {
               handleSendMessage(textToSend);
               pendingTranscript.current = "";
               setInput("");
+              // Note: resumeListening will be called after AI response completes
             } else {
               // Resume if empty text
               console.log("[AI Coach] Empty transcript - resuming listening");
