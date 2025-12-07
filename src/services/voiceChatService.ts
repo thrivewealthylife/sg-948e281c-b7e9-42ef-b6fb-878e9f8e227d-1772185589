@@ -210,7 +210,7 @@ class VoiceChatService {
     };
 
     try {
-      // Create AudioContext FIRST with cross-browser support
+      // Create AudioContext with cross-browser support
       const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioContextClass) {
         throw new Error("AudioContext not supported in this browser");
@@ -225,7 +225,7 @@ class VoiceChatService {
         console.log("[VoiceChat] AudioContext resumed");
       }
       
-      // Then get media stream
+      // Get media stream
       this.mediaStream = await navigator.mediaDevices.getUserMedia({ 
         audio: {
           echoCancellation: true,
@@ -235,11 +235,7 @@ class VoiceChatService {
       });
       console.log("[VoiceChat] Media stream obtained");
       
-      // Verify AudioContext is still valid
-      if (!this.audioContext) {
-        throw new Error("AudioContext became null after media stream setup");
-      }
-      
+      // Create audio nodes
       const source = this.audioContext.createMediaStreamSource(this.mediaStream);
       this.analyser = this.audioContext.createAnalyser();
       this.analyser.fftSize = 256;
