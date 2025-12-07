@@ -935,7 +935,9 @@ class VoiceChatService {
     const streamStartTime = Date.now();
     console.log("[VoiceChat] 🎙️ Starting AI response streaming...");
 
-    // Pause listening while speaking
+    // 🎯 CRITICAL FIX: Pause listening IMMEDIATELY before ANY processing
+    // This must happen BEFORE textStream is even touched
+    console.log("[VoiceChat] ⚠️ PAUSING FOR SPEECH - BEFORE ANY AUDIO STARTS");
     await this.pauseForSpeech();
     
     // 🎯 CRITICAL: Set up resume timeout as safety net (increased to 90s for longer responses)
