@@ -235,6 +235,14 @@ export default function AICoachPage() {
         abortControllerRef.current = null;
         isProcessingRef.current = false;
 
+        // Resume listening if voice was active
+        if (isVoiceActive) {
+          console.log("[AI Coach] ✅ Message processed - resuming listening");
+          setTimeout(() => {
+            voiceChatService.resumeListening();
+          }, 500);
+        }
+
         // Process queue
         if (messageQueueRef.current.length > 0) {
           const nextMessage = messageQueueRef.current.shift()!;
@@ -332,19 +340,13 @@ export default function AICoachPage() {
             const textToSend = pendingTranscript.current.trim();
             
             if (textToSend) {
-              console.log("[AI Coach] Sending transcript and resuming listening");
+              console.log("[AI Coach] Sending transcript");
               handleSendMessage(textToSend);
               pendingTranscript.current = "";
               setInput("");
-              
-              // 🎯 NEW: Resume listening after a short delay to ensure message is sent
-              setTimeout(() => {
-                if (voiceChatService.getState() === "listening") {
-                  voiceChatService.resumeListening();
-                }
-              }, 100);
             } else {
-              // 🎯 NEW: Resume even if text is empty
+              // Resume if empty text
+              console.log("[AI Coach] Empty transcript - resuming listening");
               voiceChatService.resumeListening();
             }
           }, 1500);
