@@ -195,28 +195,7 @@ export default function AICoachPage() {
             },
             onTaskDetected: (task, confidence) => {
               console.log(`[AI Coach] Task detected: ${task} (${confidence.toFixed(2)})`);
-              
-              // Auto-switch to meditation mode (background music) for specific tasks
-              const meditativeTasks: CoachingTask[] = [
-                "meditation", 
-                "affirmation", 
-                "visualization", 
-                "breathing_exercise", 
-                "innercise"
-              ];
-              
-              const shouldEnterMeditationMode = meditativeTasks.includes(task);
-              
-              // Only change mode if confident enough
-              if (confidence > 0.5) {
-                if (shouldEnterMeditationMode && !voiceChatService.isMeditationMode()) {
-                  console.log("[AI Coach] 🧘 Entering Meditation Mode");
-                  voiceChatService.setMeditationMode(true);
-                } else if (!shouldEnterMeditationMode && voiceChatService.isMeditationMode()) {
-                  console.log("[AI Coach] 👋 Exiting Meditation Mode");
-                  voiceChatService.setMeditationMode(false);
-                }
-              }
+              // Meditation mode logic removed - relying on standard voice chat
             }
           }
         );

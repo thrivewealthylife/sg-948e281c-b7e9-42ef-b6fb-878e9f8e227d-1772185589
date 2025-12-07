@@ -124,7 +124,7 @@ class VoiceChatService {
             provider: savedPrefs.provider || "browser",
             voiceGender: savedPrefs.voiceGender || "female",
             voiceName: savedPrefs.voiceName,
-            speed: this.meditationMode ? 0.8 : (savedPrefs.speed || 1.0),
+            speed: (savedPrefs.speed || 1.0),
             volume: savedPrefs.volume || 1.0,
             language: language || savedPrefs.language || 'en' // NEW: Language support
           };
@@ -147,7 +147,7 @@ class VoiceChatService {
     return {
       provider: "browser",
       voiceGender: "female",
-      speed: this.meditationMode ? 0.8 : 1.0,
+      speed: 1.0,
       volume: 1.0,
       language: language || 'en'
     };
@@ -509,7 +509,7 @@ class VoiceChatService {
       ttsPreferences = {
         provider: "browser",
         voiceGender: "female",
-        speed: this.meditationMode ? 0.8 : 1.0,
+        speed: 1.0,
         volume: 1.0,
         language: language || 'en'
       };
@@ -682,7 +682,6 @@ class VoiceChatService {
       recognitionLang: this.recognition?.lang,
       audioContextState: this.audioContext?.state,
       mediaStreamActive: this.mediaStream?.active,
-      meditationMode: this.meditationMode,
     };
   }
 
@@ -969,11 +968,7 @@ class VoiceChatService {
         },
         onChunkComplete: async (chunk) => {
           console.log("[VoiceChat] ✅ TTS chunk complete");
-          
-          if (this.meditationMode) {
-            console.log("[VoiceChat] 🧘 Meditation mode - adding 2s pause between sentences");
-            await new Promise(resolve => setTimeout(resolve, 2000));
-          }
+          // Meditation pause removed
         },
         onError: (error, chunk) => {
           console.error("[VoiceChat] ❌ TTS chunk error:", error.message);
