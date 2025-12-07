@@ -110,10 +110,16 @@ export default function AICoachPage() {
       setShowSlowWarning(false);
       setConnectionError(null);
 
-      // CRITICAL: Pause voice chat while processing to prevent loops
-      // But keep it "active" so we know to resume later
-      const wasListening = listening;
-      // Manual pause removed here - let streamAIResponse handle it internally to avoid state mismatch
+      // 🎯 CRITICAL FIX: Check voice chat state MORE carefully
+      const voiceState = voiceChatService.getState();
+      const wasListening = voiceState === "listening" || voiceState === "speaking";
+      
+      console.log("[AI Coach] 🎤 Voice chat status:", {
+        state: voiceState,
+        isActive: voiceChatService.isActive(),
+        wasListening,
+        listening: listening
+      });
 
       const abortController = new AbortController();
       abortControllerRef.current = abortController;
@@ -124,6 +130,7 @@ export default function AICoachPage() {
       try {
         // 1. Start Audio Streaming immediately if voice is active
         if (wasListening) {
+          console.log("[AI Coach] 🎙️ Voice is active, will stream to TTS");
           console.log("[AI Coach] Starting audio stream pipe...");
           // We don't await this - it runs in parallel consuming the stream
           voiceChatService.streamAIResponse(voiceStreamAdapter, undefined, message)
@@ -139,6 +146,11 @@ export default function AICoachPage() {
                 }
               }, 500);
             });
+        } else {
+          console.warn("[AI Coach] ⚠️ Voice NOT active - text-only mode", {
+            state: voiceState,
+            listening: listening
+          });
         }
 
         // 2. Call Unified AI Brain with streaming
@@ -172,10 +184,15 @@ export default function AICoachPage() {
                 return newMessages;
               });
               
-              // Pipe to voice stream if active
+              // 🎯 CRITICAL FIX: Push to voice adapter if voice was active
               if (wasListening) {
-                console.log(`[AI Coach] 📤 Pushing chunk to voice adapter: "${chunk.substring(0, 20)}..."`);
+                console.log(`[AI Coach] 📤 Pushing chunk #${chunkCount} to voice adapter: "${chunk.substring(0, 20)}..."`);
                 voiceStreamAdapter.push(chunk);
+              } else {
+                // Log why we're NOT pushing to voice
+                if (chunkCount === 1) {
+                  console.log(`[AI Coach] ⚠️ NOT pushing to voice adapter - voice not active at start`);
+                }
               }
             },
             onTaskDetected: (task, confidence) => {
