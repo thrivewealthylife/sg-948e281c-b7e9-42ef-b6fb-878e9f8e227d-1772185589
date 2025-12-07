@@ -8,7 +8,8 @@ import i18n, {
   formatTime,
   formatRelativeTime,
   formatCurrency,
-  formatNumber
+  formatNumber,
+  getInitialLanguage
 } from "@/lib/i18n";
 
 interface I18nContextValue {
@@ -18,6 +19,7 @@ interface I18nContextValue {
   dir: "ltr" | "rtl";
   isRTL: boolean;
   isClient: boolean;
+  isReady: boolean;
   // Formatting utilities
   formatDate: (date: Date | string, options?: Intl.DateTimeFormatOptions) => string;
   formatTime: (date: Date | string, options?: Intl.DateTimeFormatOptions) => string;
@@ -29,32 +31,42 @@ interface I18nContextValue {
 const I18nContext = createContext<I18nContextValue | undefined>(undefined);
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const { t, i18n: i18nInstance } = useTranslation("common");
+  const { t, i18n: i18nInstance, ready } = useTranslation();
   
-  // CRITICAL: Always start with 'en' to match SSR
+  // CRITICAL: Start with English to match SSR, then hydrate to client language
   const [language, setLanguageState] = useState<SupportedLanguage>("en");
   const [isClient, setIsClient] = useState(false);
-  const [renderKey, setRenderKey] = useState(0);
+  const [isReady, setIsReady] = useState(false);
 
-  // Mark as client-side after mount
+  // Step 1: Mark as client-side after mount
   useEffect(() => {
     setIsClient(true);
-    
-    // Only detect language on client after mount
-    const storedLang = localStorage.getItem("twl-language");
-    const browserLang = navigator.language.split('-')[0];
-    const detectedLang = (storedLang || browserLang) as SupportedLanguage;
-    
-    if (supportedLanguages.includes(detectedLang) && detectedLang !== "en") {
-      // Apply detected language after initial render to avoid hydration mismatch
-      i18nInstance.changeLanguage(detectedLang);
-      setLanguageState(detectedLang);
-      document.documentElement.lang = detectedLang;
-      document.documentElement.dir = languageConfig[detectedLang].dir;
-    }
-  }, [i18nInstance]);
+  }, []);
 
-  // Listen for language changes from i18next
+  // Step 2: Detect and apply client language AFTER hydration
+  useEffect(() => {
+    if (!isClient) return;
+    
+    const clientLang = getInitialLanguage();
+    
+    // Only change language if different from SSR default
+    if (clientLang !== "en") {
+      // Apply language without triggering re-render during hydration
+      i18nInstance.changeLanguage(clientLang).then(() => {
+        setLanguageState(clientLang);
+        
+        // Update HTML attributes
+        document.documentElement.lang = clientLang;
+        document.documentElement.dir = languageConfig[clientLang].dir;
+        
+        setIsReady(true);
+      });
+    } else {
+      setIsReady(true);
+    }
+  }, [isClient, i18nInstance]);
+
+  // Step 3: Listen for language changes
   useEffect(() => {
     const handleLanguageChange = (lng: string) => {
       const newLang = lng as SupportedLanguage;
@@ -66,9 +78,6 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
           document.documentElement.lang = newLang;
           document.documentElement.dir = languageConfig[newLang].dir;
         }
-        
-        // Force re-render to update all translations
-        setRenderKey(prev => prev + 1);
       }
     };
 
@@ -85,9 +94,40 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
         localStorage.setItem("twl-language", lang);
       }
       
-      // Change language (will trigger languageChanged event)
+      // Change language
       await i18nInstance.changeLanguage(lang);
     }
+  };
+
+  // Enhanced translation function that handles namespace properly
+  const enhancedT = (key: string, options?: any): string => {
+    // Check if key contains namespace separator (:)
+    if (key.includes(":")) {
+      return t(key, options);
+    }
+    
+    // Check if key starts with known namespace prefix (nav., user., etc)
+    const parts = key.split(".");
+    if (parts.length > 1) {
+      const possibleNs = parts[0];
+      const knownNamespaces = ["nav", "user", "auth", "exercises", "home", "pillars", "journeys", "profile", "milestones", "settings", "aiCoach", "time", "footer", "misc"];
+      
+      if (knownNamespaces.includes(possibleNs)) {
+        // Try namespace-specific translation first
+        const nsKey = parts.slice(1).join(".");
+        const result = t(nsKey, { ...options, ns: possibleNs });
+        
+        // If translation is missing (returns the key), try common namespace
+        if (result === nsKey || result.startsWith("missing:")) {
+          return t(key, { ...options, ns: "common" });
+        }
+        
+        return result;
+      }
+    }
+    
+    // Default to common namespace
+    return t(key, { ...options, ns: "common" });
   };
 
   const dir = languageConfig[language]?.dir || "ltr";
@@ -96,10 +136,11 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   const value: I18nContextValue = {
     language,
     setLanguage,
-    t: t as any,
+    t: enhancedT,
     dir,
     isRTL,
     isClient,
+    isReady,
     formatDate: (date, options) => formatDate(date, language, options),
     formatTime: (date, options) => formatTime(date, language, options),
     formatRelativeTime: (date) => formatRelativeTime(date, language),
@@ -108,7 +149,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <I18nContext.Provider value={value} key={renderKey}>
+    <I18nContext.Provider value={value}>
       {children}
     </I18nContext.Provider>
   );
