@@ -174,6 +174,7 @@ export default function AICoachPage() {
               
               // Pipe to voice stream if active
               if (wasListening) {
+                console.log(`[AI Coach] 📤 Pushing chunk to voice adapter: "${chunk.substring(0, 20)}..."`);
                 voiceStreamAdapter.push(chunk);
               }
             },
