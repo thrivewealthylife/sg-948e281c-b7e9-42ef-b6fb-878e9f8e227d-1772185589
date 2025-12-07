@@ -38,6 +38,10 @@ export default function AICoachPage() {
   const [micLevel, setMicLevel] = useState(0);
   const [isDrawerOpen, setDrawerOpen] = useState(false);
   
+  // 🎯 NEW: Exercise completion state
+  const [currentExercise, setCurrentExercise] = useState<CoachingTask | null>(null);
+  const [showExerciseComplete, setShowExerciseComplete] = useState(false);
+  
   // Voice chat state management
   const voiceChatInitialized = useRef(false);
   const pendingTranscript = useRef("");
@@ -113,19 +117,19 @@ export default function AICoachPage() {
       const abortController = new AbortController();
       abortControllerRef.current = abortController;
       
-      // Initialize stream adapter for Voice Chat ONLY if voice is active
+      // 🎯 Initialize stream adapter for Voice Chat ONLY if voice is active
       let voiceStreamAdapter: StreamAdapter | null = null;
-      const shouldUseVoice = listening || voiceChatService.getState() === "listening" || voiceChatService.getState() === "speaking";
+      const isVoiceActive = listening || voiceChatService.getState() === "listening" || voiceChatService.getState() === "speaking";
       
       console.log("[AI Coach] Voice decision:", {
         listening,
         voiceState: voiceChatService.getState(),
-        shouldUseVoice
+        isVoiceActive
       });
 
       try {
         // 1. Start Audio Streaming ONLY if voice chat is active
-        if (shouldUseVoice) {
+        if (isVoiceActive) {
           console.log("[AI Coach] ✅ Voice active - starting audio stream pipe...");
           voiceStreamAdapter = new StreamAdapter();
           
@@ -177,8 +181,9 @@ export default function AICoachPage() {
                 return newMessages;
               });
               
-              // 🎯 CRITICAL: Only push to voice if voice chat was active at START
-              if (voiceStreamAdapter && shouldUseVoice) {
+              // 🎯 Only push to voice if voice chat is CURRENTLY active
+              const currentlyActive = voiceChatService.getState() === "listening" || voiceChatService.getState() === "speaking";
+              if (voiceStreamAdapter && currentlyActive) {
                 if (chunkCount <= 3) {
                   console.log(`[AI Coach] 📤 Pushing chunk #${chunkCount} to voice adapter: "${chunk.substring(0, 20)}..."`);
                 }
@@ -187,7 +192,16 @@ export default function AICoachPage() {
             },
             onTaskDetected: (task, confidence) => {
               console.log(`[AI Coach] Task detected: ${task} (${confidence.toFixed(2)})`);
-              // Meditation mode logic removed - relying on standard voice chat
+              setCurrentExercise(task);
+            },
+            // 🎯 NEW: Exercise completion callback
+            onExerciseComplete: (exerciseType) => {
+              console.log(`[AI Coach] ✅ Exercise complete: ${exerciseType}`);
+              setShowExerciseComplete(true);
+              setCurrentExercise(null);
+              
+              // Auto-hide after 5 seconds
+              setTimeout(() => setShowExerciseComplete(false), 5000);
             }
           }
         );
@@ -207,7 +221,6 @@ export default function AICoachPage() {
         }
 
         // CRITICAL: Use the final response message, not the accumulated chunks
-        // This ensures we always have the complete, properly formatted response
         const finalMessage = response.message || accumulatedResponse || "I apologize, but I didn't receive a complete response. Please try again.";
         
         console.log(`[AI Coach] Final message length: ${finalMessage.length} chars`);
@@ -225,6 +238,14 @@ export default function AICoachPage() {
         // If no chunks were received but we have a final message, show it
         if (chunkCount === 0 && finalMessage) {
           console.warn("[AI Coach] ⚠️ No chunks received, but final message exists. Displaying it now.");
+        }
+        
+        // 🎯 NEW: Handle redirect to daily program
+        if (response.metadata?.redirectToDailyProgram) {
+          setTimeout(() => {
+            console.log("[AI Coach] 🚀 Redirecting to daily program...");
+            router.push("/today");
+          }, 3000); // Redirect after 3 seconds
         }
         
         setConnectionError(null);
@@ -283,7 +304,7 @@ export default function AICoachPage() {
         }
       }
     },
-    [messages, user, profile, listening]
+    [messages, user, profile, listening, language, router]
   );
 
   useEffect(() => {
@@ -554,6 +575,18 @@ export default function AICoachPage() {
           />
         </div>
       </div>
+
+      {/* 🎯 NEW: Exercise Complete Banner */}
+      {showExerciseComplete && (
+        <div className="flex-shrink-0 px-4 py-2">
+          <Alert variant="default" className="border-green-500/50 bg-green-50 dark:bg-green-950/20">
+            <AlertCircle className="h-4 w-4 text-green-600" />
+            <AlertDescription className="text-sm text-green-800 dark:text-green-200">
+              ✅ Exercise complete! Great work! 🎉
+            </AlertDescription>
+          </Alert>
+        </div>
+      )}
 
       {connectionError && (
         <div className="flex-shrink-0 px-4 py-2">

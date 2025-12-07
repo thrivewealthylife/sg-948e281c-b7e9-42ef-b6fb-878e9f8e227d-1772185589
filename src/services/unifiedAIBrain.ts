@@ -14,6 +14,7 @@ import { masterAgentService } from "./masterAgentService";
  * - Context-aware responses with course grounding
  * - Specialized handlers for each coaching domain
  * - Persistent conversation history
+ * - 🎯 NEW: Exercise completion detection and follow-up prompts
  */
 
 export type CoachingTask = 
@@ -60,6 +61,13 @@ export interface MemoryContext {
     timestamp: string;
     success: boolean;
   }[];
+  // 🎯 NEW: Exercise state tracking
+  currentExercise?: {
+    type: CoachingTask;
+    startedAt: string;
+    isComplete: boolean;
+    awaitingFollowUp: boolean;
+  };
 }
 
 export interface AIBrainResponse {
@@ -75,6 +83,13 @@ export interface AIBrainResponse {
 class UnifiedAIBrain {
   private memoryCache: Map<string, MemoryContext> = new Map();
 
+  // 🎯 NEW: Exercise completion keywords
+  private exerciseCompletionKeywords = [
+    "that's it", "we're done", "exercise complete", "practice complete",
+    "well done", "great job", "you did it", "completed", "finished",
+    "take a moment", "how do you feel", "how was that"
+  ];
+
   /**
    * MAIN ENTRY POINT: Intelligent routing and response generation
    */
@@ -89,7 +104,8 @@ class UnifiedAIBrain {
       useStreaming?: boolean;
       onChunk?: (chunk: string) => void;
       onTaskDetected?: (task: CoachingTask, confidence: number) => void;
-      language?: 'en' | 'fr' | 'es' | 'ar'; // NEW: User's language for AI responses
+      onExerciseComplete?: (exerciseType: CoachingTask) => void; // 🎯 NEW callback
+      language?: 'en' | 'fr' | 'es' | 'ar';
     }
   ): Promise<AIBrainResponse> {
     try {
@@ -102,6 +118,18 @@ class UnifiedAIBrain {
         : await this.detectTask(message, memoryContext);
 
       console.log(`[AIBrain] Task detected: ${taskDetection.task} (confidence: ${taskDetection.confidence})`);
+
+      // 🎯 NEW: Track exercise start
+      const isExerciseTask = this.isExerciseTask(taskDetection.task);
+      if (isExerciseTask && !memoryContext.currentExercise) {
+        memoryContext.currentExercise = {
+          type: taskDetection.task,
+          startedAt: new Date().toISOString(),
+          isComplete: false,
+          awaitingFollowUp: false
+        };
+        console.log(`[AIBrain] 🎯 Started exercise: ${taskDetection.task}`);
+      }
 
       // Notify via callback if provided
       if (options?.onTaskDetected) {
@@ -117,9 +145,50 @@ class UnifiedAIBrain {
           temperature: options?.temperature,
           useStreaming: options?.useStreaming,
           onChunk: options?.onChunk,
-          language: options?.language // NEW: Pass language to handler
+          language: options?.language
         }
       );
+
+      // 🎯 NEW: Detect exercise completion and add follow-up prompt
+      if (memoryContext.currentExercise && !memoryContext.currentExercise.isComplete) {
+        const isComplete = this.detectExerciseCompletion(response.message);
+        if (isComplete) {
+          memoryContext.currentExercise.isComplete = true;
+          memoryContext.currentExercise.awaitingFollowUp = true;
+          console.log(`[AIBrain] ✅ Exercise complete: ${memoryContext.currentExercise.type}`);
+          
+          // Notify via callback
+          if (options?.onExerciseComplete) {
+            options.onExerciseComplete(memoryContext.currentExercise.type);
+          }
+          
+          // Add follow-up prompt to response
+          const followUpPrompt = this.generateFollowUpPrompt(
+            memoryContext.currentExercise.type,
+            options?.language || 'en'
+          );
+          response.message += `\n\n${followUpPrompt}`;
+          response.suggestedActions = ["Another exercise", "Continue daily program", "Explore more practices"];
+        }
+      }
+
+      // 🎯 NEW: Handle follow-up responses
+      if (memoryContext.currentExercise?.awaitingFollowUp) {
+        const userWantsMore = this.detectUserWantsMore(message);
+        const userWantsToContinue = this.detectUserWantsToContinue(message);
+        
+        if (userWantsToContinue) {
+          memoryContext.currentExercise = undefined; // Clear exercise state
+          response.message = this.generateCongratulationsMessage(options?.language || 'en');
+          response.suggestedActions = ["Go to daily program", "Check my progress", "Set new goal"];
+          response.metadata = {
+            ...response.metadata,
+            redirectToDailyProgram: true
+          };
+        } else if (userWantsMore) {
+          memoryContext.currentExercise = undefined; // Clear to start new exercise
+        }
+      }
 
       // 4. Update memory with interaction
       await this.updateMemory(memoryContext, message, response.message, taskDetection.task);
@@ -137,6 +206,97 @@ class UnifiedAIBrain {
         metadata: { error: error instanceof Error ? error.message : "Unknown error" }
       };
     }
+  }
+
+  // 🎯 NEW: Check if task is an exercise type
+  private isExerciseTask(task: CoachingTask): boolean {
+    return [
+      "meditation",
+      "affirmation",
+      "visualization",
+      "breathing_exercise",
+      "innercise"
+    ].includes(task);
+  }
+
+  // 🎯 NEW: Detect if AI response indicates exercise completion
+  private detectExerciseCompletion(aiResponse: string): boolean {
+    const lowerResponse = aiResponse.toLowerCase();
+    return this.exerciseCompletionKeywords.some(keyword => 
+      lowerResponse.includes(keyword)
+    );
+  }
+
+  // 🎯 NEW: Generate follow-up prompt after exercise
+  private generateFollowUpPrompt(exerciseType: CoachingTask, language: 'en' | 'fr' | 'es' | 'ar'): string {
+    const prompts = {
+      en: {
+        meditation: "🌟 How do you feel? Would you like another meditation, or shall we continue with your daily program?",
+        affirmation: "🌟 Powerful! Would you like more affirmations, or shall we continue with your daily program?",
+        visualization: "🌟 Beautiful visualization! Would you like another one, or shall we continue with your daily program?",
+        breathing_exercise: "🌟 Great breathing! Would you like another exercise, or shall we continue with your daily program?",
+        innercise: "🌟 Well done! Would you like another innercise, or shall we continue with your daily program?",
+        default: "🌟 Great work! Would you like another exercise, or shall we continue with your daily program?"
+      },
+      fr: {
+        meditation: "🌟 Comment vous sentez-vous ? Voulez-vous une autre méditation ou continuer votre programme quotidien ?",
+        affirmation: "🌟 Puissant ! Voulez-vous plus d'affirmations ou continuer votre programme quotidien ?",
+        visualization: "🌟 Belle visualisation ! Voulez-vous une autre ou continuer votre programme quotidien ?",
+        breathing_exercise: "🌟 Excellente respiration ! Voulez-vous un autre exercice ou continuer votre programme quotidien ?",
+        innercise: "🌟 Bien joué ! Voulez-vous un autre innercise ou continuer votre programme quotidien ?",
+        default: "🌟 Excellent travail ! Voulez-vous un autre exercice ou continuer votre programme quotidien ?"
+      },
+      es: {
+        meditation: "🌟 ¿Cómo te sientes? ¿Quieres otra meditación o continuamos con tu programa diario?",
+        affirmation: "🌟 ¡Poderoso! ¿Quieres más afirmaciones o continuamos con tu programa diario?",
+        visualization: "🌟 ¡Hermosa visualización! ¿Quieres otra o continuamos con tu programa diario?",
+        breathing_exercise: "🌟 ¡Excelente respiración! ¿Quieres otro ejercicio o continuamos con tu programa diario?",
+        innercise: "🌟 ¡Bien hecho! ¿Quieres otro innercise o continuamos con tu programa diario?",
+        default: "🌟 ¡Buen trabajo! ¿Quieres otro ejercicio o continuamos con tu programa diario?"
+      },
+      ar: {
+        meditation: "🌟 كيف تشعر؟ هل تريد تأمل آخر أم نواصل برنامجك اليومي؟",
+        affirmation: "🌟 قوي! هل تريد المزيد من التأكيدات أم نواصل برنامجك اليومي؟",
+        visualization: "🌟 تصور جميل! هل تريد آخر أم نواصل برنامجك اليومي؟",
+        breathing_exercise: "🌟 تنفس رائع! هل تريد تمرين آخر أم نواصل برنامجك اليومي؟",
+        innercise: "🌟 أحسنت! هل تريد innercise آخر أم نواصل برنامجك اليومي؟",
+        default: "🌟 عمل رائع! هل تريد تمرين آخر أم نواصل برنامجك اليومي؟"
+      }
+    };
+
+    const langPrompts = prompts[language] || prompts.en;
+    return langPrompts[exerciseType as keyof typeof langPrompts] || langPrompts.default;
+  }
+
+  // 🎯 NEW: Detect if user wants more exercises
+  private detectUserWantsMore(message: string): boolean {
+    const lowerMessage = message.toLowerCase();
+    const moreKeywords = [
+      "yes", "yeah", "sure", "another", "more", "again",
+      "oui", "encore", "si", "sí", "más", "نعم", "مرة أخرى"
+    ];
+    return moreKeywords.some(keyword => lowerMessage.includes(keyword));
+  }
+
+  // 🎯 NEW: Detect if user wants to continue to daily program
+  private detectUserWantsToContinue(message: string): boolean {
+    const lowerMessage = message.toLowerCase();
+    const continueKeywords = [
+      "no", "nope", "continue", "daily program", "move on", "next",
+      "non", "continuer", "programme", "seguir", "programa", "لا", "استمر"
+    ];
+    return continueKeywords.some(keyword => lowerMessage.includes(keyword));
+  }
+
+  // 🎯 NEW: Generate congratulations message with daily program redirect
+  private generateCongratulationsMessage(language: 'en' | 'fr' | 'es' | 'ar'): string {
+    const messages = {
+      en: "🎉 Congratulations on completing your exercise! You're making great progress. Let's continue with your daily program to keep the momentum going! 💪✨",
+      fr: "🎉 Félicitations pour avoir terminé votre exercice ! Vous faites de grands progrès. Continuons avec votre programme quotidien pour maintenir l'élan ! 💪✨",
+      es: "🎉 ¡Felicitaciones por completar tu ejercicio! Estás haciendo un gran progreso. ¡Continuemos con tu programa diario para mantener el impulso! 💪✨",
+      ar: "🎉 تهانينا على إكمال تمرينك! أنت تحرز تقدمًا كبيرًا. دعنا نواصل برنامجك اليومي للحفاظ على الزخم! 💪✨"
+    };
+    return messages[language] || messages.en;
   }
 
   /**
