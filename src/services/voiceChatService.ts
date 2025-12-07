@@ -969,13 +969,19 @@ class VoiceChatService {
         },
         onAudioStart: (audio) => {
           console.log("[VoiceChat] 🎵 Audio element created, initializing visualization");
+          // 🎯 NEW: Stop visualization before reconnecting to new audio
+          if (this.visualization.isVisualizationActive()) {
+            this.visualization.stop();
+          }
           this.visualization.initialize(audio).catch(err => 
             console.error("[VoiceChat] Visualization init error:", err)
           );
+          // Start visualization for this chunk
+          this.visualization.start();
         },
         onChunkComplete: async (chunk) => {
           console.log("[VoiceChat] ✅ TTS chunk complete");
-          // Meditation pause removed
+          // No pauses between chunks - keep streaming smoothly
         },
         onError: (error, chunk) => {
           console.error("[VoiceChat] ❌ TTS chunk error:", error.message);
@@ -1009,6 +1015,9 @@ class VoiceChatService {
         }
       }
     } finally {
+      // 🎯 NEW: Stop visualization when all chunks complete
+      this.visualization.stop();
+      
       // 🎯 CRITICAL: Clear timeout and ALWAYS resume
       timeoutCleared = true;
       clearTimeout(resumeTimeout);

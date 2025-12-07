@@ -157,9 +157,15 @@ class UnifiedAIBrain {
           memoryContext.currentExercise.awaitingFollowUp = true;
           console.log(`[AIBrain] ✅ Exercise complete: ${memoryContext.currentExercise.type}`);
           
-          // Notify via callback
+          // 🎯 CRITICAL FIX: Only notify completion AFTER full response is done
+          // Not during streaming chunks
           if (options?.onExerciseComplete) {
-            options.onExerciseComplete(memoryContext.currentExercise.type);
+            // Delay notification slightly to ensure TTS has started
+            setTimeout(() => {
+              if (options?.onExerciseComplete) {
+                options.onExerciseComplete(memoryContext.currentExercise!.type);
+              }
+            }, 1000); // Wait 1 second after text completes
           }
           
           // Add follow-up prompt to response
