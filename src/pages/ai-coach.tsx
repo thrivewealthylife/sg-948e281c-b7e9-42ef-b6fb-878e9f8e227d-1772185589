@@ -6,7 +6,7 @@ import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { openAiService } from "@/services/openAiService";
 import type { ChatMessage as ServiceMessage, UserContext } from "@/services/openAiService";
 import { useChatPreferences } from "@/hooks/useChatPreferences";
-import { Loader2, AlertCircle, RefreshCw, Wifi } from "lucide-react";
+import { Loader2, AlertCircle, RefreshCw, Wifi, Heart, Globe, Brain } from "lucide-react";
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useRouter } from "next/router";
