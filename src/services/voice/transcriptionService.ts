@@ -1,0 +1,105 @@
+/**
+ * Transcription Service
+ * Converts audio to text using OpenAI Whisper
+ */
+
+import { voiceEventBus } from '../voiceEventBus';
+
+export class TranscriptionService {
+  private isProcessing: boolean = false;
+
+  constructor() {
+    // Listen for captured audio
+    voiceEventBus.on('audio.captured', this.handleAudioCaptured.bind(this));
+  }
+
+  /**
+   * Handle captured audio buffer
+   */
+  private async handleAudioCaptured(audioBuffer: ArrayBuffer): Promise<void> {
+    if (this.isProcessing) {
+      console.warn('[Transcription] Already processing audio, ignoring new capture');
+      return;
+    }
+
+    try {
+      this.isProcessing = true;
+      voiceEventBus.emit('transcription.started');
+
+      // Convert ArrayBuffer to Blob
+      const audioBlob = new Blob([audioBuffer], { type: 'audio/webm' });
+
+      // Create FormData for API request
+      const formData = new FormData();
+      formData.append('file', audioBlob, 'audio.webm');
+      formData.append('model', 'whisper-1');
+      formData.append('language', 'en'); // Can be made dynamic
+
+      // Send to transcription API
+      const response = await fetch('/api/openai/transcribe', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error(`Transcription failed: ${response.statusText}`);
+      }
+
+      const data = await response.json();
+
+      if (!data.text || data.text.trim().length === 0) {
+        throw new Error('Empty transcription result');
+      }
+
+      // Emit transcription result
+      voiceEventBus.emit('transcription.completed', {
+        text: data.text.trim(),
+        language: data.language || 'en',
+      });
+    } catch (error) {
+      console.error('[Transcription] Error:', error);
+      voiceEventBus.emit('transcription.error', error as Error);
+    } finally {
+      this.isProcessing = false;
+    }
+  }
+
+  /**
+   * Manual transcription (for testing)
+   */
+  async transcribe(audioBuffer: ArrayBuffer): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const handleComplete = ({ text }: { text: string }) => {
+        voiceEventBus.off('transcription.completed', handleComplete);
+        voiceEventBus.off('transcription.error', handleError);
+        resolve(text);
+      };
+
+      const handleError = (error: Error) => {
+        voiceEventBus.off('transcription.completed', handleComplete);
+        voiceEventBus.off('transcription.error', handleError);
+        reject(error);
+      };
+
+      voiceEventBus.once('transcription.completed', handleComplete);
+      voiceEventBus.once('transcription.error', handleError);
+
+      this.handleAudioCaptured(audioBuffer);
+    });
+  }
+
+  /**
+   * Check if currently processing
+   */
+  getIsProcessing(): boolean {
+    return this.isProcessing;
+  }
+
+  /**
+   * Cleanup resources
+   */
+  cleanup(): void {
+    this.isProcessing = false;
+    voiceEventBus.off('audio.captured', this.handleAudioCaptured.bind(this));
+  }
+}
