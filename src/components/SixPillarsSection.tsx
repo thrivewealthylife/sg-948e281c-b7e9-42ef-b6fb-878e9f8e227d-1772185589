@@ -156,9 +156,9 @@ export function SixPillarsSection() {
                   >
                     {/* Background Image or Gradient Fallback */}
                     <div className="absolute inset-0 z-0">
-                      {(pillar as any).cover_image_url ? (
+                      {pillar.cover_image_url ? (
                         <img 
-                          src={(pillar as any).cover_image_url} 
+                          src={pillar.cover_image_url} 
                           alt={pillar.name}
                           className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                         />
