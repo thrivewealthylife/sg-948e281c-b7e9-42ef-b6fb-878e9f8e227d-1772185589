@@ -27,14 +27,20 @@ const TIER_LIMITS: Record<string, TokenLimits> = {
     monthly: 1000000,  // ~700-1000 chat sessions per month
     plan: "premium"
   },
-  vip: {
-    daily: 200000,     // ~140-200 chat sessions per day
-    monthly: 5000000,  // ~3500-5000 chat sessions per month
-    plan: "vip"
+  // All premium variants (monthly, yearly, lifetime) use same limits
+  monthly: {
+    daily: 50000,
+    monthly: 1000000,
+    plan: "monthly"
+  },
+  yearly: {
+    daily: 50000,
+    monthly: 1000000,
+    plan: "yearly"
   },
   lifetime: {
-    daily: 200000,     // Same as VIP
-    monthly: 5000000,
+    daily: 50000,
+    monthly: 1000000,
     plan: "lifetime"
   }
 };
@@ -88,11 +94,14 @@ export const tokenLimitService = {
     const planMap: Record<string, string> = {
       "free": "free",
       "premium": "premium",
-      "vip": "vip",
+      "monthly": "monthly",
+      "yearly": "yearly",
       "lifetime": "lifetime",
       // Handle any variations
       "pro": "premium",
-      "paid": "premium"
+      "paid": "premium",
+      "annual": "yearly",
+      "year": "yearly"
     };
     
     const mappedPlan = planMap[normalizedPlan] || "free";
@@ -235,7 +244,7 @@ export const tokenLimitService = {
   /**
    * Check if user can use tokens
    * Admins (role: admin, owner, superadmin) have unlimited tokens
-   * VIP/Lifetime users have very high limits
+   * Premium users (monthly/yearly/lifetime) have higher limits than free
    */
   async canUseTokens(
     userId: string,
@@ -265,13 +274,12 @@ export const tokenLimitService = {
         };
       }
       
-      // VIP/LIFETIME BYPASS: Check if user has VIP or Lifetime plan
+      // PREMIUM CHECK: All non-free plans are premium (monthly/yearly/lifetime)
       const normalizedPlan = (userPlan || "free").toLowerCase().trim();
-      const isVipOrLifetime = ["vip", "lifetime"].includes(normalizedPlan);
+      const isPremium = !["free", ""].includes(normalizedPlan);
       
-      if (isVipOrLifetime) {
-        console.log("[TokenLimit] ✅ VIP/Lifetime user detected - very high limits");
-        // Still check limits, but they're much higher
+      if (isPremium) {
+        console.log("[TokenLimit] ✅ Premium user detected - higher limits applied");
       }
       
       const usage = await this.getTokenUsage(userId);
