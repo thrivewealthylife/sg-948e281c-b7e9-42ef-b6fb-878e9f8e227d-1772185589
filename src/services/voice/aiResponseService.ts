@@ -1,6 +1,7 @@
 /**
  * AI Response Service
  * Streams AI responses from OpenAI with intelligent chunking
+ * Handles Server-Sent Events (SSE) parsing for robust streaming
  */
 
 import { voiceEventBus } from '../voiceEventBus';
@@ -63,32 +64,60 @@ export class AIResponseService {
 
       const decoder = new TextDecoder();
       let fullText = '';
-      let buffer = '';
+      let pendingBuffer = ''; // For incomplete SSE chunks
+      let textBuffer = ''; // For accumulating text for sentence detection
 
       while (true) {
         const { done, value } = await reader.read();
 
         if (done) {
-          // Send any remaining buffer
-          if (buffer.trim()) {
-            voiceEventBus.emit('ai.chunk', { text: buffer, isComplete: false });
+          // Process any remaining text in buffer
+          if (textBuffer.trim()) {
+            voiceEventBus.emit('ai.chunk', { text: textBuffer, isComplete: false });
           }
           break;
         }
 
         const chunk = decoder.decode(value, { stream: true });
-        buffer += chunk;
+        // Append to pending buffer and split by double newline (standard SSE delimiter)
+        const events = (pendingBuffer + chunk).split('\n\n');
+        // The last element is potentially incomplete, keep it in buffer
+        pendingBuffer = events.pop() || '';
 
-        // Emit chunks at sentence boundaries for better TTS
-        const sentences = this.extractSentences(buffer);
-        
-        for (let i = 0; i < sentences.length - 1; i++) {
-          voiceEventBus.emit('ai.chunk', { text: sentences[i], isComplete: false });
-          fullText += sentences[i];
+        for (const event of events) {
+          if (event.startsWith('data: ')) {
+            const data = event.slice(6); // Remove 'data: ' prefix
+            
+            if (data === '[DONE]') continue;
+
+            try {
+              const parsed = JSON.parse(data);
+              // Support both standard OpenAI format and our simplified API format
+              const content = parsed.content || parsed.choices?.[0]?.delta?.content || '';
+              
+              if (content) {
+                textBuffer += content;
+                fullText += content;
+
+                // Check for sentence boundaries
+                const sentences = this.extractSentences(textBuffer);
+                
+                // Emit all complete sentences
+                for (let i = 0; i < sentences.length - 1; i++) {
+                  voiceEventBus.emit('ai.chunk', { text: sentences[i], isComplete: false });
+                }
+
+                // Keep the last (potentially incomplete) sentence in buffer
+                // If we only have one part and it's not a complete sentence, it stays in buffer
+                if (sentences.length > 0) {
+                   textBuffer = sentences[sentences.length - 1];
+                }
+              }
+            } catch (e) {
+              console.warn('Failed to parse SSE event:', data);
+            }
+          }
         }
-
-        // Keep the last incomplete sentence in buffer
-        buffer = sentences[sentences.length - 1];
       }
 
       // Add assistant response to history
@@ -114,31 +143,33 @@ export class AIResponseService {
 
   /**
    * Extract complete sentences from text buffer
+   * Returns array of sentence segments
    */
   private extractSentences(text: string): string[] {
-    // Split by sentence-ending punctuation
-    const regex = /[.!?]+\s+/g;
-    const parts = text.split(regex);
+    // Split by sentence-ending punctuation followed by space or end of string
+    // We include the punctuation in the split result
+    const regex = /([.!?]+(?:\s+|$))/g;
     
-    if (parts.length === 1) {
-      // No complete sentences yet
-      return [text];
-    }
-
-    // Reconstruct sentences with their punctuation
+    // This splitting is tricky. Let's do a simpler accumulation approach.
+    // We want to return [sentence1, sentence2, ..., incomplete_sentence]
+    
     const sentences: string[] = [];
-    let lastIndex = 0;
+    let currentPos = 0;
     let match;
 
     while ((match = regex.exec(text)) !== null) {
-      const sentence = text.substring(lastIndex, match.index + match[0].length);
+      const endPos = match.index + match[0].length;
+      const sentence = text.substring(currentPos, endPos);
       sentences.push(sentence);
-      lastIndex = match.index + match[0].length;
+      currentPos = endPos;
     }
 
-    // Add remaining text
-    if (lastIndex < text.length) {
-      sentences.push(text.substring(lastIndex));
+    // Add the remaining text (incomplete sentence)
+    if (currentPos < text.length) {
+      sentences.push(text.substring(currentPos));
+    } else if (sentences.length === 0 && text.length > 0) {
+      // If no punctuation found at all, entire text is one incomplete sentence
+      sentences.push(text);
     }
 
     return sentences;
