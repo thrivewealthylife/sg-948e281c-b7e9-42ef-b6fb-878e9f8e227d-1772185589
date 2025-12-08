@@ -6,63 +6,30 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/router";
-
-interface Pillar {
-  id: string;
-  number: number;
-  name: string;
-  coverImage: string;
-  tagline: string;
-}
-
-const pillars: Pillar[] = [
-  {
-    id: "mind-mastery",
-    number: 1,
-    name: "Master Your Mind",
-    coverImage: "/1._Master_Your_Mind.webp",
-    tagline: "500+ visualizations, meditations, and affirmations for unstoppable success.",
-  },
-  {
-    id: "energy-alignment",
-    number: 2,
-    name: "Align with Opportunity",
-    coverImage: "/2._Align_with_Opportunity.webp",
-    tagline: "Align your personal frequency with the opportunities you desire.",
-  },
-  {
-    id: "emotional-resilience",
-    number: 3,
-    name: "Emotional Liberation",
-    coverImage: "/3._Emotional_Liberation.webp",
-    tagline: "Let go of the limiting beliefs or fears that hold you back.",
-  },
-  {
-    id: "belief-identity",
-    number: 4,
-    name: "Belief System Reprogramming",
-    coverImage: "/4._Belief_System_Reprogramming.webp",
-    tagline: "Reprogram your subconscious mind to create a new reality.",
-  },
-  {
-    id: "vibration-quantum",
-    number: 5,
-    name: "Vibrational Alignment",
-    coverImage: "/5._Vibrational_Alignment.webp",
-    tagline: "Tune your energy to attract wealth, health, and love.",
-  },
-  {
-    id: "quantum-manifestation",
-    number: 6,
-    name: "Quantum Manifestation",
-    coverImage: "/6._Quantum_Manifestation.webp",
-    tagline: "Learn the art and science of bringing your desires into reality.",
-  }
-];
+import { pillarsService, type Pillar } from "@/services/pillarsService";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function PillarsPage() {
   const router = useRouter();
+  const [pillars, setPillars] = useState<Pillar[]>([]);
+  const [loading, setLoading] = useState(true);
   const [currentSlide, setCurrentSlide] = useState(0);
+
+  // Load pillars from database
+  useEffect(() => {
+    const loadPillars = async () => {
+      try {
+        const data = await pillarsService.getAllPillars();
+        setPillars(data);
+      } catch (error) {
+        console.error("Failed to load pillars:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadPillars();
+  }, []);
 
   const onClose = useCallback(() => {
     try {
@@ -81,11 +48,60 @@ export default function PillarsPage() {
   }, [router]);
 
   useEffect(() => {
+    if (pillars.length === 0) return;
+    
     const interval = setInterval(() => {
       setCurrentSlide((prev) => (prev + 1) % pillars.length);
-    }, 5000); // Change slide every 5 seconds
+    }, 5000);
+    
     return () => clearInterval(interval);
-  }, []);
+  }, [pillars.length]);
+
+  // Show loading skeleton while fetching
+  if (loading) {
+    return (
+      <AppLayout hideTopMenu headerBorderless noBottomSafeArea>
+        <div className="fixed inset-0 overflow-hidden bg-black">
+          <div className="relative z-10 flex flex-col items-center justify-between h-full px-6 py-8 md:py-12">
+            <div className="flex-shrink-0 w-full flex justify-center">
+              <Skeleton className="h-14 w-64 bg-white/10" />
+            </div>
+            
+            <div className="flex-1 flex flex-col items-center justify-center text-center max-w-3xl space-y-6">
+              <Skeleton className="h-24 w-96 bg-white/10" />
+              <Skeleton className="h-12 w-[600px] bg-white/10" />
+            </div>
+
+            <div className="flex-shrink-0 w-full max-w-md space-y-6">
+              <div className="flex items-center justify-center gap-2.5">
+                {[1, 2, 3, 4, 5, 6].map((i) => (
+                  <Skeleton key={i} className="w-3.5 h-3.5 rounded-full bg-white/20" />
+                ))}
+              </div>
+              <Skeleton className="h-14 w-full bg-white/10" />
+            </div>
+          </div>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  // Show message if no pillars found
+  if (pillars.length === 0) {
+    return (
+      <AppLayout hideTopMenu headerBorderless noBottomSafeArea>
+        <div className="fixed inset-0 overflow-hidden bg-black flex items-center justify-center">
+          <div className="text-center text-white space-y-4">
+            <h1 className="text-3xl font-bold">No Pillars Available</h1>
+            <p className="text-white/70">Please add pillars in the admin panel</p>
+            <Button onClick={onClose} variant="outline" className="text-white border-white/30">
+              Go Back
+            </Button>
+          </div>
+        </div>
+      </AppLayout>
+    );
+  }
 
   const currentPillar = pillars[currentSlide];
 
@@ -102,10 +118,10 @@ export default function PillarsPage() {
             transition={{ duration: 1.2, ease: "easeInOut" }}
             className="absolute inset-0"
           >
-            {currentPillar.coverImage && (
+            {((currentPillar as any).cover_image_url || (currentPillar as any).image_url) && (
               <div className="relative w-full h-full">
                 <Image
-                  src={currentPillar.coverImage}
+                  src={(currentPillar as any).cover_image_url || (currentPillar as any).image_url}
                   alt={currentPillar.name}
                   fill
                   className="object-cover object-center"
@@ -116,6 +132,10 @@ export default function PillarsPage() {
                 <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/40 to-black/80" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent" />
               </div>
+            )}
+            {/* Fallback gradient if no image */}
+            {!((currentPillar as any).cover_image_url || (currentPillar as any).image_url) && (
+              <div className="absolute inset-0 bg-gradient-to-br from-primary via-secondary to-accent" />
             )}
           </motion.div>
         </AnimatePresence>
@@ -163,7 +183,7 @@ export default function PillarsPage() {
                 
                 {/* Subtitle */}
                 <p className="text-xl md:text-2xl lg:text-3xl text-white/95 font-light leading-relaxed max-w-2xl mx-auto">
-                  {currentPillar.tagline}
+                  {currentPillar.description}
                 </p>
               </motion.div>
             </AnimatePresence>
@@ -194,7 +214,7 @@ export default function PillarsPage() {
 
             {/* CTA Button */}
             <div className="space-y-4">
-              <Link href={`/pillars/${currentPillar.id}`}>
+              <Link href={`/pillars/${currentPillar.slug}`}>
                 <Button
                   size="lg"
                   className="w-full h-14 bg-white hover:bg-white/90 text-gray-900 font-bold text-lg shadow-2xl transition-all duration-300 hover:scale-105 hover:shadow-white/20"
