@@ -12,6 +12,7 @@ export class TTSStreamingService {
   private readonly MAX_CHUNK_SIZE = 200; // Maximum characters per synthesis
   private synthesisQueue: string[] = [];
   private isProcessingQueue: boolean = false;
+  private currentVoiceId: string = '21m00Tcm4TlvDq8ikWAM'; // Default voice
 
   constructor() {
     // Listen for AI text chunks
@@ -88,6 +89,13 @@ export class TTSStreamingService {
   }
 
   /**
+   * Set the voice ID for synthesis
+   */
+  setVoiceId(voiceId: string): void {
+    this.currentVoiceId = voiceId;
+  }
+
+  /**
    * Process synthesis queue
    */
   private async processQueue(): Promise<void> {
@@ -110,7 +118,7 @@ export class TTSStreamingService {
           },
           body: JSON.stringify({
             text,
-            voice_id: 'default', // Use user's preferred voice
+            voice_id: this.currentVoiceId, // Use configured voice
           }),
         });
 

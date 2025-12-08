@@ -51,7 +51,15 @@ export type VoiceEvent =
   // State Events
   | { type: 'state.changed'; data: { from: string; to: string } }
   | { type: 'emotion.detected'; data: { emotion: string; confidence: number } }
-  | { type: 'language.detected'; data: { language: string; confidence: number } };
+  | { type: 'language.detected'; data: { language: string; confidence: number } }
+  
+  // Voice Selection Events
+  | { type: 'voice.changed'; data: { persona: any } }
+  | { type: 'voice.auto-switched'; data: { reason: string; newVoice: string } }
+  
+  // Pillar Context Events
+  | { type: 'pillar.suggested'; data: { current: string; suggested: string; confidence: number } }
+  | { type: 'pillar.switched'; data: { pillar: any } };
 
 export type VoiceEventType = VoiceEvent['type'];
 
