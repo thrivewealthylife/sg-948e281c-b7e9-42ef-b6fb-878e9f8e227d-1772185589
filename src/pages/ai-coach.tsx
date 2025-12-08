@@ -6,15 +6,26 @@ import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { openAiService } from "@/services/openAiService";
 import type { ChatMessage as ServiceMessage, UserContext } from "@/services/openAiService";
 import { useChatPreferences } from "@/hooks/useChatPreferences";
-import { Loader2, AlertCircle, RefreshCw, Wifi, Heart, Globe, Brain } from "lucide-react";
+import { Loader2, AlertCircle, RefreshCw, Wifi, Heart, Globe, Brain, Settings } from "lucide-react";
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRouter } from "next/router";
 import { voiceChatService } from "@/services/voiceChatService";
 import { hybridTtsService, TTSPreferences } from "@/services/hybridTtsService";
 import { unifiedAIBrain, CoachingTask } from "@/services/unifiedAIBrain";
 import { StreamAdapter } from "@/lib/stream-adapter";
 import { useI18n } from "@/contexts/I18nContext";
+import { VoiceCoachOrchestrator } from "@/services/voice/voiceCoachOrchestrator";
+import { voiceEventBus } from "@/services/voiceEventBus";
+import { VOICE_PERSONAS, VoicePersona } from "@/services/voice/voiceSelectionService";
+import { PILLAR_CONTEXTS, PillarContext } from "@/services/voice/advancedPromptingService";
+import { SupportedLanguage } from "@/services/voice/languageDetectionService";
+import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
 
 export type AICoachMessage = Omit<UIMessage, "role"> & {
   role: ServiceMessage["role"];
@@ -38,10 +49,19 @@ export default function AICoachPage() {
   const [micLevel, setMicLevel] = useState(0);
   const [isDrawerOpen, setDrawerOpen] = useState(false);
   
+  // NEW: Advanced voice feature states
+  const [currentEmotion, setCurrentEmotion] = useState<{ emotion: string; confidence: number } | null>(null);
+  const [currentLanguage, setCurrentLanguage] = useState<SupportedLanguage>('en');
+  const [currentVoice, setCurrentVoice] = useState<VoicePersona>(VOICE_PERSONAS['sarah-calm']);
+  const [currentPillar, setCurrentPillar] = useState<PillarContext>(PILLAR_CONTEXTS['general']);
+  const [suggestedPillar, setSuggestedPillar] = useState<{ suggested: string; confidence: number } | null>(null);
+  const [isVoiceSettingsOpen, setVoiceSettingsOpen] = useState(false);
+  
   const [currentExercise, setCurrentExercise] = useState<CoachingTask | null>(null);
   const [showActionButtons, setShowActionButtons] = useState(false);
   const [actionButtonType, setActionButtonType] = useState<'exercise-followup' | 'redirect' | null>(null);
   
+  const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
   const voiceChatInitialized = useRef(false);
   const pendingTranscript = useRef("");
   const transcriptTimeout = useRef<number | null>(null);
@@ -283,7 +303,44 @@ export default function AICoachPage() {
       ]);
 
       setInitialLoading(false);
+      
+      // Initialize VoiceCoachOrchestrator
+      if (!orchestratorRef.current) {
+        orchestratorRef.current = new VoiceCoachOrchestrator(currentLanguage);
+        orchestratorRef.current.setContext(PILLAR_CONTEXTS['general'].systemPrompt);
+        
+        // Setup event listeners for advanced features
+        voiceEventBus.on('emotion.detected', (data: any) => {
+          setCurrentEmotion({ emotion: data.emotion, confidence: data.confidence });
+        });
+        
+        voiceEventBus.on('language.detected', (data: any) => {
+          setCurrentLanguage(data.language);
+        });
+        
+        voiceEventBus.on('voice.changed', (data: any) => {
+          setCurrentVoice(data.persona);
+        });
+        
+        voiceEventBus.on('pillar.switched', (data: any) => {
+          setCurrentPillar(data.pillar);
+          setSuggestedPillar(null);
+        });
+        
+        voiceEventBus.on('pillar.suggested', (data: any) => {
+          setSuggestedPillar({ suggested: data.suggested, confidence: data.confidence });
+        });
+      }
     }
+    
+    return () => {
+      // Cleanup event listeners
+      voiceEventBus.off('emotion.detected', setCurrentEmotion as any);
+      voiceEventBus.off('language.detected', setCurrentLanguage as any);
+      voiceEventBus.off('voice.changed', setCurrentVoice as any);
+      voiceEventBus.off('pillar.switched', setCurrentPillar as any);
+      voiceEventBus.off('pillar.suggested', setSuggestedPillar as any);
+    };
   }, [user, profile, language]);
 
   useEffect(() => {
@@ -474,6 +531,54 @@ export default function AICoachPage() {
     setShowActionButtons(false);
     handleSendMessage("Let's continue with my daily program.");
   };
+  
+  // NEW: Handlers for advanced features
+  const handleVoiceChange = (voiceId: string) => {
+    const newVoice = VOICE_PERSONAS[voiceId];
+    if (newVoice && orchestratorRef.current) {
+      setCurrentVoice(newVoice);
+      // Voice selection service will handle the switch via events
+    }
+  };
+
+  const handleLanguageChange = (language: SupportedLanguage) => {
+    orchestratorRef.current?.setLanguage(language);
+    setCurrentLanguage(language);
+  };
+
+  const handlePillarChange = (pillarId: string) => {
+    const newPillar = PILLAR_CONTEXTS[pillarId];
+    if (newPillar && orchestratorRef.current) {
+      setCurrentPillar(newPillar);
+      orchestratorRef.current.setContext(newPillar.systemPrompt);
+      setSuggestedPillar(null);
+    }
+  };
+
+  const acceptPillarSuggestion = () => {
+    if (suggestedPillar) {
+      const pillarId = Object.keys(PILLAR_CONTEXTS).find(
+        (key) => PILLAR_CONTEXTS[key].name === suggestedPillar.suggested
+      );
+      if (pillarId) {
+        handlePillarChange(pillarId);
+      }
+    }
+  };
+
+  const getEmotionColor = () => {
+    if (!currentEmotion) return 'bg-slate-500';
+    switch (currentEmotion.emotion) {
+      case 'happy': return 'bg-yellow-500';
+      case 'excited': return 'bg-orange-500';
+      case 'calm': return 'bg-blue-500';
+      case 'sad': return 'bg-indigo-500';
+      case 'anxious': return 'bg-purple-500';
+      case 'stressed': return 'bg-red-500';
+      case 'frustrated': return 'bg-pink-500';
+      default: return 'bg-slate-500';
+    }
+  };
 
   if (initialLoading) {
     return (
@@ -496,6 +601,129 @@ export default function AICoachPage() {
             onClear={handleClearThread}
             onClose={handleClose}
           />
+          
+          {/* NEW: Context Indicators */}
+          <div className="px-4 pb-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-3">
+            <div className="flex flex-wrap gap-2">
+              {/* Emotion Badge */}
+              {currentEmotion && (
+                <Badge variant="secondary" className={cn("text-white transition-all duration-300", getEmotionColor())}>
+                  <Heart className="h-3 w-3 mr-1" />
+                  {currentEmotion.emotion} ({Math.round(currentEmotion.confidence * 100)}%)
+                </Badge>
+              )}
+
+              {/* Language Badge */}
+              <Badge variant="secondary">
+                <Globe className="h-3 w-3 mr-1" />
+                {currentLanguage.toUpperCase()}
+              </Badge>
+
+              {/* Pillar Badge */}
+              <Badge variant="secondary">
+                <Brain className="h-3 w-3 mr-1" />
+                {currentPillar.name}
+              </Badge>
+            </div>
+            
+            {/* Voice Settings Button */}
+            <Sheet open={isVoiceSettingsOpen} onOpenChange={setVoiceSettingsOpen}>
+              <SheetTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <Settings className="h-4 w-4 mr-2" />
+                  Voice Settings
+                </Button>
+              </SheetTrigger>
+              <SheetContent>
+                <SheetHeader>
+                  <SheetTitle>Voice Coach Settings</SheetTitle>
+                  <SheetDescription>
+                    Customize your coaching experience
+                  </SheetDescription>
+                </SheetHeader>
+                <div className="space-y-6 py-6">
+                  {/* Voice Selection */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Voice Persona</label>
+                    <Select value={currentVoice.id} onValueChange={handleVoiceChange}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.values(VOICE_PERSONAS).map((voice) => (
+                          <SelectItem key={voice.id} value={voice.id}>
+                            {voice.name} - {voice.description}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      Current: {currentVoice.tone} tone, {currentVoice.gender}
+                    </p>
+                  </div>
+
+                  {/* Language Selection */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Language</label>
+                    <Select value={currentLanguage} onValueChange={(val) => handleLanguageChange(val as SupportedLanguage)}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="en">English</SelectItem>
+                        <SelectItem value="fr">Français</SelectItem>
+                        <SelectItem value="es">Español</SelectItem>
+                        <SelectItem value="ar">العربية</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Pillar Selection */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Coaching Pillar</label>
+                    <Select value={currentPillar.id} onValueChange={handlePillarChange}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.values(PILLAR_CONTEXTS).map((pillar) => (
+                          <SelectItem key={pillar.id} value={pillar.id}>
+                            {pillar.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                      Focus: {currentPillar.focusAreas.join(', ')}
+                    </p>
+                  </div>
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
+          
+          {/* NEW: Pillar Suggestion Alert */}
+          <AnimatePresence>
+            {suggestedPillar && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="px-4 pb-3"
+              >
+                <div className="p-3 bg-blue-50 dark:bg-blue-950 rounded-md border border-blue-200 dark:border-blue-800">
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm text-blue-900 dark:text-blue-100">
+                      💡 Detected topic: <strong>{suggestedPillar.suggested}</strong>
+                    </p>
+                    <Button size="sm" variant="outline" onClick={acceptPillarSuggestion}>
+                      Switch
+                    </Button>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 
