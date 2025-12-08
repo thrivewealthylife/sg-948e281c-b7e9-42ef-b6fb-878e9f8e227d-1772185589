@@ -541,9 +541,10 @@ export default function AICoachPage() {
     }
   };
 
-  const handleLanguageChange = (language: SupportedLanguage) => {
-    orchestratorRef.current?.setLanguage(language);
-    setCurrentLanguage(language);
+  const handleLanguageChange = (language: string) => {
+    const supportedLang = language as SupportedLanguage;
+    orchestratorRef.current?.setLanguage(supportedLang);
+    setCurrentLanguage(supportedLang);
   };
 
   const handlePillarChange = (pillarId: string) => {
