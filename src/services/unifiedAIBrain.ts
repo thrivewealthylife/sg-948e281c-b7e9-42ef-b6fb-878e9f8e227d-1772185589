@@ -3,6 +3,7 @@ import { openAiService, ChatMessage, UserContext } from "./openAiService";
 import { pillarAgentService } from "./pillarAgentService";
 import { getCourseContextForPillar, buildGroundingSystemPrompt } from "./aiGroundingService";
 import { masterAgentService } from "./masterAgentService";
+import { tokenLimitService, estimateTokenCount, calculateMessageTokens } from "./tokenLimitService";
 
 /**
  * UNIFIED AI BRAIN FOR TWL AI COACHING
@@ -112,6 +113,49 @@ class UnifiedAIBrain {
       // 1. Load or create memory context
       const memoryContext = await this.getMemoryContext(userId, options?.sessionId, options?.pillarSlug);
 
+      // 🔒 TOKEN LIMIT CHECK - Before processing
+      const userProfile = memoryContext.userProfile;
+      const userPlan = (userProfile?.preferences as any)?.plan || 'free';
+      const userRole = (userProfile?.preferences as any)?.role || '';
+      
+      // Estimate tokens for this request (input + expected output)
+      const inputTokens = estimateTokenCount(message);
+      const conversationTokens = calculateMessageTokens(memoryContext.conversationHistory);
+      const estimatedResponseTokens = 2000; // Average response size
+      const totalEstimatedTokens = inputTokens + conversationTokens + estimatedResponseTokens;
+      
+      console.log(`[AIBrain] Token check: ${totalEstimatedTokens} tokens estimated for user plan: ${userPlan}`);
+      
+      const tokenCheck = await tokenLimitService.canUseTokens(
+        userId,
+        totalEstimatedTokens,
+        userPlan,
+        userRole
+      );
+      
+      if (!tokenCheck.allowed) {
+        console.warn(`[AIBrain] Token limit exceeded for user ${userId}: ${tokenCheck.reason}`);
+        
+        // Return helpful error message based on language
+        const limitMessages = {
+          en: `⚠️ ${tokenCheck.reason}\n\nUpgrade to Premium for 5x more tokens and unlimited access to all features!`,
+          fr: `⚠️ ${tokenCheck.reason}\n\nPassez à Premium pour 5x plus de jetons et un accès illimité à toutes les fonctionnalités !`,
+          es: `⚠️ ${tokenCheck.reason}\n\n¡Actualiza a Premium para 5x más tokens y acceso ilimitado a todas las funciones!`,
+          ar: `⚠️ ${tokenCheck.reason}\n\nقم بالترقية إلى Premium للحصول على 5 أضعاف الرموز والوصول غير المحدود إلى جميع الميزات!`
+        };
+        
+        return {
+          message: limitMessages[options?.language || 'en'] || limitMessages.en,
+          task: "general_chat",
+          confidence: 1.0,
+          metadata: {
+            tokenLimitExceeded: true,
+            usage: tokenCheck.usage,
+            reason: tokenCheck.reason
+          }
+        };
+      }
+
       // 2. Detect task type (or use forced task)
       const taskDetection = options?.forceTask 
         ? { task: options.forceTask, confidence: 1.0, requiresGrounding: false, reasoning: "Forced task" }
@@ -198,6 +242,15 @@ class UnifiedAIBrain {
 
       // 4. Update memory with interaction
       await this.updateMemory(memoryContext, message, response.message, taskDetection.task);
+
+      // 🔒 TOKEN USAGE TRACKING - After successful response
+      const actualTokensUsed = inputTokens + estimateTokenCount(response.message);
+      console.log(`[AIBrain] Tracking token usage: ${actualTokensUsed} tokens`);
+      
+      await tokenLimitService.incrementUsage(userId, actualTokensUsed).catch(err => {
+        console.error('[AIBrain] Failed to track token usage:', err);
+        // Don't fail the request if tracking fails
+      });
 
       // 5. Log interaction
       await this.logInteraction(userId, message, response, taskDetection);
