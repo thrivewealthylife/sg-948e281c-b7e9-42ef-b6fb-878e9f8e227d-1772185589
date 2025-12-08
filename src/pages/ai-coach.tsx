@@ -600,109 +600,10 @@ export default function AICoachPage() {
             onHistory={() => setDrawerOpen(true)}
             onClear={handleClearThread}
             onClose={handleClose}
+            onSettings={() => setDrawerOpen(true)}
           />
           
-          {/* NEW: Context Indicators */}
-          <div className="px-4 pb-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-3">
-            <div className="flex flex-wrap gap-2">
-              {/* Emotion Badge */}
-              {currentEmotion && (
-                <Badge variant="secondary" className={cn("text-white transition-all duration-300", getEmotionColor())}>
-                  <Heart className="h-3 w-3 mr-1" />
-                  {currentEmotion.emotion} ({Math.round(currentEmotion.confidence * 100)}%)
-                </Badge>
-              )}
-
-              {/* Language Badge */}
-              <Badge variant="secondary">
-                <Globe className="h-3 w-3 mr-1" />
-                {currentLanguage.toUpperCase()}
-              </Badge>
-
-              {/* Pillar Badge */}
-              <Badge variant="secondary">
-                <Brain className="h-3 w-3 mr-1" />
-                {currentPillar.name}
-              </Badge>
-            </div>
-            
-            {/* Voice Settings Button */}
-            <Sheet open={isVoiceSettingsOpen} onOpenChange={setVoiceSettingsOpen}>
-              <SheetTrigger asChild>
-                <Button variant="outline" size="sm">
-                  <Settings className="h-4 w-4 mr-2" />
-                  Voice Settings
-                </Button>
-              </SheetTrigger>
-              <SheetContent>
-                <SheetHeader>
-                  <SheetTitle>Voice Coach Settings</SheetTitle>
-                  <SheetDescription>
-                    Customize your coaching experience
-                  </SheetDescription>
-                </SheetHeader>
-                <div className="space-y-6 py-6">
-                  {/* Voice Selection */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Voice Persona</label>
-                    <Select value={currentVoice.id} onValueChange={handleVoiceChange}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.values(VOICE_PERSONAS).map((voice) => (
-                          <SelectItem key={voice.id} value={voice.id}>
-                            {voice.name} - {voice.description}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground">
-                      Current: {currentVoice.tone} tone, {currentVoice.gender}
-                    </p>
-                  </div>
-
-                  {/* Language Selection */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Language</label>
-                    <Select value={currentLanguage} onValueChange={(val) => handleLanguageChange(val as SupportedLanguage)}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="en">English</SelectItem>
-                        <SelectItem value="fr">Français</SelectItem>
-                        <SelectItem value="es">Español</SelectItem>
-                        <SelectItem value="ar">العربية</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* Pillar Selection */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Coaching Pillar</label>
-                    <Select value={currentPillar.id} onValueChange={handlePillarChange}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.values(PILLAR_CONTEXTS).map((pillar) => (
-                          <SelectItem key={pillar.id} value={pillar.id}>
-                            {pillar.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground">
-                      Focus: {currentPillar.focusAreas.join(', ')}
-                    </p>
-                  </div>
-                </div>
-              </SheetContent>
-            </Sheet>
-          </div>
-          
-          {/* NEW: Pillar Suggestion Alert */}
+          {/* ONLY Pillar Suggestion Alert - No other badges */}
           <AnimatePresence>
             {suggestedPillar && (
               <motion.div
@@ -819,6 +720,15 @@ export default function AICoachPage() {
         setTapSuggestions={chatPrefs.setTapSuggestions}
         setToolbarEnabled={chatPrefs.setToolbarEnabled}
         onReset={chatPrefs.reset}
+        currentEmotion={currentEmotion}
+        currentLanguage={currentLanguage}
+        currentVoice={currentVoice}
+        currentPillar={currentPillar}
+        onVoiceChange={handleVoiceChange}
+        onLanguageChange={handleLanguageChange}
+        onPillarChange={handlePillarChange}
+        voicePersonas={VOICE_PERSONAS}
+        pillarContexts={PILLAR_CONTEXTS}
       />
     </div>
   );
