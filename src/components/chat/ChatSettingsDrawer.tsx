@@ -190,12 +190,36 @@ export function ChatSettingsDrawer({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="gpt-4o">GPT-4o (Recommended)</SelectItem>
-                  <SelectItem value="gpt-4o-mini">GPT-4o Mini (Faster)</SelectItem>
-                  <SelectItem value="gpt-4-turbo">GPT-4 Turbo</SelectItem>
+                  {/* GPT-5 Series - Latest & Recommended */}
+                  <SelectItem value="gpt-5-mini">GPT-5 Mini (Recommended - $0.125/$1.00)</SelectItem>
+                  <SelectItem value="gpt-5-nano">GPT-5 Nano (Ultra-cheap - $0.025/$0.20)</SelectItem>
+                  <SelectItem value="gpt-5.1">GPT-5.1 (Latest - $0.625/$5.00)</SelectItem>
+                  <SelectItem value="gpt-5">GPT-5 (Flagship - $0.625/$5.00)</SelectItem>
+                  <SelectItem value="gpt-5-pro">GPT-5 Pro (Premium - $7.50/$60.00)</SelectItem>
+                  
+                  {/* Reasoning Models */}
+                  <SelectItem value="o4-mini">o4-mini (Latest reasoning - $0.55/$2.20)</SelectItem>
+                  <SelectItem value="o3-mini">o3-mini (Reasoning - $0.55/$2.20)</SelectItem>
+                  <SelectItem value="o3">o3 (Deep reasoning - $1.00/$4.00)</SelectItem>
+                  <SelectItem value="o1-mini">o1-mini (Original reasoning - $0.55/$2.20)</SelectItem>
+                  <SelectItem value="o1">o1 (Advanced reasoning - $7.50/$30.00)</SelectItem>
+                  
+                  {/* GPT-4.1 Series */}
+                  <SelectItem value="gpt-4.1-nano">GPT-4.1 Nano (Cheap - $0.05/$0.20)</SelectItem>
+                  <SelectItem value="gpt-4.1-mini">GPT-4.1 Mini (Balanced - $0.20/$0.80)</SelectItem>
+                  <SelectItem value="gpt-4.1">GPT-4.1 (Quality - $1.00/$4.00)</SelectItem>
+                  
+                  {/* GPT-4o Series (Legacy) */}
+                  <SelectItem value="gpt-4o-mini">GPT-4o Mini (Legacy - $0.075/$0.30)</SelectItem>
+                  <SelectItem value="gpt-4o">GPT-4o (Legacy - $1.25/$5.00)</SelectItem>
+                  
+                  {/* Custom */}
                   <SelectItem value="custom">Custom Model</SelectItem>
                 </SelectContent>
               </Select>
+              <p className="text-xs text-muted-foreground">
+                Standard pricing shown (per 1M tokens: input/output)
+              </p>
             </div>
 
             {/* Custom Model ID */}

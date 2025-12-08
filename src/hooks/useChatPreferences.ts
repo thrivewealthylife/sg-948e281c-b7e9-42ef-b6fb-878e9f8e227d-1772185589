@@ -58,7 +58,7 @@ function readBoolean(key: string, fallback: boolean): boolean {
 }
 
 export function useChatPreferences() {
-  const [model, setModelState] = useState<string>(() => readString(STORAGE_KEYS.model, "gpt-4o"));
+  const [model, setModelState] = useState<string>(() => readString(STORAGE_KEYS.model, "gpt-5-mini"));
   const [customModelId, setCustomModelIdState] = useState<string>(() => readString(STORAGE_KEYS.customModelId, ""));
   const [systemPrompt, setSystemPromptState] = useState<string>(() => readString(STORAGE_KEYS.systemPrompt, ""));
   const [temperature, setTemperatureState] = useState<number>(() => readNumber(STORAGE_KEYS.temperature, 0.7));
@@ -148,7 +148,7 @@ export function useChatPreferences() {
   const setToolbarEnabled = (v: boolean) => setToolbarEnabledState(v);
 
   const reset = () => {
-    setModelState("gpt-4o");
+    setModelState("gpt-5-mini");
     setCustomModelIdState("");
     setSystemPromptState("");
     setTemperatureState(0.7);
