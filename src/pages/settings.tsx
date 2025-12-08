@@ -59,7 +59,7 @@ export default function SettingsPage() {
   // Language state with confirmation dialog
   const { language, setLanguage, t } = useI18n();
   const [showLanguageConfirm, setShowLanguageConfirm] = useState(false);
-  const [pendingLanguage, setPendingLanguage] = useState<"en" | "fr" | "es" | "ar" | null>(null);
+  const [pendingLanguage, setPendingLanguage] = useState<"en" | "fr" | null>(null);
   
   // TTS state - Add loading flag to prevent premature saving
   const [ttsLoading, setTtsLoading] = useState(true);
@@ -532,7 +532,7 @@ export default function SettingsPage() {
   };
 
   // Handle language change with confirmation
-  const handleLanguageSelect = (newLang: "en" | "fr" | "es" | "ar") => {
+  const handleLanguageSelect = (newLang: "en" | "fr") => {
     if (newLang === language) return; // No change needed
     setPendingLanguage(newLang);
     setShowLanguageConfirm(true);
@@ -603,8 +603,10 @@ export default function SettingsPage() {
                     <SelectContent>
                       <SelectItem value="en">🇺🇸 English</SelectItem>
                       <SelectItem value="fr">🇫🇷 Français</SelectItem>
+                      {/* Temporarily hidden until translations are complete:
                       <SelectItem value="es">🇪🇸 Español</SelectItem>
                       <SelectItem value="ar">🇸🇦 العربية</SelectItem>
+                      */}
                     </SelectContent>
                   </Select>
                   <p className="text-sm text-muted-foreground">
