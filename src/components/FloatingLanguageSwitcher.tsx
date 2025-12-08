@@ -22,9 +22,10 @@ export function FloatingLanguageSwitcher() {
 
   const languageLabels = {
     en: "English",
-    fr: "Français",
-    es: "Español",
-    ar: "العربية"
+    fr: "Français"
+    // Temporarily hidden until translations are complete:
+    // es: "Español",
+    // ar: "العربية"
   };
 
   return (
@@ -39,12 +40,14 @@ export function FloatingLanguageSwitcher() {
         <DropdownMenuContent align="end" className="min-w-[140px]">
           <DropdownMenuItem onClick={() => setLanguage("en")}>English</DropdownMenuItem>
           <DropdownMenuItem onClick={() => setLanguage("fr")}>Français</DropdownMenuItem>
+          {/* Temporarily hidden until translations are complete:
           <DropdownMenuItem onClick={() => setLanguage("es")}>Español</DropdownMenuItem>
           <DropdownMenuItem onClick={() => setLanguage("ar")}>العربية</DropdownMenuItem>
+          */}
         </DropdownMenuContent>
       </DropdownMenu>
       <div className="mt-1 text-[10px] text-muted-foreground text-right select-none">
-        EN • FR • ES • AR
+        EN • FR
       </div>
     </div>
   );

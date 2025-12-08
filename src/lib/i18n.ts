@@ -69,16 +69,18 @@ import arTime from "@/locales/ar/time.json";
 import arFooter from "@/locales/ar/footer.json";
 import arMisc from "@/locales/ar/misc.json";
 
-// Define supported languages
-export const supportedLanguages = ["en", "fr", "es", "ar"] as const;
+// Define supported languages - TEMPORARILY showing only EN and FR
+// Full list: ["en", "fr", "es", "ar"] - ES and AR ready but hidden until translations are complete
+export const supportedLanguages = ["en", "fr"] as const;
 export type SupportedLanguage = typeof supportedLanguages[number];
 
 // Language configuration with native names
 export const languageConfig: Record<SupportedLanguage, { nativeName: string; dir: "ltr" | "rtl" }> = {
   en: { nativeName: "English", dir: "ltr" },
-  fr: { nativeName: "Français", dir: "ltr" },
-  es: { nativeName: "Español", dir: "ltr" },
-  ar: { nativeName: "العربية", dir: "rtl" }
+  fr: { nativeName: "Français", dir: "ltr" }
+  // Temporarily hidden until translations are complete:
+  // es: { nativeName: "Español", dir: "ltr" },
+  // ar: { nativeName: "العربية", dir: "rtl" }
 };
 
 // Date/Time formatting helpers
