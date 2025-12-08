@@ -10,6 +10,8 @@ export class AIResponseService {
   private isProcessing: boolean = false;
   private conversationHistory: Array<{ role: string; content: string }> = [];
   private abortController: AbortController | null = null;
+  private emotionContext: string = '';
+  private languageContext: string = '';
 
   constructor() {
     // Listen for transcription completion
@@ -201,6 +203,20 @@ export class AIResponseService {
   }
 
   /**
+   * Set emotion-aware context enhancement
+   */
+  setEmotionContext(context: string): void {
+    this.emotionContext = context;
+  }
+
+  /**
+   * Set language-aware context enhancement
+   */
+  setLanguageContext(context: string): void {
+    this.languageContext = context;
+  }
+
+  /**
    * Add system message (for context)
    */
   setSystemContext(context: string): void {
@@ -209,10 +225,19 @@ export class AIResponseService {
       (msg) => msg.role !== 'system'
     );
 
+    // Combine base context with emotion and language enhancements
+    const enhancedContext = [
+      context,
+      this.emotionContext,
+      this.languageContext,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
     // Add new system message at the beginning
     this.conversationHistory.unshift({
       role: 'system',
-      content: context,
+      content: enhancedContext,
     });
   }
 
