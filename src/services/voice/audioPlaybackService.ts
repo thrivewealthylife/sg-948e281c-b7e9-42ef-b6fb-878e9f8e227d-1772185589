@@ -92,10 +92,6 @@ export class AudioPlaybackService {
               resolve();
             };
 
-            source.onerror = (error) => {
-              reject(error);
-            };
-
             source.start(0);
           });
 
