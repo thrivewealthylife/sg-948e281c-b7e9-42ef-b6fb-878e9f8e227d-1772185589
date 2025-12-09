@@ -161,12 +161,17 @@ export default function AICoachPage() {
           voiceStreamAdapter = new StreamAdapter();
           
           // Start TTS streaming (non-blocking)
-          // Use user's preferred coach gender voice
-          const voiceId = chatPrefs.prefs.coachGender === "male" 
-            ? VOICE_PERSONAS['marcus-energetic'].voiceId 
-            : VOICE_PERSONAS['sarah-calm'].voiceId;
+          // Build TTSPreferences based on user's coach gender selection
+          const ttsPreferences = {
+            provider: (profile?.plan === "free" ? "browser" : "openai") as "browser" | "openai" | "elevenlabs",
+            voiceGender: chatPrefs.prefs.coachGender,
+            voiceName: chatPrefs.prefs.coachGender === "male" ? "onyx" : "nova",
+            speed: 1.0,
+            volume: 1.0,
+            language: language as 'en' | 'fr' | 'es' | 'ar'
+          };
 
-          voiceChatService.streamAIResponse(voiceStreamAdapter, voiceId, message)
+          voiceChatService.streamAIResponse(voiceStreamAdapter, ttsPreferences, message)
             .then(() => {
                 setVoiceStatus("speaking");
             })
