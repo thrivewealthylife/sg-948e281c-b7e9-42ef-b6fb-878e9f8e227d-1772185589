@@ -407,19 +407,35 @@ export default function AICoachPage() {
       }
 
       // Event handlers
-      const handleTranscriptionCompleted = ({ text }: { text: string }) => {
+      const handleTranscriptionCompleted = ({ text, context }: { text: string; context?: any }) => {
         // Check orchestrator mode
         const mode = orchestratorRef.current?.getCurrentMode();
         
         if (mode === 'transcription-only') {
           // Voice-to-text input: show in input field
           console.log("[AI Coach] 📝 Voice-to-text transcription:", text);
+          console.log("[AI Coach] 📊 Context:", context);
+          
+          // 🎯 NEW: Show language detection feedback
+          if (context?.language && context.language !== language) {
+            console.log(`[AI Coach] 🌍 Detected different language: ${context.language}`);
+            // Could show UI notification: "Detected Spanish. Switch language?"
+          }
+          
+          // 🎯 NEW: Show utterance type for debugging
+          if (context?.utteranceType) {
+            console.log(`[AI Coach] 🎭 Utterance type: ${context.utteranceType}`);
+            // If command detected, could show quick action buttons
+          }
+          
           setInput(text);
           setListening(false);
           setVoiceStatus("idle");
         } else if (mode === 'full-conversation') {
           // Live Mode: auto-display as user message
           console.log("[AI Coach] 📝 Live Mode transcription:", text);
+          console.log("[AI Coach] 📊 Context:", context);
+          
           const userMessage: AICoachMessage = {
             role: "user",
             content: text,
@@ -488,7 +504,13 @@ export default function AICoachPage() {
       };
 
       const handleLanguageDetected = (data: any) => {
+        console.log("[AI Coach] 🌍 Language detected:", data.language);
         setCurrentLanguage(data.language);
+        
+        // 🎯 NEW: Auto-update orchestrator language
+        if (orchestratorRef.current) {
+          orchestratorRef.current.setLanguage(data.language);
+        }
       };
 
       const handleVoiceChanged = (data: any) => {
@@ -574,6 +596,10 @@ export default function AICoachPage() {
 
       try {
         console.log("[AI Coach] 🎤 Starting voice-to-text capture (transcription-only mode)...");
+        
+        // 🎯 NEW: Log current voice configuration
+        const voiceConfig = orchestratorRef.current.getVoiceConfig();
+        console.log("[AI Coach] 🎭 Voice config:", voiceConfig);
         
         // Use orchestrator in transcription-only mode
         await orchestratorRef.current.startTranscriptionOnly();

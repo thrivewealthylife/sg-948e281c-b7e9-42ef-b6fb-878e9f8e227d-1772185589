@@ -152,6 +152,21 @@ export class VoiceCoachOrchestrator {
   }
 
   /**
+   * Get current voice configuration
+   */
+  getVoiceConfig(): {
+    language: SupportedLanguage;
+    context: string;
+    gender: 'male' | 'female';
+  } {
+    return {
+      language: this.currentLanguage,
+      context: this.currentContext,
+      gender: this.currentGender
+    };
+  }
+
+  /**
    * Start transcription-only mode (for voice-to-text input)
    * Captures and transcribes, then stops (no AI response or TTS)
    */
@@ -160,6 +175,7 @@ export class VoiceCoachOrchestrator {
 
     try {
       console.log('[Orchestrator] Starting transcription-only mode...');
+      console.log('[Orchestrator] Voice config:', this.getVoiceConfig());
       this.currentMode = 'transcription-only';
       
       if (!this.audioCaptureService) {
@@ -200,6 +216,7 @@ export class VoiceCoachOrchestrator {
 
     try {
       console.log('[Orchestrator] Starting full conversation...');
+      console.log('[Orchestrator] Voice config:', this.getVoiceConfig());
       this.currentMode = 'full-conversation';
       
       if (!this.audioCaptureService) {
