@@ -67,6 +67,8 @@ export default function VoiceManagementPage() {
   const [savingVoice, setSavingVoice] = useState(false);
   const { toast } = useToast();
 
+  const [testingVoiceId, setTestingVoiceId] = useState(false);
+
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
   const currentBlobUrlRef = useRef<string | null>(null);
 
@@ -286,6 +288,123 @@ export default function VoiceManagementPage() {
       voice_name: "",
       voice_description: ""
     });
+  };
+
+  const handleTestVoiceId = async () => {
+    if (!voiceEditForm.voice_id || !voiceEditForm.voice_id.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Please enter a Voice ID to test",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      setTestingVoiceId(true);
+      
+      const testVoiceId = voiceEditForm.voice_id.trim();
+      const testText = `Testing voice ID: ${testVoiceId}`;
+
+      console.log('[Voice Test] 🧪 Testing voice ID:', testVoiceId);
+
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error("Not authenticated");
+      }
+
+      const response = await fetch("/api/elevenlabs/tts", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          text: testText,
+          voice_id: testVoiceId,
+          stability: 0.5,
+          similarity_boost: 0.75,
+          style: 0.0,
+          use_speaker_boost: true
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        
+        if (response.status === 401 && errorData.error?.includes("invalid_voice_id")) {
+          throw new Error(`Voice ID "${testVoiceId}" does not exist in your ElevenLabs account`);
+        }
+        
+        throw new Error(errorData.error || `API error: ${response.status}`);
+      }
+
+      const audioBlob = await response.blob();
+      if (audioBlob.size === 0) {
+        throw new Error("Received empty audio data");
+      }
+
+      console.log('[Voice Test] ✅ Voice ID is valid!');
+      
+      toast({
+        title: "✅ Voice ID Valid!",
+        description: `Voice ID "${testVoiceId}" exists and is working. You can now save it.`,
+      });
+
+      // Play the test audio
+      const audioUrl = URL.createObjectURL(new Blob([audioBlob], { type: 'audio/mpeg' }));
+      
+      if (currentAudioRef.current) {
+        currentAudioRef.current.pause();
+        currentAudioRef.current.src = "";
+      }
+      
+      if (currentBlobUrlRef.current) {
+        URL.revokeObjectURL(currentBlobUrlRef.current);
+      }
+      
+      currentBlobUrlRef.current = audioUrl;
+
+      const audio = new Audio();
+      currentAudioRef.current = audio;
+
+      audio.onerror = () => {
+        console.error("[Voice Test] Audio playback error");
+      };
+      
+      audio.onended = () => {
+        if (currentBlobUrlRef.current) {
+          URL.revokeObjectURL(currentBlobUrlRef.current);
+          currentBlobUrlRef.current = null;
+        }
+        currentAudioRef.current = null;
+      };
+
+      audio.src = audioUrl;
+      await audio.play();
+
+    } catch (error) {
+      console.error("[Voice Test] ❌ Error:", error);
+      
+      let errorMessage = "Failed to test voice ID";
+      if (error instanceof Error) {
+        if (error.message.includes("does not exist")) {
+          errorMessage = error.message;
+        } else if (error.message.includes("not authenticated")) {
+          errorMessage = "Authentication required. Please refresh the page.";
+        } else {
+          errorMessage = error.message;
+        }
+      }
+      
+      toast({
+        title: "❌ Voice ID Test Failed",
+        description: errorMessage,
+        variant: "destructive"
+      });
+    } finally {
+      setTestingVoiceId(false);
+    }
   };
 
   const handleCancelEditContext = () => {
@@ -515,6 +634,24 @@ export default function VoiceManagementPage() {
                       <>
                         <Save className="h-4 w-4 mr-1" />
                         Save
+                      </>
+                    )}
+                  </Button>
+                  <Button 
+                    onClick={handleTestVoiceId}
+                    variant="outline"
+                    size="sm"
+                    disabled={testingVoiceId || savingVoice}
+                  >
+                    {testingVoiceId ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                        Testing...
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="h-4 w-4 mr-1" />
+                        Test
                       </>
                     )}
                   </Button>
