@@ -166,7 +166,7 @@ export default function VoiceManagementPage() {
     });
   };
 
-  const handleTestVoice = async (voiceId: string, voiceName: string) => {
+  const handleTestVoice = async (configId: string, voiceId: string, voiceName: string) => {
     try {
       // Stop current audio if playing
       if (currentAudio) {
@@ -177,11 +177,11 @@ export default function VoiceManagementPage() {
       }
 
       // If clicking the same voice that's playing, just stop it
-      if (playingVoice === voiceId) {
+      if (playingVoice === configId) {
         return;
       }
 
-      setPlayingVoice(voiceId);
+      setPlayingVoice(configId);
 
       const testText = `Hello, I'm ${voiceName}. I'm here to support you on your transformation journey with Thrive Wealthy Life.`;
 
@@ -260,7 +260,7 @@ export default function VoiceManagementPage() {
   const renderVoiceCard = (context: typeof CONTEXTS[0]) => {
     const config = getVoiceConfig(selectedLanguage, selectedGender, context.value);
     const isEditing = editingVoice === config?.id;
-    const isPlaying = playingVoice === config?.voice_id;
+    const isPlaying = playingVoice === config?.id;
 
     if (!config) {
       return (
@@ -392,7 +392,7 @@ export default function VoiceManagementPage() {
 
                 <div className="flex gap-2 pt-2">
                   <Button 
-                    onClick={() => handleTestVoice(config.voice_id, config.voice_name || "Voice")}
+                    onClick={() => handleTestVoice(config.id, config.voice_id, config.voice_name || "Voice")}
                     variant={isPlaying ? "default" : "outline"}
                     size="sm"
                     className="flex-1"
