@@ -72,12 +72,10 @@ export default function VoiceManagementPage() {
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
   const currentBlobUrlRef = useRef<string | null>(null);
 
-  // Voice edit form state
-  const [voiceEditForm, setVoiceEditForm] = useState({
-    voice_id: "",
-    voice_name: "",
-    voice_description: ""
-  });
+  // Voice edit form state - SIMPLIFIED
+  const [editFormVoiceId, setEditFormVoiceId] = useState("");
+  const [editFormVoiceName, setEditFormVoiceName] = useState("");
+  const [editFormDescription, setEditFormDescription] = useState("");
 
   // Context edit form state
   const [contextEditForm, setContextEditForm] = useState<Partial<TTSContextSettings>>({});
@@ -150,13 +148,13 @@ export default function VoiceManagementPage() {
       
       console.log('[Voice Management] 🔄 Starting save process:', {
         profileId,
-        voice_id: voiceEditForm.voice_id,
-        voice_name: voiceEditForm.voice_name,
-        voice_description: voiceEditForm.voice_description
+        voice_id: editFormVoiceId,
+        voice_name: editFormVoiceName,
+        voice_description: editFormDescription
       });
 
       // Validate required fields
-      if (!voiceEditForm.voice_id || !voiceEditForm.voice_id.trim()) {
+      if (!editFormVoiceId || !editFormVoiceId.trim()) {
         console.error('[Voice Management] ❌ Validation failed: Voice ID is empty');
         toast({
           title: "Validation Error",
@@ -166,7 +164,7 @@ export default function VoiceManagementPage() {
         return;
       }
 
-      if (!voiceEditForm.voice_name || !voiceEditForm.voice_name.trim()) {
+      if (!editFormVoiceName || !editFormVoiceName.trim()) {
         console.error('[Voice Management] ❌ Validation failed: Voice Name is empty');
         toast({
           title: "Validation Error",
@@ -179,9 +177,9 @@ export default function VoiceManagementPage() {
       console.log('[Voice Management] ✅ Validation passed, updating database...');
 
       const updateData = {
-        voice_id: voiceEditForm.voice_id.trim(),
-        voice_name: voiceEditForm.voice_name.trim(),
-        voice_description: voiceEditForm.voice_description?.trim() || null,
+        voice_id: editFormVoiceId.trim(),
+        voice_name: editFormVoiceName.trim(),
+        voice_description: editFormDescription?.trim() || null,
         updated_at: new Date().toISOString()
       };
 
@@ -210,11 +208,9 @@ export default function VoiceManagementPage() {
 
       // Clear form and exit edit mode AFTER successful reload
       setEditingVoice(null);
-      setVoiceEditForm({
-        voice_id: "",
-        voice_name: "",
-        voice_description: ""
-      });
+      setEditFormVoiceId("");
+      setEditFormVoiceName("");
+      setEditFormDescription("");
 
     } catch (error) {
       console.error("[Voice Management] ❌ Error saving voice:", error);
@@ -257,12 +253,10 @@ export default function VoiceManagementPage() {
   const handleEditVoice = (profile: VoiceProfile) => {
     console.log('[Voice Management] 📝 Opening edit mode for voice:', profile);
     
-    // Set the form data first
-    setVoiceEditForm({
-      voice_id: profile.voice_id || "",
-      voice_name: profile.voice_name || "",
-      voice_description: profile.voice_description || ""
-    });
+    // Set form fields directly
+    setEditFormVoiceId(profile.voice_id || "");
+    setEditFormVoiceName(profile.voice_name || "");
+    setEditFormDescription(profile.voice_description || "");
     
     // Then set editing mode
     setEditingVoice(profile.id);
@@ -282,15 +276,13 @@ export default function VoiceManagementPage() {
   const handleCancelEditVoice = () => {
     console.log('[Voice Management] ❌ Cancelling edit');
     setEditingVoice(null);
-    setVoiceEditForm({
-      voice_id: "",
-      voice_name: "",
-      voice_description: ""
-    });
+    setEditFormVoiceId("");
+    setEditFormVoiceName("");
+    setEditFormDescription("");
   };
 
   const handleTestVoiceId = async () => {
-    if (!voiceEditForm.voice_id || !voiceEditForm.voice_id.trim()) {
+    if (!editFormVoiceId || !editFormVoiceId.trim()) {
       toast({
         title: "Validation Error",
         description: "Please enter a Voice ID to test",
@@ -302,7 +294,7 @@ export default function VoiceManagementPage() {
     try {
       setTestingVoiceId(true);
       
-      const testVoiceId = voiceEditForm.voice_id.trim();
+      const testVoiceId = editFormVoiceId.trim();
       const testText = `Testing voice ID: ${testVoiceId}`;
 
       console.log('[Voice Test] 🧪 Testing voice ID:', testVoiceId);
@@ -579,11 +571,10 @@ export default function VoiceManagementPage() {
                   <div>
                     <Label className="text-xs text-muted-foreground">Voice ID</Label>
                     <Input
-                      value={voiceEditForm.voice_id || ""}
+                      value={editFormVoiceId}
                       onChange={(e) => {
-                        const newValue = e.target.value;
-                        console.log('[Voice Management] Voice ID changed to:', newValue);
-                        setVoiceEditForm(prev => ({ ...prev, voice_id: newValue }));
+                        console.log('[Voice Management] Voice ID input changed:', e.target.value);
+                        setEditFormVoiceId(e.target.value);
                       }}
                       placeholder="ElevenLabs Voice ID"
                       className="mt-1"
@@ -594,11 +585,10 @@ export default function VoiceManagementPage() {
                   <div>
                     <Label className="text-xs text-muted-foreground">Voice Name</Label>
                     <Input
-                      value={voiceEditForm.voice_name || ""}
+                      value={editFormVoiceName}
                       onChange={(e) => {
-                        const newValue = e.target.value;
-                        console.log('[Voice Management] Voice Name changed to:', newValue);
-                        setVoiceEditForm(prev => ({ ...prev, voice_name: newValue }));
+                        console.log('[Voice Management] Voice Name input changed:', e.target.value);
+                        setEditFormVoiceName(e.target.value);
                       }}
                       placeholder="e.g., Sarah"
                       className="mt-1"
@@ -609,11 +599,10 @@ export default function VoiceManagementPage() {
                   <div>
                     <Label className="text-xs text-muted-foreground">Description</Label>
                     <Textarea
-                      value={voiceEditForm.voice_description || ""}
+                      value={editFormDescription}
                       onChange={(e) => {
-                        const newValue = e.target.value;
-                        console.log('[Voice Management] Description changed to:', newValue);
-                        setVoiceEditForm(prev => ({ ...prev, voice_description: newValue }));
+                        console.log('[Voice Management] Description input changed:', e.target.value);
+                        setEditFormDescription(e.target.value);
                       }}
                       placeholder="Describe the voice characteristics..."
                       rows={2}
