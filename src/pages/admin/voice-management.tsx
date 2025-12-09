@@ -8,22 +8,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Slider } from "@/components/ui/slider";
 import { supabase } from "@/integrations/supabase/client";
-import { Play, Pause, Save, X, Edit2, Sparkles, Heart, Check, AlertCircle } from "lucide-react";
+import { Play, Pause, Save, X, Edit2, Sparkles, Settings, Check, AlertCircle, Volume2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-
-interface VoiceConfig {
-  id: string;
-  language: string;
-  context: string;
-  gender: string;
-  voice_id: string;
-  voice_name: string | null;
-  voice_description: string | null;
-  is_default: boolean | null;
-  is_active: boolean | null;
-}
+import type { VoiceProfile, TTSContextSettings } from "@/services/voiceConfigService";
 
 const LANGUAGES = [
   { code: "en", name: "English", flag: "🇺🇸" },
@@ -32,56 +22,68 @@ const LANGUAGES = [
   { code: "ar", name: "العربية", flag: "🇸🇦" }
 ];
 
-const CONTEXTS = [
-  { 
-    value: "meditation", 
-    label: "Meditation Voice",
-    icon: "🧘",
-    description: "Calm and soothing voice for guided meditation sessions",
-    gradient: "from-purple-500/10 to-blue-500/10",
-    borderColor: "border-purple-300 dark:border-purple-700"
-  },
-  { 
-    value: "general", 
-    label: "Conversation Voice",
-    icon: "💬",
-    description: "Friendly voice for general coaching conversations",
-    gradient: "from-blue-500/10 to-cyan-500/10",
-    borderColor: "border-blue-300 dark:border-blue-700"
-  }
-];
-
 const GENDERS = [
   { value: "female", label: "Female", icon: "👩" },
   { value: "male", label: "Male", icon: "👨" }
 ];
 
+const CONTEXTS = [
+  { 
+    value: "general", 
+    label: "General Conversation",
+    icon: "💬",
+    description: "Friendly and conversational tone for coaching",
+    gradient: "from-blue-500/10 to-cyan-500/10",
+    borderColor: "border-blue-300 dark:border-blue-700"
+  },
+  { 
+    value: "meditation", 
+    label: "Meditation",
+    icon: "🧘",
+    description: "Calm and soothing voice for guided meditation",
+    gradient: "from-purple-500/10 to-pink-500/10",
+    borderColor: "border-purple-300 dark:border-purple-700"
+  },
+  { 
+    value: "exercise", 
+    label: "Exercise",
+    icon: "💪",
+    description: "Energetic and motivating voice for exercises",
+    gradient: "from-orange-500/10 to-red-500/10",
+    borderColor: "border-orange-300 dark:border-orange-700"
+  }
+];
+
 export default function VoiceManagementPage() {
-  const [voiceConfigs, setVoiceConfigs] = useState<VoiceConfig[]>([]);
+  const [voiceProfiles, setVoiceProfiles] = useState<VoiceProfile[]>([]);
+  const [contextSettings, setContextSettings] = useState<TTSContextSettings[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedLanguage, setSelectedLanguage] = useState("en");
   const [selectedGender, setSelectedGender] = useState<"male" | "female">("female");
+  const [activeTab, setActiveTab] = useState<"voices" | "contexts">("voices");
   const [editingVoice, setEditingVoice] = useState<string | null>(null);
+  const [editingContext, setEditingContext] = useState<string | null>(null);
   const [playingVoice, setPlayingVoice] = useState<string | null>(null);
   const { toast } = useToast();
 
-  // 🎯 USE REF INSTEAD OF STATE - prevents re-render issues
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
   const currentBlobUrlRef = useRef<string | null>(null);
 
-  // Edit form state
-  const [editForm, setEditForm] = useState({
+  // Voice edit form state
+  const [voiceEditForm, setVoiceEditForm] = useState({
     voice_id: "",
     voice_name: "",
     voice_description: ""
   });
 
+  // Context edit form state
+  const [contextEditForm, setContextEditForm] = useState<Partial<TTSContextSettings>>({});
+
   useEffect(() => {
-    loadVoiceConfigs();
+    loadData();
   }, []);
 
   useEffect(() => {
-    // Cleanup audio on unmount
     return () => {
       if (currentAudioRef.current) {
         currentAudioRef.current.pause();
@@ -95,20 +97,22 @@ export default function VoiceManagementPage() {
     };
   }, []);
 
-  const loadVoiceConfigs = async () => {
+  const loadData = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from("voice_configurations")
-        .select("*")
-        .order("language", { ascending: true })
-        .order("context", { ascending: true })
-        .order("gender", { ascending: true });
+      
+      const [profilesResult, settingsResult] = await Promise.all([
+        supabase.from("voice_profiles").select("*").order("language", { ascending: true }),
+        supabase.from("tts_context_settings").select("*").order("context", { ascending: true })
+      ]);
 
-      if (error) throw error;
-      setVoiceConfigs((data || []) as VoiceConfig[]);
+      if (profilesResult.error) throw profilesResult.error;
+      if (settingsResult.error) throw settingsResult.error;
+
+      setVoiceProfiles((profilesResult.data || []) as VoiceProfile[]);
+      setContextSettings((settingsResult.data || []) as TTSContextSettings[]);
     } catch (error) {
-      console.error("Error loading voice configs:", error);
+      console.error("Error loading data:", error);
       toast({
         title: "Error",
         description: "Failed to load voice configurations",
@@ -119,64 +123,102 @@ export default function VoiceManagementPage() {
     }
   };
 
-  const getVoiceConfig = (language: string, gender: string, context: string): VoiceConfig | null => {
-    return voiceConfigs.find(
-      (v) => v.language === language && v.gender === gender && v.context === context
+  const getVoiceProfile = (language: string, gender: string): VoiceProfile | null => {
+    return voiceProfiles.find(
+      (v) => v.language === language && v.gender === gender
     ) || null;
   };
 
-  const handleSave = async (voiceId: string) => {
+  const getContextSetting = (context: string): TTSContextSettings | null => {
+    return contextSettings.find((c) => c.context === context) || null;
+  };
+
+  const handleSaveVoice = async (profileId: string) => {
     try {
       const { error } = await supabase
-        .from("voice_configurations")
+        .from("voice_profiles")
         .update({
-          voice_id: editForm.voice_id,
-          voice_name: editForm.voice_name,
-          voice_description: editForm.voice_description,
-          updated_at: new Date().toISOString()
+          voice_id: voiceEditForm.voice_id,
+          voice_name: voiceEditForm.voice_name,
+          voice_description: voiceEditForm.voice_description
         })
-        .eq("id", voiceId);
+        .eq("id", profileId);
 
       if (error) throw error;
 
       toast({
         title: "Success",
-        description: "Voice configuration updated successfully",
+        description: "Voice profile updated successfully",
       });
 
       setEditingVoice(null);
-      loadVoiceConfigs();
+      loadData();
     } catch (error) {
-      console.error("Error saving voice config:", error);
+      console.error("Error saving voice:", error);
       toast({
         title: "Error",
-        description: "Failed to save voice configuration",
+        description: "Failed to save voice profile",
         variant: "destructive"
       });
     }
   };
 
-  const handleEdit = (config: VoiceConfig) => {
-    setEditingVoice(config.id);
-    setEditForm({
-      voice_id: config.voice_id,
-      voice_name: config.voice_name || "",
-      voice_description: config.voice_description || ""
+  const handleSaveContext = async (contextId: string) => {
+    try {
+      const { error } = await supabase
+        .from("tts_context_settings")
+        .update(contextEditForm)
+        .eq("id", contextId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Success",
+        description: "Context settings updated successfully",
+      });
+
+      setEditingContext(null);
+      loadData();
+    } catch (error) {
+      console.error("Error saving context:", error);
+      toast({
+        title: "Error",
+        description: "Failed to save context settings",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleEditVoice = (profile: VoiceProfile) => {
+    setEditingVoice(profile.id);
+    setVoiceEditForm({
+      voice_id: profile.voice_id,
+      voice_name: profile.voice_name || "",
+      voice_description: profile.voice_description || ""
     });
   };
 
-  const handleCancelEdit = () => {
+  const handleEditContext = (setting: TTSContextSettings) => {
+    setEditingContext(setting.id);
+    setContextEditForm(setting);
+  };
+
+  const handleCancelEditVoice = () => {
     setEditingVoice(null);
-    setEditForm({
+    setVoiceEditForm({
       voice_id: "",
       voice_name: "",
       voice_description: ""
     });
   };
 
-  const handleTestVoice = async (configId: string, voiceId: string, voiceName: string) => {
+  const handleCancelEditContext = () => {
+    setEditingContext(null);
+    setContextEditForm({});
+  };
+
+  const handleTestVoice = async (profileId: string, voiceId: string, voiceName: string, context: string = "general") => {
     try {
-      // 🎯 Stop and cleanup current audio if playing
       if (currentAudioRef.current) {
         console.log('[Voice Test] 🛑 Stopping current audio');
         currentAudioRef.current.pause();
@@ -188,17 +230,16 @@ export default function VoiceManagementPage() {
         currentBlobUrlRef.current = null;
       }
 
-      // If clicking the same voice that's playing, just stop it
-      if (playingVoice === configId) {
+      if (playingVoice === profileId) {
         setPlayingVoice(null);
         return;
       }
 
-      setPlayingVoice(configId);
+      setPlayingVoice(profileId);
 
+      const contextSetting = getContextSetting(context);
       const testText = `Hello, I'm ${voiceName}. I'm here to support you on your transformation journey with Thrive Wealthy Life.`;
 
-      // Get auth token
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) {
         throw new Error("Not authenticated");
@@ -207,7 +248,8 @@ export default function VoiceManagementPage() {
       console.log('[Voice Test] 📤 Sending request:', { 
         voiceId, 
         voiceName,
-        textLength: testText.length
+        context,
+        settings: contextSetting
       });
 
       const response = await fetch("/api/elevenlabs/tts", {
@@ -218,86 +260,42 @@ export default function VoiceManagementPage() {
         },
         body: JSON.stringify({
           text: testText,
-          voice_id: voiceId
+          voice_id: voiceId,
+          stability: contextSetting?.stability || 0.5,
+          similarity_boost: contextSetting?.similarity_boost || 0.75,
+          style: contextSetting?.style || 0.0,
+          use_speaker_boost: contextSetting?.use_speaker_boost !== false
         })
       });
 
-      console.log('[Voice Test] 📥 Response status:', response.status);
-
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        console.error("[Voice Test] ❌ API error:", errorData);
         throw new Error(errorData.error || `API error: ${response.status}`);
       }
 
-      // Get audio blob from response
       const audioBlob = await response.blob();
-      console.log('[Voice Test] 🎵 Audio blob created:', { 
-        size: audioBlob.size, 
-        type: audioBlob.type 
-      });
-
-      // Validate blob
       if (audioBlob.size === 0) {
         throw new Error("Received empty audio data");
       }
 
-      // 🎯 CREATE BLOB URL FIRST - store in ref immediately
       const audioUrl = URL.createObjectURL(new Blob([audioBlob], { type: 'audio/mpeg' }));
       currentBlobUrlRef.current = audioUrl;
-      console.log('[Voice Test] 🔗 Blob URL created and stored:', audioUrl);
 
-      // 🎯 CREATE NEW AUDIO ELEMENT - simple and clean
       const audio = new Audio();
-      
-      // 🎯 STORE IN REF IMMEDIATELY
       currentAudioRef.current = audio;
 
-      // 🎯 SET UP EVENT HANDLERS
-      audio.onerror = (e) => {
-        console.error("[Voice Test] ❌ Audio playback error:", {
-          error: audio.error,
-          code: audio.error?.code,
-          message: audio.error?.message,
-          src: audio.src,
-          currentSrc: audio.currentSrc,
-          readyState: audio.readyState,
-          networkState: audio.networkState
-        });
-        
+      audio.onerror = () => {
+        console.error("[Voice Test] Audio error");
         setPlayingVoice(null);
-        
-        // Get human-readable error message
-        let errorMessage = "Failed to play audio preview";
-        if (audio.error) {
-          switch (audio.error.code) {
-            case MediaError.MEDIA_ERR_ABORTED:
-              errorMessage = "Audio playback was aborted";
-              break;
-            case MediaError.MEDIA_ERR_NETWORK:
-              errorMessage = "Network error while loading audio";
-              break;
-            case MediaError.MEDIA_ERR_DECODE:
-              errorMessage = "Audio format not supported or corrupted";
-              break;
-            case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
-              errorMessage = "Audio format not supported by browser";
-              break;
-          }
-        }
-        
         toast({
           title: "Audio Error",
-          description: errorMessage,
+          description: "Failed to play audio preview",
           variant: "destructive"
         });
       };
       
       audio.onended = () => {
-        console.log('[Voice Test] ✅ Audio playback completed');
         setPlayingVoice(null);
-        
-        // Cleanup
         if (currentBlobUrlRef.current) {
           URL.revokeObjectURL(currentBlobUrlRef.current);
           currentBlobUrlRef.current = null;
@@ -305,26 +303,13 @@ export default function VoiceManagementPage() {
         currentAudioRef.current = null;
       };
 
-      // 🎯 SET SOURCE DIRECTLY - no intermediate steps
-      console.log('[Voice Test] 🎬 Setting audio source...');
       audio.src = audioUrl;
-      
-      // 🎯 PLAY IMMEDIATELY - browsers should handle loading automatically
-      console.log('[Voice Test] ▶️ Starting playback...');
-      
-      try {
-        await audio.play();
-        console.log('[Voice Test] ✅ Audio playing successfully');
-      } catch (playError) {
-        console.error('[Voice Test] ❌ Play error:', playError);
-        throw playError;
-      }
+      await audio.play();
 
     } catch (error) {
-      console.error("[Voice Test] ❌ Fatal error:", error);
+      console.error("[Voice Test] Error:", error);
       setPlayingVoice(null);
       
-      // Only show toast on actual errors
       let errorMessage = "Failed to test voice";
       if (error instanceof Error) {
         if (error.message.includes("not authenticated")) {
@@ -344,14 +329,14 @@ export default function VoiceManagementPage() {
     }
   };
 
-  const renderVoiceCard = (context: typeof CONTEXTS[0]) => {
-    const config = getVoiceConfig(selectedLanguage, selectedGender, context.value);
-    const isEditing = editingVoice === config?.id;
-    const isPlaying = playingVoice === config?.id;
+  const renderVoiceCard = () => {
+    const profile = getVoiceProfile(selectedLanguage, selectedGender);
+    const isEditing = editingVoice === profile?.id;
+    const isPlaying = playingVoice === profile?.id;
 
-    if (!config) {
+    if (!profile) {
       return (
-        <Card className={`border-2 border-dashed ${context.borderColor} bg-gradient-to-br ${context.gradient}`}>
+        <Card className="border-2 border-dashed">
           <CardContent className="flex flex-col items-center justify-center py-12 text-center">
             <AlertCircle className="h-12 w-12 text-muted-foreground mb-3 opacity-50" />
             <h3 className="font-semibold text-lg mb-1">No Voice Configured</h3>
@@ -359,7 +344,7 @@ export default function VoiceManagementPage() {
               This combination needs to be set up in the database
             </p>
             <Badge variant="outline" className="text-xs">
-              {selectedLanguage.toUpperCase()} • {selectedGender} • {context.value}
+              {selectedLanguage.toUpperCase()} • {selectedGender}
             </Badge>
           </CardContent>
         </Card>
@@ -373,20 +358,19 @@ export default function VoiceManagementPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
       >
-        <Card className={`border-2 ${context.borderColor} bg-gradient-to-br ${context.gradient} hover:shadow-lg transition-shadow`}>
-          <CardHeader className="pb-3">
+        <Card className="border-2 border-blue-300 dark:border-blue-700">
+          <CardHeader>
             <div className="flex items-start justify-between">
               <div className="flex-1">
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-2xl">{context.icon}</span>
-                  <CardTitle className="text-lg">{context.label}</CardTitle>
-                </div>
-                <CardDescription className="text-xs">
-                  {context.description}
+                <CardTitle className="text-xl mb-1">
+                  {profile.voice_name || "Unnamed Voice"}
+                </CardTitle>
+                <CardDescription>
+                  {profile.voice_description || "No description provided"}
                 </CardDescription>
               </div>
-              {config.is_active && (
-                <Badge variant="default" className="ml-2">
+              {profile.is_active && (
+                <Badge variant="default">
                   <Check className="h-3 w-3 mr-1" />
                   Active
                 </Badge>
@@ -401,8 +385,8 @@ export default function VoiceManagementPage() {
                   <div>
                     <Label className="text-xs text-muted-foreground">Voice ID</Label>
                     <Input
-                      value={editForm.voice_id}
-                      onChange={(e) => setEditForm({ ...editForm, voice_id: e.target.value })}
+                      value={voiceEditForm.voice_id}
+                      onChange={(e) => setVoiceEditForm({ ...voiceEditForm, voice_id: e.target.value })}
                       placeholder="ElevenLabs Voice ID"
                       className="mt-1"
                     />
@@ -411,9 +395,9 @@ export default function VoiceManagementPage() {
                   <div>
                     <Label className="text-xs text-muted-foreground">Voice Name</Label>
                     <Input
-                      value={editForm.voice_name}
-                      onChange={(e) => setEditForm({ ...editForm, voice_name: e.target.value })}
-                      placeholder="e.g., Sarah - Calm & Soothing"
+                      value={voiceEditForm.voice_name}
+                      onChange={(e) => setVoiceEditForm({ ...voiceEditForm, voice_name: e.target.value })}
+                      placeholder="e.g., Sarah"
                       className="mt-1"
                     />
                   </div>
@@ -421,8 +405,8 @@ export default function VoiceManagementPage() {
                   <div>
                     <Label className="text-xs text-muted-foreground">Description</Label>
                     <Textarea
-                      value={editForm.voice_description}
-                      onChange={(e) => setEditForm({ ...editForm, voice_description: e.target.value })}
+                      value={voiceEditForm.voice_description}
+                      onChange={(e) => setVoiceEditForm({ ...voiceEditForm, voice_description: e.target.value })}
                       placeholder="Describe the voice characteristics..."
                       rows={2}
                       className="mt-1"
@@ -432,7 +416,7 @@ export default function VoiceManagementPage() {
 
                 <div className="flex gap-2 pt-2">
                   <Button 
-                    onClick={() => handleSave(config.id)}
+                    onClick={() => handleSaveVoice(profile.id)}
                     size="sm"
                     className="flex-1"
                   >
@@ -440,7 +424,7 @@ export default function VoiceManagementPage() {
                     Save
                   </Button>
                   <Button 
-                    onClick={handleCancelEdit}
+                    onClick={handleCancelEditVoice}
                     variant="outline"
                     size="sm"
                   >
@@ -450,40 +434,18 @@ export default function VoiceManagementPage() {
               </>
             ) : (
               <>
-                <div className="space-y-2">
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-semibold text-base mb-1 flex items-center gap-2">
-                        {config.voice_name || "Unnamed Voice"}
-                        {config.is_default && (
-                          <Badge variant="secondary" className="text-xs">
-                            <Sparkles className="h-3 w-3 mr-1" />
-                            Default
-                          </Badge>
-                        )}
-                      </h4>
-                      {config.voice_description && (
-                        <p className="text-sm text-muted-foreground line-clamp-2">
-                          {config.voice_description}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground pt-2 border-t">
-                    <Badge variant="outline" className="text-xs font-mono">
-                      {config.voice_id}
-                    </Badge>
-                  </div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground pt-2 border-t">
+                  <Badge variant="outline" className="text-xs font-mono">
+                    {profile.voice_id}
+                  </Badge>
                 </div>
 
                 <div className="flex gap-2 pt-2">
                   <Button 
-                    onClick={() => handleTestVoice(config.id, config.voice_id, config.voice_name || "Voice")}
+                    onClick={() => handleTestVoice(profile.id, profile.voice_id, profile.voice_name || "Voice")}
                     variant={isPlaying ? "default" : "outline"}
                     size="sm"
                     className="flex-1"
-                    disabled={false}
                   >
                     {isPlaying ? (
                       <>
@@ -498,7 +460,179 @@ export default function VoiceManagementPage() {
                     )}
                   </Button>
                   <Button 
-                    onClick={() => handleEdit(config)}
+                    onClick={() => handleEditVoice(profile)}
+                    variant="ghost"
+                    size="sm"
+                  >
+                    <Edit2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </motion.div>
+    );
+  };
+
+  const renderContextCard = (context: typeof CONTEXTS[0]) => {
+    const setting = getContextSetting(context.value);
+    const isEditing = editingContext === setting?.id;
+    const profile = getVoiceProfile(selectedLanguage, selectedGender);
+
+    if (!setting) {
+      return (
+        <Card className={`border-2 border-dashed ${context.borderColor}`}>
+          <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+            <AlertCircle className="h-12 w-12 text-muted-foreground mb-3 opacity-50" />
+            <h3 className="font-semibold text-lg mb-1">No Settings Configured</h3>
+            <p className="text-sm text-muted-foreground">
+              This context needs to be set up
+            </p>
+          </CardContent>
+        </Card>
+      );
+    }
+
+    return (
+      <motion.div
+        layout
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+      >
+        <Card className={`border-2 ${context.borderColor} bg-gradient-to-br ${context.gradient}`}>
+          <CardHeader className="pb-3">
+            <div className="flex items-start justify-between">
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-2xl">{context.icon}</span>
+                  <CardTitle className="text-lg">{context.label}</CardTitle>
+                </div>
+                <CardDescription className="text-xs">
+                  {context.description}
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+
+          <CardContent className="space-y-4">
+            {isEditing ? (
+              <>
+                <div className="space-y-4">
+                  <div>
+                    <Label className="text-sm">Stability: {contextEditForm.stability?.toFixed(2)}</Label>
+                    <Slider
+                      value={[contextEditForm.stability || 0.5]}
+                      onValueChange={([value]) => setContextEditForm({ ...contextEditForm, stability: value })}
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      className="mt-2"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Higher = more consistent, Lower = more expressive
+                    </p>
+                  </div>
+
+                  <div>
+                    <Label className="text-sm">Similarity Boost: {contextEditForm.similarity_boost?.toFixed(2)}</Label>
+                    <Slider
+                      value={[contextEditForm.similarity_boost || 0.75]}
+                      onValueChange={([value]) => setContextEditForm({ ...contextEditForm, similarity_boost: value })}
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      className="mt-2"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      How closely to match the original voice
+                    </p>
+                  </div>
+
+                  <div>
+                    <Label className="text-sm">Speaking Rate: {contextEditForm.speaking_rate?.toFixed(2)}x</Label>
+                    <Slider
+                      value={[contextEditForm.speaking_rate || 1.0]}
+                      onValueChange={([value]) => setContextEditForm({ ...contextEditForm, speaking_rate: value })}
+                      min={0.5}
+                      max={1.5}
+                      step={0.05}
+                      className="mt-2"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      0.5x = slower, 1.5x = faster
+                    </p>
+                  </div>
+
+                  <div>
+                    <Label className="text-sm">Tone Instruction</Label>
+                    <Textarea
+                      value={contextEditForm.tone_instruction || ""}
+                      onChange={(e) => setContextEditForm({ ...contextEditForm, tone_instruction: e.target.value })}
+                      placeholder="e.g., 'Speak slowly and calmly'"
+                      rows={2}
+                      className="mt-1"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex gap-2 pt-2">
+                  <Button 
+                    onClick={() => handleSaveContext(setting.id)}
+                    size="sm"
+                    className="flex-1"
+                  >
+                    <Save className="h-4 w-4 mr-1" />
+                    Save
+                  </Button>
+                  <Button 
+                    onClick={handleCancelEditContext}
+                    variant="outline"
+                    size="sm"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Stability:</span>
+                    <span className="font-medium">{setting.stability.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Similarity:</span>
+                    <span className="font-medium">{setting.similarity_boost.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Speaking Rate:</span>
+                    <span className="font-medium">{setting.speaking_rate.toFixed(2)}x</span>
+                  </div>
+                  {setting.tone_instruction && (
+                    <div className="pt-2 border-t">
+                      <p className="text-xs text-muted-foreground italic">
+                        "{setting.tone_instruction}"
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex gap-2 pt-2">
+                  {profile && (
+                    <Button 
+                      onClick={() => handleTestVoice(profile.id, profile.voice_id, profile.voice_name || "Voice", context.value)}
+                      variant="outline"
+                      size="sm"
+                      className="flex-1"
+                    >
+                      <Volume2 className="h-4 w-4 mr-1" />
+                      Test with Context
+                    </Button>
+                  )}
+                  <Button 
+                    onClick={() => handleEditContext(setting)}
                     variant="ghost"
                     size="sm"
                   >
@@ -517,17 +651,15 @@ export default function VoiceManagementPage() {
     <ProtectedRoute requireAdmin>
       <AppLayout>
         <div className="container mx-auto py-8 px-4 max-w-6xl">
-          {/* Header */}
           <div className="mb-8">
             <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
               Voice Management
             </h1>
             <p className="text-muted-foreground">
-              Configure AI coach voices for different languages, genders, and contexts
+              One voice per language+gender, with context-specific tone adjustments
             </p>
           </div>
 
-          {/* Language Tabs */}
           <Tabs value={selectedLanguage} onValueChange={setSelectedLanguage} className="space-y-6">
             <TabsList className="grid w-full grid-cols-4 lg:w-auto lg:inline-grid">
               {LANGUAGES.map((lang) => (
@@ -547,11 +679,10 @@ export default function VoiceManagementPage() {
                 {loading ? (
                   <div className="text-center py-12">
                     <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 dark:border-gray-100"></div>
-                    <p className="text-muted-foreground mt-4">Loading voice configurations...</p>
+                    <p className="text-muted-foreground mt-4">Loading configurations...</p>
                   </div>
                 ) : (
                   <>
-                    {/* Gender Toggle */}
                     <div className="flex items-center justify-center gap-2 p-2 bg-muted/50 rounded-lg w-fit mx-auto">
                       {GENDERS.map((gender) => (
                         <Button
@@ -567,32 +698,66 @@ export default function VoiceManagementPage() {
                       ))}
                     </div>
 
-                    {/* Voice Cards Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      {CONTEXTS.map((context) => (
-                        <div key={context.value}>
-                          {renderVoiceCard(context)}
-                        </div>
-                      ))}
-                    </div>
+                    <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "voices" | "contexts")} className="space-y-6">
+                      <TabsList className="grid w-full grid-cols-2">
+                        <TabsTrigger value="voices">
+                          <Sparkles className="h-4 w-4 mr-2" />
+                          Voice Profile
+                        </TabsTrigger>
+                        <TabsTrigger value="contexts">
+                          <Settings className="h-4 w-4 mr-2" />
+                          Context Settings
+                        </TabsTrigger>
+                      </TabsList>
 
-                    {/* Info Card */}
-                    <Card className="border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/20">
-                      <CardContent className="py-4">
-                        <div className="flex gap-3">
-                          <Heart className="h-5 w-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
-                          <div>
-                            <h4 className="font-semibold text-sm mb-1">Voice Configuration Tips</h4>
-                            <ul className="text-xs text-muted-foreground space-y-1">
-                              <li>• <strong>Meditation voices</strong> should be calm, slow-paced, and soothing</li>
-                              <li>• <strong>Conversation voices</strong> should be friendly, warm, and engaging</li>
-                              <li>• Test voices with real coaching scenarios before deploying</li>
-                              <li>• Get voice IDs from your ElevenLabs Voice Library</li>
-                            </ul>
-                          </div>
+                      <TabsContent value="voices">
+                        {renderVoiceCard()}
+                        
+                        <Card className="border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/20 mt-6">
+                          <CardContent className="py-4">
+                            <div className="flex gap-3">
+                              <Sparkles className="h-5 w-5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
+                              <div>
+                                <h4 className="font-semibold text-sm mb-1">Voice Profile Tips</h4>
+                                <ul className="text-xs text-muted-foreground space-y-1">
+                                  <li>• One voice per language+gender combination</li>
+                                  <li>• Choose a voice that sounds natural and engaging</li>
+                                  <li>• Context adjustments (meditation, exercise) are configured separately</li>
+                                  <li>• Get voice IDs from your ElevenLabs Voice Library</li>
+                                </ul>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </TabsContent>
+
+                      <TabsContent value="contexts">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                          {CONTEXTS.map((context) => (
+                            <div key={context.value}>
+                              {renderContextCard(context)}
+                            </div>
+                          ))}
                         </div>
-                      </CardContent>
-                    </Card>
+
+                        <Card className="border-purple-200 dark:border-purple-900 bg-purple-50/50 dark:bg-purple-950/20 mt-6">
+                          <CardContent className="py-4">
+                            <div className="flex gap-3">
+                              <Settings className="h-5 w-5 text-purple-600 dark:text-purple-400 flex-shrink-0 mt-0.5" />
+                              <div>
+                                <h4 className="font-semibold text-sm mb-1">Context Settings Tips</h4>
+                                <ul className="text-xs text-muted-foreground space-y-1">
+                                  <li>• <strong>General:</strong> Natural conversational tone</li>
+                                  <li>• <strong>Meditation:</strong> Slow, calm, high stability (0.7-0.9)</li>
+                                  <li>• <strong>Exercise:</strong> Energetic, slightly faster speaking rate</li>
+                                  <li>• Use tone instructions to fine-tune the delivery style</li>
+                                </ul>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </TabsContent>
+                    </Tabs>
                   </>
                 )}
               </TabsContent>
