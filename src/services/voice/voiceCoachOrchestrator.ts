@@ -131,13 +131,6 @@ export class VoiceCoachOrchestrator {
   }
 
   /**
-   * Set the base context/persona for the AI
-   */
-  setContext(context: string): void {
-    this.aiResponse.setSystemContext(context);
-  }
-
-  /**
    * Set language manually (overrides auto-detection)
    */
   setLanguage(language: SupportedLanguage): void {
