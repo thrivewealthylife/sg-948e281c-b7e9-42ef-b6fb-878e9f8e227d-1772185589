@@ -22,32 +22,86 @@ export default async function handler(
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  let tempFilePath: string | undefined;
+
   try {
+    console.log('[Transcribe API] Parsing form data...');
     const form = formidable({});
     
     const [fields, files] = await form.parse(req);
+    console.log('[Transcribe API] Form parsed. Files:', Object.keys(files));
+    
     const file = files.file?.[0];
 
     if (!file) {
+      console.error('[Transcribe API] No file in request');
       return res.status(400).json({ error: 'No file provided' });
     }
 
+    console.log('[Transcribe API] File received:', {
+      size: file.size,
+      mimetype: file.mimetype,
+      filepath: file.filepath
+    });
+
+    // Check file size
+    if (file.size < 100) {
+      console.warn('[Transcribe API] File too small:', file.size);
+      return res.status(400).json({ error: 'Audio file too small or empty' });
+    }
+
+    tempFilePath = file.filepath;
+
+    console.log('[Transcribe API] Sending to OpenAI...');
     const response = await openai.audio.transcriptions.create({
       file: fs.createReadStream(file.filepath),
       model: 'whisper-1',
-      language: 'en', // Could be dynamic based on fields
+      language: 'en',
     });
 
+    console.log('[Transcribe API] OpenAI response:', response.text ? 'Text received' : 'No text');
+
     // Cleanup temp file
-    // fs.unlinkSync(file.filepath); // formidable might handle this, but good practice
+    if (tempFilePath && fs.existsSync(tempFilePath)) {
+      fs.unlinkSync(tempFilePath);
+      console.log('[Transcribe API] Temp file cleaned up');
+    }
+
+    // Check if transcription is empty
+    if (!response.text || response.text.trim().length === 0) {
+      console.warn('[Transcribe API] Empty transcription result');
+      return res.status(200).json({ 
+        text: '',
+        language: 'en',
+        empty: true
+      });
+    }
 
     return res.status(200).json({ 
       text: response.text,
-      language: 'en' // Whisper doesn't always return language in simple response, assume en for now or request verbose_json
+      language: 'en'
     });
 
   } catch (error) {
-    console.error('[Transcription API] Error:', error);
-    return res.status(500).json({ error: 'Transcription failed' });
+    console.error('[Transcribe API] Error details:', {
+      message: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined,
+      error: error
+    });
+
+    // Cleanup temp file on error
+    if (tempFilePath && fs.existsSync(tempFilePath)) {
+      try {
+        fs.unlinkSync(tempFilePath);
+        console.log('[Transcribe API] Temp file cleaned up after error');
+      } catch (cleanupError) {
+        console.error('[Transcribe API] Failed to cleanup temp file:', cleanupError);
+      }
+    }
+
+    return res.status(500).json({ 
+      error: 'Transcription failed',
+      details: error instanceof Error ? error.message : 'Unknown error'
+    });
   }
 }
