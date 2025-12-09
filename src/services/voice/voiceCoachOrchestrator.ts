@@ -1,7 +1,10 @@
 /**
- * Voice Coach Orchestrator
- * Delegates the full voice AI pipeline to services
- * Acts as a coordinator - doesn't implement logic itself
+ * Voice Coach Orchestrator - Improved Architecture
+ * 
+ * NEW APPROACH:
+ * - One voice per language+gender
+ * - Context switching only changes TTS settings (tone/speed), not voice
+ * - Smoother UX - voice stays consistent throughout session
  */
 
 import { voiceEventBus } from '../voiceEventBus';
@@ -20,6 +23,7 @@ export class VoiceCoachOrchestrator {
   private currentContext: string = 'general';
   private currentGender: 'male' | 'female' = 'female';
   private currentLanguage: SupportedLanguage = 'en';
+  private currentVoiceId: string = '';
   private initPromise: Promise<void> | null = null;
   private currentMode: VoiceMode = 'full-conversation';
   
@@ -54,16 +58,75 @@ export class VoiceCoachOrchestrator {
       
       console.log('[Orchestrator] ✅ All services initialized');
       
-      // Configure voice
-      await this.updateVoiceConfiguration(initialLanguage, 'general', initialGender);
+      // Load voice profile (one per language+gender)
+      await this.loadVoiceProfile(initialLanguage, initialGender);
+      
+      // Set initial context settings (general by default)
+      await this.updateContextSettings('general');
       
       this.isInitialized = true;
-      console.log('[Orchestrator] Initialization complete');
+      console.log('[Orchestrator] ✅ Initialization complete');
     } catch (error) {
       console.error('[Orchestrator] Initialization failed:', error);
-      // Set initialized anyway with fallback voice - don't block the entire feature
-      this.isInitialized = true;
+      this.isInitialized = true; // Continue with fallback
       console.warn('[Orchestrator] Continuing with fallback voice configuration');
+    }
+  }
+
+  /**
+   * Load voice profile for language + gender
+   */
+  private async loadVoiceProfile(
+    language: SupportedLanguage,
+    gender: 'male' | 'female'
+  ): Promise<void> {
+    try {
+      console.log(`[Orchestrator] Loading voice profile: ${language}:${gender}`);
+      
+      const voiceId = await voiceConfigService.getVoiceId(language, gender);
+      this.currentVoiceId = voiceId;
+      
+      // Configure TTS service with voice ID
+      if (this.ttsStreamingService) {
+        this.ttsStreamingService.setVoiceId(voiceId);
+      }
+      
+      console.log(`[Orchestrator] ✅ Voice loaded: ${voiceId}`);
+    } catch (error) {
+      console.error('[Orchestrator] Failed to load voice profile:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Update context settings (meditation, general, exercise, etc.)
+   * Voice stays the same, only TTS settings change
+   */
+  private async updateContextSettings(context: string): Promise<void> {
+    try {
+      console.log(`[Orchestrator] Updating context settings: ${context}`);
+      
+      const settings = await voiceConfigService.getContextSettings(context);
+      
+      // Configure TTS service with context settings
+      if (this.ttsStreamingService) {
+        this.ttsStreamingService.setContextSettings(settings);
+      }
+      
+      // Emit event for UI updates
+      voiceEventBus.emit('voice.changed', { 
+        persona: { 
+          voice_id: this.currentVoiceId, 
+          language: this.currentLanguage, 
+          context, 
+          gender: this.currentGender,
+          settings
+        }
+      });
+      
+      console.log(`[Orchestrator] ✅ Context settings updated: ${context}`, settings);
+    } catch (error) {
+      console.error('[Orchestrator] Failed to update context settings:', error);
     }
   }
 
@@ -85,56 +148,14 @@ export class VoiceCoachOrchestrator {
   }
 
   /**
-   * Update voice configuration based on language, context, and gender
-   */
-  private async updateVoiceConfiguration(
-    language: SupportedLanguage, 
-    context: string, 
-    gender: 'male' | 'female'
-  ): Promise<void> {
-    try {
-      console.log(`[Orchestrator] Fetching voice config from database: ${language}:${context}:${gender}`);
-      
-      // Get voice configuration from database
-      const voiceId = await voiceConfigService.getVoiceId(language, context, gender);
-      console.log(`[Orchestrator] Voice ID from database: ${voiceId}`);
-      
-      // Configure TTS service with database voice configuration
-      if (this.ttsStreamingService) {
-        console.log(`[Orchestrator] Configuring TTS service with: ${language}:${context}:${gender}`);
-        await this.ttsStreamingService.setVoiceConfig(language, context, gender);
-      }
-      
-      // Emit voice configuration for other services
-      voiceEventBus.emit('voice.changed', { 
-        persona: { voice_id: voiceId, language, context, gender }
-      });
-      
-      console.log(`[Orchestrator] ✅ Voice configured from database: ${voiceId}`);
-    } catch (error) {
-      console.error('[Orchestrator] Failed to fetch voice configuration from database:', error);
-      console.warn('[Orchestrator] Using fallback voice configuration');
-      
-      // If database fetch fails, still try to configure TTS with fallback
-      if (this.ttsStreamingService) {
-        try {
-          await this.ttsStreamingService.setVoiceConfig(language, context, gender);
-        } catch (ttsError) {
-          console.error('[Orchestrator] TTS fallback configuration also failed:', ttsError);
-        }
-      }
-    }
-  }
-
-  /**
-   * Set the context for voice selection (meditation, general, etc.)
+   * Set the context for TTS adjustments (meditation, general, etc.)
    */
   async setContext(context: string): Promise<void> {
     await this.ensureInitialized();
     this.currentContext = context;
     
-    // Update voice for new context
-    await this.updateVoiceConfiguration(this.currentLanguage, context, this.currentGender);
+    // Update TTS settings for new context
+    await this.updateContextSettings(context);
   }
 
   /**
@@ -144,16 +165,25 @@ export class VoiceCoachOrchestrator {
     await this.ensureInitialized();
     this.currentGender = gender;
     
-    // Update voice for new gender
-    await this.updateVoiceConfiguration(this.currentLanguage, this.currentContext, gender);
+    // Reload voice profile for new gender
+    await this.loadVoiceProfile(this.currentLanguage, gender);
+    
+    // Reapply current context settings
+    await this.updateContextSettings(this.currentContext);
   }
 
   /**
    * Set language manually
    */
-  setLanguage(language: SupportedLanguage): void {
+  async setLanguage(language: SupportedLanguage): Promise<void> {
+    await this.ensureInitialized();
     this.currentLanguage = language;
-    this.updateVoiceConfiguration(language, this.currentContext, this.currentGender);
+    
+    // Reload voice profile for new language
+    await this.loadVoiceProfile(language, this.currentGender);
+    
+    // Reapply current context settings
+    await this.updateContextSettings(this.currentContext);
   }
 
   /**
@@ -172,31 +202,30 @@ export class VoiceCoachOrchestrator {
     language: SupportedLanguage;
     context: string;
     gender: 'male' | 'female';
+    voiceId: string;
   } {
     return {
       language: this.currentLanguage,
       context: this.currentContext,
-      gender: this.currentGender
+      gender: this.currentGender,
+      voiceId: this.currentVoiceId
     };
   }
 
   /**
-   * Start transcription-only mode (for voice-to-text input)
-   * Captures and transcribes, then stops (no AI response or TTS)
+   * Start transcription-only mode
    */
   async startTranscriptionOnly(): Promise<void> {
     await this.ensureInitialized();
 
     try {
       console.log('[Orchestrator] Starting transcription-only mode...');
-      console.log('[Orchestrator] Voice config:', this.getVoiceConfig());
       this.currentMode = 'transcription-only';
       
       if (!this.audioCaptureService) {
         throw new Error('Audio capture service not initialized');
       }
       
-      // Start recording
       await this.audioCaptureService.startRecording();
       voiceEventBus.emit('audio.capture.started');
       
@@ -209,7 +238,7 @@ export class VoiceCoachOrchestrator {
   }
 
   /**
-   * Stop transcription (for transcription-only mode)
+   * Stop transcription
    */
   stopTranscription(): void {
     console.log('[Orchestrator] Stopping transcription...');
@@ -222,22 +251,19 @@ export class VoiceCoachOrchestrator {
   }
 
   /**
-   * Start the full voice conversation
-   * Emits event that triggers the complete pipeline
+   * Start full voice conversation
    */
   async startConversation(): Promise<void> {
     await this.ensureInitialized();
 
     try {
       console.log('[Orchestrator] Starting full conversation...');
-      console.log('[Orchestrator] Voice config:', this.getVoiceConfig());
       this.currentMode = 'full-conversation';
       
       if (!this.audioCaptureService) {
         throw new Error('Audio capture service not initialized');
       }
       
-      // Start recording
       await this.audioCaptureService.startRecording();
       voiceEventBus.emit('conversation.started');
       
@@ -249,7 +275,7 @@ export class VoiceCoachOrchestrator {
   }
 
   /**
-   * Stop the voice conversation
+   * Stop voice conversation
    */
   stopConversation(): void {
     console.log('[Orchestrator] Stopping conversation...');
@@ -286,7 +312,6 @@ export class VoiceCoachOrchestrator {
   cleanup(): void {
     console.log('[Orchestrator] Cleanup called');
     
-    // Cleanup all services
     this.audioCaptureService?.cleanup();
     this.transcriptionService?.cleanup();
     this.aiResponseService?.cleanup();

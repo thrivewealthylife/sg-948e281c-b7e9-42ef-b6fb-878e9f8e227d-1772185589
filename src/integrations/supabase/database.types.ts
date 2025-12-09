@@ -3695,6 +3695,45 @@ export type Database = {
         }
         Relationships: []
       }
+      tts_context_settings: {
+        Row: {
+          context: string
+          created_at: string | null
+          id: string
+          similarity_boost: number | null
+          speaking_rate: number | null
+          stability: number | null
+          style: number | null
+          tone_instruction: string | null
+          updated_at: string | null
+          use_speaker_boost: boolean | null
+        }
+        Insert: {
+          context: string
+          created_at?: string | null
+          id?: string
+          similarity_boost?: number | null
+          speaking_rate?: number | null
+          stability?: number | null
+          style?: number | null
+          tone_instruction?: string | null
+          updated_at?: string | null
+          use_speaker_boost?: boolean | null
+        }
+        Update: {
+          context?: string
+          created_at?: string | null
+          id?: string
+          similarity_boost?: number | null
+          speaking_rate?: number | null
+          stability?: number | null
+          style?: number | null
+          tone_instruction?: string | null
+          updated_at?: string | null
+          use_speaker_boost?: boolean | null
+        }
+        Relationships: []
+      }
       user_backups: {
         Row: {
           created_at: string
@@ -4460,7 +4499,7 @@ export type Database = {
       }
       voice_configurations: {
         Row: {
-          context: string
+          context: string | null
           created_at: string | null
           gender: string
           id: string
@@ -4473,7 +4512,7 @@ export type Database = {
           voice_name: string | null
         }
         Insert: {
-          context: string
+          context?: string | null
           created_at?: string | null
           gender: string
           id?: string
@@ -4486,7 +4525,7 @@ export type Database = {
           voice_name?: string | null
         }
         Update: {
-          context?: string
+          context?: string | null
           created_at?: string | null
           gender?: string
           id?: string
@@ -4497,6 +4536,42 @@ export type Database = {
           voice_description?: string | null
           voice_id?: string
           voice_name?: string | null
+        }
+        Relationships: []
+      }
+      voice_profiles: {
+        Row: {
+          created_at: string | null
+          gender: string
+          id: string
+          is_active: boolean | null
+          language: string
+          updated_at: string | null
+          voice_description: string | null
+          voice_id: string
+          voice_name: string
+        }
+        Insert: {
+          created_at?: string | null
+          gender: string
+          id?: string
+          is_active?: boolean | null
+          language: string
+          updated_at?: string | null
+          voice_description?: string | null
+          voice_id: string
+          voice_name: string
+        }
+        Update: {
+          created_at?: string | null
+          gender?: string
+          id?: string
+          is_active?: boolean | null
+          language?: string
+          updated_at?: string | null
+          voice_description?: string | null
+          voice_id?: string
+          voice_name?: string
         }
         Relationships: []
       }

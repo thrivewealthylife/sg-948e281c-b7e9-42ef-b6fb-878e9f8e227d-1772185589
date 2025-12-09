@@ -1,48 +1,65 @@
 import { supabase } from "@/integrations/supabase/client";
 
-export interface VoiceConfiguration {
+export interface VoiceProfile {
   id: string;
   language: string;
-  context: string;
   gender: string;
   voice_id: string;
   voice_name: string;
   voice_description: string | null;
-  is_default: boolean;
   is_active: boolean;
 }
 
+export interface TTSContextSettings {
+  id: string;
+  context: string;
+  stability: number;
+  similarity_boost: number;
+  style: number;
+  use_speaker_boost: boolean;
+  speaking_rate: number;
+  tone_instruction: string | null;
+  description: string | null;
+}
+
 /**
- * Voice Configuration Service
- * Manages dynamic voice configurations from database
+ * Voice Configuration Service - Improved Architecture
+ * 
+ * NEW APPROACH:
+ * - One voice per language+gender (stored in voice_profiles table)
+ * - Context-specific TTS settings (stored in tts_context_settings table)
+ * - Same voice, different tone/speed based on context
+ * 
+ * Example:
+ * - Voice: "en:female" → Diana (voice_id: KoVIHoyLDrQyd4pGalbs)
+ * - Context: "meditation" → Slow (0.85x), calm tone, high stability (0.8)
+ * - Context: "general" → Normal (1.0x), conversational tone, medium stability (0.5)
  */
 class VoiceConfigService {
-  private cache: Map<string, VoiceConfiguration> = new Map();
+  private voiceCache: Map<string, VoiceProfile> = new Map();
+  private settingsCache: Map<string, TTSContextSettings> = new Map();
   private cacheExpiry: number = 5 * 60 * 1000; // 5 minutes
   private lastCacheTime: number = 0;
 
   /**
-   * Get voice configuration for specific combination
+   * Get voice profile for language + gender (NO context)
    */
-  async getVoice(
+  async getVoiceProfile(
     language: string,
-    context: string,
     gender: string
-  ): Promise<VoiceConfiguration | null> {
-    const cacheKey = `${language}:${context}:${gender}`;
+  ): Promise<VoiceProfile | null> {
+    const cacheKey = `${language}:${gender}`;
 
     // Check cache first
-    if (this.isCacheValid() && this.cache.has(cacheKey)) {
-      return this.cache.get(cacheKey)!;
+    if (this.isCacheValid() && this.voiceCache.has(cacheKey)) {
+      return this.voiceCache.get(cacheKey)!;
     }
 
     try {
-      // Fetch from database
       const { data, error } = await supabase
-        .from("voice_configurations")
+        .from("voice_profiles")
         .select("*")
         .eq("language", language)
-        .eq("context", context)
         .eq("gender", gender)
         .eq("is_active", true)
         .maybeSingle();
@@ -50,95 +67,108 @@ class VoiceConfigService {
       if (error) throw error;
 
       if (data) {
-        this.cache.set(cacheKey, data as VoiceConfiguration);
+        this.voiceCache.set(cacheKey, data as VoiceProfile);
         this.lastCacheTime = Date.now();
-        return data as VoiceConfiguration;
-      }
-
-      // Fallback: Try to get default for this language + context
-      const fallback = await this.getDefaultVoice(language, context);
-      if (fallback) {
-        this.cache.set(cacheKey, fallback);
-        return fallback;
+        return data as VoiceProfile;
       }
 
       return null;
     } catch (error) {
-      console.error("[VoiceConfig] Error fetching voice:", error);
+      console.error("[VoiceConfig] Error fetching voice profile:", error);
       return null;
     }
   }
 
   /**
-   * Get default voice for language + context (any gender)
-   */
-  async getDefaultVoice(
-    language: string,
-    context: string
-  ): Promise<VoiceConfiguration | null> {
-    try {
-      const { data, error } = await supabase
-        .from("voice_configurations")
-        .select("*")
-        .eq("language", language)
-        .eq("context", context)
-        .eq("is_default", true)
-        .eq("is_active", true)
-        .maybeSingle();
-
-      if (error) throw error;
-      return data as VoiceConfiguration | null;
-    } catch (error) {
-      console.error("[VoiceConfig] Error fetching default voice:", error);
-      return null;
-    }
-  }
-
-  /**
-   * Get voice ID for specific combination (convenience method)
+   * Get voice ID for language + gender (convenience method)
    */
   async getVoiceId(
     language: string,
-    context: string,
     gender: string
   ): Promise<string> {
     try {
-      console.log(`[VoiceConfig] 🔍 Fetching voice for: ${language}:${context}:${gender}`);
+      console.log(`[VoiceConfig] 🔍 Fetching voice for: ${language}:${gender}`);
       
-      const voice = await this.getVoice(language, context, gender);
+      const profile = await this.getVoiceProfile(language, gender);
       
-      if (voice) {
-        console.log(`[VoiceConfig] ✅ Found in database: ${voice.voice_name} (${voice.voice_id})`);
-        return voice.voice_id;
+      if (profile) {
+        console.log(`[VoiceConfig] ✅ Found: ${profile.voice_name} (${profile.voice_id})`);
+        return profile.voice_id;
       }
 
-      // Ultimate fallback - use ElevenLabs default
-      console.warn(`[VoiceConfig] ⚠️ No voice found in database for ${language}:${context}:${gender}`);
+      // Fallback to default voice
+      console.warn(`[VoiceConfig] ⚠️ No voice found for ${language}:${gender}`);
       console.warn(`[VoiceConfig] Using fallback voice ID: EXAVITQu4vr4xnSDxMaL`);
-      return "EXAVITQu4vr4xnSDxMaL"; // Default ElevenLabs voice
+      return "EXAVITQu4vr4xnSDxMaL";
     } catch (error) {
       console.error(`[VoiceConfig] ❌ Error in getVoiceId:`, error);
-      // Always return a valid voice ID even if database fails
-      console.warn(`[VoiceConfig] Database error, using fallback voice: EXAVITQu4vr4xnSDxMaL`);
-      return "EXAVITQu4vr4xnSDxMaL";
+      return "EXAVITQu4vr4xnSDxMaL"; // Always return valid voice ID
     }
   }
 
   /**
-   * Get all voices for a specific language
+   * Get TTS settings for specific context
    */
-  async getVoicesForLanguage(language: string): Promise<VoiceConfiguration[]> {
+  async getContextSettings(context: string): Promise<TTSContextSettings> {
+    // Check cache first
+    if (this.isCacheValid() && this.settingsCache.has(context)) {
+      return this.settingsCache.get(context)!;
+    }
+
     try {
       const { data, error } = await supabase
-        .from("voice_configurations")
+        .from("tts_context_settings")
+        .select("*")
+        .eq("context", context)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (data) {
+        this.settingsCache.set(context, data as TTSContextSettings);
+        this.lastCacheTime = Date.now();
+        return data as TTSContextSettings;
+      }
+
+      // Fallback to default settings
+      return this.getDefaultSettings();
+    } catch (error) {
+      console.error("[VoiceConfig] Error fetching context settings:", error);
+      return this.getDefaultSettings();
+    }
+  }
+
+  /**
+   * Get default TTS settings
+   */
+  private getDefaultSettings(): TTSContextSettings {
+    return {
+      id: 'default',
+      context: 'general',
+      stability: 0.5,
+      similarity_boost: 0.75,
+      style: 0.0,
+      use_speaker_boost: true,
+      speaking_rate: 1.0,
+      tone_instruction: 'Speak naturally and conversationally',
+      description: 'Default settings'
+    };
+  }
+
+  /**
+   * Get all voice profiles for a language
+   */
+  async getVoicesForLanguage(language: string): Promise<VoiceProfile[]> {
+    try {
+      const { data, error } = await supabase
+        .from("voice_profiles")
         .select("*")
         .eq("language", language)
         .eq("is_active", true)
-        .order("context", { ascending: true })
         .order("gender", { ascending: true });
 
       if (error) throw error;
-      return (data || []) as VoiceConfiguration[];
+      return (data || []) as VoiceProfile[];
     } catch (error) {
       console.error("[VoiceConfig] Error fetching voices for language:", error);
       return [];
@@ -146,22 +176,19 @@ class VoiceConfigService {
   }
 
   /**
-   * Get all voices for a specific context
+   * Get all available contexts with their settings
    */
-  async getVoicesForContext(context: string): Promise<VoiceConfiguration[]> {
+  async getAllContextSettings(): Promise<TTSContextSettings[]> {
     try {
       const { data, error } = await supabase
-        .from("voice_configurations")
+        .from("tts_context_settings")
         .select("*")
-        .eq("context", context)
-        .eq("is_active", true)
-        .order("language", { ascending: true })
-        .order("gender", { ascending: true });
+        .order("context", { ascending: true });
 
       if (error) throw error;
-      return (data || []) as VoiceConfiguration[];
+      return (data || []) as TTSContextSettings[];
     } catch (error) {
-      console.error("[VoiceConfig] Error fetching voices for context:", error);
+      console.error("[VoiceConfig] Error fetching context settings:", error);
       return [];
     }
   }
@@ -170,7 +197,8 @@ class VoiceConfigService {
    * Refresh cache (call after admin updates)
    */
   refreshCache(): void {
-    this.cache.clear();
+    this.voiceCache.clear();
+    this.settingsCache.clear();
     this.lastCacheTime = 0;
   }
 
