@@ -550,7 +550,6 @@ export default function AICoachPage() {
         <div className="max-w-4xl mx-auto">
           <CoachHeader
             title="TWL AI Coach"
-            onHistory={() => setDrawerOpen(true)}
             onClear={handleClearThread}
             onClose={handleClose}
             onSettings={() => setDrawerOpen(true)}
@@ -620,15 +619,7 @@ export default function AICoachPage() {
         </div>
       </div>
 
-      {/* Disclaimer Message - Always visible at bottom */}
-      <div className="flex-shrink-0 bg-background/80 backdrop-blur border-t border-slate-100 dark:border-slate-800">
-         <div className="max-w-4xl mx-auto px-4 py-2">
-            <p className="text-[10px] text-center text-muted-foreground/60 leading-tight">
-              TWL AI provides general information only. Not medical, financial, therapeutic, or professional advice.
-            </p>
-         </div>
-      </div>
-
+      {/* Input Area */}
       <div className="flex-shrink-0 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90">
         <div className="max-w-4xl mx-auto">
           <ChatComposer
@@ -642,6 +633,15 @@ export default function AICoachPage() {
             micLevel={micLevel}
           />
         </div>
+      </div>
+
+      {/* Disclaimer Message - NOW AT BOTTOM */}
+      <div className="flex-shrink-0 bg-background/80 backdrop-blur border-t border-slate-100 dark:border-slate-800">
+         <div className="max-w-4xl mx-auto px-4 py-2">
+            <p className="text-[10px] text-center text-muted-foreground/60 leading-tight">
+              TWL AI provides general information only. Not medical, financial, therapeutic, or professional advice.
+            </p>
+         </div>
       </div>
 
       <ChatSettingsDrawer
