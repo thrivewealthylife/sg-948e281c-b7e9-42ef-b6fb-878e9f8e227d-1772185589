@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { supabase } from "@/integrations/supabase/client";
-import { Play, Pause, Save, X, Edit2, Sparkles, Settings, Check, AlertCircle, Volume2 } from "lucide-react";
+import { Play, Pause, Save, X, Edit2, Sparkles, Settings, Check, AlertCircle, Volume2, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import type { VoiceProfile, TTSContextSettings } from "@/services/voiceConfigService";
