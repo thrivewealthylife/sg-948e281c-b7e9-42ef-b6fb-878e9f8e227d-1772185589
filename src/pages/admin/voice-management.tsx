@@ -199,19 +199,25 @@ export default function VoiceManagementPage() {
 
       console.log('[Voice Management] ✅ Database updated successfully:', data);
 
+      // Update local state immediately with the new data
+      setVoiceProfiles(prevProfiles => 
+        prevProfiles.map(profile => 
+          profile.id === profileId ? data as VoiceProfile : profile
+        )
+      );
+
       toast({
         title: "Success",
         description: "Voice profile updated successfully",
       });
 
-      // Clear form and exit edit mode FIRST
+      // Clear form and exit edit mode
       setEditingVoice(null);
       setEditFormVoiceId("");
       setEditFormVoiceName("");
       setEditFormDescription("");
 
-      // Then reload data
-      await loadData();
+      console.log('[Voice Management] ✅ State updated, edit mode exited');
 
     } catch (error) {
       console.error("[Voice Management] ❌ Error saving voice:", error);
