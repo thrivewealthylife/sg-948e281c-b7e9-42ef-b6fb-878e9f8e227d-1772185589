@@ -7,6 +7,13 @@
 import { voiceEventBus } from '../voiceEventBus';
 import { voiceConfigService } from '../voiceConfigService';
 import { SupportedLanguage } from './languageDetectionService';
+import { AudioCaptureService } from './audioCaptureService';
+import { TranscriptionService } from './transcriptionService';
+import { AIResponseService } from './aiResponseService';
+import { TTSStreamingService } from './ttsStreamingService';
+import { AudioPlaybackService } from './audioPlaybackService';
+
+export type VoiceMode = 'transcription-only' | 'full-conversation';
 
 export class VoiceCoachOrchestrator {
   private isInitialized: boolean = false;
@@ -14,6 +21,14 @@ export class VoiceCoachOrchestrator {
   private currentGender: 'male' | 'female' = 'female';
   private currentLanguage: SupportedLanguage = 'en';
   private initPromise: Promise<void> | null = null;
+  private currentMode: VoiceMode = 'full-conversation';
+  
+  // Voice services (lazy initialized)
+  private audioCaptureService?: AudioCaptureService;
+  private transcriptionService?: TranscriptionService;
+  private aiResponseService?: AIResponseService;
+  private ttsStreamingService?: TTSStreamingService;
+  private audioPlaybackService?: AudioPlaybackService;
 
   constructor(initialLanguage: SupportedLanguage = 'en', initialGender: 'male' | 'female' = 'female') {
     this.currentGender = initialGender;
@@ -29,7 +44,19 @@ export class VoiceCoachOrchestrator {
   private async initialize(initialLanguage: SupportedLanguage, initialGender: 'male' | 'female'): Promise<void> {
     try {
       console.log('[Orchestrator] Starting initialization...');
+      
+      // Initialize all voice services
+      this.audioCaptureService = new AudioCaptureService();
+      this.transcriptionService = new TranscriptionService();
+      this.aiResponseService = new AIResponseService();
+      this.ttsStreamingService = new TTSStreamingService();
+      this.audioPlaybackService = new AudioPlaybackService();
+      
+      console.log('[Orchestrator] ✅ All services initialized');
+      
+      // Configure voice
       await this.updateVoiceConfiguration(initialLanguage, 'general', initialGender);
+      
       this.isInitialized = true;
       console.log('[Orchestrator] Initialization complete');
     } catch (error) {
@@ -70,7 +97,12 @@ export class VoiceCoachOrchestrator {
       const voiceId = await voiceConfigService.getVoiceId(language, context, gender);
       console.log(`[Orchestrator] Voice configured: ${voiceId}`);
       
-      // Emit voice configuration for TTS service to pick up
+      // Configure TTS service with new voice
+      if (this.ttsStreamingService) {
+        await this.ttsStreamingService.setVoiceConfig(language, context, gender);
+      }
+      
+      // Emit voice configuration for other services
       voiceEventBus.emit('voice.changed', { 
         persona: { voice_id: voiceId, language, context, gender }
       });
@@ -111,15 +143,74 @@ export class VoiceCoachOrchestrator {
   }
 
   /**
-   * Start the voice conversation
-   * Emits event that AudioCaptureService will listen to
+   * Set user ID for AI context
+   */
+  setUserId(userId: string): void {
+    if (this.aiResponseService) {
+      this.aiResponseService.setUserId(userId);
+    }
+  }
+
+  /**
+   * Start transcription-only mode (for voice-to-text input)
+   * Captures and transcribes, then stops (no AI response or TTS)
+   */
+  async startTranscriptionOnly(): Promise<void> {
+    await this.ensureInitialized();
+
+    try {
+      console.log('[Orchestrator] Starting transcription-only mode...');
+      this.currentMode = 'transcription-only';
+      
+      if (!this.audioCaptureService) {
+        throw new Error('Audio capture service not initialized');
+      }
+      
+      // Start recording
+      await this.audioCaptureService.startRecording();
+      voiceEventBus.emit('audio.capture.started');
+      
+      console.log('[Orchestrator] ✅ Transcription-only mode started');
+    } catch (error) {
+      console.error('[Orchestrator] Failed to start transcription-only:', error);
+      this.currentMode = 'full-conversation';
+      throw error;
+    }
+  }
+
+  /**
+   * Stop transcription (for transcription-only mode)
+   */
+  stopTranscription(): void {
+    console.log('[Orchestrator] Stopping transcription...');
+    
+    if (this.audioCaptureService) {
+      this.audioCaptureService.stopRecording();
+    }
+    
+    this.currentMode = 'full-conversation';
+  }
+
+  /**
+   * Start the full voice conversation
+   * Emits event that triggers the complete pipeline
    */
   async startConversation(): Promise<void> {
     await this.ensureInitialized();
 
     try {
-      console.log('[Orchestrator] Starting conversation...');
+      console.log('[Orchestrator] Starting full conversation...');
+      this.currentMode = 'full-conversation';
+      
+      if (!this.audioCaptureService) {
+        throw new Error('Audio capture service not initialized');
+      }
+      
+      // Start recording
+      await this.audioCaptureService.startRecording();
       voiceEventBus.emit('conversation.started');
+      
+      console.log('[Orchestrator] ✅ Full conversation started');
     } catch (error) {
       console.error('[Orchestrator] Failed to start conversation:', error);
       throw error;
@@ -131,7 +222,24 @@ export class VoiceCoachOrchestrator {
    */
   stopConversation(): void {
     console.log('[Orchestrator] Stopping conversation...');
+    
+    if (this.audioCaptureService) {
+      this.audioCaptureService.stopRecording();
+    }
+    
+    if (this.audioPlaybackService) {
+      this.audioPlaybackService.stop();
+    }
+    
     voiceEventBus.emit('conversation.ended');
+    this.currentMode = 'full-conversation';
+  }
+
+  /**
+   * Get current mode
+   */
+  getCurrentMode(): VoiceMode {
+    return this.currentMode;
   }
 
   /**
@@ -145,6 +253,15 @@ export class VoiceCoachOrchestrator {
    * Cleanup all resources
    */
   cleanup(): void {
+    console.log('[Orchestrator] Cleanup called');
+    
+    // Cleanup all services
+    this.audioCaptureService?.cleanup();
+    this.transcriptionService?.cleanup();
+    this.aiResponseService?.cleanup();
+    this.ttsStreamingService?.cleanup();
+    this.audioPlaybackService?.cleanup();
+    
     this.isInitialized = false;
     this.initPromise = null;
   }

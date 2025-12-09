@@ -2,6 +2,7 @@
  * AI Response Service
  * Delegates to UnifiedAIBrain for intelligent, context-aware responses
  * Streams responses for TTS integration
+ * Only activates in full-conversation mode
  */
 
 import { voiceEventBus } from '../voiceEventBus';
@@ -11,6 +12,7 @@ export class AIResponseService {
   private isProcessing: boolean = false;
   private userId: string = '';
   private abortController: AbortController | null = null;
+  private isEnabled: boolean = true; // Can be disabled for transcription-only mode
 
   constructor() {
     // Listen for transcription completion
@@ -18,6 +20,17 @@ export class AIResponseService {
     
     // Listen for interruptions
     voiceEventBus.on('ai.interrupted', this.handleInterruption.bind(this));
+    
+    // Listen for mode changes
+    voiceEventBus.on('conversation.started', () => {
+      console.log('[AI Voice] Enabled for full conversation');
+      this.isEnabled = true;
+    });
+    
+    voiceEventBus.on('conversation.ended', () => {
+      console.log('[AI Voice] Disabled');
+      this.isEnabled = false;
+    });
   }
 
   /**
@@ -25,12 +38,20 @@ export class AIResponseService {
    */
   setUserId(userId: string): void {
     this.userId = userId;
+    console.log('[AI Voice] User ID set:', userId);
   }
 
   /**
    * Handle transcription result - delegate to UnifiedAIBrain
+   * Only processes if in full-conversation mode
    */
   private async handleTranscription({ text }: { text: string }): Promise<void> {
+    // Skip if not in full conversation mode
+    if (!this.isEnabled) {
+      console.log('[AI Voice] Skipping AI response - transcription-only mode');
+      return;
+    }
+
     if (this.isProcessing) {
       console.warn('[AI Voice] Already processing, ignoring new transcription');
       return;
@@ -106,6 +127,7 @@ export class AIResponseService {
       this.abortController.abort();
     }
     this.isProcessing = false;
+    this.isEnabled = false;
     voiceEventBus.off('transcription.completed', this.handleTranscription.bind(this));
     voiceEventBus.off('ai.interrupted', this.handleInterruption.bind(this));
   }

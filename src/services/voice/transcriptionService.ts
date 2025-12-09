@@ -60,7 +60,12 @@ export class TranscriptionService {
         return;
       }
 
+      console.log('[Transcription] ✅ Transcription complete:', data.text.substring(0, 50));
+
       // Emit transcription result
+      // The orchestrator mode determines what happens next:
+      // - transcription-only: UI picks this up and shows in input
+      // - full-conversation: AIResponseService picks this up and continues pipeline
       voiceEventBus.emit('transcription.completed', {
         text: data.text.trim(),
         language: data.language || 'en',

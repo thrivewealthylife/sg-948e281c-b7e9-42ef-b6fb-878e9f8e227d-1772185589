@@ -72,9 +72,6 @@ export default function AICoachPage() {
   const abortControllerRef = useRef<AbortController | null>(null);
   const messageQueueRef = useRef<string[]>([]);
   const isProcessingRef = useRef(false);
-  
-  // NEW: Track if we're waiting for voice-to-text transcription
-  const [isTranscribing, setIsTranscribing] = useState(false);
 
   const handleSendMessageRef = useRef<((message: string) => Promise<void>) | null>(null);
 
@@ -386,16 +383,19 @@ export default function AICoachPage() {
 
       setInitialLoading(false);
       
-      // Initialize voice services for Live Mode ONLY
+      // Initialize voice orchestrator
       if (!orchestratorRef.current) {
-        console.log("[AI Coach] 🎤 Initializing Voice Pipeline for Live Mode...");
+        console.log("[AI Coach] 🎤 Initializing Voice Orchestrator...");
         
         const orchestrator = new VoiceCoachOrchestrator(currentLanguage, chatPrefs.prefs.coachGender);
         orchestratorRef.current = orchestrator;
         
+        // Set user ID for AI context
+        orchestrator.setUserId(user.id);
+        
         // Wait for initialization
         orchestrator['initPromise']?.then(() => {
-          console.log("[AI Coach] ✅ Orchestrator ready for Live Mode");
+          console.log("[AI Coach] ✅ Orchestrator ready");
           setIsOrchestratorReady(true);
           orchestrator.setContext(PILLAR_CONTEXTS['general'].systemPrompt).catch(console.error);
         }).catch(error => {
@@ -404,11 +404,20 @@ export default function AICoachPage() {
         });
       }
 
-      // Event handlers for Live Mode ONLY - not for regular mic button
+      // Event handlers
       const handleTranscriptionCompleted = ({ text }: { text: string }) => {
-        // Only auto-process in Live Mode
-        if (isLiveMode) {
-          console.log("[AI Coach] 📝 Live Mode Transcription:", text);
+        // Check orchestrator mode
+        const mode = orchestratorRef.current?.getCurrentMode();
+        
+        if (mode === 'transcription-only') {
+          // Voice-to-text input: show in input field
+          console.log("[AI Coach] 📝 Voice-to-text transcription:", text);
+          setInput(text);
+          setListening(false);
+          setVoiceStatus("idle");
+        } else if (mode === 'full-conversation') {
+          // Live Mode: auto-display as user message
+          console.log("[AI Coach] 📝 Live Mode transcription:", text);
           const userMessage: AICoachMessage = {
             role: "user",
             content: text,
@@ -416,13 +425,6 @@ export default function AICoachPage() {
           };
           setMessages((prev) => [...prev, userMessage]);
           setVoiceStatus("thinking");
-        } else {
-          // Regular mic button: just show transcription in input field
-          console.log("[AI Coach] 📝 Voice-to-text transcription:", text);
-          setInput(text);
-          setIsTranscribing(false);
-          setListening(false);
-          setVoiceStatus("idle");
         }
       };
 
@@ -444,7 +446,6 @@ export default function AICoachPage() {
         console.error("[AI Coach] ❌ Transcription error:", error);
         setConnectionError("Voice transcription failed. Please try again.");
         setListening(false);
-        setIsTranscribing(false);
         setVoiceStatus("idle");
       };
 
@@ -539,39 +540,42 @@ export default function AICoachPage() {
     }
   }, [user, profile, language, chatPrefs.prefs.coachGender, currentLanguage, isLiveMode, chatPrefs.prefs.handsFreeListening]);
 
-  // Toggle listening for VOICE-TO-TEXT INPUT ONLY (not full conversation)
+  // Toggle listening for VOICE-TO-TEXT INPUT using orchestrator in transcription-only mode
   const toggleListening = useCallback(async () => {
     if (listening || isTranscribing) {
       // Stop transcription
       console.log("[AI Coach] 🛑 Stopping voice-to-text capture...");
-      voiceEventBus.emit('audio.capture.stopped');
+      if (orchestratorRef.current) {
+        orchestratorRef.current.stopTranscription();
+      }
       setListening(false);
       setIsTranscribing(false);
       setVoiceStatus("idle");
     } else {
+      if (!orchestratorRef.current || !isOrchestratorReady) {
+        console.error("[AI Coach] Orchestrator not ready for transcription");
+        setConnectionError("Voice system not ready. Please wait a moment and try again.");
+        return;
+      }
+
       try {
-        console.log("[AI Coach] 🎤 Starting voice-to-text capture...");
+        console.log("[AI Coach] 🎤 Starting voice-to-text capture (transcription-only mode)...");
         
-        // Import and use AudioCapture + Transcription services directly
-        // WITHOUT the full orchestrator pipeline
-        const { AudioCaptureService } = await import('@/services/voice/audioCaptureService');
-        const { TranscriptionService } = await import('@/services/voice/transcriptionService');
-        
-        // Create single-use instances for this transcription
-        const audioCapture = new AudioCaptureService();
-        const transcription = new TranscriptionService();
-        
-        // Start recording
-        await audioCapture.startRecording();
+        // Use orchestrator in transcription-only mode
+        await orchestratorRef.current.startTranscriptionOnly();
         setListening(true);
         setIsTranscribing(true);
         setVoiceStatus("listening");
         setConnectionError(null);
         
-        // Stop after 10 seconds automatically (voice-to-text shouldn't be super long)
+        // Auto-stop after 10 seconds
         setTimeout(() => {
-          if (listening) {
-            audioCapture.stopRecording();
+          if (listening && orchestratorRef.current) {
+            console.log("[AI Coach] Auto-stopping voice-to-text (10s timeout)");
+            orchestratorRef.current.stopTranscription();
+            setListening(false);
+            setIsTranscribing(false);
+            setVoiceStatus("idle");
           }
         }, 10000);
         
@@ -583,7 +587,7 @@ export default function AICoachPage() {
         setVoiceStatus("idle");
       }
     }
-  }, [listening, isTranscribing]);
+  }, [listening, isTranscribing, isOrchestratorReady]);
 
   const startLiveMode = async () => {
     if (!orchestratorRef.current) {
@@ -650,7 +654,7 @@ export default function AICoachPage() {
     router.push("/today");
   };
 
-  // NEW: Accept pillar suggestion
+  // Accept pillar suggestion
   const acceptPillarSuggestion = () => {
     if (suggestedPillar && orchestratorRef.current) {
       const pillarId = Object.keys(PILLAR_CONTEXTS).find(
@@ -768,7 +772,7 @@ export default function AICoachPage() {
         </div>
       </div>
 
-      {/* Disclaimer Message - NOW AT BOTTOM */}
+      {/* Disclaimer Message */}
       <div className="flex-shrink-0 bg-background/80 backdrop-blur border-t border-slate-100 dark:border-slate-800">
          <div className="max-w-4xl mx-auto px-4 py-2">
             <p className="text-[10px] text-center text-muted-foreground/60 leading-tight">
