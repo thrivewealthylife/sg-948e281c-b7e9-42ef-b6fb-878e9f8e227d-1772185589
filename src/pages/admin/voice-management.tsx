@@ -531,7 +531,7 @@ export default function VoiceManagementPage() {
                       className="mt-2"
                     />
                     <p className="text-xs text-muted-foreground mt-1">
-                      Higher = more consistent, Lower = more expressive
+                      Higher = more consistent/calm, Lower = more variation
                     </p>
                   </div>
 
@@ -551,17 +551,17 @@ export default function VoiceManagementPage() {
                   </div>
 
                   <div>
-                    <Label className="text-sm">Speaking Rate: {contextEditForm.speaking_rate?.toFixed(2)}x</Label>
+                    <Label className="text-sm">Style/Expressiveness: {contextEditForm.style?.toFixed(2)}</Label>
                     <Slider
-                      value={[contextEditForm.speaking_rate || 1.0]}
-                      onValueChange={([value]) => setContextEditForm({ ...contextEditForm, speaking_rate: value })}
-                      min={0.5}
-                      max={1.5}
+                      value={[contextEditForm.style || 0.0]}
+                      onValueChange={([value]) => setContextEditForm({ ...contextEditForm, style: value })}
+                      min={0}
+                      max={1}
                       step={0.05}
                       className="mt-2"
                     />
                     <p className="text-xs text-muted-foreground mt-1">
-                      0.5x = slower, 1.5x = faster
+                      Higher = more expressive/energetic, Lower = calm/steady
                     </p>
                   </div>
 
@@ -570,10 +570,13 @@ export default function VoiceManagementPage() {
                     <Textarea
                       value={contextEditForm.tone_instruction || ""}
                       onChange={(e) => setContextEditForm({ ...contextEditForm, tone_instruction: e.target.value })}
-                      placeholder="e.g., 'Speak slowly and calmly'"
-                      rows={2}
+                      placeholder="e.g., 'Speak very slowly and calmly with gentle pauses'"
+                      rows={3}
                       className="mt-1"
                     />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Text instruction for voice tone and pacing
+                    </p>
                   </div>
                 </div>
 
@@ -607,8 +610,8 @@ export default function VoiceManagementPage() {
                     <span className="font-medium">{setting.similarity_boost.toFixed(2)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Speaking Rate:</span>
-                    <span className="font-medium">{setting.speaking_rate.toFixed(2)}x</span>
+                    <span className="text-muted-foreground">Style:</span>
+                    <span className="font-medium">{setting.style.toFixed(2)}</span>
                   </div>
                   {setting.tone_instruction && (
                     <div className="pt-2 border-t">
@@ -747,10 +750,11 @@ export default function VoiceManagementPage() {
                               <div>
                                 <h4 className="font-semibold text-sm mb-1">Context Settings Tips</h4>
                                 <ul className="text-xs text-muted-foreground space-y-1">
-                                  <li>• <strong>General:</strong> Natural conversational tone</li>
-                                  <li>• <strong>Meditation:</strong> Slow, calm, high stability (0.7-0.9)</li>
-                                  <li>• <strong>Exercise:</strong> Energetic, slightly faster speaking rate</li>
-                                  <li>• Use tone instructions to fine-tune the delivery style</li>
+                                  <li>• <strong>Stability:</strong> High (0.75-0.85) = calm/consistent, Low (0.4-0.5) = varied/energetic</li>
+                                  <li>• <strong>Style:</strong> High (0.5-0.7) = expressive, Low (0.1-0.3) = steady/calm</li>
+                                  <li>• <strong>Meditation:</strong> High stability (0.8), low style (0.2), calming instruction</li>
+                                  <li>• <strong>Exercise:</strong> Lower stability (0.45), high style (0.6), energetic instruction</li>
+                                  <li>• Tone instructions add pauses and emphasis to text</li>
                                 </ul>
                               </div>
                             </div>

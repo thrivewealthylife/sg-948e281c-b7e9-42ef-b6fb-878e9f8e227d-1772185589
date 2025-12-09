@@ -3702,7 +3702,6 @@ export type Database = {
           description: string | null
           id: string
           similarity_boost: number | null
-          speaking_rate: number | null
           stability: number | null
           style: number | null
           tone_instruction: string | null
@@ -3715,7 +3714,6 @@ export type Database = {
           description?: string | null
           id?: string
           similarity_boost?: number | null
-          speaking_rate?: number | null
           stability?: number | null
           style?: number | null
           tone_instruction?: string | null
@@ -3728,7 +3726,6 @@ export type Database = {
           description?: string | null
           id?: string
           similarity_boost?: number | null
-          speaking_rate?: number | null
           stability?: number | null
           style?: number | null
           tone_instruction?: string | null

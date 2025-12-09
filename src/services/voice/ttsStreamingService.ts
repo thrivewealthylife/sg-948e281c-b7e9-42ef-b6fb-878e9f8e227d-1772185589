@@ -5,6 +5,7 @@
  * - Voice ID set once during initialization
  * - Context settings (tone/speed) updated dynamically
  * - Same voice, different speaking style based on context
+ * - SSML-like pause injection for meditation
  */
 
 import { voiceEventBus } from '../voiceEventBus';
@@ -27,7 +28,6 @@ export class TTSStreamingService {
     similarity_boost: 0.75,
     style: 0.0,
     use_speaker_boost: true,
-    speaking_rate: 1.0,
     tone_instruction: null,
     description: null
   };
@@ -52,7 +52,7 @@ export class TTSStreamingService {
     this.contextSettings = settings;
     console.log(`[TTS] Context settings updated: ${settings.context}`, {
       stability: settings.stability,
-      speaking_rate: settings.speaking_rate,
+      style: settings.style,
       tone: settings.tone_instruction?.substring(0, 50)
     });
   }
@@ -80,6 +80,29 @@ export class TTSStreamingService {
     if (isComplete && this.textBuffer.trim().length > 0) {
       await this.synthesizeBuffer();
     }
+  }
+
+  /**
+   * Inject pauses for meditation context (SSML-like)
+   */
+  private injectPauses(text: string, context: string): string {
+    if (context !== 'meditation') {
+      return text;
+    }
+
+    // Add ellipses for natural pauses in meditation
+    // Replace periods with longer pauses
+    let modified = text
+      .replace(/\.\s+/g, '... ') // Period → ellipsis for gentle pause
+      .replace(/,\s+/g, ', ... ') // Comma → slight pause
+      .replace(/\?\s+/g, '?... '); // Question → pause
+
+    // Add breathing cues
+    if (modified.toLowerCase().includes('breath')) {
+      modified = modified.replace(/breath/gi, 'breath... ');
+    }
+
+    return modified;
   }
 
   /**
@@ -133,15 +156,21 @@ export class TTSStreamingService {
       try {
         voiceEventBus.emit('tts.started');
 
-        // Apply tone instruction if provided
-        const modifiedText = this.contextSettings.tone_instruction
-          ? `[${this.contextSettings.tone_instruction}] ${text}`
-          : text;
+        // Apply tone instruction AND pause injection
+        let modifiedText = this.injectPauses(text, this.contextSettings.context);
+        
+        // Prepend tone instruction if provided
+        if (this.contextSettings.tone_instruction) {
+          modifiedText = `[${this.contextSettings.tone_instruction}]\n${modifiedText}`;
+        }
 
         console.log('[TTS] Synthesizing with settings:', {
           voiceId: this.currentVoiceId,
           context: this.contextSettings.context,
-          textLength: text.length
+          textLength: text.length,
+          modifiedLength: modifiedText.length,
+          stability: this.contextSettings.stability,
+          style: this.contextSettings.style
         });
 
         const response = await fetch('/api/elevenlabs/tts', {

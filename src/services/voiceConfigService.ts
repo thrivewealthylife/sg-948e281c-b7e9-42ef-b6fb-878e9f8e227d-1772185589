@@ -13,12 +13,11 @@ export interface VoiceProfile {
 export interface TTSContextSettings {
   id: string;
   context: string;
-  stability: number;
-  similarity_boost: number;
-  style: number;
+  stability: number;          // 0.0-1.0: Higher = more consistent (calm)
+  similarity_boost: number;   // 0.0-1.0: How closely to match original voice
+  style: number;              // 0.0-1.0: Higher = more expressive (energetic)
   use_speaker_boost: boolean;
-  speaking_rate: number;
-  tone_instruction: string | null;
+  tone_instruction: string | null; // Text prefix for tone guidance
   description: string | null;
 }
 
@@ -151,7 +150,6 @@ class VoiceConfigService {
       similarity_boost: 0.75,
       style: 0.0,
       use_speaker_boost: true,
-      speaking_rate: 1.0,
       tone_instruction: 'Speak naturally and conversationally',
       description: 'Default settings'
     };
