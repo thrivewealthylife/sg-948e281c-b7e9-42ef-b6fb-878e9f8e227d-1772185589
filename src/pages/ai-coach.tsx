@@ -56,6 +56,7 @@ export default function AICoachPage() {
   }>>([]);
   const [isLiveMode, setIsLiveMode] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState<"idle" | "listening" | "thinking" | "speaking">("idle");
+  const [isOrchestratorReady, setIsOrchestratorReady] = useState(false);
   
   // Advanced voice feature states
   const [currentEmotion, setCurrentEmotion] = useState<{ emotion: string; confidence: number } | null>(null);
@@ -378,8 +379,18 @@ export default function AICoachPage() {
       // Initialize VoiceCoachOrchestrator
       if (!orchestratorRef.current) {
         console.log("[AI Coach] 🎤 Initializing Voice Coach Orchestrator...");
-        orchestratorRef.current = new VoiceCoachOrchestrator(currentLanguage, chatPrefs.prefs.coachGender);
-        orchestratorRef.current.setContext(PILLAR_CONTEXTS['general'].systemPrompt);
+        const orchestrator = new VoiceCoachOrchestrator(currentLanguage, chatPrefs.prefs.coachGender);
+        orchestratorRef.current = orchestrator;
+        
+        // Wait for initialization to complete
+        orchestrator['initPromise']?.then(() => {
+          console.log("[AI Coach] ✅ Orchestrator ready");
+          setIsOrchestratorReady(true);
+          orchestrator.setContext(PILLAR_CONTEXTS['general'].systemPrompt).catch(console.error);
+        }).catch(error => {
+          console.error("[AI Coach] ❌ Orchestrator initialization failed:", error);
+          setConnectionError("Failed to initialize voice system. Voice features may not work.");
+        });
         
         // Setup event listeners for voice events
         voiceEventBus.on('transcription.completed', ({ text }: { text: string }) => {
@@ -472,10 +483,17 @@ export default function AICoachPage() {
     };
   }, [user, profile, language, chatPrefs.prefs.coachGender, handleSendMessage, isLiveMode, chatPrefs.prefs.handsFreeListening]);
 
-  // NEW: Toggle listening using VoiceCoachOrchestrator
+  // Toggle listening using VoiceCoachOrchestrator
   const toggleListening = useCallback(async () => {
     if (!orchestratorRef.current) {
       console.error("[AI Coach] Orchestrator not initialized");
+      setConnectionError("Voice system not ready. Please wait a moment and try again.");
+      return;
+    }
+
+    if (!isOrchestratorReady) {
+      console.error("[AI Coach] Orchestrator not ready yet");
+      setConnectionError("Voice system is still initializing. Please wait...");
       return;
     }
 
@@ -497,11 +515,18 @@ export default function AICoachPage() {
         setVoiceStatus("idle");
       }
     }
-  }, [listening]);
+  }, [listening, isOrchestratorReady]);
 
   const startLiveMode = async () => {
     if (!orchestratorRef.current) {
       console.error("[AI Coach] Orchestrator not initialized");
+      setConnectionError("Voice system not ready. Please wait a moment and try again.");
+      return;
+    }
+
+    if (!isOrchestratorReady) {
+      console.error("[AI Coach] Orchestrator not ready yet");
+      setConnectionError("Voice system is still initializing. Please wait...");
       return;
     }
 

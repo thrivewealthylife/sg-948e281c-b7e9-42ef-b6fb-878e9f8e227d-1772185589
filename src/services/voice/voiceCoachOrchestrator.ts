@@ -24,6 +24,7 @@ export class VoiceCoachOrchestrator {
   private isInitialized: boolean = false;
   private currentContext: string = 'general'; // meditation, affirmation, visualization, etc.
   private currentGender: 'male' | 'female' = 'female';
+  private initPromise: Promise<void> | null = null;
 
   constructor(initialLanguage: SupportedLanguage = 'en', initialGender: 'male' | 'female' = 'female') {
     // Initialize all services
@@ -39,10 +40,35 @@ export class VoiceCoachOrchestrator {
 
     this.setupIntegrations();
     this.setupErrorHandling();
-    this.isInitialized = true;
     
-    // Initialize voice with default settings
-    this.updateVoiceConfiguration(initialLanguage, 'general', initialGender);
+    // Initialize asynchronously
+    this.initPromise = this.initialize(initialLanguage, initialGender);
+  }
+
+  /**
+   * Async initialization method
+   */
+  private async initialize(initialLanguage: SupportedLanguage, initialGender: 'male' | 'female'): Promise<void> {
+    try {
+      await this.updateVoiceConfiguration(initialLanguage, 'general', initialGender);
+      this.isInitialized = true;
+      console.log('[Orchestrator] Initialization complete');
+    } catch (error) {
+      console.error('[Orchestrator] Initialization failed:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Ensure orchestrator is initialized before use
+   */
+  private async ensureInitialized(): Promise<void> {
+    if (this.initPromise) {
+      await this.initPromise;
+    }
+    if (!this.isInitialized) {
+      throw new Error('Orchestrator failed to initialize');
+    }
   }
 
   /**
@@ -85,6 +111,7 @@ export class VoiceCoachOrchestrator {
    * Set the context for voice selection (meditation, general, etc.)
    */
   async setContext(context: string): Promise<void> {
+    await this.ensureInitialized();
     this.currentContext = context;
     this.aiResponse.setSystemContext(context);
     
@@ -97,6 +124,7 @@ export class VoiceCoachOrchestrator {
    * Set gender preference for coach voice
    */
   async setGender(gender: 'male' | 'female'): Promise<void> {
+    await this.ensureInitialized();
     this.currentGender = gender;
     
     // Update voice for new gender
@@ -108,9 +136,7 @@ export class VoiceCoachOrchestrator {
    * Start the voice conversation
    */
   async startConversation(): Promise<void> {
-    if (!this.isInitialized) {
-      throw new Error('Orchestrator not initialized');
-    }
+    await this.ensureInitialized();
 
     try {
       voiceEventBus.emit('conversation.started');
@@ -211,5 +237,6 @@ export class VoiceCoachOrchestrator {
     this.emotionDetection.cleanup();
     this.languageDetection.cleanup();
     this.isInitialized = false;
+    this.initPromise = null;
   }
 }
