@@ -6,7 +6,7 @@ import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { openAiService } from "@/services/openAiService";
 import type { ChatMessage as ServiceMessage, UserContext } from "@/services/openAiService";
 import { useChatPreferences } from "@/hooks/useChatPreferences";
-import { Loader2, AlertCircle, RefreshCw, Wifi, Mic, MicOff } from "lucide-react";
+import { Loader2, AlertCircle, RefreshCw, Wifi, Mic, MicOff, MessageSquare } from "lucide-react";
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useRouter } from "next/router";
@@ -22,6 +22,8 @@ import { SupportedLanguage } from "@/services/voice/languageDetectionService";
 import { LiveConversationMode } from "@/components/chat/LiveConversationMode";
 import { tokenLimitService } from "@/services/tokenLimitService";
 import { AnimatePresence, motion } from "framer-motion";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 export type AICoachMessage = Omit<UIMessage, "role"> & {
   role: ServiceMessage["role"];
@@ -44,6 +46,13 @@ export default function AICoachPage() {
   const [listening, setListening] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
   const [isDrawerOpen, setDrawerOpen] = useState(false);
+  const [isHistoryOpen, setHistoryOpen] = useState(false);
+  const [conversationSessions, setConversationSessions] = useState<Array<{
+    id: string;
+    date: string;
+    preview: string;
+    messageCount: number;
+  }>>([]);
   const [isLiveMode, setIsLiveMode] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState<"idle" | "listening" | "thinking" | "speaking">("idle");
   
@@ -105,6 +114,55 @@ export default function AICoachPage() {
       fetchUsage();
     }
   }, [user, isDrawerOpen, profile?.plan]);
+
+  // Load conversation history when history drawer opens
+  useEffect(() => {
+    if (isHistoryOpen && user) {
+      loadConversationHistory();
+    }
+  }, [isHistoryOpen, user]);
+
+  const loadConversationHistory = async () => {
+    if (!user) return;
+    
+    try {
+      const { data, error } = await supabase
+        .from("ai_coaching_sessions")
+        .select("id, session_date, user_message, metadata")
+        .eq("user_id", user.id)
+        .order("session_date", { ascending: false })
+        .limit(20);
+
+      if (error) throw error;
+
+      // Group by date and create session summaries
+      const sessions = data?.reduce((acc, session) => {
+        const date = new Date(session.session_date).toLocaleDateString();
+        const existingSession = acc.find(s => s.date === date);
+        
+        if (existingSession) {
+          existingSession.messageCount++;
+        } else {
+          acc.push({
+            id: session.id,
+            date,
+            preview: session.user_message.substring(0, 60) + "...",
+            messageCount: 1
+          });
+        }
+        
+        return acc;
+      }, [] as Array<{ id: string; date: string; preview: string; messageCount: number }>);
+
+      setConversationSessions(sessions || []);
+    } catch (error) {
+      console.error("Failed to load conversation history:", error);
+    }
+  };
+
+  const handleHistoryOpen = () => {
+    setHistoryOpen(true);
+  };
 
   const handleSendMessage = useCallback(
     async (message: string) => {
@@ -551,8 +609,9 @@ export default function AICoachPage() {
           <CoachHeader
             title="TWL AI Coach"
             onClear={handleClearThread}
-            onClose={handleClose}
+            onHistory={handleHistoryOpen}
             onSettings={() => setDrawerOpen(true)}
+            onClose={handleClose}
           />
         </div>
       </div>
@@ -643,6 +702,47 @@ export default function AICoachPage() {
             </p>
          </div>
       </div>
+
+      {/* Chat History Drawer */}
+      <Sheet open={isHistoryOpen} onOpenChange={setHistoryOpen}>
+        <SheetContent className="w-full sm:max-w-md">
+          <SheetHeader>
+            <SheetTitle>Chat History</SheetTitle>
+            <SheetDescription>
+              Your recent conversations with the AI coach
+            </SheetDescription>
+          </SheetHeader>
+          
+          <ScrollArea className="h-[calc(100vh-8rem)] mt-6">
+            {conversationSessions.length === 0 ? (
+              <div className="text-center py-12 text-muted-foreground">
+                <MessageSquare className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <p>No conversation history yet</p>
+                <p className="text-sm mt-2">Start chatting to build your history</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {conversationSessions.map((session) => (
+                  <div
+                    key={session.id}
+                    className="p-4 border rounded-lg hover:bg-slate-50 dark:hover:bg-slate-900 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium">{session.date}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {session.messageCount} {session.messageCount === 1 ? "message" : "messages"}
+                      </span>
+                    </div>
+                    <p className="text-sm text-muted-foreground line-clamp-2">
+                      {session.preview}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </ScrollArea>
+        </SheetContent>
+      </Sheet>
 
       <ChatSettingsDrawer
         open={isDrawerOpen}
