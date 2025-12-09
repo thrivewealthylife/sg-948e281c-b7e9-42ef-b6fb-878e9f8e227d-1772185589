@@ -188,7 +188,7 @@ export default function VoiceManagementPage() {
         description: "Voice profile updated successfully",
       });
 
-      // Close edit mode FIRST
+      // Close edit mode FIRST (before reloading data)
       setEditingVoice(null);
       setVoiceEditForm({
         voice_id: "",
@@ -196,7 +196,7 @@ export default function VoiceManagementPage() {
         voice_description: ""
       });
 
-      // Then reload data
+      // Then reload data to show changes
       await loadData();
     } catch (error) {
       console.error("[Voice Management] Error saving voice:", error);
