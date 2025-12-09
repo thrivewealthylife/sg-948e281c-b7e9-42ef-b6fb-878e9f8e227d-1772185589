@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { CoachHeader } from "@/components/chat/CoachHeader";
 import { MessageList, ChatMessage as UIMessage } from "@/components/chat/MessageList";
 import { ChatComposer } from "@/components/chat/ChatComposer";
@@ -136,9 +137,9 @@ export default function AICoachPage() {
       if (error) throw error;
 
       // Group by date and create session summaries
-      const sessions = data?.reduce((acc, session) => {
+      const sessions = data?.reduce((acc: Array<{ id: string; date: string; preview: string; messageCount: number }>, session) => {
         const date = new Date(session.session_date).toLocaleDateString();
-        const existingSession = acc.find(s => s.date === date);
+        const existingSession = acc.find((s) => s.date === date);
         
         if (existingSession) {
           existingSession.messageCount++;
@@ -152,7 +153,7 @@ export default function AICoachPage() {
         }
         
         return acc;
-      }, [] as Array<{ id: string; date: string; preview: string; messageCount: number }>);
+      }, []);
 
       setConversationSessions(sessions || []);
     } catch (error) {
