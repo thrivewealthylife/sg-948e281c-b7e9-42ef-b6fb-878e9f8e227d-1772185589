@@ -399,98 +399,108 @@ export default function AICoachPage() {
           console.error("[AI Coach] ❌ Orchestrator initialization failed:", error);
           setConnectionError("Failed to initialize voice system. Voice features may not work.");
         });
-        
-        // Setup event listeners for voice events - USE REFS
-        voiceEventBus.on('transcription.completed', ({ text }: { text: string }) => {
-          console.log("[AI Coach] 📝 Transcription received:", text);
-          setInput(text);
-          // Auto-send after brief delay - use ref to avoid stale closure
-          setTimeout(() => {
-            if (handleSendMessageRef.current) {
-              handleSendMessageRef.current(text);
-            }
-          }, 500);
-        });
+      }
 
-        voiceEventBus.on('transcription.error', (error: Error) => {
-          console.error("[AI Coach] ❌ Transcription error:", error);
-          setConnectionError("Voice transcription failed. Please try again.");
-          setListening(false);
-          setVoiceStatus("idle");
-        });
-
-        voiceEventBus.on('ai.thinking', () => {
-          console.log("[AI Coach] 🤔 AI thinking...");
-          setVoiceStatus("thinking");
-        });
-
-        voiceEventBus.on('playback.started', () => {
-          console.log("[AI Coach] 🔊 Playing AI response...");
-          setVoiceStatus("speaking");
-        });
-
-        voiceEventBus.on('playback.ended', () => {
-          console.log("[AI Coach] ✅ Playback complete");
-          setVoiceStatus("idle");
-          // Resume listening if in live mode
-          if (isLiveMode || chatPrefs.prefs.handsFreeListening) {
-            setTimeout(() => {
-              if (orchestratorRef.current) {
-                orchestratorRef.current.startConversation().catch(console.error);
-                setListening(true);
-                setVoiceStatus("listening");
-              }
-            }, 1000);
+      // Define handlers for cleanup
+      const handleTranscriptionCompleted = ({ text }: { text: string }) => {
+        console.log("[AI Coach] 📝 Transcription received:", text);
+        setInput(text);
+        setTimeout(() => {
+          if (handleSendMessageRef.current) {
+            handleSendMessageRef.current(text);
           }
-        });
+        }, 500);
+      };
 
-        // Setup event listeners for advanced features
-        voiceEventBus.on('emotion.detected', (data: any) => {
-          console.log("[AI Coach] 😊 Emotion detected:", data.emotion);
-          setCurrentEmotion({ emotion: data.emotion, confidence: data.confidence });
-        });
-        
-        voiceEventBus.on('language.detected', (data: any) => {
-          console.log("[AI Coach] 🌍 Language detected:", data.language);
-          setCurrentLanguage(data.language);
-        });
-        
-        voiceEventBus.on('voice.changed', (data: any) => {
-          console.log("[AI Coach] 🎤 Voice changed:", data.persona.name);
-          setCurrentVoice(data.persona);
-        });
-        
-        voiceEventBus.on('pillar.switched', (data: any) => {
-          console.log("[AI Coach] 🎯 Pillar switched:", data.pillar.name);
-          setCurrentPillar(data.pillar);
-          setSuggestedPillar(null);
-        });
-        
-        voiceEventBus.on('pillar.suggested', (data: any) => {
-          console.log("[AI Coach] 💡 Pillar suggested:", data.suggested);
-          setSuggestedPillar({ suggested: data.suggested, confidence: data.confidence });
-        });
-      }
-    }
-    
-    return () => {
-      // Cleanup event listeners
-      voiceEventBus.off('transcription.completed');
-      voiceEventBus.off('transcription.error');
-      voiceEventBus.off('ai.thinking');
-      voiceEventBus.off('playback.started');
-      voiceEventBus.off('playback.ended');
-      voiceEventBus.off('emotion.detected');
-      voiceEventBus.off('language.detected');
-      voiceEventBus.off('voice.changed');
-      voiceEventBus.off('pillar.switched');
-      voiceEventBus.off('pillar.suggested');
+      const handleTranscriptionError = (error: Error) => {
+        console.error("[AI Coach] ❌ Transcription error:", error);
+        setConnectionError("Voice transcription failed. Please try again.");
+        setListening(false);
+        setVoiceStatus("idle");
+      };
+
+      const handleAIThinking = () => {
+        console.log("[AI Coach] 🤔 AI thinking...");
+        setVoiceStatus("thinking");
+      };
+
+      const handlePlaybackStarted = () => {
+        console.log("[AI Coach] 🔊 Playing AI response...");
+        setVoiceStatus("speaking");
+      };
+
+      const handlePlaybackEnded = () => {
+        console.log("[AI Coach] ✅ Playback complete");
+        setVoiceStatus("idle");
+        if (isLiveMode || chatPrefs.prefs.handsFreeListening) {
+          setTimeout(() => {
+            if (orchestratorRef.current) {
+              orchestratorRef.current.startConversation().catch(console.error);
+              setListening(true);
+              setVoiceStatus("listening");
+            }
+          }, 1000);
+        }
+      };
+
+      const handleEmotionDetected = (data: any) => {
+        console.log("[AI Coach] 😊 Emotion detected:", data.emotion);
+        setCurrentEmotion({ emotion: data.emotion, confidence: data.confidence });
+      };
+
+      const handleLanguageDetected = (data: any) => {
+        console.log("[AI Coach] 🌍 Language detected:", data.language);
+        setCurrentLanguage(data.language);
+      };
+
+      const handleVoiceChanged = (data: any) => {
+        console.log("[AI Coach] 🎤 Voice changed:", data.persona.name);
+        setCurrentVoice(data.persona);
+      };
+
+      const handlePillarSwitched = (data: any) => {
+        console.log("[AI Coach] 🎯 Pillar switched:", data.pillar.name);
+        setCurrentPillar(data.pillar);
+        setSuggestedPillar(null);
+      };
+
+      const handlePillarSuggested = (data: any) => {
+        console.log("[AI Coach] 💡 Pillar suggested:", data.suggested);
+        setSuggestedPillar({ suggested: data.suggested, confidence: data.confidence });
+      };
+
+      // Attach listeners
+      voiceEventBus.on('transcription.completed', handleTranscriptionCompleted);
+      voiceEventBus.on('transcription.error', handleTranscriptionError);
+      voiceEventBus.on('ai.thinking', handleAIThinking);
+      voiceEventBus.on('playback.started', handlePlaybackStarted);
+      voiceEventBus.on('playback.ended', handlePlaybackEnded);
+      voiceEventBus.on('emotion.detected', handleEmotionDetected);
+      voiceEventBus.on('language.detected', handleLanguageDetected);
+      voiceEventBus.on('voice.changed', handleVoiceChanged);
+      voiceEventBus.on('pillar.switched', handlePillarSwitched);
+      voiceEventBus.on('pillar.suggested', handlePillarSuggested);
       
-      // Cleanup orchestrator
-      if (orchestratorRef.current) {
-        orchestratorRef.current.cleanup();
-      }
-    };
+      return () => {
+        // Detach listeners
+        voiceEventBus.off('transcription.completed', handleTranscriptionCompleted);
+        voiceEventBus.off('transcription.error', handleTranscriptionError);
+        voiceEventBus.off('ai.thinking', handleAIThinking);
+        voiceEventBus.off('playback.started', handlePlaybackStarted);
+        voiceEventBus.off('playback.ended', handlePlaybackEnded);
+        voiceEventBus.off('emotion.detected', handleEmotionDetected);
+        voiceEventBus.off('language.detected', handleLanguageDetected);
+        voiceEventBus.off('voice.changed', handleVoiceChanged);
+        voiceEventBus.off('pillar.switched', handlePillarSwitched);
+        voiceEventBus.off('pillar.suggested', handlePillarSuggested);
+        
+        // Cleanup orchestrator
+        if (orchestratorRef.current) {
+          orchestratorRef.current.cleanup();
+          orchestratorRef.current = null; // Important to reset ref
+        }
+      };
+    }
   }, [user, profile, language, chatPrefs.prefs.coachGender, currentLanguage, isLiveMode, chatPrefs.prefs.handsFreeListening]);
 
   // Toggle listening using VoiceCoachOrchestrator
