@@ -163,7 +163,6 @@ export default function VoiceManagementPage() {
           description: "Voice ID is required",
           variant: "destructive"
         });
-        setSavingVoice(false);
         return;
       }
 
@@ -174,7 +173,6 @@ export default function VoiceManagementPage() {
           description: "Voice Name is required",
           variant: "destructive"
         });
-        setSavingVoice(false);
         return;
       }
 
@@ -202,13 +200,10 @@ export default function VoiceManagementPage() {
 
       console.log('[Voice Management] ✅ Database updated successfully:', data);
 
-      toast({
-        title: "Success",
-        description: "Voice profile updated successfully",
-      });
+      // Reload data first
+      await loadData();
 
-      // Clear form and close edit mode BEFORE reloading
-      console.log('[Voice Management] 🧹 Clearing form and closing edit mode');
+      // Then clear form and close edit mode
       setEditingVoice(null);
       setVoiceEditForm({
         voice_id: "",
@@ -216,11 +211,10 @@ export default function VoiceManagementPage() {
         voice_description: ""
       });
 
-      // Wait a moment before reloading to ensure state updates
-      console.log('[Voice Management] 🔄 Reloading data...');
-      setTimeout(() => {
-        loadData();
-      }, 100);
+      toast({
+        title: "Success",
+        description: "Voice profile updated successfully",
+      });
 
     } catch (error) {
       console.error("[Voice Management] ❌ Error saving voice:", error);
@@ -262,17 +256,29 @@ export default function VoiceManagementPage() {
 
   const handleEditVoice = (profile: VoiceProfile) => {
     console.log('[Voice Management] 📝 Opening edit mode for voice:', profile);
-    setEditingVoice(profile.id);
+    
+    // Force a clean state before opening edit mode
+    setEditingVoice(null);
     setVoiceEditForm({
-      voice_id: profile.voice_id || "",
-      voice_name: profile.voice_name || "",
-      voice_description: profile.voice_description || ""
+      voice_id: "",
+      voice_name: "",
+      voice_description: ""
     });
-    console.log('[Voice Management] Form initialized with:', {
-      voice_id: profile.voice_id,
-      voice_name: profile.voice_name,
-      voice_description: profile.voice_description
-    });
+    
+    // Use setTimeout to ensure state updates are processed
+    setTimeout(() => {
+      setEditingVoice(profile.id);
+      setVoiceEditForm({
+        voice_id: profile.voice_id || "",
+        voice_name: profile.voice_name || "",
+        voice_description: profile.voice_description || ""
+      });
+      console.log('[Voice Management] Form initialized with:', {
+        voice_id: profile.voice_id,
+        voice_name: profile.voice_name,
+        voice_description: profile.voice_description
+      });
+    }, 50);
   };
 
   const handleEditContext = (setting: TTSContextSettings) => {
