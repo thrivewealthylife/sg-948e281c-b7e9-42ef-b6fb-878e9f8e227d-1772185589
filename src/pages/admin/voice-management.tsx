@@ -173,11 +173,11 @@ export default function VoiceManagementPage() {
         currentAudio.pause();
         currentAudio.src = "";
         setCurrentAudio(null);
-        setPlayingVoice(null);
       }
 
       // If clicking the same voice that's playing, just stop it
       if (playingVoice === configId) {
+        setPlayingVoice(null);
         return;
       }
 
@@ -219,7 +219,8 @@ export default function VoiceManagementPage() {
         URL.revokeObjectURL(audioUrl);
       };
 
-      audio.onerror = () => {
+      audio.onerror = (e) => {
+        console.error("[Voice Test] Audio playback error:", e);
         setPlayingVoice(null);
         setCurrentAudio(null);
         URL.revokeObjectURL(audioUrl);
@@ -232,17 +233,20 @@ export default function VoiceManagementPage() {
 
       setCurrentAudio(audio);
       await audio.play();
+      
+      // ✅ Success - no toast needed, audio is playing
 
     } catch (error) {
       console.error("Error testing voice:", error);
       setPlayingVoice(null);
+      setCurrentAudio(null);
       
-      // Detailed error message
+      // Only show toast on actual errors
       let errorMessage = "Failed to test voice";
       if (error instanceof Error) {
         if (error.message.includes("not authenticated")) {
           errorMessage = "Authentication required. Please refresh the page.";
-        } else if (error.message.includes("Premium")) {
+        } else if (error.message.includes("Premium") || error.message.includes("subscription")) {
           errorMessage = "ElevenLabs TTS requires Premium subscription";
         } else {
           errorMessage = error.message;
@@ -396,7 +400,7 @@ export default function VoiceManagementPage() {
                     variant={isPlaying ? "default" : "outline"}
                     size="sm"
                     className="flex-1"
-                    disabled={!!playingVoice && !isPlaying}
+                    disabled={false}
                   >
                     {isPlaying ? (
                       <>
