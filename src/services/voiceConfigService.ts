@@ -125,9 +125,11 @@ class VoiceConfigService {
       if (error) throw error;
 
       if (data) {
-        this.settingsCache.set(context, data as TTSContextSettings);
+        // Cast data to ensure it matches interface
+        const settings = data as unknown as TTSContextSettings;
+        this.settingsCache.set(context, settings);
         this.lastCacheTime = Date.now();
-        return data as TTSContextSettings;
+        return settings;
       }
 
       // Fallback to default settings
@@ -186,7 +188,8 @@ class VoiceConfigService {
         .order("context", { ascending: true });
 
       if (error) throw error;
-      return (data || []) as TTSContextSettings[];
+      // Cast data to ensure it matches interface
+      return (data || []) as unknown as TTSContextSettings[];
     } catch (error) {
       console.error("[VoiceConfig] Error fetching context settings:", error);
       return [];

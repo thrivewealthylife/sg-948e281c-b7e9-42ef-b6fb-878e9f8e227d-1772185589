@@ -3699,6 +3699,7 @@ export type Database = {
         Row: {
           context: string
           created_at: string | null
+          description: string | null
           id: string
           similarity_boost: number | null
           speaking_rate: number | null
@@ -3711,6 +3712,7 @@ export type Database = {
         Insert: {
           context: string
           created_at?: string | null
+          description?: string | null
           id?: string
           similarity_boost?: number | null
           speaking_rate?: number | null
@@ -3723,6 +3725,7 @@ export type Database = {
         Update: {
           context?: string
           created_at?: string | null
+          description?: string | null
           id?: string
           similarity_boost?: number | null
           speaking_rate?: number | null
