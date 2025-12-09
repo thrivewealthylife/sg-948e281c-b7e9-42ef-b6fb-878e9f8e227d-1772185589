@@ -652,24 +652,6 @@ export default function VoiceManagementPage() {
                     )}
                   </Button>
                   <Button 
-                    onClick={handleTestVoiceId}
-                    variant="outline"
-                    size="sm"
-                    disabled={testingVoiceId || savingVoice}
-                  >
-                    {testingVoiceId ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                        Testing...
-                      </>
-                    ) : (
-                      <>
-                        <Volume2 className="h-4 w-4 mr-1" />
-                        Test
-                      </>
-                    )}
-                  </Button>
-                  <Button 
                     onClick={handleCancelEditVoice}
                     variant="outline"
                     size="sm"
