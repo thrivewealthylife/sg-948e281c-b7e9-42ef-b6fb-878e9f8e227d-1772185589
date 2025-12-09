@@ -4644,8 +4644,8 @@ export type Database = {
       dblink_connect_u: { Args: { "": string }; Returns: string }
       dblink_current_query: { Args: never; Returns: string }
       dblink_disconnect:
-        | { Args: { "": string }; Returns: string }
         | { Args: never; Returns: string }
+        | { Args: { "": string }; Returns: string }
       dblink_error_message: { Args: { "": string }; Returns: string }
       dblink_exec: { Args: { "": string }; Returns: string }
       dblink_fdw_validator: {
@@ -4695,8 +4695,8 @@ export type Database = {
         Returns: boolean
       }
       increment_coupon_usage:
-        | { Args: { p_code: string }; Returns: undefined }
         | { Args: { coupon_id_arg: string }; Returns: undefined }
+        | { Args: { p_code: string }; Returns: undefined }
       is_admin:
         | { Args: never; Returns: boolean }
         | { Args: { user_id: string }; Returns: boolean }

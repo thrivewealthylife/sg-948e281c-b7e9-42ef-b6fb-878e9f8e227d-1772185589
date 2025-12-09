@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
 import { supabase } from "@/integrations/supabase/client";
-import { Play, Pause, Save, X, Edit2, Sparkles, Settings, Check, AlertCircle, Volume2, Loader2 } from "lucide-react";
+import { Play, Pause, Save, X, Edit2, Sparkles, Settings, Check, AlertCircle, Volume2, Loader2, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import type { VoiceProfile, TTSContextSettings } from "@/services/voiceConfigService";
@@ -65,6 +65,7 @@ export default function VoiceManagementPage() {
   const [editingContext, setEditingContext] = useState<string | null>(null);
   const [playingVoice, setPlayingVoice] = useState<string | null>(null);
   const [savingVoice, setSavingVoice] = useState(false);
+  const [creatingProfile, setCreatingProfile] = useState(false);
   const { toast } = useToast();
 
   const [testingVoiceId, setTestingVoiceId] = useState(false);
@@ -517,23 +518,206 @@ export default function VoiceManagementPage() {
     }
   };
 
+  const handleCreateProfile = async () => {
+    if (!editFormVoiceId || !editFormVoiceId.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Voice ID is required",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (!editFormVoiceName || !editFormVoiceName.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Voice Name is required",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      setSavingVoice(true);
+      
+      console.log('[Voice Management] 🆕 Creating new profile:', {
+        language: selectedLanguage,
+        gender: selectedGender,
+        voice_id: editFormVoiceId,
+        voice_name: editFormVoiceName,
+        voice_description: editFormDescription
+      });
+
+      const { data, error } = await supabase
+        .from("voice_profiles")
+        .insert({
+          language: selectedLanguage,
+          gender: selectedGender,
+          voice_id: editFormVoiceId.trim(),
+          voice_name: editFormVoiceName.trim(),
+          voice_description: editFormDescription?.trim() || null,
+          is_active: true
+        })
+        .select()
+        .single();
+
+      if (error) {
+        console.error('[Voice Management] ❌ Create error:', error);
+        throw error;
+      }
+
+      console.log('[Voice Management] ✅ Profile created:', data);
+
+      toast({
+        title: "Success",
+        description: "Voice profile created successfully",
+      });
+
+      // Reload data and exit create mode
+      await loadData();
+      setCreatingProfile(false);
+      setEditFormVoiceId("");
+      setEditFormVoiceName("");
+      setEditFormDescription("");
+
+    } catch (error) {
+      console.error("[Voice Management] ❌ Error creating profile:", error);
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to create voice profile",
+        variant: "destructive"
+      });
+    } finally {
+      setSavingVoice(false);
+    }
+  };
+
+  const handleStartCreate = () => {
+    setCreatingProfile(true);
+    setEditFormVoiceId("");
+    setEditFormVoiceName("");
+    setEditFormDescription("");
+  };
+
+  const handleCancelCreate = () => {
+    setCreatingProfile(false);
+    setEditFormVoiceId("");
+    setEditFormVoiceName("");
+    setEditFormDescription("");
+  };
+
   const renderVoiceCard = () => {
     const profile = getVoiceProfile(selectedLanguage, selectedGender);
     const isEditing = editingVoice === profile?.id;
     const isPlaying = playingVoice === profile?.id;
 
     if (!profile) {
+      if (creatingProfile) {
+        return (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            <Card className="border-2 border-green-300 dark:border-green-700">
+              <CardHeader>
+                <CardTitle className="text-xl mb-1">
+                  Create New Voice Profile
+                </CardTitle>
+                <CardDescription>
+                  {selectedLanguage.toUpperCase()} • {selectedGender}
+                </CardDescription>
+              </CardHeader>
+
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Voice ID *</Label>
+                    <Input
+                      value={editFormVoiceId}
+                      onChange={(e) => setEditFormVoiceId(e.target.value)}
+                      placeholder="ElevenLabs Voice ID"
+                      className="mt-1"
+                      autoComplete="off"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Get this from your ElevenLabs Voice Library
+                    </p>
+                  </div>
+                  
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Voice Name *</Label>
+                    <Input
+                      value={editFormVoiceName}
+                      onChange={(e) => setEditFormVoiceName(e.target.value)}
+                      placeholder="e.g., Sarah"
+                      className="mt-1"
+                      autoComplete="off"
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label className="text-xs text-muted-foreground">Description</Label>
+                    <Textarea
+                      value={editFormDescription}
+                      onChange={(e) => setEditFormDescription(e.target.value)}
+                      placeholder="Describe the voice characteristics..."
+                      rows={2}
+                      className="mt-1"
+                      autoComplete="off"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex gap-2 pt-2">
+                  <Button 
+                    onClick={handleCreateProfile}
+                    size="sm"
+                    className="flex-1"
+                    disabled={savingVoice}
+                  >
+                    {savingVoice ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                        Creating...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="h-4 w-4 mr-1" />
+                        Create Profile
+                      </>
+                    )}
+                  </Button>
+                  <Button 
+                    onClick={handleCancelCreate}
+                    variant="outline"
+                    size="sm"
+                    disabled={savingVoice}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        );
+      }
+
       return (
         <Card className="border-2 border-dashed">
           <CardContent className="flex flex-col items-center justify-center py-12 text-center">
             <AlertCircle className="h-12 w-12 text-muted-foreground mb-3 opacity-50" />
             <h3 className="font-semibold text-lg mb-1">No Voice Configured</h3>
             <p className="text-sm text-muted-foreground mb-4">
-              This combination needs to be set up in the database
+              Create a voice profile for this combination
             </p>
-            <Badge variant="outline" className="text-xs">
+            <Badge variant="outline" className="text-xs mb-4">
               {selectedLanguage.toUpperCase()} • {selectedGender}
             </Badge>
+            <Button onClick={handleStartCreate} size="sm">
+              <Plus className="h-4 w-4 mr-1" />
+              Create Profile
+            </Button>
           </CardContent>
         </Card>
       );
