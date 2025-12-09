@@ -22,6 +22,14 @@ const LANGUAGES = [
   { code: "ar", name: "العربية", flag: "🇸🇦" }
 ];
 
+// Language-specific preview texts
+const PREVIEW_TEXTS = {
+  en: "Hello, I'm here to support you on your transformation journey with Thrive Wealthy Life.",
+  fr: "Bonjour, je suis là pour vous accompagner dans votre parcours de transformation avec Thrive Wealthy Life.",
+  es: "Hola, estoy aquí para apoyarte en tu viaje de transformación con Thrive Wealthy Life.",
+  ar: "مرحباً، أنا هنا لدعمك في رحلة التحول الخاصة بك مع Thrive Wealthy Life."
+};
+
 const GENDERS = [
   { value: "female", label: "Female", icon: "👩" },
   { value: "male", label: "Male", icon: "👨" }
@@ -427,7 +435,14 @@ export default function VoiceManagementPage() {
       setPlayingVoice(profileId);
 
       const contextSetting = getContextSetting(context);
-      const testText = `Hello, I'm ${voiceName}. I'm here to support you on your transformation journey with Thrive Wealthy Life.`;
+      
+      // Use language-specific preview text or context-specific preview text
+      let testText: string;
+      if (contextSetting?.preview_text) {
+        testText = contextSetting.preview_text;
+      } else {
+        testText = PREVIEW_TEXTS[selectedLanguage as keyof typeof PREVIEW_TEXTS] || PREVIEW_TEXTS.en;
+      }
 
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) {
@@ -438,6 +453,8 @@ export default function VoiceManagementPage() {
         voiceId, 
         voiceName,
         context,
+        language: selectedLanguage,
+        testText,
         settings: contextSetting
       });
 
@@ -916,6 +933,20 @@ export default function VoiceManagementPage() {
               <>
                 <div className="space-y-4">
                   <div>
+                    <Label className="text-sm">Preview Text (Optional)</Label>
+                    <Textarea
+                      value={contextEditForm.preview_text || ""}
+                      onChange={(e) => setContextEditForm({ ...contextEditForm, preview_text: e.target.value })}
+                      placeholder="Custom text for testing this context (leave empty to use default language text)"
+                      rows={2}
+                      className="mt-1"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Text used when testing voice with this context. Leave empty to use language-specific default.
+                    </p>
+                  </div>
+
+                  <div>
                     <Label className="text-sm">Stability: {contextEditForm.stability?.toFixed(2)}</Label>
                     <Slider
                       value={[contextEditForm.stability || 0.5]}
@@ -996,6 +1027,14 @@ export default function VoiceManagementPage() {
             ) : (
               <>
                 <div className="space-y-2 text-sm">
+                  {setting.preview_text && (
+                    <div className="pb-2 border-b">
+                      <span className="text-muted-foreground text-xs">Preview Text:</span>
+                      <p className="text-xs mt-1 italic">
+                        "{setting.preview_text}"
+                      </p>
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Stability:</span>
                     <span className="font-medium">{setting.stability.toFixed(2)}</span>
@@ -1010,7 +1049,8 @@ export default function VoiceManagementPage() {
                   </div>
                   {setting.tone_instruction && (
                     <div className="pt-2 border-t">
-                      <p className="text-xs text-muted-foreground italic">
+                      <span className="text-muted-foreground text-xs">Tone Instruction:</span>
+                      <p className="text-xs mt-1 italic">
                         "{setting.tone_instruction}"
                       </p>
                     </div>

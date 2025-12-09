@@ -3701,6 +3701,7 @@ export type Database = {
           created_at: string | null
           description: string | null
           id: string
+          preview_text: string | null
           similarity_boost: number | null
           stability: number | null
           style: number | null
@@ -3713,6 +3714,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           id?: string
+          preview_text?: string | null
           similarity_boost?: number | null
           stability?: number | null
           style?: number | null
@@ -3725,6 +3727,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           id?: string
+          preview_text?: string | null
           similarity_boost?: number | null
           stability?: number | null
           style?: number | null

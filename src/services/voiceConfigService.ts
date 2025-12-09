@@ -18,6 +18,7 @@ export interface TTSContextSettings {
   style: number;              // 0.0-1.0: Higher = more expressive (energetic)
   use_speaker_boost: boolean;
   tone_instruction: string | null; // Text prefix for tone guidance
+  preview_text: string | null;     // Custom text for testing this context
   description: string | null;
 }
 
@@ -151,6 +152,7 @@ class VoiceConfigService {
       style: 0.0,
       use_speaker_boost: true,
       tone_instruction: 'Speak naturally and conversationally',
+      preview_text: null,
       description: 'Default settings'
     };
   }
