@@ -97,15 +97,24 @@ export class TTSStreamingService {
    * Automatically fetches the correct voice ID from database
    */
   async setVoiceConfig(language: string, context: string, gender: string): Promise<void> {
-    this.currentLanguage = language;
-    this.currentContext = context;
-    this.currentGender = gender;
-    
-    // Fetch voice ID from database
-    const voiceId = await voiceConfigService.getVoiceId(language, context, gender);
-    this.currentVoiceId = voiceId;
-    
-    console.log(`[TTS] Voice configured: ${language}:${context}:${gender} → ${voiceId}`);
+    try {
+      this.currentLanguage = language;
+      this.currentContext = context;
+      this.currentGender = gender;
+      
+      console.log(`[TTS] Fetching voice ID for: ${language}:${context}:${gender}`);
+      
+      // Fetch voice ID from database
+      const voiceId = await voiceConfigService.getVoiceId(language, context, gender);
+      this.currentVoiceId = voiceId;
+      
+      console.log(`[TTS] Voice configured: ${language}:${context}:${gender} → ${voiceId}`);
+    } catch (error) {
+      console.error(`[TTS] Error setting voice config:`, error);
+      // Use fallback voice ID
+      console.warn(`[TTS] Using fallback voice ID`);
+      this.currentVoiceId = 'EXAVITQu4vr4xnSDxMaL';
+    }
   }
 
   /**

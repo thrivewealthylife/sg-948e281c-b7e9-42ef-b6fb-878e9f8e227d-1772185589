@@ -50,12 +50,15 @@ export class VoiceCoachOrchestrator {
    */
   private async initialize(initialLanguage: SupportedLanguage, initialGender: 'male' | 'female'): Promise<void> {
     try {
+      console.log('[Orchestrator] Starting initialization...');
       await this.updateVoiceConfiguration(initialLanguage, 'general', initialGender);
       this.isInitialized = true;
       console.log('[Orchestrator] Initialization complete');
     } catch (error) {
       console.error('[Orchestrator] Initialization failed:', error);
-      throw error;
+      // Set initialized anyway with fallback voice - don't block the entire feature
+      this.isInitialized = true;
+      console.warn('[Orchestrator] Continuing with fallback voice configuration');
     }
   }
 
@@ -64,10 +67,15 @@ export class VoiceCoachOrchestrator {
    */
   private async ensureInitialized(): Promise<void> {
     if (this.initPromise) {
-      await this.initPromise;
+      try {
+        await this.initPromise;
+      } catch (error) {
+        console.error('[Orchestrator] Initialization promise rejected:', error);
+        throw new Error(`Orchestrator initialization failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
     }
     if (!this.isInitialized) {
-      throw new Error('Orchestrator failed to initialize');
+      throw new Error('Orchestrator failed to initialize - check console for details');
     }
   }
 
@@ -100,10 +108,13 @@ export class VoiceCoachOrchestrator {
     gender: 'male' | 'female'
   ): Promise<void> {
     try {
+      console.log(`[Orchestrator] Updating voice config: ${language}:${context}:${gender}`);
       await this.tts.setVoiceConfig(language, context, gender);
-      console.log(`[Orchestrator] Voice updated: ${language}:${context}:${gender}`);
+      console.log(`[Orchestrator] Voice updated successfully`);
     } catch (error) {
       console.error('[Orchestrator] Failed to update voice configuration:', error);
+      console.warn('[Orchestrator] Continuing with fallback voice');
+      // Don't throw - allow initialization to continue with fallback voice
     }
   }
 

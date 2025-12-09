@@ -102,15 +102,25 @@ class VoiceConfigService {
     context: string,
     gender: string
   ): Promise<string> {
-    const voice = await this.getVoice(language, context, gender);
-    
-    if (voice) {
-      return voice.voice_id;
-    }
+    try {
+      console.log(`[VoiceConfig] Fetching voice for: ${language}:${context}:${gender}`);
+      
+      const voice = await this.getVoice(language, context, gender);
+      
+      if (voice) {
+        console.log(`[VoiceConfig] Found voice: ${voice.voice_name} (${voice.voice_id})`);
+        return voice.voice_id;
+      }
 
-    // Ultimate fallback - use ElevenLabs default
-    console.warn(`[VoiceConfig] No voice found for ${language}:${context}:${gender}, using fallback`);
-    return "EXAVITQu4vr4xnSDxMaL"; // Default ElevenLabs voice
+      // Ultimate fallback - use ElevenLabs default
+      console.warn(`[VoiceConfig] No voice found for ${language}:${context}:${gender}, using fallback`);
+      return "EXAVITQu4vr4xnSDxMaL"; // Default ElevenLabs voice
+    } catch (error) {
+      console.error(`[VoiceConfig] Error in getVoiceId:`, error);
+      // Always return a valid voice ID even if database fails
+      console.warn(`[VoiceConfig] Database error, using fallback voice`);
+      return "EXAVITQu4vr4xnSDxMaL";
+    }
   }
 
   /**
