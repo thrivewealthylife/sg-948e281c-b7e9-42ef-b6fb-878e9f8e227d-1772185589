@@ -22,7 +22,7 @@ const LANGUAGES = [
   { code: "ar", name: "العربية", flag: "🇸🇦" }
 ];
 
-// Language-specific preview texts
+// Language-specific preview texts for voice profiles
 const PREVIEW_TEXTS = {
   en: "Hello, I'm here to support you on your transformation journey with Thrive Wealthy Life.",
   fr: "Bonjour, je suis là pour vous accompagner dans votre parcours de transformation avec Thrive Wealthy Life.",
@@ -81,7 +81,7 @@ export default function VoiceManagementPage() {
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
   const currentBlobUrlRef = useRef<string | null>(null);
 
-  // Voice edit form state - SIMPLIFIED
+  // Voice edit form state
   const [editFormVoiceId, setEditFormVoiceId] = useState("");
   const [editFormVoiceName, setEditFormVoiceName] = useState("");
   const [editFormDescription, setEditFormDescription] = useState("");
@@ -162,7 +162,6 @@ export default function VoiceManagementPage() {
         voice_description: editFormDescription
       });
 
-      // Validate required fields
       if (!editFormVoiceId || !editFormVoiceId.trim()) {
         console.error('[Voice Management] ❌ Validation failed: Voice ID is empty');
         toast({
@@ -194,7 +193,6 @@ export default function VoiceManagementPage() {
 
       console.log('[Voice Management] 📤 Sending update to database:', updateData);
 
-      // Simple update without select
       const { error } = await supabase
         .from("voice_profiles")
         .update(updateData)
@@ -207,7 +205,6 @@ export default function VoiceManagementPage() {
 
       console.log('[Voice Management] ✅ Update successful, reloading data...');
 
-      // Reload all data fresh from database
       await loadData();
 
       toast({
@@ -215,7 +212,6 @@ export default function VoiceManagementPage() {
         description: "Voice profile updated successfully",
       });
 
-      // Clear form and exit edit mode
       setEditingVoice(null);
       setEditFormVoiceId("");
       setEditFormVoiceName("");
@@ -264,12 +260,10 @@ export default function VoiceManagementPage() {
   const handleEditVoice = (profile: VoiceProfile) => {
     console.log('[Voice Management] 📝 Opening edit mode for voice:', profile);
     
-    // Set form fields directly
     setEditFormVoiceId(profile.voice_id || "");
     setEditFormVoiceName(profile.voice_name || "");
     setEditFormDescription(profile.voice_description || "");
     
-    // Then set editing mode
     setEditingVoice(profile.id);
     
     console.log('[Voice Management] Form initialized with:', {
@@ -353,7 +347,6 @@ export default function VoiceManagementPage() {
         description: `Voice ID "${testVoiceId}" exists and is working. You can now save it.`,
       });
 
-      // Play the test audio
       const audioUrl = URL.createObjectURL(new Blob([audioBlob], { type: 'audio/mpeg' }));
       
       if (currentAudioRef.current) {
@@ -436,7 +429,7 @@ export default function VoiceManagementPage() {
 
       const contextSetting = getContextSetting(context);
       
-      // Use language-specific preview text or context-specific preview text
+      // Use context-specific preview text if available, otherwise use language-specific text
       let testText: string;
       if (contextSetting?.preview_text) {
         testText = contextSetting.preview_text;
@@ -454,7 +447,7 @@ export default function VoiceManagementPage() {
         voiceName,
         context,
         language: selectedLanguage,
-        testText,
+        testText: testText.substring(0, 50) + '...',
         settings: contextSetting
       });
 
@@ -590,7 +583,6 @@ export default function VoiceManagementPage() {
         description: "Voice profile created successfully",
       });
 
-      // Reload data and exit create mode
       await loadData();
       setCreatingProfile(false);
       setEditFormVoiceId("");
@@ -1162,6 +1154,7 @@ export default function VoiceManagementPage() {
                                   <li>• Choose a voice that sounds natural and engaging</li>
                                   <li>• Context adjustments (meditation, exercise) are configured separately</li>
                                   <li>• Get voice IDs from your ElevenLabs Voice Library</li>
+                                  <li>• Preview uses language-specific text to test accent/pronunciation</li>
                                 </ul>
                               </div>
                             </div>
@@ -1185,6 +1178,7 @@ export default function VoiceManagementPage() {
                               <div>
                                 <h4 className="font-semibold text-sm mb-1">Context Settings Guide</h4>
                                 <ul className="text-xs text-muted-foreground space-y-1">
+                                  <li>• <strong>Preview Text:</strong> Set custom text for testing each context (optional - uses language default if empty)</li>
                                   <li>• <strong>Meditation:</strong> High stability (0.75-0.85), low style (0.1-0.2), soothing instruction</li>
                                   <li>• <strong>Exercise:</strong> Lower stability (0.45-0.55), higher style (0.6-0.7), energetic instruction</li>
                                   <li>• <strong>General:</strong> Balanced stability (0.5-0.6), minimal style (0.0-0.1), conversational tone</li>
