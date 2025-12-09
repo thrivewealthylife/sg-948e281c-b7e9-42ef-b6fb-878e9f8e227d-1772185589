@@ -53,7 +53,9 @@ import {
   Zap,
   Send,
   Volume2,
-  ExternalLink
+  ExternalLink,
+  FileText,
+  Gauge
 } from "lucide-react";
 import { useRouter } from "next/router";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
@@ -1391,6 +1393,85 @@ export default function AdminDashboard() {
               <Card><CardHeader className="flex flex-row items-center justify-between pb-2"><CardTitle className="text-sm font-medium">Premium Users</CardTitle><UserCheck className="w-4 h-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{stats.premiumUsers}</div></CardContent></Card>
               <Card><CardHeader className="flex flex-row items-center justify-between pb-2"><CardTitle className="text-sm font-medium">Content Items</CardTitle><Library className="w-4 h-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{stats.contentItems}</div></CardContent></Card>
             </div>
+
+            {/* NEW: Quick Access Cards */}
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+              <Link href="/admin/system-docs">
+                <Card className="hover:shadow-lg transition-shadow cursor-pointer bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-950/20 dark:to-cyan-950/20 border-blue-200 dark:border-blue-800">
+                  <CardContent className="p-6 space-y-3">
+                    <div className="flex items-center gap-3">
+                      <div className="p-3 bg-blue-500/10 rounded-lg">
+                        <FileText className="h-6 w-6 text-blue-600" />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold">System Docs</h3>
+                        <p className="text-xs text-muted-foreground">Features & Architecture</p>
+                      </div>
+                    </div>
+                    <Button variant="outline" size="sm" className="w-full">
+                      View Documentation
+                    </Button>
+                  </CardContent>
+                </Card>
+              </Link>
+
+              <Link href="/admin/performance-monitor">
+                <Card className="hover:shadow-lg transition-shadow cursor-pointer bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 border-green-200 dark:border-green-800">
+                  <CardContent className="p-6 space-y-3">
+                    <div className="flex items-center gap-3">
+                      <div className="p-3 bg-green-500/10 rounded-lg">
+                        <Gauge className="h-6 w-6 text-green-600" />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold">Performance</h3>
+                        <p className="text-xs text-muted-foreground">Speed & Optimization</p>
+                      </div>
+                    </div>
+                    <Button variant="outline" size="sm" className="w-full">
+                      View Metrics
+                    </Button>
+                  </CardContent>
+                </Card>
+              </Link>
+
+              <Link href="/admin/ai-control-center">
+                <Card className="hover:shadow-lg transition-shadow cursor-pointer bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950/20 dark:to-pink-950/20 border-purple-200 dark:border-purple-800">
+                  <CardContent className="p-6 space-y-3">
+                    <div className="flex items-center gap-3">
+                      <div className="p-3 bg-purple-500/10 rounded-lg">
+                        <Sparkles className="h-6 w-6 text-purple-600" />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold">AI Control</h3>
+                        <p className="text-xs text-muted-foreground">Brain & Analytics</p>
+                      </div>
+                    </div>
+                    <Button variant="outline" size="sm" className="w-full">
+                      Open Control Center
+                    </Button>
+                  </CardContent>
+                </Card>
+              </Link>
+
+              <Link href="/admin/content-library">
+                <Card className="hover:shadow-lg transition-shadow cursor-pointer bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-950/20 dark:to-amber-950/20 border-orange-200 dark:border-orange-800">
+                  <CardContent className="p-6 space-y-3">
+                    <div className="flex items-center gap-3">
+                      <div className="p-3 bg-orange-500/10 rounded-lg">
+                        <Library className="h-6 w-6 text-orange-600" />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold">Content Library</h3>
+                        <p className="text-xs text-muted-foreground">Manage Content</p>
+                      </div>
+                    </div>
+                    <Button variant="outline" size="sm" className="w-full">
+                      Manage Content
+                    </Button>
+                  </CardContent>
+                </Card>
+              </Link>
+            </div>
           </TabsContent>
 
           <TabsContent value="billing" className="space-y-6">
@@ -1858,7 +1939,7 @@ export default function AdminDashboard() {
                 <ol className="list-decimal list-inside space-y-1 text-sm">
                   <li>Click "Connect" or "Configure" on the integration card</li>
                   <li>Follow the setup instructions in the dialog</li>
-                  <li>Add API keys in Softgen Settings → Environment tab</li>
+                  <li>Add API keys in Softgen Environment settings (top right → Settings → Environment tab)</li>
                   <li>Test the connection and verify functionality</li>
                 </ol>
               </AlertDescription>
