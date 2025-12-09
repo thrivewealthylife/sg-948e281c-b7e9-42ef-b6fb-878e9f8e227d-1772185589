@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { AppLayout } from "@/components/AppLayout";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -63,8 +63,11 @@ export default function VoiceManagementPage() {
   const [selectedGender, setSelectedGender] = useState<"male" | "female">("female");
   const [editingVoice, setEditingVoice] = useState<string | null>(null);
   const [playingVoice, setPlayingVoice] = useState<string | null>(null);
-  const [currentAudio, setCurrentAudio] = useState<HTMLAudioElement | null>(null);
   const { toast } = useToast();
+
+  // 🎯 USE REF INSTEAD OF STATE - prevents re-render issues
+  const currentAudioRef = useRef<HTMLAudioElement | null>(null);
+  const currentBlobUrlRef = useRef<string | null>(null);
 
   // Edit form state
   const [editForm, setEditForm] = useState({
@@ -80,12 +83,17 @@ export default function VoiceManagementPage() {
   useEffect(() => {
     // Cleanup audio on unmount
     return () => {
-      if (currentAudio) {
-        currentAudio.pause();
-        currentAudio.src = "";
+      if (currentAudioRef.current) {
+        currentAudioRef.current.pause();
+        currentAudioRef.current.src = "";
+        currentAudioRef.current = null;
+      }
+      if (currentBlobUrlRef.current) {
+        URL.revokeObjectURL(currentBlobUrlRef.current);
+        currentBlobUrlRef.current = null;
       }
     };
-  }, [currentAudio]);
+  }, []);
 
   const loadVoiceConfigs = async () => {
     try {
@@ -168,11 +176,16 @@ export default function VoiceManagementPage() {
 
   const handleTestVoice = async (configId: string, voiceId: string, voiceName: string) => {
     try {
-      // Stop current audio if playing
-      if (currentAudio) {
-        currentAudio.pause();
-        currentAudio.src = "";
-        setCurrentAudio(null);
+      // 🎯 Stop and cleanup current audio if playing
+      if (currentAudioRef.current) {
+        console.log('[Voice Test] 🛑 Stopping current audio');
+        currentAudioRef.current.pause();
+        currentAudioRef.current.src = "";
+        currentAudioRef.current = null;
+      }
+      if (currentBlobUrlRef.current) {
+        URL.revokeObjectURL(currentBlobUrlRef.current);
+        currentBlobUrlRef.current = null;
       }
 
       // If clicking the same voice that's playing, just stop it
@@ -210,10 +223,6 @@ export default function VoiceManagementPage() {
       });
 
       console.log('[Voice Test] 📥 Response status:', response.status);
-      console.log('[Voice Test] 📥 Response headers:', {
-        contentType: response.headers.get('content-type'),
-        contentLength: response.headers.get('content-length')
-      });
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
@@ -233,36 +242,30 @@ export default function VoiceManagementPage() {
         throw new Error("Received empty audio data");
       }
 
-      // Log first few bytes to verify it's valid audio data
-      const firstBytes = await audioBlob.slice(0, 4).arrayBuffer();
-      const headerBytes = new Uint8Array(firstBytes);
-      console.log('[Voice Test] 🔍 Audio header bytes:', Array.from(headerBytes).map(b => b.toString(16).padStart(2, '0')).join(' '));
+      // 🎯 CREATE BLOB URL FIRST - store in ref immediately
+      const audioUrl = URL.createObjectURL(new Blob([audioBlob], { type: 'audio/mpeg' }));
+      currentBlobUrlRef.current = audioUrl;
+      console.log('[Voice Test] 🔗 Blob URL created and stored:', audioUrl);
 
-      // Create audio element FIRST (before blob URL)
+      // 🎯 CREATE NEW AUDIO ELEMENT - simple and clean
       const audio = new Audio();
       
-      // Create blob URL with correct MIME type
-      const audioUrl = URL.createObjectURL(new Blob([audioBlob], { type: 'audio/mpeg' }));
-      console.log('[Voice Test] 🔗 Blob URL created:', audioUrl);
+      // 🎯 STORE IN REF IMMEDIATELY
+      currentAudioRef.current = audio;
 
-      // Store audio element immediately to prevent cleanup
-      setCurrentAudio(audio);
-
-      // Set up all event handlers BEFORE setting src
+      // 🎯 SET UP EVENT HANDLERS
       audio.onerror = (e) => {
         console.error("[Voice Test] ❌ Audio playback error:", {
           error: audio.error,
           code: audio.error?.code,
           message: audio.error?.message,
-          networkState: audio.networkState,
-          readyState: audio.readyState,
           src: audio.src,
-          currentSrc: audio.currentSrc
+          currentSrc: audio.currentSrc,
+          readyState: audio.readyState,
+          networkState: audio.networkState
         });
         
         setPlayingVoice(null);
-        setCurrentAudio(null);
-        URL.revokeObjectURL(audioUrl);
         
         // Get human-readable error message
         let errorMessage = "Failed to play audio preview";
@@ -275,7 +278,7 @@ export default function VoiceManagementPage() {
               errorMessage = "Network error while loading audio";
               break;
             case MediaError.MEDIA_ERR_DECODE:
-              errorMessage = "Audio format not supported or corrupted. Check ElevenLabs API response.";
+              errorMessage = "Audio format not supported or corrupted";
               break;
             case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
               errorMessage = "Audio format not supported by browser";
@@ -293,69 +296,33 @@ export default function VoiceManagementPage() {
       audio.onended = () => {
         console.log('[Voice Test] ✅ Audio playback completed');
         setPlayingVoice(null);
-        setCurrentAudio(null);
-        URL.revokeObjectURL(audioUrl);
+        
+        // Cleanup
+        if (currentBlobUrlRef.current) {
+          URL.revokeObjectURL(currentBlobUrlRef.current);
+          currentBlobUrlRef.current = null;
+        }
+        currentAudioRef.current = null;
       };
 
-      audio.oncanplaythrough = () => {
-        console.log('[Voice Test] ✅ Audio ready to play');
-      };
-
-      audio.onloadedmetadata = () => {
-        console.log('[Voice Test] 📊 Audio metadata loaded:', {
-          duration: audio.duration,
-          readyState: audio.readyState
-        });
-      };
-
-      // Now set source and load
+      // 🎯 SET SOURCE DIRECTLY - no intermediate steps
       console.log('[Voice Test] 🎬 Setting audio source...');
       audio.src = audioUrl;
       
-      // Load the audio
-      audio.load();
-
-      // Wait for audio to be ready and play
+      // 🎯 PLAY IMMEDIATELY - browsers should handle loading automatically
       console.log('[Voice Test] ▶️ Starting playback...');
       
-      // Use canplay event to ensure audio is ready
-      await new Promise<void>((resolve, reject) => {
-        let playAttempted = false;
-
-        const tryPlay = async () => {
-          if (playAttempted) return;
-          playAttempted = true;
-
-          try {
-            console.log('[Voice Test] 🎵 Attempting play with readyState:', audio.readyState);
-            await audio.play();
-            console.log('[Voice Test] ✅ Audio playing successfully');
-            resolve();
-          } catch (playError) {
-            console.error('[Voice Test] ❌ Play error:', playError);
-            reject(playError);
-          }
-        };
-
-        // Try to play when ready
-        if (audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
-          tryPlay();
-        } else {
-          audio.addEventListener('canplay', tryPlay, { once: true });
-        }
-
-        // Timeout after 10 seconds
-        setTimeout(() => {
-          if (!playAttempted) {
-            reject(new Error('Audio loading timeout'));
-          }
-        }, 10000);
-      });
+      try {
+        await audio.play();
+        console.log('[Voice Test] ✅ Audio playing successfully');
+      } catch (playError) {
+        console.error('[Voice Test] ❌ Play error:', playError);
+        throw playError;
+      }
 
     } catch (error) {
       console.error("[Voice Test] ❌ Fatal error:", error);
       setPlayingVoice(null);
-      setCurrentAudio(null);
       
       // Only show toast on actual errors
       let errorMessage = "Failed to test voice";
@@ -364,8 +331,6 @@ export default function VoiceManagementPage() {
           errorMessage = "Authentication required. Please refresh the page.";
         } else if (error.message.includes("Premium") || error.message.includes("subscription")) {
           errorMessage = "ElevenLabs TTS requires Premium subscription";
-        } else if (error.message.includes("timeout")) {
-          errorMessage = "Audio loading timeout. The voice might be too slow to respond.";
         } else {
           errorMessage = error.message;
         }
