@@ -508,9 +508,10 @@ export default function AICoachPage() {
         await orchestratorRef.current.startConversation();
         setListening(true);
         setVoiceStatus("listening");
+        setConnectionError(null);
       } catch (error) {
         console.error("[AI Coach] ❌ Failed to start listening:", error);
-        setConnectionError("Could not access microphone. Please check permissions.");
+        setConnectionError(error instanceof Error ? error.message : "Could not access microphone. Please check permissions.");
         setListening(false);
         setVoiceStatus("idle");
       }
@@ -536,9 +537,10 @@ export default function AICoachPage() {
       await orchestratorRef.current.startConversation();
       setListening(true);
       setVoiceStatus("listening");
+      setConnectionError(null);
     } catch (error) {
       console.error("[AI Coach] ❌ Failed to start live mode:", error);
-      setConnectionError("Could not access microphone. Please check permissions.");
+      setConnectionError(error instanceof Error ? error.message : "Could not access microphone. Please check permissions.");
       setIsLiveMode(false);
       setListening(false);
       setVoiceStatus("idle");
