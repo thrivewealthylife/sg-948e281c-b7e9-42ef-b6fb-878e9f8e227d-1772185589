@@ -135,16 +135,47 @@ export default function VoiceManagementPage() {
 
   const handleSaveVoice = async (profileId: string) => {
     try {
+      console.log('[Voice Management] Saving voice profile:', {
+        profileId,
+        voice_id: voiceEditForm.voice_id,
+        voice_name: voiceEditForm.voice_name
+      });
+
+      // Validate required fields
+      if (!voiceEditForm.voice_id || !voiceEditForm.voice_id.trim()) {
+        toast({
+          title: "Validation Error",
+          description: "Voice ID is required",
+          variant: "destructive"
+        });
+        return;
+      }
+
+      if (!voiceEditForm.voice_name || !voiceEditForm.voice_name.trim()) {
+        toast({
+          title: "Validation Error",
+          description: "Voice Name is required",
+          variant: "destructive"
+        });
+        return;
+      }
+
       const { error } = await supabase
         .from("voice_profiles")
         .update({
-          voice_id: voiceEditForm.voice_id,
-          voice_name: voiceEditForm.voice_name,
-          voice_description: voiceEditForm.voice_description
+          voice_id: voiceEditForm.voice_id.trim(),
+          voice_name: voiceEditForm.voice_name.trim(),
+          voice_description: voiceEditForm.voice_description?.trim() || null,
+          updated_at: new Date().toISOString()
         })
         .eq("id", profileId);
 
-      if (error) throw error;
+      if (error) {
+        console.error('[Voice Management] Save error:', error);
+        throw error;
+      }
+
+      console.log('[Voice Management] ✅ Voice profile saved successfully');
 
       toast({
         title: "Success",
@@ -152,12 +183,12 @@ export default function VoiceManagementPage() {
       });
 
       setEditingVoice(null);
-      loadData();
+      await loadData();
     } catch (error) {
-      console.error("Error saving voice:", error);
+      console.error("[Voice Management] Error saving voice:", error);
       toast({
         title: "Error",
-        description: "Failed to save voice profile",
+        description: error instanceof Error ? error.message : "Failed to save voice profile",
         variant: "destructive"
       });
     }
@@ -190,9 +221,10 @@ export default function VoiceManagementPage() {
   };
 
   const handleEditVoice = (profile: VoiceProfile) => {
+    console.log('[Voice Management] Editing voice:', profile);
     setEditingVoice(profile.id);
     setVoiceEditForm({
-      voice_id: profile.voice_id,
+      voice_id: profile.voice_id || "",
       voice_name: profile.voice_name || "",
       voice_description: profile.voice_description || ""
     });
@@ -531,7 +563,7 @@ export default function VoiceManagementPage() {
                       className="mt-2"
                     />
                     <p className="text-xs text-muted-foreground mt-1">
-                      Higher = more consistent/calm, Lower = more variation
+                      Higher = more consistent/calm (0.75-0.85 for meditation)
                     </p>
                   </div>
 
@@ -546,7 +578,7 @@ export default function VoiceManagementPage() {
                       className="mt-2"
                     />
                     <p className="text-xs text-muted-foreground mt-1">
-                      How closely to match the original voice
+                      How closely to match the original voice (0.7-0.8 for meditation)
                     </p>
                   </div>
 
@@ -561,7 +593,7 @@ export default function VoiceManagementPage() {
                       className="mt-2"
                     />
                     <p className="text-xs text-muted-foreground mt-1">
-                      Higher = more expressive/energetic, Lower = calm/steady
+                      Lower = calm/steady (0.1-0.2 for meditation), Higher = expressive/energetic
                     </p>
                   </div>
 
@@ -575,7 +607,7 @@ export default function VoiceManagementPage() {
                       className="mt-1"
                     />
                     <p className="text-xs text-muted-foreground mt-1">
-                      Text instruction for voice tone and pacing
+                      Text instruction prepended to content. Add "..." for pauses in meditation.
                     </p>
                   </div>
                 </div>
@@ -748,13 +780,14 @@ export default function VoiceManagementPage() {
                             <div className="flex gap-3">
                               <Settings className="h-5 w-5 text-purple-600 dark:text-purple-400 flex-shrink-0 mt-0.5" />
                               <div>
-                                <h4 className="font-semibold text-sm mb-1">Context Settings Tips</h4>
+                                <h4 className="font-semibold text-sm mb-1">Context Settings Guide</h4>
                                 <ul className="text-xs text-muted-foreground space-y-1">
-                                  <li>• <strong>Stability:</strong> High (0.75-0.85) = calm/consistent, Low (0.4-0.5) = varied/energetic</li>
-                                  <li>• <strong>Style:</strong> High (0.5-0.7) = expressive, Low (0.1-0.3) = steady/calm</li>
-                                  <li>• <strong>Meditation:</strong> High stability (0.8), low style (0.2), calming instruction</li>
-                                  <li>• <strong>Exercise:</strong> Lower stability (0.45), high style (0.6), energetic instruction</li>
-                                  <li>• Tone instructions add pauses and emphasis to text</li>
+                                  <li>• <strong>Meditation:</strong> High stability (0.75-0.85), low style (0.1-0.2), soothing instruction</li>
+                                  <li>• <strong>Exercise:</strong> Lower stability (0.45-0.55), higher style (0.6-0.7), energetic instruction</li>
+                                  <li>• <strong>General:</strong> Balanced stability (0.5-0.6), minimal style (0.0-0.1), conversational tone</li>
+                                  <li>• <strong>Tone instructions</strong> are prepended to text. Use "..." for gentle pauses in meditation.</li>
+                                  <li>• <strong>Stability</strong> controls consistency - higher = smoother, calmer voice</li>
+                                  <li>• <strong>Style</strong> controls expressiveness - lower = steady/calm, higher = dynamic/energetic</li>
                                 </ul>
                               </div>
                             </div>
