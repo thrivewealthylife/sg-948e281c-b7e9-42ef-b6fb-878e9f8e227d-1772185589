@@ -24,9 +24,10 @@ export class TTSStreamingService {
   private contextSettings: TTSContextSettings = {
     id: 'default',
     context: 'general',
-    stability: 0.5,
-    similarity_boost: 0.75,
+    stability: 0.71,
+    similarity_boost: 0.85,
     style: 0.0,
+    speed: 1.0,
     use_speaker_boost: true,
     tone_instruction: null,
     preview_text: null,

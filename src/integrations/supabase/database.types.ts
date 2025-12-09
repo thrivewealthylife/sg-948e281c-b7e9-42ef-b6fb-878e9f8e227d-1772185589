@@ -3703,6 +3703,7 @@ export type Database = {
           id: string
           preview_text: string | null
           similarity_boost: number | null
+          speed: number | null
           stability: number | null
           style: number | null
           tone_instruction: string | null
@@ -3716,6 +3717,7 @@ export type Database = {
           id?: string
           preview_text?: string | null
           similarity_boost?: number | null
+          speed?: number | null
           stability?: number | null
           style?: number | null
           tone_instruction?: string | null
@@ -3729,6 +3731,7 @@ export type Database = {
           id?: string
           preview_text?: string | null
           similarity_boost?: number | null
+          speed?: number | null
           stability?: number | null
           style?: number | null
           tone_instruction?: string | null

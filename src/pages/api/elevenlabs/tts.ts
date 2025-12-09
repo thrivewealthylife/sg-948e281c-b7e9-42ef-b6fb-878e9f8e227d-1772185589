@@ -100,9 +100,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       text,
       voice_id = "21m00Tcm4TlvDq8ikWAM",
       model_id,
-      stability = 0.5,
-      similarity_boost = 0.75,
+      stability = 0.71,
+      similarity_boost = 0.85,
       style = 0.0,
+      speed = 1.0,
       use_speaker_boost = true,
       lang: bodyLang,
       gender: bodyGender
@@ -151,7 +152,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       voiceId: usedVoiceId,
       model: modelToUse,
       textLength: text.length,
-      settings: { stability, similarity_boost, style, use_speaker_boost }
+      settings: { stability, similarity_boost, style, speed, use_speaker_boost }
     });
 
     const elevenLabsResponse = await fetch(
@@ -171,7 +172,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             similarity_boost,
             style,
             use_speaker_boost
-          }
+          },
+          ...(speed !== 1.0 && { speed })
         })
       }
     );

@@ -16,6 +16,7 @@ export interface TTSContextSettings {
   stability: number;          // 0.0-1.0: Higher = more consistent (calm)
   similarity_boost: number;   // 0.0-1.0: How closely to match original voice
   style: number;              // 0.0-1.0: Higher = more expressive (energetic)
+  speed: number;              // 0.25-4.0: Voice speed multiplier (default 1.0)
   use_speaker_boost: boolean;
   tone_instruction: string | null; // Text prefix for tone guidance
   preview_text: string | null;     // Custom text for testing this context
@@ -147,9 +148,10 @@ class VoiceConfigService {
     return {
       id: 'default',
       context: 'general',
-      stability: 0.5,
-      similarity_boost: 0.75,
+      stability: 0.71,  // Higher stability preserves voice better
+      similarity_boost: 0.85,  // Higher similarity matches original voice
       style: 0.0,
+      speed: 1.0,
       use_speaker_boost: true,
       tone_instruction: 'Speak naturally and conversationally',
       preview_text: null,

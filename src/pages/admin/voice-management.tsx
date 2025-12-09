@@ -300,15 +300,16 @@ export default function VoiceManagementPage() {
       setTestingVoiceId(true);
       
       const testVoiceId = editFormVoiceId.trim();
-      const testText = `Testing voice ID: ${testVoiceId}`;
+      const testText = PREVIEW_TEXTS[selectedLanguage as keyof typeof PREVIEW_TEXTS] || PREVIEW_TEXTS.en;
 
-      console.log('[Voice Test] 🧪 Testing voice ID:', testVoiceId);
+      console.log('[Voice Test] 🧪 Testing voice ID:', testVoiceId, 'with language:', selectedLanguage);
 
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) {
         throw new Error("Not authenticated");
       }
 
+      // Use better default settings that preserve voice characteristics
       const response = await fetch("/api/elevenlabs/tts", {
         method: "POST",
         headers: {
@@ -318,9 +319,10 @@ export default function VoiceManagementPage() {
         body: JSON.stringify({
           text: testText,
           voice_id: testVoiceId,
-          stability: 0.5,
-          similarity_boost: 0.75,
+          stability: 0.71,
+          similarity_boost: 0.85,
           style: 0.0,
+          speed: 1.0,
           use_speaker_boost: true
         })
       });
@@ -442,13 +444,19 @@ export default function VoiceManagementPage() {
         throw new Error("Not authenticated");
       }
 
+      // Use better default settings that preserve voice characteristics
+      const stability = contextSetting?.stability ?? 0.71;
+      const similarity_boost = contextSetting?.similarity_boost ?? 0.85;
+      const style = contextSetting?.style ?? 0.0;
+      const speed = contextSetting?.speed ?? 1.0;
+
       console.log('[Voice Test] 📤 Sending request:', { 
         voiceId, 
         voiceName,
         context,
         language: selectedLanguage,
         testText: testText.substring(0, 50) + '...',
-        settings: contextSetting
+        settings: { stability, similarity_boost, style, speed }
       });
 
       const response = await fetch("/api/elevenlabs/tts", {
@@ -460,9 +468,10 @@ export default function VoiceManagementPage() {
         body: JSON.stringify({
           text: testText,
           voice_id: voiceId,
-          stability: contextSetting?.stability || 0.5,
-          similarity_boost: contextSetting?.similarity_boost || 0.75,
-          style: contextSetting?.style || 0.0,
+          stability,
+          similarity_boost,
+          style,
+          speed,
           use_speaker_boost: contextSetting?.use_speaker_boost !== false
         })
       });
@@ -939,9 +948,24 @@ export default function VoiceManagementPage() {
                   </div>
 
                   <div>
+                    <Label className="text-sm">Speed: {contextEditForm.speed?.toFixed(2)}x</Label>
+                    <Slider
+                      value={[contextEditForm.speed || 1.0]}
+                      onValueChange={([value]) => setContextEditForm({ ...contextEditForm, speed: value })}
+                      min={0.25}
+                      max={2.0}
+                      step={0.05}
+                      className="mt-2"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      0.85x = slow/calm (meditation), 1.0x = normal, 1.1-1.2x = energetic (exercise)
+                    </p>
+                  </div>
+
+                  <div>
                     <Label className="text-sm">Stability: {contextEditForm.stability?.toFixed(2)}</Label>
                     <Slider
-                      value={[contextEditForm.stability || 0.5]}
+                      value={[contextEditForm.stability || 0.71]}
                       onValueChange={([value]) => setContextEditForm({ ...contextEditForm, stability: value })}
                       min={0}
                       max={1}
@@ -956,7 +980,7 @@ export default function VoiceManagementPage() {
                   <div>
                     <Label className="text-sm">Similarity Boost: {contextEditForm.similarity_boost?.toFixed(2)}</Label>
                     <Slider
-                      value={[contextEditForm.similarity_boost || 0.75]}
+                      value={[contextEditForm.similarity_boost || 0.85]}
                       onValueChange={([value]) => setContextEditForm({ ...contextEditForm, similarity_boost: value })}
                       min={0}
                       max={1}
@@ -964,7 +988,7 @@ export default function VoiceManagementPage() {
                       className="mt-2"
                     />
                     <p className="text-xs text-muted-foreground mt-1">
-                      How closely to match the original voice (0.7-0.8 for meditation)
+                      How closely to match the original voice (0.8-0.9 recommended)
                     </p>
                   </div>
 
@@ -979,7 +1003,7 @@ export default function VoiceManagementPage() {
                       className="mt-2"
                     />
                     <p className="text-xs text-muted-foreground mt-1">
-                      Lower = calm/steady (0.1-0.2 for meditation), Higher = expressive/energetic
+                      Lower = calm/steady (0.0-0.2 for meditation), Higher = expressive/energetic
                     </p>
                   </div>
 
@@ -1027,6 +1051,10 @@ export default function VoiceManagementPage() {
                       </p>
                     </div>
                   )}
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Speed:</span>
+                    <span className="font-medium">{setting.speed.toFixed(2)}x</span>
+                  </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Stability:</span>
                     <span className="font-medium">{setting.stability.toFixed(2)}</span>
@@ -1086,7 +1114,7 @@ export default function VoiceManagementPage() {
               Voice Management
             </h1>
             <p className="text-muted-foreground">
-              One voice per language+gender, with context-specific tone adjustments
+              Configure voice profiles and context-specific settings (speed, tone, stability)
             </p>
           </div>
 
@@ -1151,10 +1179,10 @@ export default function VoiceManagementPage() {
                                 <h4 className="font-semibold text-sm mb-1">Voice Profile Tips</h4>
                                 <ul className="text-xs text-muted-foreground space-y-1">
                                   <li>• One voice per language+gender combination</li>
-                                  <li>• Choose a voice that sounds natural and engaging</li>
-                                  <li>• Context adjustments (meditation, exercise) are configured separately</li>
-                                  <li>• Get voice IDs from your ElevenLabs Voice Library</li>
                                   <li>• Preview uses language-specific text to test accent/pronunciation</li>
+                                  <li>• Better default settings (stability: 0.71, similarity: 0.85) preserve voice characteristics</li>
+                                  <li>• Context adjustments (speed, tone) are configured in the "Context Settings" tab</li>
+                                  <li>• Get voice IDs from your ElevenLabs Voice Library</li>
                                 </ul>
                               </div>
                             </div>
@@ -1178,13 +1206,12 @@ export default function VoiceManagementPage() {
                               <div>
                                 <h4 className="font-semibold text-sm mb-1">Context Settings Guide</h4>
                                 <ul className="text-xs text-muted-foreground space-y-1">
-                                  <li>• <strong>Preview Text:</strong> Set custom text for testing each context (optional - uses language default if empty)</li>
-                                  <li>• <strong>Meditation:</strong> High stability (0.75-0.85), low style (0.1-0.2), soothing instruction</li>
-                                  <li>• <strong>Exercise:</strong> Lower stability (0.45-0.55), higher style (0.6-0.7), energetic instruction</li>
-                                  <li>• <strong>General:</strong> Balanced stability (0.5-0.6), minimal style (0.0-0.1), conversational tone</li>
-                                  <li>• <strong>Tone instructions</strong> are prepended to text. The TTS service adds gentle pauses automatically for meditation.</li>
-                                  <li>• <strong>Stability</strong> controls consistency - higher = smoother, calmer voice</li>
-                                  <li>• <strong>Style</strong> controls expressiveness - lower = steady/calm, higher = dynamic/energetic</li>
+                                  <li>• <strong>Speed:</strong> 0.85x (meditation), 1.0x (general), 1.1-1.2x (exercise)</li>
+                                  <li>• <strong>Stability:</strong> High (0.75-0.85) for calm, Medium (0.5-0.6) for conversational</li>
+                                  <li>• <strong>Similarity:</strong> Keep high (0.8-0.9) to preserve original voice</li>
+                                  <li>• <strong>Style:</strong> Low (0.0-0.2) for calm, Higher (0.6-0.7) for energetic</li>
+                                  <li>• <strong>Preview Text:</strong> Set custom text for testing each context</li>
+                                  <li>• <strong>Tone Instructions:</strong> Prepended to content for guidance</li>
                                 </ul>
                               </div>
                             </div>
