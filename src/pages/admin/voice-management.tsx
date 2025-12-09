@@ -64,6 +64,7 @@ export default function VoiceManagementPage() {
   const [editingVoice, setEditingVoice] = useState<string | null>(null);
   const [editingContext, setEditingContext] = useState<string | null>(null);
   const [playingVoice, setPlayingVoice] = useState<string | null>(null);
+  const [savingVoice, setSavingVoice] = useState(false);
   const { toast } = useToast();
 
   const currentAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -109,6 +110,9 @@ export default function VoiceManagementPage() {
       if (profilesResult.error) throw profilesResult.error;
       if (settingsResult.error) throw settingsResult.error;
 
+      console.log('[Voice Management] Loaded profiles:', profilesResult.data);
+      console.log('[Voice Management] Loaded settings:', settingsResult.data);
+
       setVoiceProfiles((profilesResult.data || []) as VoiceProfile[]);
       setContextSettings((settingsResult.data || []) as TTSContextSettings[]);
     } catch (error) {
@@ -134,61 +138,75 @@ export default function VoiceManagementPage() {
   };
 
   const handleSaveVoice = async (profileId: string) => {
+    if (savingVoice) {
+      console.log('[Voice Management] Save already in progress, ignoring duplicate click');
+      return;
+    }
+
     try {
-      console.log('[Voice Management] Saving voice profile:', {
+      setSavingVoice(true);
+      
+      console.log('[Voice Management] 🔄 Starting save process:', {
         profileId,
         voice_id: voiceEditForm.voice_id,
-        voice_name: voiceEditForm.voice_name
+        voice_name: voiceEditForm.voice_name,
+        voice_description: voiceEditForm.voice_description
       });
 
       // Validate required fields
       if (!voiceEditForm.voice_id || !voiceEditForm.voice_id.trim()) {
+        console.error('[Voice Management] ❌ Validation failed: Voice ID is empty');
         toast({
           title: "Validation Error",
           description: "Voice ID is required",
           variant: "destructive"
         });
+        setSavingVoice(false);
         return;
       }
 
       if (!voiceEditForm.voice_name || !voiceEditForm.voice_name.trim()) {
+        console.error('[Voice Management] ❌ Validation failed: Voice Name is empty');
         toast({
           title: "Validation Error",
           description: "Voice Name is required",
           variant: "destructive"
         });
+        setSavingVoice(false);
         return;
       }
 
-      // Show loading state
-      toast({
-        title: "Saving...",
-        description: "Updating voice profile"
-      });
+      console.log('[Voice Management] ✅ Validation passed, updating database...');
 
-      const { error } = await supabase
+      const updateData = {
+        voice_id: voiceEditForm.voice_id.trim(),
+        voice_name: voiceEditForm.voice_name.trim(),
+        voice_description: voiceEditForm.voice_description?.trim() || null,
+        updated_at: new Date().toISOString()
+      };
+
+      console.log('[Voice Management] 📤 Sending update to database:', updateData);
+
+      const { data, error } = await supabase
         .from("voice_profiles")
-        .update({
-          voice_id: voiceEditForm.voice_id.trim(),
-          voice_name: voiceEditForm.voice_name.trim(),
-          voice_description: voiceEditForm.voice_description?.trim() || null,
-          updated_at: new Date().toISOString()
-        })
-        .eq("id", profileId);
+        .update(updateData)
+        .eq("id", profileId)
+        .select();
 
       if (error) {
-        console.error('[Voice Management] Save error:', error);
+        console.error('[Voice Management] ❌ Database error:', error);
         throw error;
       }
 
-      console.log('[Voice Management] ✅ Voice profile saved successfully');
+      console.log('[Voice Management] ✅ Database updated successfully:', data);
 
       toast({
         title: "Success",
         description: "Voice profile updated successfully",
       });
 
-      // Close edit mode FIRST (before reloading data)
+      // Clear form and close edit mode BEFORE reloading
+      console.log('[Voice Management] 🧹 Clearing form and closing edit mode');
       setEditingVoice(null);
       setVoiceEditForm({
         voice_id: "",
@@ -196,15 +214,21 @@ export default function VoiceManagementPage() {
         voice_description: ""
       });
 
-      // Then reload data to show changes
-      await loadData();
+      // Wait a moment before reloading to ensure state updates
+      console.log('[Voice Management] 🔄 Reloading data...');
+      setTimeout(() => {
+        loadData();
+      }, 100);
+
     } catch (error) {
-      console.error("[Voice Management] Error saving voice:", error);
+      console.error("[Voice Management] ❌ Error saving voice:", error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to save voice profile",
         variant: "destructive"
       });
+    } finally {
+      setSavingVoice(false);
     }
   };
 
@@ -235,12 +259,17 @@ export default function VoiceManagementPage() {
   };
 
   const handleEditVoice = (profile: VoiceProfile) => {
-    console.log('[Voice Management] Editing voice:', profile);
+    console.log('[Voice Management] 📝 Opening edit mode for voice:', profile);
     setEditingVoice(profile.id);
     setVoiceEditForm({
       voice_id: profile.voice_id || "",
       voice_name: profile.voice_name || "",
       voice_description: profile.voice_description || ""
+    });
+    console.log('[Voice Management] Form initialized with:', {
+      voice_id: profile.voice_id,
+      voice_name: profile.voice_name,
+      voice_description: profile.voice_description
     });
   };
 
@@ -250,6 +279,7 @@ export default function VoiceManagementPage() {
   };
 
   const handleCancelEditVoice = () => {
+    console.log('[Voice Management] ❌ Cancelling edit');
     setEditingVoice(null);
     setVoiceEditForm({
       voice_id: "",
@@ -432,7 +462,10 @@ export default function VoiceManagementPage() {
                     <Label className="text-xs text-muted-foreground">Voice ID</Label>
                     <Input
                       value={voiceEditForm.voice_id}
-                      onChange={(e) => setVoiceEditForm({ ...voiceEditForm, voice_id: e.target.value })}
+                      onChange={(e) => {
+                        console.log('[Voice Management] Voice ID changed to:', e.target.value);
+                        setVoiceEditForm({ ...voiceEditForm, voice_id: e.target.value });
+                      }}
                       placeholder="ElevenLabs Voice ID"
                       className="mt-1"
                     />
@@ -442,7 +475,10 @@ export default function VoiceManagementPage() {
                     <Label className="text-xs text-muted-foreground">Voice Name</Label>
                     <Input
                       value={voiceEditForm.voice_name}
-                      onChange={(e) => setVoiceEditForm({ ...voiceEditForm, voice_name: e.target.value })}
+                      onChange={(e) => {
+                        console.log('[Voice Management] Voice Name changed to:', e.target.value);
+                        setVoiceEditForm({ ...voiceEditForm, voice_name: e.target.value });
+                      }}
                       placeholder="e.g., Sarah"
                       className="mt-1"
                     />
@@ -452,7 +488,10 @@ export default function VoiceManagementPage() {
                     <Label className="text-xs text-muted-foreground">Description</Label>
                     <Textarea
                       value={voiceEditForm.voice_description}
-                      onChange={(e) => setVoiceEditForm({ ...voiceEditForm, voice_description: e.target.value })}
+                      onChange={(e) => {
+                        console.log('[Voice Management] Description changed to:', e.target.value);
+                        setVoiceEditForm({ ...voiceEditForm, voice_description: e.target.value });
+                      }}
                       placeholder="Describe the voice characteristics..."
                       rows={2}
                       className="mt-1"
@@ -465,14 +504,25 @@ export default function VoiceManagementPage() {
                     onClick={() => handleSaveVoice(profile.id)}
                     size="sm"
                     className="flex-1"
+                    disabled={savingVoice}
                   >
-                    <Save className="h-4 w-4 mr-1" />
-                    Save
+                    {savingVoice ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="h-4 w-4 mr-1" />
+                        Save
+                      </>
+                    )}
                   </Button>
                   <Button 
                     onClick={handleCancelEditVoice}
                     variant="outline"
                     size="sm"
+                    disabled={savingVoice}
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -621,7 +671,7 @@ export default function VoiceManagementPage() {
                       className="mt-1"
                     />
                     <p className="text-xs text-muted-foreground mt-1">
-                      Text instruction prepended to content. Add "..." for pauses in meditation.
+                      Text instruction prepended to content. The TTS service automatically adds pauses for meditation.
                     </p>
                   </div>
                 </div>
@@ -799,7 +849,7 @@ export default function VoiceManagementPage() {
                                   <li>• <strong>Meditation:</strong> High stability (0.75-0.85), low style (0.1-0.2), soothing instruction</li>
                                   <li>• <strong>Exercise:</strong> Lower stability (0.45-0.55), higher style (0.6-0.7), energetic instruction</li>
                                   <li>• <strong>General:</strong> Balanced stability (0.5-0.6), minimal style (0.0-0.1), conversational tone</li>
-                                  <li>• <strong>Tone instructions</strong> are prepended to text. Use "..." for gentle pauses in meditation.</li>
+                                  <li>• <strong>Tone instructions</strong> are prepended to text. The TTS service adds gentle pauses automatically for meditation.</li>
                                   <li>• <strong>Stability</strong> controls consistency - higher = smoother, calmer voice</li>
                                   <li>• <strong>Style</strong> controls expressiveness - lower = steady/calm, higher = dynamic/energetic</li>
                                 </ul>
