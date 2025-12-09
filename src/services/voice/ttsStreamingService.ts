@@ -188,7 +188,8 @@ export class TTSStreamingService {
             stability: this.contextSettings.stability,
             similarity_boost: this.contextSettings.similarity_boost,
             style: this.contextSettings.style,
-            use_speaker_boost: this.contextSettings.use_speaker_boost
+            use_speaker_boost: this.contextSettings.use_speaker_boost,
+            speed: this.contextSettings.speed
           }),
         });
 
