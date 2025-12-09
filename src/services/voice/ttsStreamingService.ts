@@ -29,6 +29,7 @@ export class TTSStreamingService {
     style: 0.0,
     use_speaker_boost: true,
     tone_instruction: null,
+    preview_text: null,
     description: null
   };
 
