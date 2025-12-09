@@ -185,19 +185,32 @@ export default function VoiceManagementPage() {
 
       console.log('[Voice Management] 📤 Sending update to database:', updateData);
 
-      const { data, error } = await supabase
+      // First, do the update without trying to select
+      const { error: updateError } = await supabase
         .from("voice_profiles")
         .update(updateData)
-        .eq("id", profileId)
-        .select()
-        .single();
+        .eq("id", profileId);
 
-      if (error) {
-        console.error('[Voice Management] ❌ Database error:', error);
-        throw error;
+      if (updateError) {
+        console.error('[Voice Management] ❌ Update error:', updateError);
+        throw updateError;
       }
 
-      console.log('[Voice Management] ✅ Database updated successfully:', data);
+      console.log('[Voice Management] ✅ Update successful, fetching updated data...');
+
+      // Then fetch the updated record separately
+      const { data, error: fetchError } = await supabase
+        .from("voice_profiles")
+        .select("*")
+        .eq("id", profileId)
+        .single();
+
+      if (fetchError) {
+        console.error('[Voice Management] ❌ Fetch error:', fetchError);
+        throw fetchError;
+      }
+
+      console.log('[Voice Management] ✅ Fetched updated profile:', data);
 
       // Update local state immediately with the new data
       setVoiceProfiles(prevProfiles => 
