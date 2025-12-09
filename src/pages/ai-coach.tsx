@@ -67,9 +67,6 @@ export default function AICoachPage() {
   const [tokenUsage, setTokenUsage] = useState<any>(null);
   
   const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
-  const voiceChatInitialized = useRef(false);
-  const pendingTranscript = useRef("");
-  const transcriptTimeout = useRef<number | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const messageQueueRef = useRef<string[]>([]);
@@ -208,7 +205,7 @@ export default function AICoachPage() {
       abortControllerRef.current = abortController;
       
       // Simple check: Is voice chat currently active?
-      const isVoiceActive = voiceChatService.getState() === "listening" || isLiveMode;
+      const isVoiceActive = listening || isLiveMode;
       let voiceStreamAdapter: StreamAdapter | null = null;
 
       console.log("[AI Coach] Voice active:", isVoiceActive);
@@ -329,18 +326,12 @@ export default function AICoachPage() {
         isProcessingRef.current = false;
 
         // Resume listening if voice was active
-        if (isVoiceActive) {
-          console.log("[AI Coach] ✅ Message processed - resuming listening");
-          setVoiceStatus("listening");
-          // Only resume if we're not speaking (voiceStreamAdapter handles speech finish event usually)
-          // For now, simple timeout
-          setTimeout(() => {
-            if (isLiveMode || chatPrefs.prefs.handsFreeListening) {
-                voiceChatService.resumeListening();
-            }
-          }, 500);
+        if (isVoiceActive && !isLiveMode) {
+          console.log("[AI Coach] ✅ Message processed - ready for next input");
+          setVoiceStatus("idle");
+          setListening(false);
         } else {
-            setVoiceStatus("idle");
+          setVoiceStatus("idle");
         }
 
         // Process queue
@@ -351,7 +342,7 @@ export default function AICoachPage() {
         }
       }
     },
-    [messages, user, profile, language, router, chatPrefs.prefs.coachGender, isLiveMode, chatPrefs.prefs.handsFreeListening]
+    [messages, user, profile, language, router, chatPrefs.prefs.coachGender, isLiveMode, listening]
   );
 
   useEffect(() => {
@@ -386,28 +377,76 @@ export default function AICoachPage() {
       
       // Initialize VoiceCoachOrchestrator
       if (!orchestratorRef.current) {
-        orchestratorRef.current = new VoiceCoachOrchestrator(currentLanguage);
+        console.log("[AI Coach] 🎤 Initializing Voice Coach Orchestrator...");
+        orchestratorRef.current = new VoiceCoachOrchestrator(currentLanguage, chatPrefs.prefs.coachGender);
         orchestratorRef.current.setContext(PILLAR_CONTEXTS['general'].systemPrompt);
         
+        // Setup event listeners for voice events
+        voiceEventBus.on('transcription.completed', ({ text }: { text: string }) => {
+          console.log("[AI Coach] 📝 Transcription received:", text);
+          setInput(text);
+          // Auto-send after brief delay
+          setTimeout(() => {
+            handleSendMessage(text);
+          }, 500);
+        });
+
+        voiceEventBus.on('transcription.error', (error: Error) => {
+          console.error("[AI Coach] ❌ Transcription error:", error);
+          setConnectionError("Voice transcription failed. Please try again.");
+          setListening(false);
+          setVoiceStatus("idle");
+        });
+
+        voiceEventBus.on('ai.thinking', () => {
+          console.log("[AI Coach] 🤔 AI thinking...");
+          setVoiceStatus("thinking");
+        });
+
+        voiceEventBus.on('playback.started', () => {
+          console.log("[AI Coach] 🔊 Playing AI response...");
+          setVoiceStatus("speaking");
+        });
+
+        voiceEventBus.on('playback.ended', () => {
+          console.log("[AI Coach] ✅ Playback complete");
+          setVoiceStatus("idle");
+          // Resume listening if in live mode
+          if (isLiveMode || chatPrefs.prefs.handsFreeListening) {
+            setTimeout(() => {
+              if (orchestratorRef.current) {
+                orchestratorRef.current.startConversation().catch(console.error);
+                setListening(true);
+                setVoiceStatus("listening");
+              }
+            }, 1000);
+          }
+        });
+
         // Setup event listeners for advanced features
         voiceEventBus.on('emotion.detected', (data: any) => {
+          console.log("[AI Coach] 😊 Emotion detected:", data.emotion);
           setCurrentEmotion({ emotion: data.emotion, confidence: data.confidence });
         });
         
         voiceEventBus.on('language.detected', (data: any) => {
+          console.log("[AI Coach] 🌍 Language detected:", data.language);
           setCurrentLanguage(data.language);
         });
         
         voiceEventBus.on('voice.changed', (data: any) => {
+          console.log("[AI Coach] 🎤 Voice changed:", data.persona.name);
           setCurrentVoice(data.persona);
         });
         
         voiceEventBus.on('pillar.switched', (data: any) => {
+          console.log("[AI Coach] 🎯 Pillar switched:", data.pillar.name);
           setCurrentPillar(data.pillar);
           setSuggestedPillar(null);
         });
         
         voiceEventBus.on('pillar.suggested', (data: any) => {
+          console.log("[AI Coach] 💡 Pillar suggested:", data.suggested);
           setSuggestedPillar({ suggested: data.suggested, confidence: data.confidence });
         });
       }
@@ -415,143 +454,83 @@ export default function AICoachPage() {
     
     return () => {
       // Cleanup event listeners
+      voiceEventBus.off('transcription.completed', handleSendMessage as any);
+      voiceEventBus.off('transcription.error', setConnectionError as any);
+      voiceEventBus.off('ai.thinking', () => setVoiceStatus("thinking"));
+      voiceEventBus.off('playback.started', () => setVoiceStatus("speaking"));
+      voiceEventBus.off('playback.ended', () => setVoiceStatus("idle"));
       voiceEventBus.off('emotion.detected', setCurrentEmotion as any);
       voiceEventBus.off('language.detected', setCurrentLanguage as any);
       voiceEventBus.off('voice.changed', setCurrentVoice as any);
       voiceEventBus.off('pillar.switched', setCurrentPillar as any);
       voiceEventBus.off('pillar.suggested', setSuggestedPillar as any);
-    };
-  }, [user, profile, language]);
-
-  useEffect(() => {
-    if (!voiceChatService.isSupported()) {
-      return;
-    }
-    
-    if (voiceChatInitialized.current) {
-      return;
-    }
-
-    console.log("[AI Coach] Setting up voice chat...");
-    voiceChatInitialized.current = true;
-    
-    voiceChatService.initialize(
-      {
-        language: "en-US",
-        confidenceThreshold: 0.3,
-      },
-      {
-        onTranscript: (text, isFinal) => {
-          console.log(`[AI Coach] Transcript: "${text}", isFinal: ${isFinal}`);
-          
-          if (!isFinal) {
-            // Show interim results in input field ONLY if not in Live Mode
-            if (!isLiveMode) {
-                setInput(text);
-            }
-            return;
-          }
-
-          // Clear any existing timeout
-          if (transcriptTimeout.current) {
-            clearTimeout(transcriptTimeout.current);
-            transcriptTimeout.current = null;
-          }
-
-          // Store the final transcript
-          pendingTranscript.current = text.trim();
-
-          // Send after a brief delay
-          transcriptTimeout.current = window.setTimeout(() => {
-            const textToSend = pendingTranscript.current;
-            
-            if (textToSend) {
-              if (!isLiveMode) setInput(textToSend); // Show what we're sending
-              handleSendMessage(textToSend);
-              pendingTranscript.current = "";
-              
-              // Clear input after sending
-              if (!isLiveMode) setTimeout(() => setInput(""), 500);
-            } else {
-              // If transcript is empty, resume listening
-              voiceChatService.resumeListening();
-            }
-            
-            transcriptTimeout.current = null;
-          }, 1000);
-        },
-        onVolumeChange: (level) => {
-          setMicLevel(level);
-        },
-        onStateChange: (state) => {
-          setListening(state === "listening");
-          if (state === "listening") setVoiceStatus("listening");
-        },
-        onError: (error) => {
-          console.error("[AI Coach] Voice error:", error);
-          setListening(false);
-          setVoiceStatus("idle");
-        },
+      
+      // Cleanup orchestrator
+      if (orchestratorRef.current) {
+        orchestratorRef.current.cleanup();
       }
-    ).catch(err => {
-      console.error("[AI Coach] Failed to initialize:", err);
-    });
-
-    return () => {
-      if (transcriptTimeout.current) {
-        clearTimeout(transcriptTimeout.current);
-      }
-      voiceChatService.cleanup().catch(console.error);
     };
-  }, [handleSendMessage, isLiveMode]);
+  }, [user, profile, language, chatPrefs.prefs.coachGender, handleSendMessage, isLiveMode, chatPrefs.prefs.handsFreeListening]);
 
+  // NEW: Toggle listening using VoiceCoachOrchestrator
   const toggleListening = useCallback(async () => {
-    if (!voiceChatService.isSupported()) {
-      alert("Voice chat is not supported in this browser.");
+    if (!orchestratorRef.current) {
+      console.error("[AI Coach] Orchestrator not initialized");
       return;
     }
 
     if (listening) {
-      await voiceChatService.stop();
+      console.log("[AI Coach] 🛑 Stopping listening...");
+      orchestratorRef.current.stopConversation();
       setListening(false);
       setVoiceStatus("idle");
-      setInput("");
     } else {
       try {
-        await voiceChatService.start(user?.id, null, language as 'en' | 'fr' | 'es' | 'ar');
-        setListening(true);
-      } catch (error) {
-        console.error("[AI Coach] Start error:", error);
-        alert("Failed to start voice chat.");
-      }
-    }
-  }, [listening, user?.id, language]);
-
-  const startLiveMode = async () => {
-    setIsLiveMode(true);
-    try {
-        await voiceChatService.start(user?.id, null, language as 'en' | 'fr' | 'es' | 'ar');
+        console.log("[AI Coach] 🎤 Starting listening...");
+        await orchestratorRef.current.startConversation();
         setListening(true);
         setVoiceStatus("listening");
+      } catch (error) {
+        console.error("[AI Coach] ❌ Failed to start listening:", error);
+        setConnectionError("Could not access microphone. Please check permissions.");
+        setListening(false);
+        setVoiceStatus("idle");
+      }
+    }
+  }, [listening]);
+
+  const startLiveMode = async () => {
+    if (!orchestratorRef.current) {
+      console.error("[AI Coach] Orchestrator not initialized");
+      return;
+    }
+
+    console.log("[AI Coach] 📞 Starting Live Mode...");
+    setIsLiveMode(true);
+    try {
+      await orchestratorRef.current.startConversation();
+      setListening(true);
+      setVoiceStatus("listening");
     } catch (error) {
-        console.error("Failed to start live mode:", error);
-        setIsLiveMode(false);
+      console.error("[AI Coach] ❌ Failed to start live mode:", error);
+      setConnectionError("Could not access microphone. Please check permissions.");
+      setIsLiveMode(false);
+      setListening(false);
+      setVoiceStatus("idle");
     }
   };
 
   const endLiveMode = async () => {
+    if (!orchestratorRef.current) return;
+
+    console.log("[AI Coach] 📞 Ending Live Mode...");
+    orchestratorRef.current.stopConversation();
     setIsLiveMode(false);
-    await voiceChatService.stop();
     setListening(false);
     setVoiceStatus("idle");
   };
 
   const onSend = () => {
-    if (transcriptTimeout.current) {
-      clearTimeout(transcriptTimeout.current);
-      transcriptTimeout.current = null;
-    }
-    pendingTranscript.current = "";
     handleSendMessage(input);
   };
 
