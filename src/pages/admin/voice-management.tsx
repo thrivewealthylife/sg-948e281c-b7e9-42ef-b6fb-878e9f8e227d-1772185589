@@ -160,6 +160,12 @@ export default function VoiceManagementPage() {
         return;
       }
 
+      // Show loading state
+      toast({
+        title: "Saving...",
+        description: "Updating voice profile"
+      });
+
       const { error } = await supabase
         .from("voice_profiles")
         .update({
@@ -182,7 +188,15 @@ export default function VoiceManagementPage() {
         description: "Voice profile updated successfully",
       });
 
+      // Close edit mode FIRST
       setEditingVoice(null);
+      setVoiceEditForm({
+        voice_id: "",
+        voice_name: "",
+        voice_description: ""
+      });
+
+      // Then reload data
       await loadData();
     } catch (error) {
       console.error("[Voice Management] Error saving voice:", error);
