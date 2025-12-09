@@ -238,14 +238,17 @@ export default function VoiceManagementPage() {
       const headerBytes = new Uint8Array(firstBytes);
       console.log('[Voice Test] 🔍 Audio header bytes:', Array.from(headerBytes).map(b => b.toString(16).padStart(2, '0')).join(' '));
 
+      // Create audio element FIRST (before blob URL)
+      const audio = new Audio();
+      
       // Create blob URL with correct MIME type
       const audioUrl = URL.createObjectURL(new Blob([audioBlob], { type: 'audio/mpeg' }));
       console.log('[Voice Test] 🔗 Blob URL created:', audioUrl);
 
-      // Create audio element
-      const audio = new Audio();
-      
-      // Set up error handler BEFORE setting src
+      // Store audio element immediately to prevent cleanup
+      setCurrentAudio(audio);
+
+      // Set up all event handlers BEFORE setting src
       audio.onerror = (e) => {
         console.error("[Voice Test] ❌ Audio playback error:", {
           error: audio.error,
@@ -305,18 +308,26 @@ export default function VoiceManagementPage() {
         });
       };
 
-      // Set source and load
+      // Now set source and load
       console.log('[Voice Test] 🎬 Setting audio source...');
       audio.src = audioUrl;
+      
+      // Load the audio
       audio.load();
 
-      setCurrentAudio(audio);
-
-      // Wait for audio to be ready before playing
+      // Wait for audio to be ready and play
+      console.log('[Voice Test] ▶️ Starting playback...');
+      
+      // Use canplay event to ensure audio is ready
       await new Promise<void>((resolve, reject) => {
-        const playAudio = async () => {
+        let playAttempted = false;
+
+        const tryPlay = async () => {
+          if (playAttempted) return;
+          playAttempted = true;
+
           try {
-            console.log('[Voice Test] ▶️ Starting playback...');
+            console.log('[Voice Test] 🎵 Attempting play with readyState:', audio.readyState);
             await audio.play();
             console.log('[Voice Test] ✅ Audio playing successfully');
             resolve();
@@ -327,18 +338,18 @@ export default function VoiceManagementPage() {
         };
 
         // Try to play when ready
-        if (audio.readyState >= 2) { // HAVE_CURRENT_DATA
-          playAudio();
+        if (audio.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+          tryPlay();
         } else {
-          audio.oncanplay = () => {
-            playAudio();
-          };
-          
-          // Timeout after 10 seconds
-          setTimeout(() => {
-            reject(new Error('Audio loading timeout'));
-          }, 10000);
+          audio.addEventListener('canplay', tryPlay, { once: true });
         }
+
+        // Timeout after 10 seconds
+        setTimeout(() => {
+          if (!playAttempted) {
+            reject(new Error('Audio loading timeout'));
+          }
+        }, 10000);
       });
 
     } catch (error) {
