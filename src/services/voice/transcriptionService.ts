@@ -32,14 +32,20 @@ export class TranscriptionService {
       this.isProcessing = true;
       voiceEventBus.emit('transcription.started');
 
-      // Convert ArrayBuffer to Blob
-      const audioBlob = new Blob([audioBuffer], { type: 'audio/webm' });
+      // Convert ArrayBuffer to Blob with correct MIME type
+      const audioBlob = new Blob([audioBuffer], { type: 'audio/webm;codecs=opus' });
 
       // Create FormData for API request
       const formData = new FormData();
-      formData.append('file', audioBlob, 'audio.webm');
+      formData.append('file', audioBlob, 'audio.webm'); // ✅ Proper filename with extension
       formData.append('model', 'whisper-1');
       formData.append('language', 'en'); // Can be made dynamic
+
+      console.log('[Transcription] Sending audio:', {
+        size: audioBlob.size,
+        type: audioBlob.type,
+        filename: 'audio.webm'
+      });
 
       // Send to transcription API
       const response = await fetch('/api/openai/transcribe', {
