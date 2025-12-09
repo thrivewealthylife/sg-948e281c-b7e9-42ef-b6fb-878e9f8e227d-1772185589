@@ -10,6 +10,9 @@ export class AudioCaptureService {
   private audioChunks: Blob[] = [];
   private stream: MediaStream | null = null;
   private isRecording: boolean = false;
+  private recordingStartTime: number = 0;
+  private readonly MIN_RECORDING_DURATION = 500; // Minimum 500ms recording
+  private readonly MIN_AUDIO_SIZE = 1024; // Minimum 1KB audio data
 
   /**
    * Start recording audio from microphone
@@ -32,6 +35,7 @@ export class AudioCaptureService {
 
       this.audioChunks = [];
       this.isRecording = true;
+      this.recordingStartTime = Date.now();
 
       // Handle data available
       this.mediaRecorder.ondataavailable = (event) => {
@@ -43,7 +47,24 @@ export class AudioCaptureService {
       // Handle recording stop
       this.mediaRecorder.onstop = async () => {
         try {
+          const recordingDuration = Date.now() - this.recordingStartTime;
+          
+          // Check if recording duration is too short
+          if (recordingDuration < this.MIN_RECORDING_DURATION) {
+            console.warn('[AudioCapture] Recording too short, ignoring');
+            voiceEventBus.emit('audio.capture.stopped');
+            return;
+          }
+
           const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm' });
+          
+          // Check if audio size is too small
+          if (audioBlob.size < this.MIN_AUDIO_SIZE) {
+            console.warn('[AudioCapture] Audio size too small, ignoring');
+            voiceEventBus.emit('audio.capture.stopped');
+            return;
+          }
+
           const arrayBuffer = await audioBlob.arrayBuffer();
 
           // Emit captured audio
@@ -107,5 +128,6 @@ export class AudioCaptureService {
     this.stopRecording();
     this.audioChunks = [];
     this.mediaRecorder = null;
+    this.recordingStartTime = 0;
   }
 }

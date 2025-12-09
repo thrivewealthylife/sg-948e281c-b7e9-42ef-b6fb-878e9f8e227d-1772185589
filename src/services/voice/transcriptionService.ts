@@ -22,6 +22,12 @@ export class TranscriptionService {
       return;
     }
 
+    // Validate audio buffer size
+    if (audioBuffer.byteLength < 1024) {
+      console.warn('[Transcription] Audio buffer too small, skipping transcription');
+      return;
+    }
+
     try {
       this.isProcessing = true;
       voiceEventBus.emit('transcription.started');
@@ -42,13 +48,16 @@ export class TranscriptionService {
       });
 
       if (!response.ok) {
-        throw new Error(`Transcription failed: ${response.statusText}`);
+        const errorText = await response.text();
+        throw new Error(`Transcription failed: ${response.status} ${response.statusText} - ${errorText}`);
       }
 
       const data = await response.json();
 
       if (!data.text || data.text.trim().length === 0) {
-        throw new Error('Empty transcription result');
+        console.warn('[Transcription] Empty transcription result - user may not have spoken');
+        // Don't emit error, just silently ignore empty transcriptions
+        return;
       }
 
       // Emit transcription result
@@ -58,7 +67,11 @@ export class TranscriptionService {
       });
     } catch (error) {
       console.error('[Transcription] Error:', error);
-      voiceEventBus.emit('transcription.error', error as Error);
+      
+      // Only emit error if it's not an empty transcription issue
+      if (error instanceof Error && !error.message.includes('Empty transcription')) {
+        voiceEventBus.emit('transcription.error', error as Error);
+      }
     } finally {
       this.isProcessing = false;
     }
