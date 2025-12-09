@@ -401,21 +401,41 @@ export default function AICoachPage() {
         });
       }
 
-      // Define handlers for cleanup
+      // Define handlers for cleanup - SIMPLIFIED: Just listen to final AI response
       const handleTranscriptionCompleted = ({ text }: { text: string }) => {
         console.log("[AI Coach] 📝 Transcription received:", text);
-        setInput(text);
-        setTimeout(() => {
-          if (handleSendMessageRef.current) {
-            handleSendMessageRef.current(text);
-          }
-        }, 500);
+        // Just show the user message in UI, don't manually send it
+        const userMessage: AICoachMessage = {
+          role: "user",
+          content: text,
+          timestamp: new Date().toISOString(),
+        };
+        setMessages((prev) => [...prev, userMessage]);
+        setVoiceStatus("thinking");
+      };
+
+      const handleAICompleted = ({ fullText }: { fullText: string }) => {
+        console.log("[AI Coach] 🤖 AI response completed:", fullText.substring(0, 50));
+        // Show assistant message in UI
+        const assistantMessage: AICoachMessage = {
+          role: "assistant",
+          content: fullText,
+          timestamp: new Date().toISOString(),
+        };
+        setMessages((prev) => [...prev, assistantMessage]);
+        setVoiceStatus("speaking");
       };
 
       const handleTranscriptionError = (error: Error) => {
         console.error("[AI Coach] ❌ Transcription error:", error);
         setConnectionError("Voice transcription failed. Please try again.");
         setListening(false);
+        setVoiceStatus("idle");
+      };
+
+      const handleAIError = (error: Error) => {
+        console.error("[AI Coach] ❌ AI error:", error);
+        setConnectionError("AI processing failed. Please try again.");
         setVoiceStatus("idle");
       };
 
@@ -469,10 +489,12 @@ export default function AICoachPage() {
         setSuggestedPillar({ suggested: data.suggested, confidence: data.confidence });
       };
 
-      // Attach listeners
+      // Attach listeners - UPDATED: Listen to ai.completed instead of manually sending
       voiceEventBus.on('transcription.completed', handleTranscriptionCompleted);
       voiceEventBus.on('transcription.error', handleTranscriptionError);
       voiceEventBus.on('ai.thinking', handleAIThinking);
+      voiceEventBus.on('ai.completed', handleAICompleted);
+      voiceEventBus.on('ai.error', handleAIError);
       voiceEventBus.on('playback.started', handlePlaybackStarted);
       voiceEventBus.on('playback.ended', handlePlaybackEnded);
       voiceEventBus.on('emotion.detected', handleEmotionDetected);
@@ -486,6 +508,8 @@ export default function AICoachPage() {
         voiceEventBus.off('transcription.completed', handleTranscriptionCompleted);
         voiceEventBus.off('transcription.error', handleTranscriptionError);
         voiceEventBus.off('ai.thinking', handleAIThinking);
+        voiceEventBus.off('ai.completed', handleAICompleted);
+        voiceEventBus.off('ai.error', handleAIError);
         voiceEventBus.off('playback.started', handlePlaybackStarted);
         voiceEventBus.off('playback.ended', handlePlaybackEnded);
         voiceEventBus.off('emotion.detected', handleEmotionDetected);
@@ -497,7 +521,7 @@ export default function AICoachPage() {
         // Cleanup orchestrator
         if (orchestratorRef.current) {
           orchestratorRef.current.cleanup();
-          orchestratorRef.current = null; // Important to reset ref
+          orchestratorRef.current = null;
         }
       };
     }
