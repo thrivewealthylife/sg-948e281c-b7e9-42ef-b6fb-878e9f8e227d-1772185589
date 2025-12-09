@@ -11,6 +11,7 @@ import { AudioPlaybackService } from './audioPlaybackService';
 import { EmotionDetectionService } from './emotionDetectionService';
 import { LanguageDetectionService, SupportedLanguage } from './languageDetectionService';
 import { voiceEventBus } from '../voiceEventBus';
+import { voiceConfigService } from '../voiceConfigService';
 
 export class VoiceCoachOrchestrator {
   private audioCapture: AudioCaptureService;
@@ -21,8 +22,10 @@ export class VoiceCoachOrchestrator {
   private emotionDetection: EmotionDetectionService;
   private languageDetection: LanguageDetectionService;
   private isInitialized: boolean = false;
+  private currentContext: string = 'general'; // meditation, affirmation, visualization, etc.
+  private currentGender: 'male' | 'female' = 'female';
 
-  constructor(initialLanguage: SupportedLanguage = 'en') {
+  constructor(initialLanguage: SupportedLanguage = 'en', initialGender: 'male' | 'female' = 'female') {
     // Initialize all services
     // They automatically subscribe to the event bus
     this.audioCapture = new AudioCaptureService();
@@ -32,10 +35,14 @@ export class VoiceCoachOrchestrator {
     this.playback = new AudioPlaybackService();
     this.emotionDetection = new EmotionDetectionService();
     this.languageDetection = new LanguageDetectionService(initialLanguage);
+    this.currentGender = initialGender;
 
     this.setupIntegrations();
     this.setupErrorHandling();
     this.isInitialized = true;
+    
+    // Initialize voice with default settings
+    this.updateVoiceConfiguration(initialLanguage, 'general', initialGender);
   }
 
   /**
@@ -49,14 +56,52 @@ export class VoiceCoachOrchestrator {
     });
 
     // Enhance AI prompts with language awareness
-    voiceEventBus.on('language.detected', (data) => {
+    voiceEventBus.on('language.detected', async (data) => {
       const languagePrompt = this.languageDetection.getLanguagePromptEnhancement();
       this.aiResponse.setLanguageContext(languagePrompt);
       
-      // Update TTS voice for new language
-      const voice = this.languageDetection.getVoiceForLanguage();
-      this.tts.setVoiceId(voice);
+      // Update voice for new language
+      await this.updateVoiceConfiguration(data.language, this.currentContext, this.currentGender);
     });
+  }
+
+  /**
+   * Update voice configuration based on language, context, and gender
+   */
+  private async updateVoiceConfiguration(
+    language: SupportedLanguage, 
+    context: string, 
+    gender: 'male' | 'female'
+  ): Promise<void> {
+    try {
+      await this.tts.setVoiceConfig(language, context, gender);
+      console.log(`[Orchestrator] Voice updated: ${language}:${context}:${gender}`);
+    } catch (error) {
+      console.error('[Orchestrator] Failed to update voice configuration:', error);
+    }
+  }
+
+  /**
+   * Set the context for voice selection (meditation, general, etc.)
+   */
+  async setContext(context: string): Promise<void> {
+    this.currentContext = context;
+    this.aiResponse.setSystemContext(context);
+    
+    // Update voice for new context
+    const currentLanguage = this.languageDetection.getCurrentLanguageCode();
+    await this.updateVoiceConfiguration(currentLanguage, context, this.currentGender);
+  }
+
+  /**
+   * Set gender preference for coach voice
+   */
+  async setGender(gender: 'male' | 'female'): Promise<void> {
+    this.currentGender = gender;
+    
+    // Update voice for new gender
+    const currentLanguage = this.languageDetection.getCurrentLanguageCode();
+    await this.updateVoiceConfiguration(currentLanguage, this.currentContext, gender);
   }
 
   /**

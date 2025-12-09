@@ -4,6 +4,7 @@
  */
 
 import { voiceEventBus } from '../voiceEventBus';
+import { voiceConfigService } from '../voiceConfigService';
 
 export class TTSStreamingService {
   private textBuffer: string = '';
@@ -12,7 +13,10 @@ export class TTSStreamingService {
   private readonly MAX_CHUNK_SIZE = 200; // Maximum characters per synthesis
   private synthesisQueue: string[] = [];
   private isProcessingQueue: boolean = false;
-  private currentVoiceId: string = '21m00Tcm4TlvDq8ikWAM'; // Default voice
+  private currentVoiceId: string = 'EXAVITQu4vr4xnSDxMaL'; // Fallback default
+  private currentLanguage: string = 'en';
+  private currentContext: string = 'general';
+  private currentGender: string = 'female';
 
   constructor() {
     // Listen for AI text chunks
@@ -89,7 +93,23 @@ export class TTSStreamingService {
   }
 
   /**
-   * Set the voice ID for synthesis
+   * Set voice configuration (language, context, gender)
+   * Automatically fetches the correct voice ID from database
+   */
+  async setVoiceConfig(language: string, context: string, gender: string): Promise<void> {
+    this.currentLanguage = language;
+    this.currentContext = context;
+    this.currentGender = gender;
+    
+    // Fetch voice ID from database
+    const voiceId = await voiceConfigService.getVoiceId(language, context, gender);
+    this.currentVoiceId = voiceId;
+    
+    console.log(`[TTS] Voice configured: ${language}:${context}:${gender} → ${voiceId}`);
+  }
+
+  /**
+   * Set the voice ID directly (legacy method)
    */
   setVoiceId(voiceId: string): void {
     this.currentVoiceId = voiceId;
