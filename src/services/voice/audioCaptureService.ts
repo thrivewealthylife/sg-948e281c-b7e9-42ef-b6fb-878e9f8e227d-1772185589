@@ -13,6 +13,15 @@ export class AudioCaptureService {
   private recordingStartTime: number = 0;
   private readonly MIN_RECORDING_DURATION = 500; // Minimum 500ms recording
   private readonly MIN_AUDIO_SIZE = 1024; // Minimum 1KB audio data
+  
+  // 🎯 NEW: Voice Activity Detection (VAD) properties
+  private audioContext: AudioContext | null = null;
+  private analyser: AnalyserNode | null = null;
+  private silenceTimeout: NodeJS.Timeout | null = null;
+  private readonly SILENCE_THRESHOLD = 0.01; // Volume threshold for silence detection
+  private readonly SILENCE_DURATION = 2000; // Stop after 2 seconds of silence
+  private readonly MAX_RECORDING_DURATION = 30000; // Max 30 seconds
+  private maxDurationTimeout: NodeJS.Timeout | null = null;
 
   /**
    * Start recording audio from microphone
@@ -41,6 +50,9 @@ export class AudioCaptureService {
       this.isRecording = true;
       this.recordingStartTime = Date.now();
 
+      // 🎯 NEW: Initialize Voice Activity Detection
+      await this.initializeVAD();
+
       // Handle data available
       this.mediaRecorder.ondataavailable = (event) => {
         console.log('[AudioCapture] Data chunk received:', event.data.size, 'bytes');
@@ -55,6 +67,9 @@ export class AudioCaptureService {
           const recordingDuration = Date.now() - this.recordingStartTime;
           console.log('[AudioCapture] Recording stopped. Duration:', recordingDuration, 'ms, Chunks:', this.audioChunks.length);
           
+          // Cleanup VAD
+          this.cleanupVAD();
+          
           // Check if recording duration is too short
           if (recordingDuration < this.MIN_RECORDING_DURATION) {
             console.warn('[AudioCapture] Recording too short, ignoring');
@@ -62,7 +77,7 @@ export class AudioCaptureService {
             return;
           }
 
-          const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm' });
+          const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm;codecs=opus' });
           console.log('[AudioCapture] Audio blob created:', audioBlob.size, 'bytes');
           
           // Check if audio size is too small
@@ -94,12 +109,128 @@ export class AudioCaptureService {
       this.mediaRecorder.start();
       console.log('[AudioCapture] ✅ Recording started');
       voiceEventBus.emit('audio.capture.started');
+      
+      // 🎯 NEW: Start silence detection
+      this.startSilenceDetection();
+      
+      // 🎯 NEW: Set max recording duration timeout
+      this.maxDurationTimeout = setTimeout(() => {
+        console.log('[AudioCapture] Max recording duration reached, auto-stopping...');
+        this.stopRecording();
+      }, this.MAX_RECORDING_DURATION);
+      
     } catch (error) {
       console.error('[AudioCapture] Failed to start recording:', error);
       this.isRecording = false;
       voiceEventBus.emit('audio.capture.error', error as Error);
       throw error;
     }
+  }
+
+  /**
+   * 🎯 NEW: Initialize Voice Activity Detection
+   */
+  private async initializeVAD(): Promise<void> {
+    if (!this.stream) return;
+
+    try {
+      // Create audio context for analysis
+      this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      
+      // Create analyser node
+      this.analyser = this.audioContext.createAnalyser();
+      this.analyser.fftSize = 2048;
+      this.analyser.smoothingTimeConstant = 0.8;
+
+      // Connect stream to analyser
+      const source = this.audioContext.createMediaStreamSource(this.stream);
+      source.connect(this.analyser);
+
+      console.log('[AudioCapture] ✅ VAD initialized');
+    } catch (error) {
+      console.error('[AudioCapture] Failed to initialize VAD:', error);
+      // Continue without VAD
+    }
+  }
+
+  /**
+   * 🎯 NEW: Start silence detection loop
+   */
+  private startSilenceDetection(): void {
+    if (!this.analyser) {
+      console.warn('[AudioCapture] VAD not initialized, skipping silence detection');
+      return;
+    }
+
+    const checkSilence = () => {
+      if (!this.isRecording || !this.analyser) return;
+
+      // Get current audio level
+      const bufferLength = this.analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      this.analyser.getByteTimeDomainData(dataArray);
+
+      // Calculate RMS (Root Mean Square) for volume level
+      let sum = 0;
+      for (let i = 0; i < bufferLength; i++) {
+        const normalized = (dataArray[i] - 128) / 128;
+        sum += normalized * normalized;
+      }
+      const rms = Math.sqrt(sum / bufferLength);
+
+      // Check if speaking or silent
+      const isSpeaking = rms > this.SILENCE_THRESHOLD;
+
+      if (isSpeaking) {
+        // Reset silence timeout if speaking
+        if (this.silenceTimeout) {
+          clearTimeout(this.silenceTimeout);
+          this.silenceTimeout = null;
+        }
+      } else {
+        // Start silence timeout if not already started
+        if (!this.silenceTimeout) {
+          this.silenceTimeout = setTimeout(() => {
+            const recordingDuration = Date.now() - this.recordingStartTime;
+            // Only auto-stop if recording is long enough
+            if (recordingDuration >= this.MIN_RECORDING_DURATION) {
+              console.log('[AudioCapture] 🤫 Silence detected, auto-stopping...');
+              this.stopRecording();
+            }
+          }, this.SILENCE_DURATION);
+        }
+      }
+
+      // Continue checking
+      if (this.isRecording) {
+        requestAnimationFrame(checkSilence);
+      }
+    };
+
+    // Start the detection loop
+    requestAnimationFrame(checkSilence);
+  }
+
+  /**
+   * 🎯 NEW: Cleanup VAD resources
+   */
+  private cleanupVAD(): void {
+    if (this.silenceTimeout) {
+      clearTimeout(this.silenceTimeout);
+      this.silenceTimeout = null;
+    }
+
+    if (this.maxDurationTimeout) {
+      clearTimeout(this.maxDurationTimeout);
+      this.maxDurationTimeout = null;
+    }
+
+    if (this.audioContext) {
+      this.audioContext.close().catch(console.error);
+      this.audioContext = null;
+    }
+
+    this.analyser = null;
   }
 
   /**
@@ -144,11 +275,20 @@ export class AudioCaptureService {
   }
 
   /**
+   * Get current recording duration
+   */
+  getRecordingDuration(): number {
+    if (!this.isRecording) return 0;
+    return Date.now() - this.recordingStartTime;
+  }
+
+  /**
    * Cleanup resources
    */
   cleanup(): void {
     console.log('[AudioCapture] Cleanup called');
     this.stopRecording();
+    this.cleanupVAD();
     this.audioChunks = [];
     this.mediaRecorder = null;
     this.recordingStartTime = 0;

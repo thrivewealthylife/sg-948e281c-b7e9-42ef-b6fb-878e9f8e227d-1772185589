@@ -5,8 +5,23 @@
 
 import { voiceEventBus } from '../voiceEventBus';
 
+export interface TranscriptionContext {
+  text: string;
+  language: string;
+  utteranceType: 'command' | 'question' | 'conversation';
+  wordCount: number;
+  confidence: 'high' | 'medium' | 'low';
+  isLikelyComplete: boolean;
+}
+
 export class TranscriptionService {
   private isProcessing: boolean = false;
+
+  // 🎯 NEW: Command keywords for smart detection
+  private commandKeywords = [
+    'start', 'stop', 'pause', 'resume', 'continue', 'repeat',
+    'help', 'cancel', 'yes', 'no', 'okay', 'thanks', 'thank you'
+  ];
 
   constructor() {
     // Listen for captured audio
@@ -68,13 +83,21 @@ export class TranscriptionService {
 
       console.log('[Transcription] ✅ Transcription complete:', data.text.substring(0, 50));
 
-      // Emit transcription result
-      // The orchestrator mode determines what happens next:
-      // - transcription-only: UI picks this up and shows in input
-      // - full-conversation: AIResponseService picks this up and continues pipeline
+      // 🎯 NEW: Analyze transcription context
+      const context = this.analyzeTranscription(data.text, data.language || 'en');
+      
+      console.log('[Transcription] Context analysis:', {
+        utteranceType: context.utteranceType,
+        wordCount: context.wordCount,
+        confidence: context.confidence,
+        isLikelyComplete: context.isLikelyComplete
+      });
+
+      // Emit transcription result with context
       voiceEventBus.emit('transcription.completed', {
-        text: data.text.trim(),
-        language: data.language || 'en',
+        text: context.text,
+        language: context.language,
+        context // 🎯 NEW: Include context for smarter routing
       });
     } catch (error) {
       console.error('[Transcription] Error:', error);
@@ -86,6 +109,66 @@ export class TranscriptionService {
     } finally {
       this.isProcessing = false;
     }
+  }
+
+  /**
+   * 🎯 NEW: Analyze transcription to understand user intent
+   */
+  private analyzeTranscription(text: string, language: string): TranscriptionContext {
+    const trimmedText = text.trim();
+    const words = trimmedText.split(/\s+/);
+    const wordCount = words.length;
+    const lowerText = trimmedText.toLowerCase();
+
+    // Determine utterance type
+    let utteranceType: 'command' | 'question' | 'conversation' = 'conversation';
+    
+    // Check if it's a command (1-3 words + contains command keyword)
+    if (wordCount <= 3 && this.commandKeywords.some(keyword => lowerText.includes(keyword))) {
+      utteranceType = 'command';
+    }
+    // Check if it's a question (contains question words or ends with ?)
+    else if (
+      lowerText.startsWith('what') ||
+      lowerText.startsWith('how') ||
+      lowerText.startsWith('why') ||
+      lowerText.startsWith('when') ||
+      lowerText.startsWith('where') ||
+      lowerText.startsWith('can you') ||
+      lowerText.startsWith('could you') ||
+      lowerText.startsWith('would you') ||
+      trimmedText.endsWith('?')
+    ) {
+      utteranceType = 'question';
+    }
+
+    // Determine confidence based on length and completeness
+    let confidence: 'high' | 'medium' | 'low' = 'medium';
+    
+    if (wordCount >= 5 && this.endsWithPunctuation(trimmedText)) {
+      confidence = 'high';
+    } else if (wordCount < 3) {
+      confidence = 'low';
+    }
+
+    // Check if utterance seems complete
+    const isLikelyComplete = this.endsWithPunctuation(trimmedText) || wordCount >= 10;
+
+    return {
+      text: trimmedText,
+      language,
+      utteranceType,
+      wordCount,
+      confidence,
+      isLikelyComplete
+    };
+  }
+
+  /**
+   * Check if text ends with sentence-ending punctuation
+   */
+  private endsWithPunctuation(text: string): boolean {
+    return /[.!?]$/.test(text.trim());
   }
 
   /**

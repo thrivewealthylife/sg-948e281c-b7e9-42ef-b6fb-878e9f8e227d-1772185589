@@ -7,21 +7,22 @@ import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { openAiService } from "@/services/openAiService";
 import type { ChatMessage as ServiceMessage, UserContext } from "@/services/openAiService";
 import { useChatPreferences } from "@/hooks/useChatPreferences";
-import { Loader2, AlertCircle, RefreshCw, Wifi, Mic, MicOff, MessageSquare } from "lucide-react";
+import { Loader2, AlertCircle, RefreshCw, Wifi } from "lucide-react";
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useRouter } from "next/router";
 import { voiceChatService } from "@/services/voiceChatService";
-import { unifiedAIBrain, CoachingTask } from "@/services/unifiedAIBrain";
+import { unifiedAIBrain } from "@/services/unifiedAIBrain";
 import { StreamAdapter } from "@/lib/stream-adapter";
 import { useI18n } from "@/contexts/I18nContext";
 import { VoiceCoachOrchestrator } from "@/services/voice/voiceCoachOrchestrator";
 import { voiceEventBus } from "@/services/voiceEventBus";
-import { VOICE_PERSONAS, VoicePersona } from "@/services/voice/voiceSelectionService";
-import { PILLAR_CONTEXTS, PillarContext } from "@/services/voice/advancedPromptingService";
+import { VOICE_PERSONAS } from "@/services/voice/voiceSelectionService";
+import { PILLAR_CONTEXTS } from "@/services/voice/advancedPromptingService";
 import { SupportedLanguage } from "@/services/voice/languageDetectionService";
 import { LiveConversationMode } from "@/components/chat/LiveConversationMode";
 import { tokenLimitService } from "@/services/tokenLimitService";
+import { micPermissionService } from "@/services/voice/micPermissionService";
 import { AnimatePresence, motion } from "framer-motion";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -553,6 +554,18 @@ export default function AICoachPage() {
       setIsTranscribing(false);
       setVoiceStatus("idle");
     } else {
+      // Check microphone permission first
+      console.log("[AI Coach] Checking microphone permission...");
+      const permissionResult = await micPermissionService.requestPermission();
+      
+      if (!permissionResult.canCapture) {
+        console.error("[AI Coach] ❌ Microphone permission denied");
+        setConnectionError(permissionResult.message || "Microphone access denied");
+        return;
+      }
+      
+      console.log("[AI Coach] ✅ Microphone permission granted");
+
       if (!orchestratorRef.current || !isOrchestratorReady) {
         console.error("[AI Coach] Orchestrator not ready for transcription");
         setConnectionError("Voice system not ready. Please wait a moment and try again.");
@@ -569,16 +582,7 @@ export default function AICoachPage() {
         setVoiceStatus("listening");
         setConnectionError(null);
         
-        // Auto-stop after 10 seconds
-        setTimeout(() => {
-          if (listening && orchestratorRef.current) {
-            console.log("[AI Coach] Auto-stopping voice-to-text (10s timeout)");
-            orchestratorRef.current.stopTranscription();
-            setListening(false);
-            setIsTranscribing(false);
-            setVoiceStatus("idle");
-          }
-        }, 10000);
+        console.log("[AI Coach] ✅ Voice-to-text capture started (will auto-stop on silence)");
         
       } catch (error) {
         console.error("[AI Coach] ❌ Failed to start voice-to-text:", error);
@@ -591,6 +595,18 @@ export default function AICoachPage() {
   }, [listening, isTranscribing, isOrchestratorReady]);
 
   const startLiveMode = async () => {
+    // Check microphone permission first
+    console.log("[AI Coach] Checking microphone permission for Live Mode...");
+    const permissionResult = await micPermissionService.requestPermission();
+    
+    if (!permissionResult.canCapture) {
+      console.error("[AI Coach] ❌ Microphone permission denied for Live Mode");
+      setConnectionError(permissionResult.message || "Microphone access denied");
+      return;
+    }
+    
+    console.log("[AI Coach] ✅ Microphone permission granted for Live Mode");
+
     if (!orchestratorRef.current) {
       console.error("[AI Coach] Orchestrator not initialized");
       setConnectionError("Voice system not ready. Please wait a moment and try again.");
