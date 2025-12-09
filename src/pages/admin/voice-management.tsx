@@ -200,20 +200,20 @@ export default function VoiceManagementPage() {
 
       console.log('[Voice Management] ✅ Database updated successfully:', data);
 
-      // Reload data first
+      toast({
+        title: "Success",
+        description: "Voice profile updated successfully",
+      });
+
+      // Reload data to get fresh state
       await loadData();
 
-      // Then clear form and close edit mode
+      // Clear form and exit edit mode AFTER successful reload
       setEditingVoice(null);
       setVoiceEditForm({
         voice_id: "",
         voice_name: "",
         voice_description: ""
-      });
-
-      toast({
-        title: "Success",
-        description: "Voice profile updated successfully",
       });
 
     } catch (error) {
@@ -257,28 +257,21 @@ export default function VoiceManagementPage() {
   const handleEditVoice = (profile: VoiceProfile) => {
     console.log('[Voice Management] 📝 Opening edit mode for voice:', profile);
     
-    // Force a clean state before opening edit mode
-    setEditingVoice(null);
+    // Set the form data first
     setVoiceEditForm({
-      voice_id: "",
-      voice_name: "",
-      voice_description: ""
+      voice_id: profile.voice_id || "",
+      voice_name: profile.voice_name || "",
+      voice_description: profile.voice_description || ""
     });
     
-    // Use setTimeout to ensure state updates are processed
-    setTimeout(() => {
-      setEditingVoice(profile.id);
-      setVoiceEditForm({
-        voice_id: profile.voice_id || "",
-        voice_name: profile.voice_name || "",
-        voice_description: profile.voice_description || ""
-      });
-      console.log('[Voice Management] Form initialized with:', {
-        voice_id: profile.voice_id,
-        voice_name: profile.voice_name,
-        voice_description: profile.voice_description
-      });
-    }, 50);
+    // Then set editing mode
+    setEditingVoice(profile.id);
+    
+    console.log('[Voice Management] Form initialized with:', {
+      voice_id: profile.voice_id,
+      voice_name: profile.voice_name,
+      voice_description: profile.voice_description
+    });
   };
 
   const handleEditContext = (setting: TTSContextSettings) => {
