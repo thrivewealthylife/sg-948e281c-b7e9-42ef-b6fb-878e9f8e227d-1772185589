@@ -185,39 +185,21 @@ export default function VoiceManagementPage() {
 
       console.log('[Voice Management] 📤 Sending update to database:', updateData);
 
-      // First, do the update without trying to select
-      const { error: updateError } = await supabase
+      // Simple update without select
+      const { error } = await supabase
         .from("voice_profiles")
         .update(updateData)
         .eq("id", profileId);
 
-      if (updateError) {
-        console.error('[Voice Management] ❌ Update error:', updateError);
-        throw updateError;
+      if (error) {
+        console.error('[Voice Management] ❌ Update error:', error);
+        throw error;
       }
 
-      console.log('[Voice Management] ✅ Update successful, fetching updated data...');
+      console.log('[Voice Management] ✅ Update successful, reloading data...');
 
-      // Then fetch the updated record separately
-      const { data, error: fetchError } = await supabase
-        .from("voice_profiles")
-        .select("*")
-        .eq("id", profileId)
-        .single();
-
-      if (fetchError) {
-        console.error('[Voice Management] ❌ Fetch error:', fetchError);
-        throw fetchError;
-      }
-
-      console.log('[Voice Management] ✅ Fetched updated profile:', data);
-
-      // Update local state immediately with the new data
-      setVoiceProfiles(prevProfiles => 
-        prevProfiles.map(profile => 
-          profile.id === profileId ? data as VoiceProfile : profile
-        )
-      );
+      // Reload all data fresh from database
+      await loadData();
 
       toast({
         title: "Success",
@@ -230,7 +212,7 @@ export default function VoiceManagementPage() {
       setEditFormVoiceName("");
       setEditFormDescription("");
 
-      console.log('[Voice Management] ✅ State updated, edit mode exited');
+      console.log('[Voice Management] ✅ Complete!');
 
     } catch (error) {
       console.error("[Voice Management] ❌ Error saving voice:", error);
