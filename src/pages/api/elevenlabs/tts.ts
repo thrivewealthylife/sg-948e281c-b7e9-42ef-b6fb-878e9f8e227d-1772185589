@@ -180,8 +180,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const audioBuffer = await elevenLabsResponse.arrayBuffer();
     const buffer = Buffer.from(audioBuffer);
 
+    console.log('[ElevenLabs TTS] ✅ Audio generated:', {
+      voiceId: usedVoiceId,
+      modelUsed: modelToUse,
+      bufferSize: buffer.length,
+      contentType: 'audio/mpeg',
+      firstBytes: buffer.slice(0, 4).toString('hex')
+    });
+
     res.setHeader("Content-Type", "audio/mpeg");
-    res.setHeader("Content-Length", buffer.length);
+    res.setHeader("Content-Length", buffer.length.toString());
+    res.setHeader("Cache-Control", "no-cache");
     res.status(200).send(buffer);
   } catch (error: unknown) {
     console.error("ElevenLabs TTS error:", error);
