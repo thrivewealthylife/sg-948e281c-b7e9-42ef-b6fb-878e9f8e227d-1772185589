@@ -6,16 +6,11 @@ import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { openAiService } from "@/services/openAiService";
 import type { ChatMessage as ServiceMessage, UserContext } from "@/services/openAiService";
 import { useChatPreferences } from "@/hooks/useChatPreferences";
-import { Loader2, AlertCircle, RefreshCw, Wifi, Heart, Globe, Brain, Settings } from "lucide-react";
+import { Loader2, AlertCircle, RefreshCw, Wifi, Mic, MicOff } from "lucide-react";
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useRouter } from "next/router";
 import { voiceChatService } from "@/services/voiceChatService";
-import { hybridTtsService, TTSPreferences } from "@/services/hybridTtsService";
 import { unifiedAIBrain, CoachingTask } from "@/services/unifiedAIBrain";
 import { StreamAdapter } from "@/lib/stream-adapter";
 import { useI18n } from "@/contexts/I18nContext";
@@ -24,8 +19,9 @@ import { voiceEventBus } from "@/services/voiceEventBus";
 import { VOICE_PERSONAS, VoicePersona } from "@/services/voice/voiceSelectionService";
 import { PILLAR_CONTEXTS, PillarContext } from "@/services/voice/advancedPromptingService";
 import { SupportedLanguage } from "@/services/voice/languageDetectionService";
-import { cn } from "@/lib/utils";
-import { motion, AnimatePresence } from "framer-motion";
+import { LiveConversationMode } from "@/components/chat/LiveConversationMode";
+import { tokenLimitService } from "@/services/tokenLimitService";
+import { AnimatePresence, motion } from "framer-motion";
 
 export type AICoachMessage = Omit<UIMessage, "role"> & {
   role: ServiceMessage["role"];
@@ -48,18 +44,17 @@ export default function AICoachPage() {
   const [listening, setListening] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
   const [isDrawerOpen, setDrawerOpen] = useState(false);
+  const [isLiveMode, setIsLiveMode] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState<"idle" | "listening" | "thinking" | "speaking">("idle");
   
-  // NEW: Advanced voice feature states
+  // Advanced voice feature states
   const [currentEmotion, setCurrentEmotion] = useState<{ emotion: string; confidence: number } | null>(null);
   const [currentLanguage, setCurrentLanguage] = useState<SupportedLanguage>('en');
   const [currentVoice, setCurrentVoice] = useState<VoicePersona>(VOICE_PERSONAS['sarah-calm']);
   const [currentPillar, setCurrentPillar] = useState<PillarContext>(PILLAR_CONTEXTS['general']);
   const [suggestedPillar, setSuggestedPillar] = useState<{ suggested: string; confidence: number } | null>(null);
-  const [isVoiceSettingsOpen, setVoiceSettingsOpen] = useState(false);
   
-  const [currentExercise, setCurrentExercise] = useState<CoachingTask | null>(null);
-  const [showActionButtons, setShowActionButtons] = useState(false);
-  const [actionButtonType, setActionButtonType] = useState<'exercise-followup' | 'redirect' | null>(null);
+  const [tokenUsage, setTokenUsage] = useState<any>(null);
   
   const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
   const voiceChatInitialized = useRef(false);
@@ -89,6 +84,27 @@ export default function AICoachPage() {
 
     return () => clearInterval(interval);
   }, [isLoading]);
+
+  // Load token usage
+  useEffect(() => {
+    if (user && isDrawerOpen) {
+      const fetchUsage = async () => {
+        const usage = await tokenLimitService.getTokenUsage(user.id);
+        const limits = tokenLimitService.getLimitsForPlan(profile?.plan || 'free');
+        
+        if (usage) {
+          setTokenUsage({
+            dailyUsed: usage.tokens_used_today,
+            dailyLimit: limits.daily,
+            monthlyUsed: usage.tokens_used_month,
+            monthlyLimit: limits.monthly,
+            plan: limits.plan
+          });
+        }
+      };
+      fetchUsage();
+    }
+  }, [user, isDrawerOpen, profile?.plan]);
 
   const handleSendMessage = useCallback(
     async (message: string) => {
@@ -125,6 +141,7 @@ export default function AICoachPage() {
       
       setInput("");
       setIsLoading(true);
+      setVoiceStatus("thinking");
       setShowSlowWarning(false);
       setConnectionError(null);
 
@@ -132,7 +149,7 @@ export default function AICoachPage() {
       abortControllerRef.current = abortController;
       
       // Simple check: Is voice chat currently active?
-      const isVoiceActive = voiceChatService.getState() === "listening";
+      const isVoiceActive = voiceChatService.getState() === "listening" || isLiveMode;
       let voiceStreamAdapter: StreamAdapter | null = null;
 
       console.log("[AI Coach] Voice active:", isVoiceActive);
@@ -144,7 +161,15 @@ export default function AICoachPage() {
           voiceStreamAdapter = new StreamAdapter();
           
           // Start TTS streaming (non-blocking)
-          voiceChatService.streamAIResponse(voiceStreamAdapter, undefined, message)
+          // Use user's preferred coach gender voice
+          const voiceId = chatPrefs.prefs.coachGender === "male" 
+            ? VOICE_PERSONAS['marcus-energetic'].voiceId 
+            : VOICE_PERSONAS['sarah-calm'].voiceId;
+
+          voiceChatService.streamAIResponse(voiceStreamAdapter, voiceId, message)
+            .then(() => {
+                setVoiceStatus("speaking");
+            })
             .catch(err => console.error("[AI Coach] TTS error:", err));
         }
 
@@ -176,16 +201,6 @@ export default function AICoachPage() {
               if (voiceStreamAdapter && isVoiceActive) {
                 voiceStreamAdapter.push(chunk);
               }
-            },
-            onTaskDetected: (task, confidence) => {
-              console.log(`[AI Coach] Task: ${task}`);
-              setCurrentExercise(task);
-            },
-            onExerciseComplete: (exerciseType) => {
-              console.log(`[AI Coach] Exercise complete: ${exerciseType}`);
-              setShowActionButtons(true);
-              setActionButtonType('exercise-followup');
-              setCurrentExercise(null);
             }
           }
         );
@@ -214,13 +229,6 @@ export default function AICoachPage() {
           return newMessages;
         });
         
-        if (response.metadata?.redirectToDailyProgram) {
-          setTimeout(() => {
-            console.log("[AI Coach] Redirecting to daily program...");
-            router.push("/today");
-          }, 3000);
-        }
-        
         setConnectionError(null);
 
       } catch (error) {
@@ -240,6 +248,7 @@ export default function AICoachPage() {
         }
 
         setConnectionError(errorContent);
+        setVoiceStatus("idle");
         
         setMessages((prev) => {
           const newMessages = [...prev];
@@ -258,9 +267,16 @@ export default function AICoachPage() {
         // Resume listening if voice was active
         if (isVoiceActive) {
           console.log("[AI Coach] ✅ Message processed - resuming listening");
+          setVoiceStatus("listening");
+          // Only resume if we're not speaking (voiceStreamAdapter handles speech finish event usually)
+          // For now, simple timeout
           setTimeout(() => {
-            voiceChatService.resumeListening();
+            if (isLiveMode || chatPrefs.prefs.handsFreeListening) {
+                voiceChatService.resumeListening();
+            }
           }, 500);
+        } else {
+            setVoiceStatus("idle");
         }
 
         // Process queue
@@ -271,7 +287,7 @@ export default function AICoachPage() {
         }
       }
     },
-    [messages, user, profile, language, router]
+    [messages, user, profile, language, router, chatPrefs.prefs.coachGender, isLiveMode, chatPrefs.prefs.handsFreeListening]
   );
 
   useEffect(() => {
@@ -344,24 +360,7 @@ export default function AICoachPage() {
   }, [user, profile, language]);
 
   useEffect(() => {
-    if (typeof window === "undefined" || messages.length <= 1) return;
-    try {
-      const handoffRaw = window.sessionStorage.getItem("twl-ai-handoff");
-      if (handoffRaw) {
-        const handoff = JSON.parse(handoffRaw);
-        if (handoff.message) {
-          handleSendMessage(handoff.message);
-        }
-        window.sessionStorage.removeItem("twl-ai-handoff");
-      }
-    } catch {
-      // ignore
-    }
-  }, [messages.length, handleSendMessage]);
-
-  useEffect(() => {
     if (!voiceChatService.isSupported()) {
-      console.warn("[AI Coach] Voice chat not supported");
       return;
     }
     
@@ -382,8 +381,10 @@ export default function AICoachPage() {
           console.log(`[AI Coach] Transcript: "${text}", isFinal: ${isFinal}`);
           
           if (!isFinal) {
-            // Show interim results in input field
-            setInput(text);
+            // Show interim results in input field ONLY if not in Live Mode
+            if (!isLiveMode) {
+                setInput(text);
+            }
             return;
           }
 
@@ -395,40 +396,37 @@ export default function AICoachPage() {
 
           // Store the final transcript
           pendingTranscript.current = text.trim();
-          console.log(`[AI Coach] Stored final transcript: "${pendingTranscript.current}"`);
 
-          // Send after a brief delay to allow for multiple final results
+          // Send after a brief delay
           transcriptTimeout.current = window.setTimeout(() => {
             const textToSend = pendingTranscript.current;
             
-            console.log(`[AI Coach] Sending transcript: "${textToSend}"`);
-            
             if (textToSend) {
-              setInput(textToSend); // Show what we're sending
+              if (!isLiveMode) setInput(textToSend); // Show what we're sending
               handleSendMessage(textToSend);
               pendingTranscript.current = "";
               
               // Clear input after sending
-              setTimeout(() => setInput(""), 500);
+              if (!isLiveMode) setTimeout(() => setInput(""), 500);
             } else {
-              // If transcript is empty, resume listening immediately
-              console.log("[AI Coach] Empty transcript - resuming listening");
+              // If transcript is empty, resume listening
               voiceChatService.resumeListening();
             }
             
             transcriptTimeout.current = null;
-          }, 1000); // Reduced from 1500ms to 1000ms for faster response
+          }, 1000);
         },
         onVolumeChange: (level) => {
           setMicLevel(level);
         },
         onStateChange: (state) => {
-          console.log("[AI Coach] Voice state:", state);
           setListening(state === "listening");
+          if (state === "listening") setVoiceStatus("listening");
         },
         onError: (error) => {
           console.error("[AI Coach] Voice error:", error);
           setListening(false);
+          setVoiceStatus("idle");
         },
       }
     ).catch(err => {
@@ -436,55 +434,53 @@ export default function AICoachPage() {
     });
 
     return () => {
-      // Cleanup on unmount
       if (transcriptTimeout.current) {
         clearTimeout(transcriptTimeout.current);
-        transcriptTimeout.current = null;
       }
-      pendingTranscript.current = "";
-      
-      voiceChatService.cleanup().catch(err => {
-        console.error("[AI Coach] Cleanup error:", err);
-      });
+      voiceChatService.cleanup().catch(console.error);
     };
-  }, [handleSendMessage]);
+  }, [handleSendMessage, isLiveMode]);
 
   const toggleListening = useCallback(async () => {
     if (!voiceChatService.isSupported()) {
-      alert("Voice chat is not supported in this browser. Please use Chrome, Edge, or Safari.");
+      alert("Voice chat is not supported in this browser.");
       return;
     }
-
-    console.log("[AI Coach] Toggle listening");
 
     if (listening) {
       await voiceChatService.stop();
       setListening(false);
+      setVoiceStatus("idle");
       setInput("");
-      pendingTranscript.current = "";
-      if (transcriptTimeout.current) {
-        clearTimeout(transcriptTimeout.current);
-        transcriptTimeout.current = null;
-      }
     } else {
       try {
         await voiceChatService.start(user?.id, null, language as 'en' | 'fr' | 'es' | 'ar');
-        await new Promise(resolve => setTimeout(resolve, 200));
-        
-        if (voiceChatService.getState() === "listening") {
-          setListening(true);
-          console.log("[AI Coach] ✅ Voice started");
-        } else {
-          console.error("[AI Coach] Failed to start");
-          alert("Failed to start voice chat. Please check microphone permissions.");
-        }
+        setListening(true);
       } catch (error) {
         console.error("[AI Coach] Start error:", error);
-        setListening(false);
-        alert(`Failed to start voice chat: ${error instanceof Error ? error.message : "Unknown error"}`);
+        alert("Failed to start voice chat.");
       }
     }
   }, [listening, user?.id, language]);
+
+  const startLiveMode = async () => {
+    setIsLiveMode(true);
+    try {
+        await voiceChatService.start(user?.id, null, language as 'en' | 'fr' | 'es' | 'ar');
+        setListening(true);
+        setVoiceStatus("listening");
+    } catch (error) {
+        console.error("Failed to start live mode:", error);
+        setIsLiveMode(false);
+    }
+  };
+
+  const endLiveMode = async () => {
+    setIsLiveMode(false);
+    await voiceChatService.stop();
+    setListening(false);
+    setVoiceStatus("idle");
+  };
 
   const onSend = () => {
     if (transcriptTimeout.current) {
@@ -492,7 +488,6 @@ export default function AICoachPage() {
       transcriptTimeout.current = null;
     }
     pendingTranscript.current = "";
-    
     handleSendMessage(input);
   };
 
@@ -501,10 +496,6 @@ export default function AICoachPage() {
     if (input.trim()) {
       handleSendMessage(input);
     }
-  };
-
-  const handleQuickExercise = (prompt: string) => {
-    handleSendMessage(prompt);
   };
 
   const handleClearThread = () => {
@@ -522,62 +513,18 @@ export default function AICoachPage() {
     router.push("/today");
   };
 
-  const handleAnotherExercise = () => {
-    setShowActionButtons(false);
-    handleSendMessage("Yes, I'd like another exercise please.");
-  };
-
-  const handleContinueProgram = () => {
-    setShowActionButtons(false);
-    handleSendMessage("Let's continue with my daily program.");
-  };
-  
-  // NEW: Handlers for advanced features
-  const handleVoiceChange = (voiceId: string) => {
-    const newVoice = VOICE_PERSONAS[voiceId];
-    if (newVoice && orchestratorRef.current) {
-      setCurrentVoice(newVoice);
-      // Voice selection service will handle the switch via events
-    }
-  };
-
-  const handleLanguageChange = (language: string) => {
-    const supportedLang = language as SupportedLanguage;
-    orchestratorRef.current?.setLanguage(supportedLang);
-    setCurrentLanguage(supportedLang);
-  };
-
-  const handlePillarChange = (pillarId: string) => {
-    const newPillar = PILLAR_CONTEXTS[pillarId];
-    if (newPillar && orchestratorRef.current) {
-      setCurrentPillar(newPillar);
-      orchestratorRef.current.setContext(newPillar.systemPrompt);
-      setSuggestedPillar(null);
-    }
-  };
-
+  // NEW: Accept pillar suggestion
   const acceptPillarSuggestion = () => {
-    if (suggestedPillar) {
+    if (suggestedPillar && orchestratorRef.current) {
       const pillarId = Object.keys(PILLAR_CONTEXTS).find(
         (key) => PILLAR_CONTEXTS[key].name === suggestedPillar.suggested
       );
       if (pillarId) {
-        handlePillarChange(pillarId);
+        const newPillar = PILLAR_CONTEXTS[pillarId];
+        setCurrentPillar(newPillar);
+        orchestratorRef.current.setContext(newPillar.systemPrompt);
+        setSuggestedPillar(null);
       }
-    }
-  };
-
-  const getEmotionColor = () => {
-    if (!currentEmotion) return 'bg-slate-500';
-    switch (currentEmotion.emotion) {
-      case 'happy': return 'bg-yellow-500';
-      case 'excited': return 'bg-orange-500';
-      case 'calm': return 'bg-blue-500';
-      case 'sad': return 'bg-indigo-500';
-      case 'anxious': return 'bg-purple-500';
-      case 'stressed': return 'bg-red-500';
-      case 'frustrated': return 'bg-pink-500';
-      default: return 'bg-slate-500';
     }
   };
 
@@ -593,7 +540,7 @@ export default function AICoachPage() {
   const displayMessages = messages.filter((m) => m.role !== "system") as UIMessage[];
 
   return (
-    <div className="flex flex-col h-screen bg-background">
+    <div className="flex flex-col h-screen bg-background relative">
       <div className="flex-shrink-0 w-full bg-background border-b">
         <div className="max-w-4xl mx-auto">
           <CoachHeader
@@ -603,29 +550,6 @@ export default function AICoachPage() {
             onClose={handleClose}
             onSettings={() => setDrawerOpen(true)}
           />
-          
-          {/* ONLY Pillar Suggestion Alert - No other badges */}
-          <AnimatePresence>
-            {suggestedPillar && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="px-4 pb-3"
-              >
-                <div className="p-3 bg-blue-50 dark:bg-blue-950 rounded-md border border-blue-200 dark:border-blue-800">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm text-blue-900 dark:text-blue-100">
-                      💡 Detected topic: <strong>{suggestedPillar.suggested}</strong>
-                    </p>
-                    <Button size="sm" variant="outline" onClick={acceptPillarSuggestion}>
-                      Switch
-                    </Button>
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
         </div>
       </div>
 
@@ -661,30 +585,46 @@ export default function AICoachPage() {
         </div>
       )}
 
-      <div className="flex-1 overflow-hidden">
-        <div className="h-full max-w-4xl mx-auto">
+      <div className="flex-1 overflow-hidden relative">
+        <div className="h-full max-w-4xl mx-auto flex flex-col">
           <MessageList messages={displayMessages} isLoading={isLoading} />
           
-          {showActionButtons && actionButtonType === 'exercise-followup' && (
-            <div className="px-4 pb-4 flex gap-2 justify-center">
-              <button
-                onClick={handleAnotherExercise}
-                className="px-6 py-3 bg-brand-primary text-white rounded-lg font-medium hover:bg-brand-primary/90 transition-colors shadow-md"
+          {/* Pillar Suggestion Alert */}
+          <AnimatePresence>
+            {suggestedPillar && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                className="absolute bottom-4 left-4 right-4 z-10"
               >
-                🔄 Another Exercise
-              </button>
-              <button
-                onClick={handleContinueProgram}
-                className="px-6 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-lg font-medium hover:opacity-90 transition-opacity shadow-md"
-              >
-                ▶️ Continue Daily Program
-              </button>
-            </div>
-          )}
+                <div className="max-w-md mx-auto p-3 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800 shadow-lg flex items-center justify-between">
+                  <p className="text-sm text-blue-900 dark:text-blue-100">
+                    💡 Switch topic to <strong>{suggestedPillar.suggested}</strong>?
+                  </p>
+                  <button 
+                    onClick={acceptPillarSuggestion}
+                    className="text-xs bg-blue-600 text-white px-3 py-1.5 rounded-full font-medium hover:bg-blue-700 transition-colors"
+                  >
+                    Switch
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 
-      <div className="flex-shrink-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90">
+      {/* Disclaimer Message - Always visible at bottom */}
+      <div className="flex-shrink-0 bg-background/80 backdrop-blur border-t border-slate-100 dark:border-slate-800">
+         <div className="max-w-4xl mx-auto px-4 py-2">
+            <p className="text-[10px] text-center text-muted-foreground/60 leading-tight">
+              TWL AI provides general information only. Not medical, financial, therapeutic, or professional advice.
+            </p>
+         </div>
+      </div>
+
+      <div className="flex-shrink-0 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90">
         <div className="max-w-4xl mx-auto">
           <ChatComposer
             input={input}
@@ -693,17 +633,9 @@ export default function AICoachPage() {
             isLoading={isLoading}
             listening={listening}
             toggleListening={toggleListening}
-            onQuickExercise={handleQuickExercise}
+            onStartLiveCall={startLiveMode}
             micLevel={micLevel}
           />
-        </div>
-      </div>
-
-      <div className="flex-shrink-0 border-t bg-background/80 backdrop-blur">
-        <div className="max-w-4xl mx-auto px-4 py-2">
-          <p className="text-[9px] sm:text-[10px] text-center text-muted-foreground/60 leading-tight">
-            TWL AI provides general information only. Not medical, financial, therapeutic, or professional advice.
-          </p>
         </div>
       </div>
 
@@ -711,25 +643,22 @@ export default function AICoachPage() {
         open={isDrawerOpen}
         onOpenChange={setDrawerOpen}
         prefs={chatPrefs.prefs}
-        setModel={chatPrefs.setModel}
-        setCustomModelId={chatPrefs.setCustomModelId}
-        setSystemPrompt={chatPrefs.setSystemPrompt}
-        setTemperature={chatPrefs.setTemperature}
-        setMaxTokens={chatPrefs.setMaxTokens}
+        setCoachGender={chatPrefs.setCoachGender}
         setStreamingEnabled={chatPrefs.setStreamingEnabled}
         setHandsFreeListening={chatPrefs.setHandsFreeListening}
         setTapSuggestions={chatPrefs.setTapSuggestions}
         setToolbarEnabled={chatPrefs.setToolbarEnabled}
         onReset={chatPrefs.reset}
-        currentEmotion={currentEmotion}
-        currentLanguage={currentLanguage}
-        currentVoice={currentVoice}
-        currentPillar={currentPillar}
-        onVoiceChange={handleVoiceChange}
-        onLanguageChange={handleLanguageChange}
-        onPillarChange={handlePillarChange}
-        voicePersonas={VOICE_PERSONAS}
-        pillarContexts={PILLAR_CONTEXTS}
+        tokenUsage={tokenUsage}
+      />
+      
+      {/* Live Conversation Overlay */}
+      <LiveConversationMode 
+        isActive={isLiveMode}
+        onEndCall={endLiveMode}
+        coachName={chatPrefs.prefs.coachGender === "male" ? "Marcus" : "Sarah"}
+        coachGender={chatPrefs.prefs.coachGender}
+        voiceStatus={voiceStatus}
       />
     </div>
   );
