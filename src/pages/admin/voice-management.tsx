@@ -579,40 +579,46 @@ export default function VoiceManagementPage() {
                   <div>
                     <Label className="text-xs text-muted-foreground">Voice ID</Label>
                     <Input
-                      value={voiceEditForm.voice_id}
+                      value={voiceEditForm.voice_id || ""}
                       onChange={(e) => {
-                        console.log('[Voice Management] Voice ID changed to:', e.target.value);
-                        setVoiceEditForm({ ...voiceEditForm, voice_id: e.target.value });
+                        const newValue = e.target.value;
+                        console.log('[Voice Management] Voice ID changed to:', newValue);
+                        setVoiceEditForm(prev => ({ ...prev, voice_id: newValue }));
                       }}
                       placeholder="ElevenLabs Voice ID"
                       className="mt-1"
+                      autoComplete="off"
                     />
                   </div>
                   
                   <div>
                     <Label className="text-xs text-muted-foreground">Voice Name</Label>
                     <Input
-                      value={voiceEditForm.voice_name}
+                      value={voiceEditForm.voice_name || ""}
                       onChange={(e) => {
-                        console.log('[Voice Management] Voice Name changed to:', e.target.value);
-                        setVoiceEditForm({ ...voiceEditForm, voice_name: e.target.value });
+                        const newValue = e.target.value;
+                        console.log('[Voice Management] Voice Name changed to:', newValue);
+                        setVoiceEditForm(prev => ({ ...prev, voice_name: newValue }));
                       }}
                       placeholder="e.g., Sarah"
                       className="mt-1"
+                      autoComplete="off"
                     />
                   </div>
                   
                   <div>
                     <Label className="text-xs text-muted-foreground">Description</Label>
                     <Textarea
-                      value={voiceEditForm.voice_description}
+                      value={voiceEditForm.voice_description || ""}
                       onChange={(e) => {
-                        console.log('[Voice Management] Description changed to:', e.target.value);
-                        setVoiceEditForm({ ...voiceEditForm, voice_description: e.target.value });
+                        const newValue = e.target.value;
+                        console.log('[Voice Management] Description changed to:', newValue);
+                        setVoiceEditForm(prev => ({ ...prev, voice_description: newValue }));
                       }}
                       placeholder="Describe the voice characteristics..."
                       rows={2}
                       className="mt-1"
+                      autoComplete="off"
                     />
                   </div>
                 </div>
