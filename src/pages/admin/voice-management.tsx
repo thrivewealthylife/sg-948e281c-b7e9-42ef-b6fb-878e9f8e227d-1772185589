@@ -189,7 +189,8 @@ export default function VoiceManagementPage() {
         .from("voice_profiles")
         .update(updateData)
         .eq("id", profileId)
-        .select();
+        .select()
+        .single();
 
       if (error) {
         console.error('[Voice Management] ❌ Database error:', error);
@@ -203,14 +204,14 @@ export default function VoiceManagementPage() {
         description: "Voice profile updated successfully",
       });
 
-      // Reload data to get fresh state
-      await loadData();
-
-      // Clear form and exit edit mode AFTER successful reload
+      // Clear form and exit edit mode FIRST
       setEditingVoice(null);
       setEditFormVoiceId("");
       setEditFormVoiceName("");
       setEditFormDescription("");
+
+      // Then reload data
+      await loadData();
 
     } catch (error) {
       console.error("[Voice Management] ❌ Error saving voice:", error);
