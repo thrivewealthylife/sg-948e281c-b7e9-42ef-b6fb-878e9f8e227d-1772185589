@@ -85,12 +85,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
     const userTier = profile?.plan || "free";
     
-    // CRITICAL: Super Admin bypass - check BEFORE plan restrictions
     const isSuperAdminUser = isSuperAdmin(profile?.email || user.email);
     
     if (isSuperAdminUser) {
       console.log("🚀 SUPER ADMIN BYPASS: Unlimited ElevenLabs access granted for:", user.email);
-      // Super admins skip all plan checks - proceed directly to API call
     } else if (userTier === "free") {
       return res.status(403).json({ 
         error: "ElevenLabs TTS requires Premium or VIP subscription",
@@ -104,6 +102,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       model_id,
       stability = 0.5,
       similarity_boost = 0.75,
+      style = 0.0,
+      use_speaker_boost = true,
       lang: bodyLang,
       gender: bodyGender
     } = req.body || {};
@@ -143,10 +143,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     }
 
-    // Default model selection by language if not provided
     const modelToUse: string =
       model_id ||
       (lang === "en" ? "eleven_monolingual_v1" : "eleven_multilingual_v2");
+
+    console.log('[ElevenLabs TTS] 🎙️ Generating audio:', {
+      voiceId: usedVoiceId,
+      model: modelToUse,
+      textLength: text.length,
+      settings: { stability, similarity_boost, style, use_speaker_boost }
+    });
 
     const elevenLabsResponse = await fetch(
       `https://api.elevenlabs.io/v1/text-to-speech/${usedVoiceId}`,
@@ -162,7 +168,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           model_id: modelToUse,
           voice_settings: {
             stability,
-            similarity_boost
+            similarity_boost,
+            style,
+            use_speaker_boost
           }
         })
       }
@@ -184,8 +192,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       voiceId: usedVoiceId,
       modelUsed: modelToUse,
       bufferSize: buffer.length,
-      contentType: 'audio/mpeg',
-      firstBytes: buffer.slice(0, 4).toString('hex')
+      contentType: 'audio/mpeg'
     });
 
     res.setHeader("Content-Type", "audio/mpeg");
