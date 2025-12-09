@@ -73,7 +73,9 @@ export default function AICoachPage() {
   const messageQueueRef = useRef<string[]>([]);
   const isProcessingRef = useRef(false);
   
-  // NEW: Add refs for event handlers to avoid dependency issues
+  // NEW: Track if we're waiting for voice-to-text transcription
+  const [isTranscribing, setIsTranscribing] = useState(false);
+
   const handleSendMessageRef = useRef<((message: string) => Promise<void>) | null>(null);
 
   useEffect(() => {
@@ -384,40 +386,16 @@ export default function AICoachPage() {
 
       setInitialLoading(false);
       
-      // Initialize voice services
+      // Initialize voice services for Live Mode ONLY
       if (!orchestratorRef.current) {
-        console.log("[AI Coach] 🎤 Initializing Voice Pipeline...");
+        console.log("[AI Coach] 🎤 Initializing Voice Pipeline for Live Mode...");
         
-        // Import and initialize services
-        import('@/services/voice/audioCaptureService').then(({ AudioCaptureService }) => {
-          import('@/services/voice/transcriptionService').then(({ TranscriptionService }) => {
-            import('@/services/voice/aiResponseService').then(({ AIResponseService }) => {
-              import('@/services/voice/ttsStreamingService').then(({ TTSStreamingService }) => {
-                import('@/services/voice/audioPlaybackService').then(({ AudioPlaybackService }) => {
-                  // Initialize all services (they auto-wire through event bus)
-                  new AudioCaptureService();
-                  new TranscriptionService();
-                  const aiResponse = new AIResponseService();
-                  new TTSStreamingService();
-                  new AudioPlaybackService();
-                  
-                  // Set user ID for AI context
-                  aiResponse.setUserId(user.id);
-                  
-                  console.log("[AI Coach] ✅ Voice services initialized");
-                });
-              });
-            });
-          });
-        });
-        
-        // Initialize orchestrator
         const orchestrator = new VoiceCoachOrchestrator(currentLanguage, chatPrefs.prefs.coachGender);
         orchestratorRef.current = orchestrator;
         
         // Wait for initialization
         orchestrator['initPromise']?.then(() => {
-          console.log("[AI Coach] ✅ Orchestrator ready");
+          console.log("[AI Coach] ✅ Orchestrator ready for Live Mode");
           setIsOrchestratorReady(true);
           orchestrator.setContext(PILLAR_CONTEXTS['general'].systemPrompt).catch(console.error);
         }).catch(error => {
@@ -426,33 +404,47 @@ export default function AICoachPage() {
         });
       }
 
-      // Event handlers for UI updates only
+      // Event handlers for Live Mode ONLY - not for regular mic button
       const handleTranscriptionCompleted = ({ text }: { text: string }) => {
-        console.log("[AI Coach] 📝 Transcription:", text);
-        const userMessage: AICoachMessage = {
-          role: "user",
-          content: text,
-          timestamp: new Date().toISOString(),
-        };
-        setMessages((prev) => [...prev, userMessage]);
-        setVoiceStatus("thinking");
+        // Only auto-process in Live Mode
+        if (isLiveMode) {
+          console.log("[AI Coach] 📝 Live Mode Transcription:", text);
+          const userMessage: AICoachMessage = {
+            role: "user",
+            content: text,
+            timestamp: new Date().toISOString(),
+          };
+          setMessages((prev) => [...prev, userMessage]);
+          setVoiceStatus("thinking");
+        } else {
+          // Regular mic button: just show transcription in input field
+          console.log("[AI Coach] 📝 Voice-to-text transcription:", text);
+          setInput(text);
+          setIsTranscribing(false);
+          setListening(false);
+          setVoiceStatus("idle");
+        }
       };
 
       const handleAICompleted = ({ fullText }: { fullText: string }) => {
-        console.log("[AI Coach] 🤖 AI response:", fullText.substring(0, 50));
-        const assistantMessage: AICoachMessage = {
-          role: "assistant",
-          content: fullText,
-          timestamp: new Date().toISOString(),
-        };
-        setMessages((prev) => [...prev, assistantMessage]);
-        setVoiceStatus("speaking");
+        // Only auto-display in Live Mode
+        if (isLiveMode) {
+          console.log("[AI Coach] 🤖 Live Mode AI response:", fullText.substring(0, 50));
+          const assistantMessage: AICoachMessage = {
+            role: "assistant",
+            content: fullText,
+            timestamp: new Date().toISOString(),
+          };
+          setMessages((prev) => [...prev, assistantMessage]);
+          setVoiceStatus("speaking");
+        }
       };
 
       const handleTranscriptionError = (error: Error) => {
         console.error("[AI Coach] ❌ Transcription error:", error);
         setConnectionError("Voice transcription failed. Please try again.");
         setListening(false);
+        setIsTranscribing(false);
         setVoiceStatus("idle");
       };
 
@@ -463,11 +455,15 @@ export default function AICoachPage() {
       };
 
       const handleAIThinking = () => {
-        setVoiceStatus("thinking");
+        if (isLiveMode) {
+          setVoiceStatus("thinking");
+        }
       };
 
       const handlePlaybackStarted = () => {
-        setVoiceStatus("speaking");
+        if (isLiveMode) {
+          setVoiceStatus("speaking");
+        }
       };
 
       const handlePlaybackEnded = () => {
@@ -505,7 +501,7 @@ export default function AICoachPage() {
         setSuggestedPillar({ suggested: data.suggested, confidence: data.confidence });
       };
 
-      // Attach event listeners for UI updates only
+      // Attach event listeners
       voiceEventBus.on('transcription.completed', handleTranscriptionCompleted);
       voiceEventBus.on('transcription.error', handleTranscriptionError);
       voiceEventBus.on('ai.thinking', handleAIThinking);
@@ -543,40 +539,51 @@ export default function AICoachPage() {
     }
   }, [user, profile, language, chatPrefs.prefs.coachGender, currentLanguage, isLiveMode, chatPrefs.prefs.handsFreeListening]);
 
-  // Toggle listening using VoiceCoachOrchestrator
+  // Toggle listening for VOICE-TO-TEXT INPUT ONLY (not full conversation)
   const toggleListening = useCallback(async () => {
-    if (!orchestratorRef.current) {
-      console.error("[AI Coach] Orchestrator not initialized");
-      setConnectionError("Voice system not ready. Please wait a moment and try again.");
-      return;
-    }
-
-    if (!isOrchestratorReady) {
-      console.error("[AI Coach] Orchestrator not ready yet");
-      setConnectionError("Voice system is still initializing. Please wait...");
-      return;
-    }
-
-    if (listening) {
-      console.log("[AI Coach] 🛑 Stopping listening...");
-      orchestratorRef.current.stopConversation();
+    if (listening || isTranscribing) {
+      // Stop transcription
+      console.log("[AI Coach] 🛑 Stopping voice-to-text capture...");
+      voiceEventBus.emit('audio.capture.stopped');
       setListening(false);
+      setIsTranscribing(false);
       setVoiceStatus("idle");
     } else {
       try {
-        console.log("[AI Coach] 🎤 Starting listening...");
-        await orchestratorRef.current.startConversation();
+        console.log("[AI Coach] 🎤 Starting voice-to-text capture...");
+        
+        // Import and use AudioCapture + Transcription services directly
+        // WITHOUT the full orchestrator pipeline
+        const { AudioCaptureService } = await import('@/services/voice/audioCaptureService');
+        const { TranscriptionService } = await import('@/services/voice/transcriptionService');
+        
+        // Create single-use instances for this transcription
+        const audioCapture = new AudioCaptureService();
+        const transcription = new TranscriptionService();
+        
+        // Start recording
+        await audioCapture.startRecording();
         setListening(true);
+        setIsTranscribing(true);
         setVoiceStatus("listening");
         setConnectionError(null);
+        
+        // Stop after 10 seconds automatically (voice-to-text shouldn't be super long)
+        setTimeout(() => {
+          if (listening) {
+            audioCapture.stopRecording();
+          }
+        }, 10000);
+        
       } catch (error) {
-        console.error("[AI Coach] ❌ Failed to start listening:", error);
+        console.error("[AI Coach] ❌ Failed to start voice-to-text:", error);
         setConnectionError(error instanceof Error ? error.message : "Could not access microphone. Please check permissions.");
         setListening(false);
+        setIsTranscribing(false);
         setVoiceStatus("idle");
       }
     }
-  }, [listening, isOrchestratorReady]);
+  }, [listening, isTranscribing]);
 
   const startLiveMode = async () => {
     if (!orchestratorRef.current) {
