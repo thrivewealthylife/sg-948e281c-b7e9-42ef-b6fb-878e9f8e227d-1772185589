@@ -185,10 +185,17 @@ export default function VoiceManagementPage() {
 
       const testText = `Hello, I'm ${voiceName}. I'm here to support you on your transformation journey with Thrive Wealthy Life.`;
 
+      // Get auth token
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        throw new Error("Not authenticated");
+      }
+
       const response = await fetch("/api/elevenlabs/tts", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${session.access_token}`
         },
         body: JSON.stringify({
           text: testText,
@@ -196,7 +203,11 @@ export default function VoiceManagementPage() {
         })
       });
 
-      if (!response.ok) throw new Error("Failed to generate test audio");
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        console.error("[Voice Test] API error:", errorData);
+        throw new Error(errorData.error || `API error: ${response.status}`);
+      }
 
       const audioBlob = await response.blob();
       const audioUrl = URL.createObjectURL(audioBlob);
@@ -225,9 +236,22 @@ export default function VoiceManagementPage() {
     } catch (error) {
       console.error("Error testing voice:", error);
       setPlayingVoice(null);
+      
+      // Detailed error message
+      let errorMessage = "Failed to test voice";
+      if (error instanceof Error) {
+        if (error.message.includes("not authenticated")) {
+          errorMessage = "Authentication required. Please refresh the page.";
+        } else if (error.message.includes("Premium")) {
+          errorMessage = "ElevenLabs TTS requires Premium subscription";
+        } else {
+          errorMessage = error.message;
+        }
+      }
+      
       toast({
         title: "Error",
-        description: "Failed to test voice",
+        description: errorMessage,
         variant: "destructive"
       });
     }
