@@ -384,13 +384,38 @@ export default function AICoachPage() {
 
       setInitialLoading(false);
       
-      // Initialize VoiceCoachOrchestrator
+      // Initialize voice services
       if (!orchestratorRef.current) {
-        console.log("[AI Coach] 🎤 Initializing Voice Coach Orchestrator...");
+        console.log("[AI Coach] 🎤 Initializing Voice Pipeline...");
+        
+        // Import and initialize services
+        import('@/services/voice/audioCaptureService').then(({ AudioCaptureService }) => {
+          import('@/services/voice/transcriptionService').then(({ TranscriptionService }) => {
+            import('@/services/voice/aiResponseService').then(({ AIResponseService }) => {
+              import('@/services/voice/ttsStreamingService').then(({ TTSStreamingService }) => {
+                import('@/services/voice/audioPlaybackService').then(({ AudioPlaybackService }) => {
+                  // Initialize all services (they auto-wire through event bus)
+                  new AudioCaptureService();
+                  new TranscriptionService();
+                  const aiResponse = new AIResponseService();
+                  new TTSStreamingService();
+                  new AudioPlaybackService();
+                  
+                  // Set user ID for AI context
+                  aiResponse.setUserId(user.id);
+                  
+                  console.log("[AI Coach] ✅ Voice services initialized");
+                });
+              });
+            });
+          });
+        });
+        
+        // Initialize orchestrator
         const orchestrator = new VoiceCoachOrchestrator(currentLanguage, chatPrefs.prefs.coachGender);
         orchestratorRef.current = orchestrator;
         
-        // Wait for initialization to complete
+        // Wait for initialization
         orchestrator['initPromise']?.then(() => {
           console.log("[AI Coach] ✅ Orchestrator ready");
           setIsOrchestratorReady(true);
@@ -401,10 +426,9 @@ export default function AICoachPage() {
         });
       }
 
-      // Define handlers for cleanup - SIMPLIFIED: Just listen to final AI response
+      // Event handlers for UI updates only
       const handleTranscriptionCompleted = ({ text }: { text: string }) => {
-        console.log("[AI Coach] 📝 Transcription received:", text);
-        // Just show the user message in UI, don't manually send it
+        console.log("[AI Coach] 📝 Transcription:", text);
         const userMessage: AICoachMessage = {
           role: "user",
           content: text,
@@ -415,8 +439,7 @@ export default function AICoachPage() {
       };
 
       const handleAICompleted = ({ fullText }: { fullText: string }) => {
-        console.log("[AI Coach] 🤖 AI response completed:", fullText.substring(0, 50));
-        // Show assistant message in UI
+        console.log("[AI Coach] 🤖 AI response:", fullText.substring(0, 50));
         const assistantMessage: AICoachMessage = {
           role: "assistant",
           content: fullText,
@@ -440,12 +463,10 @@ export default function AICoachPage() {
       };
 
       const handleAIThinking = () => {
-        console.log("[AI Coach] 🤔 AI thinking...");
         setVoiceStatus("thinking");
       };
 
       const handlePlaybackStarted = () => {
-        console.log("[AI Coach] 🔊 Playing AI response...");
         setVoiceStatus("speaking");
       };
 
@@ -464,32 +485,27 @@ export default function AICoachPage() {
       };
 
       const handleEmotionDetected = (data: any) => {
-        console.log("[AI Coach] 😊 Emotion detected:", data.emotion);
         setCurrentEmotion({ emotion: data.emotion, confidence: data.confidence });
       };
 
       const handleLanguageDetected = (data: any) => {
-        console.log("[AI Coach] 🌍 Language detected:", data.language);
         setCurrentLanguage(data.language);
       };
 
       const handleVoiceChanged = (data: any) => {
-        console.log("[AI Coach] 🎤 Voice changed:", data.persona.name);
         setCurrentVoice(data.persona);
       };
 
       const handlePillarSwitched = (data: any) => {
-        console.log("[AI Coach] 🎯 Pillar switched:", data.pillar.name);
         setCurrentPillar(data.pillar);
         setSuggestedPillar(null);
       };
 
       const handlePillarSuggested = (data: any) => {
-        console.log("[AI Coach] 💡 Pillar suggested:", data.suggested);
         setSuggestedPillar({ suggested: data.suggested, confidence: data.confidence });
       };
 
-      // Attach listeners - UPDATED: Listen to ai.completed instead of manually sending
+      // Attach event listeners for UI updates only
       voiceEventBus.on('transcription.completed', handleTranscriptionCompleted);
       voiceEventBus.on('transcription.error', handleTranscriptionError);
       voiceEventBus.on('ai.thinking', handleAIThinking);
@@ -504,7 +520,7 @@ export default function AICoachPage() {
       voiceEventBus.on('pillar.suggested', handlePillarSuggested);
       
       return () => {
-        // Detach listeners
+        // Cleanup event listeners
         voiceEventBus.off('transcription.completed', handleTranscriptionCompleted);
         voiceEventBus.off('transcription.error', handleTranscriptionError);
         voiceEventBus.off('ai.thinking', handleAIThinking);
