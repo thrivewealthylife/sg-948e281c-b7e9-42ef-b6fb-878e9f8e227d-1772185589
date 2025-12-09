@@ -14,7 +14,8 @@ import {
   Brain,
   Zap,
   ChevronRight,
-  ChevronLeft
+  ChevronLeft,
+  Loader2
 } from "lucide-react";
 import { pipelineFlowService } from "@/services/pipelineFlowService";
 import type { PipelineSessionWithPipeline } from "@/services/pipelineFlowService";
@@ -84,53 +85,69 @@ export default function HomePage() {
   const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
   const [api, setApi] = useState<CarouselApi>();
   const [mounted, setMounted] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
 
   // Prevent hydration errors from time-based content
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Redirect non-authenticated users immediately
+  // Improved redirect logic with timeout protection
   useEffect(() => {
-    if (!authLoading && !user) {
-      router.replace("/onboarding");
-    }
-  }, [authLoading, user, router]);
+    // Only redirect if auth is done loading AND we have no user
+    if (!authLoading && !user && !redirecting) {
+      console.log("[HomePage] No user found after auth loaded, redirecting to onboarding");
+      setRedirecting(true);
+      
+      // Add small delay to prevent flash
+      const timer = setTimeout(() => {
+        router.replace("/onboarding");
+      }, 100);
 
-  // Load data only after user is confirmed
-  useEffect(() => {
-    if (user?.id && !dataLoading) {
-      loadDailyProgramData();
+      return () => clearTimeout(timer);
     }
+  }, [authLoading, user, router, redirecting]);
+
+  // Load data with timeout protection
+  useEffect(() => {
+    if (!user?.id || dataLoading) return;
+
+    const loadWithTimeout = async () => {
+      setDataLoading(true);
+      
+      // Set a timeout to prevent infinite loading
+      const timeout = setTimeout(() => {
+        console.warn("[HomePage] Data loading timed out, using defaults");
+        setDataLoading(false);
+      }, 5000);
+
+      try {
+        const [active, today] = await Promise.all([
+          pipelineFlowService.getActiveSessions(user.id).catch(() => []),
+          pipelineFlowService.getTodayStats(user.id).catch(() => ({
+            sessionsCompleted: 0,
+            minutesInvested: 0,
+          })),
+        ]);
+
+        clearTimeout(timeout);
+        setActiveSessions(active);
+        setTodayStats({
+          completedSessions: today.sessionsCompleted,
+          totalMinutes: today.minutesInvested,
+          streak: 0,
+          weekProgress: 0,
+        });
+      } catch (error) {
+        console.error("Error loading data:", error);
+      } finally {
+        clearTimeout(timeout);
+        setDataLoading(false);
+      }
+    };
+
+    loadWithTimeout();
   }, [user?.id]);
-
-  const loadDailyProgramData = async () => {
-    if (!user?.id) return;
-
-    setDataLoading(true);
-    try {
-      // Load data in parallel for faster loading
-      const [active, today] = await Promise.all([
-        pipelineFlowService.getActiveSessions(user.id).catch(() => []),
-        pipelineFlowService.getTodayStats(user.id).catch(() => ({
-          sessionsCompleted: 0,
-          minutesInvested: 0,
-        })),
-      ]);
-
-      setActiveSessions(active);
-      setTodayStats({
-        completedSessions: today.sessionsCompleted,
-        totalMinutes: today.minutesInvested,
-        streak: 0,
-        weekProgress: 0,
-      });
-    } catch (error) {
-      console.error("Error loading daily program data:", error);
-    } finally {
-      setDataLoading(false);
-    }
-  };
 
   const getJourneyTitle = (journeyName: string): string => {
     switch (journeyName) {
@@ -329,8 +346,8 @@ export default function HomePage() {
     };
   };
 
-  // Show minimal loading for auth only
-  if (authLoading) {
+  // Show minimal loading only during auth
+  if (authLoading || redirecting) {
     return (
       <AppLayout>
         <div className="container max-w-7xl mx-auto px-3 py-5 space-y-8">
@@ -341,9 +358,18 @@ export default function HomePage() {
     );
   }
 
-  // If not authenticated, show nothing (redirect will happen)
+  // If no user and not loading, show nothing (redirect will happen)
   if (!user) {
-    return null;
+    return (
+      <AppLayout>
+        <div className="container max-w-7xl mx-auto px-3 py-5 flex items-center justify-center min-h-[60vh]">
+          <div className="text-center space-y-4">
+            <Loader2 className="h-8 w-8 animate-spin mx-auto text-brand-primary" />
+            <p className="text-muted-foreground">{t('common.loading', "Loading...")}</p>
+          </div>
+        </div>
+      </AppLayout>
+    );
   }
 
   const greeting = getGreeting();

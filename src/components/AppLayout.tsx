@@ -154,7 +154,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   const { user, profile, logout, loading, refreshProfile } = useUniversalAuth();
   const isOnline = useOnlineStatus();
   const { t, language, dir } = useI18n();
-  const [loadingTimedOut, setLoadingTimedOut] = useState(false);
   const [isRefreshingProfile, setIsRefreshingProfile] = useState(false);
   const { toast } = useToast();
 
@@ -184,26 +183,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
       label: t('nav.journal'),
     },
   ];
-
-  // Reduce timeout to show content faster
-  useEffect(() => {
-    let timer: NodeJS.Timeout | null = null;
-    if (loading && !user) {
-      timer = setTimeout(() => {
-        setLoadingTimedOut(true);
-      }, 5000);
-    } else {
-      setLoadingTimedOut(false);
-    }
-    return () => {
-      if (timer) clearTimeout(timer);
-    };
-  }, [loading, user]);
-
-  const handleRetry = () => {
-    setLoadingTimedOut(false);
-    refreshProfile();
-  };
 
   const handleRefreshProfile = async () => {
     if (!user || isRefreshingProfile) return;
@@ -360,25 +339,12 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     router.push("/login");
   };
 
-  if (loading && !user) {
+  // Simple loading indicator - no redirects
+  if (loading) {
     return (
       <div className="min-h-screen w-full flex flex-col items-center justify-center bg-background text-foreground" dir={dir}>
-        {loadingTimedOut ? (
-           <div className="text-center p-4">
-             <AlertTriangle className="mx-auto h-12 w-12 text-destructive" />
-             <h2 className="mt-4 text-xl font-semibold">{t('loading.takingLonger', "Loading is taking longer than expected")}</h2>
-             <p className="mt-2 text-muted-foreground">{t('loading.checkConnection', "Please check your connection and try refreshing.")}</p>
-             <Button onClick={handleRetry} className="mt-6">
-               <RefreshCw className="mr-2 h-4 w-4" />
-               {t('common.retry', "Retry")}
-             </Button>
-           </div>
-        ) : (
-          <>
-            <Loader2 className="h-10 w-10 animate-spin text-brand-primary" />
-            <p className="mt-4 text-muted-foreground">{t('common.loading', "Loading...")}</p>
-          </>
-        )}
+        <Loader2 className="h-10 w-10 animate-spin text-brand-primary" />
+        <p className="mt-4 text-muted-foreground">{t('common.loading', "Loading...")}</p>
       </div>
     );
   }

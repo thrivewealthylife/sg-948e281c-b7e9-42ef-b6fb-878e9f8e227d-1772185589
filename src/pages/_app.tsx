@@ -10,82 +10,101 @@ import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { useEffect, useState } from "react";
 import { initialize as initializeAuth } from "@/lib/universal-auth";
 import { initializePreloading } from "@/lib/preload";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 import SEO from "@/components/SEO";
 
 function AuthInitializer({ children }: { children: React.ReactNode }) {
-  // We don't block rendering anymore - we let the app render in 'loading' state
-  // This eliminates the white screen on initial load
+  const [authReady, setAuthReady] = useState(false);
+
   useEffect(() => {
-    console.log("[AuthInitializer] Starting auth initialization...");
+    console.log("[AuthInitializer] Starting non-blocking auth initialization...");
     
-    // Run initialization in background
+    // Set a timeout to ensure we don't wait forever
+    const timeout = setTimeout(() => {
+      console.warn("[AuthInitializer] Auth initialization timed out, continuing anyway");
+      setAuthReady(true);
+    }, 3000); // 3 second max wait
+    
+    // Run initialization in background without blocking
     initializeAuth()
       .then(() => {
         console.log("[AuthInitializer] Auth initialization complete");
+        clearTimeout(timeout);
+        setAuthReady(true);
         // Start preloading resources once auth is settled
-        initializePreloading();
+        requestIdleCallback(() => {
+          initializePreloading();
+        });
       })
       .catch((error: any) => {
         console.error("[AuthInitializer] Initialization failed:", error);
+        clearTimeout(timeout);
+        setAuthReady(true); // Continue even on error
       });
+
+    return () => clearTimeout(timeout);
   }, []);
 
-  // Render children immediately so skeleton UIs can show
+  // Render children immediately - let UniversalAuthProvider handle loading states
   return <>{children}</>;
 }
 
-
 function MyApp({ Component, pageProps }: AppProps) {
-  // Register service worker with improved error handling
+  // Register service worker with improved error handling and non-blocking
   useEffect(() => {
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      // Wait a bit before registering to ensure app is fully loaded
-      const registerSW = async () => {
-        try {
-          const registration = await navigator.serviceWorker.register("/service-worker.js", { 
-            scope: "/",
-            type: "classic" // Explicitly use classic type
-          });
-          
-          console.log("[PWA] Service Worker registered successfully:", registration.scope);
-
-          // Check for updates periodically
-          const updateInterval = setInterval(() => {
-            registration.update().catch((err) => {
-              console.warn("[PWA] Update check failed:", err);
+      // Defer service worker registration to not block initial render
+      const registerSW = () => {
+        // Use requestIdleCallback to register during idle time
+        const register = async () => {
+          try {
+            const registration = await navigator.serviceWorker.register("/service-worker.js", { 
+              scope: "/",
+              type: "classic"
             });
-          }, 60000); // Check every minute
+            
+            console.log("[PWA] Service Worker registered successfully:", registration.scope);
 
-          // Listen for updates
-          registration.addEventListener("updatefound", () => {
-            const newWorker = registration.installing;
-            if (newWorker) {
-              newWorker.addEventListener("statechange", () => {
-                if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-                  console.log("[PWA] New version available!");
-                  
-                  // Optional: Show update notification to user
-                  if (confirm("A new version is available! Reload to update?")) {
-                    newWorker.postMessage({ type: "SKIP_WAITING" });
-                    window.location.reload();
-                  }
-                }
+            // Check for updates periodically
+            const updateInterval = setInterval(() => {
+              registration.update().catch((err) => {
+                console.warn("[PWA] Update check failed:", err);
               });
-            }
-          });
+            }, 60000); // Check every minute
 
-          // Cleanup interval on unmount
-          return () => clearInterval(updateInterval);
-        } catch (error) {
-          // Log error but don't crash the app
-          console.warn("[PWA] Service Worker registration failed:", error);
-          // Continue without PWA functionality
+            // Listen for updates
+            registration.addEventListener("updatefound", () => {
+              const newWorker = registration.installing;
+              if (newWorker) {
+                newWorker.addEventListener("statechange", () => {
+                  if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+                    console.log("[PWA] New version available!");
+                    
+                    // Optional: Show update notification to user
+                    if (confirm("A new version is available! Reload to update?")) {
+                      newWorker.postMessage({ type: "SKIP_WAITING" });
+                      window.location.reload();
+                    }
+                  }
+                });
+              }
+            });
+
+            return () => clearInterval(updateInterval);
+          } catch (error) {
+            console.warn("[PWA] Service Worker registration failed:", error);
+          }
+        };
+
+        if ('requestIdleCallback' in window) {
+          requestIdleCallback(() => register());
+        } else {
+          setTimeout(register, 2000); // Fallback for browsers without requestIdleCallback
         }
       };
 
-      // Register after a short delay to ensure proper initialization
-      const timer = setTimeout(registerSW, 1000);
+      registerSW();
       
       // Handle service worker updates
       let refreshing = false;
@@ -99,14 +118,13 @@ function MyApp({ Component, pageProps }: AppProps) {
       navigator.serviceWorker.addEventListener("controllerchange", handleControllerChange);
 
       return () => {
-        clearTimeout(timer);
         navigator.serviceWorker.removeEventListener("controllerchange", handleControllerChange);
       };
     }
   }, []);
 
   return (
-    <>
+    <ErrorBoundary>
       <SEO />
       <ThemeProvider
         attribute="class"
@@ -126,7 +144,7 @@ function MyApp({ Component, pageProps }: AppProps) {
           </CurrencyProvider>
         </I18nProvider>
       </ThemeProvider>
-    </>
+    </ErrorBoundary>
   );
 }
 

@@ -8,6 +8,7 @@ import {
 } from "@/lib/super-admin";
 import type { User, Session } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import { withTimeout } from "./performance";
 
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 
