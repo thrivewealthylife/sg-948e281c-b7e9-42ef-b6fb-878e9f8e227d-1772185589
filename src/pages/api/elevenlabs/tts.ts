@@ -173,7 +173,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             style,
             use_speaker_boost
           },
-          ...(speed !== 1.0 && { speed })
+          speed
         })
       }
     );
