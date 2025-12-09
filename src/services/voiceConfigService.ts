@@ -126,8 +126,12 @@ class VoiceConfigService {
       if (error) throw error;
 
       if (data) {
-        // Cast data to ensure it matches interface
-        const settings = data as unknown as TTSContextSettings;
+        // Cast data and ensure speed has a default value
+        const settings = {
+          ...data,
+          speed: data.speed ?? (context === 'meditation' ? 0.85 : 1.0)
+        } as TTSContextSettings;
+        
         this.settingsCache.set(context, settings);
         this.lastCacheTime = Date.now();
         return settings;
