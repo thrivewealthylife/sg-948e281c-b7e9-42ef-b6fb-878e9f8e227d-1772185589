@@ -19,10 +19,10 @@ interface VoiceConfig {
   context: string;
   gender: string;
   voice_id: string;
-  voice_name: string;
-  voice_description: string;
-  is_default: boolean;
-  is_active: boolean;
+  voice_name: string | null;
+  voice_description: string | null;
+  is_default: boolean | null;
+  is_active: boolean | null;
 }
 
 const LANGUAGES = [
@@ -83,7 +83,7 @@ export default function VoiceManagementPage() {
         .order("gender", { ascending: true });
 
       if (error) throw error;
-      setVoiceConfigs(data || []);
+      setVoiceConfigs((data || []) as VoiceConfig[]);
     } catch (error) {
       console.error("Error loading voice configs:", error);
       toast({
@@ -166,10 +166,10 @@ export default function VoiceManagementPage() {
       context: config.context,
       gender: config.gender,
       voice_id: config.voice_id,
-      voice_name: config.voice_name,
+      voice_name: config.voice_name || "",
       voice_description: config.voice_description || "",
-      is_default: config.is_default,
-      is_active: config.is_active
+      is_default: config.is_default || false,
+      is_active: config.is_active !== false
     });
   };
 
@@ -261,7 +261,7 @@ export default function VoiceManagementPage() {
   }, {} as Record<string, VoiceConfig[]>);
 
   return (
-    <ProtectedRoute adminOnly>
+    <ProtectedRoute requireAdmin>
       <AppLayout>
         <div className="container mx-auto py-8 px-4 max-w-7xl">
           <div className="mb-8">
