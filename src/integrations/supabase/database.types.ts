@@ -4458,6 +4458,48 @@ export type Database = {
           },
         ]
       }
+      voice_configurations: {
+        Row: {
+          context: string
+          created_at: string | null
+          gender: string
+          id: string
+          is_active: boolean | null
+          is_default: boolean | null
+          language: string
+          updated_at: string | null
+          voice_description: string | null
+          voice_id: string
+          voice_name: string | null
+        }
+        Insert: {
+          context: string
+          created_at?: string | null
+          gender: string
+          id?: string
+          is_active?: boolean | null
+          is_default?: boolean | null
+          language: string
+          updated_at?: string | null
+          voice_description?: string | null
+          voice_id: string
+          voice_name?: string | null
+        }
+        Update: {
+          context?: string
+          created_at?: string | null
+          gender?: string
+          id?: string
+          is_active?: boolean | null
+          is_default?: boolean | null
+          language?: string
+          updated_at?: string | null
+          voice_description?: string | null
+          voice_id?: string
+          voice_name?: string | null
+        }
+        Relationships: []
+      }
       webhooks: {
         Row: {
           created_at: string | null
