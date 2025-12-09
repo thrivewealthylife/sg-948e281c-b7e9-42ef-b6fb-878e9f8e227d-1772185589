@@ -25,6 +25,7 @@ import { useRouter } from "next/router";
 import { transformationJourneysService } from "@/services/transformationJourneysService";
 import type { Database } from "@/integrations/supabase/types";
 import { useI18n } from "@/contexts/I18nContext";
+import Image from "next/image";
 
 // Use Database type for Journey
 type Journey = Database["public"]["Tables"]["transformation_journeys"]["Row"];
@@ -151,11 +152,16 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                       {/* Background Image or Gradient Fallback */}
                       <div className="absolute inset-0 z-0">
                         {journey.cover_image_url ? (
-                          <img 
-                            src={journey.cover_image_url} 
-                            alt={journey.title}
-                            className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                          />
+                          <div className="relative w-full h-full">
+                            <Image 
+                              src={journey.cover_image_url} 
+                              alt={journey.title}
+                              fill
+                              className="object-cover transition-transform duration-700 group-hover:scale-110"
+                              sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                              priority={false}
+                            />
+                          </div>
                         ) : (
                           <div className={`w-full h-full bg-gradient-to-br ${journey.gradient || "from-primary to-secondary"}`} />
                         )}
@@ -259,7 +265,13 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                   <div className={`p-4 rounded-2xl shadow-xl relative overflow-hidden ${!selectedJourney.cover_image_url ? `bg-gradient-to-br ${selectedJourney.gradient || "from-primary to-secondary"}` : ""}`}>
                     {selectedJourney.cover_image_url && (
                        <div className="absolute inset-0">
-                         <img src={selectedJourney.cover_image_url} className="w-full h-full object-cover opacity-50" alt="" />
+                         <Image 
+                           src={selectedJourney.cover_image_url} 
+                           alt={selectedJourney.title}
+                           fill
+                           className="object-cover opacity-50" 
+                           sizes="100vw"
+                         />
                          <div className="absolute inset-0 bg-black/30" />
                        </div>
                     )}
@@ -382,7 +394,13 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                       <div className={`p-3 rounded-xl shadow-lg relative overflow-hidden ${!journey.cover_image_url ? `bg-gradient-to-br ${journey.gradient || "from-primary to-secondary"}` : ""}`}>
                         {journey.cover_image_url && (
                           <div className="absolute inset-0">
-                            <img src={journey.cover_image_url} className="w-full h-full object-cover opacity-60" alt="" />
+                            <Image 
+                              src={journey.cover_image_url} 
+                              alt={journey.title}
+                              fill
+                              className="object-cover opacity-60"
+                              sizes="(max-width: 768px) 100vw, 50vw"
+                            />
                             <div className="absolute inset-0 bg-black/20" />
                           </div>
                         )}

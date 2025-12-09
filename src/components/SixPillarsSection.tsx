@@ -19,6 +19,7 @@ import { pillarsService, type Pillar, type PillarProgress } from "@/services/pil
 import { useRouter } from "next/router";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useI18n } from "@/contexts/I18nContext";
+import Image from "next/image";
 
 const PILLAR_ICONS: Record<string, React.ElementType> = {
   "master-your-mind": Brain,
@@ -157,11 +158,16 @@ export function SixPillarsSection() {
                     {/* Background Image or Gradient Fallback */}
                     <div className="absolute inset-0 z-0">
                       {pillar.cover_image_url ? (
-                        <img 
-                          src={pillar.cover_image_url} 
-                          alt={pillar.name}
-                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                        />
+                        <div className="relative w-full h-full">
+                          <Image 
+                            src={pillar.cover_image_url} 
+                            alt={pillar.name}
+                            fill
+                            className="object-cover transition-transform duration-700 group-hover:scale-110"
+                            sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                            priority={index < 3}
+                          />
+                        </div>
                       ) : (
                         <div className={`w-full h-full bg-gradient-to-br ${gradient}`} />
                       )}

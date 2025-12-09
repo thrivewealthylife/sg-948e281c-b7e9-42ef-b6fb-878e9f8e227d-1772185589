@@ -566,13 +566,14 @@ export default function PillarDetailPage() {
                             className="hover:border-brand-primary/50 transition-all cursor-pointer group flex items-center p-3 gap-4"
                             onClick={() => handleOpenPlayer(item, "meditation")}
                           >
-                            <div className="relative w-20 h-20 rounded-lg overflow-hidden flex-shrink-0 bg-muted">
+                            <div className="relative w-16 h-16 rounded-md overflow-hidden flex-shrink-0 bg-muted">
                               {item.image_url ? (
                                 <Image
                                   src={item.image_url}
                                   alt={item.title}
                                   fill
                                   className="object-cover transition-transform group-hover:scale-105"
+                                  sizes="64px"
                                 />
                               ) : (
                                 <div className="w-full h-full bg-gradient-to-br from-purple-500 via-indigo-500 to-blue-500 flex items-center justify-center">
@@ -620,6 +621,7 @@ export default function PillarDetailPage() {
                                   alt={item.title}
                                   fill
                                   className="object-cover transition-transform group-hover:scale-105"
+                                  sizes="80px"
                                 />
                               ) : (
                                 <div className="w-full h-full bg-gradient-to-br from-blue-500 via-sky-500 to-cyan-500 flex items-center justify-center">
@@ -661,6 +663,7 @@ export default function PillarDetailPage() {
                                   alt={item.title}
                                   fill
                                   className="object-cover transition-transform group-hover:scale-105"
+                                  sizes="80px"
                                 />
                               ) : (
                                 <div className="w-full h-full bg-gradient-to-br from-green-500 via-emerald-500 to-teal-500 flex items-center justify-center">
@@ -708,6 +711,7 @@ export default function PillarDetailPage() {
                                   alt={item.title}
                                   fill
                                   className="object-cover transition-transform group-hover:scale-105"
+                                  sizes="80px"
                                 />
                               ) : (
                                 <div className="w-full h-full bg-gradient-to-br from-amber-500 via-orange-500 to-red-500 flex items-center justify-center">

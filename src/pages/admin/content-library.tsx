@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
+import Image from "next/image";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/AppLayout";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
@@ -645,10 +646,12 @@ export default function ContentLibraryAdminPage() {
                         <CardHeader className="p-0">
                           <div className="relative h-48 w-full overflow-hidden">
                             {journey.cover_image_url ? (
-                              <img
+                              <Image
                                 src={journey.cover_image_url}
                                 alt={journey.title}
-                                className="h-full w-full object-cover"
+                                fill
+                                className="object-cover"
+                                sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                               />
                             ) : (
                               <div className={`h-full w-full bg-gradient-to-br ${journey.gradient} flex items-center justify-center text-white/80`}>
@@ -769,10 +772,12 @@ export default function ContentLibraryAdminPage() {
                         <CardHeader className="p-0">
                           <div className="relative h-40 w-full overflow-hidden">
                             {cat.cover_image_url ? (
-                              <img
+                              <Image
                                 src={cat.cover_image_url}
                                 alt={cat.name}
-                                className="h-full w-full object-cover"
+                                fill
+                                className="object-cover"
+                                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                               />
                             ) : (
                               <div className="h-full w-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center text-white/80">
@@ -879,7 +884,7 @@ export default function ContentLibraryAdminPage() {
                                     <div className="flex items-center gap-3">
                                       <div className="w-12 h-12 rounded-lg overflow-hidden">
                                         {cat.cover_image_url ? (
-                                          <img src={cat.cover_image_url} alt={cat.name} className="w-full h-full object-cover" />
+                                          <Image src={cat.cover_image_url} alt={cat.name} fill className="object-cover" sizes="48px" />
                                         ) : (
                                           <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500" />
                                         )}
@@ -906,7 +911,7 @@ export default function ContentLibraryAdminPage() {
                                         <div key={m.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors">
                                           <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
                                             {m.image_url ? (
-                                              <img src={m.image_url} alt={m.title} className="w-full h-full object-cover" />
+                                              <Image src={m.image_url} alt={m.title} fill className="object-cover" sizes="64px" />
                                             ) : (
                                               <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500" />
                                             )}
@@ -972,7 +977,7 @@ export default function ContentLibraryAdminPage() {
                                     <div key={m.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card">
                                       <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
                                         {m.image_url ? (
-                                          <img src={m.image_url} alt={m.title} className="w-full h-full object-cover" />
+                                          <Image src={m.image_url} alt={m.title} fill className="object-cover" sizes="64px" />
                                         ) : (
                                           <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500" />
                                         )}
@@ -1031,7 +1036,7 @@ export default function ContentLibraryAdminPage() {
                                     <div className="flex items-center gap-3">
                                       <div className="w-12 h-12 rounded-lg overflow-hidden">
                                         {cat.cover_image_url ? (
-                                          <img src={cat.cover_image_url} alt={cat.name} className="w-full h-full object-cover" />
+                                          <Image src={cat.cover_image_url} alt={cat.name} fill className="object-cover" sizes="48px" />
                                         ) : (
                                           <div className="w-full h-full bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400" />
                                         )}
@@ -1058,7 +1063,7 @@ export default function ContentLibraryAdminPage() {
                                         <div key={g.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors">
                                           <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
                                             {g.image_url ? (
-                                              <img src={g.image_url} alt={g.prompt} className="w-full h-full object-cover" />
+                                              <Image src={g.image_url} alt={g.prompt} fill className="object-cover" sizes="64px" />
                                             ) : (
                                               <div className="w-full h-full bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400" />
                                             )}
@@ -1109,7 +1114,7 @@ export default function ContentLibraryAdminPage() {
                                     <div key={g.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card">
                                       <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
                                         {g.image_url ? (
-                                          <img src={g.image_url} alt={g.prompt} className="w-full h-full object-cover" />
+                                          <Image src={g.image_url} alt={g.prompt} fill className="object-cover" sizes="64px" />
                                         ) : (
                                           <div className="w-full h-full bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400" />
                                         )}
@@ -1168,7 +1173,7 @@ export default function ContentLibraryAdminPage() {
                                     <div className="flex items-center gap-3">
                                       <div className="w-12 h-12 rounded-lg overflow-hidden">
                                         {cat.cover_image_url ? (
-                                          <img src={cat.cover_image_url} alt={cat.name} className="w-full h-full object-cover" />
+                                          <Image src={cat.cover_image_url} alt={cat.name} fill className="object-cover" sizes="48px" />
                                         ) : (
                                           <div className="w-full h-full bg-gradient-to-br from-purple-400 to-indigo-500" />
                                         )}
@@ -1195,7 +1200,7 @@ export default function ContentLibraryAdminPage() {
                                         <div key={v.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors">
                                           <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
                                             {v.image_url ? (
-                                              <img src={v.image_url} alt={v.title} className="w-full h-full object-cover" />
+                                              <Image src={v.image_url} alt={v.title} fill className="object-cover" sizes="64px" />
                                             ) : (
                                               <div className="w-full h-full bg-gradient-to-br from-purple-400 to-indigo-500" />
                                             )}
@@ -1246,7 +1251,7 @@ export default function ContentLibraryAdminPage() {
                                     <div key={v.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card">
                                       <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
                                         {v.image_url ? (
-                                          <img src={v.image_url} alt={v.title} className="w-full h-full object-cover" />
+                                          <Image src={v.image_url} alt={v.title} fill className="object-cover" sizes="64px" />
                                         ) : (
                                           <div className="w-full h-full bg-gradient-to-br from-purple-400 to-indigo-500" />
                                         )}
@@ -1380,7 +1385,7 @@ export default function ContentLibraryAdminPage() {
                                       <div key={m.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card">
                                         <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
                                           {m.image_url ? (
-                                            <img src={m.image_url} alt={m.title} className="w-full h-full object-cover" />
+                                            <Image src={m.image_url} alt={m.title} fill className="object-cover" sizes="64px" />
                                           ) : (
                                             <div className="w-full h-full bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500" />
                                           )}
@@ -1448,7 +1453,7 @@ export default function ContentLibraryAdminPage() {
                                       <div key={g.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card">
                                         <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
                                           {g.image_url ? (
-                                            <img src={g.image_url} alt={g.prompt} className="w-full h-full object-cover" />
+                                            <Image src={g.image_url} alt={g.prompt} fill className="object-cover" sizes="64px" />
                                           ) : (
                                             <div className="w-full h-full bg-gradient-to-br from-rose-500 via-pink-500 to-orange-400" />
                                           )}
@@ -1515,7 +1520,7 @@ export default function ContentLibraryAdminPage() {
                                       <div key={v.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card">
                                         <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
                                           {v.image_url ? (
-                                            <img src={v.image_url} alt={v.title} className="w-full h-full object-cover" />
+                                            <Image src={v.image_url} alt={v.title} fill className="object-cover" sizes="64px" />
                                           ) : (
                                             <div className="w-full h-full bg-gradient-to-br from-purple-400 to-indigo-500" />
                                           )}
