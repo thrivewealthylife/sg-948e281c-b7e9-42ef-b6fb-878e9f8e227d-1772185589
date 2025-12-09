@@ -191,6 +191,8 @@ export default function VoiceManagementPage() {
         throw new Error("Not authenticated");
       }
 
+      console.log('[Voice Test] Fetching TTS audio...', { voiceId, voiceName });
+
       const response = await fetch("/api/elevenlabs/tts", {
         method: "POST",
         headers: {
@@ -209,32 +211,111 @@ export default function VoiceManagementPage() {
         throw new Error(errorData.error || `API error: ${response.status}`);
       }
 
-      const audioBlob = await response.blob();
-      const audioUrl = URL.createObjectURL(audioBlob);
-      const audio = new Audio(audioUrl);
-      
-      audio.onended = () => {
-        setPlayingVoice(null);
-        setCurrentAudio(null);
-        URL.revokeObjectURL(audioUrl);
-      };
+      console.log('[Voice Test] ✅ API response received, creating audio blob...');
 
+      // Get audio blob from response
+      const audioBlob = await response.blob();
+      console.log('[Voice Test] Audio blob created:', { 
+        size: audioBlob.size, 
+        type: audioBlob.type 
+      });
+
+      // Validate blob
+      if (audioBlob.size === 0) {
+        throw new Error("Received empty audio data");
+      }
+
+      if (!audioBlob.type.includes('audio')) {
+        console.warn('[Voice Test] Unexpected content type:', audioBlob.type);
+      }
+
+      // Create blob URL
+      const audioUrl = URL.createObjectURL(audioBlob);
+      console.log('[Voice Test] Blob URL created:', audioUrl);
+
+      // Create audio element
+      const audio = new Audio();
+      
+      // Set up error handler BEFORE setting src
       audio.onerror = (e) => {
-        console.error("[Voice Test] Audio playback error:", e);
+        console.error("[Voice Test] Audio element error:", {
+          error: audio.error,
+          code: audio.error?.code,
+          message: audio.error?.message,
+          networkState: audio.networkState,
+          readyState: audio.readyState
+        });
+        
         setPlayingVoice(null);
         setCurrentAudio(null);
         URL.revokeObjectURL(audioUrl);
+        
+        // Get human-readable error message
+        let errorMessage = "Failed to play audio preview";
+        if (audio.error) {
+          switch (audio.error.code) {
+            case MediaError.MEDIA_ERR_ABORTED:
+              errorMessage = "Audio playback was aborted";
+              break;
+            case MediaError.MEDIA_ERR_NETWORK:
+              errorMessage = "Network error while loading audio";
+              break;
+            case MediaError.MEDIA_ERR_DECODE:
+              errorMessage = "Audio format not supported or corrupted";
+              break;
+            case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
+              errorMessage = "Audio format not supported by browser";
+              break;
+          }
+        }
+        
         toast({
-          title: "Error",
-          description: "Failed to play audio preview",
+          title: "Audio Error",
+          description: errorMessage,
           variant: "destructive"
         });
       };
+      
+      audio.onended = () => {
+        console.log('[Voice Test] ✅ Audio playback completed');
+        setPlayingVoice(null);
+        setCurrentAudio(null);
+        URL.revokeObjectURL(audioUrl);
+      };
+
+      audio.oncanplaythrough = () => {
+        console.log('[Voice Test] ✅ Audio ready to play');
+      };
+
+      // Set source and load
+      audio.src = audioUrl;
+      audio.load();
 
       setCurrentAudio(audio);
-      await audio.play();
-      
-      // ✅ Success - no toast needed, audio is playing
+
+      // Wait for audio to be ready before playing
+      await new Promise<void>((resolve, reject) => {
+        const playAudio = async () => {
+          try {
+            console.log('[Voice Test] Starting playback...');
+            await audio.play();
+            console.log('[Voice Test] ✅ Audio playing successfully');
+            resolve();
+          } catch (playError) {
+            console.error('[Voice Test] Play error:', playError);
+            reject(playError);
+          }
+        };
+
+        // Try to play when ready
+        if (audio.readyState >= 2) { // HAVE_CURRENT_DATA
+          playAudio();
+        } else {
+          audio.oncanplay = () => {
+            playAudio();
+          };
+        }
+      });
 
     } catch (error) {
       console.error("Error testing voice:", error);
