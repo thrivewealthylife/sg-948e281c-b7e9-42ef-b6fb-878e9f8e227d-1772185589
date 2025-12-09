@@ -45,6 +45,7 @@ export default function AICoachPage() {
 
   const [input, setInput] = useState("");
   const [listening, setListening] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
   const [isDrawerOpen, setDrawerOpen] = useState(false);
   const [isHistoryOpen, setHistoryOpen] = useState(false);

@@ -144,6 +144,14 @@ export class AudioPlaybackService {
   }
 
   /**
+   * Stop playback immediately (public method)
+   */
+  stop(): void {
+    this.handleStop();
+    voiceEventBus.emit('playback.stopped');
+  }
+
+  /**
    * Stop playback and clear queue
    */
   private handleStop(): void {
