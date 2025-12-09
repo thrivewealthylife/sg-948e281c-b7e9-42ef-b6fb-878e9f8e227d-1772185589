@@ -93,12 +93,15 @@ export class VoiceCoachOrchestrator {
     gender: 'male' | 'female'
   ): Promise<void> {
     try {
-      console.log(`[Orchestrator] Updating voice config: ${language}:${context}:${gender}`);
-      const voiceId = await voiceConfigService.getVoiceId(language, context, gender);
-      console.log(`[Orchestrator] Voice configured: ${voiceId}`);
+      console.log(`[Orchestrator] Fetching voice config from database: ${language}:${context}:${gender}`);
       
-      // Configure TTS service with new voice
+      // Get voice configuration from database
+      const voiceId = await voiceConfigService.getVoiceId(language, context, gender);
+      console.log(`[Orchestrator] Voice ID from database: ${voiceId}`);
+      
+      // Configure TTS service with database voice configuration
       if (this.ttsStreamingService) {
+        console.log(`[Orchestrator] Configuring TTS service with: ${language}:${context}:${gender}`);
         await this.ttsStreamingService.setVoiceConfig(language, context, gender);
       }
       
@@ -106,9 +109,20 @@ export class VoiceCoachOrchestrator {
       voiceEventBus.emit('voice.changed', { 
         persona: { voice_id: voiceId, language, context, gender }
       });
+      
+      console.log(`[Orchestrator] ✅ Voice configured from database: ${voiceId}`);
     } catch (error) {
-      console.error('[Orchestrator] Failed to update voice configuration:', error);
-      console.warn('[Orchestrator] Continuing with fallback voice');
+      console.error('[Orchestrator] Failed to fetch voice configuration from database:', error);
+      console.warn('[Orchestrator] Using fallback voice configuration');
+      
+      // If database fetch fails, still try to configure TTS with fallback
+      if (this.ttsStreamingService) {
+        try {
+          await this.ttsStreamingService.setVoiceConfig(language, context, gender);
+        } catch (ttsError) {
+          console.error('[Orchestrator] TTS fallback configuration also failed:', ttsError);
+        }
+      }
     }
   }
 
