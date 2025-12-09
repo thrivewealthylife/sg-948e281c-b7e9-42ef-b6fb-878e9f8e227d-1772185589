@@ -72,6 +72,9 @@ export default function AICoachPage() {
   const abortControllerRef = useRef<AbortController | null>(null);
   const messageQueueRef = useRef<string[]>([]);
   const isProcessingRef = useRef(false);
+  
+  // NEW: Add refs for event handlers to avoid dependency issues
+  const handleSendMessageRef = useRef<((message: string) => Promise<void>) | null>(null);
 
   useEffect(() => {
     if (!isLoading) {
@@ -345,6 +348,11 @@ export default function AICoachPage() {
     },
     [messages, user, profile, language, router, chatPrefs.prefs.coachGender, isLiveMode, listening]
   );
+  
+  // Update the ref whenever handleSendMessage changes
+  useEffect(() => {
+    handleSendMessageRef.current = handleSendMessage;
+  }, [handleSendMessage]);
 
   useEffect(() => {
     if (user && profile) {
@@ -392,13 +400,15 @@ export default function AICoachPage() {
           setConnectionError("Failed to initialize voice system. Voice features may not work.");
         });
         
-        // Setup event listeners for voice events
+        // Setup event listeners for voice events - USE REFS
         voiceEventBus.on('transcription.completed', ({ text }: { text: string }) => {
           console.log("[AI Coach] 📝 Transcription received:", text);
           setInput(text);
-          // Auto-send after brief delay
+          // Auto-send after brief delay - use ref to avoid stale closure
           setTimeout(() => {
-            handleSendMessage(text);
+            if (handleSendMessageRef.current) {
+              handleSendMessageRef.current(text);
+            }
           }, 500);
         });
 
@@ -465,23 +475,23 @@ export default function AICoachPage() {
     
     return () => {
       // Cleanup event listeners
-      voiceEventBus.off('transcription.completed', handleSendMessage as any);
-      voiceEventBus.off('transcription.error', setConnectionError as any);
-      voiceEventBus.off('ai.thinking', () => setVoiceStatus("thinking"));
-      voiceEventBus.off('playback.started', () => setVoiceStatus("speaking"));
-      voiceEventBus.off('playback.ended', () => setVoiceStatus("idle"));
-      voiceEventBus.off('emotion.detected', setCurrentEmotion as any);
-      voiceEventBus.off('language.detected', setCurrentLanguage as any);
-      voiceEventBus.off('voice.changed', setCurrentVoice as any);
-      voiceEventBus.off('pillar.switched', setCurrentPillar as any);
-      voiceEventBus.off('pillar.suggested', setSuggestedPillar as any);
+      voiceEventBus.off('transcription.completed');
+      voiceEventBus.off('transcription.error');
+      voiceEventBus.off('ai.thinking');
+      voiceEventBus.off('playback.started');
+      voiceEventBus.off('playback.ended');
+      voiceEventBus.off('emotion.detected');
+      voiceEventBus.off('language.detected');
+      voiceEventBus.off('voice.changed');
+      voiceEventBus.off('pillar.switched');
+      voiceEventBus.off('pillar.suggested');
       
       // Cleanup orchestrator
       if (orchestratorRef.current) {
         orchestratorRef.current.cleanup();
       }
     };
-  }, [user, profile, language, chatPrefs.prefs.coachGender, handleSendMessage, isLiveMode, chatPrefs.prefs.handsFreeListening]);
+  }, [user, profile, language, chatPrefs.prefs.coachGender, currentLanguage, isLiveMode, chatPrefs.prefs.handsFreeListening]);
 
   // Toggle listening using VoiceCoachOrchestrator
   const toggleListening = useCallback(async () => {
