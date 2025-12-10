@@ -12,6 +12,7 @@ import { Mic, MicOff, Volume2, Loader2, AlertCircle, Settings, Heart, Globe, Bra
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { unifiedAIBrain } from '@/services/unifiedAIBrain';
+import { useToast } from '@/hooks/use-toast';
 
 // Voice options for UI
 const VOICE_OPTIONS = {
@@ -31,6 +32,7 @@ const CONTEXT_OPTIONS = {
 } as const;
 
 export function VoiceCoach() {
+  const { toast } = useToast();
   const [isRecording, setIsRecording] = useState(false);
   const [status, setStatus] = useState<string>('idle');
   const [transcript, setTranscript] = useState<string>('');

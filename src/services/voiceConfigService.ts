@@ -27,57 +27,72 @@ export interface TTSContextSettings {
 const VOICE_CONTEXT_PRESETS: Record<string, TTSContextSettings> = {
   // CONVERSATION MODE - Natural, responsive dialogue
   conversation: {
+    id: 'conversation',
     context: 'conversation',
     stability: 0.50,
     similarity_boost: 0.75,
     style: 0.40,
     speed: 1.0,
     use_speaker_boost: true,
-    tone_instruction: "Speak naturally and conversationally, as if talking with a friend. Be warm, responsive, and engaging."
+    tone_instruction: "Speak naturally and conversationally, as if talking with a friend. Be warm, responsive, and engaging.",
+    preview_text: "Hi there! I'm here to chat and help you with whatever's on your mind.",
+    description: "Natural, responsive dialogue"
   },
   
   // COACHING MODE - Encouraging, motivational guidance
   coaching: {
+    id: 'coaching',
     context: 'coaching',
     stability: 0.60,
     similarity_boost: 0.75,
     style: 0.50,
     speed: 0.95,
     use_speaker_boost: true,
-    tone_instruction: "Speak with warmth and encouragement. Project confidence and motivation. Make the listener feel supported and capable."
+    tone_instruction: "Speak with warmth and encouragement. Project confidence and motivation. Make the listener feel supported and capable.",
+    preview_text: "You're doing great! Keep pushing forward, you have so much potential.",
+    description: "Encouraging, motivational guidance"
   },
   
   // MEDITATION MODE - Calm, slow, soothing
   meditation: {
+    id: 'meditation',
     context: 'meditation',
     stability: 0.70,
     similarity_boost: 0.75,
     style: 0.30,
     speed: 0.85,
     use_speaker_boost: false,
-    tone_instruction: "Speak with a soft, soothing, almost whisper-like quality. Emphasize calmness and serenity. Let your words flow like a gentle stream with spacious pauses."
+    tone_instruction: "Speak with a soft, soothing, almost whisper-like quality. Emphasize calmness and serenity. Let your words flow like a gentle stream with spacious pauses.",
+    preview_text: "Take a deep breath in... hold... and slowly exhale. Feel the tension leaving your body.",
+    description: "Calm, slow, soothing"
   },
 
   // EXERCISE MODE - Motivational, energetic
   exercise: {
+    id: 'exercise',
     context: 'exercise',
     stability: 0.55,
     similarity_boost: 0.75,
     style: 0.55,
     speed: 1.1,
     use_speaker_boost: true,
-    tone_instruction: "Speak with energy and enthusiasm. Encourage and motivate the listener to push through their workout."
+    tone_instruction: "Speak with energy and enthusiasm. Encourage and motivate the listener to push through their workout.",
+    preview_text: "Let's go! Give it everything you've got! You're stronger than you think!",
+    description: "Motivational, energetic"
   },
 
   // SLEEP MODE - Calm, soothing
   sleep: {
+    id: 'sleep',
     context: 'sleep',
     stability: 0.65,
     similarity_boost: 0.75,
     style: 0.35,
     speed: 0.9,
     use_speaker_boost: false,
-    tone_instruction: "Speak with a soft, gentle tone. Help the listener relax and drift off to sleep."
+    tone_instruction: "Speak with a soft, gentle tone. Help the listener relax and drift off to sleep.",
+    preview_text: "Let go of the day... relax your mind... drift into peaceful sleep.",
+    description: "Calm, soothing"
   }
 };
 
