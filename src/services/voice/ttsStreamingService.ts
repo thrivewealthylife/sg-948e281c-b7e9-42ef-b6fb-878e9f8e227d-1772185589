@@ -10,6 +10,7 @@
 
 import { voiceEventBus } from '../voiceEventBus';
 import type { TTSContextSettings } from '../voiceConfigService';
+import { supabase } from '@/integrations/supabase/client';
 
 export class TTSStreamingService {
   private textBuffer: string = '';
@@ -180,10 +181,17 @@ export class TTSStreamingService {
           style: this.contextSettings.style
         });
 
+        // Get auth token
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) {
+          throw new Error('No active session for TTS');
+        }
+
         const response = await fetch('/api/elevenlabs/tts', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`,
           },
           body: JSON.stringify({
             text: modifiedText,
@@ -199,7 +207,8 @@ export class TTSStreamingService {
         });
 
         if (!response.ok) {
-          throw new Error(`TTS synthesis failed: ${response.statusText}`);
+          const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+          throw new Error(`TTS synthesis failed: ${response.statusText} - ${JSON.stringify(errorData)}`);
         }
 
         const audioBuffer = await response.arrayBuffer();

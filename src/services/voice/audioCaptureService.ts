@@ -18,8 +18,8 @@ export class AudioCaptureService {
   private audioContext: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
   private silenceTimeout: NodeJS.Timeout | null = null;
-  private readonly SILENCE_THRESHOLD = 0.01; // Volume threshold for silence detection
-  private readonly SILENCE_DURATION = 2000; // Stop after 2 seconds of silence
+  private readonly SILENCE_THRESHOLD = 0.005; // Volume threshold for silence detection (lowered from 0.01)
+  private readonly SILENCE_DURATION = 1000; // Stop after 1 second of silence (reduced from 2000)
   private readonly MAX_RECORDING_DURATION = 30000; // Max 30 seconds
   private maxDurationTimeout: NodeJS.Timeout | null = null;
 
