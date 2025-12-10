@@ -119,13 +119,14 @@ export class VoiceCoachOrchestrator {
       console.log('[Orchestrator] 👤 User name:', this.userName);
       console.log('[Orchestrator] 🗣️ Current voice ID:', this.currentVoiceId);
       console.log('[Orchestrator] 🌍 Current language:', this.currentLanguage);
+      console.log('[Orchestrator] 🎯 Current context:', this.currentContext);
       
       const greeting = `Welcome ${this.userName}! How can I support you today?`;
       
       console.log('[Orchestrator] 💬 Greeting text:', greeting);
       
-      // 🎯 FIX: Call TTS directly instead of going through AI event bus
-      // This prevents loops and reduces concurrent requests
+      // 🎯 FIX: Use the SAME context settings as the conversation
+      // This ensures consistent voice tone/style
       
       console.log('[Orchestrator] 📡 Calling TTS service directly...');
       
@@ -135,17 +136,20 @@ export class VoiceCoachOrchestrator {
         throw new Error('No active session for TTS');
       }
       
-      // Get current context settings for voice tone
+      // 🎯 CRITICAL FIX: Get current context settings for consistent voice
       const contextSettings = await this.getCurrentContextSettings();
       
       console.log('[Orchestrator] 🎚️ Using context settings:', {
+        context: this.currentContext,
         stability: contextSettings.stability,
         similarity_boost: contextSettings.similarity_boost,
         style: contextSettings.style,
-        speed: contextSettings.speed
+        speed: contextSettings.speed,
+        use_speaker_boost: contextSettings.use_speaker_boost,
+        tone_instruction: contextSettings.tone_instruction?.substring(0, 50)
       });
       
-      // Call ElevenLabs TTS API directly
+      // Call ElevenLabs TTS API directly with context settings
       const response = await fetch('/api/elevenlabs/tts', {
         method: 'POST',
         headers: {
@@ -155,11 +159,14 @@ export class VoiceCoachOrchestrator {
         body: JSON.stringify({
           text: greeting,
           voice_id: this.currentVoiceId,
+          // 🎯 FIX: Use context settings for consistent voice
           stability: contextSettings.stability,
           similarity_boost: contextSettings.similarity_boost,
           style: contextSettings.style,
           speed: contextSettings.speed,
           use_speaker_boost: contextSettings.use_speaker_boost
+          // Note: We deliberately don't include tone_instruction for welcome
+          // to keep it brief and natural, but all other settings match
         }),
       });
       
