@@ -249,7 +249,7 @@ const ELEVENLABS_VOICES: ElevenLabsVoice[] = [
 class HybridTTSService {
   private browserTtsService: typeof import("./ttsService").ttsService | null = null;
   private currentAudio: HTMLAudioElement | null = null;
-  private audioQueue: Array<{ text: string; preferences: TTSPreferences; usage: Usage }> = [];
+  private audioQueue: Array<{ text: string; preferences: TTSPreferences; usage: Usage; contextSettings?: any }> = [];
   private isPlaying = false;
   private elevenVoicesCache: ElevenLabsVoice[] | null = null;
   private elevenVoicesFetchedAt: number = 0;

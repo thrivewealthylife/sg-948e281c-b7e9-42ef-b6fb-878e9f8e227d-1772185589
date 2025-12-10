@@ -5,12 +5,13 @@
  * - Voice ID set once during initialization
  * - Context settings (tone/speed) updated dynamically
  * - Same voice, different speaking style based on context
- * - SSML-like pause injection for meditation
+ * - Text reshaping based on mode (conversation/coaching/meditation)
  */
 
 import { voiceEventBus } from '../voiceEventBus';
 import type { TTSContextSettings } from '../voiceConfigService';
 import { supabase } from '@/integrations/supabase/client';
+import { ttsTextReshaper, TTSMode } from '../ttsTextReshaper';
 
 export class TTSStreamingService {
   private textBuffer: string = '';
@@ -110,30 +111,25 @@ export class TTSStreamingService {
   }
 
   /**
-   * Inject pauses for meditation context (SSML-like)
+   * Map context to TTSMode for text reshaping
    */
-  private injectPauses(text: string, context: string): string {
-    if (context !== 'meditation') {
-      return text;
+  private mapContextToMode(context: string): TTSMode {
+    switch (context) {
+      case 'meditation':
+      case 'sleep':
+        return 'meditation';
+      case 'coaching':
+      case 'exercise':
+        return 'coaching';
+      case 'conversation':
+      case 'general':
+      default:
+        return 'conversation';
     }
-
-    // Add ellipses for natural pauses in meditation
-    // Replace periods with longer pauses
-    let modified = text
-      .replace(/\.\s+/g, '... ') // Period → ellipsis for gentle pause
-      .replace(/,\s+/g, ', ... ') // Comma → slight pause
-      .replace(/\?\s+/g, '?... '); // Question → pause
-
-    // Add breathing cues
-    if (modified.toLowerCase().includes('breath')) {
-      modified = modified.replace(/breath/gi, 'breath... ');
-    }
-
-    return modified;
   }
 
   /**
-   * Synthesize text buffer
+   * Synthesize text buffer with text reshaping
    */
   private async synthesizeBuffer(): Promise<void> {
     if (this.isSynthesizing || !this.textBuffer.trim()) {
@@ -179,7 +175,7 @@ export class TTSStreamingService {
   }
 
   /**
-   * Process synthesis queue with context-aware settings
+   * Process synthesis queue with context-aware settings AND text reshaping
    */
   private async processQueue(): Promise<void> {
     if (this.isProcessingQueue || this.synthesisQueue.length === 0) {
@@ -200,9 +196,21 @@ export class TTSStreamingService {
         console.log('[TTS] 🎤 ========== SYNTHESIZING WITH ELEVENLABS ==========');
         voiceEventBus.emit('tts.started');
 
-        // Apply tone instruction AND pause injection
-        let modifiedText = this.injectPauses(text, this.contextSettings.context);
-        
+        // 🎯 NEW: Determine mode from context
+        const mode = this.mapContextToMode(this.contextSettings.context);
+        console.log('[TTS] 🎨 Text reshaping mode:', mode);
+
+        // 🎯 NEW: Reshape text based on mode
+        const reshapeResult = ttsTextReshaper.reshape(text, { mode });
+        console.log('[TTS] ✨ Text reshaped:', {
+          originalLength: reshapeResult.originalLength,
+          reshapedLength: reshapeResult.reshapedLength,
+          transformations: reshapeResult.transformations,
+          preview: reshapeResult.text.substring(0, 150) + '...'
+        });
+
+        let modifiedText = reshapeResult.text;
+
         // Prepend tone instruction if provided
         if (this.contextSettings.tone_instruction) {
           modifiedText = `[${this.contextSettings.tone_instruction}]\n${modifiedText}`;
@@ -211,8 +219,8 @@ export class TTSStreamingService {
 
         console.log('[TTS] 🎤 Voice ID:', this.currentVoiceId);
         console.log('[TTS] 🎤 Context:', this.contextSettings.context);
-        console.log('[TTS] 🎤 Original text:', text.substring(0, 100) + (text.length > 100 ? '...' : ''));
-        console.log('[TTS] 🎤 Modified text:', modifiedText.substring(0, 100) + (modifiedText.length > 100 ? '...' : ''));
+        console.log('[TTS] 🎤 Mode:', mode);
+        console.log('[TTS] 🎤 Final text preview:', modifiedText.substring(0, 100) + (modifiedText.length > 100 ? '...' : ''));
         console.log('[TTS] 🎤 Settings:', {
           stability: this.contextSettings.stability,
           similarity_boost: this.contextSettings.similarity_boost,
