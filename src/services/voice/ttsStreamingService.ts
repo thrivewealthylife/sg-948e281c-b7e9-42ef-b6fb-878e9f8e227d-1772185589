@@ -172,13 +172,16 @@ export class TTSStreamingService {
           modifiedText = `[${this.contextSettings.tone_instruction}]\n${modifiedText}`;
         }
 
-        console.log('[TTS] Synthesizing with settings:', {
-          voiceId: this.currentVoiceId,
-          context: this.contextSettings.context,
-          textLength: text.length,
-          modifiedLength: modifiedText.length,
+        console.log('[TTS] 🎤 ========== SYNTHESIZING WITH ELEVENLABS ==========');
+        console.log('[TTS] 🎤 Voice ID:', this.currentVoiceId);
+        console.log('[TTS] 🎤 Context:', this.contextSettings.context);
+        console.log('[TTS] 🎤 Text:', text.substring(0, 100) + (text.length > 100 ? '...' : ''));
+        console.log('[TTS] 🎤 Settings:', {
           stability: this.contextSettings.stability,
-          style: this.contextSettings.style
+          similarity_boost: this.contextSettings.similarity_boost,
+          style: this.contextSettings.style,
+          speed: this.contextSettings.speed,
+          use_speaker_boost: this.contextSettings.use_speaker_boost
         });
 
         // Get auth token
@@ -186,6 +189,8 @@ export class TTSStreamingService {
         if (!session) {
           throw new Error('No active session for TTS');
         }
+
+        console.log('[TTS] 📤 Calling /api/elevenlabs/tts...');
 
         const response = await fetch('/api/elevenlabs/tts', {
           method: 'POST',
@@ -206,17 +211,23 @@ export class TTSStreamingService {
           }),
         });
 
+        console.log('[TTS] 📥 Response status:', response.status);
+
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+          console.error('[TTS] ❌ TTS API Error:', errorData);
           throw new Error(`TTS synthesis failed: ${response.statusText} - ${JSON.stringify(errorData)}`);
         }
 
         const audioBuffer = await response.arrayBuffer();
+        console.log('[TTS] ✅ Audio received, size:', audioBuffer.byteLength, 'bytes');
 
         voiceEventBus.emit('tts.chunk', audioBuffer);
         voiceEventBus.emit('tts.completed');
+        
+        console.log('[TTS] ✅ ========== SYNTHESIS COMPLETE ==========');
       } catch (error) {
-        console.error('[TTS] Synthesis error:', error);
+        console.error('[TTS] ❌ Synthesis error:', error);
         voiceEventBus.emit('tts.error', error as Error);
       }
     }

@@ -15,6 +15,8 @@ import { TranscriptionService } from './transcriptionService';
 import { AIResponseService } from './aiResponseService';
 import { TTSStreamingService } from './ttsStreamingService';
 import { AudioPlaybackService } from './audioPlaybackService';
+import { supabase } from '@/integrations/supabase/client';
+import { profileService } from '../profileService';
 
 export type VoiceMode = 'transcription-only' | 'full-conversation';
 
@@ -26,6 +28,7 @@ export class VoiceCoachOrchestrator {
   private currentVoiceId: string = '';
   private initPromise: Promise<void> | null = null;
   private currentMode: VoiceMode = 'full-conversation';
+  private userName: string = 'there'; // Default fallback name
   
   // Voice services (lazy initialized)
   private audioCaptureService?: AudioCaptureService;
@@ -40,6 +43,9 @@ export class VoiceCoachOrchestrator {
     
     // Initialize asynchronously
     this.initPromise = this.initialize(initialLanguage, initialGender);
+    
+    // Load user name
+    this.loadUserName();
   }
 
   /**
@@ -70,6 +76,45 @@ export class VoiceCoachOrchestrator {
       console.error('[Orchestrator] Initialization failed:', error);
       this.isInitialized = true; // Continue with fallback
       console.warn('[Orchestrator] Continuing with fallback voice configuration');
+    }
+  }
+
+  /**
+   * Load user name from profile
+   */
+  private async loadUserName(): Promise<void> {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      
+      const profile = await profileService.getProfile(user.id);
+      if (profile?.full_name) {
+        // Extract first name only
+        this.userName = profile.full_name.split(' ')[0] || 'there';
+        console.log('[Orchestrator] User name loaded:', this.userName);
+      }
+    } catch (error) {
+      console.error('[Orchestrator] Failed to load user name:', error);
+    }
+  }
+
+  /**
+   * Speak welcome greeting
+   */
+  private async speakWelcomeGreeting(): Promise<void> {
+    try {
+      console.log('[Orchestrator] Speaking welcome greeting...');
+      
+      const greeting = `Welcome ${this.userName}! How can I support you today?`;
+      
+      // Emit the greeting as an AI response to trigger TTS
+      voiceEventBus.emit('ai.thinking');
+      voiceEventBus.emit('ai.chunk', { text: greeting });
+      voiceEventBus.emit('ai.completed', { fullText: greeting });
+      
+      console.log('[Orchestrator] ✅ Welcome greeting emitted');
+    } catch (error) {
+      console.error('[Orchestrator] Failed to speak welcome greeting:', error);
     }
   }
 
@@ -278,6 +323,12 @@ export class VoiceCoachOrchestrator {
       if (!this.audioCaptureService) {
         throw new Error('Audio capture service not initialized');
       }
+      
+      // Speak welcome greeting FIRST, before starting recording
+      await this.speakWelcomeGreeting();
+      
+      // Small delay to let greeting start
+      await new Promise(resolve => setTimeout(resolve, 500));
       
       await this.audioCaptureService.startRecording();
       voiceEventBus.emit('conversation.started');
