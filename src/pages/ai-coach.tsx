@@ -17,8 +17,6 @@ import { StreamAdapter } from "@/lib/stream-adapter";
 import { useI18n } from "@/contexts/I18nContext";
 import { VoiceCoachOrchestrator } from "@/services/voice/voiceCoachOrchestrator";
 import { voiceEventBus } from "@/services/voiceEventBus";
-import { VOICE_PERSONAS, VoicePersona } from "@/services/voice/voiceSelectionService";
-import { PILLAR_CONTEXTS, PillarContext } from "@/services/voice/advancedPromptingService";
 import { SupportedLanguage } from "@/services/voice/languageDetectionService";
 import { LiveConversationMode } from "@/components/chat/LiveConversationMode";
 import { tokenLimitService } from "@/services/tokenLimitService";
@@ -26,6 +24,21 @@ import { micPermissionService } from "@/services/voice/micPermissionService";
 import { AnimatePresence, motion } from "framer-motion";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
+
+// Voice options matching database
+const VOICE_OPTIONS = {
+  'en-female': { id: 'en-female', name: 'Sarah', description: 'Warm, supportive', language: 'en', gender: 'female' },
+  'en-male': { id: 'en-male', name: 'Zack', description: 'Confident, encouraging', language: 'en', gender: 'male' },
+  'fr-male': { id: 'fr-male', name: 'Jack', description: 'French voice', language: 'fr', gender: 'male' },
+} as const;
+
+// Context options for coaching
+const CONTEXT_OPTIONS = {
+  general: { id: 'general', name: 'General Coaching', description: 'Comprehensive life coaching' },
+  meditation: { id: 'meditation', name: 'Meditation', description: 'Calm, slow, mindful guidance' },
+  exercise: { id: 'exercise', name: 'Exercise', description: 'Energetic, motivating' },
+  sleep: { id: 'sleep', name: 'Sleep', description: 'Soothing, relaxing' },
+} as const;
 
 export type AICoachMessage = Omit<UIMessage, "role"> & {
   role: ServiceMessage["role"];
@@ -63,8 +76,9 @@ export default function AICoachPage() {
   // Advanced voice feature states
   const [currentEmotion, setCurrentEmotion] = useState<{ emotion: string; confidence: number } | null>(null);
   const [currentLanguage, setCurrentLanguage] = useState<SupportedLanguage>('en');
-  const [currentVoice, setCurrentVoice] = useState<VoicePersona>(VOICE_PERSONAS['sarah-calm']);
-  const [currentPillar, setCurrentPillar] = useState<PillarContext>(PILLAR_CONTEXTS['general']);
+  const [currentVoiceId, setCurrentVoiceId] = useState<string>('en-female'); // Sarah by default
+  const [currentContext, setCurrentContext] = useState<string>('general');
+  const [currentGender, setCurrentGender] = useState<'male' | 'female'>('female');
   const [suggestedPillar, setSuggestedPillar] = useState<{ suggested: string; confidence: number } | null>(null);
   
   const [tokenUsage, setTokenUsage] = useState<any>(null);
@@ -399,7 +413,7 @@ export default function AICoachPage() {
         orchestrator['initPromise']?.then(() => {
           console.log("[AI Coach] ✅ Orchestrator ready");
           setIsOrchestratorReady(true);
-          orchestrator.setContext(PILLAR_CONTEXTS['general'].systemPrompt).catch(console.error);
+          orchestrator.setContext('general').catch(console.error);
         }).catch(error => {
           console.error("[AI Coach] ❌ Orchestrator initialization failed:", error);
           setConnectionError("Failed to initialize voice system. Voice features may not work.");
@@ -514,11 +528,15 @@ export default function AICoachPage() {
       };
 
       const handleVoiceChanged = (data: any) => {
-        setCurrentVoice(data.persona);
+        console.log('[AI Coach] Voice changed:', data);
+        if (data.persona?.voice_id) {
+          setCurrentVoiceId(data.persona.voice_id);
+        }
       };
 
       const handlePillarSwitched = (data: any) => {
-        setCurrentPillar(data.pillar);
+        console.log('[AI Coach] Context switched:', data.context);
+        setCurrentContext(data.context);
         setSuggestedPillar(null);
       };
 
@@ -700,13 +718,10 @@ export default function AICoachPage() {
   // Accept pillar suggestion
   const acceptPillarSuggestion = () => {
     if (suggestedPillar && orchestratorRef.current) {
-      const pillarId = Object.keys(PILLAR_CONTEXTS).find(
-        (key) => PILLAR_CONTEXTS[key].name === suggestedPillar.suggested
-      );
-      if (pillarId) {
-        const newPillar = PILLAR_CONTEXTS[pillarId];
-        setCurrentPillar(newPillar);
-        orchestratorRef.current.setContext(newPillar.systemPrompt);
+      const contextId = suggestedPillar.suggested.toLowerCase();
+      if (CONTEXT_OPTIONS[contextId as keyof typeof CONTEXT_OPTIONS]) {
+        setCurrentContext(contextId);
+        orchestratorRef.current.setContext(contextId);
         setSuggestedPillar(null);
       }
     }
@@ -882,7 +897,7 @@ export default function AICoachPage() {
       <LiveConversationMode 
         isActive={isLiveMode}
         onEndCall={endLiveMode}
-        coachName={chatPrefs.prefs.coachGender === "male" ? "Marcus" : "Sarah"}
+        coachName={VOICE_OPTIONS[currentVoiceId as keyof typeof VOICE_OPTIONS]?.name || 'Sarah'}
         coachGender={chatPrefs.prefs.coachGender}
         voiceStatus={voiceStatus}
       />
