@@ -1,8 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { VoiceCoachOrchestrator } from '@/services/voice/voiceCoachOrchestrator';
 import { voiceEventBus } from '@/services/voiceEventBus';
-import { VOICE_PERSONAS, VoicePersona } from '@/services/voice/voiceSelectionService';
-import { PILLAR_CONTEXTS, PillarContext } from '@/services/voice/advancedPromptingService';
 import { SupportedLanguage } from '@/services/voice/languageDetectionService';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -14,6 +12,21 @@ import { Mic, MicOff, Volume2, Loader2, AlertCircle, Settings, Heart, Globe, Bra
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 
+// Voice options for UI
+const VOICE_OPTIONS = {
+  'en-female': { id: 'en-female', name: 'Sarah', description: 'Warm, supportive', language: 'en', gender: 'female' },
+  'en-male': { id: 'en-male', name: 'Zack', description: 'Confident, encouraging', language: 'en', gender: 'male' },
+  'fr-male': { id: 'fr-male', name: 'Jack', description: 'French voice', language: 'fr', gender: 'male' },
+} as const;
+
+// Context options for coaching
+const CONTEXT_OPTIONS = {
+  general: { id: 'general', name: 'General Coaching', description: 'Comprehensive life coaching' },
+  meditation: { id: 'meditation', name: 'Meditation', description: 'Calm, slow, mindful guidance' },
+  exercise: { id: 'exercise', name: 'Exercise', description: 'Energetic, motivating' },
+  sleep: { id: 'sleep', name: 'Sleep', description: 'Soothing, relaxing' },
+} as const;
+
 export function VoiceCoach() {
   const [isRecording, setIsRecording] = useState(false);
   const [status, setStatus] = useState<string>('idle');
@@ -22,11 +35,12 @@ export function VoiceCoach() {
   const [error, setError] = useState<string | null>(null);
   const [messages, setMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string }>>([]);
   
-  // New: Emotion, Language, Voice, Pillar states
+  // Voice and context configuration
   const [currentEmotion, setCurrentEmotion] = useState<{ emotion: string; confidence: number } | null>(null);
   const [currentLanguage, setCurrentLanguage] = useState<SupportedLanguage>('en');
-  const [currentVoice, setCurrentVoice] = useState<VoicePersona>(VOICE_PERSONAS['sarah-calm']);
-  const [currentPillar, setCurrentPillar] = useState<PillarContext>(PILLAR_CONTEXTS['general']);
+  const [currentVoiceId, setCurrentVoiceId] = useState<string>('en-female'); // Sarah by default
+  const [currentContext, setCurrentContext] = useState<string>('general');
+  const [currentGender, setCurrentGender] = useState<'male' | 'female'>('female');
   const [suggestedPillar, setSuggestedPillar] = useState<{ suggested: string; confidence: number } | null>(null);
   
   const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
@@ -34,10 +48,10 @@ export function VoiceCoach() {
 
   // Initialize Orchestrator on mount
   useEffect(() => {
-    orchestratorRef.current = new VoiceCoachOrchestrator(currentLanguage);
+    orchestratorRef.current = new VoiceCoachOrchestrator(currentLanguage, currentGender);
     
     // Set initial context
-    orchestratorRef.current.setContext(PILLAR_CONTEXTS['general'].systemPrompt);
+    orchestratorRef.current.setContext('general');
 
     return () => {
       orchestratorRef.current?.cleanup();
@@ -100,16 +114,17 @@ export function VoiceCoach() {
 
     // New: Voice changed
     const handleVoiceChanged = (data: any) => {
-      setCurrentVoice(data.persona);
+      console.log('[VoiceCoach] Voice changed event:', data);
     };
 
-    // New: Pillar switched
-    const handlePillarSwitched = (data: any) => {
-      setCurrentPillar(data.pillar);
+    // New: Context switched
+    const handleContextSwitched = (data: any) => {
+      console.log('[VoiceCoach] Context switched:', data);
+      setCurrentContext(data.context);
       setSuggestedPillar(null);
     };
 
-    // New: Pillar suggested
+    // New: Pillar suggested (keeping for potential future use)
     const handlePillarSuggested = (data: any) => {
       setSuggestedPillar({ suggested: data.suggested, confidence: data.confidence });
     };
@@ -128,7 +143,7 @@ export function VoiceCoach() {
     voiceEventBus.on('emotion.detected', handleEmotionDetected);
     voiceEventBus.on('language.detected', handleLanguageDetected);
     voiceEventBus.on('voice.changed', handleVoiceChanged);
-    voiceEventBus.on('pillar.switched', handlePillarSwitched);
+    voiceEventBus.on('pillar.switched', handleContextSwitched);
     voiceEventBus.on('pillar.suggested', handlePillarSuggested);
 
     return () => {
@@ -145,7 +160,7 @@ export function VoiceCoach() {
       voiceEventBus.off('emotion.detected', handleEmotionDetected);
       voiceEventBus.off('language.detected', handleLanguageDetected);
       voiceEventBus.off('voice.changed', handleVoiceChanged);
-      voiceEventBus.off('pillar.switched', handlePillarSwitched);
+      voiceEventBus.off('pillar.switched', handleContextSwitched);
       voiceEventBus.off('pillar.suggested', handlePillarSuggested);
     };
   }, []);
@@ -176,34 +191,34 @@ export function VoiceCoach() {
   };
 
   const handleVoiceChange = (voiceId: string) => {
-    const newVoice = VOICE_PERSONAS[voiceId];
-    if (newVoice) {
-      setCurrentVoice(newVoice);
-      // Voice selection service will handle the switch via events
+    const voice = VOICE_OPTIONS[voiceId as keyof typeof VOICE_OPTIONS];
+    if (voice && orchestratorRef.current) {
+      setCurrentVoiceId(voiceId);
+      setCurrentLanguage(voice.language as SupportedLanguage);
+      setCurrentGender(voice.gender);
+      
+      // Update orchestrator with new voice settings
+      orchestratorRef.current.setLanguage(voice.language as SupportedLanguage);
+      orchestratorRef.current.setGender(voice.gender);
     }
   };
 
   const handleLanguageChange = (language: SupportedLanguage) => {
     orchestratorRef.current?.setLanguage(language);
+    setCurrentLanguage(language);
   };
 
-  const handlePillarChange = (pillarId: string) => {
-    const newPillar = PILLAR_CONTEXTS[pillarId];
-    if (newPillar && orchestratorRef.current) {
-      setCurrentPillar(newPillar);
-      orchestratorRef.current.setContext(newPillar.systemPrompt);
+  const handleContextChange = (contextId: string) => {
+    if (orchestratorRef.current) {
+      setCurrentContext(contextId);
+      orchestratorRef.current.setContext(contextId);
       setSuggestedPillar(null);
     }
   };
 
   const acceptPillarSuggestion = () => {
     if (suggestedPillar) {
-      const pillarId = Object.keys(PILLAR_CONTEXTS).find(
-        (key) => PILLAR_CONTEXTS[key].name === suggestedPillar.suggested
-      );
-      if (pillarId) {
-        handlePillarChange(pillarId);
-      }
+      handleContextChange(suggestedPillar.suggested);
     }
   };
 
@@ -278,12 +293,12 @@ export function VoiceCoach() {
                   {/* Voice Selection */}
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Voice Persona</label>
-                    <Select value={currentVoice.id} onValueChange={handleVoiceChange}>
+                    <Select value={currentVoiceId} onValueChange={handleVoiceChange}>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.values(VOICE_PERSONAS).map((voice) => (
+                        {Object.values(VOICE_OPTIONS).map((voice) => (
                           <SelectItem key={voice.id} value={voice.id}>
                             {voice.name} - {voice.description}
                           </SelectItem>
@@ -291,7 +306,7 @@ export function VoiceCoach() {
                       </SelectContent>
                     </Select>
                     <p className="text-xs text-muted-foreground">
-                      Current: {currentVoice.tone} tone, {currentVoice.gender}
+                      Current: {VOICE_OPTIONS[currentVoiceId as keyof typeof VOICE_OPTIONS].name} ({currentGender})
                     </p>
                   </div>
 
@@ -311,23 +326,23 @@ export function VoiceCoach() {
                     </Select>
                   </div>
 
-                  {/* Pillar Selection */}
+                  {/* Context Selection */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Coaching Pillar</label>
-                    <Select value={currentPillar.id} onValueChange={handlePillarChange}>
+                    <label className="text-sm font-medium">Coaching Context</label>
+                    <Select value={currentContext} onValueChange={handleContextChange}>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.values(PILLAR_CONTEXTS).map((pillar) => (
-                          <SelectItem key={pillar.id} value={pillar.id}>
-                            {pillar.name}
+                        {Object.values(CONTEXT_OPTIONS).map((context) => (
+                          <SelectItem key={context.id} value={context.id}>
+                            {context.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                     <p className="text-xs text-muted-foreground">
-                      Focus: {currentPillar.focusAreas.join(', ')}
+                      {CONTEXT_OPTIONS[currentContext as keyof typeof CONTEXT_OPTIONS].description}
                     </p>
                   </div>
                 </div>
@@ -352,10 +367,16 @@ export function VoiceCoach() {
             {currentLanguage.toUpperCase()}
           </Badge>
 
-          {/* Pillar Badge */}
+          {/* Voice Badge */}
+          <Badge variant="secondary">
+            <Volume2 className="h-3 w-3 mr-1" />
+            {VOICE_OPTIONS[currentVoiceId as keyof typeof VOICE_OPTIONS]?.name || 'Unknown'}
+          </Badge>
+
+          {/* Context Badge */}
           <Badge variant="secondary">
             <Brain className="h-3 w-3 mr-1" />
-            {currentPillar.name}
+            {CONTEXT_OPTIONS[currentContext as keyof typeof CONTEXT_OPTIONS].name}
           </Badge>
         </div>
 
@@ -388,7 +409,7 @@ export function VoiceCoach() {
             {messages.length === 0 && !aiResponse && (
               <div className="text-center text-muted-foreground py-10">
                 <p>Tap the microphone to start talking.</p>
-                <p className="text-sm mt-2">Try: &quot;{currentPillar.conversationStarters[0]}&quot;</p>
+                <p className="text-sm mt-2">Your AI coach is ready to help you thrive!</p>
               </div>
             )}
             
