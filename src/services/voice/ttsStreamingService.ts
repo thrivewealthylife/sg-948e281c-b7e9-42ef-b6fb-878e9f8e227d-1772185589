@@ -21,7 +21,7 @@ export class TTSStreamingService {
   private isProcessingQueue: boolean = false;
   
   // Voice configuration
-  private currentVoiceId: string = 'EXAVITQu4vr4xnSDxMaL'; // Fallback
+  private currentVoiceId: string = 'Atp5cNFg1Wj5gyKD7HWV'; // Sarah (English Female) - Updated fallback
   private contextSettings: TTSContextSettings = {
     id: 'default',
     context: 'general',

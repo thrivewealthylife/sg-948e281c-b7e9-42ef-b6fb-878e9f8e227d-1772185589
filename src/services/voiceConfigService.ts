@@ -97,13 +97,13 @@ class VoiceConfigService {
         return profile.voice_id;
       }
 
-      // Fallback to default voice
+      // Fallback to Sarah (English Female) - Updated fallback
       console.warn(`[VoiceConfig] ⚠️ No voice found for ${language}:${gender}`);
-      console.warn(`[VoiceConfig] Using fallback voice ID: EXAVITQu4vr4xnSDxMaL`);
-      return "EXAVITQu4vr4xnSDxMaL";
+      console.warn(`[VoiceConfig] Using fallback voice: Sarah (Atp5cNFg1Wj5gyKD7HWV)`);
+      return "Atp5cNFg1Wj5gyKD7HWV";
     } catch (error) {
       console.error(`[VoiceConfig] ❌ Error in getVoiceId:`, error);
-      return "EXAVITQu4vr4xnSDxMaL"; // Always return valid voice ID
+      return "Atp5cNFg1Wj5gyKD7HWV"; // Always return valid voice ID (Sarah)
     }
   }
 
