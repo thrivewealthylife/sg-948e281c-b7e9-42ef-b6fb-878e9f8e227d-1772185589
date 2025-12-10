@@ -11,7 +11,7 @@ export class AudioCaptureService {
   private stream: MediaStream | null = null;
   private isRecording: boolean = false;
   private recordingStartTime: number = 0;
-  private readonly MIN_RECORDING_DURATION = 500; // Minimum 500ms recording
+  private readonly MIN_RECORDING_DURATION = 2000; // Minimum 2 seconds recording (increased for Whisper)
   private readonly MIN_AUDIO_SIZE = 1024; // Minimum 1KB audio data
   
   // 🎯 NEW: Voice Activity Detection (VAD) properties
@@ -19,7 +19,7 @@ export class AudioCaptureService {
   private analyser: AnalyserNode | null = null;
   private silenceTimeout: NodeJS.Timeout | null = null;
   private readonly SILENCE_THRESHOLD = 0.012; // Volume threshold for silence detection (increased from 0.005)
-  private readonly SILENCE_DURATION = 800; // Stop after 0.8 seconds of silence (reduced from 1000)
+  private readonly SILENCE_DURATION = 1200; // Stop after 1.2 seconds of silence (increased from 800)
   private readonly MAX_RECORDING_DURATION = 30000; // Max 30 seconds
   private maxDurationTimeout: NodeJS.Timeout | null = null;
 
@@ -248,7 +248,7 @@ export class AudioCaptureService {
           
           this.silenceTimeout = setTimeout(() => {
             const finalDuration = Date.now() - this.recordingStartTime;
-            console.log('[AudioCapture] ⏱️ Silence timeout fired after 1s', {
+            console.log('[AudioCapture] ⏱️ Silence timeout fired after 1.2s', {
               totalDuration: finalDuration,
               minRequired: this.MIN_RECORDING_DURATION,
               willStop: finalDuration >= this.MIN_RECORDING_DURATION
@@ -259,7 +259,8 @@ export class AudioCaptureService {
               console.log('[AudioCapture] 🤫 Silence detected, auto-stopping...');
               this.stopRecording();
             } else {
-              console.log('[AudioCapture] ⏭️ Recording too short, continuing...');
+              const remaining = this.MIN_RECORDING_DURATION - finalDuration;
+              console.log('[AudioCapture] ⏭️ Recording too short, need', Math.ceil(remaining / 1000), 'more seconds...');
               this.silenceTimeout = null;
             }
           }, this.SILENCE_DURATION);
