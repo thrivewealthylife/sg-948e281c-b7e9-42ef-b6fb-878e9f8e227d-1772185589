@@ -94,7 +94,7 @@ export default function WebhooksAdminPage() {
     });
 
     // Check admin access - be more lenient with role check
-    const isAdmin = profile.role === "admin" || profile.role === "super_admin";
+    const isAdmin = profile.role === "admin" || profile.role === "super_admin" || profile.role === "owner";
     
     if (!isAdmin) {
       console.log("[Admin Webhooks] Access denied - user role is:", profile.role);
