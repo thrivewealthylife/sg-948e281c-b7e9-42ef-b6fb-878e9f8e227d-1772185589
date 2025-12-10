@@ -30,6 +30,7 @@ export class VoiceCoachOrchestrator {
   private initPromise: Promise<void> | null = null;
   private currentMode: VoiceMode = 'full-conversation';
   private userName: string = 'there'; // Default fallback name
+  private isStartingConversation: boolean = false; // 🎯 NEW: Prevent multiple simultaneous starts
   
   // Voice services (lazy initialized)
   private audioCaptureService?: AudioCaptureService;
@@ -407,7 +408,14 @@ export class VoiceCoachOrchestrator {
   async startConversation(): Promise<void> {
     await this.ensureInitialized();
 
+    // 🎯 FIX: Prevent multiple simultaneous starts
+    if (this.isStartingConversation) {
+      console.log('[Orchestrator] ⚠️ Conversation start already in progress, ignoring duplicate call');
+      return;
+    }
+
     try {
+      this.isStartingConversation = true;
       console.log('[Orchestrator] 🚀 ========== STARTING FULL CONVERSATION ==========');
       this.currentMode = 'full-conversation';
       
@@ -419,23 +427,8 @@ export class VoiceCoachOrchestrator {
       console.log('[Orchestrator] 🎤 Speaking welcome greeting...');
       await this.speakWelcomeGreeting();
       
-      // Wait for greeting to complete playback before starting recording
-      console.log('[Orchestrator] ⏳ Waiting for greeting to play...');
-      await new Promise(resolve => {
-        const handlePlaybackEnded = () => {
-          voiceEventBus.off('playback.ended', handlePlaybackEnded);
-          resolve(null);
-        };
-        voiceEventBus.on('playback.ended', handlePlaybackEnded);
-        
-        // Timeout safety: max 10 seconds wait
-        setTimeout(() => {
-          voiceEventBus.off('playback.ended', handlePlaybackEnded);
-          resolve(null);
-        }, 10000);
-      });
-      
-      // Start recording
+      // 🎯 FIX: Don't wait for playback - start recording immediately after TTS is sent
+      // The audio will play while user is getting ready to speak
       console.log('[Orchestrator] 🎙️ Starting audio recording...');
       await this.audioCaptureService.startRecording();
       voiceEventBus.emit('conversation.started');
@@ -444,6 +437,8 @@ export class VoiceCoachOrchestrator {
     } catch (error) {
       console.error('[Orchestrator] ❌ Failed to start conversation:', error);
       throw error;
+    } finally {
+      this.isStartingConversation = false;
     }
   }
 
@@ -451,8 +446,9 @@ export class VoiceCoachOrchestrator {
    * Stop voice conversation
    */
   stopConversation(): void {
-    console.log('[Orchestrator] Stopping conversation...');
+    console.log('[Orchestrator] 🛑 ========== STOPPING CONVERSATION ==========');
     
+    // 🎯 FIX: Stop all audio services immediately
     if (this.audioCaptureService) {
       this.audioCaptureService.stopRecording();
     }
@@ -461,8 +457,16 @@ export class VoiceCoachOrchestrator {
       this.audioPlaybackService.stop();
     }
     
+    if (this.ttsStreamingService) {
+      // Cancel any pending TTS
+      voiceEventBus.emit('tts.cancelled');
+    }
+    
     voiceEventBus.emit('conversation.ended');
     this.currentMode = 'full-conversation';
+    this.isStartingConversation = false;
+    
+    console.log('[Orchestrator] ✅ ========== CONVERSATION STOPPED ==========');
   }
 
   /**

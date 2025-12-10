@@ -212,6 +212,17 @@ export function LiveConversationMode({
           <p className="text-sm text-slate-400 mt-4 text-center">End Call</p>
         </motion.div>
 
+        {/* Emergency Stop (double-tap protection) */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 0.5 }}
+          className="absolute bottom-4 left-4 right-4 text-center"
+        >
+          <p className="text-xs text-white/60">
+            Tap End Call to stop the conversation
+          </p>
+        </motion.div>
+
         {/* Subtle gradient overlay for depth */}
         <div className="absolute inset-0 bg-gradient-radial from-transparent via-transparent to-slate-900/50 pointer-events-none" />
       </motion.div>

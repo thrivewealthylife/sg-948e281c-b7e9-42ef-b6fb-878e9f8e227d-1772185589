@@ -502,14 +502,20 @@ export default function AICoachPage() {
       const handlePlaybackEnded = () => {
         console.log("[AI Coach] ✅ Playback complete");
         setVoiceStatus("idle");
-        if (isLiveMode || chatPrefs.prefs.handsFreeListening) {
+        
+        // 🎯 FIX: Only auto-restart if we're ACTIVELY in Live Mode AND listening
+        // Don't restart after welcome greeting - let user speak first
+        if (isLiveMode && listening && chatPrefs.prefs.handsFreeListening) {
+          console.log("[AI Coach] 🔄 Auto-restarting listening (hands-free mode)");
           setTimeout(() => {
-            if (orchestratorRef.current) {
+            if (orchestratorRef.current && isLiveMode) {
               orchestratorRef.current.startConversation().catch(console.error);
               setListening(true);
               setVoiceStatus("listening");
             }
           }, 1000);
+        } else {
+          console.log("[AI Coach] ⏸️ Not restarting - Live Mode:", isLiveMode, "Listening:", listening, "Hands-free:", chatPrefs.prefs.handsFreeListening);
         }
       };
 
