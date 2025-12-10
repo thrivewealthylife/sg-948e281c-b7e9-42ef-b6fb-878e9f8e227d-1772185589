@@ -1,70 +1,70 @@
 {
-  "myProfile": "My Profile",
-  "editProfile": "Edit Profile",
-  "changePhoto": "Change Photo",
-  "dayStreak": "{{count}}-day streak",
-  "uploadError": "Please select an image file (JPG, PNG, GIF, etc.)",
-  "fileTooLarge": "Please select an image smaller than 5MB",
-  "photoUpdated": "Your profile photo has been updated",
-  "uploadFailed": "An unexpected error occurred",
+  "myProfile": "Mon profil",
+  "editProfile": "Modifier le profil",
+  "changePhoto": "Changer la photo",
+  "dayStreak": "{{count}} jours consécutifs",
+  "uploadError": "Veuillez sélectionner un fichier image (JPG, PNG, GIF, etc.)",
+  "fileTooLarge": "Veuillez sélectionner une image de moins de 5 Mo",
+  "photoUpdated": "Votre photo de profil a été mise à jour",
+  "uploadFailed": "Une erreur inattendue s'est produite",
   "stats": {
-    "totalStreakDays": "Total Streak Days",
-    "meditationStreak": "Meditation Streak",
-    "journalEntries": "Journal Entries",
-    "achievements": "Achievements",
-    "dayStreak": "Day Streak",
-    "totalEntries": "Total Entries",
-    "bestStreak": "Best Streak"
+    "totalStreakDays": "Jours consécutifs",
+    "meditationStreak": "Série méditation",
+    "journalEntries": "Entrées journal",
+    "achievements": "Réalisations",
+    "dayStreak": "Série jours",
+    "totalEntries": "Total entrées",
+    "bestStreak": "Meilleure série"
   },
   "activities": {
-    "yourActivities": "Your Activities",
-    "trackProgress": "Track your progress across all practices",
-    "tools": "Tools",
+    "yourActivities": "Vos activités",
+    "trackProgress": "Suivez vos progrès dans toutes vos pratiques",
+    "tools": "Outils",
     "affirmations": "Affirmations",
-    "meditations": "Meditations",
+    "meditations": "Méditations",
     "gratitude": "Gratitude",
     "journal": "Journal",
-    "visualizations": "Visualizations",
-    "visionBoards": "Vision Boards",
-    "habits": "Habits"
+    "visualizations": "Visualisations",
+    "visionBoards": "Tableaux de vision",
+    "habits": "Habitudes"
   },
   "achievements": {
-    "title": "Achievements",
-    "subtitle": "Unlock rewards as you progress",
-    "percentComplete": "{{percent}}% Complete",
-    "locked": "Locked",
-    "unlocked": "Unlocked",
-    "firstSteps": "First Steps",
-    "firstStepsDesc": "Created your first affirmation",
-    "meditationMaster": "Meditation Master",
-    "meditationMasterDesc": "7-day meditation streak",
-    "gratefulHeart": "Grateful Heart",
-    "gratefulHeartDesc": "10 gratitude entries",
-    "journalingPro": "Journaling Pro",
-    "journalingProDesc": "Write 20 journal entries",
-    "habitHero": "Habit Hero",
-    "habitHeroDesc": "30-day habit streak",
-    "visionArchitect": "Vision Architect",
-    "visionArchitectDesc": "Create 5 vision boards"
+    "title": "Réalisations",
+    "subtitle": "Débloquez des récompenses en progressant",
+    "percentComplete": "{{percent}}% complété",
+    "locked": "Verrouillé",
+    "unlocked": "Débloqué",
+    "firstSteps": "Premiers pas",
+    "firstStepsDesc": "Vous avez créé votre première affirmation",
+    "meditationMaster": "Maître de la méditation",
+    "meditationMasterDesc": "7 jours de méditation consécutifs",
+    "gratefulHeart": "Cœur reconnaissant",
+    "gratefulHeartDesc": "10 entrées de gratitude",
+    "journalingPro": "Pro du journal",
+    "journalingProDesc": "Écrivez 20 entrées de journal",
+    "habitHero": "Héros des habitudes",
+    "habitHeroDesc": "30 jours d'habitude consécutifs",
+    "visionArchitect": "Architecte de vision",
+    "visionArchitectDesc": "Créez 5 tableaux de vision"
   },
   "upgrade": {
-    "unlockPotential": "Unlock Your Full Potential",
-    "premiumFeatures": "Upgrade to Premium for advanced visualization sessions, AI-powered journaling insights, vision board creator, habit tracking, and unlimited cloud storage.",
-    "upgradeToPremium": "Upgrade to Premium"
+    "unlockPotential": "Libérez votre plein potentiel",
+    "premiumFeatures": "Passez à Premium pour des séances de visualisation avancées, des analyses de journal propulsées par l'IA, un créateur de tableau de vision, un suivi des habitudes et un stockage cloud illimité.",
+    "upgradeToPremium": "Passer à Premium"
   },
   "plan": {
-    "free": "Free",
+    "free": "Gratuit",
     "premium": "Premium",
-    "lifetime": "Lifetime",
-    "member": "Member"
+    "lifetime": "À vie",
+    "member": "Membre"
   },
   "planStatus": {
-    "updating": "Updating Your Plan...",
-    "processingPayment": "We're confirming your subscription. This usually takes just a few seconds."
+    "updating": "Mise à jour de votre plan...",
+    "processingPayment": "Nous confirmons votre abonnement. Cela prend généralement quelques secondes."
   },
   "updatingPlan": {
-    "title": "Updating Your Plan...",
-    "description": "We're confirming your subscription. This usually takes just a few seconds.",
-    "checking": "Checking... (Attempt {{count}}/5)"
+    "title": "Mise à jour de votre plan...",
+    "description": "Nous confirmons votre abonnement. Cela prend généralement quelques secondes.",
+    "checking": "Vérification... (Tentative {{count}}/5)"
   }
 }

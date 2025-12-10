@@ -31,9 +31,9 @@
     "itemCount_plural": "{{count}} éléments",
     "dayCount": "{{count}} jour",
     "dayCount_plural": "{{count}} jours",
-    "signIn": "[MISSING: common.signIn]",
-    "tryRefresh": "[MISSING: common.tryRefresh]",
-    "updateFailed": "[MISSING: common.updateFailed]"
+    "signIn": "Se connecter",
+    "tryRefresh": "Essayez de rafraîchir la page",
+    "updateFailed": "La mise à jour a échoué"
   },
   "auth": {
     "signIn": "Se connecter",
@@ -63,11 +63,11 @@
     "main": "Principal",
     "dailyExercises": "Exercices quotidiens",
     "tagline": "Transformez votre vie",
-    "journal": "[MISSING: nav.journal]",
-    "more": "[MISSING: nav.more]",
-    "searchTools": "[MISSING: nav.searchTools]",
-    "wellnessTools": "[MISSING: nav.wellnessTools]",
-    "wellnessToolsDesc": "[MISSING: nav.wellnessToolsDesc]"
+    "journal": "Journal",
+    "more": "Plus",
+    "searchTools": "Rechercher des outils",
+    "wellnessTools": "Outils de bien-être",
+    "wellnessToolsDesc": "Vos pratiques de bien-être quotidiennes"
   },
   "exercises": {
     "meditation": {
@@ -111,12 +111,12 @@
     "freePlan": "Plan gratuit",
     "premiumPlan": "Premium",
     "lifetimePlan": "À vie",
-    "plan": "[MISSING: user.plan]",
-    "profileUpdated": "[MISSING: user.profileUpdated]",
-    "profileUpdatedDesc": "[MISSING: user.profileUpdatedDesc]",
-    "refreshProfile": "[MISSING: user.refreshProfile]",
-    "refreshFailed": "[MISSING: user.refreshFailed]",
-    "refreshFailedDesc": "[MISSING: user.refreshFailedDesc]"
+    "plan": "Plan",
+    "profileUpdated": "Profil mis à jour",
+    "profileUpdatedDesc": "Votre profil a été mis à jour avec succès",
+    "refreshProfile": "Actualiser le profil",
+    "refreshFailed": "Échec de l'actualisation",
+    "refreshFailedDesc": "Impossible d'actualiser votre profil. Veuillez réessayer."
   },
   "home": {
     "greeting": {
@@ -130,6 +130,7 @@
     "pickUpWhereLeft": "Reprenez là où vous vous êtes arrêté",
     "continueJourney": "Continuez votre parcours",
     "stepsProgress": "{{current}} sur {{total}} étapes • {{percent}}% terminé",
+    "howFeeling": "Comment vous sentez-vous ?",
     "moodResponse": {
       "stressed": {
         "primary": "Je vois que vous êtes tendu. Changeons cette énergie maintenant.",
@@ -195,8 +196,7 @@
       "anxious": "Anxieux",
       "tired": "Fatigué",
       "excited": "Excité"
-    },
-    "howFeeling": "[MISSING: home.howFeeling]"
+    }
   },
   "profile": {
     "myProfile": "Mon profil",
@@ -281,21 +281,21 @@
     "addToFavorites": "Ajouter aux favoris",
     "removeFromFavorites": "Retirer des favoris",
     "shareAffirmation": "Partager",
-    "dailyTitle": "[MISSING: affirmations.dailyTitle]",
+    "dailyTitle": "Affirmations quotidiennes",
     "stats": {
-      "played": "[MISSING: affirmations.stats.played]",
-      "favorites": "[MISSING: affirmations.stats.favorites]",
-      "categories": "[MISSING: affirmations.stats.categories]",
-      "activeUsers": "[MISSING: affirmations.stats.activeUsers]"
+      "played": "Écoutes aujourd'hui",
+      "favorites": "Favoris",
+      "categories": "Catégories",
+      "activeUsers": "Utilisateurs actifs"
     },
-    "noAffirmations": "[MISSING: affirmations.noAffirmations]",
-    "addedToFavorites": "[MISSING: affirmations.addedToFavorites]",
-    "removedFromFavorites": "[MISSING: affirmations.removedFromFavorites]",
-    "favoriteError": "[MISSING: affirmations.favoriteError]",
-    "playingFrom": "[MISSING: affirmations.playingFrom]",
-    "viewAll": "[MISSING: affirmations.viewAll]",
-    "play": "[MISSING: affirmations.play]",
-    "pause": "[MISSING: affirmations.pause]"
+    "noAffirmations": "Aucune affirmation trouvée dans cette catégorie.",
+    "addedToFavorites": "Ajouté aux favoris",
+    "removedFromFavorites": "Retiré des favoris",
+    "favoriteError": "Échec de la mise à jour du statut favori",
+    "playingFrom": "LECTURE DEPUIS LA",
+    "viewAll": "Tout voir",
+    "play": "Lire",
+    "pause": "Pause"
   },
   "meditation": {
     "title": "Méditation",
@@ -309,21 +309,21 @@
     "pauseSession": "Pause",
     "resumeSession": "Reprendre",
     "endSession": "Terminer",
-    "library": "[MISSING: meditation.library]",
+    "library": "Bibliothèque de méditation",
     "stats": {
-      "sessions": "[MISSING: meditation.stats.sessions]",
-      "categories": "[MISSING: meditation.stats.categories]",
-      "practitioners": "[MISSING: meditation.stats.practitioners]"
+      "sessions": "Séances",
+      "categories": "Catégories",
+      "practitioners": "Pratiquants"
     },
-    "allCategories": "[MISSING: meditation.allCategories]",
-    "noMeditations": "[MISSING: meditation.noMeditations]",
-    "defaultDuration": "[MISSING: meditation.defaultDuration]",
-    "addedToFavorites": "[MISSING: meditation.addedToFavorites]",
-    "removedFromFavorites": "[MISSING: meditation.removedFromFavorites]",
-    "addedDescription": "[MISSING: meditation.addedDescription]",
-    "removedDescription": "[MISSING: meditation.removedDescription]",
-    "favoriteError": "[MISSING: meditation.favoriteError]",
-    "playingFrom": "[MISSING: meditation.playingFrom]"
+    "allCategories": "TOUTES LES CATÉGORIES",
+    "noMeditations": "Aucune méditation trouvée dans cette catégorie.",
+    "defaultDuration": "10 Min",
+    "addedToFavorites": "Ajouté aux favoris",
+    "removedFromFavorites": "Retiré des favoris",
+    "addedDescription": "Cette méditation a été ajoutée à vos favoris",
+    "removedDescription": "Cette méditation a été retirée de vos favoris",
+    "favoriteError": "Échec de la mise à jour du statut favori",
+    "playingFrom": "LECTURE DEPUIS LA"
   },
   "gratitude": {
     "title": "Journal de gratitude",
@@ -399,6 +399,9 @@
     "entryUpdated": "Entrée mise à jour",
     "changesSaved": "Vos modifications ont été enregistrées.",
     "authRequired": "Veuillez vous connecter pour accéder à votre journal",
+    "browserNotSupported": "L'entrée vocale n'est pas prise en charge par votre navigateur",
+    "voiceInputError": "Erreur d'entrée vocale. Veuillez réessayer.",
+    "updateFailed": "Échec de la mise à jour de l'entrée",
     "moods": {
       "all": "Toutes",
       "neutral": "Neutre",
@@ -422,10 +425,7 @@
       "warm": "Chaud",
       "nature": "Nature",
       "lavender": "Lavande"
-    },
-    "browserNotSupported": "[MISSING: journaling.browserNotSupported]",
-    "voiceInputError": "[MISSING: journaling.voiceInputError]",
-    "updateFailed": "[MISSING: journaling.updateFailed]"
+    }
   },
   "habits": {
     "title": "Habitudes",
@@ -476,11 +476,11 @@
     "language": {
       "title": "Langue",
       "description": "Choisissez votre langue préférée",
+      "selectLanguage": "Sélectionner la langue",
       "confirmChange": "Souhaitez-vous changer la langue en",
       "confirm": "Oui, changer la langue",
       "cancel": "Annuler",
-      "changed": "Langue modifiée avec succès",
-      "selectLanguage": "[MISSING: settings.language.selectLanguage]"
+      "changed": "Langue modifiée avec succès"
     },
     "theme": {
       "title": "Thème",

@@ -1,31 +1,31 @@
 {
-  "title": "Settings",
-  "general": "General",
-  "account": "Account",
-  "privacy": "Privacy",
+  "title": "Paramètres",
+  "general": "Général",
+  "account": "Compte",
+  "privacy": "Confidentialité",
   "language": {
-    "title": "Language",
-    "description": "Choose your preferred language",
-    "confirmChange": "Would you like to change the language to",
-    "confirm": "Yes, Change Language",
-    "cancel": "Cancel",
-    "changed": "Language changed successfully"
+    "title": "Langue",
+    "description": "Choisissez votre langue préférée",
+    "confirmChange": "Souhaitez-vous changer la langue en",
+    "confirm": "Oui, changer la langue",
+    "cancel": "Annuler",
+    "changed": "Langue modifiée avec succès"
   },
   "theme": {
-    "title": "Theme",
-    "light": "Light",
-    "dark": "Dark",
-    "system": "System"
+    "title": "Thème",
+    "light": "Clair",
+    "dark": "Sombre",
+    "system": "Système"
   },
   "notifications": {
     "title": "Notifications",
-    "email": "Email Notifications",
-    "push": "Push Notifications"
+    "email": "Notifications par e-mail",
+    "push": "Notifications push"
   },
   "subscription": {
-    "title": "Subscription",
-    "currentPlan": "Current Plan",
-    "managePlan": "Manage Plan",
-    "billingHistory": "Billing History"
+    "title": "Abonnement",
+    "currentPlan": "Plan actuel",
+    "managePlan": "Gérer le plan",
+    "billingHistory": "Historique de facturation"
   }
 }
