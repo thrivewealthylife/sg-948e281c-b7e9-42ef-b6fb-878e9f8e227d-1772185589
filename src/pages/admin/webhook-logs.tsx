@@ -118,6 +118,15 @@ export default function WebhookLogsPage() {
   // Check if user has admin role
   const isAdmin = profile?.role === "admin" || profile?.role === "super_admin" || profile?.role === "owner";
 
+  // Debug logging
+  console.log("[Webhook Logs] Access check:", {
+    userId: user?.id,
+    email: user?.email,
+    profileRole: profile?.role,
+    isAdmin,
+    profileExists: !!profile
+  });
+
   // Show access denied for non-admin users
   if (!isAdmin) {
     return (
