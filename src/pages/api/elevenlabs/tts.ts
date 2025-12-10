@@ -155,11 +155,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       settings: { stability, similarity_boost, style, speed, use_speaker_boost }
     });
 
-    console.log('[ElevenLabs TTS] 🎯 SPEED DEBUG:', {
+    console.log('[ElevenLabs TTS] 🎯 SPEED DEBUG - Full trace:', {
       receivedSpeed: speed,
       speedType: typeof speed,
+      speedValue: speed,
       requestBodySpeed: req.body.speed,
-      willSendSpeed: speed
+      requestBodySpeedType: typeof req.body.speed,
+      willSendToAPI: speed,
+      fallbackApplied: req.body.speed === undefined || req.body.speed === null
     });
 
     const elevenLabsResponse = await fetch(

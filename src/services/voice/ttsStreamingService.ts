@@ -52,10 +52,15 @@ export class TTSStreamingService {
    */
   setContextSettings(settings: TTSContextSettings): void {
     this.contextSettings = settings;
-    console.log(`[TTS] Context settings updated: ${settings.context}`, {
+    console.log(`[TTS] 🎚️ Context settings updated:`, {
+      context: settings.context,
+      speed: settings.speed,
       stability: settings.stability,
       style: settings.style,
-      tone: settings.tone_instruction?.substring(0, 50)
+      similarity_boost: settings.similarity_boost,
+      use_speaker_boost: settings.use_speaker_boost,
+      hasToneInstruction: !!settings.tone_instruction,
+      tonePreview: settings.tone_instruction?.substring(0, 50)
     });
   }
 

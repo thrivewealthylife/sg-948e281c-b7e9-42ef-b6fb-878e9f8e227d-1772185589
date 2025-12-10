@@ -113,34 +113,60 @@ class VoiceConfigService {
   async getContextSettings(context: string): Promise<TTSContextSettings> {
     // Check cache first
     if (this.isCacheValid() && this.settingsCache.has(context)) {
-      return this.settingsCache.get(context)!;
+      const cached = this.settingsCache.get(context)!;
+      console.log(`[VoiceConfig] 📦 Returning cached settings for ${context}:`, {
+        speed: cached.speed,
+        stability: cached.stability,
+        style: cached.style
+      });
+      return cached;
     }
 
     try {
+      console.log(`[VoiceConfig] 🔍 Fetching context settings from DB: ${context}`);
+      
       const { data, error } = await supabase
         .from("tts_context_settings")
         .select("*")
         .eq("context", context)
         .maybeSingle();
 
-      if (error) throw error;
+      if (error) {
+        console.error(`[VoiceConfig] ❌ Error fetching settings:`, error);
+        throw error;
+      }
 
       if (data) {
+        console.log(`[VoiceConfig] ✅ Settings loaded from DB:`, {
+          context: data.context,
+          speed: data.speed,
+          speedType: typeof data.speed,
+          speedIsNull: data.speed === null,
+          stability: data.stability,
+          style: data.style
+        });
+        
         // Cast data and ensure speed has a default value
+        // Updated fallback: 0.85 for meditation, 1.0 for others
         const settings = {
           ...data,
           speed: data.speed ?? (context === 'meditation' ? 0.85 : 1.0)
         } as TTSContextSettings;
+        
+        console.log(`[VoiceConfig] 📊 Final settings with fallback applied:`, {
+          speed: settings.speed,
+          usingFallback: data.speed === null || data.speed === undefined
+        });
         
         this.settingsCache.set(context, settings);
         this.lastCacheTime = Date.now();
         return settings;
       }
 
-      // Fallback to default settings
+      console.warn(`[VoiceConfig] ⚠️ No settings found for context: ${context}, using defaults`);
       return this.getDefaultSettings();
     } catch (error) {
-      console.error("[VoiceConfig] Error fetching context settings:", error);
+      console.error("[VoiceConfig] ❌ Error fetching context settings:", error);
       return this.getDefaultSettings();
     }
   }

@@ -104,13 +104,24 @@ export class VoiceCoachOrchestrator {
    */
   private async updateContextSettings(context: string): Promise<void> {
     try {
-      console.log(`[Orchestrator] Updating context settings: ${context}`);
+      console.log(`[Orchestrator] 🔄 Updating context settings: ${context}`);
       
       const settings = await voiceConfigService.getContextSettings(context);
+      
+      console.log(`[Orchestrator] 📊 Context settings loaded:`, {
+        context: settings.context,
+        speed: settings.speed,
+        stability: settings.stability,
+        style: settings.style,
+        hasToneInstruction: !!settings.tone_instruction
+      });
       
       // Configure TTS service with context settings
       if (this.ttsStreamingService) {
         this.ttsStreamingService.setContextSettings(settings);
+        console.log(`[Orchestrator] ✅ TTS service updated with context settings`);
+      } else {
+        console.warn(`[Orchestrator] ⚠️ TTS service not initialized, cannot update settings`);
       }
       
       // Emit event for UI updates
@@ -124,9 +135,9 @@ export class VoiceCoachOrchestrator {
         }
       });
       
-      console.log(`[Orchestrator] ✅ Context settings updated: ${context}`, settings);
+      console.log(`[Orchestrator] ✅ Context settings update complete for: ${context}`);
     } catch (error) {
-      console.error('[Orchestrator] Failed to update context settings:', error);
+      console.error('[Orchestrator] ❌ Failed to update context settings:', error);
     }
   }
 
