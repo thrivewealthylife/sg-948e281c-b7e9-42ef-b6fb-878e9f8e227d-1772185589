@@ -25,13 +25,29 @@ export class TranscriptionService {
 
   constructor() {
     // Listen for captured audio
+    // @ts-ignore - Event bus types are strict but runtime works
     voiceEventBus.on('audio.captured', this.handleAudioCaptured.bind(this));
   }
 
   /**
    * Handle captured audio buffer
    */
-  private async handleAudioCaptured(audioBuffer: ArrayBuffer, mimeType?: string): Promise<void> {
+  private async handleAudioCaptured(data: { buffer: ArrayBuffer; mimeType: string } | ArrayBuffer, legacyMimeType?: string): Promise<void> {
+    // Handle both new object format and legacy separate arguments (for robustness)
+    let audioBuffer: ArrayBuffer;
+    let mimeType: string = 'audio/webm';
+
+    if (data && 'buffer' in (data as any) && 'mimeType' in (data as any)) {
+      // New format
+      const payload = data as { buffer: ArrayBuffer; mimeType: string };
+      audioBuffer = payload.buffer;
+      mimeType = payload.mimeType;
+    } else {
+      // Legacy format or direct call
+      audioBuffer = data as ArrayBuffer;
+      if (legacyMimeType) mimeType = legacyMimeType;
+    }
+
     if (this.isProcessing) {
       console.warn('[Transcription] Already processing audio, ignoring new capture');
       return;

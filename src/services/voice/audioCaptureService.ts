@@ -96,7 +96,7 @@ export class AudioCaptureService {
           console.log('[AudioCapture] ✅ Emitting captured audio:', arrayBuffer.byteLength, 'bytes');
 
           // Emit captured audio with MIME type info
-          voiceEventBus.emit('audio.captured', arrayBuffer, mimeType);
+          voiceEventBus.emit('audio.captured', { buffer: arrayBuffer, mimeType });
           voiceEventBus.emit('audio.capture.stopped');
         } catch (error) {
           console.error('[AudioCapture] Error in onstop:', error);

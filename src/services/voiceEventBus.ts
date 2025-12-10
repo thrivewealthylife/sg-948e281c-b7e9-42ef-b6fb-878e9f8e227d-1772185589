@@ -9,7 +9,7 @@ export type VoiceEvent =
   // Audio Capture Events
   | { type: 'audio.capture.started' }
   | { type: 'audio.capture.stopped' }
-  | { type: 'audio.captured'; data: ArrayBuffer }
+  | { type: 'audio.captured'; data: { buffer: ArrayBuffer; mimeType: string } }
   | { type: 'audio.capture.error'; error: Error }
   
   // Transcription Events
