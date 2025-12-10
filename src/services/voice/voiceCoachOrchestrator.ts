@@ -240,7 +240,8 @@ export class VoiceCoachOrchestrator {
         similarity_boost: 0.75,
         style: 0.40,
         speed: 1.0,
-        use_speaker_boost: true
+        use_speaker_boost: true,
+        tone_instruction: null // Fix: Add missing property
       };
     }
   }
