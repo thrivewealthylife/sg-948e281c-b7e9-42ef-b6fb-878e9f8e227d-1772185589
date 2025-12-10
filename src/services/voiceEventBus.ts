@@ -52,6 +52,7 @@ export type VoiceEvent =
   | { type: 'state.changed'; data: { from: string; to: string } }
   | { type: 'emotion.detected'; data: { emotion: string; confidence: number } }
   | { type: 'language.detected'; data: { language: string; confidence: number } }
+  | { type: 'language.changed'; data: { language: string } }
   
   // Welcome Phase Events
   | { type: 'welcome.started' }
