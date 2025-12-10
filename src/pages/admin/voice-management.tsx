@@ -420,6 +420,15 @@ export default function VoiceManagementPage() {
 
   const handleTestVoice = async (profileId: string, voiceId: string, voiceName: string, context: string = "general") => {
     try {
+      console.log('[Voice Test] 🎯 Starting test with:', {
+        profileId,
+        voiceId,
+        voiceName,
+        context,
+        selectedLanguage,
+        selectedGender
+      });
+
       if (currentAudioRef.current) {
         console.log('[Voice Test] 🛑 Stopping current audio');
         currentAudioRef.current.pause();
@@ -459,6 +468,12 @@ export default function VoiceManagementPage() {
         testText = PREVIEW_TEXTS[selectedLanguage as keyof typeof PREVIEW_TEXTS] || PREVIEW_TEXTS.en;
       }
 
+      console.log('[Voice Test] 📝 Using text:', {
+        testText: testText.substring(0, 50) + '...',
+        language: selectedLanguage,
+        fromContext: !!contextSetting?.preview_text
+      });
+
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) {
         throw new Error("Not authenticated");
@@ -496,8 +511,15 @@ export default function VoiceManagementPage() {
         })
       });
 
+      console.log('[Voice Test] 📥 Response:', {
+        status: response.status,
+        ok: response.ok,
+        statusText: response.statusText
+      });
+
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
+        console.error('[Voice Test] ❌ API Error:', errorData);
         throw new Error(errorData.error || `API error: ${response.status}`);
       }
 
@@ -505,6 +527,11 @@ export default function VoiceManagementPage() {
       if (audioBlob.size === 0) {
         throw new Error("Received empty audio data");
       }
+
+      console.log('[Voice Test] ✅ Audio received:', {
+        size: audioBlob.size,
+        type: audioBlob.type
+      });
 
       const audioUrl = URL.createObjectURL(new Blob([audioBlob], { type: 'audio/mpeg' }));
       currentBlobUrlRef.current = audioUrl;
@@ -709,7 +736,25 @@ export default function VoiceManagementPage() {
 
                 <div className="flex gap-2 pt-2">
                   <Button 
-                    onClick={handleCreateProfile}
+                    onClick={handleTestVoiceId}
+                    variant="outline"
+                    size="sm"
+                    disabled={testingVoiceId || !editFormVoiceId.trim()}
+                  >
+                    {testingVoiceId ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                        Testing...
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-4 w-4 mr-1" />
+                        Test Voice ID
+                      </>
+                    )}
+                  </Button>
+                  <Button 
+                    onClick={() => handleSaveVoice(profile.id)}
                     size="sm"
                     className="flex-1"
                     disabled={savingVoice}
@@ -717,12 +762,12 @@ export default function VoiceManagementPage() {
                     {savingVoice ? (
                       <>
                         <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                        Creating...
+                        Saving...
                       </>
                     ) : (
                       <>
                         <Save className="h-4 w-4 mr-1" />
-                        Create Profile
+                        Save
                       </>
                     )}
                   </Button>
@@ -838,6 +883,24 @@ export default function VoiceManagementPage() {
 
                 <div className="flex gap-2 pt-2">
                   <Button 
+                    onClick={handleTestVoiceId}
+                    variant="outline"
+                    size="sm"
+                    disabled={testingVoiceId || !editFormVoiceId.trim()}
+                  >
+                    {testingVoiceId ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                        Testing...
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-4 w-4 mr-1" />
+                        Test Voice ID
+                      </>
+                    )}
+                  </Button>
+                  <Button 
                     onClick={() => handleSaveVoice(profile.id)}
                     size="sm"
                     className="flex-1"
@@ -875,7 +938,16 @@ export default function VoiceManagementPage() {
 
                 <div className="flex gap-2 pt-2">
                   <Button 
-                    onClick={() => handleTestVoice(profile.id, profile.voice_id, profile.voice_name || "Voice")}
+                    onClick={() => {
+                      console.log('[Voice Management] 🎯 Preview button clicked for:', {
+                        profileId: profile.id,
+                        voiceId: profile.voice_id,
+                        voiceName: profile.voice_name,
+                        language: selectedLanguage,
+                        gender: selectedGender
+                      });
+                      handleTestVoice(profile.id, profile.voice_id, profile.voice_name || "Voice");
+                    }}
                     variant={isPlaying ? "default" : "outline"}
                     size="sm"
                     className="flex-1"
