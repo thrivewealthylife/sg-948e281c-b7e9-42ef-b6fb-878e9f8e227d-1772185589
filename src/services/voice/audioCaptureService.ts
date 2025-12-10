@@ -188,8 +188,21 @@ export class AudioCaptureService {
       return;
     }
 
+    console.log('[AudioCapture] 🎧 Starting silence detection with settings:', {
+      threshold: this.SILENCE_THRESHOLD,
+      duration: this.SILENCE_DURATION,
+      minRecording: this.MIN_RECORDING_DURATION
+    });
+
+    let frameCount = 0;
+
     const checkSilence = () => {
-      if (!this.isRecording || !this.analyser) return;
+      if (!this.isRecording || !this.analyser) {
+        console.log('[AudioCapture] 🛑 Stopping silence detection - recording ended');
+        return;
+      }
+
+      frameCount++;
 
       // Get current audio level
       const bufferLength = this.analyser.frequencyBinCount;
@@ -207,21 +220,47 @@ export class AudioCaptureService {
       // Check if speaking or silent
       const isSpeaking = rms > this.SILENCE_THRESHOLD;
 
+      // Log every 60 frames (~1 second at 60fps)
+      if (frameCount % 60 === 0) {
+        console.log('[AudioCapture] 📊 VAD status:', {
+          rms: rms.toFixed(4),
+          threshold: this.SILENCE_THRESHOLD,
+          isSpeaking,
+          hasSilenceTimeout: !!this.silenceTimeout
+        });
+      }
+
       if (isSpeaking) {
         // Reset silence timeout if speaking
         if (this.silenceTimeout) {
+          console.log('[AudioCapture] 🗣️ Speech detected, resetting silence timer');
           clearTimeout(this.silenceTimeout);
           this.silenceTimeout = null;
         }
       } else {
         // Start silence timeout if not already started
         if (!this.silenceTimeout) {
+          const recordingDuration = Date.now() - this.recordingStartTime;
+          console.log('[AudioCapture] 🤫 Silence started, setting timeout...', {
+            currentDuration: recordingDuration,
+            minRequired: this.MIN_RECORDING_DURATION
+          });
+          
           this.silenceTimeout = setTimeout(() => {
-            const recordingDuration = Date.now() - this.recordingStartTime;
+            const finalDuration = Date.now() - this.recordingStartTime;
+            console.log('[AudioCapture] ⏱️ Silence timeout fired after 1s', {
+              totalDuration: finalDuration,
+              minRequired: this.MIN_RECORDING_DURATION,
+              willStop: finalDuration >= this.MIN_RECORDING_DURATION
+            });
+            
             // Only auto-stop if recording is long enough
-            if (recordingDuration >= this.MIN_RECORDING_DURATION) {
+            if (finalDuration >= this.MIN_RECORDING_DURATION) {
               console.log('[AudioCapture] 🤫 Silence detected, auto-stopping...');
               this.stopRecording();
+            } else {
+              console.log('[AudioCapture] ⏭️ Recording too short, continuing...');
+              this.silenceTimeout = null;
             }
           }, this.SILENCE_DURATION);
         }
@@ -235,6 +274,7 @@ export class AudioCaptureService {
 
     // Start the detection loop
     requestAnimationFrame(checkSilence);
+    console.log('[AudioCapture] ✅ Silence detection loop started');
   }
 
   /**
