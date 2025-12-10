@@ -72,17 +72,18 @@ export class AIResponseService {
 
   /**
    * Handle transcription result - delegate to UnifiedAIBrain
-   * Only processes if in full-conversation mode
    */
-  private async handleTranscription({ text }: { text: string }): Promise<void> {
-    // 🎯 CRITICAL: Block during welcome phase
+  private async handleTranscription(event: any): Promise<void> {
+    console.log('[AI Voice] 📝 Received transcription:', event.data);
+
+    // Block if in welcome phase
     if (this.isInWelcomePhase) {
-      console.log('[AI Voice] 🎤 Blocked - welcome phase in progress');
+      console.log('[AI Voice] ⏭️ Skipping AI response - welcome phase active');
       return;
     }
-    
+
     // Skip if not in full conversation mode
-    if (!this.isEnabled) {
+    if (!this.isInFullConversationMode) {
       console.log('[AI Voice] ⏭️ Skipping AI response - not in full conversation mode');
       return;
     }
