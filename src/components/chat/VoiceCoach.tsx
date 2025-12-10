@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Mic, MicOff, Volume2, Loader2, AlertCircle, Settings, Heart, Globe, Brain } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
+import { unifiedAIBrain } from '@/services/unifiedAIBrain';
 
 // Voice options for UI
 const VOICE_OPTIONS = {
@@ -21,10 +22,12 @@ const VOICE_OPTIONS = {
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
-  general: { id: 'general', name: 'General Coaching', description: 'Comprehensive life coaching' },
-  meditation: { id: 'meditation', name: 'Meditation', description: 'Calm, slow, mindful guidance' },
-  exercise: { id: 'exercise', name: 'Exercise', description: 'Energetic, motivating' },
-  sleep: { id: 'sleep', name: 'Sleep', description: 'Soothing, relaxing' },
+  conversation: { id: 'conversation', name: 'Conversation', description: 'Quick, natural dialogue', icon: '💬' },
+  coaching: { id: 'coaching', name: 'Coaching', description: 'Encouraging, motivational', icon: '🎯' },
+  meditation: { id: 'meditation', name: 'Meditation', description: 'Calm, slow, soothing', icon: '🧘' },
+  general: { id: 'general', name: 'General', description: 'Comprehensive coaching', icon: '💡' },
+  exercise: { id: 'exercise', name: 'Exercise', description: 'Energetic, motivating', icon: '💪' },
+  sleep: { id: 'sleep', name: 'Sleep', description: 'Soothing, relaxing', icon: '😴' },
 } as const;
 
 export function VoiceCoach() {
@@ -39,7 +42,8 @@ export function VoiceCoach() {
   const [currentEmotion, setCurrentEmotion] = useState<{ emotion: string; confidence: number } | null>(null);
   const [currentLanguage, setCurrentLanguage] = useState<SupportedLanguage>('en');
   const [currentVoiceId, setCurrentVoiceId] = useState<string>('en-female'); // Sarah by default
-  const [currentContext, setCurrentContext] = useState<string>('general');
+  const [currentContext, setCurrentContext] = useState<string>('conversation');
+  const [contextSwitchAnimation, setContextSwitchAnimation] = useState(false);
   const [currentGender, setCurrentGender] = useState<'male' | 'female'>('female');
   const [suggestedPillar, setSuggestedPillar] = useState<{ suggested: string; confidence: number } | null>(null);
   
@@ -122,6 +126,10 @@ export function VoiceCoach() {
       console.log('[VoiceCoach] Context switched:', data);
       setCurrentContext(data.context);
       setSuggestedPillar(null);
+      
+      // Trigger animation
+      setContextSwitchAnimation(true);
+      setTimeout(() => setContextSwitchAnimation(false), 2000);
     };
 
     // New: Pillar suggested (keeping for potential future use)
@@ -213,6 +221,20 @@ export function VoiceCoach() {
       setCurrentContext(contextId);
       orchestratorRef.current.setContext(contextId);
       setSuggestedPillar(null);
+      
+      // Trigger animation
+      setContextSwitchAnimation(true);
+      setTimeout(() => setContextSwitchAnimation(false), 2000);
+      
+      // Show toast feedback
+      const contextInfo = CONTEXT_OPTIONS[contextId as keyof typeof CONTEXT_OPTIONS];
+      if (contextInfo) {
+        toast({
+          title: `${contextInfo.icon} ${contextInfo.name} Mode`,
+          description: contextInfo.description,
+          duration: 2000
+        });
+      }
     }
   };
 
@@ -373,10 +395,19 @@ export function VoiceCoach() {
             {VOICE_OPTIONS[currentVoiceId as keyof typeof VOICE_OPTIONS]?.name || 'Unknown'}
           </Badge>
 
-          {/* Context Badge */}
-          <Badge variant="secondary">
+          {/* Context Badge with Animation */}
+          <Badge 
+            variant="secondary" 
+            className={cn(
+              "transition-all duration-300",
+              contextSwitchAnimation && "ring-2 ring-primary ring-offset-2 scale-110"
+            )}
+          >
             <Brain className="h-3 w-3 mr-1" />
-            {CONTEXT_OPTIONS[currentContext as keyof typeof CONTEXT_OPTIONS].name}
+            <span className="mr-1">
+              {CONTEXT_OPTIONS[currentContext as keyof typeof CONTEXT_OPTIONS]?.icon || '💡'}
+            </span>
+            {CONTEXT_OPTIONS[currentContext as keyof typeof CONTEXT_OPTIONS]?.name || 'General'}
           </Badge>
         </div>
 

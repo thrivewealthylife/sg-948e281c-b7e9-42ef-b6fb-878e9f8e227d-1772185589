@@ -347,11 +347,20 @@ export class VoiceCoachOrchestrator {
   async setContext(context: string): Promise<void> {
     await this.ensureInitialized();
     
-    console.log(`[Orchestrator] 🎯 Setting context: ${context}`);
+    console.log(`[Orchestrator] 🎯 Setting context: ${this.currentContext} → ${context}`);
+    
+    // Prevent redundant context switches
+    if (this.currentContext === context) {
+      console.log(`[Orchestrator] ⚠️ Already in ${context} context, skipping switch`);
+      return;
+    }
+    
     this.currentContext = context;
     
     // Update TTS settings for new context
     await this.updateContextSettings(context);
+    
+    console.log(`[Orchestrator] ✅ Context switched to: ${context}`);
   }
 
   /**

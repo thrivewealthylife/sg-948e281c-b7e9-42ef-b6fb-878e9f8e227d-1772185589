@@ -23,6 +23,64 @@ export interface TTSContextSettings {
   description: string | null;
 }
 
+// 🎯 Voice Context Settings - Behavioral modes for different interaction types
+const VOICE_CONTEXT_PRESETS: Record<string, TTSContextSettings> = {
+  // CONVERSATION MODE - Natural, responsive dialogue
+  conversation: {
+    context: 'conversation',
+    stability: 0.50,
+    similarity_boost: 0.75,
+    style: 0.40,
+    speed: 1.0,
+    use_speaker_boost: true,
+    tone_instruction: "Speak naturally and conversationally, as if talking with a friend. Be warm, responsive, and engaging."
+  },
+  
+  // COACHING MODE - Encouraging, motivational guidance
+  coaching: {
+    context: 'coaching',
+    stability: 0.60,
+    similarity_boost: 0.75,
+    style: 0.50,
+    speed: 0.95,
+    use_speaker_boost: true,
+    tone_instruction: "Speak with warmth and encouragement. Project confidence and motivation. Make the listener feel supported and capable."
+  },
+  
+  // MEDITATION MODE - Calm, slow, soothing
+  meditation: {
+    context: 'meditation',
+    stability: 0.70,
+    similarity_boost: 0.75,
+    style: 0.30,
+    speed: 0.85,
+    use_speaker_boost: false,
+    tone_instruction: "Speak with a soft, soothing, almost whisper-like quality. Emphasize calmness and serenity. Let your words flow like a gentle stream with spacious pauses."
+  },
+
+  // EXERCISE MODE - Motivational, energetic
+  exercise: {
+    context: 'exercise',
+    stability: 0.55,
+    similarity_boost: 0.75,
+    style: 0.55,
+    speed: 1.1,
+    use_speaker_boost: true,
+    tone_instruction: "Speak with energy and enthusiasm. Encourage and motivate the listener to push through their workout."
+  },
+
+  // SLEEP MODE - Calm, soothing
+  sleep: {
+    context: 'sleep',
+    stability: 0.65,
+    similarity_boost: 0.75,
+    style: 0.35,
+    speed: 0.9,
+    use_speaker_boost: false,
+    tone_instruction: "Speak with a soft, gentle tone. Help the listener relax and drift off to sleep."
+  }
+};
+
 /**
  * Voice Configuration Service - Improved Architecture
  * 

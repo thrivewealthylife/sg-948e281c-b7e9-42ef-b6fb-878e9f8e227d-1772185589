@@ -6,6 +6,28 @@ import { masterAgentService } from "./masterAgentService";
 import { tokenLimitService, estimateTokenCount, calculateMessageTokens } from "./tokenLimitService";
 
 /**
+ * Voice Mode Mapping - Routes AI tasks to appropriate voice contexts
+ */
+const TASK_TO_VOICE_MODE: Record<CoachingTask, string> = {
+  // CONVERSATION MODE - Quick, responsive, natural dialogue
+  'general_chat': 'conversation',
+  'course_question': 'conversation',
+  'pillar_guidance': 'conversation',
+  'practice_recommendation': 'conversation',
+  
+  // COACHING MODE - Encouraging, motivating, supportive
+  'affirmation': 'coaching',
+  'innercise': 'coaching',
+  'wealth_alignment': 'coaching',
+  'journaling': 'coaching',
+  
+  // MEDITATION MODE - Slow, calm, soothing, spacious
+  'meditation': 'meditation',
+  'breathing_exercise': 'meditation',
+  'visualization': 'meditation'
+};
+
+/**
  * UNIFIED AI BRAIN FOR TWL AI COACHING
  * 
  * Single intelligent core that handles ALL coaching tasks through one endpoint.
@@ -83,6 +105,10 @@ export interface AIBrainResponse {
 
 class UnifiedAIBrain {
   private memoryCache: Map<string, MemoryContext> = new Map();
+  
+  // 🎯 NEW: Track voice context to prevent thrashing
+  private lastVoiceContext: string = 'conversation';
+  private voiceContextConfirmCount: number = 0;
 
   // 🎯 NEW: Exercise completion keywords
   private exerciseCompletionKeywords = [
@@ -106,6 +132,7 @@ class UnifiedAIBrain {
       onChunk?: (chunk: string) => void;
       onTaskDetected?: (task: CoachingTask, confidence: number) => void;
       onExerciseComplete?: (exerciseType: CoachingTask) => void; // 🎯 NEW callback
+      onVoiceContextChange?: (context: string) => void; // 🎯 NEW callback
       language?: 'en' | 'fr' | 'es' | 'ar';
     }
   ): Promise<AIBrainResponse> {
@@ -162,6 +189,19 @@ class UnifiedAIBrain {
         : await this.detectTask(message, memoryContext);
 
       console.log(`[AIBrain] Task detected: ${taskDetection.task} (confidence: ${taskDetection.confidence})`);
+
+      // 🎯 NEW: Auto-switch voice context based on task
+      const voiceContext = this.mapTaskToVoiceMode(taskDetection.task);
+      const shouldSwitch = this.shouldSwitchVoiceContext(voiceContext);
+      
+      if (shouldSwitch && options?.onVoiceContextChange) {
+        console.log(`[AIBrain] 🎙️ Switching voice context: ${this.lastVoiceContext} → ${voiceContext}`);
+        options.onVoiceContextChange(voiceContext);
+        this.lastVoiceContext = voiceContext;
+        this.voiceContextConfirmCount = 1;
+      } else if (voiceContext === this.lastVoiceContext) {
+        this.voiceContextConfirmCount++;
+      }
 
       // 🎯 NEW: Track exercise start
       const isExerciseTask = this.isExerciseTask(taskDetection.task);
@@ -1048,6 +1088,42 @@ class UnifiedAIBrain {
     }
 
     return steps;
+  }
+
+  /**
+   * Map AI task to voice mode
+   */
+  private mapTaskToVoiceMode(task: CoachingTask): string {
+    return TASK_TO_VOICE_MODE[task] || 'conversation';
+  }
+
+  /**
+   * Determine if voice context should switch (with hysteresis to prevent thrashing)
+   */
+  private shouldSwitchVoiceContext(newContext: string): boolean {
+    // Always allow first context switch
+    if (this.voiceContextConfirmCount === 0) {
+      return true;
+    }
+    
+    // If context is different, require 2 consecutive messages to confirm
+    if (newContext !== this.lastVoiceContext) {
+      if (this.voiceContextConfirmCount >= 2) {
+        this.voiceContextConfirmCount = 0;
+        return true;
+      }
+      return false;
+    }
+    
+    // Same context, no switch needed
+    return false;
+  }
+
+  /**
+   * Get current voice context (for debugging/monitoring)
+   */
+  getCurrentVoiceContext(): string {
+    return this.lastVoiceContext;
   }
 
   /**
