@@ -121,6 +121,15 @@ export default function VoiceManagementPage() {
 
       console.log('[Voice Management] Loaded profiles:', profilesResult.data);
       console.log('[Voice Management] Loaded settings:', settingsResult.data);
+      console.log('[Voice Management] 🎯 SPEED DEBUG - Raw settings from DB:', 
+        settingsResult.data?.map(s => ({ 
+          context: s.context, 
+          speed: s.speed, 
+          speedType: typeof s.speed,
+          speedIsNull: s.speed === null,
+          speedIsUndefined: s.speed === undefined
+        }))
+      );
 
       setVoiceProfiles((profilesResult.data || []) as VoiceProfile[]);
       setContextSettings((settingsResult.data || []) as TTSContextSettings[]);
@@ -430,6 +439,17 @@ export default function VoiceManagementPage() {
       setPlayingVoice(profileId);
 
       const contextSetting = getContextSetting(context);
+      
+      console.log('[Voice Test] 🎯 SPEED DEBUG - Context Setting:', {
+        context,
+        contextSetting,
+        hasContextSetting: !!contextSetting,
+        speedFromSetting: contextSetting?.speed,
+        speedType: typeof contextSetting?.speed,
+        speedIsNull: contextSetting?.speed === null,
+        speedIsUndefined: contextSetting?.speed === undefined,
+        willUseSpeed: contextSetting?.speed ?? 1.0
+      });
       
       // Use context-specific preview text if available, otherwise use language-specific text
       let testText: string;
