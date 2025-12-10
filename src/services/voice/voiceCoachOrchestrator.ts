@@ -9,6 +9,7 @@
 
 import { voiceEventBus } from '../voiceEventBus';
 import { voiceConfigService } from '../voiceConfigService';
+import type { TTSContextSettings } from '../voiceConfigService';
 import { SupportedLanguage } from './languageDetectionService';
 import { AudioCaptureService } from './audioCaptureService';
 import { TranscriptionService } from './transcriptionService';
@@ -117,17 +118,87 @@ export class VoiceCoachOrchestrator {
       
       console.log('[Orchestrator] 💬 Greeting text:', greeting);
       
-      // Emit AI events to trigger TTS through the event bus
-      console.log('[Orchestrator] 📡 Emitting AI events...');
-      voiceEventBus.emit('ai.thinking');
-      voiceEventBus.emit('ai.chunk', { text: greeting, isComplete: false });
-      voiceEventBus.emit('ai.chunk', { text: '', isComplete: true });
-      voiceEventBus.emit('ai.completed', { fullText: greeting });
+      // 🎯 FIX: Call TTS directly instead of going through AI event bus
+      // This prevents loops and reduces concurrent requests
       
-      console.log('[Orchestrator] ✅ Welcome greeting events emitted');
-      console.log('[Orchestrator] ⏳ TTS service should now be processing...');
+      console.log('[Orchestrator] 📡 Calling TTS service directly...');
+      
+      // Get auth session
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        throw new Error('No active session for TTS');
+      }
+      
+      // Get current context settings for voice tone
+      const contextSettings = await this.getCurrentContextSettings();
+      
+      console.log('[Orchestrator] 🎚️ Using context settings:', {
+        stability: contextSettings.stability,
+        similarity_boost: contextSettings.similarity_boost,
+        style: contextSettings.style,
+        speed: contextSettings.speed
+      });
+      
+      // Call ElevenLabs TTS API directly
+      const response = await fetch('/api/elevenlabs/tts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          text: greeting,
+          voice_id: this.currentVoiceId,
+          stability: contextSettings.stability,
+          similarity_boost: contextSettings.similarity_boost,
+          style: contextSettings.style,
+          speed: contextSettings.speed,
+          use_speaker_boost: contextSettings.use_speaker_boost
+        }),
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+        console.error('[Orchestrator] ❌ TTS API Error:', errorData);
+        throw new Error(`TTS failed: ${response.statusText}`);
+      }
+      
+      const audioBuffer = await response.arrayBuffer();
+      console.log('[Orchestrator] ✅ Audio received:', {
+        size: audioBuffer.byteLength,
+        sizeKB: (audioBuffer.byteLength / 1024).toFixed(2)
+      });
+      
+      // Send directly to playback (bypass TTS service queue)
+      console.log('[Orchestrator] 🔊 Sending to playback...');
+      voiceEventBus.emit('tts.chunk', audioBuffer);
+      voiceEventBus.emit('tts.completed');
+      
+      console.log('[Orchestrator] ✅ Welcome greeting sent to playback');
+      
     } catch (error) {
       console.error('[Orchestrator] ❌ Failed to speak welcome greeting:', error);
+      // Don't throw - continue with conversation even if greeting fails
+    }
+  }
+
+  /**
+   * Get current context settings for TTS
+   */
+  private async getCurrentContextSettings() {
+    try {
+      const settings = await voiceConfigService.getContextSettings(this.currentContext);
+      return settings;
+    } catch (error) {
+      console.error('[Orchestrator] Failed to get context settings:', error);
+      // Return safe defaults
+      return {
+        stability: 0.50,
+        similarity_boost: 0.75,
+        style: 0.40,
+        speed: 1.0,
+        use_speaker_boost: true
+      };
     }
   }
 
@@ -348,9 +419,21 @@ export class VoiceCoachOrchestrator {
       console.log('[Orchestrator] 🎤 Speaking welcome greeting...');
       await this.speakWelcomeGreeting();
       
-      // Small delay to let greeting start synthesizing
-      console.log('[Orchestrator] ⏳ Waiting 500ms for TTS to start...');
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // Wait for greeting to complete playback before starting recording
+      console.log('[Orchestrator] ⏳ Waiting for greeting to play...');
+      await new Promise(resolve => {
+        const handlePlaybackEnded = () => {
+          voiceEventBus.off('playback.ended', handlePlaybackEnded);
+          resolve(null);
+        };
+        voiceEventBus.on('playback.ended', handlePlaybackEnded);
+        
+        // Timeout safety: max 10 seconds wait
+        setTimeout(() => {
+          voiceEventBus.off('playback.ended', handlePlaybackEnded);
+          resolve(null);
+        }, 10000);
+      });
       
       // Start recording
       console.log('[Orchestrator] 🎙️ Starting audio recording...');
