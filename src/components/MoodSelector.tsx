@@ -20,6 +20,7 @@ import {
 import { cn } from "@/lib/utils";
 import { moodService } from "@/services/moodService";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
+import { useI18n } from "@/contexts/I18nContext";
 
 const MOOD_STORAGE_KEY = "twl_user_mood";
 
@@ -35,7 +36,7 @@ export type Mood =
 
 interface MoodOption {
   value: Mood;
-  label: string;
+  labelKey: string;
   icon: React.ElementType;
   gradient: string;
   color: string;
@@ -44,56 +45,56 @@ interface MoodOption {
 const MOOD_OPTIONS: MoodOption[] = [
   {
     value: "energized",
-    label: "Energized",
+    labelKey: "home.mood.energized",
     icon: Zap,
     gradient: "from-yellow-400 to-orange-500",
     color: "text-yellow-600 dark:text-yellow-400"
   },
   {
     value: "stressed",
-    label: "Stressed",
+    labelKey: "home.mood.stressed",
     icon: Cloud,
     gradient: "from-red-400 to-orange-500",
     color: "text-red-600 dark:text-red-400"
   },
   {
     value: "tired",
-    label: "Tired",
+    labelKey: "home.mood.tired",
     icon: Battery,
     gradient: "from-blue-400 to-cyan-500",
     color: "text-blue-600 dark:text-blue-400"
   },
   {
     value: "anxious",
-    label: "Anxious",
+    labelKey: "home.mood.anxious",
     icon: Frown,
     gradient: "from-purple-400 to-pink-500",
     color: "text-purple-600 dark:text-purple-400"
   },
   {
     value: "grateful",
-    label: "Grateful",
+    labelKey: "home.mood.grateful",
     icon: Heart,
     gradient: "from-pink-400 to-rose-500",
     color: "text-pink-600 dark:text-pink-400"
   },
   {
     value: "focused",
-    label: "Focused",
+    labelKey: "home.mood.focused",
     icon: Brain,
     gradient: "from-indigo-400 to-blue-500",
     color: "text-indigo-600 dark:text-indigo-400"
   },
   {
     value: "overwhelmed",
-    label: "Overwhelmed",
+    labelKey: "home.mood.overwhelmed",
     icon: Cloud,
     gradient: "from-gray-400 to-slate-500",
     color: "text-gray-600 dark:text-gray-400"
   },
   {
     value: "peaceful",
-    label: "Peaceful",
+    labelKey: "home.mood.peaceful",
     icon: Sparkles,
     gradient: "from-green-400 to-emerald-500",
     color: "text-green-600 dark:text-green-400"
@@ -107,6 +108,7 @@ interface MoodSelectorProps {
 
 export function MoodSelector({ selectedMood, onMoodChange }: MoodSelectorProps) {
   const { user } = useUniversalAuth();
+  const { t } = useI18n();
 
   // Load mood from Supabase on mount
   useEffect(() => {
@@ -168,7 +170,7 @@ export function MoodSelector({ selectedMood, onMoodChange }: MoodSelectorProps) 
                 })()}
               </div>
               <span className={cn("text-sm font-semibold", selectedMoodOption.color)}>
-                {selectedMoodOption.label}
+                {t(selectedMoodOption.labelKey)}
               </span>
             </>
           ) : (
@@ -177,7 +179,7 @@ export function MoodSelector({ selectedMood, onMoodChange }: MoodSelectorProps) 
                 <DefaultIcon className="h-4 w-4 text-white" />
               </div>
               <span className="text-sm font-medium text-muted-foreground">
-                Set mood
+                {t('home.mood.setMood')}
               </span>
             </>
           )}
@@ -188,7 +190,7 @@ export function MoodSelector({ selectedMood, onMoodChange }: MoodSelectorProps) 
       <DropdownMenuContent align="start" className="w-56">
         <div className="p-2">
           <p className="text-xs font-medium text-muted-foreground mb-2 px-2">
-            How are you feeling?
+            {t('home.mood.question')}
           </p>
           <div className="space-y-1">
             {MOOD_OPTIONS.map((mood) => {
@@ -211,7 +213,7 @@ export function MoodSelector({ selectedMood, onMoodChange }: MoodSelectorProps) 
                     "text-sm font-medium flex-1",
                     isSelected ? mood.color : "text-foreground"
                   )}>
-                    {mood.label}
+                    {t(mood.labelKey)}
                   </span>
                   {isSelected && (
                     <div className="h-2 w-2 rounded-full bg-primary" />

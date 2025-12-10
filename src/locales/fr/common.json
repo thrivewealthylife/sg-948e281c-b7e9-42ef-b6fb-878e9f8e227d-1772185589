@@ -195,7 +195,12 @@
       "peaceful": "Paisible",
       "anxious": "Anxieux",
       "tired": "Fatigué",
-      "excited": "Excité"
+      "excited": "Excité",
+      "energized": "Énergisé",
+      "stressed": "Stressé",
+      "focused": "Concentré",
+      "overwhelmed": "Débordé",
+      "setMood": "Définir l'humeur"
     }
   },
   "profile": {

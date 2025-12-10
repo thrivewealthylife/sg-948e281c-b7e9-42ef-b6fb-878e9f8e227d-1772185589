@@ -199,7 +199,12 @@
       "peaceful": "Peaceful",
       "anxious": "Anxious",
       "tired": "Tired",
-      "excited": "Excited"
+      "excited": "Excited",
+      "energized": "Energized",
+      "stressed": "Stressed",
+      "focused": "Focused",
+      "overwhelmed": "Overwhelmed",
+      "setMood": "Set mood"
     }
   },
 
