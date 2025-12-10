@@ -399,7 +399,15 @@ export default function AICoachPage() {
 
       setInitialLoading(false);
       
-      // Initialize voice orchestrator
+      // 🎯 FIX: Only initialize orchestrator ONCE, not on every dependency change
+      // Cleanup old orchestrator if it exists
+      if (orchestratorRef.current) {
+        console.log("[AI Coach] 🧹 Cleaning up existing orchestrator before creating new one...");
+        orchestratorRef.current.cleanup();
+        orchestratorRef.current = null;
+      }
+      
+      // Create orchestrator only if it doesn't exist
       if (!orchestratorRef.current) {
         console.log("[AI Coach] 🎤 Initializing Voice Orchestrator...");
         
@@ -544,6 +552,20 @@ export default function AICoachPage() {
         setSuggestedPillar({ suggested: data.suggested, confidence: data.confidence });
       };
 
+      // 🎯 FIX: Remove old listeners before attaching new ones to prevent duplicates
+      voiceEventBus.off('transcription.completed', handleTranscriptionCompleted);
+      voiceEventBus.off('transcription.error', handleTranscriptionError);
+      voiceEventBus.off('ai.thinking', handleAIThinking);
+      voiceEventBus.off('ai.completed', handleAICompleted);
+      voiceEventBus.off('ai.error', handleAIError);
+      voiceEventBus.off('playback.started', handlePlaybackStarted);
+      voiceEventBus.off('playback.ended', handlePlaybackEnded);
+      voiceEventBus.off('emotion.detected', handleEmotionDetected);
+      voiceEventBus.off('language.detected', handleLanguageDetected);
+      voiceEventBus.off('voice.changed', handleVoiceChanged);
+      voiceEventBus.off('pillar.switched', handlePillarSwitched);
+      voiceEventBus.off('pillar.suggested', handlePillarSuggested);
+      
       // Attach event listeners
       voiceEventBus.on('transcription.completed', handleTranscriptionCompleted);
       voiceEventBus.on('transcription.error', handleTranscriptionError);
@@ -573,14 +595,15 @@ export default function AICoachPage() {
         voiceEventBus.off('pillar.switched', handlePillarSwitched);
         voiceEventBus.off('pillar.suggested', handlePillarSuggested);
         
-        // Cleanup orchestrator
+        // Cleanup orchestrator on unmount only
         if (orchestratorRef.current) {
+          console.log("[AI Coach] 🧹 Cleaning up orchestrator on unmount");
           orchestratorRef.current.cleanup();
           orchestratorRef.current = null;
         }
       };
     }
-  }, [user, profile, language, chatPrefs.prefs.coachGender, currentLanguage, isLiveMode, chatPrefs.prefs.handsFreeListening]);
+  }, [user, profile, language]);
 
   // Toggle listening for VOICE-TO-TEXT INPUT using orchestrator in transcription-only mode
   const toggleListening = useCallback(async () => {

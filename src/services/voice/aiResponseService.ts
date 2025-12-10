@@ -74,6 +74,7 @@ export class AIResponseService {
    * Handle transcription result - delegate to UnifiedAIBrain
    */
   private async handleTranscription(event: any): Promise<void> {
+    const { text } = event.data;
     console.log('[AI Voice] 📝 Received transcription:', event.data);
 
     // Block if in welcome phase
@@ -83,8 +84,8 @@ export class AIResponseService {
     }
 
     // Skip if not in full conversation mode
-    if (!this.isInFullConversationMode) {
-      console.log('[AI Voice] ⏭️ Skipping AI response - not in full conversation mode');
+    if (!this.isEnabled) {
+      console.log('[AI Voice] ⏭️ Skipping AI response - not enabled (conversation not started)');
       return;
     }
 
