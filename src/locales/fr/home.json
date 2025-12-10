@@ -1,79 +1,84 @@
 {
   "greeting": {
-    "morning": "Good Morning",
-    "afternoon": "Good Afternoon",
-    "evening": "Good Evening",
-    "night": "Good Night"
+    "morning": "Bonjour",
+    "afternoon": "Bon après-midi",
+    "evening": "Bonsoir",
+    "night": "Bonne nuit"
   },
-  "welcome": "Welcome back",
-  "newUser": "Welcome to your transformation journey",
-  "pickUpWhereLeft": "Pick up where you left off",
-  "continueJourney": "Continue Your Journey",
-  "stepsProgress": "{{current}} of {{total}} steps • {{percent}}% done",
+  "welcome": "Ravi de vous revoir",
+  "newUser": "Bienvenue dans votre parcours de transformation",
+  "pickUpWhereLeft": "Reprenez là où vous vous êtes arrêté",
+  "continueJourney": "Continuez votre parcours",
+  "stepsProgress": "{{current}} sur {{total}} étapes • {{percent}}% terminé",
   "moodResponse": {
     "stressed": {
-      "primary": "I see you're feeling tense. Let's shift that energy right now.",
-      "secondary": "An 8-minute Emotional Reset will help you feel calm and centered again.",
-      "cta": "Start Emotional Reset"
+      "primary": "Je vois que vous êtes tendu. Changeons cette énergie maintenant.",
+      "secondary": "Une réinitialisation émotionnelle de 8 minutes vous aidera à vous sentir calme et centré.",
+      "cta": "Commencer la réinitialisation émotionnelle"
     },
     "tired": {
-      "primary": "Feeling low energy? Let's recharge your mind and body.",
-      "secondary": "A quick energizing practice will help you feel refreshed and ready.",
-      "cta": "Recharge Now"
+      "primary": "Vous manquez d'énergie ? Rechargeons votre esprit et votre corps.",
+      "secondary": "Une pratique énergisante rapide vous aidera à vous sentir rafraîchi et prêt.",
+      "cta": "Recharger maintenant"
     },
     "energized": {
-      "primary": "You're in a powerful state! Let's channel this energy into transformation.",
-      "secondary": "Your mind is sharp - perfect time for deep inner work.",
-      "cta": "Start Deep Practice"
+      "primary": "Vous êtes dans un état puissant ! Canalisons cette énergie vers la transformation.",
+      "secondary": "Votre esprit est vif - moment parfait pour un travail intérieur profond.",
+      "cta": "Commencer une pratique profonde"
     },
     "peaceful": {
-      "primary": "Beautiful energy! Let's amplify this gratitude and peace.",
-      "secondary": "Deepening this state will create lasting transformation.",
-      "cta": "Deepen Your Peace"
+      "primary": "Belle énergie ! Amplifions cette gratitude et cette paix.",
+      "secondary": "Approfondir cet état créera une transformation durable.",
+      "cta": "Approfondir votre paix"
     }
   },
   "contextual": {
     "activeSession": {
-      "primary": "You started your transformation earlier — let's finish what you began.",
-      "secondary": "{{count}} more steps to complete today's journey.",
-      "cta": "Continue Session"
+      "primary": "Vous avez commencé votre transformation plus tôt — finissons ce que vous avez commencé.",
+      "secondary": "{{count}} étapes supplémentaires pour terminer le parcours d'aujourd'hui.",
+      "cta": "Continuer la session"
     },
     "completed": {
-      "primary": "You crushed it today! Completed {{count}} sessions, {{minutes}} minutes invested.",
-      "secondary": "Ready for more transformation work, or shall we celebrate your wins?",
-      "cta": "Explore More"
+      "primary": "Vous avez tout déchiré aujourd'hui ! Terminé {{count}} sessions, {{minutes}} minutes investies.",
+      "secondary": "Prêt pour plus de travail de transformation, ou célébrons vos victoires ?",
+      "cta": "Explorer plus"
     },
     "morning": {
-      "primary": "It's {{time}} — Perfect time to align your energy for the day ahead.",
-      "secondary": "Start your Morning Routine and set the tone for success",
-      "streak": "Start your Morning Routine and keep your {{count}}-day streak alive",
-      "cta": "Start Morning Routine"
+      "primary": "Il est {{time}} — Moment parfait pour aligner votre énergie pour la journée à venir.",
+      "secondary": "Commencez votre routine matinale et donnez le ton pour le succès",
+      "streak": "Commencez votre routine matinale et maintenez votre série de {{count}} jours",
+      "cta": "Commencer la routine matinale"
     },
     "afternoon": {
-      "primary": "Midday energy dip? Time to recharge and refocus.",
-      "secondary": "A 5-minute reset can transform your afternoon.",
-      "streak": "A quick reset will keep your {{count}}-day streak alive",
-      "cta": "Start Quick Reset"
+      "primary": "Baisse d'énergie à midi ? Il est temps de recharger et de se recentrer.",
+      "secondary": "Une réinitialisation de 5 minutes peut transformer votre après-midi.",
+      "streak": "Une réinitialisation rapide maintiendra votre série de {{count}} jours",
+      "cta": "Commencer une réinitialisation rapide"
     },
     "evening": {
-      "primary": "Time to transition from doing to being.",
-      "secondary": "An evening practice helps you release and restore.",
-      "streak": "End your day strong with an evening practice and maintain that {{count}}-day streak",
-      "cta": "Start Evening Practice"
+      "primary": "Il est temps de passer de l'action à l'être.",
+      "secondary": "Une pratique du soir vous aide à relâcher et à vous restaurer.",
+      "streak": "Terminez votre journée en beauté avec une pratique du soir et maintenez cette série de {{count}} jours",
+      "cta": "Commencer une pratique du soir"
     },
     "night": {
-      "primary": "Rest is part of the transformation.",
-      "secondary": "Perhaps a gentle reflection before sleep?",
-      "cta": "Gentle Reflection"
+      "primary": "Le repos fait partie de la transformation.",
+      "secondary": "Peut-être une réflexion douce avant de dormir ?",
+      "cta": "Réflexion douce"
     }
   },
   "mood": {
-    "question": "How are you feeling today?",
-    "grateful": "Grateful",
-    "motivated": "Motivated",
-    "peaceful": "Peaceful",
-    "anxious": "Anxious",
-    "tired": "Tired",
-    "excited": "Excited"
+    "question": "Comment vous sentez-vous aujourd'hui ?",
+    "grateful": "Reconnaissant",
+    "motivated": "Motivé",
+    "peaceful": "Paisible",
+    "anxious": "Anxieux",
+    "tired": "Fatigué",
+    "excited": "Excité",
+    "energized": "Énergisé",
+    "stressed": "Stressé",
+    "focused": "Concentré",
+    "overwhelmed": "Débordé",
+    "setMood": "Définir l'humeur"
   }
 }
