@@ -754,7 +754,7 @@ export default function VoiceManagementPage() {
                     )}
                   </Button>
                   <Button 
-                    onClick={() => handleSaveVoice(profile.id)}
+                    onClick={() => profile && handleSaveVoice(profile.id)}
                     size="sm"
                     className="flex-1"
                     disabled={savingVoice}
@@ -901,7 +901,7 @@ export default function VoiceManagementPage() {
                     )}
                   </Button>
                   <Button 
-                    onClick={() => handleSaveVoice(profile.id)}
+                    onClick={() => profile && handleSaveVoice(profile.id)}
                     size="sm"
                     className="flex-1"
                     disabled={savingVoice}
