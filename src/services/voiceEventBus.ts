@@ -53,6 +53,10 @@ export type VoiceEvent =
   | { type: 'emotion.detected'; data: { emotion: string; confidence: number } }
   | { type: 'language.detected'; data: { language: string; confidence: number } }
   
+  // Welcome Phase Events
+  | { type: 'welcome.started' }
+  | { type: 'welcome.ended' }
+  
   // Voice Selection Events
   | { type: 'voice.changed'; data: { persona: any } }
   | { type: 'voice.auto-switched'; data: { reason: string; newVoice: string } }

@@ -501,7 +501,45 @@ export class VoiceCoachOrchestrator {
     this.isStartingConversation = false;
     this.isInWelcomePhase = false; // 🎯 Reset welcome phase
     
+    // 🎯 FIX: Forcefully clear AI processing state
+    if (this.aiResponseService) {
+      // @ts-ignore - accessing private property for emergency cleanup
+      this.aiResponseService.isProcessing = false;
+    }
+    
     console.log('[Orchestrator] ✅ ========== CONVERSATION STOPPED ==========');
+  }
+
+  /**
+   * Handle playback started - PAUSE RECORDING to prevent echo
+   */
+  private handlePlaybackStarted(): void {
+    if (this.currentMode === 'full-conversation' && this.audioCaptureService) {
+      console.log('[Orchestrator] 🔇 AI speaking - pausing recording to prevent echo');
+      this.audioCaptureService.stopRecording(); 
+      // Note: We use stopRecording() because most browsers don't support true pausing of MediaRecorder 
+      // without creating artifacts. We'll restart it cleanly when playback ends.
+    }
+  }
+
+  /**
+   * Handle playback ended - RESUME RECORDING
+   */
+  private async handlePlaybackEnded(): Promise<void> {
+    if (this.currentMode === 'full-conversation' && this.audioCaptureService) {
+      console.log('[Orchestrator] 🎤 AI finished - resuming recording');
+      // Small delay to ensure audio bleed is gone
+      setTimeout(async () => {
+         // Check if we are still in conversation mode (user might have hung up during delay)
+         if (this.currentMode === 'full-conversation') {
+           try {
+             await this.audioCaptureService?.startRecording();
+           } catch (err) {
+             console.error('[Orchestrator] Failed to resume recording:', err);
+           }
+         }
+      }, 500);
+    }
   }
 
   /**
