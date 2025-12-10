@@ -155,6 +155,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       settings: { stability, similarity_boost, style, speed, use_speaker_boost }
     });
 
+    console.log('[ElevenLabs TTS] 🎯 SPEED DEBUG:', {
+      receivedSpeed: speed,
+      speedType: typeof speed,
+      requestBodySpeed: req.body.speed,
+      willSendSpeed: speed
+    });
+
     const elevenLabsResponse = await fetch(
       `https://api.elevenlabs.io/v1/text-to-speech/${usedVoiceId}`,
       {
