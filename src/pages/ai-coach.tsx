@@ -369,6 +369,25 @@ export default function AICoachPage() {
     handleSendMessageRef.current = handleSendMessage;
   }, [handleSendMessage]);
 
+  // 🎯 NEW: Sync app language with voice orchestrator
+  useEffect(() => {
+    if (orchestratorRef.current && isOrchestratorReady) {
+      const currentOrchestratorLanguage = orchestratorRef.current.getCurrentLanguage();
+      
+      // Only update if language actually changed
+      if (currentOrchestratorLanguage !== language) {
+        console.log(`[AI Coach] 🌍 App language changed: ${currentOrchestratorLanguage} → ${language}`);
+        orchestratorRef.current.setLanguage(language as SupportedLanguage)
+          .then(() => {
+            console.log(`[AI Coach] ✅ Orchestrator language updated to: ${language}`);
+          })
+          .catch(error => {
+            console.error('[AI Coach] ❌ Failed to update orchestrator language:', error);
+          });
+      }
+    }
+  }, [language, isOrchestratorReady]);
+
   useEffect(() => {
     if (user && profile) {
       const userContext: UserContext = {
