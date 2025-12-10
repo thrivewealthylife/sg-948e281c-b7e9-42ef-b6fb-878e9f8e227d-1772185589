@@ -16,6 +16,7 @@ export interface TranscriptionContext {
 
 export class TranscriptionService {
   private isProcessing: boolean = false;
+  private currentLanguage: string = 'en'; // 🎯 NEW: Track current language
 
   // 🎯 NEW: Command keywords for smart detection
   private commandKeywords = [
@@ -27,6 +28,25 @@ export class TranscriptionService {
     // Listen for captured audio
     // @ts-ignore - Event bus types are strict but runtime works
     voiceEventBus.on('audio.captured', this.handleAudioCaptured.bind(this));
+    
+    // 🎯 NEW: Listen for language changes
+    voiceEventBus.on('language.changed', this.handleLanguageChange.bind(this));
+  }
+
+  /**
+   * 🎯 NEW: Handle language change events
+   */
+  private handleLanguageChange(data: { language: string }): void {
+    console.log('[Transcription] 🌍 Language changed to:', data.language);
+    this.currentLanguage = data.language;
+  }
+
+  /**
+   * 🎯 NEW: Set language manually
+   */
+  setLanguage(language: string): void {
+    console.log('[Transcription] 🌍 Setting language to:', language);
+    this.currentLanguage = language;
   }
 
   /**
@@ -82,12 +102,13 @@ export class TranscriptionService {
       const formData = new FormData();
       formData.append('file', audioBlob, `audio.${extension}`);
       formData.append('model', 'whisper-1');
-      formData.append('language', 'en'); // Can be made dynamic
+      formData.append('language', this.currentLanguage); // 🎯 FIX: Use dynamic language instead of hardcoded 'en'
 
       console.log('[Transcription] Sending to API:', {
         size: audioBlob.size,
         type: audioBlob.type,
-        filename: `audio.${extension}`
+        filename: `audio.${extension}`,
+        language: this.currentLanguage // 🎯 NEW: Log the language being used
       });
 
       // Send to transcription API
@@ -256,5 +277,6 @@ export class TranscriptionService {
   cleanup(): void {
     this.isProcessing = false;
     voiceEventBus.off('audio.captured', this.handleAudioCaptured.bind(this));
+    voiceEventBus.off('language.changed', this.handleLanguageChange.bind(this)); // 🎯 NEW: Remove language listener
   }
 }

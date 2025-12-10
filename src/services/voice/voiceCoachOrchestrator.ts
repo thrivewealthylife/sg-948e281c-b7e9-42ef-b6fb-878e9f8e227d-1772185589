@@ -67,6 +67,11 @@ export class VoiceCoachOrchestrator {
       
       console.log('[Orchestrator] ✅ All services initialized');
       
+      // 🎯 NEW: Set initial language on transcription service
+      if (this.transcriptionService) {
+        this.transcriptionService.setLanguage(initialLanguage);
+      }
+      
       // Load voice profile (one per language+gender)
       await this.loadVoiceProfile(initialLanguage, initialGender);
       
@@ -369,6 +374,9 @@ export class VoiceCoachOrchestrator {
   async setLanguage(language: SupportedLanguage): Promise<void> {
     await this.ensureInitialized();
     this.currentLanguage = language;
+    
+    // 🎯 NEW: Emit event so transcription service can update
+    voiceEventBus.emit('language.changed', { language });
     
     // Reload voice profile for new language
     await this.loadVoiceProfile(language, this.currentGender);
