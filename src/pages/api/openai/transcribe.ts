@@ -51,36 +51,28 @@ export default async function handler(
       return res.status(400).json({ error: 'Audio file too small or empty' });
     }
 
-    // Validate MIME type
-    const validMimeTypes = [
-      'audio/webm',
-      'audio/wav',
-      'audio/mp3',
-      'audio/mpeg',
-      'audio/ogg',
-      'audio/flac',
-      'audio/m4a',
-      'audio/mp4'
-    ];
-
-    if (file.mimetype && !validMimeTypes.includes(file.mimetype)) {
-      console.warn('[Transcribe API] Invalid MIME type:', file.mimetype);
-      return res.status(400).json({ 
-        error: 'Invalid audio format',
-        received: file.mimetype,
-        supported: validMimeTypes
-      });
-    }
-
     tempFilePath = file.filepath;
 
     console.log('[Transcribe API] Sending to OpenAI Whisper...');
     
-    // Create read stream with proper options
-    const fileStream = fs.createReadStream(file.filepath);
+    // ✅ Read file as buffer and pass directly
+    const fileBuffer = fs.readFileSync(file.filepath);
     
+    // ✅ Create a proper File object for OpenAI
+    const audioFile = new File(
+      [fileBuffer],
+      file.originalFilename || 'audio.webm',
+      { type: file.mimetype || 'audio/webm' }
+    );
+
+    console.log('[Transcribe API] Sending File object:', {
+      name: audioFile.name,
+      size: audioFile.size,
+      type: audioFile.type
+    });
+
     const response = await openai.audio.transcriptions.create({
-      file: fileStream,
+      file: audioFile,
       model: 'whisper-1',
       language: 'en',
       response_format: 'json'

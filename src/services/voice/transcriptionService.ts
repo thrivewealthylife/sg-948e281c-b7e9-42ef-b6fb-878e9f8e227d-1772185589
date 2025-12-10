@@ -31,7 +31,7 @@ export class TranscriptionService {
   /**
    * Handle captured audio buffer
    */
-  private async handleAudioCaptured(audioBuffer: ArrayBuffer): Promise<void> {
+  private async handleAudioCaptured(audioBuffer: ArrayBuffer, mimeType?: string): Promise<void> {
     if (this.isProcessing) {
       console.warn('[Transcription] Already processing audio, ignoring new capture');
       return;
@@ -47,19 +47,31 @@ export class TranscriptionService {
       this.isProcessing = true;
       voiceEventBus.emit('transcription.started');
 
-      // Convert ArrayBuffer to Blob with correct MIME type
-      const audioBlob = new Blob([audioBuffer], { type: 'audio/webm' }); // ✅ Fixed: Remove codecs parameter
+      // ✅ Use the MIME type from capture or default to webm
+      const audioMimeType = mimeType || 'audio/webm';
+      
+      // ✅ Get file extension from MIME type
+      const extension = this.getFileExtension(audioMimeType);
+      
+      console.log('[Transcription] Processing audio:', {
+        size: audioBuffer.byteLength,
+        mimeType: audioMimeType,
+        extension: extension
+      });
+
+      // Convert ArrayBuffer to Blob
+      const audioBlob = new Blob([audioBuffer], { type: audioMimeType });
 
       // Create FormData for API request
       const formData = new FormData();
-      formData.append('file', audioBlob, 'audio.webm'); // ✅ Proper filename with extension
+      formData.append('file', audioBlob, `audio.${extension}`);
       formData.append('model', 'whisper-1');
       formData.append('language', 'en'); // Can be made dynamic
 
-      console.log('[Transcription] Sending audio:', {
+      console.log('[Transcription] Sending to API:', {
         size: audioBlob.size,
         type: audioBlob.type,
-        filename: 'audio.webm'
+        filename: `audio.${extension}`
       });
 
       // Send to transcription API
@@ -109,6 +121,26 @@ export class TranscriptionService {
     } finally {
       this.isProcessing = false;
     }
+  }
+
+  /**
+   * ✅ NEW: Get file extension from MIME type
+   */
+  private getFileExtension(mimeType: string): string {
+    // Remove codecs parameter if present
+    const baseType = mimeType.split(';')[0].trim();
+    
+    const extensionMap: Record<string, string> = {
+      'audio/webm': 'webm',
+      'audio/ogg': 'ogg',
+      'audio/wav': 'wav',
+      'audio/mp3': 'mp3',
+      'audio/mpeg': 'mp3',
+      'audio/mp4': 'm4a',
+      'audio/m4a': 'm4a',
+    };
+
+    return extensionMap[baseType] || 'webm';
   }
 
   /**

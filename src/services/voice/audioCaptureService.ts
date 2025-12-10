@@ -41,9 +41,13 @@ export class AudioCaptureService {
 
       console.log('[AudioCapture] Microphone access granted, creating MediaRecorder...');
 
+      // ✅ Try to use a more compatible format
+      const mimeType = this.getSupportedMimeType();
+      console.log('[AudioCapture] Using MIME type:', mimeType);
+
       // Create media recorder
       this.mediaRecorder = new MediaRecorder(this.stream, {
-        mimeType: 'audio/webm;codecs=opus',
+        mimeType: mimeType,
       });
 
       this.audioChunks = [];
@@ -77,8 +81,9 @@ export class AudioCaptureService {
             return;
           }
 
-          const audioBlob = new Blob(this.audioChunks, { type: 'audio/webm;codecs=opus' });
-          console.log('[AudioCapture] Audio blob created:', audioBlob.size, 'bytes');
+          // ✅ Use the same MIME type as recording
+          const audioBlob = new Blob(this.audioChunks, { type: mimeType });
+          console.log('[AudioCapture] Audio blob created:', audioBlob.size, 'bytes, type:', audioBlob.type);
           
           // Check if audio size is too small
           if (audioBlob.size < this.MIN_AUDIO_SIZE) {
@@ -90,8 +95,8 @@ export class AudioCaptureService {
           const arrayBuffer = await audioBlob.arrayBuffer();
           console.log('[AudioCapture] ✅ Emitting captured audio:', arrayBuffer.byteLength, 'bytes');
 
-          // Emit captured audio
-          voiceEventBus.emit('audio.captured', arrayBuffer);
+          // Emit captured audio with MIME type info
+          voiceEventBus.emit('audio.captured', arrayBuffer, mimeType);
           voiceEventBus.emit('audio.capture.stopped');
         } catch (error) {
           console.error('[AudioCapture] Error in onstop:', error);
@@ -125,6 +130,27 @@ export class AudioCaptureService {
       voiceEventBus.emit('audio.capture.error', error as Error);
       throw error;
     }
+  }
+
+  /**
+   * ✅ NEW: Get best supported MIME type for recording
+   */
+  private getSupportedMimeType(): string {
+    const types = [
+      'audio/webm',
+      'audio/webm;codecs=opus',
+      'audio/ogg;codecs=opus',
+      'audio/mp4',
+    ];
+
+    for (const type of types) {
+      if (MediaRecorder.isTypeSupported(type)) {
+        return type;
+      }
+    }
+
+    // Fallback to default
+    return 'audio/webm';
   }
 
   /**
