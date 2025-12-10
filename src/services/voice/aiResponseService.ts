@@ -64,17 +64,22 @@ export class AIResponseService {
   private async handleTranscription({ text }: { text: string }): Promise<void> {
     // Skip if not in full conversation mode
     if (!this.isEnabled) {
-      console.log('[AI Voice] Skipping AI response - transcription-only mode');
+      console.log('[AI Voice] ⏭️ Skipping AI response - not in full conversation mode');
       return;
     }
 
     if (this.isProcessing) {
-      console.warn('[AI Voice] Already processing, ignoring new transcription');
+      console.warn('[AI Voice] ⏭️ Already processing, ignoring new transcription');
       return;
     }
 
     if (!this.userId) {
-      console.error('[AI Voice] No user ID set - cannot process transcription');
+      console.error('[AI Voice] ❌ No user ID set - cannot process transcription');
+      return;
+    }
+
+    if (!text || text.trim().length === 0) {
+      console.log('[AI Voice] ⏭️ Empty transcription, skipping');
       return;
     }
 
@@ -82,9 +87,10 @@ export class AIResponseService {
       this.isProcessing = true;
       this.abortController = new AbortController();
 
+      console.log('[AI Voice] 🤖 ========== GENERATING AI RESPONSE ==========');
+      console.log('[AI Voice] 📝 User said:', text);
+      
       voiceEventBus.emit('ai.thinking');
-
-      console.log('[AI Voice] Processing with UnifiedAIBrain:', text.substring(0, 50));
 
       // Use UnifiedAIBrain for intelligent response with streaming
       const response = await unifiedAIBrain.processMessage(
@@ -103,12 +109,12 @@ export class AIResponseService {
       voiceEventBus.emit('ai.chunk', { text: '', isComplete: true });
       voiceEventBus.emit('ai.completed', { fullText: response.message });
 
-      console.log('[AI Voice] ✅ Response complete:', response.message.substring(0, 50));
+      console.log('[AI Voice] ✅ Response complete:', response.message.substring(0, 50) + '...');
     } catch (error) {
       if ((error as Error).name === 'AbortError') {
-        console.log('[AI Voice] Request aborted');
+        console.log('[AI Voice] ⚠️ Request aborted');
       } else {
-        console.error('[AI Voice] Error:', error);
+        console.error('[AI Voice] ❌ Error:', error);
         voiceEventBus.emit('ai.error', error as Error);
       }
     } finally {
