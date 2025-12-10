@@ -754,7 +754,7 @@ export default function VoiceManagementPage() {
                     )}
                   </Button>
                   <Button 
-                    onClick={() => profile && handleSaveVoice(profile.id)}
+                    onClick={handleCreateProfile}
                     size="sm"
                     className="flex-1"
                     disabled={savingVoice}
@@ -762,12 +762,12 @@ export default function VoiceManagementPage() {
                     {savingVoice ? (
                       <>
                         <Loader2 className="h-4 w-4 mr-1 animate-spin" />
-                        Saving...
+                        Creating...
                       </>
                     ) : (
                       <>
                         <Save className="h-4 w-4 mr-1" />
-                        Save
+                        Create Profile
                       </>
                     )}
                   </Button>
