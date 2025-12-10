@@ -61,6 +61,7 @@ export default function WebhooksAdminPage() {
   const [deletingWebhook, setDeletingWebhook] = useState<WebhookConfig | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [accessDenied, setAccessDenied] = useState(false);
 
   // Prevent hydration errors from date rendering
   useEffect(() => {
@@ -68,35 +69,43 @@ export default function WebhooksAdminPage() {
   }, []);
 
   useEffect(() => {
-    if (authIsLoading) {
-      return; // Wait for auth to finish loading
+    if (!mounted || authIsLoading) {
+      return;
     }
 
     if (!user) {
+      console.log("[Admin Webhooks] No user found, redirecting to login...");
       router.push("/login?redirect=/admin/webhooks");
       return;
     }
 
-    // Wait for profile to be loaded before checking role
+    // Check if we have profile data
     if (!profile) {
-      console.log("[Admin Webhooks] Waiting for profile to load...");
-      return; // Keep showing loading state
+      console.log("[Admin Webhooks] User authenticated but profile not loaded yet, waiting...");
+      return;
     }
 
-    // Debug logging to help diagnose issues
-    console.log("[Admin Webhooks] User ID:", user.id);
-    console.log("[Admin Webhooks] Profile:", profile);
-    console.log("[Admin Webhooks] Profile Role:", profile.role);
-    console.log("[Admin Webhooks] Is Admin?", profile.role === "admin");
+    // Debug: Log the profile data
+    console.log("[Admin Webhooks] Profile loaded:", {
+      userId: user.id,
+      email: user.email,
+      role: profile.role,
+      fullProfile: profile
+    });
 
-    if (profile.role !== "admin" && profile.role !== "super_admin") {
-      console.log("[Admin Webhooks] Access denied - user is not admin");
-      setIsLoading(false); // Stop the data loading spinner to show access denied
+    // Check admin access - be more lenient with role check
+    const isAdmin = profile.role === "admin" || profile.role === "super_admin";
+    
+    if (!isAdmin) {
+      console.log("[Admin Webhooks] Access denied - user role is:", profile.role);
+      setAccessDenied(true);
+      setIsLoading(false);
       return;
     }
 
     // User is an admin, load data
-    console.log("[Admin Webhooks] Admin access granted, loading data...");
+    console.log("[Admin Webhooks] Admin access granted!");
+    setAccessDenied(false);
     const loadData = async () => {
       setIsLoading(true);
       await Promise.all([loadWebhooks(), loadLogs()]);
@@ -104,7 +113,7 @@ export default function WebhooksAdminPage() {
     };
 
     loadData();
-  }, [user, profile, authIsLoading, router]);
+  }, [user, profile, authIsLoading, router, mounted]);
 
   const loadWebhooks = async () => {
     try {
@@ -173,7 +182,10 @@ export default function WebhooksAdminPage() {
 
   const renderLoading = () => (
     <div className="flex items-center justify-center min-h-[60vh]">
-      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-primary"></div>
+      <div className="text-center space-y-4">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-primary mx-auto"></div>
+        <p className="text-muted-foreground">Loading admin dashboard...</p>
+      </div>
     </div>
   );
 
@@ -183,32 +195,52 @@ export default function WebhooksAdminPage() {
         <CardHeader>
           <CardTitle className="text-2xl">Access Denied</CardTitle>
         </CardHeader>
-        <CardContent>
-          <ShieldAlert className="h-12 w-12 text-destructive mx-auto mb-4" />
-          <p className="text-muted-foreground">You do not have permission to view this page.</p>
+        <CardContent className="space-y-6">
+          <ShieldAlert className="h-12 w-12 text-destructive mx-auto" />
+          <div className="space-y-2">
+            <p className="text-muted-foreground">You do not have permission to view this page.</p>
+            <p className="text-sm text-muted-foreground">
+              Admin access is required. Your current role: <span className="font-medium">{profile?.role || "unknown"}</span>
+            </p>
+          </div>
+          <div className="space-y-2">
+            <p className="text-xs text-muted-foreground">Debug Information:</p>
+            <pre className="text-xs bg-muted p-3 rounded text-left overflow-auto">
+              {JSON.stringify({
+                userId: user?.id,
+                email: user?.email,
+                role: profile?.role,
+                isAdmin: profile?.role === "admin" || profile?.role === "super_admin"
+              }, null, 2)}
+            </pre>
+          </div>
           <Button onClick={() => router.push("/")} className="mt-6">Go to Dashboard</Button>
         </CardContent>
       </Card>
     </div>
   );
 
-  if (authIsLoading || !mounted) {
+  // Show loading while mounting or auth is loading
+  if (!mounted || authIsLoading) {
     return <AppLayout>{renderLoading()}</AppLayout>;
   }
 
+  // Show loading while waiting for user
   if (!user) {
     return <AppLayout>{renderLoading()}</AppLayout>;
   }
 
-  // Wait for profile to be loaded before checking role
+  // Show loading while waiting for profile
   if (!profile) {
     return <AppLayout>{renderLoading()}</AppLayout>;
   }
 
-  if (profile.role !== "admin" && profile.role !== "super_admin") {
+  // Show access denied if user is not admin
+  if (accessDenied) {
     return <AppLayout>{renderAccessDenied()}</AppLayout>;
   }
 
+  // Show loading while fetching webhooks data
   if (loading) {
     return <AppLayout>{renderLoading()}</AppLayout>;
   }
