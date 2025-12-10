@@ -85,13 +85,18 @@ export class VoiceCoachOrchestrator {
   private async loadUserName(): Promise<void> {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) {
+        console.log('[Orchestrator] No user found, using default name');
+        return;
+      }
       
       const profile = await profileService.getProfile(user.id);
       if (profile?.full_name) {
         // Extract first name only
         this.userName = profile.full_name.split(' ')[0] || 'there';
-        console.log('[Orchestrator] User name loaded:', this.userName);
+        console.log('[Orchestrator] ✅ User name loaded:', this.userName);
+      } else {
+        console.log('[Orchestrator] No full_name in profile, using default');
       }
     } catch (error) {
       console.error('[Orchestrator] Failed to load user name:', error);
@@ -99,22 +104,30 @@ export class VoiceCoachOrchestrator {
   }
 
   /**
-   * Speak welcome greeting
+   * Speak welcome greeting using ElevenLabs TTS
    */
   private async speakWelcomeGreeting(): Promise<void> {
     try {
-      console.log('[Orchestrator] Speaking welcome greeting...');
+      console.log('[Orchestrator] 🎤 ========== SPEAKING WELCOME GREETING ==========');
+      console.log('[Orchestrator] 👤 User name:', this.userName);
+      console.log('[Orchestrator] 🗣️ Current voice ID:', this.currentVoiceId);
+      console.log('[Orchestrator] 🌍 Current language:', this.currentLanguage);
       
       const greeting = `Welcome ${this.userName}! How can I support you today?`;
       
-      // Emit the greeting as an AI response to trigger TTS
+      console.log('[Orchestrator] 💬 Greeting text:', greeting);
+      
+      // Emit AI events to trigger TTS through the event bus
+      console.log('[Orchestrator] 📡 Emitting AI events...');
       voiceEventBus.emit('ai.thinking');
-      voiceEventBus.emit('ai.chunk', { text: greeting });
+      voiceEventBus.emit('ai.chunk', { text: greeting, isComplete: false });
+      voiceEventBus.emit('ai.chunk', { text: '', isComplete: true });
       voiceEventBus.emit('ai.completed', { fullText: greeting });
       
-      console.log('[Orchestrator] ✅ Welcome greeting emitted');
+      console.log('[Orchestrator] ✅ Welcome greeting events emitted');
+      console.log('[Orchestrator] ⏳ TTS service should now be processing...');
     } catch (error) {
-      console.error('[Orchestrator] Failed to speak welcome greeting:', error);
+      console.error('[Orchestrator] ❌ Failed to speak welcome greeting:', error);
     }
   }
 
@@ -131,9 +144,14 @@ export class VoiceCoachOrchestrator {
       const voiceId = await voiceConfigService.getVoiceId(language, gender);
       this.currentVoiceId = voiceId;
       
+      console.log(`[Orchestrator] ✅ Voice ID loaded: ${voiceId}`);
+      
       // Configure TTS service with voice ID
       if (this.ttsStreamingService) {
         this.ttsStreamingService.setVoiceId(voiceId);
+        console.log(`[Orchestrator] ✅ TTS service configured with voice: ${voiceId}`);
+      } else {
+        console.warn(`[Orchestrator] ⚠️ TTS service not initialized yet`);
       }
       
       console.log(`[Orchestrator] ✅ Voice loaded: ${voiceId}`);
@@ -311,31 +329,35 @@ export class VoiceCoachOrchestrator {
   }
 
   /**
-   * Start full voice conversation
+   * Start full voice conversation with welcome greeting
    */
   async startConversation(): Promise<void> {
     await this.ensureInitialized();
 
     try {
-      console.log('[Orchestrator] Starting full conversation...');
+      console.log('[Orchestrator] 🚀 ========== STARTING FULL CONVERSATION ==========');
       this.currentMode = 'full-conversation';
       
       if (!this.audioCaptureService) {
         throw new Error('Audio capture service not initialized');
       }
       
-      // Speak welcome greeting FIRST, before starting recording
+      // 🎤 SPEAK WELCOME GREETING FIRST
+      console.log('[Orchestrator] 🎤 Speaking welcome greeting...');
       await this.speakWelcomeGreeting();
       
-      // Small delay to let greeting start
+      // Small delay to let greeting start synthesizing
+      console.log('[Orchestrator] ⏳ Waiting 500ms for TTS to start...');
       await new Promise(resolve => setTimeout(resolve, 500));
       
+      // Start recording
+      console.log('[Orchestrator] 🎙️ Starting audio recording...');
       await this.audioCaptureService.startRecording();
       voiceEventBus.emit('conversation.started');
       
-      console.log('[Orchestrator] ✅ Full conversation started');
+      console.log('[Orchestrator] ✅ ========== CONVERSATION STARTED ==========');
     } catch (error) {
-      console.error('[Orchestrator] Failed to start conversation:', error);
+      console.error('[Orchestrator] ❌ Failed to start conversation:', error);
       throw error;
     }
   }

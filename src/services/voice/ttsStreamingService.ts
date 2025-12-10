@@ -36,8 +36,11 @@ export class TTSStreamingService {
   };
 
   constructor() {
+    console.log('[TTS] 🎤 ========== TTS STREAMING SERVICE INITIALIZED ==========');
+    console.log('[TTS] 📡 Subscribing to voice event bus...');
     voiceEventBus.on('ai.chunk', this.handleAIChunk.bind(this));
     voiceEventBus.on('tts.cancelled', this.handleCancellation.bind(this));
+    console.log('[TTS] ✅ Event subscriptions complete');
   }
 
   /**
@@ -45,7 +48,7 @@ export class TTSStreamingService {
    */
   setVoiceId(voiceId: string): void {
     this.currentVoiceId = voiceId;
-    console.log(`[TTS] Voice ID set: ${voiceId}`);
+    console.log(`[TTS] 🎙️ Voice ID set: ${voiceId}`);
   }
 
   /**
@@ -75,17 +78,33 @@ export class TTSStreamingService {
     text: string;
     isComplete: boolean;
   }): Promise<void> {
+    console.log('[TTS] 📥 Received AI chunk:', {
+      textLength: text.length,
+      textPreview: text.substring(0, 50),
+      isComplete,
+      currentBufferSize: this.textBuffer.length
+    });
+
     this.textBuffer += text;
 
     const shouldSynthesize =
       this.textBuffer.length >= this.MIN_CHUNK_SIZE ||
       (isComplete && this.textBuffer.trim().length > 0);
 
+    console.log('[TTS] 🤔 Should synthesize?', {
+      shouldSynthesize,
+      bufferSize: this.textBuffer.length,
+      minChunkSize: this.MIN_CHUNK_SIZE,
+      isComplete
+    });
+
     if (shouldSynthesize) {
+      console.log('[TTS] ✅ Triggering synthesis...');
       await this.synthesizeBuffer();
     }
 
     if (isComplete && this.textBuffer.trim().length > 0) {
+      console.log('[TTS] 🏁 Completion detected, final synthesis...');
       await this.synthesizeBuffer();
     }
   }
@@ -118,6 +137,10 @@ export class TTSStreamingService {
    */
   private async synthesizeBuffer(): Promise<void> {
     if (this.isSynthesizing || !this.textBuffer.trim()) {
+      console.log('[TTS] ⏭️ Skipping synthesis:', {
+        isSynthesizing: this.isSynthesizing,
+        hasText: !!this.textBuffer.trim()
+      });
       return;
     }
 
@@ -138,9 +161,16 @@ export class TTSStreamingService {
         return;
       }
 
+      console.log('[TTS] 📝 Adding to synthesis queue:', {
+        textLength: textToSynthesize.length,
+        queueLength: this.synthesisQueue.length,
+        textPreview: textToSynthesize.substring(0, 100)
+      });
+
       this.synthesisQueue.push(textToSynthesize);
 
       if (!this.isProcessingQueue) {
+        console.log('[TTS] 🚀 Starting queue processing...');
         await this.processQueue();
       }
     } finally {
@@ -153,15 +183,21 @@ export class TTSStreamingService {
    */
   private async processQueue(): Promise<void> {
     if (this.isProcessingQueue || this.synthesisQueue.length === 0) {
+      console.log('[TTS] ⏭️ Queue processing skipped:', {
+        isProcessingQueue: this.isProcessingQueue,
+        queueLength: this.synthesisQueue.length
+      });
       return;
     }
 
     this.isProcessingQueue = true;
+    console.log('[TTS] 🔄 Starting queue processing loop');
 
     while (this.synthesisQueue.length > 0) {
       const text = this.synthesisQueue.shift()!;
 
       try {
+        console.log('[TTS] 🎤 ========== SYNTHESIZING WITH ELEVENLABS ==========');
         voiceEventBus.emit('tts.started');
 
         // Apply tone instruction AND pause injection
@@ -170,12 +206,13 @@ export class TTSStreamingService {
         // Prepend tone instruction if provided
         if (this.contextSettings.tone_instruction) {
           modifiedText = `[${this.contextSettings.tone_instruction}]\n${modifiedText}`;
+          console.log('[TTS] 🎨 Applied tone instruction:', this.contextSettings.tone_instruction.substring(0, 50));
         }
 
-        console.log('[TTS] 🎤 ========== SYNTHESIZING WITH ELEVENLABS ==========');
         console.log('[TTS] 🎤 Voice ID:', this.currentVoiceId);
         console.log('[TTS] 🎤 Context:', this.contextSettings.context);
-        console.log('[TTS] 🎤 Text:', text.substring(0, 100) + (text.length > 100 ? '...' : ''));
+        console.log('[TTS] 🎤 Original text:', text.substring(0, 100) + (text.length > 100 ? '...' : ''));
+        console.log('[TTS] 🎤 Modified text:', modifiedText.substring(0, 100) + (modifiedText.length > 100 ? '...' : ''));
         console.log('[TTS] 🎤 Settings:', {
           stability: this.contextSettings.stability,
           similarity_boost: this.contextSettings.similarity_boost,
@@ -185,12 +222,25 @@ export class TTSStreamingService {
         });
 
         // Get auth token
+        console.log('[TTS] 🔐 Getting auth session...');
         const { data: { session } } = await supabase.auth.getSession();
         if (!session) {
           throw new Error('No active session for TTS');
         }
+        console.log('[TTS] ✅ Auth session obtained');
 
         console.log('[TTS] 📤 Calling /api/elevenlabs/tts...');
+        console.log('[TTS] 📤 Request payload:', {
+          textLength: modifiedText.length,
+          voice_id: this.currentVoiceId,
+          settings: {
+            stability: this.contextSettings.stability,
+            similarity_boost: this.contextSettings.similarity_boost,
+            style: this.contextSettings.style,
+            speed: this.contextSettings.speed,
+            use_speaker_boost: this.contextSettings.use_speaker_boost
+          }
+        });
 
         const response = await fetch('/api/elevenlabs/tts', {
           method: 'POST',
@@ -211,28 +261,42 @@ export class TTSStreamingService {
           }),
         });
 
-        console.log('[TTS] 📥 Response status:', response.status);
+        console.log('[TTS] 📥 Response received:', {
+          status: response.status,
+          statusText: response.statusText,
+          ok: response.ok
+        });
 
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-          console.error('[TTS] ❌ TTS API Error:', errorData);
+          console.error('[TTS] ❌ TTS API Error:', {
+            status: response.status,
+            statusText: response.statusText,
+            errorData
+          });
           throw new Error(`TTS synthesis failed: ${response.statusText} - ${JSON.stringify(errorData)}`);
         }
 
         const audioBuffer = await response.arrayBuffer();
-        console.log('[TTS] ✅ Audio received, size:', audioBuffer.byteLength, 'bytes');
+        console.log('[TTS] ✅ Audio received:', {
+          size: audioBuffer.byteLength,
+          sizeKB: (audioBuffer.byteLength / 1024).toFixed(2)
+        });
 
+        console.log('[TTS] 📡 Emitting tts.chunk event...');
         voiceEventBus.emit('tts.chunk', audioBuffer);
         voiceEventBus.emit('tts.completed');
         
         console.log('[TTS] ✅ ========== SYNTHESIS COMPLETE ==========');
       } catch (error) {
-        console.error('[TTS] ❌ Synthesis error:', error);
+        console.error('[TTS] ❌ ========== SYNTHESIS ERROR ==========');
+        console.error('[TTS] ❌ Error details:', error);
         voiceEventBus.emit('tts.error', error as Error);
       }
     }
 
     this.isProcessingQueue = false;
+    console.log('[TTS] ✅ Queue processing complete');
   }
 
   /**
@@ -262,6 +326,7 @@ export class TTSStreamingService {
    * Handle cancellation
    */
   private handleCancellation(): void {
+    console.log('[TTS] 🛑 Cancellation received');
     this.textBuffer = '';
     this.synthesisQueue = [];
     this.isSynthesizing = false;
@@ -293,6 +358,7 @@ export class TTSStreamingService {
    * Cleanup resources
    */
   cleanup(): void {
+    console.log('[TTS] 🧹 Cleanup called');
     this.textBuffer = '';
     this.synthesisQueue = [];
     this.isSynthesizing = false;
