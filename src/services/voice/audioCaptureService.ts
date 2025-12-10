@@ -28,6 +28,12 @@ export class AudioCaptureService {
    */
   async startRecording(): Promise<void> {
     try {
+      // Ensure clean state before starting
+      if (this.mediaRecorder || this.stream) {
+        console.log('[AudioCapture] Cleaning up previous session before starting new one...');
+        this.cleanup();
+      }
+
       console.log('[AudioCapture] Requesting microphone access...');
       
       // Request microphone access
@@ -71,6 +77,9 @@ export class AudioCaptureService {
           const recordingDuration = Date.now() - this.recordingStartTime;
           console.log('[AudioCapture] Recording stopped. Duration:', recordingDuration, 'ms, Chunks:', this.audioChunks.length);
           
+          // CRITICAL: Reset recording flag immediately
+          this.isRecording = false;
+          
           // Cleanup VAD
           this.cleanupVAD();
           
@@ -100,6 +109,7 @@ export class AudioCaptureService {
           voiceEventBus.emit('audio.capture.stopped');
         } catch (error) {
           console.error('[AudioCapture] Error in onstop:', error);
+          this.isRecording = false; // Ensure flag is reset even on error
           voiceEventBus.emit('audio.capture.error', error as Error);
         }
       };
@@ -306,10 +316,19 @@ export class AudioCaptureService {
   stopRecording(): void {
     console.log('[AudioCapture] Stop requested. isRecording:', this.isRecording, 'mediaRecorder:', !!this.mediaRecorder);
     
-    if (this.mediaRecorder && this.isRecording) {
+    if (!this.isRecording && !this.mediaRecorder) {
+      console.warn('[AudioCapture] Nothing to stop - already inactive');
+      return;
+    }
+
+    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
       console.log('[AudioCapture] Stopping MediaRecorder...');
-      this.mediaRecorder.stop();
-      this.isRecording = false;
+      try {
+        this.mediaRecorder.stop();
+      } catch (error) {
+        console.error('[AudioCapture] Error stopping MediaRecorder:', error);
+        this.isRecording = false;
+      }
 
       // Stop all tracks
       if (this.stream) {
@@ -322,7 +341,14 @@ export class AudioCaptureService {
       }
       console.log('[AudioCapture] ✅ Recording stopped');
     } else {
-      console.warn('[AudioCapture] Stop called but not recording');
+      console.warn('[AudioCapture] MediaRecorder not in active state:', this.mediaRecorder?.state);
+      // Force cleanup if state is inconsistent
+      this.isRecording = false;
+      this.cleanupVAD();
+      if (this.stream) {
+        this.stream.getTracks().forEach(track => track.stop());
+        this.stream = null;
+      }
     }
   }
 
@@ -354,10 +380,37 @@ export class AudioCaptureService {
    */
   cleanup(): void {
     console.log('[AudioCapture] Cleanup called');
-    this.stopRecording();
+    
+    // Stop recording if active
+    if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
+      try {
+        this.mediaRecorder.stop();
+      } catch (error) {
+        console.error('[AudioCapture] Error stopping MediaRecorder during cleanup:', error);
+      }
+    }
+    
+    // Stop all media tracks
+    if (this.stream) {
+      this.stream.getTracks().forEach(track => {
+        try {
+          track.stop();
+        } catch (error) {
+          console.error('[AudioCapture] Error stopping track during cleanup:', error);
+        }
+      });
+      this.stream = null;
+    }
+    
+    // Cleanup VAD
     this.cleanupVAD();
+    
+    // Reset all state
+    this.isRecording = false;
     this.audioChunks = [];
     this.mediaRecorder = null;
     this.recordingStartTime = 0;
+    
+    console.log('[AudioCapture] ✅ Cleanup complete');
   }
 }
