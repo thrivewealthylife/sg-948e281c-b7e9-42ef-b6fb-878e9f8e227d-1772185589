@@ -12,7 +12,7 @@ export class AIResponseService {
   private isProcessing: boolean = false;
   private userId: string = '';
   private abortController: AbortController | null = null;
-  private isEnabled: boolean = true; // Can be disabled for transcription-only mode
+  private isEnabled: boolean = false; // Default to false, only enable for full conversation
 
   constructor() {
     // Listen for transcription completion
@@ -22,15 +22,31 @@ export class AIResponseService {
     voiceEventBus.on('ai.interrupted', this.handleInterruption.bind(this));
     
     // Listen for mode changes
+    voiceEventBus.on('state.changed', this.handleStateChange.bind(this));
+    
+    // Listen for conversation mode changes
     voiceEventBus.on('conversation.started', () => {
-      console.log('[AI Voice] Enabled for full conversation');
+      console.log('[AI Voice] ✅ Enabled for full conversation');
       this.isEnabled = true;
     });
     
     voiceEventBus.on('conversation.ended', () => {
-      console.log('[AI Voice] Disabled');
+      console.log('[AI Voice] ❌ Disabled - conversation ended');
       this.isEnabled = false;
     });
+  }
+
+  /**
+   * Handle state changes to enable/disable AI responses based on mode
+   */
+  private handleStateChange({ from, to }: { from: string; to: string }): void {
+    if (to === 'transcription-only') {
+      console.log('[AI Voice] ❌ Disabled for transcription-only mode');
+      this.isEnabled = false;
+    } else if (from === 'transcription-only' && to === 'idle') {
+      console.log('[AI Voice] ⏸️ Idle - staying disabled');
+      this.isEnabled = false;
+    }
   }
 
   /**
@@ -130,5 +146,6 @@ export class AIResponseService {
     this.isEnabled = false;
     voiceEventBus.off('transcription.completed', this.handleTranscription.bind(this));
     voiceEventBus.off('ai.interrupted', this.handleInterruption.bind(this));
+    voiceEventBus.off('state.changed', this.handleStateChange.bind(this));
   }
 }

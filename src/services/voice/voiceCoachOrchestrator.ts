@@ -237,6 +237,9 @@ export class VoiceCoachOrchestrator {
         throw new Error('Audio capture service not initialized');
       }
       
+      // 🎯 NEW: Emit mode change event to disable AI auto-responses
+      voiceEventBus.emit('state.changed', { from: 'idle', to: 'transcription-only' });
+      
       await this.audioCaptureService.startRecording();
       voiceEventBus.emit('audio.capture.started');
       
@@ -257,6 +260,9 @@ export class VoiceCoachOrchestrator {
     if (this.audioCaptureService) {
       this.audioCaptureService.stopRecording();
     }
+    
+    // 🎯 NEW: Emit mode change event to reset state
+    voiceEventBus.emit('state.changed', { from: 'transcription-only', to: 'idle' });
     
     this.currentMode = 'full-conversation';
   }
