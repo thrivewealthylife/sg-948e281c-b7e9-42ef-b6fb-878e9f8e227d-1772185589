@@ -48,7 +48,7 @@ export class TranscriptionService {
       voiceEventBus.emit('transcription.started');
 
       // Convert ArrayBuffer to Blob with correct MIME type
-      const audioBlob = new Blob([audioBuffer], { type: 'audio/webm;codecs=opus' });
+      const audioBlob = new Blob([audioBuffer], { type: 'audio/webm' }); // ✅ Fixed: Remove codecs parameter
 
       // Create FormData for API request
       const formData = new FormData();
