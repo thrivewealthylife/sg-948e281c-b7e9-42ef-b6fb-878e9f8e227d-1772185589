@@ -159,13 +159,13 @@ export default function AffirmationsPage() {
       setCurrentIsFavorited(newFavStatus);
       
       toast({
-        title: newFavStatus ? t('affirmations.addedToFavorites', "Added to favorites") : t('affirmations.removedFromFavorites', "Removed from favorites"),
+        title: newFavStatus ? t('exercises.affirmations.addedToFavorites', "Added to favorites") : t('exercises.affirmations.removedFromFavorites', "Removed from favorites"),
       });
     } catch (error) {
       console.error("Error toggling favorite:", error);
       toast({
         title: t('common.error', "Error"),
-        description: t('affirmations.favoriteError', "Failed to update favorite status"),
+        description: t('exercises.affirmations.favoriteError', "Failed to update favorite status"),
         variant: "destructive"
       });
     }
@@ -198,12 +198,12 @@ export default function AffirmationsPage() {
                   <ArrowLeft className="w-5 h-5" />
                 </button>
                 <h1 className="text-3xl sm:text-4xl font-bold text-white leading-tight drop-shadow-lg">
-                  {t('exercises.affirmations.dailyTitle') || t('affirmations.dailyTitle') || "Daily Affirmations"}
+                  {t('exercises.affirmations.dailyTitle', "Daily Affirmations")}
                 </h1>
               </div>
               
               <p className="text-sm sm:text-base text-white/90 max-w-2xl leading-relaxed drop-shadow ml-14">
-                {t('exercises.affirmations.subtitle') || t('affirmations.subtitle') || "Reprogram your subconscious mind with powerful positive statements"}
+                {t('exercises.affirmations.subtitle', "Rewire your mindset with powerful positive affirmations")}
               </p>
             </div>
           </div>
@@ -226,7 +226,7 @@ export default function AffirmationsPage() {
                   </div>
                   <div className="text-center">
                     <p className="text-2xl font-bold text-foreground whitespace-nowrap">{affirmations.length}</p>
-                    <p className="text-xs text-muted-foreground whitespace-nowrap">{t('affirmations.title', "Affirmations")}</p>
+                    <p className="text-xs text-muted-foreground whitespace-nowrap">{t('exercises.affirmations.title', "Affirmations")}</p>
                   </div>
                 </div>
                 
@@ -236,7 +236,7 @@ export default function AffirmationsPage() {
                   </div>
                   <div className="text-center">
                     <p className="text-2xl font-bold text-foreground whitespace-nowrap">{Object.keys(categorizedAffirmations).length}</p>
-                    <p className="text-xs text-muted-foreground whitespace-nowrap">{t('affirmations.stats.categories', "Categories")}</p>
+                    <p className="text-xs text-muted-foreground whitespace-nowrap">{t('exercises.affirmations.stats.categories', "Categories")}</p>
                   </div>
                 </div>
                 
@@ -246,7 +246,7 @@ export default function AffirmationsPage() {
                   </div>
                   <div className="text-center">
                     <p className="text-2xl font-bold text-foreground whitespace-nowrap">5k+</p>
-                    <p className="text-xs text-muted-foreground whitespace-nowrap">{t('affirmations.stats.activeUsers', "Active Users")}</p>
+                    <p className="text-xs text-muted-foreground whitespace-nowrap">{t('exercises.affirmations.stats.activeUsers', "Active Users")}</p>
                   </div>
                 </div>
               </div>
@@ -265,7 +265,7 @@ export default function AffirmationsPage() {
                   onClick={() => router.push("/affirmations")}
                   className="text-muted-foreground hover:text-foreground uppercase text-sm font-medium"
                 >
-                  {t('affirmations.allCategories', "ALL CATEGORIES")}
+                  {t('exercises.affirmations.allCategories', "ALL CATEGORIES")}
                 </Button>
               </div>
               {isLoading ? (
@@ -276,7 +276,7 @@ export default function AffirmationsPage() {
                 </div>
               ) : selectedCategoryItems.length === 0 ? (
                 <div className="text-sm text-muted-foreground py-8">
-                  {t('affirmations.noAffirmations', "No affirmations found in this category.")}
+                  {t('exercises.affirmations.noAffirmations', "No affirmations found in this category.")}
                 </div>
               ) : (
                 <div className={DEFAULT_CARD_GRID}>
@@ -450,7 +450,7 @@ export default function AffirmationsPage() {
       {showPlayer && playerContent && (
         <ImmersiveMediaPlayer
           title={playerContent.content}
-          subtitle={t('affirmations.playingFrom', "PLAYING FROM THE")}
+          subtitle={t('exercises.affirmations.playingFrom', "PLAYING FROM THE")}
           category={playerContent.category}
           coverImage={playerContent.image_url || undefined}
           audioUrl={playerContent.audio_url || undefined}
