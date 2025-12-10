@@ -263,8 +263,6 @@ export class VoiceCoachOrchestrator {
     
     // 🎯 NEW: Emit mode change event to reset state
     voiceEventBus.emit('state.changed', { from: 'transcription-only', to: 'idle' });
-    
-    this.currentMode = 'full-conversation';
   }
 
   /**
