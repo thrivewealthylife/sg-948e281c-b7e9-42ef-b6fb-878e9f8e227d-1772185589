@@ -31,6 +31,7 @@ export class VoiceCoachOrchestrator {
   private currentMode: VoiceMode = 'full-conversation';
   private userName: string = 'there'; // Default fallback name
   private isStartingConversation: boolean = false; // 🎯 NEW: Prevent multiple simultaneous starts
+  private isInWelcomePhase: boolean = false; // 🎯 NEW: Block AI during welcome
   
   // Voice services (lazy initialized)
   private audioCaptureService?: AudioCaptureService;
@@ -110,6 +111,10 @@ export class VoiceCoachOrchestrator {
    */
   private async speakWelcomeGreeting(): Promise<void> {
     try {
+      // 🎯 CRITICAL: Block AI responses during welcome
+      this.isInWelcomePhase = true;
+      voiceEventBus.emit('welcome.started');
+      
       console.log('[Orchestrator] 🎤 ========== SPEAKING WELCOME GREETING ==========');
       console.log('[Orchestrator] 👤 User name:', this.userName);
       console.log('[Orchestrator] 🗣️ Current voice ID:', this.currentVoiceId);
@@ -177,8 +182,38 @@ export class VoiceCoachOrchestrator {
       
       console.log('[Orchestrator] ✅ Welcome greeting sent to playback');
       
+      // 🎯 CRITICAL: Wait for playback to finish before allowing AI responses
+      await new Promise<void>((resolve) => {
+        const handlePlaybackEnded = () => {
+          console.log('[Orchestrator] ✅ Welcome playback finished');
+          voiceEventBus.off('playback.ended', handlePlaybackEnded);
+          
+          // Short delay to ensure clean transition
+          setTimeout(() => {
+            this.isInWelcomePhase = false;
+            voiceEventBus.emit('welcome.ended');
+            console.log('[Orchestrator] ✅ Welcome phase complete - AI responses now allowed');
+            resolve();
+          }, 1000); // 1 second buffer
+        };
+        
+        voiceEventBus.once('playback.ended', handlePlaybackEnded);
+        
+        // Timeout safety net (10 seconds max)
+        setTimeout(() => {
+          console.warn('[Orchestrator] ⚠️ Welcome playback timeout - forcing completion');
+          voiceEventBus.off('playback.ended', handlePlaybackEnded);
+          this.isInWelcomePhase = false;
+          voiceEventBus.emit('welcome.ended');
+          resolve();
+        }, 10000);
+      });
+      
     } catch (error) {
       console.error('[Orchestrator] ❌ Failed to speak welcome greeting:', error);
+      // Ensure we exit welcome phase even on error
+      this.isInWelcomePhase = false;
+      voiceEventBus.emit('welcome.ended');
       // Don't throw - continue with conversation even if greeting fails
     }
   }
@@ -423,12 +458,11 @@ export class VoiceCoachOrchestrator {
         throw new Error('Audio capture service not initialized');
       }
       
-      // 🎤 SPEAK WELCOME GREETING FIRST
+      // 🎤 SPEAK WELCOME GREETING FIRST (and wait for it to complete)
       console.log('[Orchestrator] 🎤 Speaking welcome greeting...');
       await this.speakWelcomeGreeting();
       
-      // 🎯 FIX: Don't wait for playback - start recording immediately after TTS is sent
-      // The audio will play while user is getting ready to speak
+      // 🎯 NOW start recording (after welcome is done)
       console.log('[Orchestrator] 🎙️ Starting audio recording...');
       await this.audioCaptureService.startRecording();
       voiceEventBus.emit('conversation.started');
@@ -465,6 +499,7 @@ export class VoiceCoachOrchestrator {
     voiceEventBus.emit('conversation.ended');
     this.currentMode = 'full-conversation';
     this.isStartingConversation = false;
+    this.isInWelcomePhase = false; // 🎯 Reset welcome phase
     
     console.log('[Orchestrator] ✅ ========== CONVERSATION STOPPED ==========');
   }

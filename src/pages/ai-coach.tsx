@@ -503,19 +503,13 @@ export default function AICoachPage() {
         console.log("[AI Coach] ✅ Playback complete");
         setVoiceStatus("idle");
         
-        // 🎯 FIX: Only auto-restart if we're ACTIVELY in Live Mode AND listening
-        // Don't restart after welcome greeting - let user speak first
-        if (isLiveMode && listening && chatPrefs.prefs.handsFreeListening) {
-          console.log("[AI Coach] 🔄 Auto-restarting listening (hands-free mode)");
-          setTimeout(() => {
-            if (orchestratorRef.current && isLiveMode) {
-              orchestratorRef.current.startConversation().catch(console.error);
-              setListening(true);
-              setVoiceStatus("listening");
-            }
-          }, 1000);
-        } else {
-          console.log("[AI Coach] ⏸️ Not restarting - Live Mode:", isLiveMode, "Listening:", listening, "Hands-free:", chatPrefs.prefs.handsFreeListening);
+        // 🎯 FIX: NEVER auto-restart after playback
+        // User must manually press mic button or we risk loops
+        console.log("[AI Coach] ⏸️ Playback ended - waiting for user to speak again");
+        
+        // If in live mode, just set status to idle but keep recording active
+        if (isLiveMode) {
+          console.log("[AI Coach] 📞 Still in Live Mode - recording continues");
         }
       };
 

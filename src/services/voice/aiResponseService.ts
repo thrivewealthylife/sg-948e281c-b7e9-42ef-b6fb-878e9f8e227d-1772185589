@@ -13,6 +13,7 @@ export class AIResponseService {
   private userId: string = '';
   private abortController: AbortController | null = null;
   private isEnabled: boolean = false; // Default to false, only enable for full conversation
+  private isInWelcomePhase: boolean = false; // 🎯 NEW: Block during welcome
 
   constructor() {
     // Listen for transcription completion
@@ -33,6 +34,18 @@ export class AIResponseService {
     voiceEventBus.on('conversation.ended', () => {
       console.log('[AI Voice] ❌ Disabled - conversation ended');
       this.isEnabled = false;
+      this.isInWelcomePhase = false;
+    });
+    
+    // 🎯 NEW: Listen for welcome phase
+    voiceEventBus.on('welcome.started', () => {
+      console.log('[AI Voice] 🎤 Welcome phase started - blocking AI responses');
+      this.isInWelcomePhase = true;
+    });
+    
+    voiceEventBus.on('welcome.ended', () => {
+      console.log('[AI Voice] ✅ Welcome phase ended - AI responses now allowed');
+      this.isInWelcomePhase = false;
     });
   }
 
@@ -62,6 +75,12 @@ export class AIResponseService {
    * Only processes if in full-conversation mode
    */
   private async handleTranscription({ text }: { text: string }): Promise<void> {
+    // 🎯 CRITICAL: Block during welcome phase
+    if (this.isInWelcomePhase) {
+      console.log('[AI Voice] 🎤 Blocked - welcome phase in progress');
+      return;
+    }
+    
     // Skip if not in full conversation mode
     if (!this.isEnabled) {
       console.log('[AI Voice] ⏭️ Skipping AI response - not in full conversation mode');
@@ -80,6 +99,12 @@ export class AIResponseService {
 
     if (!text || text.trim().length === 0) {
       console.log('[AI Voice] ⏭️ Empty transcription, skipping');
+      return;
+    }
+
+    // 🎯 NEW: Extra validation - ignore very short transcriptions during startup
+    if (text.trim().length < 3) {
+      console.log('[AI Voice] ⏭️ Transcription too short, likely noise/silence');
       return;
     }
 
