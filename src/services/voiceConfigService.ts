@@ -178,14 +178,14 @@ class VoiceConfigService {
     return {
       id: 'default',
       context: 'general',
-      stability: 0.71,  // Higher stability preserves voice better
-      similarity_boost: 0.85,  // Higher similarity matches original voice
-      style: 0.0,
+      stability: 0.50,  // REDUCED: Lower stability = more natural variation (less robotic)
+      similarity_boost: 0.75,  // REDUCED: Allows more natural flow
+      style: 0.40,  // INCREASED: Adds expressiveness and emotion (less flat)
       speed: 1.0,
-      use_speaker_boost: true,
-      tone_instruction: 'Speak naturally and conversationally',
+      use_speaker_boost: true,  // Enhanced clarity
+      tone_instruction: 'Speak warmly and naturally, like a supportive friend having a conversation',
       preview_text: null,
-      description: 'Default settings'
+      description: 'Default settings optimized for natural speech'
     };
   }
 

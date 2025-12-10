@@ -25,12 +25,12 @@ export class TTSStreamingService {
   private contextSettings: TTSContextSettings = {
     id: 'default',
     context: 'general',
-    stability: 0.71,
-    similarity_boost: 0.85,
-    style: 0.0,
+    stability: 0.50,          // REDUCED: More natural variation
+    similarity_boost: 0.75,   // REDUCED: More natural flow
+    style: 0.40,              // INCREASED: More expressive (less robotic)
     speed: 1.0,
     use_speaker_boost: true,
-    tone_instruction: null,
+    tone_instruction: 'Speak warmly and naturally, like a supportive friend having a conversation',
     preview_text: null,
     description: null
   };
