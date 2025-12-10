@@ -198,12 +198,12 @@ export default function AffirmationsPage() {
                   <ArrowLeft className="w-5 h-5" />
                 </button>
                 <h1 className="text-3xl sm:text-4xl font-bold text-white leading-tight drop-shadow-lg">
-                  {t('affirmations.dailyTitle') || "Daily Affirmations"}
+                  {t('exercises.affirmations.dailyTitle') || t('affirmations.dailyTitle') || "Daily Affirmations"}
                 </h1>
               </div>
               
               <p className="text-sm sm:text-base text-white/90 max-w-2xl leading-relaxed drop-shadow ml-14">
-                {t('affirmations.subtitle') || "Reprogram your subconscious mind with powerful positive statements"}
+                {t('exercises.affirmations.subtitle') || t('affirmations.subtitle') || "Reprogram your subconscious mind with powerful positive statements"}
               </p>
             </div>
           </div>

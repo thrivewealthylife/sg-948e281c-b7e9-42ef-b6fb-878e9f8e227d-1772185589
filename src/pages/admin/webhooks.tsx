@@ -79,15 +79,24 @@ export default function WebhooksAdminPage() {
 
     // Wait for profile to be loaded before checking role
     if (!profile) {
+      console.log("[Admin Webhooks] Waiting for profile to load...");
       return; // Keep showing loading state
     }
 
-    if (profile.role !== "admin") {
+    // Debug logging to help diagnose issues
+    console.log("[Admin Webhooks] User ID:", user.id);
+    console.log("[Admin Webhooks] Profile:", profile);
+    console.log("[Admin Webhooks] Profile Role:", profile.role);
+    console.log("[Admin Webhooks] Is Admin?", profile.role === "admin");
+
+    if (profile.role !== "admin" && profile.role !== "super_admin") {
+      console.log("[Admin Webhooks] Access denied - user is not admin");
       setIsLoading(false); // Stop the data loading spinner to show access denied
       return;
     }
 
     // User is an admin, load data
+    console.log("[Admin Webhooks] Admin access granted, loading data...");
     const loadData = async () => {
       setIsLoading(true);
       await Promise.all([loadWebhooks(), loadLogs()]);
@@ -196,7 +205,7 @@ export default function WebhooksAdminPage() {
     return <AppLayout>{renderLoading()}</AppLayout>;
   }
 
-  if (profile.role !== "admin") {
+  if (profile.role !== "admin" && profile.role !== "super_admin") {
     return <AppLayout>{renderAccessDenied()}</AppLayout>;
   }
 
