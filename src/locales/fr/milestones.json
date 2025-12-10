@@ -1,96 +1,96 @@
 {
-  "viewStats": "View Stats",
-  "progressToNext": "Progress to next milestone",
-  "viewDetailedStats": "View detailed stats",
-  "daysToStreak": "{{count}} day to streak",
-  "daysToStreak_plural": "{{count}} days to streak",
-  "sessionsRemaining": "{{count}} session remaining",
-  "sessionsRemaining_plural": "{{count}} sessions remaining",
+  "viewStats": "Voir les statistiques",
+  "progressToNext": "Progression vers le prochain jalon",
+  "viewDetailedStats": "Voir les statistiques détaillées",
+  "daysToStreak": "{{count}} jour jusqu'à la série",
+  "daysToStreak_plural": "{{count}} jours jusqu'à la série",
+  "sessionsRemaining": "{{count}} session restante",
+  "sessionsRemaining_plural": "{{count}} sessions restantes",
   "firstSession": {
-    "message": "Congratulations! You've completed your first transformation session",
-    "next": "You're officially on the path to transformation. Next: Build a 3-day streak"
+    "message": "Félicitations ! Vous avez terminé votre première session de transformation",
+    "next": "Vous êtes officiellement sur la voie de la transformation. Prochain : Créez une série de 3 jours"
   },
   "streak3": {
-    "message": "Amazing! You're on a 3-day streak. Consistency is power",
-    "next": "Keep going! Just 4 more days to unlock Week Warrior status"
+    "message": "Incroyable ! Vous avez une série de 3 jours. La constance est le pouvoir",
+    "next": "Continuez ! Seulement 4 jours de plus pour débloquer le statut de Guerrier de la Semaine"
   },
   "streak7": {
-    "message": "Week Warrior unlocked! You've practiced 7 days in a row",
-    "next": "Incredible momentum! Next milestone: 14-day streak"
+    "message": "Guerrier de la Semaine débloqué ! Vous avez pratiqué 7 jours d'affilée",
+    "next": "Élan incroyable ! Prochain jalon : série de 14 jours"
   },
   "streak14": {
-    "message": "Two weeks strong! You're unstoppable",
-    "next": "Halfway to Monthly Maven! Keep this incredible momentum going"
+    "message": "Deux semaines solides ! Vous êtes inarrêtable",
+    "next": "À mi-chemin vers Maven Mensuel ! Maintenez cet élan incroyable"
   },
   "streak30": {
-    "message": "Monthly Maven! 30+ days of dedication. You're a transformation legend",
-    "next": "You've mastered consistency. Now, deepen your practice"
+    "message": "Maven Mensuel ! 30+ jours de dévouement. Vous êtes une légende de la transformation",
+    "next": "Vous avez maîtrisé la constance. Maintenant, approfondissez votre pratique"
   },
   "hourOfPower": {
-    "message": "Hour of Power achieved! You've invested 60+ minutes in yourself",
-    "next": "Next: Reach 120 minutes (2 hours) of total practice time"
+    "message": "Heure de Puissance accomplie ! Vous avez investi 60+ minutes en vous-même",
+    "next": "Prochain : Atteignez 120 minutes (2 heures) de temps de pratique total"
   },
   "timeTraveler": {
-    "message": "Time Traveler unlocked! 5+ hours invested in transformation",
-    "next": "You're in the top tier! Keep exploring deeper practices"
+    "message": "Voyageur du Temps débloqué ! 5+ heures investies dans la transformation",
+    "next": "Vous êtes au sommet ! Continuez à explorer des pratiques plus profondes"
   },
   "sessions10": {
-    "message": "Dedicated Practitioner! 10 programs completed",
-    "next": "You're building real momentum. Next: 25 sessions completed"
+    "message": "Praticien Dévoué ! 10 programmes terminés",
+    "next": "Vous construisez un véritable élan. Prochain : 25 sessions terminées"
   },
   "sessions50": {
-    "message": "Transformation Master! 50 programs completed",
-    "next": "You've mastered the fundamentals. Time to level up"
+    "message": "Maître de la Transformation ! 50 programmes terminés",
+    "next": "Vous avez maîtrisé les fondamentaux. Il est temps de passer au niveau supérieur"
   },
   "weeklyGoalClose": {
-    "message": "So close! One more session and you'll hit your weekly goal",
-    "next": "Just {{count}} more session to complete this week"
+    "message": "Si proche ! Une session de plus et vous atteindrez votre objectif hebdomadaire",
+    "next": "Seulement {{count}} session de plus pour terminer cette semaine"
   },
   "toStreak7": {
-    "message": "You're {{count}} day away from a 7-day streak! Keep going",
-    "message_plural": "You're {{count}} days away from a 7-day streak! Keep going",
-    "next": "Practice {{count}} more day to unlock Week Warrior badge",
-    "next_plural": "Practice {{count}} more days to unlock Week Warrior badge"
+    "message": "Vous êtes à {{count}} jour d'une série de 7 jours ! Continuez",
+    "message_plural": "Vous êtes à {{count}} jours d'une série de 7 jours ! Continuez",
+    "next": "Pratiquez {{count}} jour de plus pour débloquer le badge Guerrier de la Semaine",
+    "next_plural": "Pratiquez {{count}} jours de plus pour débloquer le badge Guerrier de la Semaine"
   },
   "toStreak14": {
-    "message": "{{count}} more day to 14-day streak! You're doing amazing",
-    "message_plural": "{{count}} more days to 14-day streak! You're doing amazing",
-    "next": "Two weeks of consistency will unlock Diamond level"
+    "message": "{{count}} jour de plus pour une série de 14 jours ! Vous êtes incroyable",
+    "message_plural": "{{count}} jours de plus pour une série de 14 jours ! Vous êtes incroyable",
+    "next": "Deux semaines de constance débloqueront le niveau Diamant"
   },
   "toStreak30": {
-    "message": "{{count}} day to Monthly Maven! Your dedication is inspiring",
-    "message_plural": "{{count}} days to Monthly Maven! Your dedication is inspiring",
-    "next": "30-day streaks unlock exclusive practices and insights"
+    "message": "{{count}} jour jusqu'à Maven Mensuel ! Votre dévouement est inspirant",
+    "message_plural": "{{count}} jours jusqu'à Maven Mensuel ! Votre dévouement est inspirant",
+    "next": "Les séries de 30 jours débloquent des pratiques et des perspectives exclusives"
   },
   "toSessions10": {
-    "message": "{{count}} more session to Dedicated Practitioner level",
-    "message_plural": "{{count}} more sessions to Dedicated Practitioner level",
-    "next": "Unlock special practices at 10 sessions completed"
+    "message": "{{count}} session de plus jusqu'au niveau Praticien Dévoué",
+    "message_plural": "{{count}} sessions de plus jusqu'au niveau Praticien Dévoué",
+    "next": "Débloquez des pratiques spéciales à 10 sessions terminées"
   },
   "toSessions50": {
-    "message": "Halfway there! {{count}} session until Transformation Master",
-    "message_plural": "Halfway there! {{count}} sessions until Transformation Master",
-    "next": "50 sessions unlocks advanced transformation techniques"
+    "message": "À mi-chemin ! {{count}} session jusqu'à Maître de la Transformation",
+    "message_plural": "À mi-chemin ! {{count}} sessions jusqu'à Maître de la Transformation",
+    "next": "50 sessions débloquent des techniques de transformation avancées"
   },
   "morningStart": {
-    "message": "You're ready to create an amazing day. Let's begin with intention and power!",
-    "next": "Your first session today starts a powerful momentum"
+    "message": "Vous êtes prêt à créer une journée incroyable. Commençons avec intention et pouvoir !",
+    "next": "Votre première session aujourd'hui lance un élan puissant"
   },
   "afternoonStart": {
-    "message": "You have the power to shift your afternoon energy right now!",
-    "next": "Every practice amplifies your transformation"
+    "message": "Vous avez le pouvoir de changer votre énergie de l'après-midi maintenant !",
+    "next": "Chaque pratique amplifie votre transformation"
   },
   "eveningStart": {
-    "message": "You're ending today with wisdom and gratitude. That's true growth!",
-    "next": "This evening practice deepens your transformation"
+    "message": "Vous terminez aujourd'hui avec sagesse et gratitude. C'est une vraie croissance !",
+    "next": "Cette pratique du soir approfondit votre transformation"
   },
   "nightStart": {
-    "message": "You've earned this rest. Every moment of reflection strengthens your transformation!",
-    "next": "Even brief mindfulness amplifies tomorrow's success"
+    "message": "Vous avez mérité ce repos. Chaque moment de réflexion renforce votre transformation !",
+    "next": "Même une brève pleine conscience amplifie le succès de demain"
   },
   "progress": {
-    "message": "You're making real progress! {{sessions}} session completed, {{minutes}} minutes invested in your transformation",
-    "message_plural": "You're making real progress! {{sessions}} sessions completed, {{minutes}} minutes invested in your transformation",
-    "next": "Your consistency is building unstoppable momentum!"
+    "message": "Vous faites de vrais progrès ! {{sessions}} session terminée, {{minutes}} minutes investies dans votre transformation",
+    "message_plural": "Vous faites de vrais progrès ! {{sessions}} sessions terminées, {{minutes}} minutes investies dans votre transformation",
+    "next": "Votre constance construit un élan imparable !"
   }
 }
