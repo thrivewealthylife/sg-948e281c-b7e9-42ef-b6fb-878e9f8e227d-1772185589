@@ -1,5 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { isAdminRole, isHardcodedAdmin } from "@/lib/admin-whitelist";
+import { ttsTextReshaper, TTSMode } from './ttsTextReshaper';
+import { voiceConfigService } from './voiceConfigService';
 
 export type Json =
   | string
@@ -455,7 +457,22 @@ class HybridTTSService {
     }
   }
 
-  // Enhanced speak method with SSML support
+  // 🎯 NEW: Map ContentType to TTSMode for text reshaping
+  private mapContentTypeToTTSMode(contentType: ContentType): TTSMode {
+    switch (contentType) {
+      case 'meditation':
+      case 'breathing':
+      case 'visualization':
+        return 'meditation';
+      case 'affirmation':
+        return 'coaching';
+      case 'general':
+      default:
+        return 'conversation';
+    }
+  }
+
+  // Enhanced speak method with text reshaping and context settings
   async speak(text: string, preferences: TTSPreferences | null, contentType: ContentType = "general"): Promise<void> {
     if (!this.isSupported() || !text.trim()) return;
     await this.initialize();
@@ -467,12 +484,35 @@ class HybridTTSService {
 
     const language = finalPrefs.language || 'en';
     
-    // Apply SSML enhancements if using OpenAI/ElevenLabs (Browser TTS handles raw text better)
-    // We only apply SSML if we are NOT chunking/streaming raw text for standard chat
-    // But here we can try to apply it. If it fails, we fallback.
+    // 🎯 NEW: Load context settings based on content type
+    const contextMode = this.mapContentTypeToTTSMode(contentType);
+    const contextSettings = await voiceConfigService.getContextSettings(contextMode);
     
-    // Check cache first
-    const rawTextHash = this.hashText(text + contentType + language);
+    console.log(`[HybridTTS] Content type: ${contentType} → Mode: ${contextMode}`);
+    console.log(`[HybridTTS] Context settings loaded:`, {
+      stability: contextSettings.stability,
+      style: contextSettings.style,
+      speed: contextSettings.speed,
+      use_speaker_boost: contextSettings.use_speaker_boost
+    });
+    
+    // 🎯 NEW: Reshape text based on mode
+    const reshaped = ttsTextReshaper.reshape(text, { 
+      mode: contextMode,
+      language 
+    });
+    
+    console.log(`[HybridTTS] Text reshaped:`, {
+      originalLength: reshaped.originalLength,
+      reshapedLength: reshaped.reshapedLength,
+      transformations: reshaped.transformations
+    });
+    
+    // Use reshaped text for TTS
+    const ttsText = reshaped.text;
+    
+    // Check cache first (using reshaped text hash)
+    const rawTextHash = this.hashText(ttsText + contentType + language);
     const cacheKey = `tts-${language}-${contentType}-${rawTextHash}`;
     const cached = await this.getCachedAudio(cacheKey);
     
@@ -486,32 +526,40 @@ class HybridTTSService {
     if (admin && effectiveProvider === "browser") effectiveProvider = "openai";
 
     const shouldChunk = contentType === "general"; // Only chunk general chat
-    const chunks = shouldChunk ? this.chunkText(text, 800) : [this.cleanTextForSpeech(text)];
+    const chunks = shouldChunk ? this.chunkText(ttsText, 800) : [this.cleanTextForSpeech(ttsText)];
 
     try {
       if (!admin && effectiveProvider === "browser" && this.browserTtsService) {
         chunks.forEach(chunk => this.speakWithBrowser(chunk, finalPrefs));
       } else if (effectiveProvider === "openai" || effectiveProvider === "openai-hd" || effectiveProvider === "elevenlabs") {
-        // Use SSML enhanced text for these providers
-        const enhancedText = applySSML(text, contentType, language);
         const voiceName = getVoiceForLanguage(finalPrefs, language);
-        const enhancedPrefs = { ...finalPrefs, voiceName, language, provider: effectiveProvider };
+        const enhancedPrefs = { 
+          ...finalPrefs, 
+          voiceName, 
+          language, 
+          provider: effectiveProvider,
+          // 🎯 NEW: Merge context settings into preferences
+          stability: contextSettings.stability,
+          similarity_boost: contextSettings.similarity_boost,
+          style: contextSettings.style,
+          speed: contextSettings.speed,
+          use_speaker_boost: contextSettings.use_speaker_boost
+        };
         
         // For non-chunked content (meditation), try generating full audio first
         if (!shouldChunk) {
            try {
-             const audioBlob = await this.generateAudio(enhancedText, enhancedPrefs, contentType);
+             const audioBlob = await this.generateAudio(ttsText, enhancedPrefs, contentType, contextSettings);
              await this.cacheAudio(cacheKey, audioBlob);
              return this.playAudio(audioBlob);
            } catch (e) {
-             console.warn("SSML generation failed, falling back to chunked raw text", e);
-             // Fallback to chunked raw text loop below
+             console.warn("Audio generation failed, falling back to chunked", e);
            }
         }
 
         chunks.forEach(chunk => {
           if (effectiveProvider === "elevenlabs") {
-            this.speakWithElevenLabs(chunk, enhancedPrefs, contentType === "general" ? "general" : "meditation");
+            this.speakWithElevenLabs(chunk, enhancedPrefs, contentType === "general" ? "general" : "meditation", contextSettings);
           } else {
             this.speakWithOpenAI(chunk, enhancedPrefs, contentType === "general" ? "general" : "meditation");
           }
@@ -529,7 +577,7 @@ class HybridTTSService {
     }
   }
 
-  async generateAudio(text: string, preferences: TTSPreferences, contentType: ContentType): Promise<Blob> {
+  async generateAudio(text: string, preferences: TTSPreferences, contentType: ContentType, contextSettings?: any): Promise<Blob> {
     const provider = preferences.provider;
     if (provider === 'browser') throw new Error("Browser TTS does not support blob generation");
 
@@ -542,7 +590,7 @@ class HybridTTSService {
       const response = await fetch("/api/openai/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { "Authorization": `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ text, voice, model, speed: preferences.speed })
+        body: JSON.stringify({ text, voice, model, speed: contextSettings?.speed || preferences.speed })
       });
       if (!response.ok) throw new Error("OpenAI TTS failed");
       return await response.blob();
@@ -551,6 +599,22 @@ class HybridTTSService {
       const voice_id = preferences.voiceName || "EXAVITQu4vr4xnSDxMaL";
       const lang = preferences.language || "en";
       const model_id = lang === "en" ? "eleven_monolingual_v1" : "eleven_multilingual_v2";
+      
+      // 🎯 NEW: Use context settings if provided
+      const stability = contextSettings?.stability ?? preferences.stability ?? 0.5;
+      const similarity_boost = contextSettings?.similarity_boost ?? preferences.similarity_boost ?? 0.75;
+      const style = contextSettings?.style ?? 0.0;
+      const use_speaker_boost = contextSettings?.use_speaker_boost ?? true;
+      
+      console.log(`[HybridTTS] Generating ElevenLabs audio with settings:`, {
+        voice_id,
+        model_id,
+        stability,
+        similarity_boost,
+        style,
+        use_speaker_boost
+      });
+      
       const response = await fetch("/api/elevenlabs/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
@@ -558,8 +622,10 @@ class HybridTTSService {
           text, 
           voice_id, 
           model_id, 
-          stability: preferences.stability || 0.5, 
-          similarity_boost: preferences.similarity_boost || 0.75, 
+          stability,
+          similarity_boost,
+          style,
+          use_speaker_boost,
           lang, 
           gender: preferences.voiceGender 
         })
@@ -667,8 +733,8 @@ class HybridTTSService {
     if (!this.isPlaying) this.playNextOpenAI();
   }
 
-  private async speakWithElevenLabs(text: string, preferences: TTSPreferences, usage: Usage) {
-    this.audioQueue.push({ text, preferences, usage });
+  private async speakWithElevenLabs(text: string, preferences: TTSPreferences, usage: Usage, contextSettings?: any) {
+    this.audioQueue.push({ text, preferences, usage, contextSettings });
     if (!this.isPlaying) {
       this.fetchElevenLabsVoices().catch(() => {});
       this.playNextElevenLabs();
@@ -731,7 +797,7 @@ class HybridTTSService {
       return;
     }
     this.isPlaying = true;
-    const { text, preferences, usage } = this.audioQueue.shift()!;
+    const { text, preferences, usage, contextSettings } = this.audioQueue.shift()!;
     const voiceName = getVoiceForLanguage(preferences, preferences.language || 'en');
     const updatedPrefs = { ...preferences, voiceName };
 
@@ -742,10 +808,34 @@ class HybridTTSService {
       const lang = this.getCurrentAppLanguage();
       const model_id = lang === "en" ? "eleven_monolingual_v1" : "eleven_multilingual_v2";
       
+      // 🎯 NEW: Use context settings if provided, otherwise fallback to defaults
+      const stability = contextSettings?.stability ?? updatedPrefs.stability ?? 0.5;
+      const similarity_boost = contextSettings?.similarity_boost ?? updatedPrefs.similarity_boost ?? 0.75;
+      const style = contextSettings?.style ?? 0.0;
+      const use_speaker_boost = contextSettings?.use_speaker_boost ?? true;
+      
+      console.log(`[HybridTTS] Queue playback with settings:`, {
+        voice_id: updatedPrefs.voiceName,
+        stability,
+        similarity_boost,
+        style,
+        use_speaker_boost
+      });
+      
       const response = await fetch("/api/elevenlabs/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-        body: JSON.stringify({ text, voice_id: updatedPrefs.voiceName, model_id, stability: 0.5, similarity_boost: 0.75, lang, gender: updatedPrefs.voiceGender })
+        body: JSON.stringify({ 
+          text, 
+          voice_id: updatedPrefs.voiceName, 
+          model_id, 
+          stability,
+          similarity_boost,
+          style,
+          use_speaker_boost,
+          lang, 
+          gender: updatedPrefs.voiceGender 
+        })
       });
 
       if (!response.ok) throw new Error("ElevenLabs failed");
