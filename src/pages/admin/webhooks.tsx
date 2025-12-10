@@ -77,9 +77,14 @@ export default function WebhooksAdminPage() {
       return;
     }
 
-    if (profile?.role !== "admin") {
-      setIsLoading(false); // Stop the data loading spinner
-      return; // Render will show access denied
+    // Wait for profile to be loaded before checking role
+    if (!profile) {
+      return; // Keep showing loading state
+    }
+
+    if (profile.role !== "admin") {
+      setIsLoading(false); // Stop the data loading spinner to show access denied
+      return;
     }
 
     // User is an admin, load data
@@ -178,7 +183,11 @@ export default function WebhooksAdminPage() {
     </div>
   );
 
-  if (authIsLoading) {
+  if (authIsLoading || !mounted) {
+    return <AppLayout>{renderLoading()}</AppLayout>;
+  }
+
+  if (!user) {
     return <AppLayout>{renderLoading()}</AppLayout>;
   }
 
@@ -187,7 +196,7 @@ export default function WebhooksAdminPage() {
     return <AppLayout>{renderLoading()}</AppLayout>;
   }
 
-  if (profile?.role !== "admin") {
+  if (profile.role !== "admin") {
     return <AppLayout>{renderAccessDenied()}</AppLayout>;
   }
 

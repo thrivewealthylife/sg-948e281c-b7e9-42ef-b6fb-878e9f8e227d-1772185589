@@ -48,6 +48,7 @@ export default function VisionBoardPage() {
   const { toast } = useToast();
 
   const [isLoading, setIsLoading] = useState(true);
+  const [mounted, setMounted] = useState(false);
   const [boardId, setBoardId] = useState<string | null>(null);
   const [sections, setSections] = useState<SectionWithImages[]>([]);
 
@@ -69,14 +70,27 @@ export default function VisionBoardPage() {
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
+  // Prevent hydration errors and ensure client-side only execution
   useEffect(() => {
-    if (!user) {
-      router.push("/login");
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    // Wait for component to mount before checking auth
+    if (!mounted) {
       return;
     }
 
+    if (!user) {
+      // Only redirect after a brief delay to avoid immediate kicks
+      const timer = setTimeout(() => {
+        router.push("/login?redirect=/vision-board");
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+
     loadVisionBoard();
-  }, [user, router]);
+  }, [user, router, mounted]);
 
   const loadVisionBoard = async () => {
     if (!user) return;
@@ -429,11 +443,34 @@ export default function VisionBoardPage() {
 
   const totalImages = sections.reduce((sum, section) => sum + section.images.length, 0);
 
-  if (isLoading) {
+  if (!mounted || isLoading) {
     return (
       <AppLayout hideTopMenu>
         <div className="flex items-center justify-center h-screen">
           <Loader2 className="w-8 h-8 animate-spin text-brand-primary" />
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (!user) {
+    return (
+      <AppLayout hideTopMenu>
+        <div className="flex items-center justify-center h-screen">
+          <Card className="max-w-md mx-4">
+            <CardContent className="p-8 text-center">
+              <h2 className="text-2xl font-bold mb-4">Sign In Required</h2>
+              <p className="text-muted-foreground mb-6">
+                Please sign in to access your vision board
+              </p>
+              <Button
+                onClick={() => router.push("/login?redirect=/vision-board")}
+                className="bg-gradient-to-r from-brand-primary to-brand-secondary"
+              >
+                Sign In
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </AppLayout>
     );
