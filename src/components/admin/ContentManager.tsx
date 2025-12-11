@@ -52,7 +52,8 @@ import {
   Sparkles,
   Check,
   Loader2,
-  RefreshCw
+  RefreshCw,
+  Image as ImageIcon
 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -80,6 +81,7 @@ interface TranslationFields {
   description: string;
   transcript: string;
   audio_url: string;
+  image_url: string; // ADDED: Cover image for the content
 }
 
 type ContentTranslations = {
@@ -118,7 +120,7 @@ export function ContentManager() {
 
   // Form state for new/edit content
   const [newContentTranslations, setNewContentTranslations] = useState<ContentTranslations>({
-    en: { title: "", description: "", transcript: "", audio_url: "" }
+    en: { title: "", description: "", transcript: "", audio_url: "", image_url: "" }
   });
   const [newContentDuration, setNewContentDuration] = useState("");
   const [newContentCategory, setNewContentCategory] = useState("");
@@ -231,7 +233,8 @@ export function ContentManager() {
         title: getTitle(item),
         description: getDescription(item),
         transcript: (item as any).transcript || "",
-        audio_url: item.audio_url || "" // CRITICAL: Load existing audio_url
+        audio_url: item.audio_url || "",
+        image_url: item.image_url || "" // ADDED: Load existing image
       }
     };
 
@@ -261,7 +264,7 @@ export function ContentManager() {
     setEditMode(false);
     setEditingItemId(null);
     setNewContentTranslations({
-      en: { title: "", description: "", transcript: "", audio_url: "" }
+      en: { title: "", description: "", transcript: "", audio_url: "", image_url: "" }
     });
     setNewContentDuration("");
     setNewContentCategory("");
@@ -285,20 +288,22 @@ export function ContentManager() {
       // CRITICAL: Log the exact audio_url we're about to save
       console.log('=== SAVING MEDITATION ===');
       console.log('Audio URL from state:', enTranslation.audio_url);
+      console.log('Image URL from state:', enTranslation.image_url);
       console.log('Full translation state:', newContentTranslations);
 
-      // CRITICAL: Ensure audio_url is properly included in the payload
+      // CRITICAL: Ensure audio_url and image_url are properly included in the payload
       const contentData = {
         title: enTranslation.title,
         description: enTranslation.description,
         transcript: enTranslation.transcript || "",
-        audio_url: enTranslation.audio_url || "", // CRITICAL: Include audio URL
+        audio_url: enTranslation.audio_url || "",
+        image_url: enTranslation.image_url || "", // ADDED: Include cover image
         duration: newContentDuration,
         category: newContentCategory,
         translations: JSON.stringify({
           fr: newContentTranslations.fr || {}
         }),
-        has_audio: !!(enTranslation.audio_url) // ADDED: Track if audio exists
+        has_audio: !!(enTranslation.audio_url)
       } as any;
 
       console.log('Content data being saved:', contentData);
@@ -392,18 +397,18 @@ export function ContentManager() {
     try {
       setIsSaving(true);
 
-      // FIXED: Ensure audio_url is properly included in the payload
+      // FIXED: Ensure audio_url and image_url are properly included in the payload
       const contentData = {
         prompt: enTranslation.title,
         description: enTranslation.description,
         transcript: enTranslation.transcript || "",
-        audio_url: enTranslation.audio_url || "", // CRITICAL: Include audio URL
+        audio_url: enTranslation.audio_url || "",
+        image_url: enTranslation.image_url || "", // ADDED: Include cover image
         category: newContentCategory,
-        image_url: "", // Keep empty to preserve existing image
         translations: JSON.stringify({
           fr: newContentTranslations.fr || {}
         }),
-        has_audio: !!(enTranslation.audio_url) // ADDED: Track if audio exists
+        has_audio: !!(enTranslation.audio_url)
       } as any;
 
       if (editMode && editingItemId) {
@@ -477,15 +482,15 @@ export function ContentManager() {
     try {
       setIsSaving(true);
 
-      // FIXED: Ensure audio_url is properly included in the payload
+      // FIXED: Ensure audio_url and image_url are properly included in the payload
       const contentData = {
         title: enTranslation.title,
         description: enTranslation.description,
         transcript: enTranslation.transcript || "",
-        audio_url: enTranslation.audio_url || "", // CRITICAL: Include audio URL
+        audio_url: enTranslation.audio_url || "",
+        image_url: enTranslation.image_url || "", // ADDED: Include cover image
         duration: newContentDuration,
         category: newContentCategory,
-        image_url: "", // Keep empty to preserve existing image
         translations: JSON.stringify({
           fr: newContentTranslations.fr || {}
         })
@@ -1020,6 +1025,25 @@ ${i + 1}. ${item.title}
                       </div>
                     )}
                   </div>
+
+                  {/* ADDED: Cover Image Upload */}
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <ImageIcon className="w-4 h-4" />
+                      Cover Image
+                    </Label>
+                    <MediaUploadInput
+                      mediaType="image"
+                      category="meditations"
+                      currentUrl={newContentTranslations[selectedLanguage]?.image_url}
+                      onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'image_url', url)}
+                      onRemove={() => updateTranslationField(selectedLanguage, 'image_url', "")}
+                      description="Upload cover image for this meditation (1200x800+ recommended)"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      This image will be displayed in the immersive player and content library
+                    </p>
+                  </div>
                 </div>
               </div>
 
@@ -1045,7 +1069,7 @@ ${i + 1}. ${item.title}
                   >
                     {loadingRecommendations ? (
                       <>
-                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-primary border-t-transparent" />
+                        <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
                         Analyzing...
                       </>
                     ) : (
