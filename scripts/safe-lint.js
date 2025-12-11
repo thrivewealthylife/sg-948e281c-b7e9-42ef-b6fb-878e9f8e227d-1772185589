@@ -33,8 +33,9 @@ for (const dir of checkDirs) {
 console.log('Project root:', projectRoot);
 console.log('');
 
-// Run 'next lint' with explicit directory '.' to avoid misinterpretation
-const lint = spawn('npx', ['next', 'lint', '.'], {
+// Run 'next lint' without any directory argument
+// Next.js will automatically use the current working directory
+const lint = spawn('npx', ['next', 'lint'], {
   stdio: 'inherit',
   cwd: projectRoot,
   shell: process.platform === 'win32', // Only use shell on Windows
