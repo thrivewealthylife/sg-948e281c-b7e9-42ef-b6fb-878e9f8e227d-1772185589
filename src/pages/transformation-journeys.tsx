@@ -23,6 +23,8 @@ import { pipelineFlowService } from "@/services/pipelineFlowService";
 import { journeySessionService } from "@/services/journeySessionService";
 import { MoodSelector, type Mood } from "@/components/MoodSelector";
 import { transformationJourneysService } from "@/services/transformationJourneysService";
+import { contentTranslationService } from "@/services/contentTranslationService";
+import { useI18n } from "@/contexts/I18nContext";
 import type { Database } from "@/integrations/supabase/types";
 
 type Journey = Database["public"]["Tables"]["transformation_journeys"]["Row"];
@@ -43,6 +45,7 @@ const ICON_MAP: Record<string, React.ElementType> = {
 export default function TransformationJourneysPage() {
   const { user } = useUniversalAuth();
   const router = useRouter();
+  const { locale } = useI18n();
   const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
   const [startingJourney, setStartingJourney] = useState<string | null>(null);
   const [journeys, setJourneys] = useState<Journey[]>([]);
@@ -53,7 +56,9 @@ export default function TransformationJourneysPage() {
     const loadJourneys = async () => {
       try {
         const data = await transformationJourneysService.getActive();
-        setJourneys(data);
+        // Translate journeys based on current locale
+        const translatedJourneys = contentTranslationService.translateJourneys(data, locale);
+        setJourneys(translatedJourneys);
       } catch (error) {
         console.error("Failed to load transformation journeys:", error);
       } finally {
@@ -62,7 +67,7 @@ export default function TransformationJourneysPage() {
     };
 
     loadJourneys();
-  }, []);
+  }, [locale]);
 
   const getJourneyTitle = (journeyName: string): string => {
     switch (journeyName) {

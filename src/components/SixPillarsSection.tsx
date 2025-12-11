@@ -19,6 +19,7 @@ import { pillarsService, type Pillar, type PillarProgress } from "@/services/pil
 import { useRouter } from "next/router";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useI18n } from "@/contexts/I18nContext";
+import { contentTranslationService } from "@/services/contentTranslationService";
 import Image from "next/image";
 
 const PILLAR_ICONS: Record<string, React.ElementType> = {
@@ -42,7 +43,7 @@ const PILLAR_GRADIENTS: Record<string, string> = {
 export function SixPillarsSection() {
   const router = useRouter();
   const { user } = useUniversalAuth();
-  const { t, formatNumber } = useI18n();
+  const { t, formatNumber, locale } = useI18n();
   const [pillars, setPillars] = useState<Pillar[]>([]);
   const [progress, setProgress] = useState<PillarProgress[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,7 +51,7 @@ export function SixPillarsSection() {
 
   useEffect(() => {
     loadPillarsData();
-  }, [user?.id]);
+  }, [user?.id, locale]);
 
   const loadPillarsData = async () => {
     try {
@@ -60,7 +61,9 @@ export function SixPillarsSection() {
         user?.id ? pillarsService.getPillarProgress(user.id) : Promise.resolve([])
       ]);
       
-      setPillars(pillarsData);
+      // Translate pillars based on current locale
+      const translatedPillars = contentTranslationService.translatePillars(pillarsData, locale);
+      setPillars(translatedPillars);
       setProgress(progressData);
     } catch (error) {
       console.error("Error loading pillars data:", error);

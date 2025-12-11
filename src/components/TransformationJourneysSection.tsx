@@ -25,6 +25,7 @@ import { useRouter } from "next/router";
 import { transformationJourneysService } from "@/services/transformationJourneysService";
 import type { Database } from "@/integrations/supabase/types";
 import { useI18n } from "@/contexts/I18nContext";
+import { contentTranslationService } from "@/services/contentTranslationService";
 import Image from "next/image";
 
 // Use Database type for Journey
@@ -50,7 +51,7 @@ interface TransformationJourneysSectionProps {
 export function TransformationJourneysSection({ onStartJourney }: TransformationJourneysSectionProps) {
   const { user } = useUniversalAuth();
   const router = useRouter();
-  const { t, formatNumber } = useI18n();
+  const { t, formatNumber, locale } = useI18n();
   const [journeys, setJourneys] = useState<Journey[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedJourney, setSelectedJourney] = useState<Journey | null>(null);
@@ -64,7 +65,9 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
       try {
         // Only fetch active journeys for display
         const activeJourneys = await transformationJourneysService.getActive();
-        setJourneys(activeJourneys);
+        // Translate journeys based on current locale
+        const translatedJourneys = contentTranslationService.translateJourneys(activeJourneys, locale);
+        setJourneys(translatedJourneys);
       } catch (error) {
         console.error("Failed to load transformation journeys:", error);
       } finally {
@@ -73,7 +76,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
     };
 
     loadJourneys();
-  }, []);
+  }, [locale]);
 
   // Start journey with proper error handling and feedback
   const handleStartJourney = async (journey: Journey) => {

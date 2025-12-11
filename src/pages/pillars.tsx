@@ -7,10 +7,13 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/router";
 import { pillarsService, type Pillar } from "@/services/pillarsService";
+import { contentTranslationService } from "@/services/contentTranslationService";
+import { useI18n } from "@/contexts/I18nContext";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function PillarsPage() {
   const router = useRouter();
+  const { locale } = useI18n();
   const [pillars, setPillars] = useState<Pillar[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -20,7 +23,9 @@ export default function PillarsPage() {
     const loadPillars = async () => {
       try {
         const data = await pillarsService.getAllPillars();
-        setPillars(data);
+        // Translate pillars based on current locale
+        const translatedPillars = contentTranslationService.translatePillars(data, locale);
+        setPillars(translatedPillars);
       } catch (error) {
         console.error("Failed to load pillars:", error);
       } finally {
@@ -29,7 +34,7 @@ export default function PillarsPage() {
     };
 
     loadPillars();
-  }, []);
+  }, [locale]);
 
   const onClose = useCallback(() => {
     try {

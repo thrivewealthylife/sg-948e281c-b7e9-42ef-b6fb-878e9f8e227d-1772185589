@@ -2671,6 +2671,7 @@ export type Database = {
           order_index: number
           slug: string
           total_levels: number
+          translations: Json | null
         }
         Insert: {
           cover_image_url?: string | null
@@ -2682,6 +2683,7 @@ export type Database = {
           order_index: number
           slug: string
           total_levels?: number
+          translations?: Json | null
         }
         Update: {
           cover_image_url?: string | null
@@ -2693,6 +2695,7 @@ export type Database = {
           order_index?: number
           slug?: string
           total_levels?: number
+          translations?: Json | null
         }
         Relationships: []
       }
@@ -3580,6 +3583,7 @@ export type Database = {
           steps: string[] | null
           tags: string[] | null
           title: string
+          translations: Json | null
           updated_at: string | null
         }
         Insert: {
@@ -3598,6 +3602,7 @@ export type Database = {
           steps?: string[] | null
           tags?: string[] | null
           title: string
+          translations?: Json | null
           updated_at?: string | null
         }
         Update: {
@@ -3616,6 +3621,7 @@ export type Database = {
           steps?: string[] | null
           tags?: string[] | null
           title?: string
+          translations?: Json | null
           updated_at?: string | null
         }
         Relationships: []
