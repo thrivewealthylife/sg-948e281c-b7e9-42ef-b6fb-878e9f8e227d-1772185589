@@ -139,7 +139,7 @@ export function ImmersiveMediaPlayer({
         media.play();
       } else {
         setIsPlaying(false);
-        setCurrentTime(0);
+        setCurrentTime( 0);
       }
     };
 
