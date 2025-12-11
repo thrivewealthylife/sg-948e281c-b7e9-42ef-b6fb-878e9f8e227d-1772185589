@@ -81,26 +81,26 @@ export default function LessonDetailPage() {
       if (!lessonId) return;
       try {
         setLoading(true);
-        let lessonData = await courseService.getUserFacingLessonById(lessonId);
+        const fetchedLesson = await courseService.getUserFacingLessonById(lessonId);
         
         if (!mounted) return;
         
-        if (lessonData) {
+        if (fetchedLesson) {
           // Apply translations to lesson
-          lessonData = contentTranslationService.getTranslatedLesson(lessonData as any, language) as any;
-          setLesson(lessonData);
+          const translatedLesson = contentTranslationService.getTranslatedLesson(fetchedLesson as any, language) as any;
+          setLesson(translatedLesson);
           
           // Initialize task states
           const states: Record<string, boolean> = {};
-          (lessonData.tasks || []).forEach(task => {
+          (translatedLesson.tasks || []).forEach((task: any) => {
             states[task.id] = false; 
           });
           setTaskStates(states);
 
           // Load all modules for the course
-          if (lessonData.module_id) {
+          if (translatedLesson.module_id) {
             try {
-              const moduleData = await courseService.getModuleById(lessonData.module_id);
+              const moduleData = await courseService.getModuleById(translatedLesson.module_id);
               if (moduleData?.course_id && mounted) {
                 let modules = await courseService.getCourseModules(moduleData.course_id);
                 
