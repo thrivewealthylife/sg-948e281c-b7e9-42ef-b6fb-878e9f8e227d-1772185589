@@ -206,7 +206,12 @@
       "peaceful": "En paz",
       "anxious": "Ansioso",
       "tired": "Cansado",
-      "excited": "Emocionado"
+      "excited": "Emocionado",
+      "energized": "[MISSING: home.mood.energized]",
+      "stressed": "[MISSING: home.mood.stressed]",
+      "focused": "[MISSING: home.mood.focused]",
+      "overwhelmed": "[MISSING: home.mood.overwhelmed]",
+      "setMood": "[MISSING: home.mood.setMood]"
     },
     "howFeeling": "[MISSING: home.howFeeling]"
   },
@@ -526,7 +531,12 @@
     "dailyTitle": "[MISSING: affirmations.dailyTitle]",
     "subtitle": "[MISSING: affirmations.subtitle]",
     "title": "[MISSING: affirmations.title]",
-    "stats": "[MISSING: affirmations.stats]",
+    "stats": {
+      "played": "[MISSING: affirmations.stats.played]",
+      "favorites": "[MISSING: affirmations.stats.favorites]",
+      "categories": "[MISSING: affirmations.stats.categories]",
+      "activeUsers": "[MISSING: affirmations.stats.activeUsers]"
+    },
     "allCategories": "[MISSING: affirmations.allCategories]",
     "noAffirmations": "[MISSING: affirmations.noAffirmations]",
     "addedToFavorites": "[MISSING: affirmations.addedToFavorites]",
@@ -550,7 +560,11 @@
     "pauseSession": "[MISSING: meditation.pauseSession]",
     "resumeSession": "[MISSING: meditation.resumeSession]",
     "endSession": "[MISSING: meditation.endSession]",
-    "stats": "[MISSING: meditation.stats]",
+    "stats": {
+      "sessions": "[MISSING: meditation.stats.sessions]",
+      "categories": "[MISSING: meditation.stats.categories]",
+      "practitioners": "[MISSING: meditation.stats.practitioners]"
+    },
     "allCategories": "[MISSING: meditation.allCategories]",
     "noMeditations": "[MISSING: meditation.noMeditations]",
     "defaultDuration": "[MISSING: meditation.defaultDuration]",
@@ -638,9 +652,30 @@
     "browserNotSupported": "[MISSING: journaling.browserNotSupported]",
     "voiceInputError": "[MISSING: journaling.voiceInputError]",
     "updateFailed": "[MISSING: journaling.updateFailed]",
-    "moods": "[MISSING: journaling.moods]",
-    "prompts": "[MISSING: journaling.prompts]",
-    "backgrounds": "[MISSING: journaling.backgrounds]"
+    "moods": {
+      "all": "[MISSING: journaling.moods.all]",
+      "neutral": "[MISSING: journaling.moods.neutral]",
+      "happy": "[MISSING: journaling.moods.happy]",
+      "sad": "[MISSING: journaling.moods.sad]",
+      "reflective": "[MISSING: journaling.moods.reflective]"
+    },
+    "prompts": {
+      "gratitude": "[MISSING: journaling.prompts.gratitude]",
+      "challenge": "[MISSING: journaling.prompts.challenge]",
+      "joy": "[MISSING: journaling.prompts.joy]",
+      "goals": "[MISSING: journaling.prompts.goals]",
+      "lesson": "[MISSING: journaling.prompts.lesson]",
+      "smile": "[MISSING: journaling.prompts.smile]",
+      "feelings": "[MISSING: journaling.prompts.feelings]",
+      "improve": "[MISSING: journaling.prompts.improve]"
+    },
+    "backgrounds": {
+      "default": "[MISSING: journaling.backgrounds.default]",
+      "calm": "[MISSING: journaling.backgrounds.calm]",
+      "warm": "[MISSING: journaling.backgrounds.warm]",
+      "nature": "[MISSING: journaling.backgrounds.nature]",
+      "lavender": "[MISSING: journaling.backgrounds.lavender]"
+    }
   },
   "habits": {
     "title": "[MISSING: habits.title]",
