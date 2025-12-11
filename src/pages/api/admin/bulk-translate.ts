@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createClient } from "@supabase/supabase-js";
 import OpenAI from "openai";
+import { isHardcodedAdmin } from "@/lib/admin-whitelist";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -111,19 +112,12 @@ export default async function handler(
       return res.status(401).json({ error: "Invalid token", details: authError?.message });
     }
 
-    // Check if user is admin
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", user.id)
-      .single();
-
-    if (profileError) {
-      return res.status(500).json({ error: "Failed to fetch profile", details: profileError.message });
-    }
-
-    if (profile?.role !== "admin" && profile?.role !== "super_admin") {
-      return res.status(403).json({ error: "Admin access required" });
+    // Check if user is admin using centralized whitelist
+    if (!isHardcodedAdmin(user.email)) {
+      return res.status(403).json({ 
+        error: "Admin access required",
+        details: `User ${user.email} is not in the admin whitelist`
+      });
     }
 
     const { items, targetLanguages } = req.body as TranslationRequest;
