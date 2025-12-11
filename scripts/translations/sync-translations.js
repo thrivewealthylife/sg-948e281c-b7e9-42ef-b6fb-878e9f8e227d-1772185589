@@ -25,7 +25,8 @@ const BASE_LANGUAGE = 'en';
  */
 function loadJSON(filePath) {
   try {
-    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    const content = fs.readFileSync(filePath, 'utf8');
+    return JSON.parse(content);
   } catch (error) {
     console.error(`Error loading ${filePath}:`, error.message);
     return null;
@@ -36,7 +37,13 @@ function loadJSON(filePath) {
  * Save JSON file with formatting
  */
 function saveJSON(filePath, data) {
-  fs.writeFileSync(filePath, JSON.stringify(data, null, 2) + '\n', 'utf8');
+  try {
+    fs.writeFileSync(filePath, JSON.stringify(data, null, 2) + '\n', 'utf8');
+    return true;
+  } catch (error) {
+    console.error(`Error saving ${filePath}:`, error.message);
+    return false;
+  }
 }
 
 /**
@@ -50,12 +57,17 @@ function getNamespaceFiles(language) {
     return [];
   }
   
-  return fs.readdirSync(langDir)
-    .filter(file => file.endsWith('.json'))
-    .map(file => ({
-      name: file.replace('.json', ''),
-      path: path.join(langDir, file)
-    }));
+  try {
+    return fs.readdirSync(langDir)
+      .filter(file => file.endsWith('.json'))
+      .map(file => ({
+        name: file.replace('.json', ''),
+        path: path.join(langDir, file)
+      }));
+  } catch (error) {
+    console.error(`Error reading directory ${langDir}:`, error.message);
+    return [];
+  }
 }
 
 /**
@@ -136,11 +148,15 @@ function syncNamespace(namespace, dryRun = false) {
     
     if (missingKeys.length > 0) {
       console.log(`   ⚠️  ${lang}: ${missingKeys.length} missing keys`);
-      missingKeys.forEach(key => console.log(`      - ${key}`));
+      missingKeys.slice(0, 5).forEach(key => console.log(`      - ${key}`));
+      if (missingKeys.length > 5) {
+        console.log(`      ... and ${missingKeys.length - 5} more`);
+      }
       
       if (!dryRun) {
-        saveJSON(targetFile, targetData);
-        console.log(`   ✅ Updated: ${targetFile}`);
+        if (saveJSON(targetFile, targetData)) {
+          console.log(`   ✅ Updated: ${targetFile}`);
+        }
       }
     } else {
       console.log(`   ✅ ${lang}: No missing keys`);
@@ -152,36 +168,41 @@ function syncNamespace(namespace, dryRun = false) {
  * Main execution
  */
 function main() {
-  const args = process.argv.slice(2);
-  const dryRun = args.includes('--dry-run');
-  
-  if (dryRun) {
-    console.log('🔍 DRY RUN MODE - No files will be modified\n');
-  }
-  
-  console.log('🌍 Synchronizing translations across languages...');
-  console.log(`   Base language: ${BASE_LANGUAGE}`);
-  console.log(`   Target languages: ${LANGUAGES.filter(l => l !== BASE_LANGUAGE).join(', ')}`);
-  
-  // Get all namespaces from base language
-  const namespaces = getNamespaceFiles(BASE_LANGUAGE);
-  
-  if (namespaces.length === 0) {
-    console.error('❌ No namespace files found in base language');
-    return;
-  }
-  
-  console.log(`   Namespaces: ${namespaces.map(n => n.name).join(', ')}`);
-  
-  // Sync each namespace
-  namespaces.forEach(namespace => {
-    syncNamespace(namespace.name, dryRun);
-  });
-  
-  console.log('\n✅ Translation sync complete!\n');
-  
-  if (dryRun) {
-    console.log('💡 Run without --dry-run to apply changes\n');
+  try {
+    const args = process.argv.slice(2);
+    const dryRun = args.includes('--dry-run');
+    
+    if (dryRun) {
+      console.log('🔍 DRY RUN MODE - No files will be modified\n');
+    }
+    
+    console.log('🌍 Synchronizing translations across languages...');
+    console.log(`   Base language: ${BASE_LANGUAGE}`);
+    console.log(`   Target languages: ${LANGUAGES.filter(l => l !== BASE_LANGUAGE).join(', ')}`);
+    
+    // Get all namespaces from base language
+    const namespaces = getNamespaceFiles(BASE_LANGUAGE);
+    
+    if (namespaces.length === 0) {
+      console.error('❌ No namespace files found in base language');
+      return;
+    }
+    
+    console.log(`   Namespaces: ${namespaces.map(n => n.name).join(', ')}`);
+    
+    // Sync each namespace
+    namespaces.forEach(namespace => {
+      syncNamespace(namespace.name, dryRun);
+    });
+    
+    console.log('\n✅ Translation sync complete!\n');
+    
+    if (dryRun) {
+      console.log('💡 Run without --dry-run to apply changes\n');
+    }
+  } catch (error) {
+    console.error('Fatal error:', error.message);
+    process.exit(1);
   }
 }
 

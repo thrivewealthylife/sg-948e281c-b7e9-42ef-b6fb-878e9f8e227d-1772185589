@@ -42,6 +42,9 @@ function extractPlaceholders(str) {
   const placeholders = new Set();
   let match;
   
+  // Reset regex lastIndex
+  PLACEHOLDER_REGEX.lastIndex = 0;
+  
   while ((match = PLACEHOLDER_REGEX.exec(str)) !== null) {
     placeholders.add(match[1]);
   }
@@ -54,6 +57,10 @@ function extractPlaceholders(str) {
  */
 function getAllKeys(obj, prefix = '') {
   const keys = [];
+  
+  if (!obj || typeof obj !== 'object') {
+    return keys;
+  }
   
   Object.keys(obj).forEach(key => {
     const fullKey = prefix ? `${prefix}.${key}` : key;
@@ -72,7 +79,11 @@ function getAllKeys(obj, prefix = '') {
  * Get value at nested key path
  */
 function getValueAtPath(obj, path) {
-  return path.split('.').reduce((current, key) => current?.[key], obj);
+  try {
+    return path.split('.').reduce((current, key) => current?.[key], obj);
+  } catch (error) {
+    return undefined;
+  }
 }
 
 /**
@@ -103,7 +114,12 @@ function validateNamespace(namespace) {
       return;
     }
     
-    data[lang] = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    try {
+      data[lang] = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    } catch (error) {
+      console.error(`   ❌ ${lang}: Error reading file - ${error.message}`);
+      hasErrors = true;
+    }
   });
   
   // Get all keys from base language (English)
@@ -168,33 +184,38 @@ function validateNamespace(namespace) {
  * Main execution
  */
 function main() {
-  console.log('🔍 Validating translation files...\n');
-  console.log(`Languages: ${LANGUAGES.join(', ')}`);
-  
-  // Get all namespaces from English
-  const enDir = path.join(LOCALES_DIR, 'en');
-  
-  if (!fs.existsSync(enDir)) {
-    console.error('❌ English translation directory not found');
+  try {
+    console.log('🔍 Validating translation files...\n');
+    console.log(`Languages: ${LANGUAGES.join(', ')}`);
+    
+    // Get all namespaces from English
+    const enDir = path.join(LOCALES_DIR, 'en');
+    
+    if (!fs.existsSync(enDir)) {
+      console.error('❌ English translation directory not found');
+      process.exit(1);
+    }
+    
+    const namespaces = fs.readdirSync(enDir)
+      .filter(file => file.endsWith('.json'))
+      .map(file => file.replace('.json', ''));
+    
+    console.log(`Namespaces: ${namespaces.join(', ')}`);
+    
+    // Validate each namespace
+    namespaces.forEach(validateNamespace);
+    
+    console.log('\n' + '='.repeat(60));
+    
+    if (hasErrors) {
+      console.log('❌ Validation failed with errors\n');
+      process.exit(1);
+    } else {
+      console.log('✅ All translations are valid!\n');
+    }
+  } catch (error) {
+    console.error('Fatal error:', error.message);
     process.exit(1);
-  }
-  
-  const namespaces = fs.readdirSync(enDir)
-    .filter(file => file.endsWith('.json'))
-    .map(file => file.replace('.json', ''));
-  
-  console.log(`Namespaces: ${namespaces.join(', ')}`);
-  
-  // Validate each namespace
-  namespaces.forEach(validateNamespace);
-  
-  console.log('\n' + '='.repeat(60));
-  
-  if (hasErrors) {
-    console.log('❌ Validation failed with errors\n');
-    process.exit(1);
-  } else {
-    console.log('✅ All translations are valid!\n');
   }
 }
 
