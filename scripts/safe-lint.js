@@ -9,7 +9,6 @@
  */
 
 const { spawn } = require('child_process');
-const path = require('path');
 
 console.log('Running Next.js lint (safe mode)...\n');
 console.log('Note: All flags are ignored for Next.js 16 compatibility\n');
@@ -18,7 +17,7 @@ console.log('Note: All flags are ignored for Next.js 16 compatibility\n');
 const lint = spawn('npx', ['next', 'lint'], {
   stdio: 'inherit',
   cwd: process.cwd(),
-  shell: true
+  shell: process.platform === 'win32' // Only use shell on Windows
 });
 
 lint.on('close', (code) => {
@@ -26,7 +25,7 @@ lint.on('close', (code) => {
     console.log('\n✅ Linting completed successfully');
     process.exit(0);
   } else {
-    console.log('\n⚠️ Linting completed with warnings');
+    console.log('\n⚠️  Linting completed with warnings');
     // Don't fail the build on lint warnings
     process.exit(0);
   }
@@ -35,6 +34,6 @@ lint.on('close', (code) => {
 lint.on('error', (error) => {
   console.error('\n❌ Error running linter:', error.message);
   // Don't fail the build on lint errors
-  console.log('⚠️ Continuing despite lint errors...');
+  console.log('⚠️  Continuing despite lint errors...');
   process.exit(0);
 });
