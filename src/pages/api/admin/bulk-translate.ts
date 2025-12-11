@@ -99,7 +99,7 @@ export default async function handler(
     // Verify admin access
     const authHeader = req.headers.authorization;
     if (!authHeader?.startsWith("Bearer ")) {
-      return res.status(401).json({ error: "Unauthorized" });
+      return res.status(401).json({ error: "Unauthorized - No token provided" });
     }
 
     const token = authHeader.substring(7);
@@ -109,7 +109,10 @@ export default async function handler(
     } = await supabase.auth.getUser(token);
 
     if (authError || !user) {
-      return res.status(401).json({ error: "Invalid token", details: authError?.message });
+      return res.status(401).json({ 
+        error: "Invalid token", 
+        details: authError?.message 
+      });
     }
 
     // Check if user is admin using centralized whitelist
