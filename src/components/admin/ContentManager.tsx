@@ -637,7 +637,10 @@ export function ContentManager() {
         })
       });
 
-      if (!response.ok) throw new Error('Translation failed');
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.details || errorData.error || 'Translation failed');
+      }
 
       const results = await response.json();
       setBulkTranslationResults(results.translations);
@@ -651,7 +654,7 @@ export function ContentManager() {
       console.error("Error in bulk translation:", error);
       toast({
         title: "Translation failed",
-        description: "Failed to translate items. Please try again.",
+        description: error instanceof Error ? error.message : "Failed to translate items. Please try again.",
         variant: "destructive"
       });
     } finally {

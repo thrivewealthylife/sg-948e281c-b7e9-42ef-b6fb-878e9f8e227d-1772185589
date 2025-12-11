@@ -108,15 +108,19 @@ export default async function handler(
     } = await supabase.auth.getUser(token);
 
     if (authError || !user) {
-      return res.status(401).json({ error: "Invalid token" });
+      return res.status(401).json({ error: "Invalid token", details: authError?.message });
     }
 
     // Check if user is admin
-    const { data: profile } = await supabase
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("role")
       .eq("id", user.id)
       .single();
+
+    if (profileError) {
+      return res.status(500).json({ error: "Failed to fetch profile", details: profileError.message });
+    }
 
     if (profile?.role !== "admin" && profile?.role !== "super_admin") {
       return res.status(403).json({ error: "Admin access required" });
@@ -169,7 +173,8 @@ export default async function handler(
     console.error("Bulk translation error:", error);
     return res.status(500).json({
       error: "Translation failed",
-      details: error instanceof Error ? error.message : "Unknown error"
+      details: error instanceof Error ? error.message : "Unknown error",
+      stack: process.env.NODE_ENV === 'development' ? (error instanceof Error ? error.stack : undefined) : undefined
     });
   }
 }
