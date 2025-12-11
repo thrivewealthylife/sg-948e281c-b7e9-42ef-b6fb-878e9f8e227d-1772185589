@@ -1377,24 +1377,45 @@ ${i + 1}. ${item.title}
                 <Button
                   onClick={async () => {
                     const enTranslation = newContentTranslations.en;
-                    if (!enTranslation?.title || !enTranslation?.description) {
+                    if (!enTranslation?.title || (!enTranslation?.transcript && !enTranslation?.description)) {
                       toast({
                         title: "Missing required fields",
-                        description: "English title and description are required",
+                        description: "English title and text (script) are required",
                         variant: "destructive"
                       });
                       return;
                     }
                     try {
                       setIsSaving(true);
+                      
+                      // Affirmation library uses 'content' instead of description/transcript
                       const contentData = {
                         title: enTranslation.title,
-                        description: enTranslation.description,
-                        transcript: enTranslation.transcript || "",
+                        content: enTranslation.transcript || enTranslation.description, // Map transcript/desc to content
                         audio_url: enTranslation.audio_url || "",
                         category: newContentCategory,
-                        translations: JSON.stringify({ fr: newContentTranslations.fr || {} })
+                        // Store description in metadata since there's no column for it
+                        metadata: { 
+                          description: enTranslation.description 
+                        },
+                        // Store translations in metadata or a separate column if it existed, 
+                        // but schema doesn't show translations column for affirmation_library in the view 
+                        // Wait, the schema DOES show translations: jsonb NULL for others, but NOT for affirmation_library?
+                        // Let's re-check schema output.
+                        // affirmation_library: id, title, content, category... NO translations column in the output I got?
+                        // Wait, let me check the output again.
+                        // affirmation_library columns: id, title, content, category, image_url, is_active, display_order...
+                        // NO translations column listed for affirmation_library.
+                        // So I cannot save translations to a column. I must save them to metadata.
+                        // metadata is jsonb.
                       };
+                      
+                      // Check if we need to add translations to metadata
+                      if (newContentTranslations.fr) {
+                         (contentData as any).metadata.translations = {
+                           fr: newContentTranslations.fr
+                         };
+                      }
                       
                       if (editMode && editingItemId) {
                         await supabase.from("affirmation_library").update(contentData).eq("id", editingItemId);
@@ -1408,7 +1429,7 @@ ${i + 1}. ${item.title}
                       loadContent();
                     } catch (error) {
                       console.error("Error:", error);
-                      toast({ title: "Error", variant: "destructive" });
+                      toast({ title: "Error saving affirmation", variant: "destructive" });
                     } finally {
                       setIsSaving(false);
                     }
@@ -1449,13 +1470,15 @@ ${i + 1}. ${item.title}
                         <div className="flex items-start gap-4">
                           <div className="flex-1 space-y-1">
                             <h4 className="font-semibold">{item.title}</h4>
-                            <p className="text-sm text-muted-foreground line-clamp-2">{item.description}</p>
+                            <p className="text-sm text-muted-foreground line-clamp-2">
+                              {item.content || (item.metadata as any)?.description || ""}
+                            </p>
                             <div className="flex gap-2">
                               {item.category && (
                                 <Badge variant="outline" className="text-xs">{item.category}</Badge>
                               )}
-                              {item.translations && (
-                                <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-800">
+                              {(item.metadata as any)?.translations && (
+                                <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100">
                                   <Languages className="w-3 h-3 mr-1" />
                                   Translated
                                 </Badge>
