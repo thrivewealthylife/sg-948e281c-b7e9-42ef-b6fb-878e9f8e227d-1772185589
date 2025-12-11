@@ -1011,6 +1011,14 @@ ${i + 1}. ${item.title}
                         ✨ AI TTS will generate audio from transcript automatically
                       </p>
                     )}
+                    {/* DIAGNOSTIC: Show current audio_url state */}
+                    {newContentTranslations[selectedLanguage]?.audio_url && (
+                      <div className="mt-2 p-2 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 rounded text-xs">
+                        <p className="font-mono text-green-700 dark:text-green-400 break-all">
+                          ✓ Audio URL in state: {newContentTranslations[selectedLanguage]?.audio_url}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
