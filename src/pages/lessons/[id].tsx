@@ -35,6 +35,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { contentTranslationService } from "@/services/contentTranslationService";
+import { useI18n } from "@/contexts/I18nContext";
 
 const ImmersiveMediaPlayer = dynamic(
   () => import("@/components/ImmersiveMediaPlayer").then(m => m.ImmersiveMediaPlayer),
@@ -46,6 +48,7 @@ export default function LessonDetailPage() {
   const lessonId = typeof router.query.id === "string" ? router.query.id : "";
   const { user, profile } = useUniversalAuth();
   const { toast } = useToast();
+  const { language } = useI18n();
   
   const [loading, setLoading] = useState(true);
   const [lesson, setLesson] = useState<CourseLessonWithProgress | null>(null);
@@ -78,16 +81,18 @@ export default function LessonDetailPage() {
       if (!lessonId) return;
       try {
         setLoading(true);
-        const lessonData = await courseService.getUserFacingLessonById(lessonId);
+        let lessonData = await courseService.getUserFacingLessonById(lessonId);
+        
         if (!mounted) return;
         
         if (lessonData) {
+          // Apply translations to lesson
+          lessonData = contentTranslationService.getTranslatedLesson(lessonData, language) as any;
           setLesson(lessonData);
           
           // Initialize task states
           const states: Record<string, boolean> = {};
           (lessonData.tasks || []).forEach(task => {
-            // This should ideally come from user progress, but for now we default to false
             states[task.id] = false; 
           });
           setTaskStates(states);
@@ -97,8 +102,17 @@ export default function LessonDetailPage() {
             try {
               const moduleData = await courseService.getModuleById(lessonData.module_id);
               if (moduleData?.course_id && mounted) {
-                const modules = await courseService.getCourseModules(moduleData.course_id);
+                let modules = await courseService.getCourseModules(moduleData.course_id);
+                
+                // Apply translations to modules and lessons
                 if (mounted) {
+                  modules = modules.map(module => ({
+                    ...contentTranslationService.getTranslatedModule(module, language),
+                    lessons: module.lessons?.map(lesson => 
+                      contentTranslationService.getTranslatedLesson(lesson, language)
+                    ) || []
+                  })) as any;
+                  
                   setAllModules(modules);
                 }
               }
@@ -128,7 +142,7 @@ export default function LessonDetailPage() {
     return () => {
       mounted = false;
     };
-  }, [lessonId, toast]);
+  }, [lessonId, toast, language]);
 
   // Load practice content automatically when lesson is ready (no tabs)
   useEffect(() => {

@@ -20,11 +20,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { contentTranslationService } from "@/services/contentTranslationService";
+import { useI18n } from "@/contexts/I18nContext";
 
 export default function PipelineSessionPage() {
   const router = useRouter();
   const { sessionId } = router.query;
   const { user, profile, loading: authLoading } = useUniversalAuth();
+  const { language } = useI18n();
   
   const [session, setSession] = useState<PipelineSession | null>(null);
   const [pipeline, setPipeline] = useState<Pipeline | null>(null);
@@ -282,13 +285,17 @@ export default function PipelineSessionPage() {
         return;
       }
 
-      const pipelineData = await pipelineFlowService.getPipeline(
+      let pipelineData = await pipelineFlowService.getPipeline(
         sessionData.pipeline_id
       );
+      
       if (!pipelineData) {
         router.push("/");
         return;
       }
+
+      // Apply translations to pipeline
+      pipelineData = contentTranslationService.getTranslatedPipeline(pipelineData, language) as any;
 
       setPipeline(pipelineData);
 

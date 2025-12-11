@@ -18,6 +18,8 @@ import { affirmationFavoritesService } from "@/services/affirmationFavoritesServ
 import { gratitudeFavoritesService } from "@/services/gratitudeFavoritesService";
 import { meditationFavoritesService } from "@/services/meditationFavoritesService";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
+import { contentTranslationService } from "@/services/contentTranslationService";
+import { useI18n } from "@/contexts/I18nContext";
 
 const ImmersiveMediaPlayer = dynamic(
   () => import("@/components/ImmersiveMediaPlayer").then(m => m.ImmersiveMediaPlayer),
@@ -87,6 +89,7 @@ export default function PillarDetailPage() {
   const includeDrafts = router.query.preview === "1" || router.query.preview === "true";
   const { user } = useUniversalAuth();
   const { toast } = useToast();
+  const { language } = useI18n();
 
   const [loading, setLoading] = useState(true);
   const [pillar, setPillar] = useState<PillarData | null>(null);
@@ -181,8 +184,20 @@ export default function PillarDetailPage() {
           }
           return;
         }
-        const courseData = await courseService.getCourseByPillarId(dbPillar.id, { includeDrafts });
-        if (mounted) {
+        let courseData = await courseService.getCourseByPillarId(dbPillar.id, { includeDrafts });
+        
+        // Apply translations to course, modules, and lessons
+        if (courseData && mounted) {
+          courseData = {
+            ...contentTranslationService.getTranslatedCourse(courseData, language),
+            modules: courseData.modules?.map(module => ({
+              ...contentTranslationService.getTranslatedModule(module, language),
+              lessons: module.lessons?.map(lesson => 
+                contentTranslationService.getTranslatedLesson(lesson, language)
+              ) || []
+            })) || []
+          } as any;
+          
           setCourse(courseData);
         }
       } catch (err) {
@@ -198,7 +213,7 @@ export default function PillarDetailPage() {
     return () => {
       mounted = false;
     };
-  }, [pillar, slug, includeDrafts, course, courseAttempted]);
+  }, [pillar, slug, includeDrafts, course, courseAttempted, language]);
 
   // Prefetch Practice in background (so it's ready when user clicks)
   useEffect(() => {

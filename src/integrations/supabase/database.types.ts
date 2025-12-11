@@ -785,6 +785,7 @@ export type Database = {
           release_days_after_enrollment: number | null
           subtitle: string | null
           title: string
+          translations: Json | null
           updated_at: string | null
           video_url: string | null
         }
@@ -803,6 +804,7 @@ export type Database = {
           release_days_after_enrollment?: number | null
           subtitle?: string | null
           title: string
+          translations?: Json | null
           updated_at?: string | null
           video_url?: string | null
         }
@@ -821,6 +823,7 @@ export type Database = {
           release_days_after_enrollment?: number | null
           subtitle?: string | null
           title?: string
+          translations?: Json | null
           updated_at?: string | null
           video_url?: string | null
         }
@@ -842,6 +845,7 @@ export type Database = {
           id: string
           order_index: number
           title: string
+          translations: Json | null
           updated_at: string | null
         }
         Insert: {
@@ -851,6 +855,7 @@ export type Database = {
           id?: string
           order_index?: number
           title: string
+          translations?: Json | null
           updated_at?: string | null
         }
         Update: {
@@ -860,6 +865,7 @@ export type Database = {
           id?: string
           order_index?: number
           title?: string
+          translations?: Json | null
           updated_at?: string | null
         }
         Relationships: [
@@ -883,6 +889,7 @@ export type Database = {
           pillar_id: string
           title: string
           total_duration_minutes: number | null
+          translations: Json | null
           updated_at: string | null
         }
         Insert: {
@@ -895,6 +902,7 @@ export type Database = {
           pillar_id: string
           title: string
           total_duration_minutes?: number | null
+          translations?: Json | null
           updated_at?: string | null
         }
         Update: {
@@ -907,6 +915,7 @@ export type Database = {
           pillar_id?: string
           title?: string
           total_duration_minutes?: number | null
+          translations?: Json | null
           updated_at?: string | null
         }
         Relationships: []
@@ -2755,6 +2764,7 @@ export type Database = {
           pillar_id: string | null
           steps: Json
           tags: string[] | null
+          translations: Json | null
           type: string
           updated_at: string
         }
@@ -2769,6 +2779,7 @@ export type Database = {
           pillar_id?: string | null
           steps: Json
           tags?: string[] | null
+          translations?: Json | null
           type: string
           updated_at?: string
         }
@@ -2783,6 +2794,7 @@ export type Database = {
           pillar_id?: string | null
           steps?: Json
           tags?: string[] | null
+          translations?: Json | null
           type?: string
           updated_at?: string
         }
