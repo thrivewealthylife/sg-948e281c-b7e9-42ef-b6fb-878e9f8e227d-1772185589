@@ -32,6 +32,7 @@ import { useMemo } from "react";
 import { DEFAULT_CARD_GRID } from "@/lib/utils";
 import { hybridTtsService, type TTSPreferences } from "@/services/hybridTtsService";
 import { useI18n } from "@/contexts/I18nContext";
+import { smartContentSelector } from '@/services/smartContentSelector';
 
 export default function MeditationPage() {
   const router = useRouter();
@@ -133,18 +134,45 @@ export default function MeditationPage() {
     }
   };
 
-  const speakMeditationIfNeeded = (item: MeditationItem) => {
-    const text = item?.description || item?.title || "";
-    if (!item?.audio_url && text) {
-      try {
+  const speakMeditationIfNeeded = async (item: MeditationItem) => {
+    try {
+      // Use smart content selector to determine best source
+      const result = await smartContentSelector.getAudioForMeditation(item, {
+        preferredLanguage: ttsPrefs?.language || 'en',
+        ttsPreferences: ttsPrefs || undefined
+      });
+      
+      console.log('[Meditation] Smart content selection:', result.source);
+      
+      if (result.needsTTS && result.ttsText) {
+        // Stop any existing TTS
         hybridTtsService.stop();
-        hybridTtsService.speak(text, ttsPrefs, "meditation");
-      } catch (e) {
-        console.warn("[Meditation] TTS speak failed", e);
+        
+        // Speak with optimal settings
+        const preferences = ttsPrefs || {
+          provider: 'browser' as const,
+          voiceGender: 'female' as const,
+          speed: 1.0,
+          language: result.source.language
+        };
+        
+        // Update language preference
+        preferences.language = result.source.language;
+        
+        hybridTtsService.speak(result.ttsText, preferences, 'meditation');
+      } else {
+        // Has audio_url, will be handled by ImmersiveMediaPlayer
+        hybridTtsService.stop();
       }
-    } else {
-      // Ensure no TTS overlaps when real audio is present
-      hybridTtsService.stop();
+    } catch (error) {
+      console.error('[Meditation] Smart content selection error:', error);
+      // Fallback to old behavior
+      const text = item?.description || item?.title || "";
+      if (!item?.audio_url && text) {
+        hybridTtsService.speak(text, ttsPrefs, "meditation");
+      } else {
+        hybridTtsService.stop();
+      }
     }
   };
 

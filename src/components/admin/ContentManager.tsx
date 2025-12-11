@@ -60,6 +60,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Progress } from "@/components/ui/progress";
+import { Alert } from "@/components/ui/alert";
+import { AlertTitle } from "@/components/ui/alert-title";
+import { AlertDescription } from "@/components/ui/alert-description";
+import { Loader2, RefreshCw, Sparkles, CheckCircle2, Check, AlertCircle, Languages, Volume2, Brain, Heart, Eye, Plus, Save, Trash2, Upload, MediaUploadInput, AudioPreview, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, ScrollArea, Progress, Alert, AlertTitle, AlertDescription } from "@/components/ui";
 
 const SUPPORTED_LANGUAGES = [
   { code: 'en', name: 'English', flag: '🇺🇸' },
@@ -123,6 +128,15 @@ export function ContentManager() {
   });
   const [newContentDuration, setNewContentDuration] = useState("");
   const [newContentCategory, setNewContentCategory] = useState("");
+
+  // AI Auto-Tagging state
+  const [isAutoTagging, setIsAutoTagging] = useState(false);
+  const [autoTagProgress, setAutoTagProgress] = useState({ current: 0, total: 0, currentItem: '' });
+  const [autoTagResults, setAutoTagResults] = useState<{
+    success: number;
+    failed: number;
+    skipped: number;
+  } | null>(null);
 
   // Load existing content
   useEffect(() => {
@@ -769,6 +783,111 @@ export function ContentManager() {
     } finally {
       setLoadingRecommendations(false);
     }
+  };
+
+  // AI Auto-Tag handler
+  const handleBulkAutoTag = async (forceReanalyze: boolean = false) => {
+    if (!user) {
+      toast({
+        title: "Authentication Required",
+        description: "Please sign in to use AI features",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    const confirmed = window.confirm(
+      `Auto-tag ${filteredItems.length} meditations?\n\n` +
+      `${forceReanalyze ? 'This will RE-ANALYZE ALL items (slower)' : 'This will skip items with existing metadata'}\n\n` +
+      `Using: Keyword analysis (fast) with AI fallback (slower for low confidence)`
+    );
+    
+    if (!confirmed) return;
+    
+    try {
+      setIsAutoTagging(true);
+      setAutoTagProgress({ current: 0, total: filteredItems.length, currentItem: '' });
+      setAutoTagResults(null);
+      
+      const results = await contentIntelligenceService.bulkAutoTag(
+        filteredItems as MeditationItem[],
+        {
+          forceReanalyze,
+          useAI: false, // Use smart analysis (keyword first, AI if needed)
+          onProgress: (current, total, currentItem) => {
+            setAutoTagProgress({ current, total, currentItem });
+          }
+        }
+      );
+      
+      setAutoTagResults(results);
+      
+      // Reload items to see updated metadata
+      await loadItems();
+      
+      toast({
+        title: "Auto-Tagging Complete!",
+        description: `✅ ${results.success} tagged, ⏭️ ${results.skipped} skipped, ❌ ${results.failed} failed`,
+      });
+    } catch (error) {
+      console.error('Bulk auto-tag error:', error);
+      toast({
+        title: "Auto-Tagging Failed",
+        description: error instanceof Error ? error.message : "Unknown error",
+        variant: "destructive"
+      });
+    } finally {
+      setIsAutoTagging(false);
+    }
+  };
+
+  // Content Quality Check handler
+  const handleCheckContentQuality = () => {
+    const qualityReport = filteredItems.map((item) => {
+      const meditationItem = item as MeditationItem;
+      const metadataQuality = contentIntelligenceService.getMetadataQuality(meditationItem);
+      const contentQuality = smartContentSelector.getContentQuality(meditationItem, 'en');
+      
+      return {
+        title: meditationItem.title,
+        metadataScore: metadataQuality.score,
+        contentScore: contentQuality.score,
+        overallScore: Math.round((metadataQuality.score + contentQuality.score) / 2),
+        issues: [...metadataQuality.issues, ...contentQuality.issues]
+      };
+    });
+    
+    // Sort by overall score (worst first)
+    qualityReport.sort((a, b) => a.overallScore - b.overallScore);
+    
+    // Show report
+    const worstItems = qualityReport.slice(0, 10);
+    const averageScore = Math.round(
+      qualityReport.reduce((sum, item) => sum + item.overallScore, 0) / qualityReport.length
+    );
+    
+    const reportText = `
+📊 CONTENT QUALITY REPORT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Average Score: ${averageScore}/100
+
+Top 10 Items Needing Attention:
+${worstItems.map((item, i) => `
+${i + 1}. ${item.title}
+   Score: ${item.overallScore}/100
+   Issues: ${item.issues.join(', ') || 'None'}
+`).join('')}
+
+💡 Recommendation: Run Auto-Tag on items with low scores
+  `.trim();
+    
+    console.log(reportText);
+    
+    toast({
+      title: `Average Quality: ${averageScore}/100`,
+      description: `${worstItems.length} items need attention. Check console for full report.`,
+    });
   };
 
   return (
@@ -1878,6 +1997,105 @@ export function ContentManager() {
                 )}
               </div>
             </TabsContent>
+
+            {/* AI Intelligence Panel */}
+            <Card className="bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-950/20 dark:to-indigo-950/20 border-purple-200 dark:border-purple-800">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Brain className="h-5 w-5 text-purple-600" />
+                  AI Content Intelligence
+                </CardTitle>
+                <CardDescription>
+                  Auto-generate metadata and optimize content for smart recommendations
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Bulk Auto-Tag */}
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    onClick={handleBulkAutoTag}
+                    disabled={isAutoTagging}
+                    className="bg-purple-600 hover:bg-purple-700"
+                  >
+                    {isAutoTagging ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Auto-Tagging... {autoTagProgress.current}/{autoTagProgress.total}
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="mr-2 h-4 w-4" />
+                        Auto-Tag All ({filteredItems.length} items)
+                      </>
+                    )}
+                  </Button>
+                  
+                  <Button
+                    onClick={() => handleBulkAutoTag(true)}
+                    disabled={isAutoTagging}
+                    variant="outline"
+                  >
+                    {isAutoTagging ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Re-analyzing...
+                      </>
+                    ) : (
+                      <>
+                        <RefreshCw className="mr-2 h-4 w-4" />
+                        Force Re-analyze
+                      </>
+                    )}
+                  </Button>
+                  
+                  <Button
+                    onClick={handleCheckContentQuality}
+                    variant="outline"
+                  >
+                    <CheckCircle2 className="mr-2 h-4 w-4" />
+                    Check Content Quality
+                  </Button>
+                </div>
+                
+                {/* Progress Display */}
+                {isAutoTagging && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground">
+                        Processing: {autoTagProgress.currentItem}
+                      </span>
+                      <span className="font-medium">
+                        {Math.round((autoTagProgress.current / autoTagProgress.total) * 100)}%
+                      </span>
+                    </div>
+                    <Progress 
+                      value={(autoTagProgress.current / autoTagProgress.total) * 100} 
+                      className="h-2"
+                    />
+                  </div>
+                )}
+                
+                {/* Results Summary */}
+                {autoTagResults && (
+                  <Alert className={autoTagResults.failed === 0 ? "border-green-200 bg-green-50 dark:bg-green-950/20" : "border-yellow-200 bg-yellow-50 dark:bg-yellow-950/20"}>
+                    <CheckCircle2 className="h-4 w-4" />
+                    <AlertTitle>Auto-Tagging Complete</AlertTitle>
+                    <AlertDescription className="space-y-1">
+                      <div className="flex justify-between">
+                        <span>✅ Success: {autoTagResults.success}</span>
+                        <span>⏭️ Skipped: {autoTagResults.skipped}</span>
+                        <span>❌ Failed: {autoTagResults.failed}</span>
+                      </div>
+                      {autoTagResults.failed > 0 && (
+                        <p className="text-xs mt-2">
+                          Check console for details on failed items
+                        </p>
+                      )}
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </CardContent>
+            </Card>
           </Tabs>
         </CardContent>
       </Card>
