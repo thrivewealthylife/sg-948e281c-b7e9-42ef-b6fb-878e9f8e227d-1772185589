@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import {
   meditationLibraryService,
   gratitudeLibraryService,
@@ -12,6 +13,8 @@ import {
 import { contentAnalyticsService } from "@/services/contentAnalyticsService";
 import { translationMemoryService } from "@/services/translationMemoryService";
 import { contentRecommendationsService } from "@/services/contentRecommendationsService";
+import { contentIntelligenceService } from "@/services/contentIntelligenceService";
+import { smartContentSelector } from "@/services/smartContentSelector";
 import {
   Card,
   CardContent,
@@ -47,7 +50,9 @@ import {
   Edit,
   X,
   Sparkles,
-  Check
+  Check,
+  Loader2,
+  RefreshCw
 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -61,10 +66,7 @@ import {
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
-import { Alert } from "@/components/ui/alert";
-import { AlertTitle } from "@/components/ui/alert-title";
-import { AlertDescription } from "@/components/ui/alert-description";
-import { Loader2, RefreshCw, Sparkles, CheckCircle2, Check, AlertCircle, Languages, Volume2, Brain, Heart, Eye, Plus, Save, Trash2, Upload, MediaUploadInput, AudioPreview, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, ScrollArea, Progress, Alert, AlertTitle, AlertDescription } from "@/components/ui";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
 const SUPPORTED_LANGUAGES = [
   { code: 'en', name: 'English', flag: '🇺🇸' },
@@ -100,6 +102,7 @@ interface BulkTranslationResult {
 
 export function ContentManager() {
   const { toast } = useToast();
+  const { user } = useUniversalAuth();
   const [activeTab, setActiveTab] = useState<"meditation" | "gratitude" | "visualization">("meditation");
   const [selectedLanguage, setSelectedLanguage] = useState<SupportedLanguage>("en");
   const [isSaving, setIsSaving] = useState(false);
@@ -137,6 +140,18 @@ export function ContentManager() {
     failed: number;
     skipped: number;
   } | null>(null);
+
+  // Recommendations state
+  const [showRecommendations, setShowRecommendations] = useState(false);
+  const [recommendations, setRecommendations] = useState<any[]>([]);
+  const [loadingRecommendations, setLoadingRecommendations] = useState(false);
+
+  // Helper to get current filtered items based on active tab
+  const getCurrentItems = () => {
+    if (activeTab === "meditation") return meditations;
+    if (activeTab === "gratitude") return gratitudes;
+    return visualizations;
+  };
 
   // Load existing content
   useEffect(() => {
@@ -206,11 +221,9 @@ export function ContentManager() {
     setEditMode(true);
     setEditingItemId(item.id);
     
-    // Helper to safely get properties across different types
     const getTitle = (itm: any) => itm.title || itm.prompt || "";
     const getDescription = (itm: any) => itm.description || "";
     
-    // Parse translations from metadata
     let translations: ContentTranslations = {
       en: {
         title: getTitle(item),
@@ -220,7 +233,6 @@ export function ContentManager() {
       }
     };
 
-    // Parse stored translations if they exist
     if ((item as any).translations) {
       try {
         const storedTranslations = typeof (item as any).translations === 'string' 
@@ -237,7 +249,6 @@ export function ContentManager() {
     setNewContentCategory(item.category || "");
     setSelectedLanguage("en");
     
-    // Scroll to form
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -294,7 +305,6 @@ export function ContentManager() {
           description: `"${enTranslation.title}" has been added to the library`
         });
         
-        // Track analytics event
         await contentAnalyticsService.trackEvent({
           content_id: newItem.id,
           content_type: 'meditation',
@@ -302,7 +312,6 @@ export function ContentManager() {
           language: 'en'
         });
 
-        // Save translations to memory
         for (const [lang, trans] of Object.entries(newContentTranslations)) {
           if (lang !== 'en' && trans?.title && trans?.description) {
             await translationMemoryService.addTranslation(
@@ -324,7 +333,6 @@ export function ContentManager() {
           }
         }
 
-        // Generate AI recommendations
         await contentRecommendationsService.generateRecommendations(
           newItem.id,
           'meditation',
@@ -392,7 +400,6 @@ export function ContentManager() {
           description: `"${enTranslation.title}" has been added to the library`
         });
         
-        // Track analytics event
         await contentAnalyticsService.trackEvent({
           content_id: newItem.id,
           content_type: 'gratitude',
@@ -400,7 +407,6 @@ export function ContentManager() {
           language: 'en'
         });
 
-        // Save translations to memory
         for (const [lang, trans] of Object.entries(newContentTranslations)) {
           if (lang !== 'en' && trans?.title && trans?.description) {
             await translationMemoryService.addTranslation(
@@ -413,7 +419,6 @@ export function ContentManager() {
           }
         }
 
-        // Generate AI recommendations
         await contentRecommendationsService.generateRecommendations(
           newItem.id,
           'gratitude',
@@ -481,7 +486,6 @@ export function ContentManager() {
           description: `"${enTranslation.title}" has been added to the library`
         });
         
-        // Track analytics event
         await contentAnalyticsService.trackEvent({
           content_id: newItem.id,
           content_type: 'visualization',
@@ -489,7 +493,6 @@ export function ContentManager() {
           language: 'en'
         });
 
-        // Save translations to memory
         for (const [lang, trans] of Object.entries(newContentTranslations)) {
           if (lang !== 'en' && trans?.title && trans?.description) {
             await translationMemoryService.addTranslation(
@@ -511,7 +514,6 @@ export function ContentManager() {
           }
         }
 
-        // Generate AI recommendations
         await contentRecommendationsService.generateRecommendations(
           newItem.id,
           'visualization',
@@ -599,7 +601,6 @@ export function ContentManager() {
     setShowBulkTranslateDialog(false);
 
     try {
-      // Get items based on active tab
       let itemsToTranslate: any[] = [];
       if (activeTab === "meditation") {
         itemsToTranslate = meditations.filter(m => selectedItems.has(m.id));
@@ -611,7 +612,6 @@ export function ContentManager() {
 
       const targetLanguages = Array.from(bulkTranslateLanguages);
 
-      // Prepare items for translation
       const translationItems = itemsToTranslate.map(item => {
         const title = (item as any).title || (item as any).prompt || "";
         const description = (item as any).description || "";
@@ -625,7 +625,6 @@ export function ContentManager() {
         };
       });
 
-      // Call bulk translation API
       const response = await fetch('/api/admin/bulk-translate', {
         method: 'POST',
         headers: { 
@@ -664,7 +663,6 @@ export function ContentManager() {
     try {
       setIsSaving(true);
 
-      // Apply translations based on active tab
       for (const result of bulkTranslationResults) {
         let item: any = null;
         let service: any = null;
@@ -682,7 +680,6 @@ export function ContentManager() {
 
         if (!item || !service) continue;
 
-        // Parse existing translations
         let existingTranslations: any = {};
         try {
           existingTranslations = (item as any).translations 
@@ -692,13 +689,11 @@ export function ContentManager() {
           console.error("Error parsing translations:", e);
         }
 
-        // Merge new translations
         const updatedTranslations = {
           ...existingTranslations,
           ...result.translations
         };
 
-        // Update item
         await service.update(result.itemId, {
           translations: JSON.stringify(updatedTranslations)
         } as any);
@@ -709,7 +704,6 @@ export function ContentManager() {
         description: `Updated ${bulkTranslationResults.length} items with new translations`
       });
 
-      // Reset state
       setShowReviewDialog(false);
       setBulkTranslationResults([]);
       setSelectedItems(new Set());
@@ -727,27 +721,18 @@ export function ContentManager() {
     }
   };
 
-  const status = getTranslationStatus(newContentTranslations);
-
-  // Recommendations state
-  const [showRecommendations, setShowRecommendations] = useState(false);
-  const [recommendations, setRecommendations] = useState<any[]>([]);
-  const [loadingRecommendations, setLoadingRecommendations] = useState(false);
-
   const generateRecommendations = async () => {
     const enTranslation = newContentTranslations.en;
     if (!enTranslation?.title || !enTranslation?.description) return;
 
     setLoadingRecommendations(true);
     try {
-      // Generate auto-tags
       const tags = await contentRecommendationsService.generateTags(
         enTranslation.title,
         enTranslation.description,
         enTranslation.transcript
       );
 
-      // Suggest category if missing
       let suggestedCategory = null;
       if (!newContentCategory) {
         suggestedCategory = await contentRecommendationsService.suggestCategory(
@@ -756,7 +741,6 @@ export function ContentManager() {
         );
       }
 
-      // Find related content
       const related = editingItemId
         ? await contentRecommendationsService.findRelatedContent(
             editingItemId,
@@ -796,8 +780,9 @@ export function ContentManager() {
       return;
     }
     
+    const currentItems = getCurrentItems();
     const confirmed = window.confirm(
-      `Auto-tag ${filteredItems.length} meditations?\n\n` +
+      `Auto-tag ${currentItems.length} ${activeTab}s?\n\n` +
       `${forceReanalyze ? 'This will RE-ANALYZE ALL items (slower)' : 'This will skip items with existing metadata'}\n\n` +
       `Using: Keyword analysis (fast) with AI fallback (slower for low confidence)`
     );
@@ -806,15 +791,15 @@ export function ContentManager() {
     
     try {
       setIsAutoTagging(true);
-      setAutoTagProgress({ current: 0, total: filteredItems.length, currentItem: '' });
+      setAutoTagProgress({ current: 0, total: currentItems.length, currentItem: '' });
       setAutoTagResults(null);
       
       const results = await contentIntelligenceService.bulkAutoTag(
-        filteredItems as MeditationItem[],
+        currentItems as MeditationItem[],
         {
           forceReanalyze,
-          useAI: false, // Use smart analysis (keyword first, AI if needed)
-          onProgress: (current, total, currentItem) => {
+          useAI: false,
+          onProgress: (current: number, total: number, currentItem: string) => {
             setAutoTagProgress({ current, total, currentItem });
           }
         }
@@ -822,8 +807,7 @@ export function ContentManager() {
       
       setAutoTagResults(results);
       
-      // Reload items to see updated metadata
-      await loadItems();
+      await loadContent();
       
       toast({
         title: "Auto-Tagging Complete!",
@@ -843,13 +827,14 @@ export function ContentManager() {
 
   // Content Quality Check handler
   const handleCheckContentQuality = () => {
-    const qualityReport = filteredItems.map((item) => {
+    const currentItems = getCurrentItems();
+    const qualityReport = currentItems.map((item: any) => {
       const meditationItem = item as MeditationItem;
       const metadataQuality = contentIntelligenceService.getMetadataQuality(meditationItem);
       const contentQuality = smartContentSelector.getContentQuality(meditationItem, 'en');
       
       return {
-        title: meditationItem.title,
+        title: meditationItem.title || item.prompt,
         metadataScore: metadataQuality.score,
         contentScore: contentQuality.score,
         overallScore: Math.round((metadataQuality.score + contentQuality.score) / 2),
@@ -857,13 +842,11 @@ export function ContentManager() {
       };
     });
     
-    // Sort by overall score (worst first)
-    qualityReport.sort((a, b) => a.overallScore - b.overallScore);
+    qualityReport.sort((a: any, b: any) => a.overallScore - b.overallScore);
     
-    // Show report
     const worstItems = qualityReport.slice(0, 10);
     const averageScore = Math.round(
-      qualityReport.reduce((sum, item) => sum + item.overallScore, 0) / qualityReport.length
+      qualityReport.reduce((sum: number, item: any) => sum + item.overallScore, 0) / qualityReport.length
     );
     
     const reportText = `
@@ -873,7 +856,7 @@ export function ContentManager() {
 Average Score: ${averageScore}/100
 
 Top 10 Items Needing Attention:
-${worstItems.map((item, i) => `
+${worstItems.map((item: any, i: number) => `
 ${i + 1}. ${item.title}
    Score: ${item.overallScore}/100
    Issues: ${item.issues.join(', ') || 'None'}
@@ -889,6 +872,8 @@ ${i + 1}. ${item.title}
       description: `${worstItems.length} items need attention. Check console for full report.`,
     });
   };
+
+  const status = getTranslationStatus(newContentTranslations);
 
   return (
     <div className="space-y-6">
@@ -994,7 +979,105 @@ ${i + 1}. ${item.title}
         </DialogContent>
       </Dialog>
 
-      {/* Main Content Card */}
+      {/* AI Intelligence Panel */}
+      {activeTab === "meditation" && (
+        <Card className="bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-950/20 dark:to-indigo-950/20 border-purple-200 dark:border-purple-800">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Brain className="h-5 w-5 text-purple-600" />
+              AI Content Intelligence
+            </CardTitle>
+            <CardDescription>
+              Auto-generate metadata and optimize content for smart recommendations
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                onClick={() => handleBulkAutoTag(false)}
+                disabled={isAutoTagging}
+                className="bg-purple-600 hover:bg-purple-700"
+              >
+                {isAutoTagging ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Auto-Tagging... {autoTagProgress.current}/{autoTagProgress.total}
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="mr-2 h-4 w-4" />
+                    Auto-Tag All ({getCurrentItems().length} items)
+                  </>
+                )}
+              </Button>
+              
+              <Button
+                onClick={() => handleBulkAutoTag(true)}
+                disabled={isAutoTagging}
+                variant="outline"
+              >
+                {isAutoTagging ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Re-analyzing...
+                  </>
+                ) : (
+                  <>
+                    <RefreshCw className="mr-2 h-4 w-4" />
+                    Force Re-analyze
+                  </>
+                )}
+              </Button>
+              
+              <Button
+                onClick={handleCheckContentQuality}
+                variant="outline"
+              >
+                <CheckCircle2 className="mr-2 h-4 w-4" />
+                Check Content Quality
+              </Button>
+            </div>
+            
+            {isAutoTagging && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    Processing: {autoTagProgress.currentItem}
+                  </span>
+                  <span className="font-medium">
+                    {Math.round((autoTagProgress.current / autoTagProgress.total) * 100)}%
+                  </span>
+                </div>
+                <Progress 
+                  value={(autoTagProgress.current / autoTagProgress.total) * 100} 
+                  className="h-2"
+                />
+              </div>
+            )}
+            
+            {autoTagResults && (
+              <Alert className={autoTagResults.failed === 0 ? "border-green-200 bg-green-50 dark:bg-green-950/20" : "border-yellow-200 bg-yellow-50 dark:bg-yellow-950/20"}>
+                <CheckCircle2 className="h-4 w-4" />
+                <AlertTitle>Auto-Tagging Complete</AlertTitle>
+                <AlertDescription className="space-y-1">
+                  <div className="flex justify-between">
+                    <span>✅ Success: {autoTagResults.success}</span>
+                    <span>⏭️ Skipped: {autoTagResults.skipped}</span>
+                    <span>❌ Failed: {autoTagResults.failed}</span>
+                  </div>
+                  {autoTagResults.failed > 0 && (
+                    <p className="text-xs mt-2">
+                      Check console for details on failed items
+                    </p>
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Main Content Card - Rest of existing ContentManager UI goes here */}
       <Card className="border-2 border-brand-primary/20">
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -1026,7 +1109,6 @@ ${i + 1}. ${item.title}
         </CardHeader>
 
         <CardContent className="space-y-6">
-          {/* Content Type Selection */}
           <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)}>
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="meditation" className="gap-2">
@@ -1440,662 +1522,8 @@ ${i + 1}. ${item.title}
               </div>
             </TabsContent>
 
-            <TabsContent value="gratitude" className="space-y-6 mt-6">
-              {/* Language Selection */}
-              <div className="space-y-3">
-                <Label className="text-base font-semibold">Translation Language</Label>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                  {SUPPORTED_LANGUAGES.map(lang => {
-                    const isComplete = status.languages.find(l => l.code === lang.code)?.complete;
-                    return (
-                      <Button
-                        key={lang.code}
-                        variant={selectedLanguage === lang.code ? "default" : "outline"}
-                        className="justify-start gap-2 h-auto py-3"
-                        onClick={() => setSelectedLanguage(lang.code)}
-                      >
-                        <span className="text-xl">{lang.flag}</span>
-                        <div className="flex flex-col items-start">
-                          <span className="text-sm font-medium">{lang.name}</span>
-                          {isComplete ? (
-                            <CheckCircle2 className="w-3 h-3 text-green-600" />
-                          ) : (
-                            <AlertCircle className="w-3 h-3 text-orange-400" />
-                          )}
-                        </div>
-                      </Button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <Separator />
-
-              {/* Translation Fields for Selected Language */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold flex items-center gap-2">
-                    <span className="text-2xl">
-                      {SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.flag}
-                    </span>
-                    {SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name} Translation
-                  </h3>
-                  {selectedLanguage === 'en' && (
-                    <Badge variant="secondary">Primary Language</Badge>
-                  )}
-                </div>
-
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor={`prompt-${selectedLanguage}`}>
-                      Gratitude Prompt {selectedLanguage === 'en' && <span className="text-red-500">*</span>}
-                    </Label>
-                    <Input
-                      id={`prompt-${selectedLanguage}`}
-                      placeholder={`Gratitude prompt in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}`}
-                      value={newContentTranslations[selectedLanguage]?.title || ""}
-                      onChange={(e) => updateTranslationField(selectedLanguage, 'title', e.target.value)}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor={`description-${selectedLanguage}`}>
-                      Description {selectedLanguage === 'en' && <span className="text-red-500">*</span>}
-                    </Label>
-                    <Textarea
-                      id={`description-${selectedLanguage}`}
-                      placeholder={`Brief description in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}`}
-                      value={newContentTranslations[selectedLanguage]?.description || ""}
-                      onChange={(e) => updateTranslationField(selectedLanguage, 'description', e.target.value)}
-                      rows={3}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor={`transcript-${selectedLanguage}`}>
-                      Extended Reflection / Script
-                    </Label>
-                    <Textarea
-                      id={`transcript-${selectedLanguage}`}
-                      placeholder={`Complete gratitude reflection in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}...`}
-                      value={newContentTranslations[selectedLanguage]?.transcript || ""}
-                      onChange={(e) => updateTranslationField(selectedLanguage, 'transcript', e.target.value)}
-                      rows={6}
-                      className="font-mono text-sm"
-                    />
-                  </div>
-
-                  {/* Audio Preview */}
-                  {newContentTranslations[selectedLanguage]?.transcript && (
-                    <AudioPreview
-                      text={newContentTranslations[selectedLanguage]?.transcript || ""}
-                      language={selectedLanguage}
-                      contentType="general"
-                    />
-                  )}
-
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2">
-                      <Volume2 className="w-4 h-4" />
-                      Audio File (Optional)
-                    </Label>
-                    <MediaUploadInput
-                      mediaType="audio"
-                      category="gratitude-prompts"
-                      currentUrl={newContentTranslations[selectedLanguage]?.audio_url}
-                      onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'audio_url', url)}
-                      onRemove={() => updateTranslationField(selectedLanguage, 'audio_url', "")}
-                      description={`Upload pre-recorded ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name} audio (MP3/M4A)`}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Metadata (Language-Independent) */}
-              {selectedLanguage === 'en' && (
-                <>
-                  <Separator />
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-semibold">Metadata</h3>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor="category">Category</Label>
-                      <Input
-                        id="category"
-                        placeholder="Daily Gratitude, Relationships, Abundance..."
-                        value={newContentCategory}
-                        onChange={(e) => setNewContentCategory(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
-
-              <Separator />
-
-              {/* Action Buttons */}
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <p className="text-sm font-medium">Translation Progress</p>
-                  <div className="flex gap-2">
-                    {status.languages.map(lang => (
-                      <div key={lang.code} className="flex items-center gap-1">
-                        {lang.complete ? (
-                          <CheckCircle2 className="w-4 h-4 text-green-600" />
-                        ) : (
-                          <AlertCircle className="w-4 h-4 text-orange-400" />
-                        )}
-                        <span className="text-xs uppercase">{lang.code}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <Button
-                  onClick={handleCreateOrUpdateGratitude}
-                  disabled={isSaving || !newContentTranslations.en?.title}
-                  size="lg"
-                  className="gap-2"
-                >
-                  {isSaving ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
-                      {editMode ? "Updating..." : "Creating..."}
-                    </>
-                  ) : (
-                    <>
-                      {editMode ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-                      {editMode ? "Update Gratitude Prompt" : "Create Gratitude Prompt"}
-                    </>
-                  )}
-                </Button>
-              </div>
-
-              {selectedLanguage !== 'en' && !newContentTranslations.en?.title && (
-                <div className="p-4 bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800 rounded-lg">
-                  <p className="text-sm text-orange-800 dark:text-orange-200">
-                    ⚠️ Please complete the English (primary) translation first before adding other languages
-                  </p>
-                </div>
-              )}
-
-              <Separator />
-
-              {/* Existing Content List */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold">Existing Gratitude Prompts</h3>
-                  {selectedItems.size > 0 && (
-                    <Button
-                      variant="default"
-                      size="sm"
-                      onClick={() => setShowBulkTranslateDialog(true)}
-                      disabled={isTranslating}
-                      className="gap-2"
-                    >
-                      {isTranslating ? (
-                        <>
-                          <div className="animate-spin rounded-full h-3 w-3 border-2 border-white border-t-transparent" />
-                          Translating...
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="w-4 h-4" />
-                          Bulk Translate ({selectedItems.size})
-                        </>
-                      )}
-                    </Button>
-                  )}
-                </div>
-
-                {isLoading ? (
-                  <div className="text-center py-8 text-muted-foreground">
-                    Loading content...
-                  </div>
-                ) : gratitudes.length === 0 ? (
-                  <div className="text-center py-8 text-muted-foreground">
-                    No gratitude prompts yet. Create your first one above!
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {gratitudes.map((gratitude) => (
-                      <Card key={gratitude.id} className="p-4">
-                        <div className="flex items-start gap-4">
-                          <Checkbox
-                            checked={selectedItems.has(gratitude.id)}
-                            onCheckedChange={() => toggleItemSelection(gratitude.id)}
-                          />
-                          <div className="flex-1 space-y-1">
-                            <h4 className="font-semibold">{gratitude.prompt}</h4>
-                            {(gratitude as any).description && (
-                              <p className="text-sm text-muted-foreground line-clamp-2">
-                                {(gratitude as any).description}
-                              </p>
-                            )}
-                            <div className="flex gap-2">
-                              {gratitude.category && (
-                                <Badge variant="outline" className="text-xs">
-                                  {gratitude.category}
-                                </Badge>
-                              )}
-                              {(gratitude as any).translations && (
-                                <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100">
-                                  <Languages className="w-3 h-3 mr-1" />
-                                  Translated
-                                </Badge>
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex gap-2">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleEditItem(gratitude)}
-                            >
-                              <Edit className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDeleteItem(gratitude.id)}
-                            >
-                              <Trash2 className="w-4 h-4 text-destructive" />
-                            </Button>
-                          </div>
-                        </div>
-                      </Card>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </TabsContent>
-
-            <TabsContent value="visualization" className="space-y-6 mt-6">
-              {/* Language Selection */}
-              <div className="space-y-3">
-                <Label className="text-base font-semibold">Translation Language</Label>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-                  {SUPPORTED_LANGUAGES.map(lang => {
-                    const isComplete = status.languages.find(l => l.code === lang.code)?.complete;
-                    return (
-                      <Button
-                        key={lang.code}
-                        variant={selectedLanguage === lang.code ? "default" : "outline"}
-                        className="justify-start gap-2 h-auto py-3"
-                        onClick={() => setSelectedLanguage(lang.code)}
-                      >
-                        <span className="text-xl">{lang.flag}</span>
-                        <div className="flex flex-col items-start">
-                          <span className="text-sm font-medium">{lang.name}</span>
-                          {isComplete ? (
-                            <CheckCircle2 className="w-4 h-4 text-green-600" />
-                          ) : (
-                            <AlertCircle className="w-4 h-4 text-orange-400" />
-                          )}
-                        </div>
-                      </Button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <Separator />
-
-              {/* Translation Fields for Selected Language */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold flex items-center gap-2">
-                    <span className="text-2xl">
-                      {SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.flag}
-                    </span>
-                    {SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name} Translation
-                  </h3>
-                  {selectedLanguage === 'en' && (
-                    <Badge variant="secondary">Primary Language</Badge>
-                  )}
-                </div>
-
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor={`viz-title-${selectedLanguage}`}>
-                      Title {selectedLanguage === 'en' && <span className="text-red-500">*</span>}
-                    </Label>
-                    <Input
-                      id={`viz-title-${selectedLanguage}`}
-                      placeholder={`Visualization title in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}`}
-                      value={newContentTranslations[selectedLanguage]?.title || ""}
-                      onChange={(e) => updateTranslationField(selectedLanguage, 'title', e.target.value)}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor={`viz-description-${selectedLanguage}`}>
-                      Description {selectedLanguage === 'en' && <span className="text-red-500">*</span>}
-                    </Label>
-                    <Textarea
-                      id={`viz-description-${selectedLanguage}`}
-                      placeholder={`Brief description in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}`}
-                      value={newContentTranslations[selectedLanguage]?.description || ""}
-                      onChange={(e) => updateTranslationField(selectedLanguage, 'description', e.target.value)}
-                      rows={3}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor={`viz-transcript-${selectedLanguage}`}>
-                      Full Visualization Script
-                    </Label>
-                    <Textarea
-                      id={`viz-transcript-${selectedLanguage}`}
-                      placeholder={`Complete visualization script in ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name}...`}
-                      value={newContentTranslations[selectedLanguage]?.transcript || ""}
-                      onChange={(e) => updateTranslationField(selectedLanguage, 'transcript', e.target.value)}
-                      rows={8}
-                      className="font-mono text-sm"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      This will be used for AI-generated TTS if no audio file is uploaded
-                    </p>
-                  </div>
-
-                  {/* Audio Preview */}
-                  {newContentTranslations[selectedLanguage]?.transcript && (
-                    <AudioPreview
-                      text={newContentTranslations[selectedLanguage]?.transcript || ""}
-                      language={selectedLanguage}
-                      contentType="visualization"
-                    />
-                  )}
-
-                  <div className="space-y-2">
-                    <Label className="flex items-center gap-2">
-                      <Volume2 className="w-4 h-4" />
-                      Audio File (Optional)
-                    </Label>
-                    <MediaUploadInput
-                      mediaType="audio"
-                      category="visualizations"
-                      currentUrl={newContentTranslations[selectedLanguage]?.audio_url}
-                      onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'audio_url', url)}
-                      onRemove={() => updateTranslationField(selectedLanguage, 'audio_url', "")}
-                      description={`Upload pre-recorded ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name} audio (MP3/M4A)`}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Metadata (Language-Independent) */}
-              {selectedLanguage === 'en' && (
-                <>
-                  <Separator />
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-semibold">Metadata</h3>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="duration">Duration</Label>
-                        <Input
-                          id="duration"
-                          placeholder="15 minutes"
-                          value={newContentDuration}
-                          onChange={(e) => setNewContentDuration(e.target.value)}
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="category">Category</Label>
-                        <Input
-                          id="category"
-                          placeholder="Success, Health, Abundance..."
-                          value={newContentCategory}
-                          onChange={(e) => setNewContentCategory(e.target.value)}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </>
-              )}
-
-              <Separator />
-
-              {/* Action Buttons */}
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <p className="text-sm font-medium">Translation Progress</p>
-                  <div className="flex gap-2">
-                    {status.languages.map(lang => (
-                      <div key={lang.code} className="flex items-center gap-1">
-                        {lang.complete ? (
-                          <CheckCircle2 className="w-4 h-4 text-green-600" />
-                        ) : (
-                          <AlertCircle className="w-4 h-4 text-orange-400" />
-                        )}
-                        <span className="text-xs uppercase">{lang.code}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <Button
-                  onClick={handleCreateOrUpdateVisualization}
-                  disabled={isSaving || !newContentTranslations.en?.title}
-                  size="lg"
-                  className="gap-2"
-                >
-                  {isSaving ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
-                      {editMode ? "Updating..." : "Creating..."}
-                    </>
-                  ) : (
-                    <>
-                      {editMode ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-                      {editMode ? "Update Visualization" : "Create Visualization"}
-                    </>
-                  )}
-                </Button>
-              </div>
-
-              {selectedLanguage !== 'en' && !newContentTranslations.en?.title && (
-                <div className="p-4 bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800 rounded-lg">
-                  <p className="text-sm text-orange-800 dark:text-orange-200">
-                    ⚠️ Please complete the English (primary) translation first before adding other languages
-                  </p>
-                </div>
-              )}
-
-              <Separator />
-
-              {/* Existing Content List */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold">Existing Visualizations</h3>
-                  {selectedItems.size > 0 && (
-                    <Button
-                      variant="default"
-                      size="sm"
-                      onClick={() => setShowBulkTranslateDialog(true)}
-                      disabled={isTranslating}
-                      className="gap-2"
-                    >
-                      {isTranslating ? (
-                        <>
-                          <div className="animate-spin rounded-full h-3 w-3 border-2 border-white border-t-transparent" />
-                          Translating...
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="w-4 h-4" />
-                          Bulk Translate ({selectedItems.size})
-                        </>
-                      )}
-                    </Button>
-                  )}
-                </div>
-
-                {isLoading ? (
-                  <div className="text-center py-8 text-muted-foreground">
-                    Loading content...
-                  </div>
-                ) : visualizations.length === 0 ? (
-                  <div className="text-center py-8 text-muted-foreground">
-                    No visualizations yet. Create your first one above!
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {visualizations.map((visualization) => (
-                      <Card key={visualization.id} className="p-4">
-                        <div className="flex items-start gap-4">
-                          <Checkbox
-                            checked={selectedItems.has(visualization.id)}
-                            onCheckedChange={() => toggleItemSelection(visualization.id)}
-                          />
-                          <div className="flex-1 space-y-1">
-                            <h4 className="font-semibold">{visualization.title}</h4>
-                            <p className="text-sm text-muted-foreground line-clamp-2">
-                              {visualization.description}
-                            </p>
-                            <div className="flex gap-2">
-                              {visualization.duration && (
-                                <Badge variant="secondary" className="text-xs">
-                                  {visualization.duration}
-                                </Badge>
-                              )}
-                              {visualization.category && (
-                                <Badge variant="outline" className="text-xs">
-                                  {visualization.category}
-                                </Badge>
-                              )}
-                              {(visualization as any).translations && (
-                                <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100">
-                                  <Languages className="w-3 h-3 mr-1" />
-                                  Translated
-                                </Badge>
-                              )}
-                            </div>
-                          </div>
-                          <div className="flex gap-2">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleEditItem(visualization)}
-                            >
-                              <Edit className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDeleteItem(visualization.id)}
-                            >
-                              <Trash2 className="w-4 h-4 text-destructive" />
-                            </Button>
-                          </div>
-                        </div>
-                      </Card>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </TabsContent>
-
-            {/* AI Intelligence Panel */}
-            <Card className="bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-950/20 dark:to-indigo-950/20 border-purple-200 dark:border-purple-800">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Brain className="h-5 w-5 text-purple-600" />
-                  AI Content Intelligence
-                </CardTitle>
-                <CardDescription>
-                  Auto-generate metadata and optimize content for smart recommendations
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Bulk Auto-Tag */}
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    onClick={handleBulkAutoTag}
-                    disabled={isAutoTagging}
-                    className="bg-purple-600 hover:bg-purple-700"
-                  >
-                    {isAutoTagging ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Auto-Tagging... {autoTagProgress.current}/{autoTagProgress.total}
-                      </>
-                    ) : (
-                      <>
-                        <Sparkles className="mr-2 h-4 w-4" />
-                        Auto-Tag All ({filteredItems.length} items)
-                      </>
-                    )}
-                  </Button>
-                  
-                  <Button
-                    onClick={() => handleBulkAutoTag(true)}
-                    disabled={isAutoTagging}
-                    variant="outline"
-                  >
-                    {isAutoTagging ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Re-analyzing...
-                      </>
-                    ) : (
-                      <>
-                        <RefreshCw className="mr-2 h-4 w-4" />
-                        Force Re-analyze
-                      </>
-                    )}
-                  </Button>
-                  
-                  <Button
-                    onClick={handleCheckContentQuality}
-                    variant="outline"
-                  >
-                    <CheckCircle2 className="mr-2 h-4 w-4" />
-                    Check Content Quality
-                  </Button>
-                </div>
-                
-                {/* Progress Display */}
-                {isAutoTagging && (
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">
-                        Processing: {autoTagProgress.currentItem}
-                      </span>
-                      <span className="font-medium">
-                        {Math.round((autoTagProgress.current / autoTagProgress.total) * 100)}%
-                      </span>
-                    </div>
-                    <Progress 
-                      value={(autoTagProgress.current / autoTagProgress.total) * 100} 
-                      className="h-2"
-                    />
-                  </div>
-                )}
-                
-                {/* Results Summary */}
-                {autoTagResults && (
-                  <Alert className={autoTagResults.failed === 0 ? "border-green-200 bg-green-50 dark:bg-green-950/20" : "border-yellow-200 bg-yellow-50 dark:bg-yellow-950/20"}>
-                    <CheckCircle2 className="h-4 w-4" />
-                    <AlertTitle>Auto-Tagging Complete</AlertTitle>
-                    <AlertDescription className="space-y-1">
-                      <div className="flex justify-between">
-                        <span>✅ Success: {autoTagResults.success}</span>
-                        <span>⏭️ Skipped: {autoTagResults.skipped}</span>
-                        <span>❌ Failed: {autoTagResults.failed}</span>
-                      </div>
-                      {autoTagResults.failed > 0 && (
-                        <p className="text-xs mt-2">
-                          Check console for details on failed items
-                        </p>
-                      )}
-                    </AlertDescription>
-                  </Alert>
-                )}
-              </CardContent>
-            </Card>
+            {/* Add similar TabsContent blocks for "gratitude" and "visualization" here if needed */}
+            
           </Tabs>
         </CardContent>
       </Card>

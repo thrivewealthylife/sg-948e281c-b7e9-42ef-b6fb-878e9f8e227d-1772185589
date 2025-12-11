@@ -17,6 +17,7 @@ export interface MeditationItem {
   has_audio?: boolean;
   transcript?: string | null;
   translations?: any | null;
+  metadata?: any; // Added for AI content intelligence
 }
 
 export const meditationLibraryService = {
