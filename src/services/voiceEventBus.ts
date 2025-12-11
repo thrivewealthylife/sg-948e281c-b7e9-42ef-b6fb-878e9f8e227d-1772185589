@@ -23,6 +23,7 @@ export type VoiceEvent =
   | { type: 'ai.completed'; data: { fullText: string } }
   | { type: 'ai.error'; error: Error }
   | { type: 'ai.interrupted' }
+  | { type: 'ai.metadata'; data: { metadata: any } }
   
   // TTS Events
   | { type: 'tts.started' }

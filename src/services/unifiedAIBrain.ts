@@ -92,6 +92,18 @@ export interface MemoryContext {
     isComplete: boolean;
     awaitingFollowUp: boolean;
   };
+  // 🎯 NEW: Meditation selection state
+  awaitingMeditationChoice?: {
+    availableMeditations: Array<{
+      id: string;
+      title: string;
+      duration: string;
+      category: string;
+      imageUrl?: string | null;
+    }>;
+    timestamp: string;
+    awaitingMoodResponse?: boolean;
+  };
 }
 
 export interface AIBrainResponse {
@@ -102,6 +114,11 @@ export interface AIBrainResponse {
   suggestedActions?: string[];
   nextSteps?: string[];
   metadata?: Record<string, unknown>;
+  // 🎯 NEW: UI actions for visual components
+  uiAction?: {
+    type: 'show_meditation_picker' | 'play_meditation' | 'close_picker';
+    payload?: any;
+  };
 }
 
 class UnifiedAIBrain {

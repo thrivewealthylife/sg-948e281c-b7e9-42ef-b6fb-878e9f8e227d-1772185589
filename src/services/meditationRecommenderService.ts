@@ -566,14 +566,14 @@ class MeditationRecommenderService {
   private async getMoodTimestamp(userId: string): Promise<string | null> {
     try {
       const { data } = await supabase
-        .from('user_moods')
+        .from('user_moods' as any)
         .select('created_at')
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
       
-      return data?.created_at || null;
+      return (data as any)?.created_at || null;
     } catch (error) {
       return null;
     }
