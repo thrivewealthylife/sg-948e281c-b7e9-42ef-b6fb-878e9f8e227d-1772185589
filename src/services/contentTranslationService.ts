@@ -104,11 +104,32 @@ export const contentTranslationService = {
       return pipeline;
     }
 
+    // CRITICAL: Don't replace steps structure - only translate text fields
+    // Steps contain IDs and other metadata that must be preserved
+    const translatedSteps = pipeline.steps;
+    
+    // If steps exist and we have step translations, apply them carefully
+    if (Array.isArray(translatedSteps) && localeTranslations.steps) {
+      const stepTranslations = localeTranslations.steps as any;
+      
+      // Only translate the name, instructions, and ai_prompt fields
+      // Preserve all other fields (id, type, order, etc.)
+      translatedSteps.forEach((step: any, index: number) => {
+        if (stepTranslations[index]) {
+          step.name = stepTranslations[index].name || step.name;
+          step.instructions = stepTranslations[index].instructions || step.instructions;
+          if (step.ai_prompt && stepTranslations[index].ai_prompt) {
+            step.ai_prompt = stepTranslations[index].ai_prompt;
+          }
+        }
+      });
+    }
+
     return {
       ...pipeline,
       name: (localeTranslations.name as string) || pipeline.name,
       description: (localeTranslations.description as string) || pipeline.description,
-      steps: localeTranslations.steps || pipeline.steps,
+      steps: translatedSteps,
     };
   },
 
