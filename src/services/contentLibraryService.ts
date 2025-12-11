@@ -428,7 +428,7 @@ export const gratitudeLibraryService = {
       .from("gratitude_library")
       .update({ ...cleanedUpdates, updated_at: new Date().toISOString() })
       .eq("id", id)
-      .select("id, prompt, category, image_url, audio_url, has_audio, is_active, display_order, created_at, description, transcript, translations")
+      .select("*")
       .single();
     
     if (error) {
