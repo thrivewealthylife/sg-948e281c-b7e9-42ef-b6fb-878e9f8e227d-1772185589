@@ -117,14 +117,6 @@ export function ContentManager() {
   const [gratitudes, setGratitudes] = useState<GratitudeItem[]>([]);
   const [visualizations, setVisualizations] = useState<VisualizationItem[]>([]);
 
-  // Bulk translation state
-  const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
-  const [showBulkTranslateDialog, setShowBulkTranslateDialog] = useState(false);
-  const [bulkTranslateLanguages, setBulkTranslateLanguages] = useState<Set<SupportedLanguage>>(new Set());
-  const [bulkTranslationResults, setBulkTranslationResults] = useState<BulkTranslationResult[]>([]);
-  const [isTranslating, setIsTranslating] = useState(false);
-  const [showReviewDialog, setShowReviewDialog] = useState(false);
-
   // Form state for new/edit content
   const [newContentTranslations, setNewContentTranslations] = useState<ContentTranslations>({
     en: { title: "", description: "", transcript: "", audio_url: "" }
@@ -568,162 +560,6 @@ export function ContentManager() {
     }
   };
 
-  const toggleItemSelection = (itemId: string) => {
-    const newSelection = new Set(selectedItems);
-    if (newSelection.has(itemId)) {
-      newSelection.delete(itemId);
-    } else {
-      newSelection.add(itemId);
-    }
-    setSelectedItems(newSelection);
-  };
-
-  const handleBulkTranslate = async () => {
-    if (selectedItems.size === 0) {
-      toast({
-        title: "No items selected",
-        description: "Please select items to translate",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    if (bulkTranslateLanguages.size === 0) {
-      toast({
-        title: "No languages selected",
-        description: "Please select target languages",
-        variant: "destructive"
-      });
-      return;
-    }
-
-    setIsTranslating(true);
-    setShowBulkTranslateDialog(false);
-
-    try {
-      let itemsToTranslate: any[] = [];
-      if (activeTab === "meditation") {
-        itemsToTranslate = meditations.filter(m => selectedItems.has(m.id));
-      } else if (activeTab === "gratitude") {
-        itemsToTranslate = gratitudes.filter(g => selectedItems.has(g.id));
-      } else if (activeTab === "visualization") {
-        itemsToTranslate = visualizations.filter(v => selectedItems.has(v.id));
-      }
-
-      const targetLanguages = Array.from(bulkTranslateLanguages);
-
-      const translationItems = itemsToTranslate.map(item => {
-        const title = (item as any).title || (item as any).prompt || "";
-        const description = (item as any).description || "";
-        const transcript = (item as any).transcript || "";
-        
-        return {
-          id: item.id,
-          title,
-          description,
-          transcript
-        };
-      });
-
-      const response = await fetch('/api/admin/bulk-translate', {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`
-        },
-        body: JSON.stringify({
-          items: translationItems,
-          targetLanguages
-        })
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.details || errorData.error || 'Translation failed');
-      }
-
-      const results = await response.json();
-      setBulkTranslationResults(results.translations);
-      setShowReviewDialog(true);
-
-      toast({
-        title: "Translations generated",
-        description: `Successfully translated ${itemsToTranslate.length} items into ${targetLanguages.length} languages`
-      });
-    } catch (error) {
-      console.error("Error in bulk translation:", error);
-      toast({
-        title: "Translation failed",
-        description: error instanceof Error ? error.message : "Failed to translate items. Please try again.",
-        variant: "destructive"
-      });
-    } finally {
-      setIsTranslating(false);
-    }
-  };
-
-  const handleApplyBulkTranslations = async () => {
-    try {
-      setIsSaving(true);
-
-      for (const result of bulkTranslationResults) {
-        let item: any = null;
-        let service: any = null;
-
-        if (activeTab === "meditation") {
-          item = meditations.find(m => m.id === result.itemId);
-          service = meditationLibraryService;
-        } else if (activeTab === "gratitude") {
-          item = gratitudes.find(g => g.id === result.itemId);
-          service = gratitudeLibraryService;
-        } else if (activeTab === "visualization") {
-          item = visualizations.find(v => v.id === result.itemId);
-          service = visualizationLibraryService;
-        }
-
-        if (!item || !service) continue;
-
-        let existingTranslations: any = {};
-        try {
-          existingTranslations = (item as any).translations 
-            ? (typeof (item as any).translations === 'string' ? JSON.parse((item as any).translations) : (item as any).translations)
-            : {};
-        } catch (e) {
-          console.error("Error parsing translations:", e);
-        }
-
-        const updatedTranslations = {
-          ...existingTranslations,
-          ...result.translations
-        };
-
-        await service.update(result.itemId, {
-          translations: JSON.stringify(updatedTranslations)
-        } as any);
-      }
-
-      toast({
-        title: "Translations saved",
-        description: `Updated ${bulkTranslationResults.length} items with new translations`
-      });
-
-      setShowReviewDialog(false);
-      setBulkTranslationResults([]);
-      setSelectedItems(new Set());
-      setBulkTranslateLanguages(new Set());
-      loadContent();
-    } catch (error) {
-      console.error("Error applying translations:", error);
-      toast({
-        title: "Error",
-        description: "Failed to save translations",
-        variant: "destructive"
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
   const generateRecommendations = async () => {
     const enTranslation = newContentTranslations.en;
     if (!enTranslation?.title || !enTranslation?.description) return;
@@ -880,107 +716,8 @@ ${i + 1}. ${item.title}
 
   return (
     <div className="space-y-6">
-      {/* Bulk Translation Dialog */}
-      <Dialog open={showBulkTranslateDialog} onOpenChange={setShowBulkTranslateDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5" />
-              Bulk Translate with AI
-            </DialogTitle>
-            <DialogDescription>
-              Select target languages for AI-powered translation of {selectedItems.size} selected items
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4 py-4">
-            <Label>Target Languages</Label>
-            <div className="grid grid-cols-2 gap-2">
-              {SUPPORTED_LANGUAGES.filter(lang => lang.code !== 'en').map(lang => (
-                <div key={lang.code} className="flex items-center space-x-2">
-                  <Checkbox
-                    id={`bulk-${lang.code}`}
-                    checked={bulkTranslateLanguages.has(lang.code)}
-                    onCheckedChange={(checked) => {
-                      const newSet = new Set(bulkTranslateLanguages);
-                      if (checked) {
-                        newSet.add(lang.code);
-                      } else {
-                        newSet.delete(lang.code);
-                      }
-                      setBulkTranslateLanguages(newSet);
-                    }}
-                  />
-                  <label htmlFor={`bulk-${lang.code}`} className="flex items-center gap-2 cursor-pointer">
-                    <span className="text-xl">{lang.flag}</span>
-                    <span>{lang.name}</span>
-                  </label>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowBulkTranslateDialog(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleBulkTranslate} disabled={bulkTranslateLanguages.size === 0}>
-              <Sparkles className="w-4 h-4 mr-2" />
-              Translate {selectedItems.size} Items
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Review Translations Dialog */}
-      <Dialog open={showReviewDialog} onOpenChange={setShowReviewDialog}>
-        <DialogContent className="max-w-4xl">
-          <DialogHeader>
-            <DialogTitle>Review AI Translations</DialogTitle>
-            <DialogDescription>
-              Review and approve translations before applying them to your content
-            </DialogDescription>
-          </DialogHeader>
-
-          <ScrollArea className="h-[500px] pr-4">
-            <div className="space-y-6">
-              {bulkTranslationResults.map((result, idx) => (
-                <Card key={idx}>
-                  <CardHeader>
-                    <CardTitle className="text-base">{result.originalTitle}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    {Object.entries(result.translations).map(([lang, trans]) => {
-                      const langInfo = SUPPORTED_LANGUAGES.find(l => l.code === lang);
-                      return (
-                        <div key={lang} className="space-y-2 p-3 bg-muted rounded-lg">
-                          <div className="flex items-center gap-2 font-semibold">
-                            <span className="text-xl">{langInfo?.flag}</span>
-                            <span>{langInfo?.name}</span>
-                          </div>
-                          <div className="space-y-1 text-sm">
-                            <div><strong>Title:</strong> {trans.title}</div>
-                            <div><strong>Description:</strong> {trans.description}</div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </ScrollArea>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowReviewDialog(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleApplyBulkTranslations} disabled={isSaving}>
-              {isSaving ? "Applying..." : "Apply Translations"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* REMOVED: Bulk Translation Dialog - not needed for manual translation workflow */}
+      {/* REMOVED: Review Translations Dialog - not needed for manual translation workflow */}
 
       {/* AI Intelligence Panel */}
       {activeTab === "meditation" && (
@@ -1437,27 +1174,7 @@ ${i + 1}. ${item.title}
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="text-lg font-semibold">Existing Meditations</h3>
-                  {selectedItems.size > 0 && (
-                    <Button
-                      variant="default"
-                      size="sm"
-                      onClick={() => setShowBulkTranslateDialog(true)}
-                      disabled={isTranslating}
-                      className="gap-2"
-                    >
-                      {isTranslating ? (
-                        <>
-                          <div className="animate-spin rounded-full h-3 w-3 border-2 border-white border-t-transparent" />
-                          Translating...
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="w-4 h-4" />
-                          Bulk Translate ({selectedItems.size})
-                        </>
-                      )}
-                    </Button>
-                  )}
+                  {/* REMOVED: Bulk translate button - using manual translation workflow */}
                 </div>
 
                 {isLoading ? (
@@ -1473,10 +1190,6 @@ ${i + 1}. ${item.title}
                     {meditations.map((meditation) => (
                       <Card key={meditation.id} className="p-4">
                         <div className="flex items-start gap-4">
-                          <Checkbox
-                            checked={selectedItems.has(meditation.id)}
-                            onCheckedChange={() => toggleItemSelection(meditation.id)}
-                          />
                           <div className="flex-1 space-y-1">
                             <h4 className="font-semibold">{meditation.title}</h4>
                             <p className="text-sm text-muted-foreground line-clamp-2">
