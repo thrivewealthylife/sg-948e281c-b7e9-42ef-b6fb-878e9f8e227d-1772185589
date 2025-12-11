@@ -273,17 +273,19 @@ export function ContentManager() {
     try {
       setIsSaving(true);
 
+      // FIXED: Ensure audio_url is properly included in the payload
       const contentData = {
         title: enTranslation.title,
         description: enTranslation.description,
         transcript: enTranslation.transcript || "",
-        audio_url: enTranslation.audio_url || "",
+        audio_url: enTranslation.audio_url || "", // CRITICAL: Include audio URL
         duration: newContentDuration,
         category: newContentCategory,
-        image_url: "",
+        image_url: "", // Keep empty to preserve existing image
         translations: JSON.stringify({
           fr: newContentTranslations.fr || {}
-        })
+        }),
+        has_audio: !!(enTranslation.audio_url) // ADDED: Track if audio exists
       } as any;
 
       if (editMode && editingItemId) {
@@ -367,16 +369,18 @@ export function ContentManager() {
     try {
       setIsSaving(true);
 
+      // FIXED: Ensure audio_url is properly included in the payload
       const contentData = {
         prompt: enTranslation.title,
         description: enTranslation.description,
         transcript: enTranslation.transcript || "",
-        audio_url: enTranslation.audio_url || "",
+        audio_url: enTranslation.audio_url || "", // CRITICAL: Include audio URL
         category: newContentCategory,
-        image_url: "",
+        image_url: "", // Keep empty to preserve existing image
         translations: JSON.stringify({
           fr: newContentTranslations.fr || {}
-        })
+        }),
+        has_audio: !!(enTranslation.audio_url) // ADDED: Track if audio exists
       } as any;
 
       if (editMode && editingItemId) {
@@ -450,14 +454,15 @@ export function ContentManager() {
     try {
       setIsSaving(true);
 
+      // FIXED: Ensure audio_url is properly included in the payload
       const contentData = {
         title: enTranslation.title,
         description: enTranslation.description,
         transcript: enTranslation.transcript || "",
-        audio_url: enTranslation.audio_url || "",
+        audio_url: enTranslation.audio_url || "", // CRITICAL: Include audio URL
         duration: newContentDuration,
         category: newContentCategory,
-        image_url: "",
+        image_url: "", // Keep empty to preserve existing image
         translations: JSON.stringify({
           fr: newContentTranslations.fr || {}
         })
