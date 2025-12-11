@@ -70,9 +70,7 @@ import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 
 const SUPPORTED_LANGUAGES = [
   { code: 'en', name: 'English', flag: '🇺🇸' },
-  { code: 'fr', name: 'Français', flag: '🇫🇷' },
-  { code: 'es', name: 'Español', flag: '🇪🇸' },
-  { code: 'ar', name: 'العربية', flag: '🇸🇦' }
+  { code: 'fr', name: 'Français', flag: '🇫🇷' }
 ] as const;
 
 type SupportedLanguage = typeof SUPPORTED_LANGUAGES[number]['code'];
@@ -278,9 +276,7 @@ export function ContentManager() {
         category: newContentCategory,
         image_url: "",
         translations: JSON.stringify({
-          fr: newContentTranslations.fr || {},
-          es: newContentTranslations.es || {},
-          ar: newContentTranslations.ar || {}
+          fr: newContentTranslations.fr || {}
         })
       } as any;
 
@@ -373,9 +369,7 @@ export function ContentManager() {
         category: newContentCategory,
         image_url: "",
         translations: JSON.stringify({
-          fr: newContentTranslations.fr || {},
-          es: newContentTranslations.es || {},
-          ar: newContentTranslations.ar || {}
+          fr: newContentTranslations.fr || {}
         })
       } as any;
 
@@ -459,9 +453,7 @@ export function ContentManager() {
         category: newContentCategory,
         image_url: "",
         translations: JSON.stringify({
-          fr: newContentTranslations.fr || {},
-          es: newContentTranslations.es || {},
-          ar: newContentTranslations.ar || {}
+          fr: newContentTranslations.fr || {}
         })
       } as any;
 
