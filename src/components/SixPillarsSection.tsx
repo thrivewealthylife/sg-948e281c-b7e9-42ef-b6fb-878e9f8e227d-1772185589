@@ -43,7 +43,7 @@ const PILLAR_GRADIENTS: Record<string, string> = {
 export function SixPillarsSection() {
   const router = useRouter();
   const { user } = useUniversalAuth();
-  const { t, formatNumber, locale } = useI18n();
+  const { t, formatNumber, language } = useI18n();
   const [pillars, setPillars] = useState<Pillar[]>([]);
   const [progress, setProgress] = useState<PillarProgress[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,7 +51,7 @@ export function SixPillarsSection() {
 
   useEffect(() => {
     loadPillarsData();
-  }, [user?.id, locale]);
+  }, [user?.id, language]);
 
   const loadPillarsData = async () => {
     try {
@@ -61,8 +61,8 @@ export function SixPillarsSection() {
         user?.id ? pillarsService.getPillarProgress(user.id) : Promise.resolve([])
       ]);
       
-      // Translate pillars based on current locale
-      const translatedPillars = contentTranslationService.translatePillars(pillarsData, locale);
+      // Translate pillars based on current language
+      const translatedPillars = contentTranslationService.translatePillars(pillarsData, language);
       setPillars(translatedPillars);
       setProgress(progressData);
     } catch (error) {

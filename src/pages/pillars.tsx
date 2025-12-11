@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function PillarsPage() {
   const router = useRouter();
-  const { locale } = useI18n();
+  const { language } = useI18n();
   const [pillars, setPillars] = useState<Pillar[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -23,8 +23,8 @@ export default function PillarsPage() {
     const loadPillars = async () => {
       try {
         const data = await pillarsService.getAllPillars();
-        // Translate pillars based on current locale
-        const translatedPillars = contentTranslationService.translatePillars(data, locale);
+        // Translate pillars based on current language
+        const translatedPillars = contentTranslationService.translatePillars(data, language);
         setPillars(translatedPillars);
       } catch (error) {
         console.error("Failed to load pillars:", error);
@@ -34,7 +34,7 @@ export default function PillarsPage() {
     };
 
     loadPillars();
-  }, [locale]);
+  }, [language]);
 
   const onClose = useCallback(() => {
     try {

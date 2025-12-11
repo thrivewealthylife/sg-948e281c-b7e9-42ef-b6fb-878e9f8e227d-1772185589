@@ -45,7 +45,7 @@ const ICON_MAP: Record<string, React.ElementType> = {
 export default function TransformationJourneysPage() {
   const { user } = useUniversalAuth();
   const router = useRouter();
-  const { locale } = useI18n();
+  const { language } = useI18n();
   const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
   const [startingJourney, setStartingJourney] = useState<string | null>(null);
   const [journeys, setJourneys] = useState<Journey[]>([]);
@@ -56,8 +56,8 @@ export default function TransformationJourneysPage() {
     const loadJourneys = async () => {
       try {
         const data = await transformationJourneysService.getActive();
-        // Translate journeys based on current locale
-        const translatedJourneys = contentTranslationService.translateJourneys(data, locale);
+        // Translate journeys based on current language
+        const translatedJourneys = contentTranslationService.translateJourneys(data, language);
         setJourneys(translatedJourneys);
       } catch (error) {
         console.error("Failed to load transformation journeys:", error);
@@ -67,7 +67,7 @@ export default function TransformationJourneysPage() {
     };
 
     loadJourneys();
-  }, [locale]);
+  }, [language]);
 
   const getJourneyTitle = (journeyName: string): string => {
     switch (journeyName) {

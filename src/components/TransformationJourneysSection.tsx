@@ -51,7 +51,7 @@ interface TransformationJourneysSectionProps {
 export function TransformationJourneysSection({ onStartJourney }: TransformationJourneysSectionProps) {
   const { user } = useUniversalAuth();
   const router = useRouter();
-  const { t, formatNumber, locale } = useI18n();
+  const { t, formatNumber, language } = useI18n();
   const [journeys, setJourneys] = useState<Journey[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedJourney, setSelectedJourney] = useState<Journey | null>(null);
@@ -65,8 +65,8 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
       try {
         // Only fetch active journeys for display
         const activeJourneys = await transformationJourneysService.getActive();
-        // Translate journeys based on current locale
-        const translatedJourneys = contentTranslationService.translateJourneys(activeJourneys, locale);
+        // Translate journeys based on current language
+        const translatedJourneys = contentTranslationService.translateJourneys(activeJourneys, language);
         setJourneys(translatedJourneys);
       } catch (error) {
         console.error("Failed to load transformation journeys:", error);
@@ -76,7 +76,7 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
     };
 
     loadJourneys();
-  }, [locale]);
+  }, [language]);
 
   // Start journey with proper error handling and feedback
   const handleStartJourney = async (journey: Journey) => {
