@@ -30,8 +30,15 @@ export const meditationLibraryService = {
     
     if (error) throw error;
     
-    const withImages = data?.filter(item => item.image_url) || [];
-    console.log(`Meditation Library: ${data?.length || 0} total, ${withImages.length} with images`);
+    // DIAGNOSTIC: Log audio URLs to verify they're being loaded
+    const withAudio = data?.filter(item => item.audio_url) || [];
+    console.log(`📚 Meditation Library: ${data?.length || 0} total, ${withAudio.length} with audio`);
+    if (withAudio.length > 0) {
+      console.log('📚 Sample audio URLs:', withAudio.slice(0, 2).map(m => ({ 
+        title: m.title, 
+        audio_url: m.audio_url 
+      })));
+    }
     
     return data as MeditationItem[];
   },
@@ -112,8 +119,15 @@ export const affirmationLibraryService = {
     
     if (error) throw error;
     
-    const withImages = data?.filter(item => item.image_url) || [];
-    console.log(`Affirmation Library: ${data?.length || 0} total, ${withImages.length} with images`);
+    // DIAGNOSTIC: Log audio URLs to verify they're being loaded
+    const withAudio = data?.filter(item => item.audio_url) || [];
+    console.log(`📚 Affirmation Library: ${data?.length || 0} total, ${withAudio.length} with audio`);
+    if (withAudio.length > 0) {
+      console.log('📚 Sample audio URLs:', withAudio.slice(0, 2).map(m => ({ 
+        title: m.title, 
+        audio_url: m.audio_url 
+      })));
+    }
     
     return (data as AffirmationItem[]) || [];
   },
@@ -363,8 +377,15 @@ export const gratitudeLibraryService = {
     
     if (error) throw error;
     
-    const withImages = data?.filter(item => item.image_url) || [];
-    console.log(`Gratitude Library: ${data?.length || 0} total, ${withImages.length} with images`);
+    // DIAGNOSTIC: Log audio URLs to verify they're being loaded
+    const withAudio = data?.filter(item => item.audio_url) || [];
+    console.log(`📚 Gratitude Library: ${data?.length || 0} total, ${withAudio.length} with audio`);
+    if (withAudio.length > 0) {
+      console.log('📚 Sample audio URLs:', withAudio.slice(0, 2).map(g => ({ 
+        prompt: g.prompt, 
+        audio_url: g.audio_url 
+      })));
+    }
     
     return data as GratitudeItem[];
   },
@@ -441,8 +462,15 @@ export const shortsLibraryService = {
 
     if (error) throw error;
 
-    const withImages = data?.filter((item) => item.image_url) || [];
-    console.log(`Shorts Library: ${data?.length || 0} total, ${withImages.length} with images`);
+    // DIAGNOSTIC: Log audio URLs to verify they're being loaded
+    const withAudio = data?.filter(item => item.video_url) || [];
+    console.log(`📚 Shorts Library: ${data?.length || 0} total, ${withAudio.length} with audio`);
+    if (withAudio.length > 0) {
+      console.log('📚 Sample video URLs:', withAudio.slice(0, 2).map(m => ({ 
+        title: m.title, 
+        video_url: m.video_url 
+      })));
+    }
 
     return (data as ShortItem[]) || [];
   },
