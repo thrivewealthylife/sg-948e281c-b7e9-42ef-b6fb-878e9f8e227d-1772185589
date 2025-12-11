@@ -91,14 +91,11 @@ export default function HomePage() {
     setMounted(true);
   }, []);
 
-  // FIXED: Simplified redirect logic - only redirect if auth is done and no user
+  // FIXED: Redirect non-authenticated users to onboarding (landing page)
   useEffect(() => {
-    // Wait for auth to complete
     if (authLoading) return;
     
-    // If no user after auth completes, redirect to onboarding
     if (!user) {
-      console.log("[HomePage] No user found, redirecting to onboarding");
       router.replace("/onboarding");
     }
   }, [user, authLoading, router]);

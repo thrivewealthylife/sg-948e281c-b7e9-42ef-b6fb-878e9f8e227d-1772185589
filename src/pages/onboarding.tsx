@@ -8,6 +8,7 @@ import { pillarsService } from "@/services/pillarsService";
 import type { Pillar } from "@/services/pillarsService";
 import { useRouter } from "next/router";
 import { MessageCircle, Brain, Sparkles, Target, Zap, Heart } from "lucide-react";
+import { useUniversalAuth } from "@/hooks/use-universal-auth";
 
 const pillarDetails: { [key: string]: { image: string; subtitle: string; color: string } } = {
   "Master Your Mind": {
@@ -66,11 +67,21 @@ const aiCoachFeatures = [
 ];
 
 export default function OnboardingPage() {
+  const { user, loading: authLoading } = useUniversalAuth();
   const [pillars, setPillars] = useState<Pillar[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [showAICoach, setShowAICoach] = useState(false);
   const router = useRouter();
+
+  // FIXED: Redirect authenticated users to homepage
+  useEffect(() => {
+    if (authLoading) return;
+    
+    if (user) {
+      router.replace("/");
+    }
+  }, [user, authLoading, router]);
 
   useEffect(() => {
     setIsLoading(true);
@@ -102,17 +113,33 @@ export default function OnboardingPage() {
   }, [pillars.length]);
 
   const handleGetStarted = () => {
-    // Navigate to registration
     router.push("/register");
   };
 
   const handleLogin = () => {
-    // Navigate to login - use push for proper navigation
     router.push("/login");
   };
 
+  // Show loading while checking auth
+  if (authLoading) {
+    return (
+      <div className="fixed inset-0 bg-background flex items-center justify-center">
+        <div className="w-16 h-16 border-4 border-dashed rounded-full animate-spin border-brand-primary"></div>
+      </div>
+    );
+  }
+
+  // If user is authenticated, show nothing (redirect happening)
+  if (user) {
+    return null;
+  }
+
   if (isLoading) {
-    return <div className="fixed inset-0 bg-background flex items-center justify-center"><div className="w-16 h-16 border-4 border-dashed rounded-full animate-spin border-brand-primary"></div></div>;
+    return (
+      <div className="fixed inset-0 bg-background flex items-center justify-center">
+        <div className="w-16 h-16 border-4 border-dashed rounded-full animate-spin border-brand-primary"></div>
+      </div>
+    );
   }
 
   const currentPillar = pillars[currentSlide];
