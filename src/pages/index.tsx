@@ -92,21 +92,28 @@ export default function HomePage() {
     setMounted(true);
   }, []);
 
-  // Improved redirect logic with timeout protection
+  // IMMEDIATE redirect to onboarding if no user - don't wait for auth
   useEffect(() => {
-    // Only redirect if auth is done loading AND we have no user
-    if (!authLoading && !user && !redirecting) {
-      console.log("[HomePage] No user found after auth loaded, redirecting to onboarding");
-      setRedirecting(true);
+    // Check immediately on mount - if no user in localStorage, redirect instantly
+    if (typeof window !== 'undefined') {
+      const hasAuthSession = localStorage.getItem('sb-access-token') || 
+                            localStorage.getItem('fb-access-token') || 
+                            sessionStorage.getItem('sb-access-token') ||
+                            sessionStorage.getItem('fb-access-token');
       
-      // Add small delay to prevent flash
-      const timer = setTimeout(() => {
+      if (!hasAuthSession && !authLoading) {
+        console.log("[HomePage] No auth session found, redirecting to onboarding immediately");
         router.replace("/onboarding");
-      }, 100);
-
-      return () => clearTimeout(timer);
+        return;
+      }
     }
-  }, [authLoading, user, router, redirecting]);
+
+    // Secondary check: if auth is done loading and still no user
+    if (!authLoading && !user) {
+      console.log("[HomePage] Auth complete but no user, redirecting to onboarding");
+      router.replace("/onboarding");
+    }
+  }, [user, authLoading, router]);
 
   // Load data with timeout protection
   useEffect(() => {
@@ -346,8 +353,8 @@ export default function HomePage() {
     };
   };
 
-  // Show minimal loading only during auth
-  if (authLoading || redirecting) {
+  // Show minimal loading only during initial auth check
+  if (authLoading) {
     return (
       <AppLayout>
         <div className="container max-w-7xl mx-auto px-3 py-5 space-y-8">
@@ -360,16 +367,7 @@ export default function HomePage() {
 
   // If no user and not loading, show nothing (redirect will happen)
   if (!user) {
-    return (
-      <AppLayout>
-        <div className="container max-w-7xl mx-auto px-3 py-5 flex items-center justify-center min-h-[60vh]">
-          <div className="text-center space-y-4">
-            <Loader2 className="h-8 w-8 animate-spin mx-auto text-brand-primary" />
-            <p className="text-muted-foreground">{t('common.loading', "Loading...")}</p>
-          </div>
-        </div>
-      </AppLayout>
-    );
+    return null; // Don't show anything - redirect is happening
   }
 
   const greeting = getGreeting();

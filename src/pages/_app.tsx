@@ -20,11 +20,11 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     console.log("[AuthInitializer] Starting non-blocking auth initialization...");
     
-    // Set a timeout to ensure we don't wait forever
+    // Reduce timeout to 1 second for faster initial experience
     const timeout = setTimeout(() => {
       console.warn("[AuthInitializer] Auth initialization timed out, continuing anyway");
       setAuthReady(true);
-    }, 3000); // 3 second max wait
+    }, 1000); // Reduced from 3s to 1s
     
     // Run initialization in background without blocking
     initializeAuth()
@@ -33,9 +33,11 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
         clearTimeout(timeout);
         setAuthReady(true);
         // Start preloading resources once auth is settled
-        requestIdleCallback(() => {
-          initializePreloading();
-        });
+        if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+          requestIdleCallback(() => {
+            initializePreloading();
+          });
+        }
       })
       .catch((error: any) => {
         console.error("[AuthInitializer] Initialization failed:", error);
@@ -46,7 +48,7 @@ function AuthInitializer({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(timeout);
   }, []);
 
-  // Render children immediately - let UniversalAuthProvider handle loading states
+  // Render children immediately - don't wait for auth
   return <>{children}</>;
 }
 

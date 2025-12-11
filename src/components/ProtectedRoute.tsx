@@ -60,7 +60,7 @@ export function ProtectedRoute({ children, requiredRole, requiresSubscription = 
 
       setCheckingAccess(true);
 
-      // Set timeout to prevent infinite checking
+      // Reduce timeout from 5s to 2s for faster response
       const timeout = setTimeout(() => {
         console.warn("[ProtectedRoute] Access check timed out");
         setCheckingAccess(false);
@@ -68,7 +68,7 @@ export function ProtectedRoute({ children, requiredRole, requiresSubscription = 
         if (!user || !profile) {
           router.replace("/login");
         }
-      }, 5000);
+      }, 2000); // Reduced from 5000ms to 2000ms
 
       try {
         // 🚀 SUPER ADMIN BYPASS
@@ -148,10 +148,11 @@ export function ProtectedRoute({ children, requiredRole, requiresSubscription = 
     }
   }, [profile?.id, user?.id]);
 
+  // Show minimal loading spinner
   if (authLoading || checkingAccess || !checkComplete) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        <Loader2 className="h-12 w-12 animate-spin text-primary" />
       </div>
     );
   }
