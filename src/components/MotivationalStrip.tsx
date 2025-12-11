@@ -126,34 +126,34 @@ export function MotivationalStrip({
       >
         <CardContent className="p-4 md:p-6">
           <div className="space-y-4">
-            <div className="flex items-start gap-4">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex-1">
-                    <p className="text-lg md:text-xl font-bold text-foreground leading-relaxed">
-                      {displayedText}
-                      {isTyping && (
-                        <span className="inline-block w-0.5 h-5 ml-1 bg-purple-600 animate-pulse" />
-                      )}
-                    </p>
-                  </div>
-                  
-                  <Button 
-                    variant="ghost" 
-                    size="sm"
-                    className="hidden md:flex items-center gap-1 text-muted-foreground group-hover:text-purple-600 transition-colors"
-                  >
-                    <span className="text-xs">{t('milestones.viewStats')}</span>
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                </div>
-
-                {!isTyping && (
-                  <p className="text-sm text-muted-foreground mt-2 animate-in fade-in slide-in-from-bottom-2 duration-500">
-                    {milestone.nextMilestone}
+            {/* FIXED: Better responsive layout with proper text wrapping */}
+            <div className="flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1 min-w-0">
+                  <p className="text-lg md:text-xl font-bold text-foreground leading-relaxed break-words">
+                    {displayedText}
+                    {isTyping && (
+                      <span className="inline-block w-0.5 h-5 ml-1 bg-purple-600 animate-pulse" />
+                    )}
                   </p>
-                )}
+                </div>
+                
+                {/* FIXED: Button moved to separate row on mobile */}
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  className="hidden md:flex items-center gap-1 text-muted-foreground group-hover:text-purple-600 transition-colors flex-shrink-0"
+                >
+                  <span className="text-xs whitespace-nowrap">{t('milestones.viewStats')}</span>
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
               </div>
+
+              {!isTyping && (
+                <p className="text-sm text-muted-foreground animate-in fade-in slide-in-from-bottom-2 duration-500 break-words">
+                  {milestone.nextMilestone}
+                </p>
+              )}
             </div>
 
             {!isTyping && (
@@ -180,7 +180,8 @@ export function MotivationalStrip({
               </div>
             )}
 
-            <div className="md:hidden flex justify-end">
+            {/* FIXED: Mobile button centered below content */}
+            <div className="md:hidden flex justify-center pt-2">
               <Button 
                 variant="ghost" 
                 size="sm"
