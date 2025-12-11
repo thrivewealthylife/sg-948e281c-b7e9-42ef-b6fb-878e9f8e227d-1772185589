@@ -209,10 +209,10 @@ export function Navigation() {
                           >
                             <Button 
                               variant="ghost" 
-                              className="w-full justify-start gap-3 h-12"
+                              className="w-full justify-start gap-3 h-12 px-3"
                             >
-                              <Icon className="w-5 h-5" />
-                              <span className="font-medium">{item.label}</span>
+                              <Icon className="w-5 h-5 shrink-0" />
+                              <span className="font-medium text-left break-words flex-1 min-w-0">{item.label}</span>
                             </Button>
                           </Link>
                         );
