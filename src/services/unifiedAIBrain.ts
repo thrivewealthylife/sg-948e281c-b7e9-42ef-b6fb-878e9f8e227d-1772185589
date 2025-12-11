@@ -4,6 +4,7 @@ import { pillarAgentService } from "./pillarAgentService";
 import { getCourseContextForPillar, buildGroundingSystemPrompt } from "./aiGroundingService";
 import { masterAgentService } from "./masterAgentService";
 import { tokenLimitService, estimateTokenCount, calculateMessageTokens } from "./tokenLimitService";
+import { meditationRecommenderService, type UserNeed } from "./meditationRecommenderService";
 
 /**
  * Voice Mode Mapping - Routes AI tasks to appropriate voice contexts
@@ -537,7 +538,7 @@ class UnifiedAIBrain {
       temperature?: number;
       useStreaming?: boolean;
       onChunk?: (chunk: string) => void;
-      language?: 'en' | 'fr' | 'es' | 'ar'; // NEW: User's language
+      language?: 'en' | 'fr' | 'es' | 'ar';
     }
   ): Promise<AIBrainResponse> {
     const { task, pillarSlug, requiresGrounding } = taskDetection;
@@ -567,6 +568,107 @@ class UnifiedAIBrain {
             recommendedPracticeTitle: recommendedPractice.title,
             recommendedPracticeType: recommendedPractice.category
           },
+        };
+      }
+    }
+
+    // 🎯 NEW: Enhanced meditation handling with smart recommendations
+    if (task === "meditation") {
+      console.log("[AIBrain] 🧘 Handling meditation request...");
+      
+      // Build recommendation context
+      const timeOfDay = meditationRecommenderService.getCurrentTimeOfDay();
+      
+      const recommendationContext = {
+        userId: memoryContext.userId,
+        currentMood: memoryContext.userProfile?.recentPractices?.[0], // Latest mood if available
+        conversationHistory: memoryContext.conversationHistory.map(m => m.content),
+        timeOfDay,
+        explicitNeed: this.detectExplicitNeed(message)
+      };
+      
+      console.log("[AIBrain] 🎯 Recommendation context:", {
+        timeOfDay,
+        explicitNeed: recommendationContext.explicitNeed,
+        hasMood: !!recommendationContext.currentMood
+      });
+      
+      try {
+        // Get smart recommendations
+        const recommendations = await meditationRecommenderService.getRecommendations(
+          recommendationContext
+        );
+        
+        console.log("[AIBrain] ✅ Recommendations received:", {
+          needsMoreInfo: recommendations.needsMoreInfo,
+          count: recommendations.recommendedMeditations.length,
+          reasoning: recommendations.reasoning
+        });
+        
+        // Check if we need more info from user
+        if (recommendations.needsMoreInfo) {
+          console.log("[AIBrain] ❓ Asking user for more information");
+          
+          // Mark that we're awaiting mood/need response
+          memoryContext.awaitingMeditationChoice = {
+            availableMeditations: [],
+            timestamp: new Date().toISOString(),
+            awaitingMoodResponse: true
+          };
+          
+          return {
+            message: recommendations.questionToAsk!,
+            task: 'meditation',
+            confidence: 1.0,
+            metadata: {
+              action: 'awaiting_mood_info',
+              context: recommendationContext
+            }
+          };
+        }
+        
+        // We have recommendations - show picker
+        console.log("[AIBrain] 🎨 Showing meditation picker with", recommendations.recommendedMeditations.length, "options");
+        
+        // Save to context for voice selection
+        memoryContext.awaitingMeditationChoice = {
+          availableMeditations: recommendations.recommendedMeditations.map(m => ({
+            id: m.id,
+            title: m.title,
+            duration: m.duration,
+            category: m.category,
+            imageUrl: m.image_url
+          })),
+          timestamp: new Date().toISOString()
+        };
+        
+        return {
+          message: `${recommendations.reasoning}\n\nHere are some meditations I've chosen for you. Take a look, or tell me which one you'd like.`,
+          task: 'meditation',
+          confidence: 1.0,
+          uiAction: {
+            type: 'show_meditation_picker',
+            payload: {
+              meditations: recommendations.recommendedMeditations,
+              reasoning: recommendations.reasoning,
+              detectedNeed: recommendations.detectedNeed
+            }
+          },
+          metadata: {
+            action: 'show_meditation_picker',
+            detectedNeed: recommendations.detectedNeed,
+            timeOfDay
+          }
+        };
+      } catch (error) {
+        console.error("[AIBrain] ❌ Meditation recommendation error:", error);
+        
+        // Fallback to general response
+        return {
+          message: "I'd love to guide you through a meditation. What type of meditation would you like? Something calming, energizing, or focused?",
+          task: 'meditation',
+          confidence: 0.8,
+          suggestedActions: ["Calming meditation", "Energizing meditation", "Focus meditation"]
         };
       }
     }
@@ -775,6 +877,30 @@ class UnifiedAIBrain {
         reasoning: taskDetection.reasoning
       }
     };
+  }
+
+  /**
+   * Detect explicit need from user message
+   */
+  private detectExplicitNeed(message: string): UserNeed {
+    const lower = message.toLowerCase();
+    
+    // Check for explicit need keywords
+    if (lower.includes('stress') || lower.includes('stressed')) return 'stress-relief';
+    if (lower.includes('anxiety') || lower.includes('anxious') || lower.includes('nervous')) return 'anxiety';
+    if (lower.includes('confidence') || lower.includes('self-doubt') || lower.includes('insecure')) return 'confidence';
+    if (lower.includes('self-love') || lower.includes('love myself') || lower.includes('self-worth')) return 'self-love';
+    if (lower.includes('heal') || lower.includes('healing') || lower.includes('pain')) return 'healing';
+    if (lower.includes('sleep') || lower.includes('rest') || lower.includes('insomnia')) return 'sleep';
+    if (lower.includes('energy') || lower.includes('energize') || lower.includes('tired')) return 'energy';
+    if (lower.includes('focus') || lower.includes('concentrate') || lower.includes('distract')) return 'focus';
+    if (lower.includes('relax') || lower.includes('calm') || lower.includes('unwind')) return 'relaxation';
+    if (lower.includes('grief') || lower.includes('loss') || lower.includes('mourn')) return 'grief';
+    if (lower.includes('forgive') || lower.includes('resentment') || lower.includes('grudge')) return 'forgiveness';
+    if (lower.includes('grateful') || lower.includes('gratitude') || lower.includes('thankful')) return 'gratitude';
+    if (lower.includes('motivate') || lower.includes('motivation') || lower.includes('inspire')) return 'motivation';
+    
+    return 'general';
   }
 
   /**

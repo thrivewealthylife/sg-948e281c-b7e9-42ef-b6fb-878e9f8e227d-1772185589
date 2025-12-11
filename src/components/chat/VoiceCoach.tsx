@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { unifiedAIBrain } from '@/services/unifiedAIBrain';
 import { useToast } from '@/hooks/use-toast';
+import { MeditationPicker } from './MeditationPicker';
+import type { MeditationItem } from '@/services/contentLibraryService';
 
 // Voice options for UI
 const VOICE_OPTIONS = {
@@ -48,6 +50,11 @@ export function VoiceCoach() {
   const [contextSwitchAnimation, setContextSwitchAnimation] = useState(false);
   const [currentGender, setCurrentGender] = useState<'male' | 'female'>('female');
   const [suggestedPillar, setSuggestedPillar] = useState<{ suggested: string; confidence: number } | null>(null);
+  
+  // 🎯 NEW: Meditation picker state
+  const [showMeditationPicker, setShowMeditationPicker] = useState(false);
+  const [meditationOptions, setMeditationOptions] = useState<MeditationItem[]>([]);
+  const [meditationReasoning, setMeditationReasoning] = useState<string>('');
   
   const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -95,6 +102,23 @@ export function VoiceCoach() {
     const handleAiCompleted = ({ fullText }: { fullText: string }) => {
       setMessages(prev => [...prev, { role: 'assistant', content: fullText }]);
       setAiResponse('');
+    };
+
+    // 🎯 NEW: Handle meditation metadata
+    const handleAiMetadata = (data: any) => {
+      console.log('[VoiceCoach] Received AI metadata:', data);
+      
+      // Check for meditation picker action
+      if (data.metadata?.action === 'show_meditation_picker' && data.metadata?.payload) {
+        const { meditations, reasoning } = data.metadata.payload;
+        console.log('[VoiceCoach] Showing meditation picker with', meditations?.length, 'options');
+        
+        if (meditations && Array.isArray(meditations)) {
+          setMeditationOptions(meditations);
+          setMeditationReasoning(reasoning || 'Selected meditations for you');
+          setShowMeditationPicker(true);
+        }
+      }
     };
 
     const handleAiError = (err: Error) => {
@@ -146,6 +170,8 @@ export function VoiceCoach() {
     voiceEventBus.on('ai.thinking', handleAiThinking);
     voiceEventBus.on('ai.chunk', handleAiChunk);
     voiceEventBus.on('ai.completed', handleAiCompleted);
+    // 🎯 NEW: Listen for metadata events
+    voiceEventBus.on('ai.metadata', handleAiMetadata);
     voiceEventBus.on('ai.error', handleAiError);
     voiceEventBus.on('tts.started', handleTtsStarted);
     voiceEventBus.on('playback.started', handlePlaybackStarted);
@@ -163,6 +189,7 @@ export function VoiceCoach() {
       voiceEventBus.off('ai.thinking', handleAiThinking);
       voiceEventBus.off('ai.chunk', handleAiChunk);
       voiceEventBus.off('ai.completed', handleAiCompleted);
+      voiceEventBus.off('ai.metadata', handleAiMetadata);
       voiceEventBus.off('ai.error', handleAiError);
       voiceEventBus.off('tts.started', handleTtsStarted);
       voiceEventBus.off('playback.started', handlePlaybackStarted);
@@ -283,243 +310,281 @@ export function VoiceCoach() {
     }
   };
 
+  // 🎯 NEW: Handle meditation selection
+  const handleMeditationSelect = async (meditation: MeditationItem) => {
+    console.log('[VoiceCoach] Meditation selected:', meditation.title);
+    setShowMeditationPicker(false);
+    
+    // Add user message
+    setMessages(prev => [...prev, { 
+      role: 'user', 
+      content: meditation.title 
+    }]);
+    
+    // Add AI confirmation
+    setMessages(prev => [...prev, { 
+      role: 'assistant', 
+      content: `Great choice! Starting ${meditation.title} now. Find a comfortable position and close your eyes when you're ready.`
+    }]);
+    
+    // TODO: Play meditation audio or TTS
+    // For now, just log
+    console.log('[VoiceCoach] Would play meditation:', {
+      id: meditation.id,
+      title: meditation.title,
+      hasAudio: !!meditation.audio_url
+    });
+  };
+
   return (
-    <Card className="w-full max-w-2xl mx-auto shadow-lg">
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <Volume2 className="h-6 w-6 text-primary" />
-              AI Voice Coach
-            </CardTitle>
-            <CardDescription>Have a natural conversation with your AI coach</CardDescription>
+    <>
+      <Card className="w-full max-w-2xl mx-auto shadow-lg">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <Volume2 className="h-6 w-6 text-primary" />
+                AI Voice Coach
+              </CardTitle>
+              <CardDescription>Have a natural conversation with your AI coach</CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline" className={cn("text-white transition-all duration-300", getStatusColor())}>
+                {getStatusText()}
+              </Badge>
+              
+              {/* Settings Sheet */}
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="outline" size="icon">
+                    <Settings className="h-4 w-4" />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent>
+                  <SheetHeader>
+                    <SheetTitle>Voice Coach Settings</SheetTitle>
+                    <SheetDescription>
+                      Customize your coaching experience
+                    </SheetDescription>
+                  </SheetHeader>
+                  <div className="space-y-6 py-6">
+                    {/* Voice Selection */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Voice Persona</label>
+                      <Select value={currentVoiceId} onValueChange={handleVoiceChange}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Object.values(VOICE_OPTIONS).map((voice) => (
+                            <SelectItem key={voice.id} value={voice.id}>
+                              {voice.name} - {voice.description}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground">
+                        Current: {VOICE_OPTIONS[currentVoiceId as keyof typeof VOICE_OPTIONS].name} ({currentGender})
+                      </p>
+                    </div>
+
+                    {/* Language Selection */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Language</label>
+                      <Select value={currentLanguage} onValueChange={(val) => handleLanguageChange(val as SupportedLanguage)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="en">English</SelectItem>
+                          <SelectItem value="fr">Français</SelectItem>
+                          <SelectItem value="es">Español</SelectItem>
+                          <SelectItem value="ar">العربية</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Context Selection */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Coaching Context</label>
+                      <Select value={currentContext} onValueChange={handleContextChange}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Object.values(CONTEXT_OPTIONS).map((context) => (
+                            <SelectItem key={context.id} value={context.id}>
+                              {context.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground">
+                        {CONTEXT_OPTIONS[currentContext as keyof typeof CONTEXT_OPTIONS].description}
+                      </p>
+                    </div>
+                  </div>
+                </SheetContent>
+              </Sheet>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className={cn("text-white transition-all duration-300", getStatusColor())}>
-              {getStatusText()}
+
+          {/* Context Indicators */}
+          <div className="flex flex-wrap gap-2 mt-4">
+            {/* Emotion Badge */}
+            {currentEmotion && (
+              <Badge variant="secondary" className={cn("text-white", getEmotionColor())}>
+                <Heart className="h-3 w-3 mr-1" />
+                {currentEmotion.emotion} ({Math.round(currentEmotion.confidence * 100)}%)
+              </Badge>
+            )}
+
+            {/* Language Badge */}
+            <Badge variant="secondary">
+              <Globe className="h-3 w-3 mr-1" />
+              {currentLanguage.toUpperCase()}
             </Badge>
-            
-            {/* Settings Sheet */}
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button variant="outline" size="icon">
-                  <Settings className="h-4 w-4" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent>
-                <SheetHeader>
-                  <SheetTitle>Voice Coach Settings</SheetTitle>
-                  <SheetDescription>
-                    Customize your coaching experience
-                  </SheetDescription>
-                </SheetHeader>
-                <div className="space-y-6 py-6">
-                  {/* Voice Selection */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Voice Persona</label>
-                    <Select value={currentVoiceId} onValueChange={handleVoiceChange}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.values(VOICE_OPTIONS).map((voice) => (
-                          <SelectItem key={voice.id} value={voice.id}>
-                            {voice.name} - {voice.description}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground">
-                      Current: {VOICE_OPTIONS[currentVoiceId as keyof typeof VOICE_OPTIONS].name} ({currentGender})
-                    </p>
-                  </div>
 
-                  {/* Language Selection */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Language</label>
-                    <Select value={currentLanguage} onValueChange={(val) => handleLanguageChange(val as SupportedLanguage)}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="en">English</SelectItem>
-                        <SelectItem value="fr">Français</SelectItem>
-                        <SelectItem value="es">Español</SelectItem>
-                        <SelectItem value="ar">العربية</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+            {/* Voice Badge */}
+            <Badge variant="secondary">
+              <Volume2 className="h-3 w-3 mr-1" />
+              {VOICE_OPTIONS[currentVoiceId as keyof typeof VOICE_OPTIONS]?.name || 'Unknown'}
+            </Badge>
 
-                  {/* Context Selection */}
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Coaching Context</label>
-                    <Select value={currentContext} onValueChange={handleContextChange}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.values(CONTEXT_OPTIONS).map((context) => (
-                          <SelectItem key={context.id} value={context.id}>
-                            {context.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground">
-                      {CONTEXT_OPTIONS[currentContext as keyof typeof CONTEXT_OPTIONS].description}
-                    </p>
-                  </div>
+            {/* Context Badge with Animation */}
+            <Badge 
+              variant="secondary" 
+              className={cn(
+                "transition-all duration-300",
+                contextSwitchAnimation && "ring-2 ring-primary ring-offset-2 scale-110"
+              )}
+            >
+              <Brain className="h-3 w-3 mr-1" />
+              <span className="mr-1">
+                {CONTEXT_OPTIONS[currentContext as keyof typeof CONTEXT_OPTIONS]?.icon || '💡'}
+              </span>
+              {CONTEXT_OPTIONS[currentContext as keyof typeof CONTEXT_OPTIONS]?.name || 'General'}
+            </Badge>
+          </div>
+
+          {/* Pillar Suggestion */}
+          <AnimatePresence>
+            {suggestedPillar && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="mt-2 p-3 bg-blue-50 dark:bg-blue-950 rounded-md border border-blue-200 dark:border-blue-800"
+              >
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-blue-900 dark:text-blue-100">
+                    💡 Detected topic: <strong>{suggestedPillar.suggested}</strong>
+                  </p>
+                  <Button size="sm" variant="outline" onClick={acceptPillarSuggestion}>
+                    Switch
+                  </Button>
                 </div>
-              </SheetContent>
-            </Sheet>
-          </div>
-        </div>
-
-        {/* Context Indicators */}
-        <div className="flex flex-wrap gap-2 mt-4">
-          {/* Emotion Badge */}
-          {currentEmotion && (
-            <Badge variant="secondary" className={cn("text-white", getEmotionColor())}>
-              <Heart className="h-3 w-3 mr-1" />
-              {currentEmotion.emotion} ({Math.round(currentEmotion.confidence * 100)}%)
-            </Badge>
-          )}
-
-          {/* Language Badge */}
-          <Badge variant="secondary">
-            <Globe className="h-3 w-3 mr-1" />
-            {currentLanguage.toUpperCase()}
-          </Badge>
-
-          {/* Voice Badge */}
-          <Badge variant="secondary">
-            <Volume2 className="h-3 w-3 mr-1" />
-            {VOICE_OPTIONS[currentVoiceId as keyof typeof VOICE_OPTIONS]?.name || 'Unknown'}
-          </Badge>
-
-          {/* Context Badge with Animation */}
-          <Badge 
-            variant="secondary" 
-            className={cn(
-              "transition-all duration-300",
-              contextSwitchAnimation && "ring-2 ring-primary ring-offset-2 scale-110"
-            )}
-          >
-            <Brain className="h-3 w-3 mr-1" />
-            <span className="mr-1">
-              {CONTEXT_OPTIONS[currentContext as keyof typeof CONTEXT_OPTIONS]?.icon || '💡'}
-            </span>
-            {CONTEXT_OPTIONS[currentContext as keyof typeof CONTEXT_OPTIONS]?.name || 'General'}
-          </Badge>
-        </div>
-
-        {/* Pillar Suggestion */}
-        <AnimatePresence>
-          {suggestedPillar && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="mt-2 p-3 bg-blue-50 dark:bg-blue-950 rounded-md border border-blue-200 dark:border-blue-800"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-blue-900 dark:text-blue-100">
-                  💡 Detected topic: <strong>{suggestedPillar.suggested}</strong>
-                </p>
-                <Button size="sm" variant="outline" onClick={acceptPillarSuggestion}>
-                  Switch
-                </Button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </CardHeader>
-      
-      <CardContent className="space-y-6">
-        {/* Messages Area */}
-        <ScrollArea className="h-[400px] w-full rounded-md border p-4 bg-slate-50 dark:bg-slate-900/50">
-          <div className="flex flex-col gap-4">
-            {messages.length === 0 && !aiResponse && (
-              <div className="text-center text-muted-foreground py-10">
-                <p>Tap the microphone to start talking.</p>
-                <p className="text-sm mt-2">Your AI coach is ready to help you thrive!</p>
-              </div>
-            )}
-            
-            {messages.map((msg, idx) => (
-              <motion.div
-                key={idx}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className={cn(
-                  "flex w-max max-w-[80%] flex-col gap-2 rounded-lg px-3 py-2 text-sm",
-                  msg.role === "user"
-                    ? "ml-auto bg-primary text-primary-foreground"
-                    : "bg-muted"
-                )}
-              >
-                {msg.content}
-              </motion.div>
-            ))}
-            
-            {/* Streaming Response */}
-            {aiResponse && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="flex w-max max-w-[80%] flex-col gap-2 rounded-lg px-3 py-2 text-sm bg-muted"
-              >
-                <span className="flex gap-1">
-                  {aiResponse}
-                  <span className="w-1.5 h-4 bg-primary/50 animate-pulse inline-block ml-1"/>
-                </span>
               </motion.div>
             )}
-            
-            <div ref={messagesEndRef} />
-          </div>
-        </ScrollArea>
-
-        {/* Error Display */}
-        <AnimatePresence>
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="flex items-center gap-2 text-destructive bg-destructive/10 p-3 rounded-md text-sm"
-            >
-              <AlertCircle className="h-4 w-4" />
-              {error}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Controls */}
-        <div className="flex justify-center pt-2">
-          <Button
-            size="lg"
-            variant={isRecording ? "destructive" : "default"}
-            className={cn(
-              "rounded-full h-16 w-16 shadow-xl transition-all duration-300 transform hover:scale-105", 
-              isRecording && "ring-4 ring-destructive/30"
-            )}
-            onClick={toggleRecording}
-          >
-            {isRecording ? (
-              <MicOff className="h-8 w-8" />
-            ) : status === 'thinking' || status === 'speaking' ? (
-              <Loader2 className="h-8 w-8 animate-spin" />
-            ) : (
-              <Mic className="h-8 w-8" />
-            )}
-          </Button>
-        </div>
+          </AnimatePresence>
+        </CardHeader>
         
-        <div className="text-center text-xs text-muted-foreground">
-          {isRecording ? "Tap to stop recording" : "Tap to speak"}
-        </div>
-      </CardContent>
-    </Card>
+        <CardContent className="space-y-6">
+          {/* Messages Area */}
+          <ScrollArea className="h-[400px] w-full rounded-md border p-4 bg-slate-50 dark:bg-slate-900/50">
+            <div className="flex flex-col gap-4">
+              {messages.length === 0 && !aiResponse && (
+                <div className="text-center text-muted-foreground py-10">
+                  <p>Tap the microphone to start talking.</p>
+                  <p className="text-sm mt-2">Your AI coach is ready to help you thrive!</p>
+                </div>
+              )}
+              
+              {messages.map((msg, idx) => (
+                <motion.div
+                  key={idx}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className={cn(
+                    "flex w-max max-w-[80%] flex-col gap-2 rounded-lg px-3 py-2 text-sm",
+                    msg.role === "user"
+                      ? "ml-auto bg-primary text-primary-foreground"
+                      : "bg-muted"
+                  )}
+                >
+                  {msg.content}
+                </motion.div>
+              ))}
+              
+              {/* Streaming Response */}
+              {aiResponse && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="flex w-max max-w-[80%] flex-col gap-2 rounded-lg px-3 py-2 text-sm bg-muted"
+                >
+                  <span className="flex gap-1">
+                    {aiResponse}
+                    <span className="w-1.5 h-4 bg-primary/50 animate-pulse inline-block ml-1"/>
+                  </span>
+                </motion.div>
+              )}
+              
+              <div ref={messagesEndRef} />
+            </div>
+          </ScrollArea>
+
+          {/* Error Display */}
+          <AnimatePresence>
+            {error && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="flex items-center gap-2 text-destructive bg-destructive/10 p-3 rounded-md text-sm"
+              >
+                <AlertCircle className="h-4 w-4" />
+                {error}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Controls */}
+          <div className="flex justify-center pt-2">
+            <Button
+              size="lg"
+              variant={isRecording ? "destructive" : "default"}
+              className={cn(
+                "rounded-full h-16 w-16 shadow-xl transition-all duration-300 transform hover:scale-105", 
+                isRecording && "ring-4 ring-destructive/30"
+              )}
+              onClick={toggleRecording}
+            >
+              {isRecording ? (
+                <MicOff className="h-8 w-8" />
+              ) : status === 'thinking' || status === 'speaking' ? (
+                <Loader2 className="h-8 w-8 animate-spin" />
+              ) : (
+                <Mic className="h-8 w-8" />
+              )}
+            </Button>
+          </div>
+          
+          <div className="text-center text-xs text-muted-foreground">
+            {isRecording ? "Tap to stop recording" : "Tap to speak"}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* 🎯 NEW: Meditation Picker Overlay */}
+      {showMeditationPicker && (
+        <MeditationPicker
+          meditations={meditationOptions}
+          reasoning={meditationReasoning}
+          onSelect={handleMeditationSelect}
+          onClose={() => setShowMeditationPicker(false)}
+        />
+      )}
+    </>
   );
 }
