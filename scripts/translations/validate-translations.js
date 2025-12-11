@@ -27,6 +27,9 @@ let hasErrors = false;
  */
 function validateJSON(filePath) {
   try {
+    if (!fs.existsSync(filePath)) {
+      return { valid: false, error: 'File not found' };
+    }
     const content = fs.readFileSync(filePath, 'utf8');
     JSON.parse(content);
     return { valid: true };
@@ -188,6 +191,12 @@ function main() {
     console.log('🔍 Validating translation files...\n');
     console.log(`Languages: ${LANGUAGES.join(', ')}`);
     
+    // Check if locales directory exists
+    if (!fs.existsSync(LOCALES_DIR)) {
+      console.error(`❌ Locales directory not found: ${LOCALES_DIR}`);
+      process.exit(1);
+    }
+    
     // Get all namespaces from English
     const enDir = path.join(LOCALES_DIR, 'en');
     
@@ -215,8 +224,14 @@ function main() {
     }
   } catch (error) {
     console.error('Fatal error:', error.message);
+    console.error(error.stack);
     process.exit(1);
   }
 }
 
-main();
+// Run if executed directly
+if (require.main === module) {
+  main();
+}
+
+module.exports = { validateJSON, extractPlaceholders, getAllKeys, validateNamespace };

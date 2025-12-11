@@ -25,10 +25,14 @@ const BASE_LANGUAGE = 'en';
  */
 function loadJSON(filePath) {
   try {
+    if (!fs.existsSync(filePath)) {
+      console.warn(`File not found: ${filePath}`);
+      return null;
+    }
     const content = fs.readFileSync(filePath, 'utf8');
     return JSON.parse(content);
   } catch (error) {
-    console.error(`Error loading ${filePath}:`, error.message);
+    console.error(`Error loading ${filePath}: ${error.message}`);
     return null;
   }
 }
@@ -38,10 +42,14 @@ function loadJSON(filePath) {
  */
 function saveJSON(filePath, data) {
   try {
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
     fs.writeFileSync(filePath, JSON.stringify(data, null, 2) + '\n', 'utf8');
     return true;
   } catch (error) {
-    console.error(`Error saving ${filePath}:`, error.message);
+    console.error(`Error saving ${filePath}: ${error.message}`);
     return false;
   }
 }
@@ -65,7 +73,7 @@ function getNamespaceFiles(language) {
         path: path.join(langDir, file)
       }));
   } catch (error) {
-    console.error(`Error reading directory ${langDir}:`, error.message);
+    console.error(`Error reading directory ${langDir}: ${error.message}`);
     return [];
   }
 }
@@ -75,6 +83,8 @@ function getNamespaceFiles(language) {
  */
 function deepMerge(target, source, prefix = '') {
   const missing = [];
+  
+  if (!source || typeof source !== 'object') return missing;
   
   Object.keys(source).forEach(key => {
     const fullKey = prefix ? `${prefix}.${key}` : key;
@@ -180,12 +190,18 @@ function main() {
     console.log(`   Base language: ${BASE_LANGUAGE}`);
     console.log(`   Target languages: ${LANGUAGES.filter(l => l !== BASE_LANGUAGE).join(', ')}`);
     
+    // Check if locales directory exists
+    if (!fs.existsSync(LOCALES_DIR)) {
+      console.error(`❌ Locales directory not found: ${LOCALES_DIR}`);
+      process.exit(1);
+    }
+    
     // Get all namespaces from base language
     const namespaces = getNamespaceFiles(BASE_LANGUAGE);
     
     if (namespaces.length === 0) {
       console.error('❌ No namespace files found in base language');
-      return;
+      process.exit(1);
     }
     
     console.log(`   Namespaces: ${namespaces.map(n => n.name).join(', ')}`);
@@ -202,8 +218,14 @@ function main() {
     }
   } catch (error) {
     console.error('Fatal error:', error.message);
+    console.error(error.stack);
     process.exit(1);
   }
 }
 
-main();
+// Run if executed directly
+if (require.main === module) {
+  main();
+}
+
+module.exports = { loadJSON, saveJSON, deepMerge, syncNamespace };

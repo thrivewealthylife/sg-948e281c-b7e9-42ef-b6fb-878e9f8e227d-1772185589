@@ -1,357 +1,214 @@
 # Translation Management Scripts
 
-Professional translation workflow tools for Thrive Wealthy Life.
+This directory contains utilities for managing translations across multiple languages.
 
 ## Available Scripts
 
-### 1. Extract Translation Keys
+### 1. Extract Keys (`extract-keys.js`)
 
-Scans your codebase and extracts all translation keys used in `t()` calls.
+Scans the codebase for translation keys used in `t()` calls and compares them with available translations.
 
+**Usage:**
 ```bash
-# Show all keys (used, missing, unused)
+# Show all missing and unused keys
 node scripts/translations/extract-keys.js
 
-# Show only missing keys
+# Show only missing keys (used in code but not translated)
 node scripts/translations/extract-keys.js --missing
 
-# Show only unused keys
+# Show only unused keys (translated but not used in code)
 node scripts/translations/extract-keys.js --unused
 ```
 
-**Use Cases:**
-- Find translation keys used in code but missing from translation files
-- Identify unused translations that can be removed
-- Audit before deployment
+**What it does:**
+- Scans all `.ts` and `.tsx` files in the `src` directory
+- Extracts translation keys from `t()` function calls
+- Compares with keys in `src/locales/en/*.json` files
+- Reports missing and unused translation keys
 
----
+### 2. Sync Translations (`sync-translations.js`)
 
-### 2. Sync Translations
+Synchronizes translation files across all languages, ensuring all languages have the same structure.
 
-Synchronizes translation files across all languages based on English (base language).
-
+**Usage:**
 ```bash
-# Dry run (preview changes without modifying files)
+# Preview changes without modifying files
 node scripts/translations/sync-translations.js --dry-run
 
-# Apply changes
+# Apply synchronization
 node scripts/translations/sync-translations.js
 ```
 
 **What it does:**
-- Creates missing namespace files in other languages
-- Adds missing keys with `[MISSING: key]` placeholders
-- Maintains nested structure consistency
-- Preserves existing translations
+- Uses English (`en`) as the base language
+- Checks all target languages (`fr`, `es`, `ar`)
+- Adds missing keys with `[MISSING: key.path]` placeholders
+- Creates missing language files if needed
+- Maintains nested object structure
 
-**Use Cases:**
-- After adding new keys to English translations
-- Before sending to translators
-- After adding a new language
+### 3. Validate Translations (`validate-translations.js`)
 
----
+Validates translation files for consistency and correctness.
 
-### 3. Validate Translations
-
-Validates all translation files for common issues.
-
+**Usage:**
 ```bash
 node scripts/translations/validate-translations.js
 ```
 
-**Checks for:**
-- ✅ Valid JSON syntax
-- ✅ Missing keys in non-English languages
-- ✅ Extra keys not in base language
-- ✅ Placeholder consistency ({{count}} must match across languages)
-- ✅ Structure consistency
+**What it does:**
+- Validates JSON syntax in all translation files
+- Checks for missing keys in each language
+- Identifies extra keys not present in base language
+- Validates placeholder consistency (e.g., `{{count}}`, `{{name}}`)
+- Reports structural inconsistencies
 
-**Use Cases:**
-- Before committing translation changes
-- CI/CD validation
-- After receiving translations from translators
+## NPM Scripts
 
----
+These scripts are also available as npm commands (configured in `package.json`):
+
+```bash
+# Extract translation keys
+npm run translations:extract
+
+# Sync translations across languages
+npm run translations:sync
+
+# Validate all translation files
+npm run translations:validate
+
+# Run extract + validate together
+npm run translations:check
+```
 
 ## Workflow
 
-### Adding New Features
+### Adding New Translation Keys
 
-1. **Add English translations first:**
+1. **Add the key to English** (`src/locales/en/common.json` or appropriate namespace):
    ```json
-   // src/locales/en/exercises.json
    {
-     "breathwork": {
-       "title": "Breathwork",
-       "description": "Breathing exercises"
+     "myFeature": {
+       "title": "My Feature Title",
+       "description": "Feature description here"
      }
    }
    ```
 
-2. **Sync to other languages:**
+2. **Sync to other languages**:
    ```bash
-   node scripts/translations/sync-translations.js
-   ```
-   
-   This creates placeholders in FR, ES, AR:
-   ```json
-   {
-     "breathwork": {
-       "title": "[MISSING: breathwork.title]",
-       "description": "[MISSING: breathwork.description]"
-     }
-   }
+   npm run translations:sync
    ```
 
-3. **Send to translators:**
-   - Search for `[MISSING:` in translation files
-   - Extract these keys and send to translators
-   - Or use a translation management service (see below)
+3. **Translate the placeholders**:
+   Open each language file and replace `[MISSING: ...]` with actual translations.
 
-4. **Validate before commit:**
+4. **Validate**:
    ```bash
-   node scripts/translations/validate-translations.js
+   npm run translations:validate
    ```
 
----
+### Removing Unused Keys
 
-### Removing Unused Translations
-
-1. **Find unused keys:**
+1. **Find unused keys**:
    ```bash
-   node scripts/translations/extract-keys.js --unused
+   npm run translations:extract -- --unused
    ```
 
-2. **Review and remove manually** (automated cleanup not recommended - keys might be used dynamically)
+2. **Remove from all language files**:
+   Manually remove the identified keys from all JSON files.
 
----
-
-### Adding a New Language
-
-1. **Create language directory:**
+3. **Validate**:
    ```bash
-   mkdir src/locales/de  # German
+   npm run translations:validate
    ```
 
-2. **Add language to config:**
-   ```typescript
-   // src/lib/i18n.ts
-   export const supportedLanguages = ["en", "fr", "es", "ar", "de"];
-   
-   export const languageConfig = {
-     de: { nativeName: "Deutsch", dir: "ltr" }
-   };
-   ```
+## Translation File Structure
 
-3. **Sync translations:**
-   ```bash
-   node scripts/translations/sync-translations.js
-   ```
-
-4. **Update languages in scripts:**
-   ```javascript
-   // scripts/translations/*.js
-   const LANGUAGES = ['en', 'fr', 'es', 'ar', 'de'];
-   ```
-
----
-
-## CI/CD Integration
-
-### GitHub Actions Example
-
-```yaml
-# .github/workflows/translations.yml
-name: Validate Translations
-
-on:
-  pull_request:
-    paths:
-      - 'src/locales/**'
-  push:
-    branches:
-      - main
-
-jobs:
-  validate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
-        with:
-          node-version: '18'
-      
-      - name: Install dependencies
-        run: npm ci
-      
-      - name: Extract translation keys
-        run: node scripts/translations/extract-keys.js
-        env:
-          CI: true  # Exit with error if missing keys found
-      
-      - name: Validate translations
-        run: node scripts/translations/validate-translations.js
+```
+src/locales/
+├── en/           # English (base language)
+│   ├── common.json
+│   ├── auth.json
+│   └── ...
+├── fr/           # French
+│   ├── common.json
+│   └── ...
+├── es/           # Spanish
+│   └── ...
+└── ar/           # Arabic
+    └── ...
 ```
 
----
+## Placeholder Format
 
-## Translation Management Services (Optional)
-
-For professional translation workflows, consider these services:
-
-### **1. Lokalise** (Recommended)
-- **Best for:** Teams with professional translators
-- **Features:**
-  - Automatic sync with GitHub
-  - Translation memory
-  - Machine translation suggestions
-  - Translator collaboration
-  - Quality assurance checks
-- **Pricing:** Free for open source, $120/month for teams
-- **Setup:** https://lokalise.com/
-
-### **2. Crowdin**
-- **Best for:** Open source projects, community translations
-- **Features:**
-  - Free for open source
-  - Community translation platform
-  - GitHub integration
-  - Translation suggestions
-- **Pricing:** Free for open source, $40/month for small teams
-- **Setup:** https://crowdin.com/
-
-### **3. POEditor**
-- **Best for:** Simple projects, budget-conscious teams
-- **Features:**
-  - Simple interface
-  - API access
-  - Translation memory
-  - Version control
-- **Pricing:** Free for 1 project, $19/month for 5 projects
-- **Setup:** https://poeditor.com/
-
----
-
-## Manual Translation Workflow
-
-If using manual translation:
-
-1. **Export keys to CSV/JSON:**
-   ```bash
-   node scripts/translations/extract-keys.js > keys.txt
-   ```
-
-2. **Share with translators:**
-   - Google Sheets (create from JSON)
-   - Excel files
-   - Direct JSON file access
-
-3. **Import translations:**
-   - Update JSON files manually
-   - Or write a custom import script
-
-4. **Validate:**
-   ```bash
-   node scripts/translations/validate-translations.js
-   ```
-
----
-
-## Best Practices
-
-### ✅ DO:
-- Always add English translations first
-- Run sync before sending to translators
-- Validate before committing
-- Use descriptive key names: `exercises.meditation.beginnerTip`
-- Keep similar features in same namespace
-- Use placeholders for dynamic content: `{{count}}`
-
-### ❌ DON'T:
-- Don't hardcode strings in components
-- Don't use generic keys: `text1`, `label2`
-- Don't translate in non-English files first
-- Don't manually copy keys between languages (use sync script)
-- Don't commit untranslated `[MISSING:]` placeholders to production
-
----
-
-## NPM Scripts (Add to package.json)
+Use double curly braces for dynamic values:
 
 ```json
 {
-  "scripts": {
-    "i18n:extract": "node scripts/translations/extract-keys.js",
-    "i18n:sync": "node scripts/translations/sync-translations.js",
-    "i18n:validate": "node scripts/translations/validate-translations.js",
-    "i18n:check": "npm run i18n:extract && npm run i18n:validate"
-  }
+  "greeting": "Hello, {{name}}!",
+  "itemCount": "{{count}} items",
+  "progress": "{{current}} of {{total}}"
 }
 ```
 
-Usage:
-```bash
-npm run i18n:extract   # Find missing/unused keys
-npm run i18n:sync      # Sync translations
-npm run i18n:validate  # Validate all files
-npm run i18n:check     # Full audit
+## Pluralization
+
+i18next handles pluralization automatically:
+
+```json
+{
+  "itemCount": "{{count}} item",
+  "itemCount_plural": "{{count}} items"
+}
 ```
 
----
+For languages with complex plural rules (Arabic, etc.), additional forms may be needed:
+```json
+{
+  "itemCount_zero": "No items",
+  "itemCount_one": "One item",
+  "itemCount_two": "Two items",
+  "itemCount_few": "{{count}} items",
+  "itemCount_many": "{{count}} items",
+  "itemCount_other": "{{count}} items"
+}
+```
+
+## Best Practices
+
+1. **Always sync after adding keys**: Run `npm run translations:sync` after adding new English keys
+2. **Validate regularly**: Run `npm run translations:validate` before committing
+3. **Keep namespaces organized**: Group related translations in the same namespace file
+4. **Use descriptive keys**: Prefer `profile.uploadPhoto` over `profile.btn1`
+5. **Maintain placeholder consistency**: Ensure all languages use the same placeholders
+6. **Test with different languages**: Switch languages in the app to verify translations display correctly
 
 ## Troubleshooting
 
-### "Missing keys" warning but translation exists
+### "Directory not found" errors
+- Ensure you're running scripts from the project root
+- Check that `src/locales/` directory exists
 
-**Cause:** Key structure mismatch or typo
+### "Invalid JSON" errors
+- Check for syntax errors in JSON files (missing commas, brackets, etc.)
+- Use a JSON validator or IDE with JSON support
 
-**Fix:**
-1. Check exact key path in English file
-2. Verify nesting structure matches
-3. Run sync script to fix structure
+### Missing translations not detected
+- Ensure you're using the `t()` function with string literals
+- Template literals or dynamic keys won't be detected by the extract script
 
-### Placeholder mismatch error
+### Placeholder mismatches
+- Check that all translations use the same variable names
+- Example: If English uses `{{count}}`, all languages should too (not `{{numero}}`)
 
-**Cause:** `{{count}}` in English but `{{numero}}` in Spanish
+## CI/CD Integration
 
-**Fix:**
-1. Placeholder variable names MUST match across all languages
-2. Update translation to use same placeholder name
-3. Only the surrounding text should differ
+The extract-keys script exits with code 1 if missing keys are found and `CI=true` environment variable is set. This allows you to fail builds when translations are incomplete:
 
-### Unused keys detected
-
-**Cause:** Translation exists but not used in code
-
-**Options:**
-1. Remove if truly unused
-2. Keep if used dynamically (e.g., from database)
-3. Add code comment explaining dynamic usage
-
----
-
-## Support
-
-For questions or issues with translation scripts:
-1. Check this README
-2. Review script comments in `scripts/translations/*.js`
-3. Test with `--dry-run` flag first
-4. Contact development team
-
----
-
-## Future Enhancements
-
-Potential improvements:
-
-- [ ] Automatic translation via Google Translate API (for first draft)
-- [ ] Export to CSV/Excel for translators
-- [ ] Import from CSV/Excel
-- [ ] Real-time translation memory
-- [ ] Automated PR creation for translation updates
-- [ ] Translation coverage metrics
-- [ ] Visual diff tool for translation changes
-
----
-
-Happy translating! 🌍
+```yaml
+# .github/workflows/ci.yml
+- name: Check translations
+  run: npm run translations:check
+  env:
+    CI: true
+```

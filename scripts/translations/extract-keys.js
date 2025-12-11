@@ -27,23 +27,33 @@ const T_CALL_REGEX = /\bt\s*\(\s*["'`]([^"'`]+)["'`]/g;
  */
 function scanDirectory(dir, fileList = []) {
   try {
+    if (!fs.existsSync(dir)) {
+      console.warn(`Directory not found: ${dir}`);
+      return fileList;
+    }
+
     const files = fs.readdirSync(dir);
     
     files.forEach(file => {
       const filePath = path.join(dir, file);
-      const stat = fs.statSync(filePath);
       
-      if (stat.isDirectory()) {
-        // Skip node_modules and locales
-        if (file !== 'node_modules' && file !== 'locales' && file !== '.next' && file !== 'out') {
-          scanDirectory(filePath, fileList);
+      try {
+        const stat = fs.statSync(filePath);
+        
+        if (stat.isDirectory()) {
+          // Skip node_modules, locales, and build directories
+          if (file !== 'node_modules' && file !== 'locales' && file !== '.next' && file !== 'out') {
+            scanDirectory(filePath, fileList);
+          }
+        } else if (file.endsWith('.tsx') || file.endsWith('.ts')) {
+          fileList.push(filePath);
         }
-      } else if (file.endsWith('.tsx') || file.endsWith('.ts')) {
-        fileList.push(filePath);
+      } catch (error) {
+        console.warn(`Error accessing ${filePath}: ${error.message}`);
       }
     });
   } catch (error) {
-    console.error(`Error scanning directory ${dir}:`, error.message);
+    console.error(`Error scanning directory ${dir}: ${error.message}`);
   }
   
   return fileList;
@@ -90,12 +100,12 @@ function loadTranslationKeys(language = 'en') {
           
           extractKeysFromObject(content, namespace === 'common' ? '' : `${namespace}:`, keys);
         } catch (error) {
-          console.error(`Error loading ${file}:`, error.message);
+          console.error(`Error loading ${file}: ${error.message}`);
         }
       }
     });
   } catch (error) {
-    console.error(`Error reading language directory ${langDir}:`, error.message);
+    console.error(`Error reading language directory ${langDir}: ${error.message}`);
   }
   
   return keys;
@@ -105,6 +115,8 @@ function loadTranslationKeys(language = 'en') {
  * Recursively extract keys from translation object
  */
 function extractKeysFromObject(obj, prefix, keys) {
+  if (!obj || typeof obj !== 'object') return;
+  
   Object.keys(obj).forEach(key => {
     const fullKey = prefix ? `${prefix}${key}` : key;
     
@@ -132,6 +144,17 @@ function main() {
     
     console.log('🔍 Scanning codebase for translation keys...\n');
     
+    // Check if directories exist
+    if (!fs.existsSync(SRC_DIR)) {
+      console.error(`❌ Source directory not found: ${SRC_DIR}`);
+      process.exit(1);
+    }
+
+    if (!fs.existsSync(LOCALES_DIR)) {
+      console.error(`❌ Locales directory not found: ${LOCALES_DIR}`);
+      process.exit(1);
+    }
+    
     // Scan all TypeScript/TSX files
     const files = scanDirectory(SRC_DIR);
     const usedKeys = new Set();
@@ -144,7 +167,7 @@ function main() {
         const keys = extractKeys(content);
         keys.forEach(key => usedKeys.add(key));
       } catch (error) {
-        console.error(`Error reading file ${file}:`, error.message);
+        console.error(`Error reading file ${file}: ${error.message}`);
       }
     });
     
@@ -199,8 +222,14 @@ function main() {
     }
   } catch (error) {
     console.error('Fatal error:', error.message);
+    console.error(error.stack);
     process.exit(1);
   }
 }
 
-main();
+// Run if executed directly
+if (require.main === module) {
+  main();
+}
+
+module.exports = { scanDirectory, extractKeys, loadTranslationKeys };
