@@ -25,7 +25,7 @@ const SUPER_ADMIN_DUMMY_ID = "00000000-0000-0000-0000-000000000000";
 
 // Simple email-based cache (avoid UUID complexity)
 const profileCache = new Map<string, { profile: Profile; timestamp: number }>();
-const CACHE_TTL = 300000; // 5 minutes
+const CACHE_TTL = 600000; // 10 minutes (was 5 minutes)
 
 // Cache for user preferences
 const preferencesCache = new Map<string, Preferences>();
@@ -35,6 +35,39 @@ const pendingRequests = new Map<string, Promise<Profile | null>>();
 
 // 🔥 CRITICAL: Global cache invalidation to force fresh fetches after webhook updates
 let globalCacheVersion = 0;
+
+// 🚀 OPTIMIZATION: Add session storage as fallback cache layer
+function getSessionStorageCache(email: string): Profile | null {
+  if (typeof window === 'undefined') return null;
+  
+  try {
+    const cached = sessionStorage.getItem(`profile_${email}`);
+    if (!cached) return null;
+    
+    const parsed = JSON.parse(cached);
+    if (parsed.timestamp && (Date.now() - parsed.timestamp < 60000)) { // 1 minute
+      console.log("[ProfileService] ⚡ Using session storage cache");
+      return parsed.profile;
+    }
+  } catch (error) {
+    console.warn("[ProfileService] Session storage cache error:", error);
+  }
+  
+  return null;
+}
+
+function setSessionStorageCache(email: string, profile: Profile) {
+  if (typeof window === 'undefined') return;
+  
+  try {
+    sessionStorage.setItem(`profile_${email}`, JSON.stringify({
+      profile,
+      timestamp: Date.now()
+    }));
+  } catch (error) {
+    console.warn("[ProfileService] Session storage write error:", error);
+  }
+}
 
 /**
  * SIMPLIFIED: Check if email is admin using the admin whitelist
@@ -116,18 +149,25 @@ export const profileService = {
   },
 
   /**
-   * 🚀 OPTIMIZED: Get profile with cache invalidation awareness
-   * Checks global cache version to ensure fresh data after webhook updates
+   * 🚀 OPTIMIZED: Get profile with multi-layer caching and parallel queries
    */
   async getProfile(userId: string): Promise<UserProfile | null> {
     const currentCacheVersion = globalCacheVersion;
     
-    // 🔥 If cache was invalidated, clear pending requests and force fresh fetch
+    // 🚀 LAYER 1: Check session storage cache first (fastest)
+    const { data: { user } } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+    if (user?.email) {
+      const sessionCached = getSessionStorageCache(user.email);
+      if (sessionCached) {
+        return sessionCached;
+      }
+    }
+    
+    // 🚀 LAYER 2: Check if we have a pending request (deduplicate)
     if (pendingRequests.has(userId)) {
+      console.log("[ProfileService] ⚡ Reusing pending request");
       const existingRequest = pendingRequests.get(userId);
-      // Check if this request was made before the last cache invalidation
-      // If so, discard it and fetch fresh data
-      console.log("[ProfileService] ⚡ Checking if pending request is stale...");
+      return await existingRequest!;
     }
 
     // Create new request and store it
@@ -136,70 +176,96 @@ export const profileService = {
 
     try {
       const result = await request;
+      
+      // Cache in session storage for ultra-fast subsequent loads
+      if (result && user?.email) {
+        setSessionStorageCache(user.email, result);
+      }
+      
       return result;
     } finally {
-      // Clean up after request completes
       pendingRequests.delete(userId);
     }
   },
 
   /**
-   * Internal profile fetching logic (called by getProfile with deduplication)
+   * 🚀 OPTIMIZED: Internal profile fetching with parallel UUID and email lookup
    */
   async _getProfileInternal(userId: string): Promise<UserProfile | null> {
     try {
       console.log("[ProfileService] 🔍 Looking up profile for userId:", userId);
       
-      // Try UUID lookup first (standard flow)
-      const { data: uuidProfile, error: uuidError } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", userId)
-        .maybeSingle();
+      // 🚀 OPTIMIZATION: Try both UUID and email lookup in parallel
+      const { data: { user } } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+      
+      const lookupPromises = [];
+      
+      // UUID lookup
+      lookupPromises.push(
+        supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", userId)
+          .maybeSingle()
+      );
+      
+      // Email lookup (if available)
+      if (user?.email) {
+        lookupPromises.push(
+          supabase
+            .from("profiles")
+            .select("*")
+            .eq("email", user.email)
+            .maybeSingle()
+        );
+      }
+      
+      // Execute queries in parallel
+      const results = await Promise.all(lookupPromises);
+      const [uuidResult, emailResult] = results;
 
-      if (uuidProfile) {
+      // Check UUID result first
+      if (uuidResult.data) {
         console.log("[ProfileService] ✅ Profile found by UUID", {
-          email: uuidProfile.email,
-          role: uuidProfile.role,
-          plan: uuidProfile.plan,
-          isAdmin: isAdminEmail(uuidProfile.email)
+          email: uuidResult.data.email,
+          role: uuidResult.data.role,
+          plan: uuidResult.data.plan,
+          isAdmin: isAdminEmail(uuidResult.data.email)
         });
         
-        // Auto-repair admin if needed (now with quick-exit check)
-        if (isAdminEmail(uuidProfile.email)) {
-          return await this.ensureAdminProfile(uuidProfile);
+        if (isAdminEmail(uuidResult.data.email)) {
+          return await this.ensureAdminProfile(uuidResult.data);
         }
         
-        return uuidProfile;
+        return uuidResult.data;
       }
 
-      // UUID lookup failed - try email lookup as fallback
-      console.log("[ProfileService] ⚠️ UUID lookup failed, trying email fallback...");
-      
-      // Get email from auth.users
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user?.email) {
-        console.log("[ProfileService] ❌ No email available for fallback");
-        return null;
+      // Fallback to email result
+      if (emailResult?.data) {
+        console.log("[ProfileService] ✅ Profile found by email, fixing UUID...");
+        const emailProfile = emailResult.data;
+        
+        if (emailProfile.id !== userId) {
+          // Fix UUID mismatch
+          const { data: fixedProfile } = await supabase
+            .from("profiles")
+            .update({ id: userId })
+            .eq("email", user!.email)
+            .select()
+            .single();
+            
+          return fixedProfile || emailProfile;
+        }
+        
+        if (isAdminEmail(emailProfile.email)) {
+          return await this.ensureAdminProfile(emailProfile);
+        }
+        
+        return emailProfile;
       }
 
-      // Try email-based lookup
-      const emailProfile = await this.getProfileByEmail(user.email);
-      
-      if (emailProfile && emailProfile.id !== userId) {
-        // Profile exists but UUID mismatch - fix the UUID
-        console.log("[ProfileService] 🔧 Fixing UUID mismatch...");
-        const { data: fixedProfile } = await supabase
-          .from("profiles")
-          .update({ id: userId })
-          .eq("email", user.email)
-          .select()
-          .single();
-          
-        return fixedProfile || emailProfile;
-      }
-
-      return emailProfile;
+      console.log("[ProfileService] ⚠️ No profile found");
+      return null;
     } catch (error) {
       console.error("[ProfileService] ❌ Unexpected error in _getProfileInternal:", error);
       return null;
@@ -334,6 +400,19 @@ export const profileService = {
     } catch (error) {
       console.error("[ProfileService] ❌ Unexpected error creating profile:", error);
       return null;
+    }
+  },
+
+  /**
+   * 🚀 NEW: Preload profile data for faster subsequent page loads
+   */
+  async preloadProfile(userId: string): Promise<void> {
+    console.log("[ProfileService] 📦 Preloading profile data...");
+    try {
+      await this.getProfile(userId);
+      console.log("[ProfileService] ✅ Profile preloaded");
+    } catch (error) {
+      console.warn("[ProfileService] ⚠️ Profile preload failed:", error);
     }
   },
 
