@@ -482,17 +482,20 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
               </Button>
             </Link>
           ))}
-          <Link href="/ai-coach" className="flex-1 flex justify-center">
-            <Button 
-              id="twl-ai" 
-              className={cn(
-                "w-14 h-14 rounded-full shadow-lg bg-gradient-to-br from-brand-primary to-brand-secondary text-white -mt-4 ring-4 ring-background"
-              )} 
-              suppressHydrationWarning
-            >
-              <Sparkles className="w-7 h-7" />
-            </Button>
-          </Link>
+          
+          {/* Center TWL AI button with absolute positioning for perfect centering */}
+          <div className="flex-1 relative">
+            <Link href="/ai-coach" className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2">
+              <Button 
+                id="twl-ai" 
+                className="w-14 h-14 rounded-full shadow-lg bg-gradient-to-br from-brand-primary to-brand-secondary text-white -mt-8 ring-4 ring-background"
+                suppressHydrationWarning
+              >
+                <Sparkles className="w-7 h-7" />
+              </Button>
+            </Link>
+          </div>
+          
           {secondaryNavLinks.map((item) => (
              <Link key={item.href} href={item.href} className="flex-1">
              <Button 
