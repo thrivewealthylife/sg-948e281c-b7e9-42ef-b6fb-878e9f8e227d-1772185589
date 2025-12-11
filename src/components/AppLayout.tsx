@@ -466,9 +466,10 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
       {!hideTopMenu && <div className="hidden lg:block"><Footer /></div>}
 
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background lg:hidden shadow-lg rounded-t-2xl">
-        <div className="flex items-center justify-around h-16 px-2 pb-[env(safe-area-inset-bottom,0px)]">
+        <div className="grid grid-cols-5 items-center h-16 px-2 pb-[env(safe-area-inset-bottom,0px)]">
+          {/* Left buttons */}
           {mainNavLinks.map((item) => (
-            <Link key={item.href} href={item.href} className="flex-1">
+            <Link key={item.href} href={item.href}>
               <Button 
                 variant="ghost" 
                 className={cn(
@@ -483,9 +484,9 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
             </Link>
           ))}
           
-          {/* Center TWL AI button with absolute positioning for perfect centering */}
-          <div className="flex-1 relative">
-            <Link href="/ai-coach" className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2">
+          {/* Center TWL AI button - perfectly centered in grid */}
+          <div className="flex items-center justify-center relative">
+            <Link href="/ai-coach">
               <Button 
                 id="twl-ai" 
                 className="w-14 h-14 rounded-full shadow-lg bg-gradient-to-br from-brand-primary to-brand-secondary text-white -mt-8 ring-4 ring-background"
@@ -496,8 +497,9 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
             </Link>
           </div>
           
+          {/* Right buttons */}
           {secondaryNavLinks.map((item) => (
-             <Link key={item.href} href={item.href} className="flex-1">
+             <Link key={item.href} href={item.href}>
              <Button 
                variant="ghost" 
                className={cn(
@@ -511,36 +513,36 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
              </Button>
            </Link>
           ))}
-           <div className="flex-1">
-            <Sheet open={isMoreOpen} onOpenChange={setIsMoreOpen}>
-              <SheetTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  className="flex flex-col items-center justify-center h-full gap-1 w-full rounded-lg"
-                >
-                  <Menu className="w-6 h-6" />
-                  <span className="text-xs font-medium">{t('nav.more')}</span>
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="bottom" className="rounded-t-2xl pb-[env(safe-area-inset-bottom)+20px]">
-                <SheetHeader className="text-center">
-                  <SheetTitle>{t('nav.wellnessTools')}</SheetTitle>
-                </SheetHeader>
-                <div className="grid grid-cols-4 gap-4 p-4">
-                  {wellnessTools.map(tool => (
-                    <Link key={tool.href} href={tool.href} onClick={() => setIsMoreOpen(false)}>
-                       <div className="flex flex-col items-center gap-2">
-                        <Button variant="outline" size="icon" className="w-14 h-14 rounded-xl">
-                          <tool.icon className="w-6 h-6" />
-                        </Button>
-                        <span className="text-xs text-center">{tool.label}</span>
-                       </div>
-                    </Link>
-                  ))}
-                </div>
-              </SheetContent>
-            </Sheet>
-          </div>
+          
+          {/* More button */}
+          <Sheet open={isMoreOpen} onOpenChange={setIsMoreOpen}>
+            <SheetTrigger asChild>
+              <Button 
+                variant="ghost" 
+                className="flex flex-col items-center justify-center h-full gap-1 w-full rounded-lg"
+              >
+                <Menu className="w-6 h-6" />
+                <span className="text-xs font-medium">{t('nav.more')}</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="bottom" className="rounded-t-2xl pb-[env(safe-area-inset-bottom)+20px]">
+              <SheetHeader className="text-center">
+                <SheetTitle>{t('nav.wellnessTools')}</SheetTitle>
+              </SheetHeader>
+              <div className="grid grid-cols-4 gap-4 p-4">
+                {wellnessTools.map(tool => (
+                  <Link key={tool.href} href={tool.href} onClick={() => setIsMoreOpen(false)}>
+                     <div className="flex flex-col items-center gap-2">
+                      <Button variant="outline" size="icon" className="w-14 h-14 rounded-xl">
+                        <tool.icon className="w-6 h-6" />
+                      </Button>
+                      <span className="text-xs text-center">{tool.label}</span>
+                     </div>
+                  </Link>
+                ))}
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </nav>
     </div>
