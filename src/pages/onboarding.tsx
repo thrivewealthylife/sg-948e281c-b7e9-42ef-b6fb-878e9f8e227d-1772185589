@@ -107,8 +107,8 @@ export default function OnboardingPage() {
   };
 
   const handleLogin = () => {
-    // Navigate to login - use replace to ensure clean navigation
-    router.replace("/login");
+    // Navigate to login - use push for proper navigation
+    router.push("/login");
   };
 
   if (isLoading) {

@@ -73,7 +73,7 @@ function SectionSkeleton() {
 export default function HomePage() {
   const { user, profile, loading: authLoading } = useUniversalAuth();
   const router = useRouter();
-  const { t, language, formatTime } = useI18n(); // Get current language and formatTime
+  const { t, language, formatTime } = useI18n();
   const [activeSessions, setActiveSessions] = useState<PipelineSessionWithPipeline[]>([]);
   const [todayStats, setTodayStats] = useState({
     completedSessions: 0,
@@ -85,49 +85,37 @@ export default function HomePage() {
   const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
   const [api, setApi] = useState<CarouselApi>();
   const [mounted, setMounted] = useState(false);
-  const [redirecting, setRedirecting] = useState(false);
 
   // Prevent hydration errors from time-based content
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // 🚀 OPTIMIZED: Immediate redirect check with localStorage
+  // FIXED: Simplified redirect logic - only redirect if auth is done and no user
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const hasAuthSession = localStorage.getItem('sb-access-token') || 
-                            localStorage.getItem('fb-access-token') || 
-                            sessionStorage.getItem('sb-access-token') ||
-                            sessionStorage.getItem('fb-access-token');
-      
-      if (!hasAuthSession && !authLoading) {
-        console.log("[HomePage] No auth session found, redirecting to onboarding immediately");
-        router.replace("/onboarding");
-        return;
-      }
-    }
-
-    if (!authLoading && !user) {
-      console.log("[HomePage] Auth complete but no user, redirecting to onboarding");
+    // Wait for auth to complete
+    if (authLoading) return;
+    
+    // If no user after auth completes, redirect to onboarding
+    if (!user) {
+      console.log("[HomePage] No user found, redirecting to onboarding");
       router.replace("/onboarding");
     }
   }, [user, authLoading, router]);
 
-  // 🚀 OPTIMIZED: Load data with aggressive timeout and cache
+  // Load user data
   useEffect(() => {
     if (!user?.id || dataLoading) return;
 
     const loadWithTimeout = async () => {
       setDataLoading(true);
       
-      // 🚀 OPTIMIZATION: Reduced timeout to 3 seconds (was 5)
       const timeout = setTimeout(() => {
         console.warn("[HomePage] Data loading timed out, using defaults");
         setDataLoading(false);
       }, 3000);
 
       try {
-        // 🚀 OPTIMIZATION: Load data in parallel for faster response
         const [active, today] = await Promise.all([
           pipelineFlowService.getActiveSessions(user.id).catch(() => []),
           pipelineFlowService.getTodayStats(user.id).catch(() => ({
@@ -224,31 +212,20 @@ export default function HomePage() {
   };
 
   const getGreeting = () => {
-    // FIXED: Use fallback for SSR to prevent hydration mismatch
     const hour = mounted ? new Date().getHours() : 12;
     const name = profile?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "there";
     
     if (hour >= 5 && hour < 12) return { text: t('home.greeting.morning'), name };
     if (hour >= 12 && hour < 18) return { text: t('home.greeting.afternoon'), name };
     if (hour >= 18 && hour < 22) return { text: t('home.greeting.evening'), name };
-    return { text: t('home.greeting.morning'), name }; // Fallback
+    return { text: t('home.greeting.morning'), name };
   };
 
   const getContextualMessage = () => {
-    // FIXED: Use fallback for SSR to prevent hydration mismatch
     const hour = mounted ? new Date().getHours() : 12;
     const hasActiveSession = activeSessions.length > 0;
     const hasCompletedToday = todayStats.completedSessions > 0;
     const hasStreak = todayStats.streak > 0;
-
-    // IMPORTANT COMMENT FOR FUTURE AI-GENERATED CONTENT:
-    // These contextual messages are currently template-based translations.
-    // For truly dynamic AI-generated feedback (like personalized milestone messages),
-    // you should pass the user's language to the AI prompt system:
-    // Example: pillarAgentService.buildGroundedSystemPrompt(agent, userName, pillarId, language)
-    
-    // The AI will then generate responses directly in the user's language,
-    // making them more natural and context-aware than template translations.
 
     if (selectedMood === "stressed" || selectedMood === "anxious" || selectedMood === "overwhelmed") {
       return {
@@ -352,7 +329,7 @@ export default function HomePage() {
     };
   };
 
-  // 🚀 OPTIMIZED: Show content immediately with minimal loading
+  // Show loading while auth is in progress
   if (authLoading) {
     return (
       <AppLayout>
@@ -363,7 +340,7 @@ export default function HomePage() {
     );
   }
 
-  // If no user and not loading, show nothing (redirect is happening)
+  // If no user after auth completes, show nothing (redirect happening)
   if (!user) {
     return null;
   }
@@ -374,7 +351,7 @@ export default function HomePage() {
   return (
     <AppLayout>
       <div className="container max-w-7xl mx-auto px-3 py-5 space-y-8">
-        {/* 🚀 Hero Section - Shows immediately with cached data */}
+        {/* Hero Section */}
         <div className="relative overflow-hidden rounded-2xl bg-card border border-border shadow-lg mb-12">
           <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgzMCw1OCw5NSwwLjA1KSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+')] opacity-40"></div>
           
@@ -413,7 +390,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* 🚀 OPTIMIZED: Lazy load heavy sections with better loading states */}
+        {/* Lazy loaded sections */}
         <Suspense fallback={<SectionSkeleton />}>
           <MotivationalStrip 
             completedSessions={todayStats.completedSessions}
@@ -431,7 +408,7 @@ export default function HomePage() {
           <SixPillarsSection />
         </Suspense>
 
-        {/* 🚀 Active Sessions - Only show when data is loaded */}
+        {/* Active Sessions */}
         {!dataLoading && activeSessions.length > 0 && (
           <Card className="border border-border bg-card shadow-md">
             <CardHeader className="space-y-2 pb-3 px-5 pt-5">

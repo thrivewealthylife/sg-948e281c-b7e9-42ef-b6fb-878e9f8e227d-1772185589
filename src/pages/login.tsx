@@ -19,16 +19,12 @@ export default function LoginPage() {
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // CRITICAL: Default redirect should be /today (which redirects to homepage)
-  // This matches the OAuth callback flow: /auth/callback → /today → /
-  const redirectPath = typeof router.query.redirect === "string" ? router.query.redirect : "/today";
-
-  // Redirect if already authenticated
+  // Redirect if already authenticated - go to homepage
   useEffect(() => {
     if (!authLoading && isAuthenticated) {
-      router.replace(redirectPath);
+      router.replace("/");
     }
-  }, [authLoading, isAuthenticated, redirectPath, router]);
+  }, [authLoading, isAuthenticated, router]);
 
   async function handleEmailLogin(e: FormEvent) {
     e.preventDefault();
@@ -42,8 +38,8 @@ export default function LoginPage() {
         setError(error.message || "Invalid email or password");
         setEmailSubmitting(false);
       } else {
-        // Success - redirect handled by auth context
-        router.push(redirectPath);
+        // Success - redirect to homepage
+        router.push("/");
       }
     } catch (err) {
       setError("An unexpected error occurred. Please try again.");
