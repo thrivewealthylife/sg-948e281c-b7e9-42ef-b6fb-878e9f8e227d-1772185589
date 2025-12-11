@@ -65,7 +65,7 @@ export const meditationLibraryService = {
     const { data, error } = await supabase
       .from("meditation_library")
       .insert([item])
-      .select()
+      .select("*")
       .single();
     
     if (error) throw error;
@@ -73,16 +73,16 @@ export const meditationLibraryService = {
   },
 
   async update(id: string, updates: Partial<MeditationItem>) {
-    // CRITICAL: Filter out undefined values, but keep null and empty strings
-    // This allows us to explicitly set audio_url to empty string if needed
+    // CRITICAL: Preserve all values including empty strings and null, only filter undefined
     const cleanedUpdates = Object.fromEntries(
       Object.entries(updates).filter(([_, value]) => value !== undefined)
     );
     
-    console.log(`=== BEFORE DATABASE UPDATE ===`);
-    console.log(`Updating meditation ${id}:`, cleanedUpdates);
-    console.log(`Audio URL in payload:`, cleanedUpdates.audio_url);
-    console.log(`has_audio in payload:`, cleanedUpdates.has_audio);
+    console.log(`=== MEDITATION UPDATE SERVICE ===`);
+    console.log(`Updating meditation ${id}`);
+    console.log(`Cleaned updates object:`, cleanedUpdates);
+    console.log(`Audio URL in updates:`, cleanedUpdates.audio_url);
+    console.log(`has_audio in updates:`, cleanedUpdates.has_audio);
     
     const { data, error } = await supabase
       .from("meditation_library")
@@ -92,17 +92,22 @@ export const meditationLibraryService = {
       .single();
     
     if (error) {
-      console.error('=== DATABASE UPDATE ERROR ===', error);
+      console.error('=== MEDITATION UPDATE ERROR ===', error);
       throw error;
     }
     
-    console.log(`=== AFTER DATABASE UPDATE ===`);
-    console.log(`Updated meditation result:`, {
+    console.log(`=== MEDITATION UPDATE SUCCESS ===`);
+    console.log(`Returned data:`, {
       id: data.id,
       title: data.title,
       audio_url: data.audio_url,
       has_audio: data.has_audio
     });
+    
+    // VERIFICATION: Fetch the item again to confirm it was saved
+    const verifyResult = await this.getById(id);
+    console.log(`=== VERIFICATION FETCH ===`);
+    console.log(`Audio URL after save:`, verifyResult.audio_url);
     
     return data as MeditationItem;
   },
@@ -129,7 +134,7 @@ export const affirmationLibraryService = {
   async getAll(): Promise<AffirmationItem[]> {
     const { data, error } = await supabase
       .from("affirmation_library")
-      .select("id, title, content, category, audio_url, image_url, has_audio, is_active, display_order, created_at")
+      .select("*")
       .eq("is_active", true)
       .order("display_order", { ascending: true });
     
@@ -151,7 +156,7 @@ export const affirmationLibraryService = {
   async getById(id: string): Promise<AffirmationItem> {
     const { data, error } = await supabase
       .from("affirmation_library")
-      .select("id, title, content, category, audio_url, image_url, has_audio, is_active, display_order, created_at")
+      .select("*")
       .eq("id", id)
       .single();
     
@@ -163,7 +168,7 @@ export const affirmationLibraryService = {
     const { data, error } = await supabase
       .from("affirmation_library")
       .insert([item])
-      .select()
+      .select("*")
       .single();
     
     if (error) throw error;
@@ -181,7 +186,7 @@ export const affirmationLibraryService = {
       .from("affirmation_library")
       .update({ ...cleanedUpdates, updated_at: new Date().toISOString() })
       .eq("id", id)
-      .select("id, title, content, category, audio_url, image_url, has_audio, is_active, display_order, created_at")
+      .select("*")
       .single();
     
     if (error) {
@@ -249,7 +254,7 @@ export const quickFixLibraryService = {
     const { data, error } = await supabase
       .from("quick_fix_library")
       .insert([item])
-      .select()
+      .select("*")
       .single();
     
     if (error) throw error;
@@ -261,7 +266,7 @@ export const quickFixLibraryService = {
       .from("quick_fix_library")
       .update({ ...updates, updated_at: new Date().toISOString() })
       .eq("id", id)
-      .select()
+      .select("*")
       .single();
     
     if (error) throw error;
@@ -326,7 +331,7 @@ export const visualizationLibraryService = {
     const { data, error } = await supabase
       .from("visualization_library")
       .insert([item])
-      .select()
+      .select("*")
       .single();
     
     if (error) throw error;
@@ -344,7 +349,7 @@ export const visualizationLibraryService = {
       .from("visualization_library")
       .update({ ...cleanedUpdates, updated_at: new Date().toISOString() })
       .eq("id", id)
-      .select()
+      .select("*")
       .single();
     
     if (error) {
@@ -387,7 +392,7 @@ export const gratitudeLibraryService = {
   async getAll() {
     const { data, error } = await supabase
       .from("gratitude_library")
-      .select("id, prompt, category, image_url, audio_url, has_audio, is_active, display_order, created_at, description, transcript, translations")
+      .select("*")
       .eq("is_active", true)
       .order("display_order", { ascending: true });
     
@@ -410,7 +415,7 @@ export const gratitudeLibraryService = {
     const { data, error } = await supabase
       .from("gratitude_library")
       .insert([item])
-      .select()
+      .select("*")
       .single();
     
     if (error) throw error;
@@ -422,7 +427,10 @@ export const gratitudeLibraryService = {
       Object.entries(updates).filter(([_, value]) => value !== undefined)
     );
     
-    console.log(`Updating gratitude prompt ${id}:`, cleanedUpdates);
+    console.log(`=== GRATITUDE UPDATE SERVICE ===`);
+    console.log(`Updating gratitude prompt ${id}`);
+    console.log(`Cleaned updates:`, cleanedUpdates);
+    console.log(`Audio URL in updates:`, cleanedUpdates.audio_url);
     
     const { data, error } = await supabase
       .from("gratitude_library")
@@ -432,11 +440,12 @@ export const gratitudeLibraryService = {
       .single();
     
     if (error) {
-      console.error('Gratitude update error:', error);
+      console.error('=== GRATITUDE UPDATE ERROR ===', error);
       throw error;
     }
     
-    console.log(`Updated gratitude prompt result:`, data);
+    console.log(`=== GRATITUDE UPDATE SUCCESS ===`);
+    console.log(`Returned data audio_url:`, data.audio_url);
     
     return data as GratitudeItem;
   },
@@ -472,7 +481,7 @@ export const shortsLibraryService = {
   async getAll(): Promise<ShortItem[]> {
     const { data, error } = await supabase
       .from("shorts_library")
-      .select("id, type, title, message, author, image_url, video_url, duration, category, is_active, display_order, created_at")
+      .select("*")
       .eq("is_active", true)
       .order("display_order", { ascending: true });
 
@@ -494,7 +503,7 @@ export const shortsLibraryService = {
   async getById(id: string): Promise<ShortItem> {
     const { data, error } = await supabase
       .from("shorts_library")
-      .select("id, type, title, message, author, image_url, video_url, duration, category, is_active, display_order, created_at")
+      .select("*")
       .eq("id", id)
       .single();
 
@@ -506,7 +515,7 @@ export const shortsLibraryService = {
     const { data, error } = await supabase
       .from("shorts_library")
       .insert([item])
-      .select()
+      .select("*")
       .single();
 
     if (error) throw error;
@@ -524,7 +533,7 @@ export const shortsLibraryService = {
       .from("shorts_library")
       .update({ ...cleanedUpdates, updated_at: new Date().toISOString() })
       .eq("id", id)
-      .select("id, type, title, message, author, image_url, video_url, duration, category, is_active, display_order, created_at")
+      .select("*")
       .single();
 
     if (error) {
