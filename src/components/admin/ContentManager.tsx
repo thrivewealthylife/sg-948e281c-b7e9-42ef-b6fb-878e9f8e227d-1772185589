@@ -158,7 +158,7 @@ export function ContentManager() {
         setMeditations(items);
       } else if (activeTab === "affirmations") {
         // TODO: Replace with affirmationLibraryService when available
-        const { data } = await supabase.from("affirmations_library").select("*");
+        const { data } = await supabase.from("affirmation_library").select("*");
         setAffirmations(data || []);
       } else if (activeTab === "gratitude") {
         const items = await gratitudeLibraryService.getAll();
@@ -1397,10 +1397,10 @@ ${i + 1}. ${item.title}
                       };
                       
                       if (editMode && editingItemId) {
-                        await supabase.from("affirmations_library").update(contentData).eq("id", editingItemId);
+                        await supabase.from("affirmation_library").update(contentData).eq("id", editingItemId);
                         toast({ title: "Affirmation updated" });
                       } else {
-                        await supabase.from("affirmations_library").insert(contentData);
+                        await supabase.from("affirmation_library").insert(contentData);
                         toast({ title: "Affirmation created" });
                       }
                       
