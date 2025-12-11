@@ -1,13 +1,13 @@
 {
-  "sectionTitle": "Transformation Journeys",
-  "sectionSubtitle": "Guided experiences that shift your state and transform your life",
-  "startJourney": "Start Journey",
-  "starting": "Starting...",
-  "start": "Start",
-  "viewAll": "View All Journeys",
-  "allJourneys": "All Transformation Journeys",
-  "chooseJourney": "Choose the journey that resonates with where you are right now",
+  "sectionTitle": "Parcours de Transformation",
+  "sectionSubtitle": "Expériences guidées qui changent votre état et transforment votre vie",
+  "startJourney": "Commencer le Parcours",
+  "starting": "Démarrage...",
+  "start": "Commencer",
+  "viewAll": "Voir Tous les Parcours",
+  "allJourneys": "Tous les Parcours de Transformation",
+  "chooseJourney": "Choisissez le parcours qui résonne avec où vous êtes maintenant",
   "minutes": "minutes",
-  "whatItSolves": "What This Journey Solves",
-  "journeySteps": "Journey Steps"
+  "whatItSolves": "Ce que Ce Parcours Résout",
+  "journeySteps": "Étapes du Parcours"
 }
