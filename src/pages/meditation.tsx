@@ -269,10 +269,6 @@ export default function MeditationPage() {
           
           <div className="relative h-full flex items-center justify-center px-4 sm:px-6 lg:px-8">
             <div className="text-center space-y-3 sm:space-y-4 max-w-4xl mx-auto z-10 w-full">
-              <Badge className="bg-white/25 text-white border-0 backdrop-blur-md hover:bg-white/35 transition-all text-xs sm:text-sm px-3 sm:px-4 py-1 sm:py-1.5 shadow-lg">
-                <Moon className="w-3 h-3 sm:w-4 sm:h-4 mr-1.5" />
-                {t('meditation.library', "Meditation Library")}
-              </Badge>
               <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white leading-tight px-4 drop-shadow-lg">
                 {t('meditation.title', "Guided Meditations")}
               </h1>
@@ -280,17 +276,17 @@ export default function MeditationPage() {
                 {t('meditation.subtitle', "Transform your mind and connect with your inner wisdom")}
               </p>
               <div className="flex flex-wrap justify-center gap-3 sm:gap-4 pt-2 px-4">
-                <div className="bg-white/20 backdrop-blur-sm rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 border border-white/30">
-                  <p className="text-lg sm:text-xl font-bold text-white">{meditations.length}+</p>
-                  <p className="text-xs text-white/90">{t('meditation.stats.sessions', "Sessions")}</p>
+                <div className="bg-white/90 backdrop-blur-sm rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 border border-white/50 shadow-lg">
+                  <p className="text-lg sm:text-xl font-bold text-gray-900">{meditations.length}+</p>
+                  <p className="text-xs text-gray-700 font-medium">{t('meditation.stats.sessions', "Sessions")}</p>
                 </div>
-                <div className="bg-white/20 backdrop-blur-sm rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 border border-white/30">
-                  <p className="text-lg sm:text-xl font-bold text-white">{Object.keys(categorizedMeditations).length}</p>
-                  <p className="text-xs text-white/90">{t('meditation.stats.categories', "Categories")}</p>
+                <div className="bg-white/90 backdrop-blur-sm rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 border border-white/50 shadow-lg">
+                  <p className="text-lg sm:text-xl font-bold text-gray-900">{Object.keys(categorizedMeditations).length}</p>
+                  <p className="text-xs text-gray-700 font-medium">{t('meditation.stats.categories', "Categories")}</p>
                 </div>
-                <div className="bg-white/20 backdrop-blur-sm rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 border border-white/30">
-                  <p className="text-lg sm:text-xl font-bold text-white">3k+</p>
-                  <p className="text-xs text-white/90">{t('meditation.stats.practitioners', "Practitioners")}</p>
+                <div className="bg-white/90 backdrop-blur-sm rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 border border-white/50 shadow-lg">
+                  <p className="text-lg sm:text-xl font-bold text-gray-900">3k+</p>
+                  <p className="text-xs text-gray-700 font-medium">{t('meditation.stats.practitioners', "Practitioners")}</p>
                 </div>
               </div>
             </div>
