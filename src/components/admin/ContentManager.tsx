@@ -1408,6 +1408,25 @@ ${i + 1}. ${item.title}
                       description={`Upload pre-recorded ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name} audio (MP3/M4A)`}
                     />
                   </div>
+
+                  {/* ADDED: Cover Image Upload */}
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <ImageIcon className="w-4 h-4" />
+                      Cover Image
+                    </Label>
+                    <MediaUploadInput
+                      mediaType="image"
+                      category="affirmations"
+                      currentUrl={newContentTranslations[selectedLanguage]?.image_url}
+                      onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'image_url', url)}
+                      onRemove={() => updateTranslationField(selectedLanguage, 'image_url', "")}
+                      description="Upload cover image for this affirmation (1200x800+ recommended)"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      This image will be displayed in the immersive player and content library
+                    </p>
+                  </div>
                 </div>
               </div>
 
@@ -1453,6 +1472,7 @@ ${i + 1}. ${item.title}
                         title: enTranslation.title,
                         content: enTranslation.transcript || enTranslation.description, // Map transcript/desc to content
                         audio_url: enTranslation.audio_url || "",
+                        image_url: enTranslation.image_url || "", // ADDED: Include cover image
                         category: newContentCategory,
                         // Store description in metadata since there's no column for it
                         metadata: { 
@@ -1627,6 +1647,25 @@ ${i + 1}. ${item.title}
                       onChange={(e) => updateTranslationField(selectedLanguage, 'description', e.target.value)}
                       rows={3}
                     />
+                  </div>
+
+                  {/* ADDED: Cover Image Upload */}
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <ImageIcon className="w-4 h-4" />
+                      Cover Image
+                    </Label>
+                    <MediaUploadInput
+                      mediaType="image"
+                      category="gratitudes"
+                      currentUrl={newContentTranslations[selectedLanguage]?.image_url}
+                      onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'image_url', url)}
+                      onRemove={() => updateTranslationField(selectedLanguage, 'image_url', "")}
+                      description="Upload cover image for this gratitude prompt (1200x800+ recommended)"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      This image will be displayed in the immersive player and content library
+                    </p>
                   </div>
                 </div>
               </div>
@@ -1815,6 +1854,25 @@ ${i + 1}. ${item.title}
                       onRemove={() => updateTranslationField(selectedLanguage, 'audio_url', "")}
                       description={`Upload pre-recorded ${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.name} audio`}
                     />
+                  </div>
+
+                  {/* ADDED: Cover Image Upload */}
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <ImageIcon className="w-4 h-4" />
+                      Cover Image
+                    </Label>
+                    <MediaUploadInput
+                      mediaType="image"
+                      category="visualizations"
+                      currentUrl={newContentTranslations[selectedLanguage]?.image_url}
+                      onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'image_url', url)}
+                      onRemove={() => updateTranslationField(selectedLanguage, 'image_url', "")}
+                      description="Upload cover image for this visualization (1200x800+ recommended)"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      This image will be displayed in the immersive player and content library
+                    </p>
                   </div>
                 </div>
               </div>
