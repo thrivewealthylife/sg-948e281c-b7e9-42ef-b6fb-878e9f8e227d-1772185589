@@ -2,33 +2,35 @@ import type { Database } from "@/integrations/supabase/types";
 
 type Journey = Database["public"]["Tables"]["transformation_journeys"]["Row"];
 type Pillar = Database["public"]["Tables"]["pillars"]["Row"];
+
+// Update types to allow null values (matching Supabase types)
 type Pipeline = {
   id: string;
   name: string;
-  description?: string;
+  description?: string | null;
   steps?: any;
-  translations?: Record<string, any>;
+  translations?: Record<string, any> | null;
 };
 type Course = {
   id: string;
   title: string;
-  description?: string;
-  translations?: Record<string, any>;
+  description?: string | null;
+  translations?: Record<string, any> | null;
 };
 type Module = {
   id: string;
   title: string;
-  description?: string;
-  translations?: Record<string, any>;
+  description?: string | null;
+  translations?: Record<string, any> | null;
 };
 type Lesson = {
   id: string;
   title: string;
-  subtitle?: string;
-  description?: string;
-  content?: string;
-  journal_prompt?: string;
-  translations?: Record<string, any>;
+  subtitle?: string | null;
+  description?: string | null;
+  content?: string | null;
+  journal_prompt?: string | null;
+  translations?: Record<string, any> | null;
 };
 
 interface TranslatedContent {
