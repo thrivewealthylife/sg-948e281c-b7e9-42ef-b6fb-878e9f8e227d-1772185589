@@ -122,6 +122,7 @@ export type Database = {
           image_url: string | null
           is_active: boolean | null
           lesson_id: string | null
+          metadata: Json | null
           module_number: number | null
           pillar_id: string | null
           prerequisites: Json | null
@@ -143,6 +144,7 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean | null
           lesson_id?: string | null
+          metadata?: Json | null
           module_number?: number | null
           pillar_id?: string | null
           prerequisites?: Json | null
@@ -164,6 +166,7 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean | null
           lesson_id?: string | null
+          metadata?: Json | null
           module_number?: number | null
           pillar_id?: string | null
           prerequisites?: Json | null
@@ -1277,6 +1280,7 @@ export type Database = {
           image_url: string | null
           is_active: boolean | null
           lesson_id: string | null
+          metadata: Json | null
           module_number: number | null
           pillar_id: string | null
           prerequisites: Json | null
@@ -1300,6 +1304,7 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean | null
           lesson_id?: string | null
+          metadata?: Json | null
           module_number?: number | null
           pillar_id?: string | null
           prerequisites?: Json | null
@@ -1323,6 +1328,7 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean | null
           lesson_id?: string | null
+          metadata?: Json | null
           module_number?: number | null
           pillar_id?: string | null
           prerequisites?: Json | null
@@ -1818,6 +1824,7 @@ export type Database = {
           image_url: string | null
           is_active: boolean | null
           lesson_id: string | null
+          metadata: Json | null
           module_number: number | null
           pillar_id: string | null
           prerequisites: Json | null
@@ -1842,6 +1849,7 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean | null
           lesson_id?: string | null
+          metadata?: Json | null
           module_number?: number | null
           pillar_id?: string | null
           prerequisites?: Json | null
@@ -1866,6 +1874,7 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean | null
           lesson_id?: string | null
+          metadata?: Json | null
           module_number?: number | null
           pillar_id?: string | null
           prerequisites?: Json | null
@@ -4446,6 +4455,7 @@ export type Database = {
           image_url: string | null
           is_active: boolean | null
           lesson_id: string | null
+          metadata: Json | null
           pillar_id: string | null
           title: string
           transcript: string | null
@@ -4466,6 +4476,7 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean | null
           lesson_id?: string | null
+          metadata?: Json | null
           pillar_id?: string | null
           title: string
           transcript?: string | null
@@ -4486,6 +4497,7 @@ export type Database = {
           image_url?: string | null
           is_active?: boolean | null
           lesson_id?: string | null
+          metadata?: Json | null
           pillar_id?: string | null
           title?: string
           transcript?: string | null

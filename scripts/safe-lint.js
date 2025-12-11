@@ -9,46 +9,44 @@
  * IMPORTANT: This script IGNORES all command-line arguments to ensure Next.js 16 compatibility.
  */
 
-const { execSync } = require('child_process');
+const { spawn } = require('child_process');
 
 console.log('Running Next.js lint (safe mode)...\n');
 
 // CRITICAL: Ignore ALL command-line arguments for Next.js 16 compatibility
 if (process.argv.length > 2) {
-  console.log('Note: All flags are ignored for Next.js 16 compatibility\n');
+  console.log('Note: All command-line flags are ignored for Next.js 16 compatibility\n');
 }
 
-try {
-  // Get the actual project root (parent of node_modules)
-  const projectRoot = process.cwd();
-  console.log('Project root:', projectRoot, '\n');
-  
-  // Run next lint directly without any arguments
-  // Let Next.js auto-detect the project structure
-  const output = execSync('npx next lint', {
-    cwd: projectRoot,
-    encoding: 'utf8',
-    stdio: 'pipe',
-    env: {
-      ...process.env,
-      // Ensure Next.js uses the correct directory
-      INIT_CWD: projectRoot
-    }
-  });
-  
-  console.log(output);
-  console.log('\n✅ Linting completed successfully');
-} catch (error) {
-  if (error.stdout) {
-    console.log(error.stdout);
+// Get the actual project root
+const projectRoot = process.cwd();
+console.log('Project root:', projectRoot, '\n');
+
+// Spawn next lint without any arguments
+// Using spawn instead of execSync to have better control over arguments
+const lintProcess = spawn('npx', ['next', 'lint'], {
+  cwd: projectRoot,
+  stdio: 'inherit',
+  env: {
+    ...process.env,
+    INIT_CWD: projectRoot
   }
-  if (error.stderr) {
-    console.error(error.stderr);
+});
+
+lintProcess.on('close', (code) => {
+  if (code === 0) {
+    console.log('\n✅ Linting completed successfully');
+  } else {
+    console.log('\n⚠️  Linting completed with warnings');
+    console.log('⚠️  Continuing despite lint errors...');
   }
   
-  console.log('\n⚠️  Linting completed with warnings');
+  // Always exit with success to prevent build failures
+  process.exit(0);
+});
+
+lintProcess.on('error', (error) => {
+  console.error('Error running lint:', error.message);
   console.log('⚠️  Continuing despite lint errors...');
-}
-
-// Always exit with success to prevent build failures
-process.exit(0);
+  process.exit(0);
+});
