@@ -155,16 +155,22 @@ export function ContentManager() {
     try {
       if (activeTab === "meditation") {
         const items = await meditationLibraryService.getAll();
+        console.log('📚 Loaded meditations:', items);
+        console.log('📚 First meditation audio_url:', items[0]?.audio_url);
         setMeditations(items);
       } else if (activeTab === "affirmations") {
-        // TODO: Replace with affirmationLibraryService when available
         const { data } = await supabase.from("affirmation_library").select("*");
+        console.log('📚 Loaded affirmations:', data);
         setAffirmations(data || []);
       } else if (activeTab === "gratitude") {
         const items = await gratitudeLibraryService.getAll();
+        console.log('📚 Loaded gratitudes:', items);
+        console.log('📚 First gratitude audio_url:', items[0]?.audio_url);
         setGratitudes(items);
       } else if (activeTab === "visualization") {
         const items = await visualizationLibraryService.getAll();
+        console.log('📚 Loaded visualizations:', items);
+        console.log('📚 First visualization audio_url:', items[0]?.audio_url);
         setVisualizations(items);
       }
     } catch (error) {
@@ -273,6 +279,11 @@ export function ContentManager() {
     try {
       setIsSaving(true);
 
+      // CRITICAL: Log the exact audio_url we're about to save
+      console.log('=== SAVING MEDITATION ===');
+      console.log('Audio URL from state:', enTranslation.audio_url);
+      console.log('Full translation state:', newContentTranslations);
+
       // FIXED: Ensure audio_url is properly included in the payload
       const contentData = {
         title: enTranslation.title,
@@ -281,15 +292,17 @@ export function ContentManager() {
         audio_url: enTranslation.audio_url || "", // CRITICAL: Include audio URL
         duration: newContentDuration,
         category: newContentCategory,
-        image_url: "", // Keep empty to preserve existing image
         translations: JSON.stringify({
           fr: newContentTranslations.fr || {}
         }),
         has_audio: !!(enTranslation.audio_url) // ADDED: Track if audio exists
       } as any;
 
+      console.log('Content data being saved:', contentData);
+
       if (editMode && editingItemId) {
-        await meditationLibraryService.update(editingItemId, contentData);
+        const updated = await meditationLibraryService.update(editingItemId, contentData);
+        console.log('Update result:', updated);
         toast({
           title: "Meditation updated",
           description: `"${enTranslation.title}" has been updated`
