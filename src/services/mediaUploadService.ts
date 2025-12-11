@@ -9,7 +9,9 @@ export type ContentCategory =
   | "quick-fixes"
   | "gratitude-prompts"
   | "shorts"
-  | "categories";
+  | "categories"
+  | "pillars"
+  | "journeys";
 
 interface UploadOptions {
   file: File;

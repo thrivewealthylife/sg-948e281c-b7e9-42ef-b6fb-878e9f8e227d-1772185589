@@ -1657,7 +1657,7 @@ ${i + 1}. ${item.title}
                     </Label>
                     <MediaUploadInput
                       mediaType="image"
-                      category="gratitudes"
+                      category="gratitude-prompts"
                       currentUrl={newContentTranslations[selectedLanguage]?.image_url}
                       onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'image_url', url)}
                       onRemove={() => updateTranslationField(selectedLanguage, 'image_url', "")}
