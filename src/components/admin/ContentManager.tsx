@@ -231,7 +231,7 @@ export function ContentManager() {
         title: getTitle(item),
         description: getDescription(item),
         transcript: (item as any).transcript || "",
-        audio_url: item.audio_url || ""
+        audio_url: item.audio_url || "" // CRITICAL: Load existing audio_url
       }
     };
 
@@ -245,6 +245,9 @@ export function ContentManager() {
         console.error("Error parsing translations:", e);
       }
     }
+
+    console.log('📝 Editing item - loaded audio_url:', item.audio_url); // DIAGNOSTIC
+    console.log('📝 Full translations state:', translations); // DIAGNOSTIC
 
     setNewContentTranslations(translations);
     setNewContentDuration((item as any).duration || "");
