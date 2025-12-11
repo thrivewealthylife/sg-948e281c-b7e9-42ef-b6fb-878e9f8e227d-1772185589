@@ -126,36 +126,27 @@ export function MotivationalStrip({
       >
         <CardContent className="p-4 md:p-6">
           <div className="space-y-4">
-            {/* FIXED: Better responsive layout with proper text wrapping */}
+            {/* FIXED: Improved responsive layout with proper text wrapping and centered button */}
             <div className="flex flex-col gap-3">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex-1 min-w-0">
-                  <p className="text-lg md:text-xl font-bold text-foreground leading-relaxed break-words">
-                    {displayedText}
-                    {isTyping && (
-                      <span className="inline-block w-0.5 h-5 ml-1 bg-purple-600 animate-pulse" />
-                    )}
-                  </p>
-                </div>
-                
-                {/* FIXED: Button moved to separate row on mobile */}
-                <Button 
-                  variant="ghost" 
-                  size="sm"
-                  className="hidden md:flex items-center gap-1 text-muted-foreground group-hover:text-purple-600 transition-colors flex-shrink-0"
-                >
-                  <span className="text-xs whitespace-nowrap">{t('milestones.viewStats')}</span>
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
+              {/* Main message text - full width with proper wrapping */}
+              <div className="w-full">
+                <p className="text-lg md:text-xl font-bold text-foreground leading-relaxed break-words">
+                  {displayedText}
+                  {isTyping && (
+                    <span className="inline-block w-0.5 h-5 ml-1 bg-purple-600 animate-pulse" />
+                  )}
+                </p>
               </div>
 
+              {/* Next milestone text - full width */}
               {!isTyping && (
-                <p className="text-sm text-muted-foreground animate-in fade-in slide-in-from-bottom-2 duration-500 break-words">
+                <p className="text-sm text-muted-foreground animate-in fade-in slide-in-from-bottom-2 duration-500 break-words w-full">
                   {milestone.nextMilestone}
                 </p>
               )}
             </div>
 
+            {/* Progress bar */}
             {!isTyping && (
               <div className="space-y-2 animate-in fade-in slide-in-from-bottom-3 duration-700">
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -180,15 +171,16 @@ export function MotivationalStrip({
               </div>
             )}
 
-            {/* FIXED: Mobile button centered below content */}
-            <div className="md:hidden flex justify-center pt-2">
+            {/* View Stats button - centered */}
+            <div className="flex justify-center pt-2">
               <Button 
                 variant="ghost" 
                 size="sm"
-                className="text-xs text-muted-foreground group-hover:text-purple-600 transition-colors"
+                className="text-xs md:text-sm text-muted-foreground group-hover:text-purple-600 transition-colors"
               >
-                {t('milestones.viewDetailedStats')}
-                <ChevronRight className="h-3 w-3 ml-1" />
+                <span className="hidden md:inline">{t('milestones.viewDetailedStats')}</span>
+                <span className="md:hidden">{t('milestones.viewStats')}</span>
+                <ChevronRight className="h-3 w-3 md:h-4 md:w-4 ml-1" />
               </Button>
             </div>
           </div>
