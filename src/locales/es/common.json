@@ -88,7 +88,19 @@
     },
     "affirmations": {
       "title": "Afirmaciones",
-      "description": "Reprograma tu mente"
+      "description": "Reprograma tu mente",
+      "dailyTitle": "[MISSING: exercises.affirmations.dailyTitle]",
+      "subtitle": "[MISSING: exercises.affirmations.subtitle]",
+      "stats": "[MISSING: exercises.affirmations.stats]",
+      "allCategories": "[MISSING: exercises.affirmations.allCategories]",
+      "noAffirmations": "[MISSING: exercises.affirmations.noAffirmations]",
+      "addedToFavorites": "[MISSING: exercises.affirmations.addedToFavorites]",
+      "removedFromFavorites": "[MISSING: exercises.affirmations.removedFromFavorites]",
+      "favoriteError": "[MISSING: exercises.affirmations.favoriteError]",
+      "playingFrom": "[MISSING: exercises.affirmations.playingFrom]",
+      "viewAll": "[MISSING: exercises.affirmations.viewAll]",
+      "play": "[MISSING: exercises.affirmations.play]",
+      "pause": "[MISSING: exercises.affirmations.pause]"
     },
     "visualization": {
       "title": "Visualización",

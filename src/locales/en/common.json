@@ -79,7 +79,24 @@
     },
     "affirmations": {
       "title": "Affirmations",
-      "description": "Rewire your mindset"
+      "description": "Rewire your mindset",
+      "dailyTitle": "Daily Affirmations",
+      "subtitle": "Rewire your mindset with powerful positive affirmations",
+      "stats": {
+        "played": "Plays Today",
+        "favorites": "Favorites",
+        "categories": "Categories",
+        "activeUsers": "Active Users"
+      },
+      "allCategories": "ALL CATEGORIES",
+      "noAffirmations": "No affirmations found in this category.",
+      "addedToFavorites": "Added to favorites",
+      "removedFromFavorites": "Removed from favorites",
+      "favoriteError": "Failed to update favorite status",
+      "playingFrom": "PLAYING FROM THE",
+      "viewAll": "View All",
+      "play": "Play",
+      "pause": "Pause"
     },
     "visualization": {
       "title": "Visualization",
