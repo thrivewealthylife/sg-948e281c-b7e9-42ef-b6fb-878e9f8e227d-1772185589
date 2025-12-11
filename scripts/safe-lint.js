@@ -10,18 +10,35 @@
 
 const { spawn } = require('child_process');
 const path = require('path');
+const fs = require('fs');
 
 console.log('Running Next.js lint (safe mode)...\n');
 console.log('Note: All flags are ignored for Next.js 16 compatibility\n');
 
-// Ensure we're in the project root
-const projectRoot = path.resolve(__dirname, '..');
+// Find the project root by looking for package.json
+let projectRoot = process.cwd();
+const checkDirs = [
+  process.cwd(),
+  path.resolve(__dirname, '..'),
+  path.resolve(__dirname, '../..'),
+];
+
+for (const dir of checkDirs) {
+  if (fs.existsSync(path.join(dir, 'package.json'))) {
+    projectRoot = dir;
+    break;
+  }
+}
+
+console.log('Project root:', projectRoot);
+console.log('');
 
 // Run 'next lint' without any arguments
 const lint = spawn('npx', ['next', 'lint'], {
   stdio: 'inherit',
   cwd: projectRoot,
-  shell: process.platform === 'win32' // Only use shell on Windows
+  shell: process.platform === 'win32', // Only use shell on Windows
+  env: { ...process.env }
 });
 
 lint.on('close', (code) => {
