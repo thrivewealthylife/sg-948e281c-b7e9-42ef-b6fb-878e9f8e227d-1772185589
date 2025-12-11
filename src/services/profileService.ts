@@ -197,6 +197,7 @@ export const profileService = {
       
       // 🚀 OPTIMIZATION: Try both UUID and email lookup in parallel
       const { data: { user } } = await supabase.auth.getUser().catch(() => ({ data: { user: null } }));
+      const userEmail = user?.email;
       
       const lookupPromises = [];
       
@@ -210,19 +211,20 @@ export const profileService = {
       );
       
       // Email lookup (if available)
-      if (user?.email) {
+      if (userEmail) {
         lookupPromises.push(
           supabase
             .from("profiles")
             .select("*")
-            .eq("email", user.email)
+            .eq("email", userEmail)
             .maybeSingle()
         );
       }
       
       // Execute queries in parallel
       const results = await Promise.all(lookupPromises);
-      const [uuidResult, emailResult] = results;
+      const uuidResult = results[0];
+      const emailResult = results.length > 1 ? results[1] : null;
 
       // Check UUID result first
       if (uuidResult.data) {
@@ -241,7 +243,7 @@ export const profileService = {
       }
 
       // Fallback to email result
-      if (emailResult?.data) {
+      if (emailResult?.data && userEmail) {
         console.log("[ProfileService] ✅ Profile found by email, fixing UUID...");
         const emailProfile = emailResult.data;
         
@@ -250,7 +252,7 @@ export const profileService = {
           const { data: fixedProfile } = await supabase
             .from("profiles")
             .update({ id: userId })
-            .eq("email", user!.email)
+            .eq("email", userEmail)
             .select()
             .single();
             
