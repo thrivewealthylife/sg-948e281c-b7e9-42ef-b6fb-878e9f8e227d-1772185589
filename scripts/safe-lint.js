@@ -9,14 +9,18 @@
  */
 
 const { spawn } = require('child_process');
+const path = require('path');
 
 console.log('Running Next.js lint (safe mode)...\n');
 console.log('Note: All flags are ignored for Next.js 16 compatibility\n');
 
+// Ensure we're in the project root
+const projectRoot = path.resolve(__dirname, '..');
+
 // Run 'next lint' without any arguments
 const lint = spawn('npx', ['next', 'lint'], {
   stdio: 'inherit',
-  cwd: process.cwd(),
+  cwd: projectRoot,
   shell: process.platform === 'win32' // Only use shell on Windows
 });
 
