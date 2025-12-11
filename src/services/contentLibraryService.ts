@@ -51,6 +51,13 @@ export const meditationLibraryService = {
       .single();
     
     if (error) throw error;
+    
+    console.log(`📚 Fetched meditation ${id} from DB:`, {
+      title: data.title,
+      audio_url: data.audio_url,
+      has_audio: data.has_audio
+    });
+    
     return data as MeditationItem;
   },
 
@@ -72,7 +79,10 @@ export const meditationLibraryService = {
       Object.entries(updates).filter(([_, value]) => value !== undefined)
     );
     
+    console.log(`=== BEFORE DATABASE UPDATE ===`);
     console.log(`Updating meditation ${id}:`, cleanedUpdates);
+    console.log(`Audio URL in payload:`, cleanedUpdates.audio_url);
+    console.log(`has_audio in payload:`, cleanedUpdates.has_audio);
     
     const { data, error } = await supabase
       .from("meditation_library")
@@ -82,11 +92,17 @@ export const meditationLibraryService = {
       .single();
     
     if (error) {
-      console.error('Meditation update error:', error);
+      console.error('=== DATABASE UPDATE ERROR ===', error);
       throw error;
     }
     
-    console.log(`Updated meditation result:`, data);
+    console.log(`=== AFTER DATABASE UPDATE ===`);
+    console.log(`Updated meditation result:`, {
+      id: data.id,
+      title: data.title,
+      audio_url: data.audio_url,
+      has_audio: data.has_audio
+    });
     
     return data as MeditationItem;
   },

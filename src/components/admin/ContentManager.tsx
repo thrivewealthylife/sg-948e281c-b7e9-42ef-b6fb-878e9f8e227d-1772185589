@@ -287,7 +287,7 @@ export function ContentManager() {
       console.log('Audio URL from state:', enTranslation.audio_url);
       console.log('Full translation state:', newContentTranslations);
 
-      // FIXED: Ensure audio_url is properly included in the payload
+      // CRITICAL: Ensure audio_url is properly included in the payload
       const contentData = {
         title: enTranslation.title,
         description: enTranslation.description,
@@ -302,10 +302,17 @@ export function ContentManager() {
       } as any;
 
       console.log('Content data being saved:', contentData);
+      console.log('=== ABOUT TO SAVE - Audio URL:', contentData.audio_url);
 
       if (editMode && editingItemId) {
         const updated = await meditationLibraryService.update(editingItemId, contentData);
         console.log('Update result:', updated);
+        console.log('=== SAVED TO DB - Audio URL in response:', updated.audio_url);
+        
+        // DIAGNOSTIC: Verify the audio_url is actually in the database
+        const verifyItem = await meditationLibraryService.getById(editingItemId);
+        console.log('=== VERIFICATION FETCH - Audio URL from database:', verifyItem.audio_url);
+        
         toast({
           title: "Meditation updated",
           description: `"${enTranslation.title}" has been updated`
@@ -1422,11 +1429,8 @@ ${i + 1}. ${item.title}
                         // Store translations in metadata or a separate column if it existed, 
                         // but schema doesn't show translations column for affirmation_library in the view 
                         // Wait, the schema DOES show translations: jsonb NULL for others, but NOT for affirmation_library?
-                        // Let's re-check schema output.
-                        // affirmation_library: id, title, content, category... NO translations column in the output I got?
                         // Wait, let me check the output again.
-                        // affirmation_library columns: id, title, content, category, image_url, is_active, display_order...
-                        // NO translations column listed for affirmation_library.
+                        // affirmation_library: id, title, content, category... NO translations column in the output I got?
                         // So I cannot save translations to a column. I must save them to metadata.
                         // metadata is jsonb.
                       };
