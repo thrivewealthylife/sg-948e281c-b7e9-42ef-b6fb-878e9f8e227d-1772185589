@@ -87,7 +87,7 @@ export default function LessonDetailPage() {
         
         if (lessonData) {
           // Apply translations to lesson
-          lessonData = contentTranslationService.getTranslatedLesson(lessonData, language) as any;
+          lessonData = contentTranslationService.getTranslatedLesson(lessonData as any, language) as any;
           setLesson(lessonData);
           
           // Initialize task states
@@ -107,9 +107,9 @@ export default function LessonDetailPage() {
                 // Apply translations to modules and lessons
                 if (mounted) {
                   modules = modules.map(module => ({
-                    ...contentTranslationService.getTranslatedModule(module, language),
+                    ...contentTranslationService.getTranslatedModule(module as any, language),
                     lessons: module.lessons?.map(lesson => 
-                      contentTranslationService.getTranslatedLesson(lesson, language)
+                      contentTranslationService.getTranslatedLesson(lesson as any, language)
                     ) || []
                   })) as any;
                   

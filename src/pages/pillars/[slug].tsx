@@ -189,11 +189,11 @@ export default function PillarDetailPage() {
         // Apply translations to course, modules, and lessons
         if (courseData && mounted) {
           courseData = {
-            ...contentTranslationService.getTranslatedCourse(courseData, language),
+            ...contentTranslationService.getTranslatedCourse(courseData as any, language),
             modules: courseData.modules?.map(module => ({
-              ...contentTranslationService.getTranslatedModule(module, language),
+              ...contentTranslationService.getTranslatedModule(module as any, language),
               lessons: module.lessons?.map(lesson => 
-                contentTranslationService.getTranslatedLesson(lesson, language)
+                contentTranslationService.getTranslatedLesson(lesson as any, language)
               ) || []
             })) || []
           } as any;
