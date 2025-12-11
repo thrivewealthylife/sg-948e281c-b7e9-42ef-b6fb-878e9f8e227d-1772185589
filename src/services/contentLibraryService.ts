@@ -17,7 +17,7 @@ export interface MeditationItem {
   has_audio?: boolean;
   transcript?: string | null;
   translations?: any | null;
-  metadata?: any; // Added for AI content intelligence
+  metadata?: any;
 }
 
 export const meditationLibraryService = {
@@ -30,7 +30,6 @@ export const meditationLibraryService = {
     
     if (error) throw error;
     
-    // DEBUG: Log image_url presence
     const withImages = data?.filter(item => item.image_url) || [];
     console.log(`Meditation Library: ${data?.length || 0} total, ${withImages.length} with images`);
     
@@ -60,7 +59,8 @@ export const meditationLibraryService = {
   },
 
   async update(id: string, updates: Partial<MeditationItem>) {
-    // CRITICAL: Never update image_url to null/undefined if it wasn't provided
+    // CRITICAL: Filter out undefined values, but keep null and empty strings
+    // This allows us to explicitly set audio_url to empty string if needed
     const cleanedUpdates = Object.fromEntries(
       Object.entries(updates).filter(([_, value]) => value !== undefined)
     );
@@ -74,7 +74,10 @@ export const meditationLibraryService = {
       .select("*")
       .single();
     
-    if (error) throw error;
+    if (error) {
+      console.error('Meditation update error:', error);
+      throw error;
+    }
     
     console.log(`Updated meditation result:`, data);
     
@@ -97,7 +100,6 @@ type AffirmationLibraryRow = Database["public"]["Tables"]["affirmation_library"]
 type AffirmationLibraryInsert = Database["public"]["Tables"]["affirmation_library"]["Insert"];
 type AffirmationLibraryUpdate = Database["public"]["Tables"]["affirmation_library"]["Update"];
 
-// Using a type alias is cleaner than an empty interface and resolves the linting error.
 export type AffirmationItem = AffirmationLibraryRow;
 
 export const affirmationLibraryService = {
@@ -110,7 +112,6 @@ export const affirmationLibraryService = {
     
     if (error) throw error;
     
-    // DEBUG: Log image_url presence
     const withImages = data?.filter(item => item.image_url) || [];
     console.log(`Affirmation Library: ${data?.length || 0} total, ${withImages.length} with images`);
     
@@ -140,7 +141,6 @@ export const affirmationLibraryService = {
   },
 
   async update(id: string, updates: AffirmationLibraryUpdate): Promise<AffirmationItem> {
-    // CRITICAL: Never update image_url to null/undefined if it wasn't provided
     const cleanedUpdates = Object.fromEntries(
       Object.entries(updates).filter(([_, value]) => value !== undefined)
     );
@@ -154,7 +154,10 @@ export const affirmationLibraryService = {
       .select("id, title, content, category, audio_url, image_url, has_audio, is_active, display_order, created_at")
       .single();
     
-    if (error) throw error;
+    if (error) {
+      console.error('Affirmation update error:', error);
+      throw error;
+    }
     
     console.log(`Updated affirmation result:`, data);
     
@@ -301,14 +304,26 @@ export const visualizationLibraryService = {
   },
 
   async update(id: string, updates: Partial<VisualizationItem>) {
+    const cleanedUpdates = Object.fromEntries(
+      Object.entries(updates).filter(([_, value]) => value !== undefined)
+    );
+    
+    console.log(`Updating visualization ${id}:`, cleanedUpdates);
+    
     const { data, error } = await supabase
       .from("visualization_library")
-      .update({ ...updates, updated_at: new Date().toISOString() })
+      .update({ ...cleanedUpdates, updated_at: new Date().toISOString() })
       .eq("id", id)
       .select()
       .single();
     
-    if (error) throw error;
+    if (error) {
+      console.error('Visualization update error:', error);
+      throw error;
+    }
+    
+    console.log(`Updated visualization result:`, data);
+    
     return data as VisualizationItem;
   },
 
@@ -348,7 +363,6 @@ export const gratitudeLibraryService = {
     
     if (error) throw error;
     
-    // DEBUG: Log image_url presence
     const withImages = data?.filter(item => item.image_url) || [];
     console.log(`Gratitude Library: ${data?.length || 0} total, ${withImages.length} with images`);
     
@@ -367,7 +381,6 @@ export const gratitudeLibraryService = {
   },
 
   async update(id: string, updates: Partial<GratitudeItem>) {
-    // CRITICAL: Never update image_url to null/undefined if it wasn't provided
     const cleanedUpdates = Object.fromEntries(
       Object.entries(updates).filter(([_, value]) => value !== undefined)
     );
@@ -381,7 +394,10 @@ export const gratitudeLibraryService = {
       .select("id, prompt, category, image_url, audio_url, has_audio, is_active, display_order, created_at, description, transcript, translations")
       .single();
     
-    if (error) throw error;
+    if (error) {
+      console.error('Gratitude update error:', error);
+      throw error;
+    }
     
     console.log(`Updated gratitude prompt result:`, data);
     
@@ -467,7 +483,10 @@ export const shortsLibraryService = {
       .select("id, type, title, message, author, image_url, video_url, duration, category, is_active, display_order, created_at")
       .single();
 
-    if (error) throw error;
+    if (error) {
+      console.error('Short update error:', error);
+      throw error;
+    }
 
     console.log("Updated short result:", data);
 
