@@ -163,13 +163,6 @@ export function ImmersiveMediaPlayer({
     };
   }, [mediaType, repeatMode, isLoopOn]);
 
-  // Reset immersive mode when playback stops
-  useEffect(() => {
-    if (!isPlaying) {
-      setShowImmersiveMode(false);
-    }
-  }, [isPlaying]);
-
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchStart(e.targetTouches[0].clientX);
   };
@@ -213,6 +206,7 @@ export function ImmersiveMediaPlayer({
       if (isPlaying) {
         media.pause();
         setIsPlaying(false);
+        // Keep immersive mode ON when paused - user can still see animation/video
       } else {
         setIsLoading(true);
         await media.play();
