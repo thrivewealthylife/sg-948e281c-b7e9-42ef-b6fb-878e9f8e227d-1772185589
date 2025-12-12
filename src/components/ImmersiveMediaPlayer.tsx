@@ -469,7 +469,7 @@ export function ImmersiveMediaPlayer({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Background Layer */}
+      {/* Background Layer - NOW CLICKABLE */}
       <div 
         className="absolute inset-0 z-0"
         onClick={toggleVisualMode}
@@ -532,9 +532,9 @@ export function ImmersiveMediaPlayer({
       </div>
 
       {/* Dark overlays for readability */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80 z-[1]" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80 z-[1] pointer-events-none" />
 
-      {/* Floating Content Layer */}
+      {/* Floating Content Layer - NOW WITH pointer-events-auto ON INTERACTIVE SECTIONS */}
       <div className="relative z-10 flex flex-col h-full">
         {/* TOP: Title and Back Button */}
         <div className="flex-shrink-0 px-6 pt-safe pt-8 pb-4 pointer-events-auto">
@@ -572,8 +572,8 @@ export function ImmersiveMediaPlayer({
           </div>
         </div>
 
-        {/* MIDDLE: Flexible spacer */}
-        <div className="flex-1" />
+        {/* MIDDLE: Flexible spacer - clicks pass through to background */}
+        <div className="flex-1 pointer-events-none" />
 
         {/* BOTTOM: Player Controls */}
         <div className="flex-shrink-0 px-6 pb-safe pb-8 pointer-events-auto">
