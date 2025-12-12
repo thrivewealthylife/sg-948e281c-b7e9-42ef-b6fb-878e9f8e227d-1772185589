@@ -14,6 +14,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { unifiedAIBrain } from '@/services/unifiedAIBrain';
 import { useToast } from '@/hooks/use-toast';
 import { MeditationPicker } from './MeditationPicker';
+import { MeditationMiniPlayer } from './MeditationMiniPlayer';
 import type { MeditationItem } from '@/services/contentLibraryService';
 
 // Voice options for UI
@@ -55,6 +56,9 @@ export function VoiceCoach() {
   const [showMeditationPicker, setShowMeditationPicker] = useState(false);
   const [meditationOptions, setMeditationOptions] = useState<MeditationItem[]>([]);
   const [meditationReasoning, setMeditationReasoning] = useState<string>('');
+  
+  // 🎯 NEW: Mini player state
+  const [playingMeditation, setPlayingMeditation] = useState<MeditationItem | null>(null);
   
   const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -340,13 +344,28 @@ export function VoiceCoach() {
       content: `Great choice! Starting ${meditation.title} now. Find a comfortable position and close your eyes when you're ready.`
     }]);
     
-    // TODO: Play meditation audio or TTS
-    // For now, just log
-    console.log('[VoiceCoach] Would play meditation:', {
-      id: meditation.id,
-      title: meditation.title,
-      hasAudio: !!meditation.audio_url
-    });
+    // 🎯 NEW: Start playback in mini player
+    if (meditation.audio_url) {
+      console.log('[VoiceCoach] 🎵 Starting meditation playback');
+      setPlayingMeditation(meditation);
+    } else {
+      console.warn('[VoiceCoach] ⚠️ No audio for meditation');
+      setMessages(prev => [...prev, { 
+        role: 'assistant', 
+        content: "This meditation doesn't have audio available yet."
+      }]);
+    }
+  };
+  
+  // 🎯 NEW: Handle mini player close
+  const handleMiniPlayerClose = () => {
+    console.log('[VoiceCoach] 🛑 Meditation stopped');
+    setPlayingMeditation(null);
+    
+    setMessages(prev => [...prev, { 
+      role: 'assistant', 
+      content: "How was that meditation? Would you like to explore another practice?"
+    }]);
   };
 
   return (
@@ -596,6 +615,14 @@ export function VoiceCoach() {
           reasoning={meditationReasoning}
           onSelect={handleMeditationSelect}
           onClose={() => setShowMeditationPicker(false)}
+        />
+      )}
+      
+      {/* 🎯 NEW: Meditation Mini Player */}
+      {playingMeditation && (
+        <MeditationMiniPlayer
+          meditation={playingMeditation}
+          onClose={handleMiniPlayerClose}
         />
       )}
     </>

@@ -25,6 +25,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { MeditationPicker } from "@/components/chat/MeditationPicker";
+import { MeditationMiniPlayer } from "@/components/chat/MeditationMiniPlayer";
 import type { MeditationItem } from "@/services/contentLibraryService";
 
 // Voice options matching database
@@ -89,6 +90,9 @@ export default function AICoachPage() {
   const [showMeditationPicker, setShowMeditationPicker] = useState(false);
   const [meditationOptions, setMeditationOptions] = useState<MeditationItem[]>([]);
   const [meditationReasoning, setMeditationReasoning] = useState<string>('');
+  
+  // 🎯 NEW: Mini player state
+  const [playingMeditation, setPlayingMeditation] = useState<MeditationItem | null>(null);
   
   const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
 
@@ -817,20 +821,34 @@ export default function AICoachPage() {
     };
     setMessages((prev) => [...prev, confirmationMessage]);
     
-    // TODO: Actually play the meditation
-    // For now, just log it
-    console.log('[AI Coach] 🎵 Would play meditation:', {
-      id: meditation.id,
-      title: meditation.title,
-      duration: meditation.duration,
-      hasAudio: !!meditation.audio_url
-    });
+    // 🎯 NEW: Start meditation playback in mini player
+    if (meditation.audio_url) {
+      console.log('[AI Coach] 🎵 Starting meditation playback');
+      setPlayingMeditation(meditation);
+    } else {
+      console.warn('[AI Coach] ⚠️ No audio URL for meditation:', meditation.id);
+      // Fallback: Could use TTS to narrate content here
+      const fallbackMessage: AICoachMessage = {
+        role: "assistant",
+        content: "This meditation doesn't have audio yet, but you can read the guided practice below:\n\n" + (meditation.description || meditation.content || ""),
+        timestamp: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, fallbackMessage]);
+    }
+  };
+  
+  // 🎯 NEW: Handle mini player close
+  const handleMiniPlayerClose = () => {
+    console.log('[AI Coach] 🛑 Meditation playback stopped');
+    setPlayingMeditation(null);
     
-    // TODO: Navigate to meditation player or start audio playback
-    // You could implement:
-    // 1. router.push(`/meditation/${meditation.id}`)
-    // 2. Start audio in an audio player component
-    // 3. Show meditation content in a modal
+    // Add feedback message
+    const feedbackMessage: AICoachMessage = {
+      role: "assistant",
+      content: "How did that meditation feel? Would you like to try another one?",
+      timestamp: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, feedbackMessage]);
   };
 
   if (initialLoading) {
@@ -1015,6 +1033,14 @@ export default function AICoachPage() {
           reasoning={meditationReasoning}
           onSelect={handleMeditationSelect}
           onClose={() => setShowMeditationPicker(false)}
+        />
+      )}
+      
+      {/* 🎯 NEW: Meditation Mini Player */}
+      {playingMeditation && (
+        <MeditationMiniPlayer
+          meditation={playingMeditation}
+          onClose={handleMiniPlayerClose}
         />
       )}
     </div>
