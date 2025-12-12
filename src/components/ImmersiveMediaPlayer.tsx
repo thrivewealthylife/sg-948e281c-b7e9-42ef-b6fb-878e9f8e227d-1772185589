@@ -515,17 +515,20 @@ export function ImmersiveMediaPlayer({
             />
           )
         ) : (
-          /* COVER MODE: Show cover image by default */
+          /* COVER MODE: Show cover image by default - FULL SCREEN */
           <>
             {coverImage ? (
-              <img
-                src={coverImage}
-                alt={title}
-                className="w-full h-full object-cover"
-              />
+              <div className="absolute inset-0 w-full h-full">
+                <img
+                  src={coverImage}
+                  alt={title}
+                  className="absolute inset-0 w-full h-full object-cover"
+                  style={{ objectFit: 'cover' }}
+                />
+              </div>
             ) : (
               <div className={cn(
-                "w-full h-full",
+                "absolute inset-0 w-full h-full",
                 category?.toLowerCase().includes("meditation") 
                   ? "bg-gradient-to-br from-indigo-900 via-purple-900 to-blue-900"
                   : category?.toLowerCase().includes("affirmation")
