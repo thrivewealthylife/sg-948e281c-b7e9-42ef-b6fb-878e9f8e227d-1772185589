@@ -316,7 +316,7 @@ class UnifiedAIBrain {
             `[AIBrain] Exercise complete: ${memoryContext.currentExercise.type}`
           );
 
-          if (options?.onExerciseComplete) {
+          if (options && options.onExerciseComplete) {
             setTimeout(() => {
               options.onExerciseComplete?.(memoryContext.currentExercise!.type);
             }, 1000);
@@ -480,7 +480,7 @@ class UnifiedAIBrain {
   private generateCongratulationsMessage(language: "en" | "fr" | "es" | "ar"): string {
     const messages: Record<"en" | "fr" | "es" | "ar", string> = {
       en: "🎉 Amazing work today! You're building incredible momentum. Let's keep that energy going with your daily program! 💪✨",
-      fr: "🎉 Excellent travail aujourd'hui ! Vous construisez un élan incroyable. Continuons avec votre programme quotidien ! 💪✨",
+      fr: "🎉 Travail incroyable aujourd'hui ! Vous construisez un élan incroyable. Continuons avec votre programme quotidien ! 💪✨",
       es: "🎉 ¡Increíble trabajo hoy! Estás construyendo un impulso increíble. ¡Sigamos con tu programa diario! 💪✨",
       ar: "🎉 عمل رائع اليوم! أنت تبني زخمًا لا يصدق. دعنا نحافظ على هذه الطاقة مع برنامجك اليومي! 💪✨",
     };
@@ -605,7 +605,7 @@ class UnifiedAIBrain {
         /\b(journal|journaling|write|writing)\b/i,
       ],
       innercise: [
-        /\binnercise\b/i,
+        /\b(innercise\b/i,
       ],
       breathing_exercise: [
         /\b(breathing|breath work|breathe)\b/i,
