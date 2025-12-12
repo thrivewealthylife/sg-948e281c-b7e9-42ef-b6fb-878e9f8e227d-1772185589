@@ -108,9 +108,12 @@ export function VoiceCoach() {
     const handleAiMetadata = (data: any) => {
       console.log('[VoiceCoach] Received AI metadata:', data);
       
-      // Check for meditation picker action
-      if (data.metadata?.action === 'show_meditation_picker' && data.metadata?.payload) {
-        const { meditations, reasoning } = data.metadata.payload;
+      // Check for meditation picker action - handle both formats
+      const action = data.metadata?.action || data.uiAction?.type;
+      const payload = data.metadata?.payload || data.uiAction?.payload;
+      
+      if (action === 'show_meditation_picker' && payload) {
+        const { meditations, reasoning } = payload;
         console.log('[VoiceCoach] Showing meditation picker with', meditations?.length, 'options');
         
         if (meditations && Array.isArray(meditations)) {

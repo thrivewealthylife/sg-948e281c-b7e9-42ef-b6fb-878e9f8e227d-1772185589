@@ -136,6 +136,17 @@ export class AIResponseService {
       voiceEventBus.emit('ai.chunk', { text: '', isComplete: true });
       voiceEventBus.emit('ai.completed', { fullText: response.message });
 
+      // 🎯 NEW: Emit UI action as metadata if present
+      if (response.uiAction) {
+        console.log('[AI Voice] 🎨 Emitting UI action:', response.uiAction.type);
+        voiceEventBus.emit('ai.metadata', {
+          metadata: {
+            action: response.uiAction.type,
+            payload: response.uiAction.payload
+          }
+        });
+      }
+
       console.log('[AI Voice] ✅ Response complete:', response.message.substring(0, 50) + '...');
     } catch (error) {
       if ((error as Error).name === 'AbortError') {
