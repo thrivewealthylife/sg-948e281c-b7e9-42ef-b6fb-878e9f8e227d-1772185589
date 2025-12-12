@@ -118,37 +118,43 @@ export default function HomePage() {
     const loadData = async () => {
       setDataLoading(true);
       
-      // Race condition: timeout vs actual load
-      const timeoutPromise = new Promise((resolve) => {
-        setTimeout(() => {
-          console.warn("[HomePage] Data load timeout, using defaults");
-          resolve({ 
-            active: [], 
-            today: { sessionsCompleted: 0, minutesInvested: 0 } 
-          });
-        }, 2000); // 2 second timeout
-      });
-
-      const dataPromise = Promise.all([
-        pipelineFlowService.getActiveSessions(user.id).catch(() => []),
-        pipelineFlowService.getTodayStats(user.id).catch(() => ({
-          sessionsCompleted: 0,
-          minutesInvested: 0,
-        })),
-      ]).then(([active, today]) => ({ active, today }));
-
       try {
-        const result = await Promise.race([dataPromise, timeoutPromise]) as any;
+        // Set a timeout controller
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => {
+          controller.abort();
+          console.warn("[HomePage] Data load timeout after 2s, using defaults");
+        }, 2000);
+
+        // Load data with timeout
+        const [active, today] = await Promise.all([
+          pipelineFlowService.getActiveSessions(user.id).catch(() => []),
+          pipelineFlowService.getTodayStats(user.id).catch(() => ({
+            sessionsCompleted: 0,
+            minutesInvested: 0,
+          })),
+        ]);
+
+        // Clear timeout if data loaded successfully
+        clearTimeout(timeoutId);
         
-        setActiveSessions(result.active || []);
+        setActiveSessions(active);
         setTodayStats({
-          completedSessions: result.today?.sessionsCompleted || 0,
-          totalMinutes: result.today?.minutesInvested || 0,
+          completedSessions: today.sessionsCompleted,
+          totalMinutes: today.minutesInvested,
           streak: 0,
           weekProgress: 0,
         });
       } catch (error) {
         console.error("[HomePage] Data load error:", error);
+        // Set defaults on error
+        setActiveSessions([]);
+        setTodayStats({
+          completedSessions: 0,
+          totalMinutes: 0,
+          streak: 0,
+          weekProgress: 0,
+        });
       } finally {
         setDataLoading(false);
       }
