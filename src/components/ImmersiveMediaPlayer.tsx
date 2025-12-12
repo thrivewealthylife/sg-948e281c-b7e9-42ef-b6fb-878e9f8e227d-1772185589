@@ -70,7 +70,7 @@ export function ImmersiveMediaPlayer({
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
-  const [showImmersiveMode, setShowImmersiveMode] = useState(false); // NEW: Track immersive mode
+  const [showAnimation, setShowAnimation] = useState(false); // Visual mode: false = cover, true = animation
   const [currentTime, setCurrentTime] = useState(0);
   const [totalDuration, setTotalDuration] = useState(duration);
   const [volume, setVolume] = useState(1);
@@ -89,6 +89,7 @@ export function ImmersiveMediaPlayer({
   const hasCarousel = contentArray.length > 1;
   const canNavigatePrev = currentIndex > 0;
   const canNavigateNext = currentIndex < contentArray.length - 1;
+  const hasAnimation = !!(backgroundVideoUrl || (animationType && animationUrl));
 
   useEffect(() => {
     setLocalFavorited(isFavorited);
@@ -147,7 +148,7 @@ export function ImmersiveMediaPlayer({
         media.play();
       } else {
         setIsPlaying(false);
-        setShowImmersiveMode(false); // EXIT immersive mode when done
+        setShowAnimation(false);
         setCurrentTime(0);
       }
     };
@@ -206,12 +207,10 @@ export function ImmersiveMediaPlayer({
       if (isPlaying) {
         media.pause();
         setIsPlaying(false);
-        // Keep immersive mode ON when paused - user can still see animation/video
       } else {
         setIsLoading(true);
         await media.play();
         setIsPlaying(true);
-        setShowImmersiveMode(true); // ENTER immersive mode when playing starts
         setIsLoading(false);
       }
     } catch (error) {
@@ -223,6 +222,26 @@ export function ImmersiveMediaPlayer({
         variant: "destructive"
       });
     }
+  };
+
+  const toggleVisualMode = () => {
+    if (!hasAnimation) return;
+    if (!isPlaying) return;
+    
+    setShowAnimation(prev => {
+      const newValue = !prev;
+      console.log('Toggling visual mode:', prev, '→', newValue);
+      return newValue;
+    });
+    
+    if (navigator.vibrate) {
+      navigator.vibrate(30);
+    }
+    
+    toast({
+      title: !showAnimation ? "Animation Mode" : "Cover Mode",
+      description: !showAnimation ? "Showing animation" : "Showing cover image",
+    });
   };
 
   const skip = (seconds: number) => {
@@ -449,11 +468,12 @@ export function ImmersiveMediaPlayer({
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
+      onClick={toggleVisualMode}
     >
-      {/* Background Layer - Switches between cover image and animation */}
+      {/* Background Layer */}
       <div className="absolute inset-0 z-0">
-        {showImmersiveMode ? (
-          /* IMMERSIVE MODE: Show video/animation when playing */
+        {showAnimation ? (
+          /* ANIMATION MODE: Show animation when user taps screen while playing */
           mediaType === "video" && videoUrl ? (
             <video
               ref={videoRef}
@@ -479,7 +499,7 @@ export function ImmersiveMediaPlayer({
             />
           )
         ) : (
-          /* PREVIEW MODE: Show cover image always */
+          /* COVER MODE: Show cover image by default */
           <>
             {coverImage ? (
               <img
@@ -532,7 +552,7 @@ export function ImmersiveMediaPlayer({
 
             <div className="flex-1 space-y-2">
               <p className="text-white/80 text-xs sm:text-sm uppercase tracking-[0.3em] font-medium drop-shadow-lg">
-                {showImmersiveMode ? "NOW PLAYING" : "PREVIEW"}
+                {showAnimation ? "ANIMATION MODE" : "COVER MODE"}
               </p>
               <h1 className="text-white text-2xl sm:text-3xl md:text-4xl font-bold leading-tight drop-shadow-2xl">
                 {title}
@@ -540,6 +560,11 @@ export function ImmersiveMediaPlayer({
               {subtitle && (
                 <p className="text-white/70 text-sm sm:text-base drop-shadow-lg">
                   {subtitle}
+                </p>
+              )}
+              {hasAnimation && isPlaying && (
+                <p className="text-white/60 text-xs drop-shadow-lg">
+                  💡 Tap screen to toggle animation
                 </p>
               )}
             </div>
