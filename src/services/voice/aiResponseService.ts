@@ -42,6 +42,12 @@ export class AIResponseService {
     voiceEventBus.on('welcome.ended', () => {
       console.log('[AI Voice] ✅ Welcome phase ended - AI responses now allowed');
       this.isInWelcomePhase = false;
+      // 🎯 FIX: Log current state for debugging
+      console.log('[AI Voice] 🔍 Current state:', {
+        isEnabled: this.isEnabled,
+        isInWelcomePhase: this.isInWelcomePhase,
+        isProcessing: this.isProcessing
+      });
     });
   }
 
@@ -72,51 +78,64 @@ export class AIResponseService {
 
   private async handleTranscription(event: any): Promise<void> {
     const { text, language } = event;
-    console.log('[AI Voice] 📝 Received transcription:', { text, language });
+    console.log('[AI Voice] 📝 ========== TRANSCRIPTION RECEIVED ==========');
+    console.log('[AI Voice] 📝 Text:', text);
+    console.log('[AI Voice] 🌍 Language:', language);
+    console.log('[AI Voice] 🔍 Current state:', {
+      isEnabled: this.isEnabled,
+      isInWelcomePhase: this.isInWelcomePhase,
+      isProcessing: this.isProcessing,
+      hasUserId: !!this.userId
+    });
 
     if (language) {
       this.currentLanguage = language as SupportedLanguage;
-      console.log('[AI Voice] 🌍 Language detected from transcription:', language);
+      console.log('[AI Voice] 🌍 Language updated:', language);
     }
 
+    // 🎯 FIX: Check welcome phase FIRST (most important)
     if (this.isInWelcomePhase) {
-      console.log('[AI Voice] ⏭️ Skipping AI response - welcome phase active');
+      console.log('[AI Voice] ⏭️ BLOCKED: Welcome phase active - ignoring input');
       return;
     }
 
+    // 🎯 FIX: Then check if enabled
     if (!this.isEnabled) {
-      console.log('[AI Voice] ⏭️ Skipping AI response - not enabled (conversation not started)');
+      console.log('[AI Voice] ⏭️ BLOCKED: Not enabled (conversation not started)');
       return;
     }
 
+    // 🎯 FIX: Then check if already processing
     if (this.isProcessing) {
-      console.warn('[AI Voice] ⏭️ Already processing, ignoring new transcription');
+      console.warn('[AI Voice] ⏭️ BLOCKED: Already processing another request');
       return;
     }
 
+    // 🎯 FIX: Then check user ID
     if (!this.userId) {
-      console.error('[AI Voice] ❌ No user ID set - cannot process transcription');
+      console.error('[AI Voice] ❌ BLOCKED: No user ID set');
       return;
     }
 
+    // 🎯 FIX: Then validate text
     if (!text || text.trim().length === 0) {
-      console.log('[AI Voice] ⏭️ Empty transcription, skipping');
+      console.log('[AI Voice] ⏭️ BLOCKED: Empty transcription');
       return;
     }
 
     if (text.trim().length < 3) {
-      console.log('[AI Voice] ⏭️ Transcription too short, likely noise/silence');
+      console.log('[AI Voice] ⏭️ BLOCKED: Transcription too short (likely noise)');
       return;
     }
+
+    // 🎯 ALL CHECKS PASSED - PROCESS THE MESSAGE
+    console.log('[AI Voice] ✅ ALL CHECKS PASSED - PROCESSING MESSAGE');
 
     try {
       this.isProcessing = true;
       this.abortController = new AbortController();
 
-      console.log('[AI Voice] 🤖 ========== GENERATING AI RESPONSE ==========');
-      console.log('[AI Voice] 📝 User said:', text);
-      console.log('[AI Voice] 🌍 Using language:', this.currentLanguage);
-      
+      console.log('[AI Voice] 🤖 Generating AI response...');
       voiceEventBus.emit('ai.thinking');
 
       const response = await unifiedAIBrain.processMessage(
@@ -134,10 +153,11 @@ export class AIResponseService {
       voiceEventBus.emit('ai.chunk', { text: '', isComplete: true });
       voiceEventBus.emit('ai.completed', { fullText: response.message });
 
+      // 🎯 FIX: Always check for UI actions
       if (response.uiAction) {
-        console.log('[AI Voice] 🎨 ========== EMITTING UI ACTION ==========');
-        console.log('[AI Voice] 🎨 Action type:', response.uiAction.type);
-        console.log('[AI Voice] 🎨 Payload:', response.uiAction.payload);
+        console.log('[AI Voice] 🎨 ========== UI ACTION DETECTED ==========');
+        console.log('[AI Voice] 🎨 Type:', response.uiAction.type);
+        console.log('[AI Voice] 🎨 Payload:', JSON.stringify(response.uiAction.payload, null, 2));
         
         voiceEventBus.emit('ai.metadata', {
           uiAction: response.uiAction,
@@ -148,11 +168,9 @@ export class AIResponseService {
         });
         
         console.log('[AI Voice] ✅ UI action emitted successfully');
-      } else {
-        console.log('[AI Voice] ℹ️ No UI action in response');
       }
 
-      console.log('[AI Voice] ✅ Response complete:', response.message.substring(0, 50) + '...');
+      console.log('[AI Voice] ✅ Response complete');
     } catch (error) {
       if ((error as Error).name === 'AbortError') {
         console.log('[AI Voice] ⚠️ Request aborted');
@@ -163,6 +181,7 @@ export class AIResponseService {
     } finally {
       this.isProcessing = false;
       this.abortController = null;
+      console.log('[AI Voice] 🏁 Processing complete, ready for next input');
     }
   }
 
