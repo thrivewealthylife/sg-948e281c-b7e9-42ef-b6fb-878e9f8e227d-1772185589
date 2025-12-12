@@ -50,6 +50,8 @@ export function ImmersiveMediaPlayer({
   category,
   coverImage,
   backgroundVideoUrl,
+  animationType,
+  animationUrl,
   videoUrl,
   audioUrl,
   duration = 300,

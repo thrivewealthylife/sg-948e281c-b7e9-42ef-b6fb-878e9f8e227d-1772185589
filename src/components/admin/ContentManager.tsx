@@ -325,6 +325,8 @@ export function ContentManager() {
         audio_url: enTranslation.audio_url || "",
         image_url: enTranslation.image_url || "",
         background_video_url: enTranslation.background_video_url || "", // ADDED
+        animation_url: enTranslation.animation_url || "", // ADDED
+        animation_type: enTranslation.animation_type || null, // ADDED
         duration: newContentDuration,
         category: newContentCategory,
         translations: JSON.stringify({
@@ -432,6 +434,8 @@ export function ContentManager() {
         audio_url: enTranslation.audio_url || "",
         image_url: enTranslation.image_url || "",
         background_video_url: enTranslation.background_video_url || "", // ADDED
+        animation_url: enTranslation.animation_url || "", // ADDED
+        animation_type: enTranslation.animation_type || null, // ADDED
         category: newContentCategory,
         translations: JSON.stringify({
           fr: newContentTranslations.fr || {}
@@ -517,6 +521,9 @@ export function ContentManager() {
         transcript: enTranslation.transcript || "",
         audio_url: enTranslation.audio_url || "",
         image_url: enTranslation.image_url || "",
+        background_video_url: enTranslation.background_video_url || "", // ADDED
+        animation_url: enTranslation.animation_url || "", // ADDED
+        animation_type: enTranslation.animation_type || null, // ADDED
         duration: newContentDuration,
         category: newContentCategory,
         translations: JSON.stringify({
@@ -1636,21 +1643,17 @@ ${i + 1}. ${item.title}
                       // Affirmation library uses 'content' instead of description/transcript
                       const contentData = {
                         title: enTranslation.title,
-                        content: enTranslation.transcript || enTranslation.description, // Map transcript/desc to content
+                        content: enTranslation.transcript || enTranslation.description,
                         audio_url: enTranslation.audio_url || "",
-                        image_url: enTranslation.image_url || "", // ADDED: Include cover image
+                        image_url: enTranslation.image_url || "",
+                        background_video_url: enTranslation.background_video_url || "",
+                        animation_url: enTranslation.animation_url || "", // ADDED
+                        animation_type: enTranslation.animation_type || null, // ADDED
                         category: newContentCategory,
                         // Store description in metadata since there's no column for it
                         metadata: { 
                           description: enTranslation.description 
                         },
-                        // Store translations in metadata or a separate column if it existed, 
-                        // but schema doesn't show translations column for affirmation_library in the view 
-                        // Wait, the schema DOES show translations: jsonb NULL for others, but NOT for affirmation_library?
-                        // Wait, let me check the output again.
-                        // affirmation_library: id, title, content, category... NO translations column in the output I got?
-                        // So I cannot save translations to a column. I must save them to metadata.
-                        // metadata is jsonb.
                       };
                       
                       // Check if we need to add translations to metadata
