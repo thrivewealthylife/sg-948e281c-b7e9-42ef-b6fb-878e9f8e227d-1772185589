@@ -620,7 +620,8 @@ class UnifiedAIBrain {
         console.log("[AIBrain] ✅ Recommendations received:", {
           needsMoreInfo: recommendations.needsMoreInfo,
           count: recommendations.recommendedMeditations.length,
-          reasoning: recommendations.reasoning
+          reasoning: recommendations.reasoning,
+          useLiveMeditation: recommendations.useLiveMeditation
         });
         
         // Check if we need more info from user
@@ -641,6 +642,113 @@ class UnifiedAIBrain {
             metadata: {
               action: 'awaiting_mood_info',
               context: recommendationContext
+            }
+          };
+        }
+        
+        // 🎯 NEW: Handle live meditation fallback
+        if (recommendations.useLiveMeditation) {
+          console.log("[AIBrain] 🎤 Using live OpenAI-generated meditation");
+          
+          // Build context-aware meditation prompt
+          const need = recommendations.detectedNeed || 'relaxation';
+          const languageMap = {
+            'en': 'English',
+            'fr': 'French',
+            'es': 'Spanish',
+            'ar': 'Arabic'
+          };
+          const userLang = languageMap[options?.language || 'en'];
+          
+          const meditationPrompt = `You are a calming meditation guide. Create a ${timeOfDay} meditation for ${need}.
+
+**Context:**
+- Time: ${timeOfDay}
+- User need: ${need}
+- Language: ${userLang}
+
+**Instructions:**
+1. Start with a gentle welcome (20-30 words)
+2. Guide breathing (3-5 breath cycles with counts)
+3. Progressive body relaxation (head to toes, 60-80 words)
+4. Visualization related to ${need} (80-100 words)
+5. Affirmations (3-4 positive statements)
+6. Gentle closing with gratitude (20-30 words)
+
+**Style:**
+- Speak slowly and calmly
+- Use soothing, peaceful language
+- Include natural pauses (use "..." for 2-3 second pauses)
+- Keep total length ~300-400 words (about 3-5 minutes when spoken slowly)
+- Write in ${userLang}
+
+Begin now with: "Welcome, let's take a moment together..."`;
+
+          // Generate live meditation using OpenAI
+          let meditationScript = '';
+          
+          if (options?.useStreaming && options?.onChunk) {
+            // Stream the meditation for real-time TTS
+            console.log("[AIBrain] 🌊 Streaming live meditation...");
+            
+            await openAiService.sendMessageStream(
+              meditationPrompt,
+              userContext,
+              [], // No history for meditation generation
+              (chunk) => {
+                meditationScript += chunk;
+                if (options?.onChunk) {
+                  options.onChunk(chunk);
+                }
+              },
+              {
+                temperature: 0.7,
+                customPrompt: "You are a professional meditation guide. Speak slowly, calmly, and with intention."
+              }
+            );
+            
+            console.log("[AIBrain] ✅ Live meditation streaming complete");
+          } else {
+            // Non-streaming fallback
+            console.log("[AIBrain] 📝 Generating live meditation (non-streaming)...");
+            
+            const response = await openAiService.sendMessage(
+              meditationPrompt,
+              userContext,
+              [],
+              {
+                temperature: 0.7,
+                customPrompt: "You are a professional meditation guide. Speak slowly, calmly, and with intention."
+              }
+            );
+            
+            meditationScript = response.message;
+          }
+          
+          // Save the generated meditation for future reference
+          try {
+            await supabase.from('generated_meditations').insert({
+              user_id: memoryContext.userId,
+              need_type: need,
+              time_of_day: timeOfDay,
+              script: meditationScript,
+              language: options?.language || 'en',
+              generated_at: new Date().toISOString()
+            });
+          } catch (saveError) {
+            console.warn("[AIBrain] Failed to save generated meditation:", saveError);
+            // Don't fail the request if save fails
+          }
+          
+          return {
+            message: meditationScript,
+            task: 'meditation',
+            confidence: 1.0,
+            metadata: {
+              liveMeditation: true,
+              need,
+              timeOfDay,
+              generatedAt: new Date().toISOString()
             }
           };
         }
@@ -691,12 +799,35 @@ class UnifiedAIBrain {
       } catch (error) {
         console.error("[AIBrain] ❌ Meditation recommendation error:", error);
         
-        // Fallback to general response
+        // 🎯 EMERGENCY FALLBACK: Simple breathing exercise
+        const emergencyMeditation = `I'd love to guide you through a simple meditation right now.
+
+Let's begin with your breath...
+
+Close your eyes if you're comfortable... Take a deep breath in through your nose for 4 counts... 1... 2... 3... 4...
+
+Hold for 4... 1... 2... 3... 4...
+
+And breathe out slowly through your mouth for 6... 1... 2... 3... 4... 5... 6...
+
+Let's do that two more times together... 
+
+Breathe in... 2... 3... 4... Hold... 2... 3... 4... Out... 2... 3... 4... 5... 6...
+
+One more time... In... 2... 3... 4... Hold... 2... 3... 4... Out... 2... 3... 4... 5... 6...
+
+Beautiful. Notice how you feel right now. Your breath is always here for you, a calm anchor whenever you need it.
+
+Take your time returning to your day. 🙏`;
+
         return {
-          message: "I'd love to guide you through a meditation. What type of meditation would you like? Something calming, energizing, or focused?",
+          message: emergencyMeditation,
           task: 'meditation',
           confidence: 0.8,
-          suggestedActions: ["Calming meditation", "Energizing meditation", "Focus meditation"]
+          metadata: {
+            emergencyFallback: true,
+            error: error instanceof Error ? error.message : 'Unknown error'
+          }
         };
       }
     }

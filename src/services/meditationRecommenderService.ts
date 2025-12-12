@@ -34,6 +34,7 @@ export interface RecommendationResult {
   recommendedMeditations: MeditationItem[];
   reasoning: string;
   detectedNeed?: UserNeed;
+  useLiveMeditation?: boolean; // 🎯 NEW: Flag for OpenAI fallback
 }
 
 class MeditationRecommenderService {
@@ -95,6 +96,18 @@ class MeditationRecommenderService {
     const recommendations = this.selectDiverseTop6(scored);
 
     console.log('[MeditationRec] ✅ Selected', recommendations.length, 'meditations');
+
+    // 🎯 NEW: Fallback to live meditation if library is empty or no matches
+    if (recommendations.length === 0) {
+      console.log('[MeditationRec] ⚠️ No library meditations found - will use live generation');
+      return {
+        needsMoreInfo: false,
+        recommendedMeditations: [],
+        reasoning: this.buildReasoningMessage(primaryNeed, context.timeOfDay, context.currentMood),
+        detectedNeed: primaryNeed,
+        useLiveMeditation: true // 🎯 NEW: Signal to use OpenAI fallback
+      };
+    }
 
     return {
       needsMoreInfo: false,
