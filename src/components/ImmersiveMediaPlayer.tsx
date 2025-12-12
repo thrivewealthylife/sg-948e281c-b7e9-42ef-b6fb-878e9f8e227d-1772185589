@@ -449,15 +449,18 @@ export function ImmersiveMediaPlayer({
       {/* Full-screen Animated Background */}
       <div className="absolute inset-0 z-0">
         {mediaType === "video" && videoUrl ? (
+          /* Main video content - displayed when playing meditation video */
           <video
             ref={videoRef}
             src={videoUrl}
             className="w-full h-full object-cover"
             playsInline
+            preload="metadata"
           />
         ) : (
+          /* Background animation/image - shown for audio-only content or when video hasn't loaded */
           <AnimatedBackground
-            animationType={animationType}
+            animationType={backgroundVideoUrl ? "video" : animationType}
             animationUrl={animationUrl}
             videoUrl={backgroundVideoUrl}
             imageUrl={coverImage}

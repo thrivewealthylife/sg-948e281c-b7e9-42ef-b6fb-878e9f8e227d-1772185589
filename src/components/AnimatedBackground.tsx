@@ -176,8 +176,8 @@ export function AnimatedBackground({
         />
       )}
 
-      {/* 3. Video Background (Optional) - 5-50MB */}
-      {animationType === "video" && (videoUrl || animationUrl) && !error && (
+      {/* 3. Video Background (Optional) - 5-50MB - This is for BACKGROUND videos that loop */}
+      {(animationType === "video" || videoUrl) && (videoUrl || animationUrl) && !error && (
         <video
           src={videoUrl || animationUrl}
           className="absolute inset-0 w-full h-full object-cover"
@@ -185,13 +185,14 @@ export function AnimatedBackground({
           loop
           muted
           playsInline
+          preload="auto"
           onError={() => setError(true)}
           onLoadedData={() => setIsLoading(false)}
         />
       )}
 
       {/* 4. Static Image Fallback */}
-      {(error || (!animationType && imageUrl)) && imageUrl && (
+      {(error || (!animationType && !videoUrl && imageUrl)) && imageUrl && (
         <img
           src={imageUrl}
           alt={alt}
@@ -204,7 +205,7 @@ export function AnimatedBackground({
       )}
 
       {/* 5. CSS Animated Gradient (Ultimate Fallback) - 0KB */}
-      {(error || !animationType || isLoading) && !imageUrl && (
+      {(error || (!animationType && !videoUrl && !imageUrl)) && (
         <div className={cn("absolute inset-0 w-full h-full", CSS_GRADIENTS[gradientTheme])}>
           <ParticleCanvas theme={gradientTheme} />
         </div>
