@@ -70,6 +70,7 @@ export function ImmersiveMediaPlayer({
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
+  const [showImmersiveMode, setShowImmersiveMode] = useState(false); // NEW: Track immersive mode
   const [currentTime, setCurrentTime] = useState(0);
   const [totalDuration, setTotalDuration] = useState(duration);
   const [volume, setVolume] = useState(1);
@@ -146,7 +147,8 @@ export function ImmersiveMediaPlayer({
         media.play();
       } else {
         setIsPlaying(false);
-        setCurrentTime( 0);
+        setShowImmersiveMode(false); // EXIT immersive mode when done
+        setCurrentTime(0);
       }
     };
 
@@ -160,6 +162,13 @@ export function ImmersiveMediaPlayer({
       media.removeEventListener("ended", handleEnded);
     };
   }, [mediaType, repeatMode, isLoopOn]);
+
+  // Reset immersive mode when playback stops
+  useEffect(() => {
+    if (!isPlaying) {
+      setShowImmersiveMode(false);
+    }
+  }, [isPlaying]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchStart(e.targetTouches[0].clientX);
@@ -208,6 +217,7 @@ export function ImmersiveMediaPlayer({
         setIsLoading(true);
         await media.play();
         setIsPlaying(true);
+        setShowImmersiveMode(true); // ENTER immersive mode when playing starts
         setIsLoading(false);
       }
     } catch (error) {
@@ -446,38 +456,66 @@ export function ImmersiveMediaPlayer({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Full-screen Animated Background */}
+      {/* Background Layer - Changes based on state */}
       <div className="absolute inset-0 z-0">
-        {mediaType === "video" && videoUrl ? (
-          /* Main video content - displayed when playing meditation video */
-          <video
-            ref={videoRef}
-            src={videoUrl}
-            className="w-full h-full object-cover"
-            playsInline
-            preload="metadata"
-          />
+        {showImmersiveMode ? (
+          /* IMMERSIVE MODE: Show video/animation when playing */
+          mediaType === "video" && videoUrl ? (
+            <video
+              ref={videoRef}
+              src={videoUrl}
+              className="w-full h-full object-cover"
+              loop
+              playsInline
+              preload="metadata"
+            />
+          ) : (
+            <AnimatedBackground
+              animationType={backgroundVideoUrl ? "video" : animationType}
+              animationUrl={animationUrl}
+              videoUrl={backgroundVideoUrl}
+              imageUrl={coverImage}
+              alt={title}
+              gradientTheme={
+                category?.toLowerCase().includes("meditation") ? "meditation" :
+                category?.toLowerCase().includes("affirmation") ? "affirmation" :
+                category?.toLowerCase().includes("gratitude") ? "gratitude" :
+                "visualization"
+              }
+            />
+          )
         ) : (
-          /* Background animation/image - shown for audio-only content or when video hasn't loaded */
-          <AnimatedBackground
-            animationType={backgroundVideoUrl ? "video" : animationType}
-            animationUrl={animationUrl}
-            videoUrl={backgroundVideoUrl}
-            imageUrl={coverImage}
-            alt={title}
-            gradientTheme={
-              category?.toLowerCase().includes("meditation") ? "meditation" :
-              category?.toLowerCase().includes("affirmation") ? "affirmation" :
-              category?.toLowerCase().includes("gratitude") ? "gratitude" :
-              "visualization"
-            }
-          />
+          /* PREVIEW MODE: Show cover image always */
+          <>
+            {coverImage ? (
+              <img
+                src={coverImage}
+                alt={title}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <div className={cn(
+                "w-full h-full",
+                category?.toLowerCase().includes("meditation") 
+                  ? "bg-gradient-to-br from-indigo-900 via-purple-900 to-blue-900"
+                  : category?.toLowerCase().includes("affirmation")
+                  ? "bg-gradient-to-br from-rose-900 via-pink-900 to-orange-900"
+                  : category?.toLowerCase().includes("gratitude")
+                  ? "bg-gradient-to-br from-amber-900 via-orange-900 to-red-900"
+                  : "bg-gradient-to-br from-violet-900 via-purple-900 to-fuchsia-900"
+              )} />
+            )}
+          </>
         )}
         
+        {/* Audio element (hidden, for audio-only content) */}
         {mediaType === "audio" && audioUrl && (
           <audio ref={audioRef} src={audioUrl} preload="metadata" />
         )}
       </div>
+
+      {/* Dark overlays for readability */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80 z-[1]" />
 
       {/* Floating Content Layer */}
       <div className="relative z-10 flex flex-col h-full">
@@ -495,7 +533,7 @@ export function ImmersiveMediaPlayer({
 
             <div className="flex-1 space-y-2">
               <p className="text-white/80 text-xs sm:text-sm uppercase tracking-[0.3em] font-medium drop-shadow-lg">
-                PLAYING FROM LIBRARY
+                {showImmersiveMode ? "NOW PLAYING" : "PREVIEW"}
               </p>
               <h1 className="text-white text-2xl sm:text-3xl md:text-4xl font-bold leading-tight drop-shadow-2xl">
                 {title}
@@ -509,13 +547,12 @@ export function ImmersiveMediaPlayer({
           </div>
         </div>
 
-        {/* MIDDLE: Flexible spacer to push controls to bottom */}
+        {/* MIDDLE: Flexible spacer */}
         <div className="flex-1" />
 
-        {/* BOTTOM: Immersive Player Controls */}
+        {/* BOTTOM: Player Controls */}
         <div className="flex-shrink-0 px-6 pb-safe pb-8">
           <div className="max-w-2xl mx-auto w-full space-y-6">
-            {/* Playback Controls with Glass Morphism Background */}
             <div className="bg-black/40 backdrop-blur-xl rounded-3xl p-6 shadow-2xl border border-white/10">
               {/* Main Controls */}
               <div className="flex items-center justify-center gap-6 sm:gap-10 mb-6">
