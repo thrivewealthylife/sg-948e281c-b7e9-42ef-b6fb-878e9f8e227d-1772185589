@@ -706,7 +706,7 @@ class UnifiedAIBrain {
         useLiveMeditation: recommendations.useLiveMeditation,
       });
 
-      // 🎯 FIX: If asking for more info, make it conversational
+      // 🎯 FIX: If asking for more info, provide conversational response
       if (recommendations.needsMoreInfo && recommendations.questionToAsk) {
         console.log("[AIBrain] ℹ️ Needs more info from user");
         
@@ -727,9 +727,71 @@ class UnifiedAIBrain {
         };
       }
 
-      // 🎯 FIX: Only use live meditation if explicitly requested OR if no pre-recorded options
+      // 🎯 FIX: ALWAYS prefer pre-recorded meditations when available
       const hasPreRecordedOptions = recommendations.recommendedMeditations.length > 0;
       
+      if (hasPreRecordedOptions) {
+        console.log(
+          "[AIBrain] 📋 ✅ SHOWING MEDITATION PICKER with",
+          recommendations.recommendedMeditations.length,
+          "pre-recorded options"
+        );
+
+        // 🎯 CRITICAL: Store meditation choice state
+        memoryContext.awaitingMeditationChoice = {
+          availableMeditations: recommendations.recommendedMeditations.map((m) => ({
+            id: m.id,
+            title: m.title,
+            duration: m.duration,
+            category: m.category,
+            imageUrl: m.image_url,
+          })),
+          timestamp: new Date().toISOString(),
+        };
+
+        // 🎯 FIX: Provide clear, conversational reasoning
+        let reasoning = recommendations.reasoning || 
+          `Perfect! I've found ${recommendations.recommendedMeditations.length} meditation${
+            recommendations.recommendedMeditations.length > 1 ? 's' : ''
+          } that would be ideal for you right now.`;
+
+        // Add context about why these were chosen
+        if (recommendations.detectedNeed) {
+          reasoning += ` These are specifically chosen to help with ${recommendations.detectedNeed.replace('-', ' ')}.`;
+        }
+
+        console.log("[AIBrain] 📝 Using reasoning:", reasoning);
+        console.log("[AIBrain] 🎨 Meditations to show:", recommendations.recommendedMeditations.map(m => m.title));
+
+        const messageText = `${reasoning}\n\nHere are your meditation options:`;
+
+        console.log("[AIBrain] ✅ ========== EMITTING MEDITATION PICKER ==========");
+        console.log("[AIBrain] ✅ Message:", messageText);
+        console.log("[AIBrain] ✅ Meditation count:", recommendations.recommendedMeditations.length);
+
+        return {
+          message: messageText,
+          task: "meditation",
+          confidence: 1,
+          uiAction: {
+            type: "show_meditation_picker",
+            payload: {
+              meditations: recommendations.recommendedMeditations,
+              reasoning,
+              detectedNeed: recommendations.detectedNeed,
+            },
+          },
+          metadata: {
+            action: "show_meditation_picker",
+            detectedNeed: recommendations.detectedNeed,
+            timeOfDay,
+            recommendationCount: recommendations.recommendedMeditations.length,
+            meditationTitles: recommendations.recommendedMeditations.map(m => m.title),
+          },
+        };
+      }
+
+      // 🎯 ONLY use live meditation if NO pre-recorded options available
       if (recommendations.useLiveMeditation && !hasPreRecordedOptions) {
         console.log("[AIBrain] 🎤 Using live OpenAI-generated meditation (no pre-recorded available)");
         const need = recommendations.detectedNeed ?? ("relaxation" as UserNeed);
@@ -820,72 +882,20 @@ Begin now with: "Welcome, let's take a moment together..."`;
         };
       }
 
-      // 🎯 FIX: If we have pre-recorded options, ALWAYS show picker (even if live was suggested)
-      if (hasPreRecordedOptions) {
-        console.log(
-          "[AIBrain] 📋 Showing meditation picker with",
-          recommendations.recommendedMeditations.length,
-          "pre-recorded options"
-        );
-
-        memoryContext.awaitingMeditationChoice = {
-          availableMeditations: recommendations.recommendedMeditations.map((m) => ({
-            id: m.id,
-            title: m.title,
-            duration: m.duration,
-            category: m.category,
-            imageUrl: m.image_url,
-          })),
-          timestamp: new Date().toISOString(),
-        };
-
-        // 🎯 FIX: Provide clear reasoning even if service didn't
-        const reasoning = recommendations.reasoning || 
-          `I've selected ${recommendations.recommendedMeditations.length} meditation${
-            recommendations.recommendedMeditations.length > 1 ? 's' : ''
-          } that would be perfect for you right now.`;
-
-        console.log("[AIBrain] 📝 Using reasoning:", reasoning);
-
-        const messageText = `${reasoning}\n\nHere are your meditation options. Which one speaks to you?`;
-
-        console.log("[AIBrain] ✅ Emitting meditation picker UI action");
-
-        return {
-          message: messageText,
-          task: "meditation",
-          confidence: 1,
-          uiAction: {
-            type: "show_meditation_picker",
-            payload: {
-              meditations: recommendations.recommendedMeditations,
-              reasoning,
-              detectedNeed: recommendations.detectedNeed,
-            },
-          },
-          metadata: {
-            action: "show_meditation_picker",
-            detectedNeed: recommendations.detectedNeed,
-            timeOfDay,
-            recommendationCount: recommendations.recommendedMeditations.length,
-          },
-        };
-      }
-
-      // 🎯 FALLBACK: If nothing worked, provide emergency meditation
+      // 🎯 EMERGENCY FALLBACK: If nothing worked, provide simple breathing exercise
       console.warn("[AIBrain] ⚠️ No recommendations available, using emergency fallback");
 
       const emergencyMeditation =
-        "I'd love to guide you through a simple meditation right now.\n\n" +
-        "Let's begin with your breath...\n\n" +
-        "Close your eyes if you're comfortable... Take a deep breath in through your nose for 4 counts... 1... 2... 3... 4...\n\n" +
+        "I'd love to guide you through a simple breathing meditation right now.\n\n" +
+        "Let's begin... Find a comfortable position and close your eyes if you'd like.\n\n" +
+        "Take a deep breath in through your nose for 4 counts... 1... 2... 3... 4...\n\n" +
         "Hold for 4... 1... 2... 3... 4...\n\n" +
         "And breathe out slowly through your mouth for 6... 1... 2... 3... 4... 5... 6...\n\n" +
         "Let's do that two more times together...\n\n" +
         "Breathe in... 2... 3... 4... Hold... 2... 3... 4... Out... 2... 3... 4... 5... 6...\n\n" +
         "One more time... In... 2... 3... 4... Hold... 2... 3... 4... Out... 2... 3... 4... 5... 6...\n\n" +
         "Beautiful. Notice how you feel right now. Your breath is always here for you, a calm anchor whenever you need it.\n\n" +
-        "Take your time returning to your day. 🙏";
+        "Take your time. 🙏";
 
       return {
         message: emergencyMeditation,
@@ -899,17 +909,18 @@ Begin now with: "Welcome, let's take a moment together..."`;
     } catch (error: unknown) {
       console.error("[AIBrain] ❌ Meditation recommendation error:", error);
 
+      // Emergency fallback on error
       const emergencyMeditation =
-        "I'd love to guide you through a simple meditation right now.\n\n" +
-        "Let's begin with your breath...\n\n" +
-        "Close your eyes if you're comfortable... Take a deep breath in through your nose for 4 counts... 1... 2... 3... 4...\n\n" +
+        "I'd love to guide you through a simple breathing meditation right now.\n\n" +
+        "Let's begin... Find a comfortable position and close your eyes if you'd like.\n\n" +
+        "Take a deep breath in through your nose for 4 counts... 1... 2... 3... 4...\n\n" +
         "Hold for 4... 1... 2... 3... 4...\n\n" +
         "And breathe out slowly through your mouth for 6... 1... 2... 3... 4... 5... 6...\n\n" +
         "Let's do that two more times together...\n\n" +
         "Breathe in... 2... 3... 4... Hold... 2... 3... 4... Out... 2... 3... 4... 5... 6...\n\n" +
         "One more time... In... 2... 3... 4... Hold... 2... 3... 4... Out... 2... 3... 4... 5... 6...\n\n" +
         "Beautiful. Notice how you feel right now. Your breath is always here for you, a calm anchor whenever you need it.\n\n" +
-        "Take your time returning to your day. 🙏";
+        "Take your time. 🙏";
 
       return {
         message: emergencyMeditation,
