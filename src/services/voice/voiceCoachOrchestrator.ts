@@ -30,7 +30,7 @@ export class VoiceCoachOrchestrator {
   private initPromise: Promise<void> | null = null;
   private currentMode: VoiceMode = 'full-conversation';
   private userName: string = 'there'; // Default fallback name
-  private isStartingConversation: boolean = false; // 🎯 NEW: Prevent multiple simultaneous starts
+  private isStartingConversation: boolean = false;
   
   // Voice services (lazy initialized)
   private audioCaptureService?: AudioCaptureService;
@@ -66,7 +66,7 @@ export class VoiceCoachOrchestrator {
       
       console.log('[Orchestrator] ✅ All services initialized');
       
-      // 🎯 NEW: Set initial language on transcription service
+      // Set initial language on transcription service
       if (this.transcriptionService) {
         this.transcriptionService.setLanguage(initialLanguage);
       }
@@ -168,31 +168,35 @@ export class VoiceCoachOrchestrator {
       
       console.log('[Orchestrator] ✅ Welcome greeting sent to playback');
       
-      // 🎯 FIX: Wait for playback with shorter timeout and proper cleanup
+      // 🎯 FIX: Wait for playback to actually finish
       await new Promise<void>((resolve) => {
+        let timeoutId: NodeJS.Timeout;
+        
         const handlePlaybackEnded = () => {
           console.log('[Orchestrator] ✅ Welcome playback finished');
+          clearTimeout(timeoutId);
           voiceEventBus.off('playback.ended', handlePlaybackEnded);
           resolve();
         };
         
         voiceEventBus.once('playback.ended', handlePlaybackEnded);
         
-        // 🎯 FIX: Shorter timeout (5 seconds instead of 10)
-        setTimeout(() => {
+        // Timeout after 10 seconds
+        timeoutId = setTimeout(() => {
           console.warn('[Orchestrator] ⚠️ Welcome playback timeout - continuing anyway');
           voiceEventBus.off('playback.ended', handlePlaybackEnded);
           resolve();
-        }, 5000);
+        }, 10000);
       });
       
-      // 🎯 FIX: Always emit welcome.ended to ensure AI responses work
-      console.log('[Orchestrator] ✅ Emitting welcome.ended event');
-      voiceEventBus.emit('welcome.ended');
+      console.log('[Orchestrator] ✅ Welcome playback complete, emitting welcome.ended');
       
     } catch (error) {
       console.error('[Orchestrator] ❌ Failed to speak welcome greeting:', error);
-      // 🎯 CRITICAL: Always emit welcome.ended even on error
+    } finally {
+      // 🎯 CRITICAL FIX: ALWAYS emit welcome.ended, even on error
+      // This is what enables AI responses after the greeting
+      console.log('[Orchestrator] 🎯 CRITICAL: Emitting welcome.ended event');
       voiceEventBus.emit('welcome.ended');
     }
   }
@@ -213,7 +217,7 @@ export class VoiceCoachOrchestrator {
         style: 0.40,
         speed: 1.0,
         use_speaker_boost: true,
-        tone_instruction: null // Fix: Add missing property
+        tone_instruction: null
       };
     }
   }
@@ -351,7 +355,7 @@ export class VoiceCoachOrchestrator {
     await this.ensureInitialized();
     this.currentLanguage = language;
     
-    // 🎯 NEW: Emit event so transcription AND AI service can update
+    // Emit event so transcription AND AI service can update
     voiceEventBus.emit('language.changed', { language });
     
     // Update AI service language
@@ -406,7 +410,7 @@ export class VoiceCoachOrchestrator {
         throw new Error('Audio capture service not initialized');
       }
       
-      // 🎯 NEW: Emit mode change event to disable AI auto-responses
+      // Emit mode change event to disable AI auto-responses
       voiceEventBus.emit('state.changed', { from: 'idle', to: 'transcription-only' });
       
       await this.audioCaptureService.startRecording();
@@ -430,7 +434,7 @@ export class VoiceCoachOrchestrator {
       this.audioCaptureService.stopRecording();
     }
     
-    // 🎯 NEW: Emit mode change event to reset state
+    // Emit mode change event to reset state
     voiceEventBus.emit('state.changed', { from: 'transcription-only', to: 'idle' });
   }
 
@@ -440,7 +444,7 @@ export class VoiceCoachOrchestrator {
   async startConversation(): Promise<void> {
     await this.ensureInitialized();
 
-    // 🎯 FIX: Prevent multiple simultaneous starts
+    // Prevent multiple simultaneous starts
     if (this.isStartingConversation) {
       console.log('[Orchestrator] ⚠️ Conversation start already in progress, ignoring duplicate call');
       return;
@@ -455,26 +459,28 @@ export class VoiceCoachOrchestrator {
         throw new Error('Audio capture service not initialized');
       }
       
-      // 🎯 CRITICAL: Emit conversation.started FIRST to enable AI responses
+      // 🎯 CRITICAL FIX: Enable AI responses FIRST
+      console.log('[Orchestrator] 1️⃣ Enabling AI responses (conversation.started)');
       voiceEventBus.emit('conversation.started');
-      console.log('[Orchestrator] ✅ Conversation started event emitted - AI enabled');
       
-      // 🎯 THEN emit welcome.started to temporarily pause AI during greeting
+      // 🎯 THEN block temporarily for welcome
+      console.log('[Orchestrator] 2️⃣ Blocking AI during welcome (welcome.started)');
       voiceEventBus.emit('welcome.started');
-      console.log('[Orchestrator] 🎤 Welcome phase started - temporarily blocking AI');
       
-      // 🎤 SPEAK WELCOME GREETING
-      console.log('[Orchestrator] 🎤 Speaking welcome greeting...');
+      // 🎤 SPEAK WELCOME GREETING (this will emit welcome.ended when done)
+      console.log('[Orchestrator] 3️⃣ Speaking welcome greeting...');
       await this.speakWelcomeGreeting();
+      // NOTE: welcome.ended is emitted in speakWelcomeGreeting's finally block
       
-      // 🎯 NOW start recording (AI responses already enabled, welcome.ended was emitted)
-      console.log('[Orchestrator] 🎙️ Starting audio recording...');
+      // 🎙️ START RECORDING (AI responses now enabled after welcome.ended)
+      console.log('[Orchestrator] 4️⃣ Starting audio recording...');
       await this.audioCaptureService.startRecording();
       
       console.log('[Orchestrator] ✅ ========== CONVERSATION FULLY ACTIVE ==========');
+      console.log('[Orchestrator] 🎯 AI responses are now ENABLED and ready');
     } catch (error) {
       console.error('[Orchestrator] ❌ Failed to start conversation:', error);
-      // 🎯 CRITICAL: Ensure welcome.ended is emitted on error
+      // Ensure welcome.ended is emitted on error
       voiceEventBus.emit('welcome.ended');
       throw error;
     } finally {
@@ -488,7 +494,7 @@ export class VoiceCoachOrchestrator {
   stopConversation(): void {
     console.log('[Orchestrator] 🛑 ========== STOPPING CONVERSATION ==========');
     
-    // 🎯 FIX: Stop all audio services immediately
+    // Stop all audio services immediately
     if (this.audioCaptureService) {
       this.audioCaptureService.stopRecording();
     }
@@ -506,7 +512,7 @@ export class VoiceCoachOrchestrator {
     this.currentMode = 'full-conversation';
     this.isStartingConversation = false;
     
-    // 🎯 FIX: Ensure welcome phase is cleared
+    // Ensure welcome phase is cleared
     voiceEventBus.emit('welcome.ended');
     
     if (this.aiResponseService) {

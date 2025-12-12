@@ -23,30 +23,35 @@ export class AIResponseService {
     voiceEventBus.on('state.changed', this.handleStateChange.bind(this));
     voiceEventBus.on('language.changed', this.handleLanguageChange.bind(this));
     
+    // 🎯 FIX: Enable AI responses when conversation starts
     voiceEventBus.on('conversation.started', () => {
-      console.log('[AI Voice] ✅ Enabled for full conversation');
+      console.log('[AI Voice] ✅ ENABLED - Conversation started');
       this.isEnabled = true;
+      this.isInWelcomePhase = false; // Reset welcome phase
     });
     
+    // 🎯 FIX: Disable when conversation ends
     voiceEventBus.on('conversation.ended', () => {
-      console.log('[AI Voice] ❌ Disabled - conversation ended');
+      console.log('[AI Voice] ❌ DISABLED - Conversation ended');
       this.isEnabled = false;
       this.isInWelcomePhase = false;
     });
     
+    // 🎯 FIX: Block during welcome phase
     voiceEventBus.on('welcome.started', () => {
-      console.log('[AI Voice] 🎤 Welcome phase started - blocking AI responses');
+      console.log('[AI Voice] 🎤 BLOCKING - Welcome phase started');
       this.isInWelcomePhase = true;
     });
     
+    // 🎯 CRITICAL FIX: Unblock after welcome phase
     voiceEventBus.on('welcome.ended', () => {
-      console.log('[AI Voice] ✅ Welcome phase ended - AI responses now allowed');
+      console.log('[AI Voice] ✅ UNBLOCKED - Welcome phase ended');
       this.isInWelcomePhase = false;
-      // 🎯 FIX: Log current state for debugging
-      console.log('[AI Voice] 🔍 Current state:', {
+      console.log('[AI Voice] 🔍 Current state after welcome:', {
         isEnabled: this.isEnabled,
         isInWelcomePhase: this.isInWelcomePhase,
-        isProcessing: this.isProcessing
+        isProcessing: this.isProcessing,
+        canProcessMessages: this.isEnabled && !this.isInWelcomePhase && !this.isProcessing
       });
     });
   }
@@ -93,31 +98,31 @@ export class AIResponseService {
       console.log('[AI Voice] 🌍 Language updated:', language);
     }
 
-    // 🎯 FIX: Check welcome phase FIRST (most important)
+    // 🎯 CRITICAL FIX: Check welcome phase FIRST (most important blocker)
     if (this.isInWelcomePhase) {
-      console.log('[AI Voice] ⏭️ BLOCKED: Welcome phase active - ignoring input');
+      console.log('[AI Voice] ⏭️ BLOCKED: Welcome phase active - ignoring transcription');
       return;
     }
 
-    // 🎯 FIX: Then check if enabled
+    // 🎯 FIX: Check if AI responses are enabled
     if (!this.isEnabled) {
-      console.log('[AI Voice] ⏭️ BLOCKED: Not enabled (conversation not started)');
+      console.log('[AI Voice] ⏭️ BLOCKED: AI responses not enabled (conversation not started)');
       return;
     }
 
-    // 🎯 FIX: Then check if already processing
+    // 🎯 FIX: Check if already processing
     if (this.isProcessing) {
       console.warn('[AI Voice] ⏭️ BLOCKED: Already processing another request');
       return;
     }
 
-    // 🎯 FIX: Then check user ID
+    // 🎯 FIX: Check user ID
     if (!this.userId) {
       console.error('[AI Voice] ❌ BLOCKED: No user ID set');
       return;
     }
 
-    // 🎯 FIX: Then validate text
+    // 🎯 FIX: Validate text
     if (!text || text.trim().length === 0) {
       console.log('[AI Voice] ⏭️ BLOCKED: Empty transcription');
       return;
@@ -130,12 +135,12 @@ export class AIResponseService {
 
     // 🎯 ALL CHECKS PASSED - PROCESS THE MESSAGE
     console.log('[AI Voice] ✅ ALL CHECKS PASSED - PROCESSING MESSAGE');
+    console.log('[AI Voice] 🤖 Starting AI brain processing...');
 
     try {
       this.isProcessing = true;
       this.abortController = new AbortController();
 
-      console.log('[AI Voice] 🤖 Generating AI response...');
       voiceEventBus.emit('ai.thinking');
 
       const response = await unifiedAIBrain.processMessage(
@@ -153,7 +158,7 @@ export class AIResponseService {
       voiceEventBus.emit('ai.chunk', { text: '', isComplete: true });
       voiceEventBus.emit('ai.completed', { fullText: response.message });
 
-      // 🎯 FIX: Always check for UI actions
+      // 🎯 FIX: Always check for UI actions and emit metadata
       if (response.uiAction) {
         console.log('[AI Voice] 🎨 ========== UI ACTION DETECTED ==========');
         console.log('[AI Voice] 🎨 Type:', response.uiAction.type);
@@ -203,6 +208,7 @@ export class AIResponseService {
     }
     this.isProcessing = false;
     this.isEnabled = false;
+    this.isInWelcomePhase = false;
     voiceEventBus.off('transcription.completed', this.handleTranscription.bind(this));
     voiceEventBus.off('ai.interrupted', this.handleInterruption.bind(this));
     voiceEventBus.off('state.changed', this.handleStateChange.bind(this));
