@@ -131,11 +131,17 @@ class UnifiedAIBrain {
     }
   ): Promise<AIBrainResponse> {
     try {
-      const memoryContext = await this.getMemoryContext(userId, options?.sessionId, options?.pillarSlug);
+      const memoryContext = await this.getMemoryContext(
+        userId,
+        options?.sessionId,
+        options?.pillarSlug
+      );
 
       const userProfile = memoryContext.userProfile;
-      const userPlan = (userProfile?.preferences as Record<string, unknown> | undefined)?.["plan"] ?? "free";
-      const userRole = (userProfile?.preferences as Record<string, unknown> | undefined)?.["role"] ?? "";
+      const userPlan =
+        (userProfile?.preferences as Record<string, unknown> | undefined)?.["plan"] ?? "free";
+      const userRole =
+        (userProfile?.preferences as Record<string, unknown> | undefined)?.["role"] ?? "";
 
       const inputTokens = estimateTokenCount(message);
       const conversationTokens = calculateMessageTokens(memoryContext.conversationHistory);
@@ -143,12 +149,21 @@ class UnifiedAIBrain {
       const totalEstimatedTokens = inputTokens + conversationTokens + estimatedResponseTokens;
 
       console.log(
-        `[AIBrain] Token check: ${totalEstimatedTokens} tokens estimated for user plan: ${String(userPlan)}`
+        `[AIBrain] Token check: ${totalEstimatedTokens} tokens estimated for user plan: ${String(
+          userPlan
+        )}`
       );
 
-      const tokenCheck = await tokenLimitService.canUseTokens(userId, totalEstimatedTokens, String(userPlan), String(userRole));
+      const tokenCheck = await tokenLimitService.canUseTokens(
+        userId,
+        totalEstimatedTokens,
+        String(userPlan),
+        String(userRole)
+      );
       if (!tokenCheck.allowed) {
-        console.warn(`[AIBrain] Token limit exceeded for user ${userId}: ${tokenCheck.reason}`);
+        console.warn(
+          `[AIBrain] Token limit exceeded for user ${userId}: ${tokenCheck.reason}`
+        );
         const limitMessages: Record<"en" | "fr" | "es" | "ar", string> = {
           en: `⚠️ ${tokenCheck.reason}\n\nUpgrade to Premium for 5x more tokens and unlimited access to all features!`,
           fr: `⚠️ ${tokenCheck.reason}\n\nPassez à Premium pour 5x plus de jetons et un accès illimité à toutes les fonctionnalités !`,
@@ -223,7 +238,9 @@ class UnifiedAIBrain {
         if (isComplete) {
           memoryContext.currentExercise.isComplete = true;
           memoryContext.currentExercise.awaitingFollowUp = true;
-          console.log(`[AIBrain] Exercise complete: ${memoryContext.currentExercise.type}`);
+          console.log(
+            `[AIBrain] Exercise complete: ${memoryContext.currentExercise.type}`
+          );
 
           if (options?.onExerciseComplete) {
             setTimeout(() => {
@@ -251,7 +268,11 @@ class UnifiedAIBrain {
         if (userWantsToContinue) {
           memoryContext.currentExercise = undefined;
           response.message = this.generateCongratulationsMessage(options?.language ?? "en");
-          response.suggestedActions = ["Go to daily program", "Check my progress", "Set new goal"];
+          response.suggestedActions = [
+            "Go to daily program",
+            "Check my progress",
+            "Set new goal",
+          ];
           response.metadata = {
             ...response.metadata,
             redirectToDailyProgram: true,
