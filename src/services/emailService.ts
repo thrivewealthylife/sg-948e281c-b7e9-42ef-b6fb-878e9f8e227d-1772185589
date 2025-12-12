@@ -28,7 +28,7 @@ function resolveEmailProvider(): "resend" | "sendgrid" | "unconfigured" {
 
 async function sendViaResend(opts: SendEmailOptions): Promise<Response> {
   const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM || "Thrive Wealthy Life <no-reply@thrivewealthylife.com>";
+  const from = process.env.EMAIL_FROM || "Thrive Wealthy Life <no-reply@app.thrivewealthylife.com>";
   if (!apiKey) {
     return new Response(JSON.stringify({ error: "Missing RESEND_API_KEY" }), { status: 500 });
   }
