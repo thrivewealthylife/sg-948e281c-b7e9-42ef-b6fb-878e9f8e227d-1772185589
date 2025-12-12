@@ -22,6 +22,7 @@ export interface TaskDetectionResult {
   pillarSlug?: string;
   requiresGrounding: boolean;
   reasoning: string;
+  requiresConfirmation?: boolean; // 🎯 NEW: Flag when we should ask before acting
 }
 
 export interface MemoryContext {
@@ -63,6 +64,11 @@ export interface MemoryContext {
     }>;
     timestamp: string;
     awaitingMoodResponse?: boolean;
+  };
+  // 🎯 NEW: Track when we've asked for practice confirmation
+  awaitingPracticeConfirmation?: {
+    suggestedTask: CoachingTask;
+    timestamp: string;
   };
 }
 
@@ -183,6 +189,42 @@ class UnifiedAIBrain {
         };
       }
 
+      // 🎯 NEW: Check if we're waiting for practice confirmation
+      if (memoryContext.awaitingPracticeConfirmation) {
+        const confirmation = this.detectUserConfirmation(message);
+        
+        if (confirmation === 'yes') {
+          console.log('[AIBrain] ✅ User confirmed practice - routing to handler');
+          const confirmedTask = memoryContext.awaitingPracticeConfirmation.suggestedTask;
+          memoryContext.awaitingPracticeConfirmation = undefined;
+          
+          // Force route to confirmed task
+          options = { ...options, forceTask: confirmedTask };
+        } else if (confirmation === 'no') {
+          console.log('[AIBrain] ❌ User declined practice - staying conversational');
+          memoryContext.awaitingPracticeConfirmation = undefined;
+          
+          // Stay in general chat
+          const response = await this.routeToHandler(message, memoryContext, {
+            task: 'general_chat',
+            confidence: 1,
+            requiresGrounding: false,
+            reasoning: 'User declined practice suggestion'
+          }, options);
+          
+          await this.updateMemory(memoryContext, message, response.message, 'general_chat');
+          await this.logInteraction(userId, message, response, { 
+            task: 'general_chat', 
+            confidence: 1, 
+            requiresGrounding: false, 
+            reasoning: 'User declined practice' 
+          });
+          
+          return response;
+        }
+        // If unclear response, let it continue to normal flow
+      }
+
       const taskDetection: TaskDetectionResult =
         options?.forceTask != null
           ? {
@@ -196,6 +238,38 @@ class UnifiedAIBrain {
       console.log(
         `[AIBrain] Task detected: ${taskDetection.task} (confidence: ${taskDetection.confidence})`
       );
+
+      // 🎯 NEW: If interest detected but not confirmed, ask for confirmation
+      if (taskDetection.requiresConfirmation && !memoryContext.awaitingPracticeConfirmation) {
+        console.log('[AIBrain] 🤔 Interest detected - asking for confirmation');
+        
+        memoryContext.awaitingPracticeConfirmation = {
+          suggestedTask: taskDetection.task,
+          timestamp: new Date().toISOString()
+        };
+        
+        const confirmationMessage = this.generateConfirmationQuestion(
+          taskDetection.task,
+          options?.language ?? 'en'
+        );
+        
+        await this.updateMemory(memoryContext, message, confirmationMessage, 'general_chat');
+        await this.logInteraction(userId, message, { 
+          message: confirmationMessage, 
+          task: 'general_chat', 
+          confidence: 1 
+        }, taskDetection);
+        
+        return {
+          message: confirmationMessage,
+          task: 'general_chat',
+          confidence: 1,
+          metadata: {
+            awaitingConfirmation: true,
+            suggestedTask: taskDetection.task
+          }
+        };
+      }
 
       const voiceContext = this.mapTaskToVoiceMode(taskDetection.task);
       const shouldSwitch = this.shouldSwitchVoiceContext(voiceContext);
@@ -419,7 +493,7 @@ class UnifiedAIBrain {
   ): Promise<TaskDetectionResult> {
     const lower = message.toLowerCase();
 
-    // ✅ FIX: Detect greetings and casual conversation FIRST
+    // ✅ STEP 1: Detect greetings and casual conversation FIRST
     const greetingPatterns = [
       /^(hi|hey|hello|good morning|good afternoon|good evening|sup|yo)\s*[!.]?$/i,
       /^(hi|hey|hello)\s+(there|coach|ai|assistant)/i,
@@ -433,17 +507,38 @@ class UnifiedAIBrain {
         task: 'general_chat',
         confidence: 1,
         requiresGrounding: false,
-        reasoning: 'Greeting detected - starting natural conversation'
+        reasoning: 'Greeting detected - starting natural conversation',
+        requiresConfirmation: false
       };
     }
 
-    // ✅ FIX: Require EXPLICIT action verbs for specialized tasks
-    const taskPatterns: Record<CoachingTask, RegExp[]> = {
+    // ✅ STEP 2: Detect INFORMATIONAL questions (should stay conversational)
+    const informationalPatterns = [
+      /\b(what is|tell me about|explain|describe|how does)\s+.*\b(meditation|affirmation|visualization|practice)/i,
+      /\b(benefits of|why should|is it good|does it help)\s+.*\b(meditation|affirmation|visualization)/i,
+      /\b(interested in|curious about|learning about|want to know)\s+.*\b(meditation|affirmation)/i,
+    ];
+    
+    const isInformational = informationalPatterns.some(pattern => pattern.test(message));
+    if (isInformational) {
+      console.log('[AIBrain] 📚 Informational question - staying conversational');
+      return {
+        task: 'general_chat',
+        confidence: 1,
+        requiresGrounding: false,
+        reasoning: 'Informational question about practices - discuss without pushing action',
+        requiresConfirmation: false
+      };
+    }
+
+    // ✅ STEP 3: Detect EXPLICIT action requests (clear intent to practice)
+    const explicitActionPatterns: Record<CoachingTask, RegExp[]> = {
       meditation: [
-        /\b(guide me through|lead me in|start|begin|do|practice)\s+(a|an|some)?\s*(meditation|meditat)/i,
+        /\b(guide me through|lead me in|start|begin|do)\s+(a|an|some)?\s*(meditation|meditat)/i,
         /\bi (want|need|would like)\s+(a|an|some)?\s*(meditation|to meditate)/i,
         /\b(show me|give me|recommend)\s+.*\bmeditation/i,
-        /\bmeditation\s+(for|about|to help with)/i
+        /\bmeditation\s+(for|about|to help with)/i,
+        /\b(let's|can we|could you)\s+(do|start|begin)\s+.*\bmeditation/i,
       ],
       affirmation: [
         /\b(give me|share|create|generate|show me)\s+.*\b(affirmation|mantra)/i,
@@ -494,7 +589,36 @@ class UnifiedAIBrain {
       general_chat: [],
     };
 
-    const scores: Record<CoachingTask, number> = {
+    // ✅ STEP 4: Detect INTEREST patterns (mentions topic but no clear action)
+    const interestPatterns: Record<CoachingTask, RegExp[]> = {
+      meditation: [
+        /\b(meditation|meditate)\b/i,
+        /\b(mindfulness|being present)\b/i,
+      ],
+      affirmation: [
+        /\b(affirmation|positive thinking)\b/i,
+      ],
+      visualization: [
+        /\b(visualization|visualize|imagine)\b/i,
+      ],
+      journaling: [
+        /\b(journal|journaling|write|writing)\b/i,
+      ],
+      innercise: [
+        /\binnercise\b/i,
+      ],
+      breathing_exercise: [
+        /\b(breathing|breath work|breathe)\b/i,
+      ],
+      pillar_guidance: [],
+      wealth_alignment: [],
+      course_question: [],
+      practice_recommendation: [],
+      general_chat: [],
+    };
+
+    // Score explicit actions
+    const explicitScores: Record<CoachingTask, number> = {
       meditation: 0,
       affirmation: 0,
       journaling: 0,
@@ -508,60 +632,111 @@ class UnifiedAIBrain {
       general_chat: 0,
     };
 
-    for (const [task, patterns] of Object.entries(taskPatterns)) {
+    // Score interest mentions
+    const interestScores: Record<CoachingTask, number> = {
+      meditation: 0,
+      affirmation: 0,
+      journaling: 0,
+      innercise: 0,
+      pillar_guidance: 0,
+      wealth_alignment: 0,
+      visualization: 0,
+      course_question: 0,
+      practice_recommendation: 0,
+      breathing_exercise: 0,
+      general_chat: 0,
+    };
+
+    // Check explicit action patterns
+    for (const [task, patterns] of Object.entries(explicitActionPatterns)) {
       for (const pattern of patterns) {
         if (pattern.test(lower)) {
-          scores[task as CoachingTask] += 1;
+          explicitScores[task as CoachingTask] += 2; // High weight for explicit actions
         }
       }
     }
 
-    // ✅ FIX: Require MINIMUM score of 1 (explicit pattern match) for specialized tasks
-    if (scores.meditation > 0) scores.meditation += 0.5;
-    if (scores.affirmation > 0) scores.affirmation += 0.5;
-    if (scores.visualization > 0) scores.visualization += 0.5;
-    if (scores.breathing_exercise > 0) scores.breathing_exercise += 0.5;
-
-    if (memoryContext.pillarContext) {
-      scores.pillar_guidance += 0.5;
-      scores.course_question += 0.5;
+    // Check interest patterns (only if no explicit action found)
+    const hasExplicitAction = Object.values(explicitScores).some(score => score > 0);
+    if (!hasExplicitAction) {
+      for (const [task, patterns] of Object.entries(interestPatterns)) {
+        for (const pattern of patterns) {
+          if (pattern.test(lower)) {
+            interestScores[task as CoachingTask] += 1; // Lower weight for interest
+          }
+        }
+      }
     }
 
+    // Boost based on context
+    if (memoryContext.pillarContext) {
+      explicitScores.pillar_guidance += 0.5;
+      explicitScores.course_question += 0.5;
+    }
+
+    // Boost based on recent task history
     const recentTasks = memoryContext.taskHistory.slice(-3);
     for (const historyItem of recentTasks) {
-      scores[historyItem.task] += 0.3;
+      explicitScores[historyItem.task] += 0.3;
+      interestScores[historyItem.task] += 0.3;
     }
 
-    const entries = Object.entries(scores) as [CoachingTask, number][];
-    entries.sort((a, b) => b[1] - a[1]);
-    const [topTask, topScore] = entries[0];
+    // Determine result based on explicit actions first
+    const explicitEntries = Object.entries(explicitScores) as [CoachingTask, number][];
+    explicitEntries.sort((a, b) => b[1] - a[1]);
+    const [topExplicitTask, topExplicitScore] = explicitEntries[0];
 
-    // ✅ FIX: Require score >= 1.0 for specialized tasks (at least one explicit pattern match)
-    const finalTask = topScore >= 1.0 ? topTask : 'general_chat';
+    // If strong explicit action detected → Route directly
+    if (topExplicitScore >= 2.0) {
+      const requiresGrounding =
+        topExplicitTask === "course_question" ||
+        topExplicitTask === "pillar_guidance" ||
+        (topExplicitScore > 0 && memoryContext.pillarContext !== undefined);
 
-    const requiresGrounding =
-      finalTask === "course_question" ||
-      finalTask === "pillar_guidance" ||
-      (topScore > 0 && memoryContext.pillarContext !== undefined);
+      const confidence = Math.min(topExplicitScore / 3, 1);
 
-    const reasoning = `Detected "${finalTask}" with score ${topScore.toFixed(
-      2
-    )}. ${requiresGrounding ? "Course grounding enabled." : "Using general coaching."}`;
+      console.log(
+        `[AIBrain] ✅ Explicit action detected: ${topExplicitTask} (score: ${topExplicitScore.toFixed(2)})`
+      );
 
-    const confidence = Math.min(topScore / 2, 1);
+      return {
+        task: topExplicitTask,
+        confidence,
+        pillarSlug: memoryContext.pillarContext?.pillarSlug,
+        requiresGrounding,
+        reasoning: `Explicit action request for ${topExplicitTask}`,
+        requiresConfirmation: false // 🎯 No confirmation needed - clear intent
+      };
+    }
 
-    console.log(
-      `[AIBrain] Task detection: ${finalTask} (score: ${topScore.toFixed(2)}, confidence: ${confidence.toFixed(
-        2
-      )})`
-    );
+    // Check interest scores
+    const interestEntries = Object.entries(interestScores) as [CoachingTask, number][];
+    interestEntries.sort((a, b) => b[1] - a[1]);
+    const [topInterestTask, topInterestScore] = interestEntries[0];
 
+    // If interest detected → Ask for confirmation
+    if (topInterestScore >= 1.0 && topInterestTask !== 'general_chat') {
+      console.log(
+        `[AIBrain] 🤔 Interest detected: ${topInterestTask} (score: ${topInterestScore.toFixed(2)}) - will ask for confirmation`
+      );
+
+      return {
+        task: topInterestTask,
+        confidence: topInterestScore / 2,
+        requiresGrounding: false,
+        reasoning: `Interest in ${topInterestTask} detected - asking for confirmation`,
+        requiresConfirmation: true // 🎯 Ask user if they want to practice
+      };
+    }
+
+    // Default to general chat
+    console.log('[AIBrain] 💬 No clear task detected - staying in general chat');
     return {
-      task: finalTask,
-      confidence,
-      pillarSlug: memoryContext.pillarContext?.pillarSlug,
-      requiresGrounding,
-      reasoning,
+      task: 'general_chat',
+      confidence: 1,
+      requiresGrounding: false,
+      reasoning: 'No specific task detected - continuing conversation',
+      requiresConfirmation: false
     };
   }
 
