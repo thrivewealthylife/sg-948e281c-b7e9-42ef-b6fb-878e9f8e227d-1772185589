@@ -468,7 +468,6 @@ export function ImmersiveMediaPlayer({
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      onClick={toggleVisualMode}
     >
       {/* Background Layer */}
       <div className="absolute inset-0 z-0">
@@ -533,7 +532,8 @@ export function ImmersiveMediaPlayer({
 
       {/* Floating Content Layer */}
       <div 
-        className="relative z-10 flex flex-col h-full pointer-events-none"
+        className="relative z-10 flex flex-col h-full"
+        onClick={toggleVisualMode}
       >
         {/* TOP: Title and Back Button */}
         <div className="flex-shrink-0 px-6 pt-safe pt-8 pb-4 pointer-events-auto">
