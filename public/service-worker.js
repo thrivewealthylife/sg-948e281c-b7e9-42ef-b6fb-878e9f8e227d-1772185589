@@ -1,81 +1,246 @@
-// Thrive Wealthy Life - Service Worker
-// Version: 1.0.2 - MINIMAL CACHING ONLY
-// Purpose: Basic offline support without interfering with API calls
+// Enterprise-grade Service Worker with advanced caching strategies
+const CACHE_VERSION = 'twl-v1.0.5';
+const STATIC_CACHE = `${CACHE_VERSION}-static`;
+const DYNAMIC_CACHE = `${CACHE_VERSION}-dynamic`;
+const IMAGE_CACHE = `${CACHE_VERSION}-images`;
+const API_CACHE = `${CACHE_VERSION}-api`;
 
-const CACHE_NAME = 'twl-cache-v1';
+// Cache size limits (prevent unbounded growth)
+const MAX_DYNAMIC_CACHE_SIZE = 50;
+const MAX_IMAGE_CACHE_SIZE = 100;
+const MAX_API_CACHE_SIZE = 30;
 
-// Only cache the offline page and critical assets
-const PRECACHE_URLS = [
+// Critical static assets to cache immediately
+const STATIC_ASSETS = [
+  '/',
   '/offline',
-  '/TWL-Favicon.svg',
-  '/manifest.json'
+  '/_offline',
+  '/manifest.json',
 ];
 
-// Install event - cache only critical offline resources
+// Routes that should work offline
+const OFFLINE_FALLBACK_PAGES = [
+  '/offline',
+  '/',
+];
+
+// API routes to cache with stale-while-revalidate
+const API_ROUTES_TO_CACHE = [
+  '/api/ai/',
+  '/api/openai/',
+  '/api/elevenlabs/',
+];
+
+// Install event - cache critical static assets
 self.addEventListener('install', (event) => {
-  console.log('[Service Worker] Installing...');
+  console.log('[SW] Installing service worker...');
+  
   event.waitUntil(
-    caches.open(CACHE_NAME)
+    caches.open(STATIC_CACHE)
       .then((cache) => {
-        console.log('[Service Worker] Caching offline essentials');
-        return cache.addAll(PRECACHE_URLS);
+        console.log('[SW] Caching static assets');
+        return cache.addAll(STATIC_ASSETS);
       })
       .then(() => self.skipWaiting())
       .catch((error) => {
-        console.error('[Service Worker] Install failed:', error);
+        console.error('[SW] Install failed:', error);
       })
   );
 });
 
 // Activate event - clean up old caches
 self.addEventListener('activate', (event) => {
-  console.log('[Service Worker] Activating...');
+  console.log('[SW] Activating service worker...');
+  
   event.waitUntil(
     caches.keys()
       .then((cacheNames) => {
         return Promise.all(
           cacheNames
-            .filter((cacheName) => cacheName !== CACHE_NAME)
-            .map((cacheName) => caches.delete(cacheName))
+            .filter((cacheName) => {
+              // Delete old version caches
+              return cacheName.startsWith('twl-v') && 
+                     cacheName !== STATIC_CACHE &&
+                     cacheName !== DYNAMIC_CACHE &&
+                     cacheName !== IMAGE_CACHE &&
+                     cacheName !== API_CACHE;
+            })
+            .map((cacheName) => {
+              console.log('[SW] Deleting old cache:', cacheName);
+              return caches.delete(cacheName);
+            })
         );
       })
       .then(() => self.clients.claim())
-      .catch((error) => {
-        console.error('[Service Worker] Activation failed:', error);
-      })
   );
 });
 
-// Fetch event - PASS THROUGH EVERYTHING except truly offline scenarios
+// Fetch event - implement caching strategies
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Skip cross-origin requests
-  if (url.origin !== location.origin) {
+  // Skip non-GET requests
+  if (request.method !== 'GET') return;
+
+  // Skip chrome extensions and non-http(s) requests
+  if (!url.protocol.startsWith('http')) return;
+
+  // Strategy 1: Network-first for API calls (with cache fallback)
+  if (isApiRequest(url)) {
+    event.respondWith(networkFirstStrategy(request, API_CACHE, MAX_API_CACHE_SIZE));
     return;
   }
 
-  // CRITICAL: Only handle navigation requests when offline
-  // Everything else goes straight to network
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).catch(() => {
-        // Only use cache if network is completely unavailable
-        return caches.match('/offline').then((response) => {
-          return response || new Response('Offline', {
-            status: 503,
-            statusText: 'Service Unavailable',
-            headers: { 'Content-Type': 'text/html' }
-          });
-        });
-      })
-    );
+  // Strategy 2: Cache-first for images
+  if (isImageRequest(request)) {
+    event.respondWith(cacheFirstStrategy(request, IMAGE_CACHE, MAX_IMAGE_CACHE_SIZE));
     return;
   }
 
-  // For all other requests, just pass through to network
-  // NO CACHING of API calls, POST requests, or any dynamic content
+  // Strategy 3: Stale-while-revalidate for pages
+  if (isPageRequest(url)) {
+    event.respondWith(staleWhileRevalidateStrategy(request, DYNAMIC_CACHE));
+    return;
+  }
+
+  // Strategy 4: Cache-first for static assets
+  event.respondWith(cacheFirstStrategy(request, STATIC_CACHE));
 });
 
-console.log('[Service Worker] Loaded - Pass-through mode');
+// Network-first strategy (for API calls)
+async function networkFirstStrategy(request, cacheName, maxSize) {
+  try {
+    // Try network first
+    const networkResponse = await fetch(request);
+    
+    // Cache successful responses
+    if (networkResponse && networkResponse.status === 200) {
+      const cache = await caches.open(cacheName);
+      cache.put(request, networkResponse.clone());
+      limitCacheSize(cacheName, maxSize);
+    }
+    
+    return networkResponse;
+  } catch (error) {
+    // Network failed, try cache
+    const cachedResponse = await caches.match(request);
+    
+    if (cachedResponse) {
+      console.log('[SW] Serving API from cache:', request.url);
+      return cachedResponse;
+    }
+    
+    // Both failed
+    return new Response(
+      JSON.stringify({ error: 'Network request failed and no cache available' }),
+      { 
+        status: 503,
+        headers: { 'Content-Type': 'application/json' }
+      }
+    );
+  }
+}
+
+// Cache-first strategy (for images and static assets)
+async function cacheFirstStrategy(request, cacheName, maxSize = null) {
+  // Try cache first
+  const cachedResponse = await caches.match(request);
+  
+  if (cachedResponse) {
+    return cachedResponse;
+  }
+  
+  // Cache miss - fetch from network
+  try {
+    const networkResponse = await fetch(request);
+    
+    if (networkResponse && networkResponse.status === 200) {
+      const cache = await caches.open(cacheName);
+      cache.put(request, networkResponse.clone());
+      
+      if (maxSize) {
+        limitCacheSize(cacheName, maxSize);
+      }
+    }
+    
+    return networkResponse;
+  } catch (error) {
+    console.error('[SW] Fetch failed:', error);
+    
+    // Return offline fallback for pages
+    if (isPageRequest(new URL(request.url))) {
+      return caches.match('/offline') || new Response('Offline');
+    }
+    
+    return new Response('Network error', { status: 503 });
+  }
+}
+
+// Stale-while-revalidate strategy (for pages)
+async function staleWhileRevalidateStrategy(request, cacheName) {
+  const cachedResponse = await caches.match(request);
+  
+  const fetchPromise = fetch(request)
+    .then((networkResponse) => {
+      if (networkResponse && networkResponse.status === 200) {
+        const cache = caches.open(cacheName);
+        cache.then(c => c.put(request, networkResponse.clone()));
+      }
+      return networkResponse;
+    })
+    .catch(() => cachedResponse);
+  
+  // Return cached version immediately, update in background
+  return cachedResponse || fetchPromise;
+}
+
+// Helper: Check if request is for API
+function isApiRequest(url) {
+  return url.pathname.startsWith('/api/') || 
+         API_ROUTES_TO_CACHE.some(route => url.pathname.startsWith(route));
+}
+
+// Helper: Check if request is for image
+function isImageRequest(request) {
+  return request.destination === 'image' ||
+         /\.(jpg|jpeg|png|gif|webp|svg|ico)$/i.test(request.url);
+}
+
+// Helper: Check if request is for page
+function isPageRequest(url) {
+  return url.origin === self.location.origin && 
+         !url.pathname.startsWith('/api/') &&
+         !url.pathname.startsWith('/_next/static/');
+}
+
+// Helper: Limit cache size
+async function limitCacheSize(cacheName, maxSize) {
+  const cache = await caches.open(cacheName);
+  const keys = await cache.keys();
+  
+  if (keys.length > maxSize) {
+    // Delete oldest entries (FIFO)
+    const keysToDelete = keys.slice(0, keys.length - maxSize);
+    await Promise.all(keysToDelete.map(key => cache.delete(key)));
+  }
+}
+
+// Handle skip waiting message
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+// Background sync for offline actions
+self.addEventListener('sync', (event) => {
+  if (event.tag === 'sync-data') {
+    event.waitUntil(syncOfflineData());
+  }
+});
+
+async function syncOfflineData() {
+  // Implement offline data sync logic here
+  console.log('[SW] Syncing offline data...');
+}
