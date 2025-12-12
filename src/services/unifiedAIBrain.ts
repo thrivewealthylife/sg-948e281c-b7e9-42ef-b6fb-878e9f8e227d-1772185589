@@ -199,7 +199,10 @@ class UnifiedAIBrain {
           memoryContext.awaitingPracticeConfirmation = undefined;
           
           // Force route to confirmed task
-          options = { ...options, forceTask: confirmedTask };
+          // We create a new options object to avoid mutating the parameter directly if it was readonly
+          // and to ensure forceTask is applied.
+          const newOptions = { ...options, forceTask: confirmedTask };
+          return this.executeTask(message, memoryContext, newOptions, userId, inputTokens, tokenCheck);
         } else if (confirmation === 'no') {
           console.log('[AIBrain] ❌ User declined practice - staying conversational');
           memoryContext.awaitingPracticeConfirmation = undefined;
@@ -222,152 +225,11 @@ class UnifiedAIBrain {
           
           return response;
         }
-        // If unclear response, let it continue to normal flow
+        // If unclear response, let it continue to normal flow (detectTask will likely classify as general_chat or verify again)
       }
 
-      const taskDetection: TaskDetectionResult =
-        options?.forceTask != null
-          ? {
-              task: options.forceTask,
-              confidence: 1,
-              requiresGrounding: false,
-              reasoning: "Forced task",
-            }
-          : await this.detectTask(message, memoryContext);
+      return this.executeTask(message, memoryContext, options, userId, inputTokens, tokenCheck);
 
-      console.log(
-        `[AIBrain] Task detected: ${taskDetection.task} (confidence: ${taskDetection.confidence})`
-      );
-
-      // 🎯 NEW: If interest detected but not confirmed, ask for confirmation
-      if (taskDetection.requiresConfirmation && !memoryContext.awaitingPracticeConfirmation) {
-        console.log('[AIBrain] 🤔 Interest detected - asking for confirmation');
-        
-        memoryContext.awaitingPracticeConfirmation = {
-          suggestedTask: taskDetection.task,
-          timestamp: new Date().toISOString()
-        };
-        
-        const confirmationMessage = this.generateConfirmationQuestion(
-          taskDetection.task,
-          options?.language ?? 'en'
-        );
-        
-        await this.updateMemory(memoryContext, message, confirmationMessage, 'general_chat');
-        await this.logInteraction(userId, message, { 
-          message: confirmationMessage, 
-          task: 'general_chat', 
-          confidence: 1 
-        }, taskDetection);
-        
-        return {
-          message: confirmationMessage,
-          task: 'general_chat',
-          confidence: 1,
-          metadata: {
-            awaitingConfirmation: true,
-            suggestedTask: taskDetection.task
-          }
-        };
-      }
-
-      const voiceContext = this.mapTaskToVoiceMode(taskDetection.task);
-      const shouldSwitch = this.shouldSwitchVoiceContext(voiceContext);
-
-      if (shouldSwitch && options && options.onVoiceContextChange) {
-        console.log(
-          `[AIBrain] Switching voice context: ${this.lastVoiceContext} → ${voiceContext}`
-        );
-        options.onVoiceContextChange(voiceContext);
-        this.lastVoiceContext = voiceContext;
-        this.voiceContextConfirmCount = 1;
-      } else if (voiceContext === this.lastVoiceContext) {
-        this.voiceContextConfirmCount += 1;
-      }
-
-      const isExerciseTask = this.isExerciseTask(taskDetection.task);
-      if (isExerciseTask && !memoryContext.currentExercise) {
-        memoryContext.currentExercise = {
-          type: taskDetection.task,
-          startedAt: new Date().toISOString(),
-          isComplete: false,
-          awaitingFollowUp: false,
-        };
-        console.log(`[AIBrain] Started exercise: ${taskDetection.task}`);
-      }
-
-      if (options?.onTaskDetected) {
-        options.onTaskDetected(taskDetection.task, taskDetection.confidence);
-      }
-
-      const response = await this.routeToHandler(message, memoryContext, taskDetection, {
-        temperature: options?.temperature,
-        useStreaming: options?.useStreaming,
-        onChunk: options?.onChunk,
-        language: options?.language,
-      });
-
-      if (memoryContext.currentExercise && !memoryContext.currentExercise.isComplete) {
-        const isComplete = this.detectExerciseCompletion(response.message);
-        if (isComplete) {
-          memoryContext.currentExercise.isComplete = true;
-          memoryContext.currentExercise.awaitingFollowUp = true;
-          console.log(
-            `[AIBrain] Exercise complete: ${memoryContext.currentExercise.type}`
-          );
-
-          if (options && options.onExerciseComplete) {
-            setTimeout(() => {
-              options.onExerciseComplete?.(memoryContext.currentExercise!.type);
-            }, 1000);
-          }
-
-          const followUpPrompt = this.generateFollowUpPrompt(
-            memoryContext.currentExercise.type,
-            options?.language ?? "en"
-          );
-          response.message = `${response.message}\n\n${followUpPrompt}`;
-          response.suggestedActions = [
-            "Another exercise",
-            "Continue daily program",
-            "Explore more practices",
-          ];
-        }
-      }
-
-      if (memoryContext.currentExercise?.awaitingFollowUp) {
-        const userWantsMore = this.detectUserWantsMore(message);
-        const userWantsToContinue = this.detectUserWantsToContinue(message);
-
-        if (userWantsToContinue) {
-          memoryContext.currentExercise = undefined;
-          response.message = this.generateCongratulationsMessage(options?.language ?? "en");
-          response.suggestedActions = [
-            "Go to daily program",
-            "Check my progress",
-            "Set new goal",
-          ];
-          response.metadata = {
-            ...response.metadata,
-            redirectToDailyProgram: true,
-          };
-        } else if (userWantsMore) {
-          memoryContext.currentExercise = undefined;
-        }
-      }
-
-      await this.updateMemory(memoryContext, message, response.message, taskDetection.task);
-
-      const actualTokensUsed = inputTokens + estimateTokenCount(response.message);
-      console.log(`[AIBrain] Tracking token usage: ${actualTokensUsed} tokens`);
-
-      tokenLimitService.incrementUsage(userId, actualTokensUsed).catch((err: unknown) => {
-        console.error("[AIBrain] Failed to track token usage:", err);
-      });
-
-      await this.logInteraction(userId, message, response, taskDetection);
-
-      return response;
     } catch (error: unknown) {
       console.error("[AIBrain] Error processing message:", error);
       return {
@@ -379,6 +241,174 @@ class UnifiedAIBrain {
         },
       };
     }
+  }
+
+  // Refactored execution logic to be reused by the confirmation flow
+  private async executeTask(
+    message: string,
+    memoryContext: MemoryContext,
+    options: {
+      sessionId?: string;
+      pillarSlug?: string;
+      forceTask?: CoachingTask;
+      temperature?: number;
+      useStreaming?: boolean;
+      onChunk?: (chunk: string) => void;
+      onTaskDetected?: (task: CoachingTask, confidence: number) => void;
+      onExerciseComplete?: (exerciseType: CoachingTask) => void;
+      onVoiceContextChange?: (context: string) => void;
+      language?: "en" | "fr" | "es" | "ar";
+    } | undefined,
+    userId: string,
+    inputTokens: number,
+    tokenCheck: any // Token check result
+  ): Promise<AIBrainResponse> {
+
+    const taskDetection: TaskDetectionResult =
+      options?.forceTask != null
+        ? {
+            task: options.forceTask,
+            confidence: 1,
+            requiresGrounding: false,
+            reasoning: "Forced task",
+          }
+        : await this.detectTask(message, memoryContext);
+
+    console.log(
+      `[AIBrain] Task detected: ${taskDetection.task} (confidence: ${taskDetection.confidence})`
+    );
+
+    // 🎯 NEW: If interest detected but not confirmed, ask for confirmation
+    if (taskDetection.requiresConfirmation && !memoryContext.awaitingPracticeConfirmation) {
+      console.log('[AIBrain] 🤔 Interest detected - asking for confirmation');
+      
+      memoryContext.awaitingPracticeConfirmation = {
+        suggestedTask: taskDetection.task,
+        timestamp: new Date().toISOString()
+      };
+      
+      const confirmationMessage = this.generateConfirmationQuestion(
+        taskDetection.task,
+        options?.language ?? 'en'
+      );
+      
+      await this.updateMemory(memoryContext, message, confirmationMessage, 'general_chat');
+      await this.logInteraction(userId, message, { 
+        message: confirmationMessage, 
+        task: 'general_chat', 
+        confidence: 1 
+      }, taskDetection);
+      
+      return {
+        message: confirmationMessage,
+        task: 'general_chat',
+        confidence: 1,
+        metadata: {
+          awaitingConfirmation: true,
+          suggestedTask: taskDetection.task
+        }
+      };
+    }
+
+    const voiceContext = this.mapTaskToVoiceMode(taskDetection.task);
+    const shouldSwitch = this.shouldSwitchVoiceContext(voiceContext);
+
+    if (shouldSwitch && options && options.onVoiceContextChange) {
+      console.log(
+        `[AIBrain] Switching voice context: ${this.lastVoiceContext} → ${voiceContext}`
+      );
+      options.onVoiceContextChange(voiceContext);
+      this.lastVoiceContext = voiceContext;
+      this.voiceContextConfirmCount = 1;
+    } else if (voiceContext === this.lastVoiceContext) {
+      this.voiceContextConfirmCount += 1;
+    }
+
+    const isExerciseTask = this.isExerciseTask(taskDetection.task);
+    if (isExerciseTask && !memoryContext.currentExercise) {
+      memoryContext.currentExercise = {
+        type: taskDetection.task,
+        startedAt: new Date().toISOString(),
+        isComplete: false,
+        awaitingFollowUp: false,
+      };
+      console.log(`[AIBrain] Started exercise: ${taskDetection.task}`);
+    }
+
+    if (options?.onTaskDetected) {
+      options.onTaskDetected(taskDetection.task, taskDetection.confidence);
+    }
+
+    const response = await this.routeToHandler(message, memoryContext, taskDetection, {
+      temperature: options?.temperature,
+      useStreaming: options?.useStreaming,
+      onChunk: options?.onChunk,
+      language: options?.language,
+    });
+
+    if (memoryContext.currentExercise && !memoryContext.currentExercise.isComplete) {
+      const isComplete = this.detectExerciseCompletion(response.message);
+      if (isComplete) {
+        memoryContext.currentExercise.isComplete = true;
+        memoryContext.currentExercise.awaitingFollowUp = true;
+        console.log(
+          `[AIBrain] Exercise complete: ${memoryContext.currentExercise.type}`
+        );
+
+        // Capture callback to satisfy TypeScript strict checks in closure
+        const onExerciseComplete = options?.onExerciseComplete;
+        if (onExerciseComplete) {
+          setTimeout(() => {
+            onExerciseComplete(memoryContext.currentExercise!.type);
+          }, 1000);
+        }
+
+        const followUpPrompt = this.generateFollowUpPrompt(
+          memoryContext.currentExercise.type,
+          options?.language ?? "en"
+        );
+        response.message = `${response.message}\n\n${followUpPrompt}`;
+        response.suggestedActions = [
+          "Another exercise",
+          "Continue daily program",
+          "Explore more practices",
+        ];
+      }
+    }
+
+    if (memoryContext.currentExercise?.awaitingFollowUp) {
+      const userWantsMore = this.detectUserWantsMore(message);
+      const userWantsToContinue = this.detectUserWantsToContinue(message);
+
+      if (userWantsToContinue) {
+        memoryContext.currentExercise = undefined;
+        response.message = this.generateCongratulationsMessage(options?.language ?? "en");
+        response.suggestedActions = [
+          "Go to daily program",
+          "Check my progress",
+          "Set new goal",
+        ];
+        response.metadata = {
+          ...response.metadata,
+          redirectToDailyProgram: true,
+        };
+      } else if (userWantsMore) {
+        memoryContext.currentExercise = undefined;
+      }
+    }
+
+    await this.updateMemory(memoryContext, message, response.message, taskDetection.task);
+
+    const actualTokensUsed = inputTokens + estimateTokenCount(response.message);
+    console.log(`[AIBrain] Tracking token usage: ${actualTokensUsed} tokens`);
+
+    tokenLimitService.incrementUsage(userId, actualTokensUsed).catch((err: unknown) => {
+      console.error("[AIBrain] Failed to track token usage:", err);
+    });
+
+    await this.logInteraction(userId, message, response, taskDetection);
+
+    return response;
   }
 
   private isExerciseTask(task: CoachingTask): boolean {
