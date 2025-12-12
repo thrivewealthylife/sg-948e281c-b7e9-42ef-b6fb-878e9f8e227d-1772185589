@@ -520,7 +520,7 @@ export function ImmersiveMediaPlayer({
             {coverImage ? (
               <>
                 {/* Blurred background layer (fills screen, heavily blurred) */}
-                <div className="absolute inset-0 w-full h-full overflow-hidden">
+                <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none">
                   <img
                     src={coverImage}
                     alt=""
@@ -530,7 +530,7 @@ export function ImmersiveMediaPlayer({
                 </div>
                 
                 {/* Main image layer (9:16 format, centered, not cropped) */}
-                <div className="absolute inset-0 w-full h-full flex items-center justify-center">
+                <div className="absolute inset-0 w-full h-full flex items-center justify-center pointer-events-none">
                   <img
                     src={coverImage}
                     alt={title}
