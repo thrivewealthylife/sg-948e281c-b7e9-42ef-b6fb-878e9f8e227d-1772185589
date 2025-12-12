@@ -10,7 +10,7 @@
  * IMPORTANT: This is used by openAiService.ts - don't call directly
  */
 
-import { openai } from '@ai-sdk/openai';
+import { createOpenAI } from '@ai-sdk/openai';
 import { streamText, generateText } from 'ai';
 
 export interface AIProviderConfig {
@@ -30,9 +30,11 @@ export function createAIProvider(config?: AIProviderConfig) {
     throw new Error('OpenAI API key is required');
   }
 
-  return openai({
+  // Use createOpenAI factory to create a custom provider instance
+  return createOpenAI({
     apiKey,
-    compatibility: 'strict',
+    baseURL: config?.baseURL || process.env.OPENAI_API_BASE,
+    compatibility: 'strict', // Strict mode enables OpenAI-specific features
   });
 }
 
