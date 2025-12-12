@@ -24,6 +24,8 @@ import { micPermissionService } from "@/services/voice/micPermissionService";
 import { AnimatePresence, motion } from "framer-motion";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { MeditationPicker } from "@/components/chat/MeditationPicker";
+import type { MeditationItem } from "@/services/contentLibraryService";
 
 // Voice options matching database
 const VOICE_OPTIONS = {
@@ -82,6 +84,11 @@ export default function AICoachPage() {
   const [suggestedPillar, setSuggestedPillar] = useState<{ suggested: string; confidence: number } | null>(null);
   
   const [tokenUsage, setTokenUsage] = useState<any>(null);
+  
+  // 🎯 NEW: Meditation picker state for text-based chat
+  const [showMeditationPicker, setShowMeditationPicker] = useState(false);
+  const [meditationOptions, setMeditationOptions] = useState<MeditationItem[]>([]);
+  const [meditationReasoning, setMeditationReasoning] = useState<string>('');
   
   const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
 
@@ -298,6 +305,26 @@ export default function AICoachPage() {
         }
 
         const finalMessage = response.message || accumulatedResponse || "I apologize, but I didn't receive a complete response. Please try again.";
+
+        // 🎯 NEW: Check for meditation picker UI action
+        console.log('[AI Coach] 🎨 Checking response for UI actions...', {
+          hasUIAction: !!response.uiAction,
+          actionType: response.uiAction?.type
+        });
+        
+        if (response.uiAction?.type === 'show_meditation_picker') {
+          console.log('[AI Coach] 🧘 Meditation picker action detected!');
+          const { meditations, reasoning } = response.uiAction.payload || {};
+          
+          if (meditations && Array.isArray(meditations) && meditations.length > 0) {
+            console.log('[AI Coach] ✅ Setting meditation options:', meditations.length);
+            setMeditationOptions(meditations);
+            setMeditationReasoning(reasoning || 'Selected meditations for you');
+            setShowMeditationPicker(true);
+          } else {
+            console.warn('[AI Coach] ⚠️ No meditations in payload:', response.uiAction.payload);
+          }
+        }
 
         // Final update
         setMessages((prev) => {
@@ -769,6 +796,43 @@ export default function AICoachPage() {
     }
   };
 
+  // 🎯 NEW: Handle meditation selection from picker
+  const handleMeditationSelect = async (meditation: MeditationItem) => {
+    console.log('[AI Coach] 🧘 Meditation selected:', meditation.title);
+    setShowMeditationPicker(false);
+    
+    // Add user's selection as a message
+    const selectionMessage: AICoachMessage = {
+      role: "user",
+      content: meditation.title,
+      timestamp: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, selectionMessage]);
+    
+    // Add AI confirmation
+    const confirmationMessage: AICoachMessage = {
+      role: "assistant",
+      content: `Perfect choice! Starting "${meditation.title}" now. Find a comfortable position and let's begin.`,
+      timestamp: new Date().toISOString(),
+    };
+    setMessages((prev) => [...prev, confirmationMessage]);
+    
+    // TODO: Actually play the meditation
+    // For now, just log it
+    console.log('[AI Coach] 🎵 Would play meditation:', {
+      id: meditation.id,
+      title: meditation.title,
+      duration: meditation.duration,
+      hasAudio: !!meditation.audio_url
+    });
+    
+    // TODO: Navigate to meditation player or start audio playback
+    // You could implement:
+    // 1. router.push(`/meditation/${meditation.id}`)
+    // 2. Start audio in an audio player component
+    // 3. Show meditation content in a modal
+  };
+
   if (initialLoading) {
     return (
       <div className="flex flex-col items-center justify-center h-screen gap-4 bg-background">
@@ -943,6 +1007,16 @@ export default function AICoachPage() {
         coachGender={chatPrefs.prefs.coachGender}
         voiceStatus={voiceStatus}
       />
+      
+      {/* 🎯 NEW: Meditation Picker for text-based chat */}
+      {showMeditationPicker && (
+        <MeditationPicker
+          meditations={meditationOptions}
+          reasoning={meditationReasoning}
+          onSelect={handleMeditationSelect}
+          onClose={() => setShowMeditationPicker(false)}
+        />
+      )}
     </div>
   );
 }
