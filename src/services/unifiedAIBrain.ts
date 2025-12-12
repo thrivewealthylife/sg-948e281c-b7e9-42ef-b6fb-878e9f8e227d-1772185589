@@ -264,15 +264,21 @@ class UnifiedAIBrain {
     tokenCheck: any // Token check result
   ): Promise<AIBrainResponse> {
 
-    const taskDetection: TaskDetectionResult =
-      options?.forceTask != null
-        ? {
-            task: options.forceTask,
-            confidence: 1,
-            requiresGrounding: false,
-            reasoning: "Forced task",
-          }
-        : await this.detectTask(message, memoryContext);
+    let taskDetection: TaskDetectionResult;
+
+    // Check if task is forced (e.g., after confirmation)
+    if (options?.forceTask) {
+      taskDetection = {
+        task: options.forceTask,
+        confidence: 1,
+        requiresGrounding: false,
+        reasoning: "Forced task",
+        requiresConfirmation: false
+      };
+    } else {
+      // Otherwise detect normally
+      taskDetection = await this.detectTask(message, memoryContext);
+    }
 
     console.log(
       `[AIBrain] Task detected: ${taskDetection.task} (confidence: ${taskDetection.confidence})`
@@ -644,6 +650,7 @@ class UnifiedAIBrain {
       wealth_alignment: [],
       course_question: [],
       practice_recommendation: [],
+      breathing_exercise: [],
       general_chat: [],
     };
 
@@ -941,22 +948,22 @@ class UnifiedAIBrain {
       fr: {
         meditation: "Je vois que vous êtes intéressé par la méditation ! Voulez-vous que je vous guide maintenant ? 🧘‍♀️",
         affirmation: "J'aimerais créer une affirmation puissante pour vous ! On le fait maintenant ? ✨",
-        visualization: "La visualisation est une pratique puissante ! Voulez-vous en essayer une ensemble ? 🌟",
+        visualization: "La visualisation est une pratique puissante ! Voulez-vous essayer une juntos ? 🌟",
         journaling: "Le journaling apporte des insights incroyables ! Voulez-vous une session guidée ? 📝",
-        innercise: "Excellente idée de pratiquer un innercise ! Je vous guide ? 💪",
+        innercise: "Idée excellente de pratiquer un innercise ! Je vous guide ? 💪",
         breathing_exercise: "Les exercices de respiration sont si centrants ! On en fait un ensemble ? 🌬️",
         pillar_guidance: "Je peux partager des conseils sur ce pilier. Que voulez-vous savoir ?",
         wealth_alignment: "L'alignement de richesse est puissant ! Travaillons-nous ensemble ?",
         course_question: "Je suis là pour vous aider ! Que voulez-vous savoir ?",
         practice_recommendation: "Je peux recommander une excellente pratique ! Dois-je ?",
-        general_chat: "Comment puis-je vous soutenir aujourd'hui ?",
+        general_chat: "Comment puis-je apporter du soutien aujourd'hui ?",
       },
       es: {
-        meditation: "¡Veo que te interesa la meditación! ¿Quieres que te guíe ahora? 🧘‍♀️",
+        meditation: "¡Veo que te interesa la meditación! ¿Quieres que me guíes ahora? 🧘‍♀️",
         affirmation: "¡Me encantaría crear una afirmación poderosa para ti! ¿Lo hacemos ahora? ✨",
         visualization: "¡La visualización es una práctica poderosa! ¿Quieres probar una juntos? 🌟",
         journaling: "¡El journaling trae insights increíbles! ¿Quieres una sesión guiada? 📝",
-        innercise: "¡Gran idea practicar un innercise! ¿Te guío? 💪",
+        innercise: "¡Gran idea practicar un innercise! ¿Me guías? 💪",
         breathing_exercise: "¡Los ejercicios de respiración son tan centrantes! ¿Hacemos uno juntos? 🌬️",
         pillar_guidance: "Puedo compartir orientación sobre este pilar. ¿Qué te gustaría saber?",
         wealth_alignment: "¡La alineación de riqueza es poderosa! ¿Trabajamos juntos?",
