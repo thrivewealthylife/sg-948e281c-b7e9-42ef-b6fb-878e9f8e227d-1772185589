@@ -1,3 +1,5 @@
+import { injectResourceHints, preloadCriticalRoutes } from "./resource-hints";
+
 // Preload critical resources for faster page loads
 export function preloadCriticalResources() {
   if (typeof window === "undefined") return;
@@ -35,11 +37,12 @@ export function initializePreloading() {
   if ("requestIdleCallback" in window) {
     requestIdleCallback(() => {
       preloadCriticalResources();
+      preloadCriticalRoutes();
     });
   } else {
-    setTimeout(preloadCriticalResources, 1000);
+    setTimeout(() => {
+      preloadCriticalResources();
+      preloadCriticalRoutes();
+    }, 1000);
   }
-
-  // Prefetch critical routes
-  preloadCriticalRoutes();
 }
