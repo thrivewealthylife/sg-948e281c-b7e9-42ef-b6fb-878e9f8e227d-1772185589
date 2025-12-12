@@ -12,6 +12,7 @@ import { initialize as initializeAuth } from "@/lib/universal-auth";
 import { initializePreloading } from "@/lib/preload";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import SEO from "@/components/SEO";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 // Non-blocking auth initializer - no waiting, instant render
 function AuthInitializer({ children }: { children: React.ReactNode }) {
@@ -149,6 +150,7 @@ function MyApp({ Component, pageProps }: AppProps) {
                 <Component {...pageProps} />
                 <Toaster />
                 <PWAInstallPrompt />
+                <SpeedInsights />
               </UniversalAuthProvider>
             </AuthInitializer>
           </CurrencyProvider>
