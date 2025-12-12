@@ -64,6 +64,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useOnlineStatus } from "@/hooks/use-online-status";
 import { memo } from "react";
+import { optimizedFetch } from "@/lib/cache-manager";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -100,7 +101,8 @@ const MemoizedDropdownMenu = memo(function UserDropdown({
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="rounded-full">
           <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white font-bold ring-2 ring-background">
-            {profile?.full_name?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || t('user.profile', "User")}</div>
+            {profile?.full_name?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || "U"}
+          </div>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
@@ -149,6 +151,76 @@ const MemoizedDropdownMenu = memo(function UserDropdown({
   );
 });
 
+// Memoized navigation to prevent re-renders
+const MemoizedNavigation = memo(function Navigation({ 
+  navigationItems, 
+  isActive, 
+  isDesktopMoreOpen, 
+  setIsDesktopMoreOpen,
+  isAdminRole,
+  profile,
+  t 
+}: any) {
+  return (
+    <nav className="hidden lg:flex items-center gap-1 absolute inset-x-0 justify-center pointer-events-none">
+      <div className="flex items-center gap-1 pointer-events-auto">
+        {navigationItems.map((item: any) => (
+          <Link key={item.href} href={item.href}>
+            <Button
+              id={item.isPrimary ? "twl-ai" : undefined}
+              variant={isActive(item.href) ? "secondary" : "ghost"}
+              size="sm"
+              className={cn(
+                "gap-2 transition-all duration-200",
+                isActive(item.href) && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20",
+                item.isPrimary && "bg-gradient-to-r from-brand-primary to-brand-secondary text-white hover:opacity-90"
+              )}
+              suppressHydrationWarning
+            >
+              <item.icon className="w-4 h-4" />
+              <span>{item.label}</span>
+              {item.isPrimary && <Sparkles className="w-3 h-3" />}
+            </Button>
+          </Link>
+        ))}
+
+        <Sheet open={isDesktopMoreOpen} onOpenChange={setIsDesktopMoreOpen}>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="sm" className="gap-2">
+              <Menu className="w-4 h-4" />
+              <span>{t('nav.more', "More")}</span>
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="right" className="w-[500px] sm:w-[600px]">
+            <SheetHeader>
+              <SheetTitle className="text-2xl bg-clip-text text-transparent bg-gradient-to-r from-brand-primary to-brand-secondary">
+                {t('nav.wellnessTools', "Wellness & Coaching Tools")}
+              </SheetTitle>
+              <SheetDescription>
+                {t('nav.wellnessToolsDesc', "Explore our comprehensive suite of mindset and wellness tools")}
+              </SheetDescription>
+            </SheetHeader>
+          </SheetContent>
+        </Sheet>
+
+        {isAdminRole(profile?.role) && (
+          <Link href="/admin">
+            <Button
+              variant={isActive("/admin") ? "secondary" : "ghost"}
+              size="sm"
+              className={cn("gap-2", isActive("/admin") && "bg-brand-primary/10 text-brand-primary")}
+              suppressHydrationWarning
+            >
+              <ShieldAlert className="w-4 h-4" />
+              <span>{t('user.adminAccess', "Admin")}</span>
+            </Button>
+          </Link>
+        )}
+      </div>
+    </nav>
+  );
+});
+
 export function AppLayout({ children, hideTopMenu = false, headerBorderless = false, fullBleed = false, noBottomSafeArea = false }: AppLayoutProps) {
   const router = useRouter();
   const { user, profile, logout, loading, refreshProfile } = useUniversalAuth();
@@ -157,13 +229,14 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
   const [isRefreshingProfile, setIsRefreshingProfile] = useState(false);
   const { toast } = useToast();
 
-  const navigationItems: NavItem[] = [
+  // Memoize navigation items to prevent recreation
+  const navigationItems: NavItem[] = useMemo(() => [
     { href: "/explore", icon: Compass, label: t('nav.explore', "Explore") },
     { href: "/ai-coach", icon: Sparkles, label: t('nav.aiCoach', "TWL AI"), isPrimary: true },
     { href: "/pillars", icon: Target, label: t('nav.pillars', "6 Pillars") },
-  ];
+  ], [t]);
 
-  const mainNavLinks = [
+  const mainNavLinks = useMemo(() => [
     {
       href: "/",
       icon: Sunrise,
@@ -174,15 +247,15 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
       icon: Compass,
       label: t('nav.explore', "Explore"),
     },
-  ];
+  ], [t]);
 
-  const secondaryNavLinks = [
+  const secondaryNavLinks = useMemo(() => [
     {
       href: "/journaling",
       icon: Heart,
       label: t('nav.journal'),
     },
-  ];
+  ], [t]);
 
   const handleRefreshProfile = async () => {
     if (!user || isRefreshingProfile) return;
@@ -205,106 +278,37 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     }
   };
 
-  const [isNavigating, setIsNavigating] = useState(false);
-  const [activeRoute, setActiveRoute] = useState(router.pathname);
-  
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [isDesktopMoreOpen, setIsDesktopMoreOpen] = useState(false);
-  const [toolQuery, setToolQuery] = useState("");
   const [pinnedTools, setPinnedTools] = useState<string[]>([]);
   
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem("pinned-tools");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) setPinnedTools(parsed);
-      }
-    } catch { /* ignore */ }
-  }, []);
-
-  const togglePinTool = (href: string) => {
-    setPinnedTools(prev => {
-      const exists = prev.includes(href);
-      const next = exists ? prev.filter(h => h !== href) : [...prev, href];
-      try {
-        localStorage.setItem("pinned-tools", JSON.stringify(next));
-      } catch {}
-      if (user?.id) {
-        void profileService.updatePreferences(user.id, { pinned_tools: next });
-      }
-      return next;
-    });
-  };
-
-  const isToolPinned = (href: string) => pinnedTools.includes(href);
-
-  // Optimize tool preferences loading
+  // Load pinned tools with caching
   useEffect(() => {
     if (!user?.id) return;
     
-    (async () => {
+    const loadPinnedTools = async () => {
       try {
-        const prefs = await profileService.getPreferences(user.id);
-        const server = Array.isArray(prefs.pinned_tools) ? prefs.pinned_tools : [];
-        let local: string[] = [];
-        try {
-          const raw = localStorage.getItem("pinned-tools");
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) local = parsed;
-          }
-        } catch {}
-        const merged = Array.from(new Set([...(local || []), ...server]));
-        setPinnedTools(merged);
-        localStorage.setItem("pinned-tools", JSON.stringify(merged));
+        const cached = await optimizedFetch(
+          `pinned-tools-${user.id}`,
+          async () => {
+            const prefs = await profileService.getPreferences(user.id);
+            return Array.isArray(prefs.pinned_tools) ? prefs.pinned_tools : [];
+          },
+          10 * 60 * 1000 // 10 minute cache
+        );
+        setPinnedTools(cached);
       } catch (error) {
-        console.warn("Failed to sync pinned tools:", error);
+        console.warn("Failed to load pinned tools:", error);
       }
-    })();
+    };
+
+    loadPinnedTools();
   }, [user?.id]);
-
-  type ToolItem = { href: string; label: string; icon: React.ElementType };
-  const wellnessTools: ToolItem[] = [
-    { href: "/quick-reset", label: t('exercises.quickReset.title', "Quick Reset"), icon: Zap },
-    { href: "/journaling", label: t('exercises.journaling.title', "Journaling"), icon: BookOpen },
-    { href: "/habits", label: t('exercises.habits.title', "Habits"), icon: Calendar },
-    { href: "/gratitude", label: t('exercises.gratitude.title', "Gratitude"), icon: Heart },
-    { href: "/visualization", label: t('exercises.visualization.title', "Visualization"), icon: Eye },
-    { href: "/affirmations", label: t('exercises.affirmations.title', "Affirmations"), icon: Sparkles },
-    { href: "/meditation", label: t('exercises.meditation.title', "Meditation"), icon: Brain },
-    { href: "/vision-board", label: t('exercises.visionBoard.title', "Vision Board"), icon: ImageIcon }
-  ];
-
-  const normalizedQuery = toolQuery.trim().toLowerCase();
-  const filteredTools = wellnessTools.filter(t => t.label.toLowerCase().includes(normalizedQuery));
-  const pinnedFiltered = filteredTools.filter(t => isToolPinned(t.href));
-  const othersFiltered = filteredTools.filter(t => !isToolPinned(t.href));
 
   const isAdminRole = (role?: string | null) => {
     const r = (role || "").toString().trim().toLowerCase();
     return ["admin", "owner", "superadmin"].includes(r);
   };
-
-  useEffect(() => {
-    const handleRouteChangeStart = () => setIsNavigating(true);
-    const handleRouteChangeComplete = (url: string) => {
-      setActiveRoute(url);
-      setIsNavigating(false);
-    };
-    const handleRouteChangeError = () => setIsNavigating(false);
-
-    router.events.on('routeChangeStart', handleRouteChangeStart);
-    router.events.on('routeChangeComplete', handleRouteChangeComplete);
-    router.events.on('routeChangeError', handleRouteChangeError);
-    setActiveRoute(router.pathname);
-
-    return () => {
-      router.events.off('routeChangeStart', handleRouteChangeStart);
-      router.events.off('routeChangeComplete', handleRouteChangeComplete);
-      router.events.off('routeChangeError', handleRouteChangeError);
-    };
-  }, [router]);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -326,7 +330,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     };
   }, [router]);
 
-  // Use router.pathname directly instead of state to avoid hydration mismatch
   const isActive = (path: string) => {
     if (path === "/") {
       return router.pathname === "/" || router.pathname === "/today";
@@ -339,7 +342,7 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
     router.push("/login");
   };
 
-  // Simple loading indicator - no redirects
+  // Render immediately with loading state
   if (loading) {
     return (
       <div className="min-h-screen w-full flex flex-col items-center justify-center bg-background text-foreground" dir={dir}>
@@ -348,6 +351,17 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
       </div>
     );
   }
+
+  const wellnessTools = [
+    { href: "/quick-reset", label: t('exercises.quickReset.title', "Quick Reset"), icon: Zap },
+    { href: "/journaling", label: t('exercises.journaling.title', "Journaling"), icon: BookOpen },
+    { href: "/habits", label: t('exercises.habits.title', "Habits"), icon: Calendar },
+    { href: "/gratitude", label: t('exercises.gratitude.title', "Gratitude"), icon: Heart },
+    { href: "/visualization", label: t('exercises.visualization.title', "Visualization"), icon: Eye },
+    { href: "/affirmations", label: t('exercises.affirmations.title', "Affirmations"), icon: Sparkles },
+    { href: "/meditation", label: t('exercises.meditation.title', "Meditation"), icon: Brain },
+    { href: "/vision-board", label: t('exercises.visionBoard.title', "Vision Board"), icon: ImageIcon }
+  ];
 
   return (
     <div className="min-h-screen bg-background app-shell" dir={dir}>
@@ -374,75 +388,15 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
               </Link>
             </div>
 
-            {/* Desktop Navigation - Fixed centering for all languages */}
-            <nav className="hidden lg:flex items-center gap-1 absolute inset-x-0 justify-center pointer-events-none">
-              <div className="flex items-center gap-1 pointer-events-auto">
-                {navigationItems.map((item) => (
-                  <Link key={item.href} href={item.href}>
-                    <Button
-                      id={item.isPrimary ? "twl-ai" : undefined}
-                      variant={isActive(item.href) ? "secondary" : "ghost"}
-                      size="sm"
-                      className={cn(
-                        "gap-2 transition-all duration-200",
-                        isActive(item.href) && "bg-brand-primary/10 text-brand-primary hover:bg-brand-primary/20",
-                        item.isPrimary && "bg-gradient-to-r from-brand-primary to-brand-secondary text-white hover:opacity-90"
-                      )}
-                      suppressHydrationWarning
-                    >
-                      <item.icon className="w-4 h-4" />
-                      <span>{item.label}</span>
-                      {item.isPrimary && <Sparkles className="w-3 h-3" />}
-                    </Button>
-                  </Link>
-                ))}
-
-                <Sheet open={isDesktopMoreOpen} onOpenChange={setIsDesktopMoreOpen}>
-                  <SheetTrigger asChild>
-                    <Button variant="ghost" size="sm" className="gap-2">
-                      <Menu className="w-4 h-4" />
-                      <span>{t('nav.more', "More")}</span>
-                    </Button>
-                  </SheetTrigger>
-                  <SheetContent side="right" className="w-[500px] sm:w-[600px]">
-                    <SheetHeader>
-                      <SheetTitle className="text-2xl bg-clip-text text-transparent bg-gradient-to-r from-brand-primary to-brand-secondary">
-                        {t('nav.wellnessTools', "Wellness & Coaching Tools")}
-                      </SheetTitle>
-                      <SheetDescription>
-                        {t('nav.wellnessToolsDesc', "Explore our comprehensive suite of mindset and wellness tools")}
-                      </SheetDescription>
-                    </SheetHeader>
-                    <div className="mt-6">
-                      <div className="relative">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input
-                          value={toolQuery}
-                          onChange={(e) => setToolQuery(e.target.value)}
-                          placeholder={t('nav.searchTools', "Search tools...")}
-                          aria-label={t('nav.searchTools', "Search tools")}
-                          className="pl-10 h-11"
-                        />
-                      </div>
-                    </div>
-                  </SheetContent>
-                </Sheet>
-
-                {isAdminRole(profile?.role) && (
-                  <Link href="/admin">
-                    <Button
-                      variant={isActive("/admin") ? "secondary" : "ghost"}
-                      size="sm"
-                      className={cn("gap-2", isActive("/admin") && "bg-brand-primary/10 text-brand-primary")}
-                      suppressHydrationWarning
-                    >
-                      <ShieldAlert className="w-4 h-4" />
-                      <span>{t('user.adminAccess', "Admin")}</span>
-                    </Button>
-                  </Link>
-                )}
-              </div>
-            </nav>
+            <MemoizedNavigation 
+              navigationItems={navigationItems}
+              isActive={isActive}
+              isDesktopMoreOpen={isDesktopMoreOpen}
+              setIsDesktopMoreOpen={setIsDesktopMoreOpen}
+              isAdminRole={isAdminRole}
+              profile={profile}
+              t={t}
+            />
 
             <div className="flex items-center gap-2 relative z-10">
               <MemoizedDropdownMenu
@@ -467,7 +421,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
 
       <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background lg:hidden shadow-lg rounded-t-2xl">
         <div className="grid grid-cols-5 items-center h-16 px-2 pb-[env(safe-area-inset-bottom,0px)]">
-          {/* Left buttons */}
           {mainNavLinks.map((item) => (
             <Link key={item.href} href={item.href}>
               <Button 
@@ -484,7 +437,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
             </Link>
           ))}
           
-          {/* Center TWL AI button - perfectly centered in grid */}
           <div className="flex items-center justify-center relative">
             <Link href="/ai-coach">
               <Button 
@@ -497,7 +449,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
             </Link>
           </div>
           
-          {/* Right buttons */}
           {secondaryNavLinks.map((item) => (
              <Link key={item.href} href={item.href}>
              <Button 
@@ -514,7 +465,6 @@ export function AppLayout({ children, hideTopMenu = false, headerBorderless = fa
            </Link>
           ))}
           
-          {/* More button */}
           <Sheet open={isMoreOpen} onOpenChange={setIsMoreOpen}>
             <SheetTrigger asChild>
               <Button 
