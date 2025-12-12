@@ -384,8 +384,13 @@ export class VoiceCoachOrchestrator {
     await this.ensureInitialized();
     this.currentLanguage = language;
     
-    // 🎯 NEW: Emit event so transcription service can update
+    // 🎯 NEW: Emit event so transcription AND AI service can update
     voiceEventBus.emit('language.changed', { language });
+    
+    // Update AI service language
+    if (this.aiResponseService) {
+      this.aiResponseService.setLanguage(language);
+    }
     
     // Reload voice profile for new language
     await this.loadVoiceProfile(language, this.currentGender);

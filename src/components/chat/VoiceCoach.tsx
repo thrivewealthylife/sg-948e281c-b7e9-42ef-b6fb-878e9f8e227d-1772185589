@@ -106,21 +106,31 @@ export function VoiceCoach() {
 
     // 🎯 NEW: Handle meditation metadata
     const handleAiMetadata = (data: any) => {
-      console.log('[VoiceCoach] Received AI metadata:', data);
+      console.log('[VoiceCoach] ========== AI METADATA RECEIVED ==========');
+      console.log('[VoiceCoach] Full data:', JSON.stringify(data, null, 2));
       
       // Check for meditation picker action - handle both formats
       const action = data.metadata?.action || data.uiAction?.type;
       const payload = data.metadata?.payload || data.uiAction?.payload;
       
+      console.log('[VoiceCoach] 🔍 Extracted:', { action, hasPayload: !!payload });
+      
       if (action === 'show_meditation_picker' && payload) {
         const { meditations, reasoning } = payload;
-        console.log('[VoiceCoach] Showing meditation picker with', meditations?.length, 'options');
+        console.log('[VoiceCoach] 🎨 ========== SHOWING MEDITATION PICKER ==========');
+        console.log('[VoiceCoach] 🎨 Meditations count:', meditations?.length);
+        console.log('[VoiceCoach] 🎨 Reasoning:', reasoning);
         
         if (meditations && Array.isArray(meditations)) {
           setMeditationOptions(meditations);
           setMeditationReasoning(reasoning || 'Selected meditations for you');
           setShowMeditationPicker(true);
+          console.log('[VoiceCoach] ✅ Meditation picker state updated');
+        } else {
+          console.error('[VoiceCoach] ❌ Invalid meditations data:', meditations);
         }
+      } else {
+        console.log('[VoiceCoach] ℹ️ Not a meditation picker action');
       }
     };
 

@@ -7,10 +7,12 @@
 
 import { voiceEventBus } from '../voiceEventBus';
 import { unifiedAIBrain } from '../unifiedAIBrain';
+import type { SupportedLanguage } from './languageDetectionService';
 
 export class AIResponseService {
   private isProcessing: boolean = false;
   private userId: string = '';
+  private currentLanguage: SupportedLanguage = 'en'; // 🎯 NEW: Track language
   private abortController: AbortController | null = null;
   private isEnabled: boolean = false; // Default to false, only enable for full conversation
   private isInWelcomePhase: boolean = false; // 🎯 NEW: Block during welcome
@@ -24,6 +26,9 @@ export class AIResponseService {
     
     // Listen for mode changes
     voiceEventBus.on('state.changed', this.handleStateChange.bind(this));
+    
+    // 🎯 NEW: Listen for language changes
+    voiceEventBus.on('language.changed', this.handleLanguageChange.bind(this));
     
     // Listen for conversation mode changes
     voiceEventBus.on('conversation.started', () => {
@@ -63,6 +68,14 @@ export class AIResponseService {
   }
 
   /**
+   * 🎯 NEW: Handle language changes
+   */
+  private handleLanguageChange({ language }: { language: string }): void {
+    this.currentLanguage = language as SupportedLanguage;
+    console.log('[AI Voice] 🌍 Language changed to:', language);
+  }
+
+  /**
    * Set user ID for AI context
    */
   setUserId(userId: string): void {
@@ -71,11 +84,25 @@ export class AIResponseService {
   }
 
   /**
+   * 🎯 NEW: Set language for AI responses
+   */
+  setLanguage(language: SupportedLanguage): void {
+    this.currentLanguage = language;
+    console.log('[AI Voice] 🌍 Language set to:', language);
+  }
+
+  /**
    * Handle transcription result - delegate to UnifiedAIBrain
    */
   private async handleTranscription(event: any): Promise<void> {
-    const { text } = event;
-    console.log('[AI Voice] 📝 Received transcription:', event);
+    const { text, language } = event;
+    console.log('[AI Voice] 📝 Received transcription:', { text, language });
+
+    // 🎯 NEW: Update language if detected from transcription
+    if (language) {
+      this.currentLanguage = language as SupportedLanguage;
+      console.log('[AI Voice] 🌍 Language detected from transcription:', language);
+    }
 
     // Block if in welcome phase
     if (this.isInWelcomePhase) {
@@ -116,15 +143,17 @@ export class AIResponseService {
 
       console.log('[AI Voice] 🤖 ========== GENERATING AI RESPONSE ==========');
       console.log('[AI Voice] 📝 User said:', text);
+      console.log('[AI Voice] 🌍 Using language:', this.currentLanguage);
       
       voiceEventBus.emit('ai.thinking');
 
-      // Use UnifiedAIBrain for intelligent response with streaming
+      // 🎯 FIXED: Pass language to AI Brain
       const response = await unifiedAIBrain.processMessage(
         text,
         this.userId,
         {
           useStreaming: true,
+          language: this.currentLanguage, // 🎯 NEW: Pass language!
           onChunk: (chunk) => {
             // Send chunks to TTS
             voiceEventBus.emit('ai.chunk', { text: chunk, isComplete: false });
@@ -136,15 +165,23 @@ export class AIResponseService {
       voiceEventBus.emit('ai.chunk', { text: '', isComplete: true });
       voiceEventBus.emit('ai.completed', { fullText: response.message });
 
-      // 🎯 NEW: Emit UI action as metadata if present
+      // 🎯 CRITICAL: Emit UI action as metadata if present
       if (response.uiAction) {
-        console.log('[AI Voice] 🎨 Emitting UI action:', response.uiAction.type);
+        console.log('[AI Voice] 🎨 ========== EMITTING UI ACTION ==========');
+        console.log('[AI Voice] 🎨 Action type:', response.uiAction.type);
+        console.log('[AI Voice] 🎨 Payload:', response.uiAction.payload);
+        
         voiceEventBus.emit('ai.metadata', {
+          uiAction: response.uiAction,
           metadata: {
             action: response.uiAction.type,
             payload: response.uiAction.payload
           }
         });
+        
+        console.log('[AI Voice] ✅ UI action emitted successfully');
+      } else {
+        console.log('[AI Voice] ℹ️ No UI action in response');
       }
 
       console.log('[AI Voice] ✅ Response complete:', response.message.substring(0, 50) + '...');
@@ -191,5 +228,6 @@ export class AIResponseService {
     voiceEventBus.off('transcription.completed', this.handleTranscription.bind(this));
     voiceEventBus.off('ai.interrupted', this.handleInterruption.bind(this));
     voiceEventBus.off('state.changed', this.handleStateChange.bind(this));
+    voiceEventBus.off('language.changed', this.handleLanguageChange.bind(this));
   }
 }
