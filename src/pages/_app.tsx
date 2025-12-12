@@ -11,80 +11,76 @@ import { useEffect, useState } from "react";
 import { initialize as initializeAuth } from "@/lib/universal-auth";
 import { initializePreloading } from "@/lib/preload";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-
 import SEO from "@/components/SEO";
 
+// Non-blocking auth initializer - no waiting, instant render
 function AuthInitializer({ children }: { children: React.ReactNode }) {
-  const [authReady, setAuthReady] = useState(false);
-
   useEffect(() => {
-    console.log("[AuthInitializer] Starting non-blocking auth initialization...");
-    
-    // Reduce timeout to 1 second for faster initial experience
-    const timeout = setTimeout(() => {
-      console.warn("[AuthInitializer] Auth initialization timed out, continuing anyway");
-      setAuthReady(true);
-    }, 1000); // Reduced from 3s to 1s
-    
-    // Run initialization in background without blocking
-    initializeAuth()
-      .then(() => {
-        console.log("[AuthInitializer] Auth initialization complete");
-        clearTimeout(timeout);
-        setAuthReady(true);
-        // Start preloading resources once auth is settled
-        if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-          requestIdleCallback(() => {
-            initializePreloading();
+    // Run auth initialization completely in background, zero blocking
+    if (typeof window !== 'undefined') {
+      // Use requestIdleCallback to avoid blocking main thread
+      const initAuth = () => {
+        initializeAuth()
+          .then(() => {
+            console.log("[Auth] Initialized in background");
+            // Start resource preloading after auth settles
+            if ('requestIdleCallback' in window) {
+              requestIdleCallback(() => initializePreloading());
+            } else {
+              setTimeout(() => initializePreloading(), 100);
+            }
+          })
+          .catch((error) => {
+            console.error("[Auth] Background initialization failed:", error);
           });
-        }
-      })
-      .catch((error: any) => {
-        console.error("[AuthInitializer] Initialization failed:", error);
-        clearTimeout(timeout);
-        setAuthReady(true); // Continue even on error
-      });
+      };
 
-    return () => clearTimeout(timeout);
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(initAuth, { timeout: 2000 });
+      } else {
+        setTimeout(initAuth, 0);
+      }
+    }
   }, []);
 
-  // Render children immediately - don't wait for auth
+  // Render children immediately - zero waiting
   return <>{children}</>;
 }
 
 function MyApp({ Component, pageProps }: AppProps) {
-  // Register service worker with improved error handling and non-blocking
+  const [swRegistered, setSwRegistered] = useState(false);
+
+  // Service Worker - completely deferred, non-blocking
   useEffect(() => {
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      // Defer service worker registration to not block initial render
-      const registerSW = () => {
-        // Use requestIdleCallback to register during idle time
-        const register = async () => {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+
+    // Defer SW registration to absolute minimum priority
+    const registerSW = () => {
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(async () => {
           try {
             const registration = await navigator.serviceWorker.register("/service-worker.js", { 
               scope: "/",
-              type: "classic"
+              type: "classic",
             });
             
-            console.log("[PWA] Service Worker registered successfully:", registration.scope);
+            console.log("[PWA] Service Worker registered:", registration.scope);
+            setSwRegistered(true);
 
-            // Check for updates periodically
-            const updateInterval = setInterval(() => {
-              registration.update().catch((err) => {
-                console.warn("[PWA] Update check failed:", err);
-              });
-            }, 60000); // Check every minute
+            // Update check on low priority
+            const updateCheck = () => {
+              registration.update().catch(() => {});
+            };
+            
+            const updateInterval = setInterval(updateCheck, 120000); // Every 2 minutes
 
-            // Listen for updates
             registration.addEventListener("updatefound", () => {
               const newWorker = registration.installing;
               if (newWorker) {
                 newWorker.addEventListener("statechange", () => {
                   if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-                    console.log("[PWA] New version available!");
-                    
-                    // Optional: Show update notification to user
-                    if (confirm("A new version is available! Reload to update?")) {
+                    console.log("[PWA] Update available");
+                    if (confirm("New version available! Reload?")) {
                       newWorker.postMessage({ type: "SKIP_WAITING" });
                       window.location.reload();
                     }
@@ -95,34 +91,46 @@ function MyApp({ Component, pageProps }: AppProps) {
 
             return () => clearInterval(updateInterval);
           } catch (error) {
-            console.warn("[PWA] Service Worker registration failed:", error);
+            console.warn("[PWA] Registration failed:", error);
           }
-        };
+        }, { timeout: 5000 });
+      } else {
+        // Fallback: defer 5 seconds after load
+        setTimeout(async () => {
+          try {
+            await navigator.serviceWorker.register("/service-worker.js", { 
+              scope: "/",
+              type: "classic"
+            });
+            setSwRegistered(true);
+          } catch (error) {
+            console.warn("[PWA] Registration failed:", error);
+          }
+        }, 5000);
+      }
+    };
 
-        if ('requestIdleCallback' in window) {
-          requestIdleCallback(() => register());
-        } else {
-          setTimeout(register, 2000); // Fallback for browsers without requestIdleCallback
-        }
-      };
-
+    // Only register after page is fully interactive
+    if (document.readyState === 'complete') {
       registerSW();
-      
-      // Handle service worker updates
-      let refreshing = false;
-      const handleControllerChange = () => {
-        if (!refreshing) {
-          refreshing = true;
-          window.location.reload();
-        }
-      };
-      
-      navigator.serviceWorker.addEventListener("controllerchange", handleControllerChange);
-
-      return () => {
-        navigator.serviceWorker.removeEventListener("controllerchange", handleControllerChange);
-      };
+    } else {
+      window.addEventListener('load', registerSW, { once: true });
     }
+
+    // Handle controller changes
+    let refreshing = false;
+    const handleControllerChange = () => {
+      if (!refreshing) {
+        refreshing = true;
+        window.location.reload();
+      }
+    };
+    
+    navigator.serviceWorker.addEventListener("controllerchange", handleControllerChange);
+
+    return () => {
+      navigator.serviceWorker.removeEventListener("controllerchange", handleControllerChange);
+    };
   }, []);
 
   return (

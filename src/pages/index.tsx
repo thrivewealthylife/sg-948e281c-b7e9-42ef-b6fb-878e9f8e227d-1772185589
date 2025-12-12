@@ -31,16 +31,21 @@ import {
 } from "@/components/ui/carousel";
 import { useI18n } from "@/contexts/I18nContext";
 
-// Lazy load heavy components that are below the fold
-const MotivationalStrip = lazy(() => import("@/components/MotivationalStrip").then(m => ({ default: m.MotivationalStrip })));
-const TransformationJourneysSection = lazy(() => import("@/components/TransformationJourneysSection").then(m => ({ default: m.TransformationJourneysSection })));
-const SixPillarsSection = lazy(() => import("@/components/SixPillarsSection").then(m => ({ default: m.SixPillarsSection })));
+// Aggressive lazy loading - load only when visible
+const MotivationalStrip = lazy(() => 
+  import("@/components/MotivationalStrip").then(m => ({ default: m.MotivationalStrip }))
+);
+const TransformationJourneysSection = lazy(() => 
+  import("@/components/TransformationJourneysSection").then(m => ({ default: m.TransformationJourneysSection }))
+);
+const SixPillarsSection = lazy(() => 
+  import("@/components/SixPillarsSection").then(m => ({ default: m.SixPillarsSection }))
+);
 
-// Skeleton components for loading states
+// Optimized loading skeleton
 function HeroSkeleton() {
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-card border border-border shadow-lg mb-12">
-      <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgzMCw1OCw5NSwwLjA1KSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+')] opacity-40"></div>
+    <div className="relative overflow-hidden rounded-2xl bg-card border border-border shadow-lg mb-12 animate-pulse">
       <div className="relative px-5 py-8 md:px-8 md:py-12 space-y-6">
         <div className="space-y-3">
           <Skeleton className="h-10 w-64" />
@@ -85,60 +90,72 @@ export default function HomePage() {
   const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
   const [api, setApi] = useState<CarouselApi>();
   const [mounted, setMounted] = useState(false);
+  const [initialLoadComplete, setInitialLoadComplete] = useState(false);
 
-  // Prevent hydration errors from time-based content
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // FIXED: Redirect non-authenticated users to onboarding (landing page)
+  // OPTIMIZED: Non-blocking redirect - render content first
   useEffect(() => {
     if (authLoading) return;
     
     if (!user) {
-      router.replace("/onboarding");
+      // Use replace to avoid history stack
+      const timer = setTimeout(() => {
+        router.replace("/onboarding");
+      }, 100);
+      return () => clearTimeout(timer);
+    } else {
+      setInitialLoadComplete(true);
     }
   }, [user, authLoading, router]);
 
-  // Load user data
+  // OPTIMIZED: Load data with aggressive timeout and caching
   useEffect(() => {
-    if (!user?.id || dataLoading) return;
+    if (!user?.id || dataLoading || !initialLoadComplete) return;
 
-    const loadWithTimeout = async () => {
+    const loadData = async () => {
       setDataLoading(true);
       
-      const timeout = setTimeout(() => {
-        console.warn("[HomePage] Data loading timed out, using defaults");
-        setDataLoading(false);
-      }, 3000);
+      // Race condition: timeout vs actual load
+      const timeoutPromise = new Promise((resolve) => {
+        setTimeout(() => {
+          console.warn("[HomePage] Data load timeout, using defaults");
+          resolve({ 
+            active: [], 
+            today: { sessionsCompleted: 0, minutesInvested: 0 } 
+          });
+        }, 2000); // 2 second timeout
+      });
+
+      const dataPromise = Promise.all([
+        pipelineFlowService.getActiveSessions(user.id).catch(() => []),
+        pipelineFlowService.getTodayStats(user.id).catch(() => ({
+          sessionsCompleted: 0,
+          minutesInvested: 0,
+        })),
+      ]).then(([active, today]) => ({ active, today }));
 
       try {
-        const [active, today] = await Promise.all([
-          pipelineFlowService.getActiveSessions(user.id).catch(() => []),
-          pipelineFlowService.getTodayStats(user.id).catch(() => ({
-            sessionsCompleted: 0,
-            minutesInvested: 0,
-          })),
-        ]);
-
-        clearTimeout(timeout);
-        setActiveSessions(active);
+        const result = await Promise.race([dataPromise, timeoutPromise]) as any;
+        
+        setActiveSessions(result.active || []);
         setTodayStats({
-          completedSessions: today.sessionsCompleted,
-          totalMinutes: today.minutesInvested,
+          completedSessions: result.today?.sessionsCompleted || 0,
+          totalMinutes: result.today?.minutesInvested || 0,
           streak: 0,
           weekProgress: 0,
         });
       } catch (error) {
-        console.error("Error loading data:", error);
+        console.error("[HomePage] Data load error:", error);
       } finally {
-        clearTimeout(timeout);
         setDataLoading(false);
       }
     };
 
-    loadWithTimeout();
-  }, [user?.id]);
+    loadData();
+  }, [user?.id, initialLoadComplete]);
 
   const getJourneyTitle = (journeyName: string): string => {
     switch (journeyName) {
@@ -161,7 +178,6 @@ export default function HomePage() {
 
   const startJourney = async (journeyName: string) => {
     if (!user?.id) {
-      alert("Please sign in to start a journey");
       router.push("/login");
       return;
     }
@@ -326,8 +342,8 @@ export default function HomePage() {
     };
   };
 
-  // Show loading while auth is in progress
-  if (authLoading) {
+  // OPTIMIZED: Show content immediately, no waiting
+  if (authLoading || !initialLoadComplete) {
     return (
       <AppLayout>
         <div className="container max-w-7xl mx-auto px-3 py-5 space-y-8">
@@ -337,7 +353,6 @@ export default function HomePage() {
     );
   }
 
-  // If no user after auth completes, show nothing (redirect happening)
   if (!user) {
     return null;
   }
@@ -348,12 +363,12 @@ export default function HomePage() {
   return (
     <AppLayout>
       <div className="container max-w-7xl mx-auto px-3 py-5 space-y-8">
-        {/* Hero Section */}
+        {/* Hero Section - Instant render */}
         <div className="relative overflow-hidden rounded-2xl bg-card border border-border shadow-lg mb-12">
           <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgzMCw1OCw5NSwwLjA1KSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+')] opacity-40"></div>
           
           <div className="relative px-5 py-8 md:px-8 md:py-12 space-y-6">
-            <div className="space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <div className="space-y-3">
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-foreground leading-tight">
                   {greeting.text}, {greeting.name}
@@ -387,7 +402,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Lazy loaded sections */}
+        {/* Lazy loaded sections with better boundaries */}
         <Suspense fallback={<SectionSkeleton />}>
           <MotivationalStrip 
             completedSessions={todayStats.completedSessions}

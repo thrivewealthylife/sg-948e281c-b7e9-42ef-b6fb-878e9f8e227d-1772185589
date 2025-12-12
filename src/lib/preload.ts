@@ -29,6 +29,9 @@ export function preloadCriticalResources() {
 export function initializePreloading() {
   if (typeof window === "undefined") return;
 
+  // Inject resource hints first
+  injectResourceHints();
+
   if ("requestIdleCallback" in window) {
     requestIdleCallback(() => {
       preloadCriticalResources();
@@ -36,4 +39,7 @@ export function initializePreloading() {
   } else {
     setTimeout(preloadCriticalResources, 1000);
   }
+
+  // Prefetch critical routes
+  preloadCriticalRoutes();
 }
