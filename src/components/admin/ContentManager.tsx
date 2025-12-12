@@ -53,7 +53,8 @@ import {
   Check,
   Loader2,
   RefreshCw,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Video as Video
 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -81,7 +82,8 @@ interface TranslationFields {
   description: string;
   transcript: string;
   audio_url: string;
-  image_url: string; // ADDED: Cover image for the content
+  image_url: string;
+  background_video_url: string;
 }
 
 type ContentTranslations = {
@@ -120,7 +122,7 @@ export function ContentManager() {
 
   // Form state for new/edit content
   const [newContentTranslations, setNewContentTranslations] = useState<ContentTranslations>({
-    en: { title: "", description: "", transcript: "", audio_url: "", image_url: "" }
+    en: { title: "", description: "", transcript: "", audio_url: "", image_url: "", background_video_url: "" }
   });
   const [newContentDuration, setNewContentDuration] = useState("");
   const [newContentCategory, setNewContentCategory] = useState("");
@@ -234,7 +236,8 @@ export function ContentManager() {
         description: getDescription(item),
         transcript: (item as any).transcript || "",
         audio_url: item.audio_url || "",
-        image_url: item.image_url || "" // ADDED: Load existing image
+        image_url: item.image_url || "",
+        background_video_url: (item as any).background_video_url || ""
       }
     };
 
@@ -249,8 +252,9 @@ export function ContentManager() {
       }
     }
 
-    console.log('📝 Editing item - loaded audio_url:', item.audio_url); // DIAGNOSTIC
-    console.log('📝 Full translations state:', translations); // DIAGNOSTIC
+    console.log('📝 Editing item - loaded audio_url:', item.audio_url);
+    console.log('📝 Editing item - loaded background_video_url:', (item as any).background_video_url);
+    console.log('📝 Full translations state:', translations);
 
     setNewContentTranslations(translations);
     setNewContentDuration((item as any).duration || "");
@@ -264,7 +268,7 @@ export function ContentManager() {
     setEditMode(false);
     setEditingItemId(null);
     setNewContentTranslations({
-      en: { title: "", description: "", transcript: "", audio_url: "", image_url: "" }
+      en: { title: "", description: "", transcript: "", audio_url: "", image_url: "", background_video_url: "" }
     });
     setNewContentDuration("");
     setNewContentCategory("");
@@ -297,7 +301,8 @@ export function ContentManager() {
         description: enTranslation.description,
         transcript: enTranslation.transcript || "",
         audio_url: enTranslation.audio_url || "",
-        image_url: enTranslation.image_url || "", // ADDED: Include cover image
+        image_url: enTranslation.image_url || "",
+        background_video_url: enTranslation.background_video_url || "", // ADDED
         duration: newContentDuration,
         category: newContentCategory,
         translations: JSON.stringify({
@@ -403,7 +408,8 @@ export function ContentManager() {
         description: enTranslation.description,
         transcript: enTranslation.transcript || "",
         audio_url: enTranslation.audio_url || "",
-        image_url: enTranslation.image_url || "", // ADDED: Include cover image
+        image_url: enTranslation.image_url || "",
+        background_video_url: enTranslation.background_video_url || "", // ADDED
         category: newContentCategory,
         translations: JSON.stringify({
           fr: newContentTranslations.fr || {}
@@ -488,7 +494,7 @@ export function ContentManager() {
         description: enTranslation.description,
         transcript: enTranslation.transcript || "",
         audio_url: enTranslation.audio_url || "",
-        image_url: enTranslation.image_url || "", // ADDED: Include cover image
+        image_url: enTranslation.image_url || "",
         duration: newContentDuration,
         category: newContentCategory,
         translations: JSON.stringify({
@@ -1044,6 +1050,25 @@ ${i + 1}. ${item.title}
                       This image will be displayed in the immersive player and content library
                     </p>
                   </div>
+
+                  {/* ADDED: Animated Background Video Upload */}
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <Video className="w-4 h-4" />
+                      Animated Background (Optional)
+                    </Label>
+                    <MediaUploadInput
+                      mediaType="video"
+                      category="meditations"
+                      currentUrl={newContentTranslations[selectedLanguage]?.background_video_url}
+                      onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'background_video_url', url)}
+                      onRemove={() => updateTranslationField(selectedLanguage, 'background_video_url', "")}
+                      description="Upload animated background video (MP4/WebM). This will create an immersive animated experience instead of a static image."
+                    />
+                    <p className="text-xs text-blue-600 dark:text-blue-400">
+                      💡 Pro tip: Use looping videos (10-30 seconds) for best experience. Video will take priority over static cover image.
+                    </p>
+                  </div>
                 </div>
               </div>
 
@@ -1427,6 +1452,22 @@ ${i + 1}. ${item.title}
                       This image will be displayed in the immersive player and content library
                     </p>
                   </div>
+
+                  {/* ADDED: Animated Background Video Upload */}
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <Video className="w-4 h-4" />
+                      Animated Background (Optional)
+                    </Label>
+                    <MediaUploadInput
+                      mediaType="video"
+                      category="affirmations"
+                      currentUrl={newContentTranslations[selectedLanguage]?.background_video_url}
+                      onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'background_video_url', url)}
+                      onRemove={() => updateTranslationField(selectedLanguage, 'background_video_url', "")}
+                      description="Upload animated background video (MP4/WebM). Creates an immersive animated experience."
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1667,6 +1708,22 @@ ${i + 1}. ${item.title}
                       This image will be displayed in the immersive player and content library
                     </p>
                   </div>
+
+                  {/* ADDED: Animated Background Video Upload */}
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <Video className="w-4 h-4" />
+                      Animated Background (Optional)
+                    </Label>
+                    <MediaUploadInput
+                      mediaType="video"
+                      category="gratitude-prompts"
+                      currentUrl={newContentTranslations[selectedLanguage]?.background_video_url}
+                      onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'background_video_url', url)}
+                      onRemove={() => updateTranslationField(selectedLanguage, 'background_video_url', "")}
+                      description="Upload animated background video (MP4/WebM). Creates an immersive animated experience."
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1873,6 +1930,22 @@ ${i + 1}. ${item.title}
                     <p className="text-xs text-muted-foreground">
                       This image will be displayed in the immersive player and content library
                     </p>
+                  </div>
+
+                  {/* ADDED: Animated Background Video Upload */}
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">
+                      <Video className="w-4 h-4" />
+                      Animated Background (Optional)
+                    </Label>
+                    <MediaUploadInput
+                      mediaType="video"
+                      category="visualizations"
+                      currentUrl={newContentTranslations[selectedLanguage]?.background_video_url}
+                      onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'background_video_url', url)}
+                      onRemove={() => updateTranslationField(selectedLanguage, 'background_video_url', "")}
+                      description="Upload animated background video (MP4/WebM). Creates an immersive animated experience."
+                    />
                   </div>
                 </div>
               </div>

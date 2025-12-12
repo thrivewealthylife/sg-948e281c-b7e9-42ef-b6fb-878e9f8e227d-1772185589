@@ -27,6 +27,7 @@ export interface MediaPlayerProps {
   subtitle?: string;
   category?: string;
   coverImage?: string;
+  backgroundVideoUrl?: string; // ADDED: For animated backgrounds
   videoUrl?: string;
   audioUrl?: string;
   duration?: number;
@@ -45,6 +46,7 @@ export function ImmersiveMediaPlayer({
   subtitle,
   category,
   coverImage,
+  backgroundVideoUrl,
   videoUrl,
   audioUrl,
   duration = 300,
@@ -448,6 +450,26 @@ export function ImmersiveMediaPlayer({
             className="w-full h-full object-cover"
             playsInline
           />
+        ) : backgroundVideoUrl ? (
+          <>
+            {/* Animated Background Video */}
+            <video
+              src={backgroundVideoUrl}
+              className="w-full h-full object-cover"
+              autoPlay
+              loop
+              muted
+              playsInline
+              onError={(e) => {
+                console.error("Background video error:", e);
+                // Fallback to cover image on video error
+                const videoEl = e.currentTarget;
+                videoEl.style.display = 'none';
+              }}
+            />
+            {/* Gradient overlays for better readability */}
+            <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
+          </>
         ) : coverImage ? (
           <>
             <img
