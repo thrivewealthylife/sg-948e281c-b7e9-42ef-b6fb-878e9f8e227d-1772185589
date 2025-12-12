@@ -858,6 +858,101 @@ class UnifiedAIBrain {
     };
   }
 
+  /**
+   * 🎯 NEW: Detect user confirmation (yes/no)
+   */
+  private detectUserConfirmation(message: string): 'yes' | 'no' | 'unclear' {
+    const lower = message.toLowerCase().trim();
+    
+    // Strong yes patterns
+    const yesPatterns = [
+      /^(yes|yeah|yep|sure|okay|ok|absolutely|definitely|of course|please|let's do it|sounds good|i'd like that)/i,
+      /^(y|ya|yea|oui|si|sí)/i,
+    ];
+    
+    // Strong no patterns  
+    const noPatterns = [
+      /^(no|nope|nah|not now|maybe later|not really|i'm good|no thanks)/i,
+      /^(n|non)/i,
+    ];
+    
+    if (yesPatterns.some(p => p.test(lower))) {
+      return 'yes';
+    }
+    
+    if (noPatterns.some(p => p.test(lower))) {
+      return 'no';
+    }
+    
+    return 'unclear';
+  }
+
+  /**
+   * 🎯 NEW: Generate confirmation question for practice
+   */
+  private generateConfirmationQuestion(
+    task: CoachingTask,
+    language: 'en' | 'fr' | 'es' | 'ar'
+  ): string {
+    const questions: Record<'en' | 'fr' | 'es' | 'ar', Record<CoachingTask, string>> = {
+      en: {
+        meditation: "I see you're interested in meditation! Would you like me to guide you through one now? 🧘‍♀️",
+        affirmation: "I'd love to create a powerful affirmation for you! Should we do that now? ✨",
+        visualization: "Visualization is a powerful practice! Would you like to try one together? 🌟",
+        journaling: "Journaling can bring amazing insights! Would you like a guided journaling session? 📝",
+        innercise: "Great idea to practice an innercise! Should I guide you through one? 💪",
+        breathing_exercise: "Breathing exercises are so centering! Want to do one together? 🌬️",
+        pillar_guidance: "I can share guidance about this pillar. What would you like to know?",
+        wealth_alignment: "Wealth alignment is powerful! Should we work on this together?",
+        course_question: "I'm here to help! What would you like to know?",
+        practice_recommendation: "I can recommend a great practice for you! Should I?",
+        general_chat: "How can I support you today?",
+      },
+      fr: {
+        meditation: "Je vois que vous êtes intéressé par la méditation ! Voulez-vous que je vous guide maintenant ? 🧘‍♀️",
+        affirmation: "J'aimerais créer une affirmation puissante pour vous ! On le fait maintenant ? ✨",
+        visualization: "La visualisation est une pratique puissante ! Voulez-vous en essayer une ensemble ? 🌟",
+        journaling: "Le journaling apporte des insights incroyables ! Voulez-vous une session guidée ? 📝",
+        innercise: "Excellente idée de pratiquer un innercise ! Je vous guide ? 💪",
+        breathing_exercise: "Les exercices de respiration sont si centrants ! On en fait un ensemble ? 🌬️",
+        pillar_guidance: "Je peux partager des conseils sur ce pilier. Que voulez-vous savoir ?",
+        wealth_alignment: "L'alignement de richesse est puissant ! Travaillons-nous ensemble ?",
+        course_question: "Je suis là pour vous aider ! Que voulez-vous savoir ?",
+        practice_recommendation: "Je peux recommander une excellente pratique ! Dois-je ?",
+        general_chat: "Comment puis-je vous soutenir aujourd'hui ?",
+      },
+      es: {
+        meditation: "¡Veo que te interesa la meditación! ¿Quieres que te guíe ahora? 🧘‍♀️",
+        affirmation: "¡Me encantaría crear una afirmación poderosa para ti! ¿Lo hacemos ahora? ✨",
+        visualization: "¡La visualización es una práctica poderosa! ¿Quieres probar una juntos? 🌟",
+        journaling: "¡El journaling trae insights increíbles! ¿Quieres una sesión guiada? 📝",
+        innercise: "¡Gran idea practicar un innercise! ¿Te guío? 💪",
+        breathing_exercise: "¡Los ejercicios de respiración son tan centrantes! ¿Hacemos uno juntos? 🌬️",
+        pillar_guidance: "Puedo compartir orientación sobre este pilar. ¿Qué te gustaría saber?",
+        wealth_alignment: "¡La alineación de riqueza es poderosa! ¿Trabajamos juntos?",
+        course_question: "¡Estoy aquí para ayudar! ¿Qué te gustaría saber?",
+        practice_recommendation: "¡Puedo recomendar una excelente práctica! ¿Debería?",
+        general_chat: "¿Cómo puedo apoyarte hoy?",
+      },
+      ar: {
+        meditation: "أرى أنك مهتم بالتأمل! هل تريد أن أرشدك الآن؟ 🧘‍♀️",
+        affirmation: "أود أن أنشئ تأكيدًا قويًا لك! هل نفعل ذلك الآن؟ ✨",
+        visualization: "التصور ممارسة قوية! هل تريد تجربة واحدة معًا؟ 🌟",
+        journaling: "الكتابة تجلب رؤى مذهلة! هل تريد جلسة موجهة؟ 📝",
+        innercise: "فكرة رائعة لممارسة innercise! هل أرشدك؟ 💪",
+        breathing_exercise: "تمارين التنفس مركزة جدًا! هل نفعل واحدة معًا؟ 🌬️",
+        pillar_guidance: "يمكنني مشاركة التوجيه حول هذا الركن. ماذا تريد أن تعرف؟",
+        wealth_alignment: "محاذاة الثروة قوية! هل نعمل معًا؟",
+        course_question: "أنا هنا للمساعدة! ماذا تريد أن تعرف؟",
+        practice_recommendation: "يمكنني التوصية بممارسة رائعة! هل يجب أن أفعل؟",
+        general_chat: "كيف يمكنني دعمك اليوم؟",
+      },
+    };
+    
+    const langQuestions = questions[language] ?? questions.en;
+    return langQuestions[task] ?? langQuestions.general_chat;
+  }
+
   private async handleMeditation(
     message: string,
     memoryContext: MemoryContext,
