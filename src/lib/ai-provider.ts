@@ -65,7 +65,7 @@ export async function generateStreamingResponse(
       isEnabled: true,
       functionId: 'twl-ai-chat',
       metadata: {
-        userId: options?.userId,
+        userId: options?.userId ?? 'anonymous',
         model,
       },
     },
@@ -99,7 +99,7 @@ export async function generateNonStreamingResponse(
       isEnabled: true,
       functionId: 'twl-ai-chat',
       metadata: {
-        userId: options?.userId,
+        userId: options?.userId ?? 'anonymous',
         model,
       },
     },
