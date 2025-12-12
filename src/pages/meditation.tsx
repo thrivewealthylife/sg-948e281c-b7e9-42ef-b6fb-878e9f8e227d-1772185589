@@ -302,7 +302,7 @@ export default function MeditationPage() {
         {categoryParamRaw ? (
           <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
             <div className="flex items-center justify-between">
-              <h2 className="text-2xl sm:text-3xl font-bold text-foreground lowercase">
+              <h2 className="text-2xl sm:text-3xl font-bold text-foreground capitalize">
                 {categoryParamRaw}
               </h2>
               <Button
@@ -405,7 +405,7 @@ export default function MeditationPage() {
             Object.entries(categorizedMeditations).map(([category, items]) => (
               <div key={category} className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-2xl sm:text-3xl font-bold text-foreground lowercase">
+                  <h2 className="text-2xl sm:text-3xl font-bold text-foreground capitalize">
                     {category}
                   </h2>
                   <Button
