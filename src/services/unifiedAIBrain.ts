@@ -419,52 +419,77 @@ class UnifiedAIBrain {
   ): Promise<TaskDetectionResult> {
     const lower = message.toLowerCase();
 
+    // ✅ FIX: Detect greetings and casual conversation FIRST
+    const greetingPatterns = [
+      /^(hi|hey|hello|good morning|good afternoon|good evening|sup|yo)\s*[!.]?$/i,
+      /^(hi|hey|hello)\s+(there|coach|ai|assistant)/i,
+      /^(how are you|what's up|how's it going)/i
+    ];
+    
+    const isGreeting = greetingPatterns.some(pattern => pattern.test(message.trim()));
+    if (isGreeting) {
+      console.log('[AIBrain] 👋 Greeting detected - keeping conversation natural');
+      return {
+        task: 'general_chat',
+        confidence: 1,
+        requiresGrounding: false,
+        reasoning: 'Greeting detected - starting natural conversation'
+      };
+    }
+
+    // ✅ FIX: Require EXPLICIT action verbs for specialized tasks
     const taskPatterns: Record<CoachingTask, RegExp[]> = {
       meditation: [
-        /\b(meditat|mindful|breath|calm|center|ground|present)\w*\b/i,
-        /\b(meditation|meditate|breathing exercise)\b/i,
-        /\b(guide me through|lead me|take me through).*\b(meditation|breathing|calming)\b/i,
+        /\b(guide me through|lead me in|start|begin|do|practice)\s+(a|an|some)?\s*(meditation|meditat)/i,
+        /\bi (want|need|would like)\s+(a|an|some)?\s*(meditation|to meditate)/i,
+        /\b(show me|give me|recommend)\s+.*\bmeditation/i,
+        /\bmeditation\s+(for|about|to help with)/i
       ],
       affirmation: [
-        /\b(affirm|affirmation|mantra|declaration|statement)\w*\b/i,
-        /\b(positive thinking|self-talk|belief)\b/i,
-        /\b(share|give me|create).*\b(affirmation|mantra)\b/i,
-        /\b(powerful|daily) (affirmation|statement)\b/i,
+        /\b(give me|share|create|generate|show me)\s+.*\b(affirmation|mantra)/i,
+        /\bi (want|need)\s+(an|some)?\s*affirmation/i,
+        /\baffirmation\s+(for|about|to help with)/i,
+        /\b(powerful|daily|positive)\s+affirmation/i,
       ],
       journaling: [
-        /\b(journal|write|reflect|diary|entry|record)\w*\b/i,
-        /\b(thoughts|feelings|experience|insights?)\b/i,
+        /\b(help me|guide me|let's)\s+(journal|write|reflect)/i,
+        /\bi (want|need)\s+to\s+(journal|write|reflect)/i,
+        /\bjournaling\s+(prompt|exercise|practice)/i,
       ],
       innercise: [
-        /\b(innercise|exercise|practice|technique|tool)\w*\b/i,
-        /\b(mental training|brain training)\b/i,
+        /\b(guide me through|teach me|show me)\s+.*\binnercise/i,
+        /\bi (want|need)\s+(an|some)?\s*innercise/i,
+        /\binnercise\s+(for|about|to help with)/i,
       ],
       pillar_guidance: [
-        /\b(pillar|program|course|curriculum|lesson)\w*\b/i,
-        /\b(master\s+your\s+mind|align\s+with\s+opportunity)\b/i,
+        /\btell me about\s+(the|this)?\s*pillar/i,
+        /\bwhat is\s+(the|this)?\s*pillar/i,
+        /\bexplain\s+(the|this)?\s*pillar/i,
+        /\bpillar\s+(guidance|help|information)/i,
       ],
       wealth_alignment: [
-        /\b(wealth|money|abundance|prosperity|financial)\w*\b/i,
-        /\b(attract|manifest|align)\b/i,
+        /\b(help me|guide me|teach me)\s+.*\b(wealth|money|abundance|prosperity)/i,
+        /\bhow (do i|can i)\s+.*\b(attract|manifest|align)\s+.*\b(wealth|money|abundance)/i,
       ],
       visualization: [
-        /\b(visualiz|imagine|picture|see yourself|envision)\w*\b/i,
-        /\b(mental imagery|vision)\b/i,
-        /\b(guide me through|lead me|create).*\b(visualization|vision)\b/i,
-        /\b(vivid|clear) (visualization|picture|image)\b/i,
+        /\b(guide me through|lead me in|create)\s+.*\bvisualization/i,
+        /\bi (want|need)\s+(a|an)?\s*visualization/i,
+        /\bvisualization\s+(exercise|practice|for)/i,
       ],
       course_question: [
-        /\b(what is|explain|teach|lesson|according to)\b/i,
-        /\b(in (the|this) (program|course|curriculum))\b/i,
+        /\bwhat (is|does|means?)\s+.*\b(according to|in)\s+(the|this)?\s*(program|course)/i,
+        /\bexplain.*\b(from|in)\s+(the|this)?\s*(program|course)/i,
       ],
       practice_recommendation: [
-        /\b(recommend|suggest|what should|give me|show me)\b/i,
-        /\b(practice|exercise|technique)\b/i,
+        /\b(what|which)\s+(practice|exercise|technique)\s+(should|would|do you recommend)/i,
+        /\b(recommend|suggest)\s+(a|an|some)?\s*(practice|exercise)/i,
+        /\bgive me\s+(a|an|some)?\s*(practice|exercise)\s+recommendation/i,
       ],
       breathing_exercise: [
-        /\b(breath|breathe|breathing)\w*\b/i,
-        /box breathing|4-7-8/i,
-        /\b(breathing|breath) (exercise|practice|technique)\b/i,
+        /\b(guide me through|teach me|show me)\s+.*\b(breathing|breath)/i,
+        /\bi (want|need)\s+(a|an)?\s*breathing\s+exercise/i,
+        /\bbreathing\s+(exercise|practice|technique)/i,
+        /\b(box breathing|4-7-8)/i,
       ],
       general_chat: [],
     };
@@ -491,6 +516,7 @@ class UnifiedAIBrain {
       }
     }
 
+    // ✅ FIX: Require MINIMUM score of 1 (explicit pattern match) for specialized tasks
     if (scores.meditation > 0) scores.meditation += 0.5;
     if (scores.affirmation > 0) scores.affirmation += 0.5;
     if (scores.visualization > 0) scores.visualization += 0.5;
@@ -510,25 +536,28 @@ class UnifiedAIBrain {
     entries.sort((a, b) => b[1] - a[1]);
     const [topTask, topScore] = entries[0];
 
+    // ✅ FIX: Require score >= 1.0 for specialized tasks (at least one explicit pattern match)
+    const finalTask = topScore >= 1.0 ? topTask : 'general_chat';
+
     const requiresGrounding =
-      topTask === "course_question" ||
-      topTask === "pillar_guidance" ||
+      finalTask === "course_question" ||
+      finalTask === "pillar_guidance" ||
       (topScore > 0 && memoryContext.pillarContext !== undefined);
 
-    const reasoning = `Detected "${topTask}" with score ${topScore.toFixed(
+    const reasoning = `Detected "${finalTask}" with score ${topScore.toFixed(
       2
     )}. ${requiresGrounding ? "Course grounding enabled." : "Using general coaching."}`;
 
     const confidence = Math.min(topScore / 2, 1);
 
     console.log(
-      `[AIBrain] Task detection: ${topTask} (score: ${topScore.toFixed(2)}, confidence: ${confidence.toFixed(
+      `[AIBrain] Task detection: ${finalTask} (score: ${topScore.toFixed(2)}, confidence: ${confidence.toFixed(
         2
       )})`
     );
 
     return {
-      task: topTask === "general_chat" && topScore === 0 ? "general_chat" : topTask,
+      task: finalTask,
       confidence,
       pillarSlug: memoryContext.pillarContext?.pillarSlug,
       requiresGrounding,
