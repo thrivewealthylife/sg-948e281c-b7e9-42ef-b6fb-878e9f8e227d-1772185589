@@ -274,7 +274,7 @@ class UnifiedAIBrain {
       const voiceContext = this.mapTaskToVoiceMode(taskDetection.task);
       const shouldSwitch = this.shouldSwitchVoiceContext(voiceContext);
 
-      if (shouldSwitch && options?.onVoiceContextChange) {
+      if (shouldSwitch && options && options.onVoiceContextChange) {
         console.log(
           `[AIBrain] Switching voice context: ${this.lastVoiceContext} → ${voiceContext}`
         );
