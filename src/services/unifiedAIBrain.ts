@@ -641,7 +641,7 @@ class UnifiedAIBrain {
         /\b(journal|journaling|write|writing)\b/i,
       ],
       innercise: [
-        /\b(innercise\b/i,
+        /\b(innercise)\b/i,
       ],
       breathing_exercise: [
         /\b(breathing|breath work|breathe)\b/i,
@@ -650,7 +650,6 @@ class UnifiedAIBrain {
       wealth_alignment: [],
       course_question: [],
       practice_recommendation: [],
-      breathing_exercise: [],
       general_chat: [],
     };
 
