@@ -470,8 +470,12 @@ export function ImmersiveMediaPlayer({
       onTouchEnd={handleTouchEnd}
     >
       {/* Background Layer */}
-      <div className="absolute inset-0 z-0">
-        {showAnimation ? (
+      <div 
+        className="absolute inset-0 z-0"
+        onClick={toggleVisualMode}
+        style={{ cursor: hasAnimation && isPlaying ? 'pointer' : 'default' }}
+      >
+        {showAnimation && hasAnimation ? (
           /* ANIMATION MODE: Show animation when user taps screen while playing */
           mediaType === "video" && videoUrl ? (
             <video
@@ -531,10 +535,7 @@ export function ImmersiveMediaPlayer({
       <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80 z-[1]" />
 
       {/* Floating Content Layer */}
-      <div 
-        className="relative z-10 flex flex-col h-full"
-        onClick={toggleVisualMode}
-      >
+      <div className="relative z-10 flex flex-col h-full">
         {/* TOP: Title and Back Button */}
         <div className="flex-shrink-0 px-6 pt-safe pt-8 pb-4 pointer-events-auto">
           <div className="w-full flex items-start gap-4">
