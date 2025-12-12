@@ -142,9 +142,11 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
             className="w-full"
           >
             <CarouselContent className="-ml-2 md:-ml-4">
-              {journeys.map((journey) => {
+              {journeys.map((journey, index) => {
                 // Get icon component dynamically, default to Compass
                 const Icon = ICON_MAP[journey.icon || "Compass"] || Compass;
+                // First image should be eager loaded for LCP optimization
+                const isFirstImage = index === 0;
                 
                 return (
                   <CarouselItem key={journey.id} className="pl-2 md:pl-4 basis-full md:basis-1/2 lg:basis-1/3">
@@ -162,7 +164,8 @@ export function TransformationJourneysSection({ onStartJourney }: Transformation
                               fill
                               className="object-cover transition-transform duration-700 group-hover:scale-110"
                               sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                              priority={false}
+                              priority={isFirstImage}
+                              loading={isFirstImage ? "eager" : "lazy"}
                             />
                           </div>
                         ) : (
