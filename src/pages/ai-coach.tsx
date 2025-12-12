@@ -830,7 +830,7 @@ export default function AICoachPage() {
       // Fallback: Could use TTS to narrate content here
       const fallbackMessage: AICoachMessage = {
         role: "assistant",
-        content: "This meditation doesn't have audio yet, but you can read the guided practice below:\n\n" + (meditation.description || meditation.content || ""),
+        content: "This meditation doesn't have audio yet, but you can read the guided practice below:\n\n" + (meditation.description || meditation.transcript || ""),
         timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, fallbackMessage]);
