@@ -24,6 +24,7 @@ import {
 import { analyticsHub, type PerformanceMetrics, type UserEngagement, type SystemHealth } from "@/services/analyticsHub";
 import { vectorIntelligence } from "@/services/vectorIntelligence";
 import { unifiedAIBrain } from "@/services/unifiedAIBrain";
+import { useToast } from "@/hooks/use-toast";
 
 /**
  * AI CONTROL CENTER
@@ -43,6 +44,7 @@ export default function AIControlCenter() {
   const [engagement, setEngagement] = useState<UserEngagement[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const { toast } = useToast();
 
   useEffect(() => {
     loadDashboardData();
@@ -483,8 +485,18 @@ export default function AIControlCenter() {
                   </div>
 
                   <div className="pt-4">
-                    <Button onClick={() => unifiedAIBrain.clearMemoryCache("")}>
-                      Clear Memory Cache
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        unifiedAIBrain.clearMemoryCache();
+                        toast({
+                          title: "AI Memory Cleared",
+                          description: "In-memory conversation contexts have been reset.",
+                        });
+                      }}
+                    >
+                      Clear AI Memory
                     </Button>
                   </div>
                 </div>

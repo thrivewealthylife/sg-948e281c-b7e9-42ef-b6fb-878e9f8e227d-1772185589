@@ -1,8 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
 import { openAiService, ChatMessage, UserContext } from "./openAiService";
-import { pillarAgentService } from "./pillarAgentService";
-import { getCourseContextForPillar, buildGroundingSystemPrompt } from "./aiGroundingService";
-import { masterAgentService } from "./masterAgentService";
 import { tokenLimitService, estimateTokenCount, calculateMessageTokens } from "./tokenLimitService";
 import { meditationRecommenderService, type UserNeed } from "./meditationRecommenderService";
 
@@ -554,15 +551,23 @@ class UnifiedAIBrain {
 
   private detectExplicitNeed(message: string): UserNeed | undefined {
     const lowerMessage = message.toLowerCase();
+
+    // Cover ALL UserNeed variants from meditationRecommenderService.ts
     const needPatterns: Record<UserNeed, RegExp[]> = {
-      relaxation: [/\b(relax|calm|unwind|destress|peace)\b/i],
-      focus: [/\b(focus|concentrate|attention|alert|clarity)\b/i],
-      sleep: [/\b(sleep|rest|tired|bedtime|night)\b/i],
-      energy: [/\b(energy|energize|wake|boost|vitality)\b/i],
-      stress_relief: [/\b(stress|anxious|anxiety|overwhelmed|pressure)\b/i],
-      mindfulness: [/\b(mindful|present|aware|conscious|moment)\b/i],
-      gratitude: [/\b(grateful|thankful|appreciate|gratitude|blessing)\b/i],
-      confidence: [/\b(confident|courage|bold|self-assured|strength)\b/i],
+      "stress-relief": [/\b(stress|stressed|tension|overwhelmed|pressure)\b/i],
+      anxiety: [/\b(anxiety|anxious|worried|panic|nervous)\b/i],
+      confidence: [/\b(confident|confidence|courage|bold|self-assured|strength)\b/i],
+      "self-love": [/\b(self-love|love myself|accept myself|self worth|self-worth)\b/i],
+      healing: [/\b(heal|healing|recover|recovery|trauma|hurt|pain)\b/i],
+      sleep: [/\b(sleep|insomnia|bedtime|rest|tired|exhausted)\b/i],
+      energy: [/\b(energy|energize|energised|wake up|vitality|boost)\b/i],
+      focus: [/\b(focus|concentrate|attention|clarity|distracted)\b/i],
+      relaxation: [/\b(relax|calm|unwind|peace|ease|slow down)\b/i],
+      grief: [/\b(grief|mourning|loss|lost someone|passed away)\b/i],
+      forgiveness: [/\b(forgive|forgiveness|let go|letting go|resentment|grudge)\b/i],
+      gratitude: [/\b(grateful|gratitude|thankful|appreciate|blessing|blessings)\b/i],
+      motivation: [/\b(motivation|motivated|inspire|inspiration|driven|drive)\b/i],
+      general: [/\b(meditation|mindfulness|practice|guided)\b/i],
     };
 
     for (const [need, patterns] of Object.entries(needPatterns)) {
@@ -894,30 +899,6 @@ Begin now with: "Welcome, let's take a moment together..."`;
       taskHistory: [],
     };
 
-    if (pillarSlug) {
-      const pillarContext = await pillarAgentService.getPillarContextBySlug(pillarSlug);
-      if (pillarContext) {
-        context.pillarContext = {
-          pillarId: pillarContext.id,
-          pillarName: pillarContext.name,
-          pillarSlug: pillarContext.slug,
-          agentConfig: pillarContext.agentConfig,
-        };
-      }
-    }
-
-    const profile = await masterAgentService.getUserProfile(userId);
-    if (profile) {
-      context.userProfile = {
-        name: profile.name ?? "there",
-        primaryFocus: profile.primaryFocus ?? undefined,
-        goals: profile.goals ?? undefined,
-        currentStreak: profile.currentStreak ?? undefined,
-        recentPractices: profile.recentPractices ?? undefined,
-        preferences: profile.preferences ?? {},
-      };
-    }
-
     this.memoryCache.set(key, context);
     return context;
   }
@@ -946,7 +927,7 @@ Begin now with: "Welcome, let's take a moment together..."`;
     taskDetection: TaskDetectionResult
   ): Promise<void> {
     try {
-      await supabase.from("ai_interactions").insert({
+      await (supabase as any).from("ai_interactions").insert({
         user_id: userId,
         input: message,
         output: response.message,
@@ -958,6 +939,14 @@ Begin now with: "Welcome, let's take a moment together..."`;
     } catch (error: unknown) {
       console.warn("[AIBrain] Failed to log interaction:", error);
     }
+  }
+
+  // Allow admin tools to clear all in-memory contexts
+  clearMemoryCache(): void {
+    this.memoryCache.clear();
+    this.lastVoiceContext = "conversation";
+    this.voiceContextConfirmCount = 0;
+    console.log("[AIBrain] Memory cache cleared.");
   }
 }
 

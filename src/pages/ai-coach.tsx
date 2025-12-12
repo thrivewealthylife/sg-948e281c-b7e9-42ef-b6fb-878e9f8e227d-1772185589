@@ -311,23 +311,37 @@ export default function AICoachPage() {
         const finalMessage = response.message || accumulatedResponse || "I apologize, but I didn't receive a complete response. Please try again.";
 
         // 🎯 NEW: Check for meditation picker UI action
-        console.log('[AI Coach] 🎨 Checking response for UI actions...', {
-          hasUIAction: !!response.uiAction,
-          actionType: response.uiAction?.type
-        });
-        
-        if (response.uiAction?.type === 'show_meditation_picker') {
-          console.log('[AI Coach] 🧘 Meditation picker action detected!');
-          const { meditations, reasoning } = response.uiAction.payload || {};
+        try {
+          const recommendationsResponse = response;
+
+          console.log('[AI Coach] 🎨 Checking response for UI actions...', {
+            hasUIAction: !!recommendationsResponse.uiAction,
+            actionType: recommendationsResponse.uiAction?.type
+          });
           
-          if (meditations && Array.isArray(meditations) && meditations.length > 0) {
-            console.log('[AI Coach] ✅ Setting meditation options:', meditations.length);
-            setMeditationOptions(meditations);
-            setMeditationReasoning(reasoning || 'Selected meditations for you');
-            setShowMeditationPicker(true);
-          } else {
-            console.warn('[AI Coach] ⚠️ No meditations in payload:', response.uiAction.payload);
+          if (recommendationsResponse.uiAction?.type === "show_meditation_picker") {
+            console.log('[AI Coach] 🧘 Meditation picker action detected!');
+            
+            type MeditationPickerPayload = {
+              meditations?: MeditationItem[];
+              reasoning?: string;
+              detectedNeed?: string;
+            };
+            
+            const payload = (recommendationsResponse.uiAction.payload || {}) as MeditationPickerPayload;
+            const { meditations, reasoning } = payload;
+            
+            if (meditations && Array.isArray(meditations) && meditations.length > 0) {
+              console.log('[AI Coach] ✅ Setting meditation options:', meditations.length);
+              setMeditationOptions(meditations);
+              setMeditationReasoning(reasoning || "Selected meditations for you");
+              setShowMeditationPicker(true);
+            } else {
+              console.warn("[AI Coach] ⚠️ No meditations in payload:", recommendationsResponse.uiAction.payload);
+            }
           }
+        } catch (error) {
+          console.error("[AI Coach] ❌ Failed to process UI action payload:", error);
         }
 
         // Final update
