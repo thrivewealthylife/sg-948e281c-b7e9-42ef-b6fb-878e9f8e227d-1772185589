@@ -112,6 +112,8 @@ export type Database = {
       }
       affirmation_library: {
         Row: {
+          animation_type: string | null
+          animation_url: string | null
           audio_url: string | null
           background_video_url: string | null
           category: string
@@ -135,6 +137,8 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          animation_type?: string | null
+          animation_url?: string | null
           audio_url?: string | null
           background_video_url?: string | null
           category: string
@@ -158,6 +162,8 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          animation_type?: string | null
+          animation_url?: string | null
           audio_url?: string | null
           background_video_url?: string | null
           category?: string
@@ -1282,6 +1288,8 @@ export type Database = {
       }
       gratitude_library: {
         Row: {
+          animation_type: string | null
+          animation_url: string | null
           audio_url: string | null
           background_video_url: string | null
           category: string
@@ -1307,6 +1315,8 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          animation_type?: string | null
+          animation_url?: string | null
           audio_url?: string | null
           background_video_url?: string | null
           category: string
@@ -1332,6 +1342,8 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          animation_type?: string | null
+          animation_url?: string | null
           audio_url?: string | null
           background_video_url?: string | null
           category?: string
@@ -1828,6 +1840,8 @@ export type Database = {
       }
       meditation_library: {
         Row: {
+          animation_type: string | null
+          animation_url: string | null
           audio_url: string | null
           background_video_url: string | null
           category: string
@@ -1854,6 +1868,8 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          animation_type?: string | null
+          animation_url?: string | null
           audio_url?: string | null
           background_video_url?: string | null
           category: string
@@ -1880,6 +1896,8 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          animation_type?: string | null
+          animation_url?: string | null
           audio_url?: string | null
           background_video_url?: string | null
           category?: string
@@ -4470,6 +4488,8 @@ export type Database = {
       }
       visualization_library: {
         Row: {
+          animation_type: string | null
+          animation_url: string | null
           audio_url: string | null
           background_video_url: string | null
           category: string
@@ -4492,6 +4512,8 @@ export type Database = {
           video_url: string | null
         }
         Insert: {
+          animation_type?: string | null
+          animation_url?: string | null
           audio_url?: string | null
           background_video_url?: string | null
           category: string
@@ -4514,6 +4536,8 @@ export type Database = {
           video_url?: string | null
         }
         Update: {
+          animation_type?: string | null
+          animation_url?: string | null
           audio_url?: string | null
           background_video_url?: string | null
           category?: string

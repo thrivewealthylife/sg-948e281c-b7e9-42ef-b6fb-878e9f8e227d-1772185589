@@ -21,13 +21,16 @@ import {
 import { cn } from "@/lib/utils";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
 import { useToast } from "@/hooks/use-toast";
+import { AnimatedBackground } from "@/components/AnimatedBackground";
 
 export interface MediaPlayerProps {
   title: string;
   subtitle?: string;
   category?: string;
   coverImage?: string;
-  backgroundVideoUrl?: string; // ADDED: For animated backgrounds
+  animationType?: "lottie" | "webp" | "gif" | "css" | "video" | null;
+  animationUrl?: string;
+  backgroundVideoUrl?: string;
   videoUrl?: string;
   audioUrl?: string;
   duration?: number;
@@ -441,7 +444,7 @@ export function ImmersiveMediaPlayer({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Full-screen Background Image/Video */}
+      {/* Full-screen Animated Background */}
       <div className="absolute inset-0 z-0">
         {mediaType === "video" && videoUrl ? (
           <video
@@ -450,45 +453,20 @@ export function ImmersiveMediaPlayer({
             className="w-full h-full object-cover"
             playsInline
           />
-        ) : backgroundVideoUrl ? (
-          <>
-            {/* Animated Background Video */}
-            <video
-              src={backgroundVideoUrl}
-              className="w-full h-full object-cover"
-              autoPlay
-              loop
-              muted
-              playsInline
-              onError={(e) => {
-                console.error("Background video error:", e);
-                // Fallback to cover image on video error
-                const videoEl = e.currentTarget;
-                videoEl.style.display = 'none';
-              }}
-            />
-            {/* Gradient overlays for better readability */}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
-          </>
-        ) : coverImage ? (
-          <>
-            <img
-              src={coverImage}
-              alt={title}
-              className="w-full h-full object-cover"
-              onError={(e) => {
-                const el = e.currentTarget as HTMLImageElement;
-                el.onerror = null;
-                el.src = "https://images.unsplash.com/photo-1499209974431-9dddcece7f88?w=1200&q=80&fit=crop";
-              }}
-            />
-            {/* Gradient overlays for better readability */}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
-          </>
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.1)_1px,transparent_1px)] bg-[length:24px_24px] opacity-20" />
-          </div>
+          <AnimatedBackground
+            animationType={animationType}
+            animationUrl={animationUrl}
+            videoUrl={backgroundVideoUrl}
+            imageUrl={coverImage}
+            alt={title}
+            gradientTheme={
+              category?.toLowerCase().includes("meditation") ? "meditation" :
+              category?.toLowerCase().includes("affirmation") ? "affirmation" :
+              category?.toLowerCase().includes("gratitude") ? "gratitude" :
+              "visualization"
+            }
+          />
         )}
         
         {mediaType === "audio" && audioUrl && (

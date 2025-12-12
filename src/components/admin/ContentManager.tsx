@@ -84,6 +84,8 @@ interface TranslationFields {
   audio_url: string;
   image_url: string;
   background_video_url: string;
+  animation_url: string;
+  animation_type: "lottie" | "webp" | "gif" | "video" | null;
 }
 
 type ContentTranslations = {
@@ -122,7 +124,16 @@ export function ContentManager() {
 
   // Form state for new/edit content
   const [newContentTranslations, setNewContentTranslations] = useState<ContentTranslations>({
-    en: { title: "", description: "", transcript: "", audio_url: "", image_url: "", background_video_url: "" }
+    en: { 
+      title: "", 
+      description: "", 
+      transcript: "", 
+      audio_url: "", 
+      image_url: "", 
+      background_video_url: "",
+      animation_url: "",
+      animation_type: null
+    }
   });
   const [newContentDuration, setNewContentDuration] = useState("");
   const [newContentCategory, setNewContentCategory] = useState("");
@@ -237,7 +248,9 @@ export function ContentManager() {
         transcript: (item as any).transcript || "",
         audio_url: item.audio_url || "",
         image_url: item.image_url || "",
-        background_video_url: (item as any).background_video_url || ""
+        background_video_url: (item as any).background_video_url || "",
+        animation_url: (item as any).animation_url || "",
+        animation_type: (item as any).animation_type || null
       }
     };
 
@@ -268,7 +281,16 @@ export function ContentManager() {
     setEditMode(false);
     setEditingItemId(null);
     setNewContentTranslations({
-      en: { title: "", description: "", transcript: "", audio_url: "", image_url: "", background_video_url: "" }
+      en: { 
+        title: "", 
+        description: "", 
+        transcript: "", 
+        audio_url: "", 
+        image_url: "", 
+        background_video_url: "",
+        animation_url: "",
+        animation_type: null
+      }
     });
     setNewContentDuration("");
     setNewContentCategory("");
@@ -1057,17 +1079,120 @@ ${i + 1}. ${item.title}
                       <Video className="w-4 h-4" />
                       Animated Background (Optional)
                     </Label>
-                    <MediaUploadInput
-                      mediaType="video"
-                      category="meditations"
-                      currentUrl={newContentTranslations[selectedLanguage]?.background_video_url}
-                      onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'background_video_url', url)}
-                      onRemove={() => updateTranslationField(selectedLanguage, 'background_video_url', "")}
-                      description="Upload animated background video (MP4/WebM). This will create an immersive animated experience instead of a static image."
-                    />
-                    <p className="text-xs text-blue-600 dark:text-blue-400">
-                      💡 Pro tip: Use looping videos (10-30 seconds) for best experience. Video will take priority over static cover image.
-                    </p>
+                    
+                    {/* Animation Type Selector */}
+                    <div className="grid grid-cols-4 gap-2 mb-3">
+                      <Button
+                        type="button"
+                        variant={newContentTranslations[selectedLanguage]?.animation_type === "lottie" ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => updateTranslationField(selectedLanguage, 'animation_type', "lottie")}
+                        className="text-xs"
+                      >
+                        🎨 Lottie
+                        <span className="block text-[10px] opacity-70">10-50KB</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={newContentTranslations[selectedLanguage]?.animation_type === "webp" ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => updateTranslationField(selectedLanguage, 'animation_type', "webp")}
+                        className="text-xs"
+                      >
+                        🖼️ WebP
+                        <span className="block text-[10px] opacity-70">100-500KB</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={newContentTranslations[selectedLanguage]?.animation_type === "gif" ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => updateTranslationField(selectedLanguage, 'animation_type', "gif")}
+                        className="text-xs"
+                      >
+                        🎞️ GIF
+                        <span className="block text-[10px] opacity-70">200KB-2MB</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant={newContentTranslations[selectedLanguage]?.animation_type === "video" ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => updateTranslationField(selectedLanguage, 'animation_type', "video")}
+                        className="text-xs"
+                      >
+                        🎬 Video
+                        <span className="block text-[10px] opacity-70">5-50MB</span>
+                      </Button>
+                    </div>
+
+                    {/* Upload based on selected type */}
+                    {newContentTranslations[selectedLanguage]?.animation_type === "lottie" && (
+                      <div className="space-y-2">
+                        <Input
+                          placeholder="Paste Lottie JSON URL or upload .json file"
+                          value={newContentTranslations[selectedLanguage]?.animation_url || ""}
+                          onChange={(e) => updateTranslationField(selectedLanguage, 'animation_url', e.target.value)}
+                        />
+                        <p className="text-xs text-blue-600 dark:text-blue-400">
+                          💡 Best option! Lottie animations are tiny (10-50KB) and super smooth. Get free animations from <a href="https://lottiefiles.com" target="_blank" className="underline">LottieFiles.com</a>
+                        </p>
+                      </div>
+                    )}
+
+                    {newContentTranslations[selectedLanguage]?.animation_type === "webp" && (
+                      <div className="space-y-2">
+                        <MediaUploadInput
+                          mediaType="image"
+                          category="meditations"
+                          currentUrl={newContentTranslations[selectedLanguage]?.animation_url}
+                          onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'animation_url', url)}
+                          onRemove={() => updateTranslationField(selectedLanguage, 'animation_url', "")}
+                          description="Upload animated WebP file (recommended: 100-500KB, better than GIF)"
+                        />
+                        <p className="text-xs text-green-600 dark:text-green-400">
+                          ✅ Good balance! WebP animations are smaller than GIF with better quality. Convert GIFs at <a href="https://ezgif.com/gif-to-webp" target="_blank" className="underline">ezgif.com</a>
+                        </p>
+                      </div>
+                    )}
+
+                    {newContentTranslations[selectedLanguage]?.animation_type === "gif" && (
+                      <div className="space-y-2">
+                        <MediaUploadInput
+                          mediaType="image"
+                          category="meditations"
+                          currentUrl={newContentTranslations[selectedLanguage]?.animation_url}
+                          onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'animation_url', url)}
+                          onRemove={() => updateTranslationField(selectedLanguage, 'animation_url', "")}
+                          description="Upload GIF file (keep under 2MB for best performance)"
+                        />
+                        <p className="text-xs text-yellow-600 dark:text-yellow-400">
+                          ⚠️ GIFs work but are larger. Consider using WebP instead for better compression.
+                        </p>
+                      </div>
+                    )}
+
+                    {newContentTranslations[selectedLanguage]?.animation_type === "video" && (
+                      <div className="space-y-2">
+                        <MediaUploadInput
+                          mediaType="video"
+                          category="meditations"
+                          currentUrl={newContentTranslations[selectedLanguage]?.animation_url}
+                          onUploadComplete={(url) => updateTranslationField(selectedLanguage, 'animation_url', url)}
+                          onRemove={() => updateTranslationField(selectedLanguage, 'animation_url', "")}
+                          description="Upload video (MP4/WebM). Note: Videos are large (5-50MB). Consider Lottie or WebP for better performance."
+                        />
+                        <p className="text-xs text-orange-600 dark:text-orange-400">
+                          📦 Videos are heavy! Use only for premium content. Optimize videos to &lt;10MB with <a href="https://handbrake.fr" target="_blank" className="underline">HandBrake</a>
+                        </p>
+                      </div>
+                    )}
+
+                    {!newContentTranslations[selectedLanguage]?.animation_type && (
+                      <div className="p-4 border-2 border-dashed rounded-lg bg-muted/30 text-center">
+                        <p className="text-sm text-muted-foreground">
+                          Select an animation type above to get started, or leave empty for CSS-animated gradient background (zero file size!)
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
