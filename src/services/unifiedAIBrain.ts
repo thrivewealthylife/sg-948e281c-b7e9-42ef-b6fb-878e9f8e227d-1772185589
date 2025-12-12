@@ -607,7 +607,8 @@ class UnifiedAIBrain {
       console.log("[AIBrain] 🎯 Recommendation context:", {
         timeOfDay,
         explicitNeed: recommendationContext.explicitNeed,
-        hasMood: !!recommendationContext.currentMood
+        hasMood: !!recommendationContext.currentMood,
+        language: options?.language || 'en'
       });
       
       try {
@@ -659,12 +660,14 @@ class UnifiedAIBrain {
           timestamp: new Date().toISOString()
         };
         
-        return {
+        console.log("[AIBrain] 📦 Creating response with uiAction...");
+        
+        const response = {
           message: `${recommendations.reasoning}\n\nHere are some meditations I've chosen for you. Take a look, or tell me which one you'd like.`,
-          task: 'meditation',
+          task: 'meditation' as const,
           confidence: 1.0,
           uiAction: {
-            type: 'show_meditation_picker',
+            type: 'show_meditation_picker' as const,
             payload: {
               meditations: recommendations.recommendedMeditations,
               reasoning: recommendations.reasoning,
@@ -677,6 +680,14 @@ class UnifiedAIBrain {
             timeOfDay
           }
         };
+        
+        console.log("[AIBrain] ✅ Response created with uiAction:", {
+          hasUIAction: !!response.uiAction,
+          actionType: response.uiAction?.type,
+          meditationCount: response.uiAction?.payload?.meditations?.length
+        });
+        
+        return response;
       } catch (error) {
         console.error("[AIBrain] ❌ Meditation recommendation error:", error);
         
@@ -731,12 +742,12 @@ class UnifiedAIBrain {
           memoryContext.pillarContext?.pillarId || pillarSlug
         );
         if (agentConfig) {
-          // 🌍 CRITICAL: Pass user's language to generate responses in their language
+          // 🌍 CRITICAL FIX: Pass user's language to generate responses in their language
           systemPrompt = await pillarAgentService.buildGroundedSystemPrompt(
             agentConfig,
             userContext.userName,
             memoryContext.pillarContext?.pillarId || "",
-            options?.language || 'en' // NEW: Use user's language (default to English)
+            options?.language || 'en' // ✅ FIXED: Now passing language!
           );
         }
       }
@@ -773,15 +784,15 @@ class UnifiedAIBrain {
         );
       }
       
-      // 🌍 NEW: Add language instruction to master agent prompt if language specified
-      if (options?.language && options.language !== 'en') {
-        const languageInstructions = {
-          'fr': '\n\n**CRITICAL: Respond in French. All your messages must be in French.**',
-          'es': '\n\n**CRITICAL: Respond in Spanish. All your messages must be in Spanish.**',
-          'ar': '\n\n**CRITICAL: Respond in Arabic. All your messages must be in Arabic.**'
-        };
-        systemPrompt += languageInstructions[options.language];
-      }
+      // 🌍 CRITICAL FIX: Add language instruction for ALL languages (not just non-English)
+      const languageInstructions = {
+        'en': '\n\n**CRITICAL: Respond in English. All your messages must be in English.**',
+        'fr': '\n\n**CRITICAL: Réponds en français. Tous tes messages doivent être en français.**',
+        'es': '\n\n**CRITICAL: Responde en español. Todos tus mensajes deben estar en español.**',
+        'ar': '\n\n**CRITICAL: الرد باللغة العربية. يجب أن تكون جميع رسائلك باللغة العربية.**'
+      };
+      const userLang = options?.language || 'en';
+      systemPrompt += languageInstructions[userLang];
     } else {
       systemPrompt += taskEnhancements[task];
     }
@@ -794,7 +805,8 @@ class UnifiedAIBrain {
       console.log("[AIBrain] Stream config:", {
         hasOnChunk: !!options.onChunk,
         temperature: options.temperature,
-        systemPromptLength: systemPrompt.length
+        systemPromptLength: systemPrompt.length,
+        language: options.language || 'en'
       });
       
       aiResponse = "";
@@ -835,7 +847,7 @@ class UnifiedAIBrain {
         
       } catch (streamError) {
         console.error("[AIBrain] ❌ Streaming failed:", streamError);
-        console.log("[AIBrain] 🔄 Falling back to non-streaming...");
+        console.log("[AIBrain] 🔄 Falling back to non-streaminging...");
         
         // Fallback to non-streaming
         try {
@@ -863,7 +875,7 @@ class UnifiedAIBrain {
         }
       }
     } else {
-      console.log("[AIBrain] 📝 Using non-streaming response...");
+      console.log("[AIBrain] 📝 Using non-streaminging response...");
       const response = await openAiService.sendMessage(
         message,
         userContext,
