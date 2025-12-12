@@ -515,17 +515,30 @@ export function ImmersiveMediaPlayer({
             />
           )
         ) : (
-          /* COVER MODE: Show cover image by default - FULL SCREEN */
+          /* COVER MODE: Show cover image by default - FULL 9:16 IMAGE WITH BLURRED BACKGROUND */
           <>
             {coverImage ? (
-              <div className="absolute inset-0 w-full h-full">
-                <img
-                  src={coverImage}
-                  alt={title}
-                  className="absolute inset-0 w-full h-full object-cover"
-                  style={{ objectFit: 'cover' }}
-                />
-              </div>
+              <>
+                {/* Blurred background layer (fills screen, heavily blurred) */}
+                <div className="absolute inset-0 w-full h-full overflow-hidden">
+                  <img
+                    src={coverImage}
+                    alt=""
+                    className="absolute inset-0 w-full h-full object-cover blur-3xl scale-110 opacity-50"
+                    aria-hidden="true"
+                  />
+                </div>
+                
+                {/* Main image layer (9:16 format, centered, not cropped) */}
+                <div className="absolute inset-0 w-full h-full flex items-center justify-center">
+                  <img
+                    src={coverImage}
+                    alt={title}
+                    className="max-w-full max-h-full object-contain"
+                    style={{ objectFit: 'contain' }}
+                  />
+                </div>
+              </>
             ) : (
               <div className={cn(
                 "absolute inset-0 w-full h-full",
