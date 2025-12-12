@@ -86,21 +86,30 @@ async function sendViaSendgrid(opts: SendEmailOptions): Promise<Response> {
 export async function sendEmail(opts: SendEmailOptions): Promise<{ ok: boolean; status: number; error?: string }> {
   const provider = resolveEmailProvider();
   if (provider === "unconfigured") {
+    console.warn("[Email] Email provider not configured - email will not be sent");
     return { ok: false, status: 503, error: "Email provider not configured" };
   }
 
   let res: Response;
-  if (provider === "sendgrid") {
-    res = await sendViaSendgrid(opts);
-  } else {
-    res = await sendViaResend(opts);
-  }
+  try {
+    if (provider === "sendgrid") {
+      res = await sendViaSendgrid(opts);
+    } else {
+      res = await sendViaResend(opts);
+    }
 
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    return { ok: false, status: res.status, error: text || "Email provider error" };
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      console.error(`[Email] Failed to send email via ${provider}:`, text);
+      return { ok: false, status: res.status, error: text || "Email provider error" };
+    }
+    
+    console.log(`[Email] ✅ Email sent successfully via ${provider} to ${opts.to}`);
+    return { ok: true, status: res.status };
+  } catch (error) {
+    console.error("[Email] Network error sending email:", error);
+    return { ok: false, status: 500, error: "Network error sending email" };
   }
-  return { ok: true, status: res.status };
 }
 
 export async function sendWelcomeEmail(to: string, name?: string, idempotencyKey?: string): Promise<{ ok: boolean; status: number; error?: string }> {
@@ -109,6 +118,26 @@ export async function sendWelcomeEmail(to: string, name?: string, idempotencyKey
   const tpl = welcomeTemplate({
     name,
     ctaUrl: `${siteUrl}/today`,
+  });
+
+  return sendEmail({
+    to,
+    subject: tpl.subject,
+    html: tpl.html,
+    replyTo: process.env.EMAIL_REPLY_TO,
+    idempotencyKey,
+  });
+}
+
+export async function sendPasswordResetEmail(
+  to: string,
+  resetUrl: string,
+  idempotencyKey?: string
+): Promise<{ ok: boolean; status: number; error?: string }> {
+  const { passwordResetTemplate } = await import("./emailTemplates");
+  const tpl = passwordResetTemplate({
+    resetUrl,
+    expiresIn: '1 hour',
   });
 
   return sendEmail({
@@ -194,10 +223,39 @@ export async function sendReengagementEmail(
   });
 }
 
+export async function sendOrderConfirmationEmail(
+  to: string,
+  params: {
+    orderNumber: string;
+    items: Array<{ name: string; quantity: number; price: string }>;
+    total: string;
+    currency?: string;
+  },
+  idempotencyKey?: string
+): Promise<{ ok: boolean; status: number; error?: string }> {
+  const { orderConfirmationTemplate } = await import("./emailTemplates");
+  const tpl = orderConfirmationTemplate({
+    orderNumber: params.orderNumber,
+    items: params.items,
+    total: params.total,
+    currency: params.currency || "USD",
+  });
+
+  return sendEmail({
+    to,
+    subject: tpl.subject,
+    html: tpl.html,
+    replyTo: process.env.EMAIL_REPLY_TO,
+    idempotencyKey,
+  });
+}
+
 export const emailService = {
   sendEmail,
   sendWelcomeEmail,
+  sendPasswordResetEmail,
   sendSubscriptionConfirmationEmail,
   sendPaymentReceiptEmail,
   sendReengagementEmail,
+  sendOrderConfirmationEmail,
 };
