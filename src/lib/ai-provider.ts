@@ -34,7 +34,6 @@ export function createAIProvider(config?: AIProviderConfig) {
   return createOpenAI({
     apiKey,
     baseURL: config?.baseURL || process.env.OPENAI_API_BASE,
-    compatibility: 'strict', // Strict mode enables OpenAI-specific features
   });
 }
 
@@ -61,7 +60,6 @@ export async function generateStreamingResponse(
       content: m.content,
     })),
     temperature: options?.temperature ?? 0.7,
-    maxTokens: options?.maxTokens ?? 800,
     // Enable Vercel AI Gateway features
     experimental_telemetry: {
       isEnabled: true,
@@ -96,7 +94,6 @@ export async function generateNonStreamingResponse(
       content: m.content,
     })),
     temperature: options?.temperature ?? 0.7,
-    maxTokens: options?.maxTokens ?? 800,
     experimental_telemetry: {
       isEnabled: true,
       functionId: 'twl-ai-chat',
