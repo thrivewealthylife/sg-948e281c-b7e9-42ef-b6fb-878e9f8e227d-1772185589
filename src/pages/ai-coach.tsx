@@ -273,7 +273,7 @@ export default function AICoachPage() {
           {
             useStreaming: true,
             language,
-            onChunk: (chunk) => {
+            onChunk: (chunk: string) => {
               if (abortController.signal.aborted) return;
               
               accumulatedResponse += chunk;

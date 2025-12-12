@@ -94,8 +94,12 @@ export default async function handler(
       {
         sessionId,
         pillarSlug,
-        forceTask,
-        temperature
+        forceTask: forceTask as any,
+        temperature,
+        useStreaming: true,
+        onChunk: (chunk: string) => {
+          res.write(chunk);
+        },
       }
     );
 
