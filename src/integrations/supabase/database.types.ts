@@ -1197,6 +1197,42 @@ export type Database = {
         }
         Relationships: []
       }
+      generated_meditations: {
+        Row: {
+          audio_url: string | null
+          generated_at: string | null
+          id: string
+          language: string | null
+          metadata: Json | null
+          need_type: string
+          script: string
+          time_of_day: string
+          user_id: string
+        }
+        Insert: {
+          audio_url?: string | null
+          generated_at?: string | null
+          id?: string
+          language?: string | null
+          metadata?: Json | null
+          need_type: string
+          script: string
+          time_of_day: string
+          user_id: string
+        }
+        Update: {
+          audio_url?: string | null
+          generated_at?: string | null
+          id?: string
+          language?: string | null
+          metadata?: Json | null
+          need_type?: string
+          script?: string
+          time_of_day?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       global_stripe_config: {
         Row: {
           created_at: string | null
