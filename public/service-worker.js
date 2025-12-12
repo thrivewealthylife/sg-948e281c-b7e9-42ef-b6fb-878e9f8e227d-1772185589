@@ -1,5 +1,5 @@
 // Enterprise-grade Service Worker with advanced caching strategies
-const CACHE_VERSION = 'twl-v1.0.5';
+const CACHE_VERSION = 'twl-v1.0.6';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const DYNAMIC_CACHE = `${CACHE_VERSION}-dynamic`;
 const IMAGE_CACHE = `${CACHE_VERSION}-images`;
@@ -111,14 +111,20 @@ self.addEventListener('fetch', (event) => {
 // Network-first strategy (for API calls)
 async function networkFirstStrategy(request, cacheName, maxSize) {
   try {
-    // Try network first
+    // Try network first - CLONE BEFORE using the response
     const networkResponse = await fetch(request);
     
-    // Cache successful responses
+    // Cache successful responses - clone BEFORE returning
     if (networkResponse && networkResponse.status === 200) {
-      const cache = await caches.open(cacheName);
-      cache.put(request, networkResponse.clone());
-      limitCacheSize(cacheName, maxSize);
+      const responseToCache = networkResponse.clone();
+      
+      // Cache in background (don't await)
+      caches.open(cacheName).then((cache) => {
+        cache.put(request, responseToCache);
+        limitCacheSize(cacheName, maxSize);
+      }).catch((error) => {
+        console.warn('[SW] Cache put failed:', error);
+      });
     }
     
     return networkResponse;
@@ -155,13 +161,20 @@ async function cacheFirstStrategy(request, cacheName, maxSize = null) {
   try {
     const networkResponse = await fetch(request);
     
+    // Cache successful responses - clone BEFORE returning
     if (networkResponse && networkResponse.status === 200) {
-      const cache = await caches.open(cacheName);
-      cache.put(request, networkResponse.clone());
+      const responseToCache = networkResponse.clone();
       
-      if (maxSize) {
-        limitCacheSize(cacheName, maxSize);
-      }
+      // Cache in background (don't await)
+      caches.open(cacheName).then((cache) => {
+        cache.put(request, responseToCache);
+        
+        if (maxSize) {
+          limitCacheSize(cacheName, maxSize);
+        }
+      }).catch((error) => {
+        console.warn('[SW] Cache put failed:', error);
+      });
     }
     
     return networkResponse;
@@ -181,17 +194,28 @@ async function cacheFirstStrategy(request, cacheName, maxSize = null) {
 async function staleWhileRevalidateStrategy(request, cacheName) {
   const cachedResponse = await caches.match(request);
   
+  // Fetch fresh version in background
   const fetchPromise = fetch(request)
     .then((networkResponse) => {
       if (networkResponse && networkResponse.status === 200) {
-        const cache = caches.open(cacheName);
-        cache.then(c => c.put(request, networkResponse.clone()));
+        // Clone BEFORE caching
+        const responseToCache = networkResponse.clone();
+        
+        // Update cache in background
+        caches.open(cacheName).then(cache => {
+          cache.put(request, responseToCache);
+        }).catch((error) => {
+          console.warn('[SW] Cache update failed:', error);
+        });
       }
       return networkResponse;
     })
-    .catch(() => cachedResponse);
+    .catch(() => {
+      // Network failed, return cached version if available
+      return cachedResponse || new Response('Offline', { status: 503 });
+    });
   
-  // Return cached version immediately, update in background
+  // Return cached version immediately if available, otherwise wait for network
   return cachedResponse || fetchPromise;
 }
 
@@ -216,13 +240,17 @@ function isPageRequest(url) {
 
 // Helper: Limit cache size
 async function limitCacheSize(cacheName, maxSize) {
-  const cache = await caches.open(cacheName);
-  const keys = await cache.keys();
-  
-  if (keys.length > maxSize) {
-    // Delete oldest entries (FIFO)
-    const keysToDelete = keys.slice(0, keys.length - maxSize);
-    await Promise.all(keysToDelete.map(key => cache.delete(key)));
+  try {
+    const cache = await caches.open(cacheName);
+    const keys = await cache.keys();
+    
+    if (keys.length > maxSize) {
+      // Delete oldest entries (FIFO)
+      const keysToDelete = keys.slice(0, keys.length - maxSize);
+      await Promise.all(keysToDelete.map(key => cache.delete(key)));
+    }
+  } catch (error) {
+    console.warn('[SW] Cache size limit failed:', error);
   }
 }
 
