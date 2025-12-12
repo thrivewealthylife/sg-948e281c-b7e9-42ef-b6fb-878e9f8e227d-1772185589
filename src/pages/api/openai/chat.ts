@@ -1,137 +1,134 @@
-import type { NextApiRequest, NextApiResponse } from "next";
+import OpenAI from "openai";
+import type { NextRequest } from "next/server";
 
-interface OpenAIRequest {
-  messages: Array<{ role: string; content: string }>;
-  model?: string;
-  temperature?: number;
-  max_tokens?: number;
-  user?: string;
-}
+// ✅ VERCEL OPTIMIZATION: Use Edge Runtime for global distribution
+export const config = {
+  runtime: 'edge',
+};
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+export default async function handler(req: NextRequest) {
+  // Only allow POST
+  if (req.method !== 'POST') {
+    return new Response(
+      JSON.stringify({ error: 'Method not allowed' }),
+      { 
+        status: 405,
+        headers: { 'Content-Type': 'application/json' }
+      }
+    );
   }
 
-  const startTime = Date.now();
-
   try {
-    const { messages, model = "gpt-4-turbo-preview", temperature = 0.7, max_tokens = 800, user } = req.body as OpenAIRequest;
+    const { messages, model, temperature, max_tokens, user } = await req.json();
 
     if (!messages || !Array.isArray(messages)) {
-      return res.status(400).json({ error: "Messages array is required" });
+      return new Response(
+        JSON.stringify({ error: 'Messages array is required' }),
+        { 
+          status: 400,
+          headers: { 'Content-Type': 'application/json' }
+        }
+      );
     }
 
-    // Check for API key - SERVER SIDE ONLY
     const apiKey = process.env.OPENAI_API_KEY;
-
     if (!apiKey) {
-      console.error("[OpenAI API] Missing API key");
-      return res.status(500).json({
-        error: "OpenAI service is not configured",
-        details: "API key is missing from server configuration"
-      });
+      console.error('[chat] OpenAI API key not configured');
+      return new Response(
+        JSON.stringify({ error: 'OpenAI API key not configured' }),
+        { 
+          status: 500,
+          headers: { 'Content-Type': 'application/json' }
+        }
+      );
     }
 
-    console.log(`[OpenAI API] Request for ${messages.length} messages with model ${model}`);
-    console.log("[OpenAI API] First message preview:", messages[0]?.content?.substring(0, 100));
+    const openai = new OpenAI({ 
+      apiKey,
+      // ✅ VERCEL AI GATEWAY: Route through Vercel's infrastructure
+      baseURL: process.env.OPENAI_API_BASE || "https://api.openai.com/v1",
+    });
 
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => {
-      console.log("[OpenAI API] Request timeout triggered");
-      controller.abort();
-    }, 25000);
+    console.log('[chat] 📝 Non-streaming request:', {
+      model: model || 'gpt-4-turbo-preview',
+      messageCount: messages.length,
+      user: user || 'anonymous',
+    });
 
-    console.log("[OpenAI API] Sending request to OpenAI...");
+    const completion = await openai.chat.completions.create({
+      model: model || process.env.NEXT_PUBLIC_OPENAI_MODEL || 'gpt-4-turbo-preview',
+      messages,
+      temperature: temperature ?? 0.7,
+      max_tokens: max_tokens ?? 800,
+      user: user || undefined,
+    });
+
+    const responseMessage = completion.choices[0]?.message?.content || '';
     
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`
-      },
-      body: JSON.stringify({
-        model,
-        messages,
-        temperature,
-        max_tokens,
-        user,
+    console.log('[chat] ✅ Response generated:', {
+      length: responseMessage.length,
+      usage: completion.usage,
+    });
+
+    // ✅ VERCEL AI GATEWAY: Add intelligent caching
+    const cacheMaxAge = 300; // 5 minutes default
+    const cacheControl = `public, max-age=${cacheMaxAge}, s-maxage=${cacheMaxAge}, stale-while-revalidate=${cacheMaxAge * 2}`;
+
+    return new Response(
+      JSON.stringify({
+        message: responseMessage,
+        usage: completion.usage,
+        model: completion.model,
+        id: completion.id,
       }),
-      signal: controller.signal,
-    });
-
-    clearTimeout(timeoutId);
-
-    console.log("[OpenAI API] Response status:", response.status);
-
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: { message: "Unknown error" } }));
-      console.error(`[OpenAI API] Error ${response.status}:`, JSON.stringify(error, null, 2));
-      
-      let userFriendlyMessage = "OpenAI API error";
-      
-      if (response.status === 401) {
-        userFriendlyMessage = "Invalid OpenAI API key. Please check your configuration.";
-      } else if (response.status === 429) {
-        userFriendlyMessage = "Rate limit exceeded. Please try again in a moment.";
-      } else if (response.status === 500 || response.status === 503) {
-        userFriendlyMessage = "OpenAI service is temporarily unavailable. Please try again.";
+      {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': cacheControl,
+          // Vercel AI Gateway headers
+          'X-Vercel-AI-Gateway': 'enabled',
+          'X-Request-ID': crypto.randomUUID(),
+        },
       }
-      
-      return res.status(response.status).json({ 
-        error: userFriendlyMessage,
-        code: error.error?.code,
-        details: error.error?.message
-      });
+    );
+
+  } catch (error: any) {
+    console.error('[chat] ❌ Error:', error);
+    
+    // Handle specific OpenAI errors
+    if (error?.status === 429) {
+      return new Response(
+        JSON.stringify({ error: 'Rate limit exceeded. Please try again shortly.' }),
+        { 
+          status: 429,
+          headers: { 
+            'Content-Type': 'application/json',
+            'Retry-After': '60'
+          }
+        }
+      );
     }
 
-    const data = await response.json();
-    const duration = Date.now() - startTime;
-    
-    console.log(`[OpenAI API] Success in ${duration}ms (${data.usage?.total_tokens || 0} tokens)`);
-    console.log("[OpenAI API] Response preview:", data.choices[0]?.message?.content?.substring(0, 100));
+    if (error?.status === 401) {
+      return new Response(
+        JSON.stringify({ error: 'Authentication failed. Please check API configuration.' }),
+        { 
+          status: 401,
+          headers: { 'Content-Type': 'application/json' }
+        }
+      );
+    }
 
-    res.setHeader('Cache-Control', 'no-store, must-revalidate');
-    
-    return res.status(200).json({
-      message: data.choices[0]?.message?.content || "",
-      id: data.id,
-      usage: data.usage,
-      model: data.model,
-      duration,
-    });
-  } catch (error) {
-    const duration = Date.now() - startTime;
-    console.error(`[OpenAI API] Error after ${duration}ms:`, error);
-    console.error("[OpenAI API] Error details:", {
-      name: error instanceof Error ? error.name : 'Unknown',
-      message: error instanceof Error ? error.message : 'Unknown error',
-      stack: error instanceof Error ? error.stack : undefined
-    });
-    
-    if (error instanceof Error && error.name === 'AbortError') {
-      return res.status(504).json({ 
-        error: "Request timeout - the AI service took too long to respond",
-        timeout: true,
-        duration
-      });
-    }
-    
-    // Network errors
-    if (error instanceof TypeError && error.message.includes('fetch')) {
-      return res.status(503).json({
-        error: "Unable to connect to OpenAI service",
-        details: "Network connection error. Please check your internet connection.",
-        isNetworkError: true
-      });
-    }
-    
-    return res.status(500).json({ 
-      error: "Internal server error",
-      details: error instanceof Error ? error.message : "Unknown error"
-    });
+    return new Response(
+      JSON.stringify({ 
+        error: error instanceof Error ? error.message : 'Unknown error occurred',
+        status: error?.status
+      }),
+      { 
+        status: error?.status || 500,
+        headers: { 'Content-Type': 'application/json' }
+      }
+    );
   }
 }

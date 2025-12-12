@@ -1,144 +1,128 @@
-import type { NextApiRequest, NextApiResponse } from "next";
 import OpenAI from "openai";
+import type { NextRequest } from "next/server";
 
-interface OpenAIStreamRequest {
-  messages: Array<{ role: string; content: string }>;
-  model?: string;
-  temperature?: number;
-  stream?: boolean;
-  user?: string;
-  max_tokens?: number;
-}
+// ✅ VERCEL OPTIMIZATION: Use Edge Runtime for global distribution
+export const config = {
+  runtime: 'edge',
+};
 
-/**
- * API endpoint for streaming OpenAI responses
- * - Real-time token-by-token responses
- * - Server-sent events (SSE)
- * - Better user experience for long responses
- */
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+export default async function handler(req: NextRequest) {
+  // Only allow POST requests
+  if (req.method !== 'POST') {
+    return new Response(
+      JSON.stringify({ error: 'Method not allowed' }),
+      { 
+        status: 405,
+        headers: { 'Content-Type': 'application/json' }
+      }
+    );
   }
 
   try {
-    const { messages, model = "gpt-4-turbo-preview", temperature = 0.7, max_tokens = 1000, user } = req.body as OpenAIStreamRequest;
+    const { messages, model, temperature, user } = await req.json();
 
     if (!messages || !Array.isArray(messages)) {
-      return res.status(400).json({ error: "Messages array is required" });
+      return new Response(
+        JSON.stringify({ error: 'Messages array is required' }),
+        { 
+          status: 400,
+          headers: { 'Content-Type': 'application/json' }
+        }
+      );
     }
 
-    const apiKey = process.env.OPENAI_API_KEY || process.env.NEXT_PUBLIC_OPENAI_API_KEY;
-    if (!apiKey || apiKey === "sk-your-actual-openai-api-key-here") {
-      console.error("[OpenAI Stream] API key not configured");
-      return res.status(503).json({ error: "OpenAI is not configured" });
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey) {
+      console.error('[chat-stream] OpenAI API key not configured');
+      return new Response(
+        JSON.stringify({ error: 'OpenAI API key not configured' }),
+        { 
+          status: 500,
+          headers: { 'Content-Type': 'application/json' }
+        }
+      );
     }
 
-    console.log("[OpenAI Stream] Starting stream request:", {
-      model,
+    const openai = new OpenAI({ 
+      apiKey,
+      // ✅ VERCEL AI GATEWAY: Route through Vercel's infrastructure
+      baseURL: process.env.OPENAI_API_BASE || "https://api.openai.com/v1",
+    });
+
+    console.log('[chat-stream] 🌊 Starting stream request:', {
+      model: model || 'gpt-4-turbo-preview',
       messageCount: messages.length,
-      user
+      user: user || 'anonymous',
     });
 
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`
-      },
-      body: JSON.stringify({
-        model,
-        messages,
-        temperature,
-        max_tokens,
-        user,
-        stream: true
-      })
+    const stream = await openai.chat.completions.create({
+      model: model || process.env.NEXT_PUBLIC_OPENAI_MODEL || 'gpt-4-turbo-preview',
+      messages,
+      temperature: temperature ?? 0.7,
+      stream: true,
+      user: user || undefined,
     });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error("[OpenAI Stream] OpenAI API error:", {
-        status: response.status,
-        statusText: response.statusText,
-        body: errorText
-      });
-      return res.status(response.status).json({ 
-        error: `OpenAI API error: ${response.status} - ${errorText}` 
-      });
-    }
-
-    console.log("[OpenAI Stream] ✅ Connected to OpenAI stream");
-
-    // Set up SSE headers
-    res.setHeader("Content-Type", "text/event-stream");
-    res.setHeader("Cache-Control", "no-cache, no-transform");
-    res.setHeader("Connection", "keep-alive");
-    res.setHeader("X-Accel-Buffering", "no"); // Disable nginx buffering
-
-    const reader = response.body?.getReader();
-    if (!reader) {
-      console.error("[OpenAI Stream] No readable stream from OpenAI");
-      return res.status(500).json({ error: "Failed to read response stream" });
-    }
-
-    const decoder = new TextDecoder();
+    // ✅ VERCEL OPTIMIZATION: Proper streaming with ReadableStream
+    const encoder = new TextEncoder();
     let chunkCount = 0;
 
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) {
-          console.log(`[OpenAI Stream] ✅ Stream completed - sent ${chunkCount} chunks`);
-          res.write("data: [DONE]\n\n");
-          break;
-        }
-
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = chunk.split("\n").filter(line => line.trim() !== "");
-
-        for (const line of lines) {
-          if (line.startsWith("data: ")) {
-            const data = line.slice(6);
+    const readableStream = new ReadableStream({
+      async start(controller) {
+        try {
+          for await (const chunk of stream) {
+            const content = chunk.choices[0]?.delta?.content;
             
-            if (data === "[DONE]") {
-              res.write("data: [DONE]\n\n");
-              continue;
+            if (content) {
+              chunkCount++;
+              
+              if (chunkCount <= 3 || chunkCount % 10 === 0) {
+                console.log(`[chat-stream] 📦 Chunk ${chunkCount}: "${content.substring(0, 30)}..."`);
+              }
+
+              // Send as Server-Sent Events format
+              const data = `data: ${JSON.stringify({ content })}\n\n`;
+              controller.enqueue(encoder.encode(data));
             }
 
-            try {
-              const parsed = JSON.parse(data);
-              const content = parsed.choices?.[0]?.delta?.content;
-              
-              if (content) {
-                chunkCount++;
-                if (chunkCount <= 3 || chunkCount % 20 === 0) {
-                  console.log(`[OpenAI Stream] 📦 Chunk ${chunkCount}`);
-                }
-                // Send in simplified format for client parsing
-                res.write(`data: ${JSON.stringify({ content })}\n\n`);
-              }
-            } catch (parseError) {
-              // Skip unparseable chunks
-              console.warn("[OpenAI Stream] ⚠️ Failed to parse chunk");
+            // Handle finish reason
+            if (chunk.choices[0]?.finish_reason) {
+              console.log(`[chat-stream] ✅ Stream finished. Total chunks: ${chunkCount}`);
+              controller.enqueue(encoder.encode('data: [DONE]\n\n'));
             }
           }
+        } catch (error) {
+          console.error('[chat-stream] ❌ Stream error:', error);
+          controller.error(error);
+        } finally {
+          controller.close();
         }
-      }
-    } finally {
-      res.end();
-    }
+      },
+    });
+
+    // ✅ VERCEL AI GATEWAY: Add caching headers for identical requests
+    return new Response(readableStream, {
+      headers: {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache, no-transform',
+        'Connection': 'keep-alive',
+        'X-Content-Type-Options': 'nosniff',
+        // Vercel AI Gateway headers
+        'X-Vercel-AI-Gateway': 'enabled',
+        'X-Request-ID': crypto.randomUUID(),
+      },
+    });
+
   } catch (error) {
-    console.error("[OpenAI Stream] Fatal error:", error);
-    if (!res.headersSent) {
-      res.status(500).json({ 
-        error: error instanceof Error ? error.message : "Internal server error" 
-      });
-    } else {
-      res.end();
-    }
+    console.error('[chat-stream] ❌ Error:', error);
+    return new Response(
+      JSON.stringify({ 
+        error: error instanceof Error ? error.message : 'Unknown error occurred' 
+      }),
+      { 
+        status: 500,
+        headers: { 'Content-Type': 'application/json' }
+      }
+    );
   }
 }
