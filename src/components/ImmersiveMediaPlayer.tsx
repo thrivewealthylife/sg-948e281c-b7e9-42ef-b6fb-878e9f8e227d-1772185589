@@ -91,6 +91,19 @@ export function ImmersiveMediaPlayer({
   const canNavigateNext = currentIndex < contentArray.length - 1;
   const hasAnimation = !!(backgroundVideoUrl || (animationType && animationUrl));
 
+  // DEBUG: Log what we have
+  useEffect(() => {
+    console.log('🎬 ImmersiveMediaPlayer Debug:', {
+      hasAnimation,
+      backgroundVideoUrl,
+      animationType,
+      animationUrl,
+      coverImage,
+      isPlaying,
+      showAnimation
+    });
+  }, [hasAnimation, backgroundVideoUrl, animationType, animationUrl, coverImage, isPlaying, showAnimation]);
+
   useEffect(() => {
     setLocalFavorited(isFavorited);
   }, [isFavorited]);
@@ -564,9 +577,12 @@ export function ImmersiveMediaPlayer({
                 </p>
               )}
               {hasAnimation && isPlaying && (
-                <p className="text-white/60 text-xs drop-shadow-lg">
-                  💡 Tap screen to toggle animation
-                </p>
+                <div className="mt-2 p-2 bg-white/10 backdrop-blur-sm rounded-lg border border-white/20">
+                  <p className="text-white/90 text-xs drop-shadow-lg flex items-center gap-2">
+                    <span className="text-lg">💡</span>
+                    <span>Tap anywhere on screen to toggle animation mode</span>
+                  </p>
+                </div>
               )}
             </div>
           </div>
