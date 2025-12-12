@@ -1,3 +1,5 @@
+import React from 'react';
+
 // Enterprise bundle optimization and code splitting strategies
 
 interface ChunkInfo {
@@ -64,6 +66,3 @@ class BundleOptimizer {
 }
 
 export const bundleOptimizer = new BundleOptimizer();
-
-// React import for lazy loading
-import React from 'react';

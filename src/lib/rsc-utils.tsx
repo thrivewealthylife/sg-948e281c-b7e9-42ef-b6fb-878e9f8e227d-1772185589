@@ -1,3 +1,5 @@
+import React from 'react';
+
 // React Server Components utilities for enterprise performance
 
 /**

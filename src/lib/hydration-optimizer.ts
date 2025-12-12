@@ -1,3 +1,5 @@
+import React from 'react';
+
 // Enterprise hydration optimization to prevent white screens
 
 /**
@@ -64,6 +66,3 @@ export function useSafeHydration<T>(
 
   return mounted ? value : serverValue;
 }
-
-// React import
-import React from 'react';
