@@ -450,7 +450,7 @@ export function ImmersiveMediaPlayer({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Background Layer - Changes based on state */}
+      {/* Background Layer - Switches between cover image and animation */}
       <div className="absolute inset-0 z-0">
         {showImmersiveMode ? (
           /* IMMERSIVE MODE: Show video/animation when playing */
@@ -512,14 +512,19 @@ export function ImmersiveMediaPlayer({
       <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80 z-[1]" />
 
       {/* Floating Content Layer */}
-      <div className="relative z-10 flex flex-col h-full">
+      <div 
+        className="relative z-10 flex flex-col h-full pointer-events-none"
+      >
         {/* TOP: Title and Back Button */}
-        <div className="flex-shrink-0 px-6 pt-safe pt-8 pb-4">
+        <div className="flex-shrink-0 px-6 pt-safe pt-8 pb-4 pointer-events-auto">
           <div className="w-full flex items-start gap-4">
             <Button
               variant="ghost"
               size="icon"
-              onClick={onClose}
+              onClick={(e) => {
+                e.stopPropagation();
+                onClose?.();
+              }}
               className="text-white hover:bg-white/20 backdrop-blur-sm rounded-full transition-all hover:scale-110 active:scale-95 flex-shrink-0 shadow-lg"
             >
               <ArrowLeft className="w-6 h-6" />
@@ -545,13 +550,16 @@ export function ImmersiveMediaPlayer({
         <div className="flex-1" />
 
         {/* BOTTOM: Player Controls */}
-        <div className="flex-shrink-0 px-6 pb-safe pb-8">
+        <div className="flex-shrink-0 px-6 pb-safe pb-8 pointer-events-auto">
           <div className="max-w-2xl mx-auto w-full space-y-6">
             <div className="bg-black/40 backdrop-blur-xl rounded-3xl p-6 shadow-2xl border border-white/10">
               {/* Main Controls */}
               <div className="flex items-center justify-center gap-6 sm:gap-10 mb-6">
                 <button
-                  onClick={() => hasMedia ? skip(-15) : handleNavigatePrev()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleNavigatePrev();
+                  }}
                   disabled={!hasMedia && (!hasCarousel || !canNavigatePrev)}
                   className={cn(
                     "flex items-center justify-center w-12 h-12 transition-all",
@@ -565,7 +573,10 @@ export function ImmersiveMediaPlayer({
 
                 {hasMedia && (
                   <button
-                    onClick={() => skip(-15)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      skip(-15);
+                    }}
                     className="relative flex items-center justify-center w-12 h-12 hover:scale-110 active:scale-95 transition-all"
                   >
                     <div className="absolute inset-0 flex items-center justify-center">
@@ -577,7 +588,10 @@ export function ImmersiveMediaPlayer({
 
                 {hasMedia ? (
                   <button
-                    onClick={togglePlayPause}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      togglePlayPause();
+                    }}
                     disabled={isLoading}
                     className="flex items-center justify-center w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white/20 backdrop-blur-sm hover:bg-white/30 hover:scale-105 active:scale-95 transition-all disabled:opacity-70 shadow-2xl"
                   >
@@ -597,7 +611,10 @@ export function ImmersiveMediaPlayer({
 
                 {hasMedia && (
                   <button
-                    onClick={() => skip(15)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      skip(15);
+                    }}
                     className="relative flex items-center justify-center w-12 h-12 hover:scale-110 active:scale-95 transition-all"
                   >
                     <div className="absolute inset-0 flex items-center justify-center">
@@ -608,7 +625,10 @@ export function ImmersiveMediaPlayer({
                 )}
 
                 <button
-                  onClick={() => hasMedia ? skip(15) : handleNavigateNext()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    hasMedia ? skip(15) : handleNavigateNext();
+                  }}
                   disabled={!hasMedia && (!hasCarousel || !canNavigateNext)}
                   className={cn(
                     "flex items-center justify-center w-12 h-12 transition-all",
@@ -624,7 +644,10 @@ export function ImmersiveMediaPlayer({
               {/* Secondary Controls */}
               <div className="flex items-center justify-between max-w-md mx-auto px-2 mb-4">
                 <button
-                  onClick={handleFavorite}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleFavorite();
+                  }}
                   className="flex items-center justify-center w-11 h-11 hover:scale-110 active:scale-90 transition-all"
                 >
                   <Heart
@@ -637,7 +660,10 @@ export function ImmersiveMediaPlayer({
                 </button>
 
                 <button
-                  onClick={toggleShuffle}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleShuffle();
+                  }}
                   className="flex items-center justify-center w-11 h-11 hover:scale-110 active:scale-90 transition-all"
                 >
                   <Shuffle
@@ -650,7 +676,10 @@ export function ImmersiveMediaPlayer({
                 </button>
 
                 <button
-                  onClick={toggleLoop}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleLoop();
+                  }}
                   className="flex items-center justify-center w-11 h-11 hover:scale-110 active:scale-90 transition-all"
                 >
                   <Infinity
@@ -663,7 +692,10 @@ export function ImmersiveMediaPlayer({
                 </button>
 
                 <button
-                  onClick={handleDownload}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDownload();
+                  }}
                   className="flex items-center justify-center w-11 h-11 hover:scale-110 active:scale-90 transition-all"
                 >
                   <Download className="w-6 h-6 text-white/70 drop-shadow-lg" strokeWidth={2} />
@@ -672,7 +704,7 @@ export function ImmersiveMediaPlayer({
 
               {/* Progress Bar */}
               {hasMedia && (
-                <div className="space-y-2 px-2">
+                <div className="space-y-2 px-2" onClick={(e) => e.stopPropagation()}>
                   <Slider
                     value={[currentTime]}
                     max={totalDuration}
