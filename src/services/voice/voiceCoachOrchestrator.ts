@@ -111,7 +111,6 @@ export class VoiceCoachOrchestrator {
     voiceEventBus.emit('state.changed', { from: 'idle', to: 'full-conversation' });
     voiceEventBus.emit('conversation.started');
 
-    // 🎯 Welcome message with actual TTS playback
     const welcomeMessages = {
       en: "Hi! I'm here to help. What's on your mind?",
       fr: "Bonjour ! Je suis là pour vous aider. Qu'avez-vous en tête ?",
@@ -124,16 +123,14 @@ export class VoiceCoachOrchestrator {
     console.log('[Orchestrator] 👋 Playing welcome message:', welcomeMessage);
     
     try {
-      // Emit thinking status
+      // Show thinking status briefly
       voiceEventBus.emit('ai.thinking');
-      
-      // Wait a tiny bit for UI to show thinking state
       await new Promise(resolve => setTimeout(resolve, 100));
-      
-      // Emit a synthetic completed AI response so the TTS pipeline runs
-      voiceEventBus.emit('ai.completed', { fullText: welcomeMessage });
-      
-      // Wait for playback to complete
+
+      // Send welcome text through the same TTS pipeline used for AI answers
+      // ttsStreamingService listens to ai.chunk events, not just ai.completed
+      voiceEventBus.emit('ai.chunk', { text: welcomeMessage, isComplete: true });
+
       console.log('[Orchestrator] ⏳ Waiting for welcome playback to complete...');
       await new Promise<void>((resolve) => {
         let resolved = false;
@@ -149,7 +146,6 @@ export class VoiceCoachOrchestrator {
         
         voiceEventBus.on('playback.ended', handlePlaybackEnded);
         
-        // Fallback timeout (10 seconds - enough for TTS)
         setTimeout(() => {
           if (!resolved) {
             console.log('[Orchestrator] ⏱️ Welcome playback timeout (10s)');
@@ -160,7 +156,6 @@ export class VoiceCoachOrchestrator {
         }, 10000);
       });
 
-      // Now start listening
       console.log('[Orchestrator] 🎙️ Starting audio capture...');
       await audioCaptureService.startRecording();
       
