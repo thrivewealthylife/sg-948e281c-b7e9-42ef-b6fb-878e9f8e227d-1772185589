@@ -52,7 +52,8 @@ export class ContentLibraryTtsService {
     console.log("[ContentLibraryTTS] Generating AI audio for", item.id, language);
     
     const transcript = t(item.transcriptKey);
-    const contentType = this.mapCategoryToContentType(item.category);
+    // Always use general content type
+    const contentType = "general";
     
     // Update preferences with language
     const enhancedPreferences: TTSPreferences = {
@@ -63,8 +64,7 @@ export class ContentLibraryTtsService {
     // Generate audio with SSML enhancements
     const audioBlob = await hybridTtsService.generateAudio(
       transcript,
-      enhancedPreferences,
-      contentType
+      enhancedPreferences
     );
     
     // Convert blob to URL
@@ -111,24 +111,6 @@ export class ContentLibraryTtsService {
       console.log("[ContentLibraryTTS] Cleared cache for", language);
     } catch (error) {
       console.error("[ContentLibraryTTS] Cache clear failed:", error);
-    }
-  }
-  
-  /**
-   * Map content category to TTS content type
-   */
-  private mapCategoryToContentType(category: string): ContentType {
-    switch (category) {
-      case 'meditation':
-        return 'meditation';
-      case 'affirmation':
-        return 'affirmation';
-      case 'visualization':
-        return 'visualization';
-      case 'breathing':
-        return 'breathing';
-      default:
-        return 'general';
     }
   }
   

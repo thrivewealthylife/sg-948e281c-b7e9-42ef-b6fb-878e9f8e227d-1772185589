@@ -170,7 +170,7 @@ export function AudioPreview({
     try {
       await hybridTtsService.speak(text, {
         provider: "openai",
-        voiceGender: gender,
+        voiceGender: voiceGender, // Fixed variable name
         speed: 1.0,
         volume: 1.0
       }, "general");

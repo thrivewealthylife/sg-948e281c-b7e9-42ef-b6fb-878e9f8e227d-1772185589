@@ -149,7 +149,9 @@ export default function MeditationPage() {
       } else {
         // Use TTS
         const prefs = await hybridTtsService.getUserTTSPreferences(user.id);
-        await hybridTtsService.speak(playerMeditation.content, prefs, "general");
+        // Use description or title as fallback since content property doesn't exist
+        const textToSpeak = playerMeditation.description || playerMeditation.title;
+        await hybridTtsService.speak(textToSpeak, prefs, "general");
       }
     } catch (error) {
       console.error("Playback failed:", error);
@@ -160,8 +162,10 @@ export default function MeditationPage() {
     if (!playerMeditation) return;
     
     try {
+      // Use description or title
+      const textToSpeak = playerMeditation.description || playerMeditation.title;
       await hybridTtsService.speak(
-        playerMeditation.content.substring(0, 150) + "...", 
+        textToSpeak.substring(0, 150) + "...", 
         null, 
         "general"
       );

@@ -96,7 +96,7 @@ export default function AffirmationsPage() {
     if (!item?.audio_url && item?.content) {
       try {
         hybridTtsService.stop();
-        hybridTtsService.speak(item.content, ttsPrefs, "affirmation");
+        hybridTtsService.speak(item.content, ttsPrefs, "general");
       } catch (e) {
         console.warn("[Affirmations] TTS speak failed", e);
       }
@@ -108,14 +108,11 @@ export default function AffirmationsPage() {
   const playAffirmation = async (text: string) => {
     if (!user) return;
     
-    setPlayingId(text);
     try {
       const prefs = await hybridTtsService.getUserTTSPreferences(user.id);
       await hybridTtsService.speak(text, prefs, "general");
     } catch (error) {
       console.error("Playback failed:", error);
-    } finally {
-      setPlayingId(null);
     }
   };
 
