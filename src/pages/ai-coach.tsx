@@ -273,6 +273,7 @@ export default function AICoachPage() {
           {
             useStreaming: true,
             language,
+            skipTaskDetection: true, // 🎯 NEW: Bypass task detection for text chat
             onChunk: (chunk: string) => {
               if (abortController.signal.aborted) return;
               
