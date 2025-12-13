@@ -145,11 +145,6 @@ export class AudioPlaybackService {
               resolve();
             };
 
-            source.onerror = (error) => {
-              console.error('[AudioPlayback] ❌ Source ERROR:', error);
-              reject(error);
-            };
-
             try {
               source.start(0);
               console.log('[AudioPlayback] ✅ source.start(0) called successfully');
