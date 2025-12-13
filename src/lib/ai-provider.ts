@@ -13,6 +13,44 @@
 import { createOpenAI } from '@ai-sdk/openai';
 import { streamText, generateText } from 'ai';
 
+/**
+ * Available OpenAI Models (as of December 2024)
+ * Ordered by capability and use case
+ */
+export const AVAILABLE_MODELS = {
+  // GPT-5.2 - Latest and most capable
+  GPT_5_2_LATEST: 'gpt-5.2-2025-12-11',
+  GPT_5_2_CHAT: 'gpt-5.2-chat-latest',
+  
+  // GPT-5.1 - Advanced reasoning
+  GPT_5_1_LATEST: 'gpt-5.1-2025-11-13',
+  GPT_5_1: 'gpt-5.1',
+  
+  // GPT-5 - Balanced performance
+  GPT_5_LATEST: 'gpt-5-2025-08-07',
+  GPT_5: 'gpt-5',
+  
+  // GPT-4o - Optimized multimodal
+  GPT_4O_LATEST: 'gpt-4o-2024-11-20',
+  GPT_4O_REALTIME: 'gpt-4o-realtime-preview-2024-12-17',
+  
+  // Legacy models
+  GPT_4_TURBO: 'gpt-4-turbo',
+  
+  // Mini models - Fast and cost-effective
+  GPT_5_MINI: 'gpt-5-mini-2025-08-07',
+} as const;
+
+/**
+ * Default model based on use case
+ */
+export const DEFAULT_MODELS = {
+  CHAT: AVAILABLE_MODELS.GPT_5_2_LATEST,
+  FAST: AVAILABLE_MODELS.GPT_5_MINI,
+  REALTIME: AVAILABLE_MODELS.GPT_4O_REALTIME,
+  FALLBACK: AVAILABLE_MODELS.GPT_4O_LATEST,
+} as const;
+
 export interface AIProviderConfig {
   apiKey?: string;
   model?: string;
@@ -51,7 +89,9 @@ export async function generateStreamingResponse(
   }
 ) {
   const provider = createAIProvider();
-  const model = options?.model || process.env.NEXT_PUBLIC_OPENAI_MODEL || 'gpt-4-turbo-preview';
+  const model = options?.model || 
+                process.env.NEXT_PUBLIC_OPENAI_MODEL || 
+                DEFAULT_MODELS.CHAT;
 
   return streamText({
     model: provider(model),
@@ -85,7 +125,9 @@ export async function generateNonStreamingResponse(
   }
 ) {
   const provider = createAIProvider();
-  const model = options?.model || process.env.NEXT_PUBLIC_OPENAI_MODEL || 'gpt-4-turbo-preview';
+  const model = options?.model || 
+                process.env.NEXT_PUBLIC_OPENAI_MODEL || 
+                DEFAULT_MODELS.CHAT;
 
   return generateText({
     model: provider(model),

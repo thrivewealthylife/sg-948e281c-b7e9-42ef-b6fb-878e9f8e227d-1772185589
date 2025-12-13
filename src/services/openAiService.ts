@@ -158,7 +158,7 @@ function compileDynamicPrompt(
 export const openAiService = {
   config: {
     baseUrl: "/api/openai",
-    model: process.env.NEXT_PUBLIC_OPENAI_MODEL || "gpt-4-turbo-preview",
+    model: process.env.NEXT_PUBLIC_OPENAI_MODEL || "gpt-5.2-2025-12-11",
   },
 
   async sendMessage(

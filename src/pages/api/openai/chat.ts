@@ -49,14 +49,19 @@ export default async function handler(req: NextRequest) {
       baseURL: process.env.OPENAI_API_BASE || "https://api.openai.com/v1",
     });
 
+    // Use GPT-5.2 by default, with fallback chain
+    const selectedModel = model || 
+                          process.env.NEXT_PUBLIC_OPENAI_MODEL || 
+                          'gpt-5.2-2025-12-11';
+
     console.log('[chat] 📝 Non-streaming request:', {
-      model: model || 'gpt-4-turbo-preview',
+      model: selectedModel,
       messageCount: messages.length,
       user: user || 'anonymous',
     });
 
     const completion = await openai.chat.completions.create({
-      model: model || process.env.NEXT_PUBLIC_OPENAI_MODEL || 'gpt-4-turbo-preview',
+      model: selectedModel,
       messages,
       temperature: temperature ?? 0.7,
       max_tokens: max_tokens ?? 800,

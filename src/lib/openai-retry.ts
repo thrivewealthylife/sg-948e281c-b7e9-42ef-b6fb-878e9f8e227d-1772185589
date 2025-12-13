@@ -5,6 +5,7 @@
 
 import OpenAI from "openai";
 import { openaiCircuitBreaker } from "./circuit-breaker";
+import { DEFAULT_MODELS } from "./ai-provider";
 
 const MAX_RETRIES = 3;
 const INITIAL_RETRY_DELAY_MS = 1000;
@@ -64,7 +65,7 @@ export async function createChatCompletionWithRetry(
         id: 'fallback-' + Date.now(),
         object: 'chat.completion',
         created: Math.floor(Date.now() / 1000),
-        model: params.model || 'gpt-4-turbo-preview',
+        model: params.model || DEFAULT_MODELS.CHAT,
         choices: [{
           index: 0,
           message: {
