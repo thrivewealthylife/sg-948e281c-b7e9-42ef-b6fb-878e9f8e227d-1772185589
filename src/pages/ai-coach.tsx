@@ -24,9 +24,6 @@ import { micPermissionService } from "@/services/voice/micPermissionService";
 import { AnimatePresence, motion } from "framer-motion";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { MeditationPicker } from "@/components/chat/MeditationPicker";
-import { MeditationMiniPlayer } from "@/components/chat/MeditationMiniPlayer";
-import type { MeditationItem } from "@/services/contentLibraryService";
 import { useToast } from "@/hooks/use-toast";
 
 // Context options for coaching
@@ -74,15 +71,15 @@ export default function AICoachPage() {
   // Advanced voice feature states
   const [currentEmotion, setCurrentEmotion] = useState<{ emotion: string; confidence: number } | null>(null);
   const [currentLanguage, setCurrentLanguage] = useState<SupportedLanguage>('en');
-  const [currentVoiceId, setCurrentVoiceId] = useState<string>('en-female'); // Sarah by default
+  const [currentVoiceId, setCurrentVoiceId] = useState<string>('');
   const [currentContext, setCurrentContext] = useState<string>('general');
   const [currentGender, setCurrentGender] = useState<'male' | 'female'>('female');
   const [suggestedPillar, setSuggestedPillar] = useState<{ suggested: string; confidence: number } | null>(null);
   
-  // 🎯 NEW: Track selected voice name for UI
+  // Track selected voice name for UI
   const [currentVoiceName, setCurrentVoiceName] = useState<string>('AI Coach');
 
-  // Missing state variables
+  // Token usage for drawer
   const [tokenUsage, setTokenUsage] = useState<{
     dailyUsed: number;
     dailyLimit: number;
@@ -91,13 +88,8 @@ export default function AICoachPage() {
     plan: string;
   } | null>(null);
   
+  // Voice preference state (ElevenLabs voice_id)
   const [selectedVoiceId, setSelectedVoiceId] = useState<string>('');
-  
-  // Meditation states
-  const [showMeditationPicker, setShowMeditationPicker] = useState(false);
-  const [meditationOptions, setMeditationOptions] = useState<MeditationItem[]>([]);
-  const [meditationReasoning, setMeditationReasoning] = useState<string>('');
-  const [playingMeditation, setPlayingMeditation] = useState<MeditationItem | null>(null);
 
   const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
 
@@ -392,7 +384,6 @@ export default function AICoachPage() {
     handleSendMessageRef.current = handleSendMessage;
   }, [handleSendMessage]);
 
-  // 🎯 FIX: Separate orchestrator lifecycle from other dependencies
   // Create orchestrator ONCE on mount (depend only on user ID)
   useEffect(() => {
     if (!user?.id || !profile?.id) return;
@@ -449,7 +440,7 @@ export default function AICoachPage() {
     };
   }, [user?.id]); // Only recreate if user ID changes (login/logout)
 
-  // 🎯 NEW: Handle language changes separately (without recreating orchestrator)
+  // Handle language changes separately (without recreating orchestrator)
   useEffect(() => {
     if (orchestratorRef.current && isOrchestratorReady && language) {
       const currentOrchestratorLanguage = orchestratorRef.current.getCurrentLanguage();
@@ -467,7 +458,7 @@ export default function AICoachPage() {
     }
   }, [language, isOrchestratorReady]);
 
-  // 🎯 NEW: Setup event listeners and welcome message (runs on profile/language change but DOES NOT recreate orchestrator)
+  // Setup event listeners and welcome message
   useEffect(() => {
     if (!user || !profile) return;
 
@@ -518,7 +509,7 @@ export default function AICoachPage() {
           setListening(false);
           setVoiceStatus("idle");
         } else if (mode === 'full-conversation') {
-          // 🎯 FIX: Live Mode - ALWAYS display as user message in chat
+          // Live Mode - display as user message in chat
           console.log("[AI Coach] 📝 Live Mode transcription:", text);
           
           const userMessage: AICoachMessage = {
@@ -574,10 +565,6 @@ export default function AICoachPage() {
     const handlePlaybackEnded = () => {
         console.log("[AI Coach] ✅ Playback complete");
         setVoiceStatus("idle");
-        
-        // 🎯 FIX: NEVER auto-restart after playback
-        // User must manually press mic button or we risk loops
-        console.log("[AI Coach] ⏸️ Playback ended - waiting for user to speak again");
     };
 
     const handleEmotionDetected = (data: any) => {
@@ -588,7 +575,7 @@ export default function AICoachPage() {
         console.log("[AI Coach] 🌍 Language detected:", data.language);
         setCurrentLanguage(data.language);
         
-        // 🎯 NEW: Auto-update orchestrator language
+        // Auto-update orchestrator language
         if (orchestratorRef.current) {
           orchestratorRef.current.setLanguage(data.language);
         }
@@ -655,7 +642,7 @@ export default function AICoachPage() {
       voiceEventBus.off('pillar.switched', handlePillarSwitched);
       voiceEventBus.off('pillar.suggested', handlePillarSuggested);
     };
-  }, [user, profile, language, isLiveMode]); // Re-bind listeners if these change, but don't recreate orchestrator
+  }, [user, profile, language, isLiveMode]);
 
   // Toggle listening for VOICE-TO-TEXT INPUT using orchestrator in transcription-only mode
   const toggleListening = useCallback(async () => {
@@ -690,7 +677,7 @@ export default function AICoachPage() {
       try {
         console.log("[AI Coach] 🎤 Starting voice-to-text capture (transcription-only mode)...");
         
-        // 🎯 NEW: Log current voice configuration
+        // Log current voice configuration
         const voiceConfig = orchestratorRef.current.getVoiceConfig();
         console.log("[AI Coach] 🎭 Voice config:", voiceConfig);
         
@@ -752,7 +739,7 @@ export default function AICoachPage() {
       
       console.log("[AI Coach] ✅ Live Mode fully activated");
       
-      // 🎯 NEW: Send automatic greeting through AI and TTS
+      // Send automatic greeting through AI and TTS
       console.log("[AI Coach] 🎙️ Triggering automatic greeting...");
       
       // Get context-specific greeting
@@ -776,7 +763,6 @@ export default function AICoachPage() {
       setVoiceStatus("thinking");
       
       // Process greeting through AI to generate natural speech with proper context
-      // This will automatically trigger TTS via the existing event system
       console.log("[AI Coach] 🌊 Sending greeting through AI brain for natural TTS...");
       
       try {
@@ -798,7 +784,7 @@ export default function AICoachPage() {
                 return newMessages;
               });
               
-              // 🎯 FIX: Emit ai.chunk event so TTS service picks it up
+              // Emit ai.chunk event so TTS service picks it up
               voiceEventBus.emit('ai.chunk', { 
                 text: chunk, 
                 isComplete: false 
@@ -807,7 +793,7 @@ export default function AICoachPage() {
           }
         );
         
-        // 🎯 FIX: Emit completion event
+        // Emit completion event
         voiceEventBus.emit('ai.chunk', { 
           text: '', 
           isComplete: true 
@@ -912,14 +898,14 @@ export default function AICoachPage() {
     }
   };
 
-  // 🎯 NEW: Handle voice changes from settings
+  // Handle voice changes from settings
   const handleVoiceChange = useCallback(
     async (voiceId: string) => {
       console.log('[AI Coach] 🎤 Voice changed:', voiceId);
       setSelectedVoiceId(voiceId);
       chatPrefs.setVoiceId(voiceId);
       
-      // 🎯 NEW: Update orchestrator with new voice ID
+      // Update orchestrator with new voice ID
       if (orchestratorRef.current && isOrchestratorReady) {
         try {
           await orchestratorRef.current.setVoiceId(voiceId);
@@ -944,63 +930,12 @@ export default function AICoachPage() {
     [isOrchestratorReady, chatPrefs, toast]
   );
 
-  // 🎯 NEW: Initialize voice from preferences
+  // Initialize voice from preferences
   useEffect(() => {
     if (chatPrefs.prefs.voiceId && !selectedVoiceId) {
       setSelectedVoiceId(chatPrefs.prefs.voiceId);
     }
   }, [chatPrefs.prefs.voiceId, selectedVoiceId]);
-
-  // 🎯 NEW: Handle meditation selection from picker
-  const handleMeditationSelect = async (meditation: MeditationItem) => {
-    console.log('[AI Coach] 🧘 Meditation selected:', meditation.title);
-    setShowMeditationPicker(false);
-    
-    // Add user's selection as a message
-    const selectionMessage: AICoachMessage = {
-      role: "user",
-      content: meditation.title,
-      timestamp: new Date().toISOString(),
-    };
-    setMessages((prev) => [...prev, selectionMessage]);
-    
-    // Add AI confirmation
-    const confirmationMessage: AICoachMessage = {
-      role: "assistant",
-      content: `Perfect choice! Starting "${meditation.title}" now. Find a comfortable position and let's begin.`,
-      timestamp: new Date().toISOString(),
-    };
-    setMessages((prev) => [...prev, confirmationMessage]);
-    
-    // 🎯 NEW: Start meditation playback in mini player
-    if (meditation.audio_url) {
-      console.log('[AI Coach] 🎵 Starting meditation playback');
-      setPlayingMeditation(meditation);
-    } else {
-      console.warn('[AI Coach] ⚠️ No audio URL for meditation:', meditation.id);
-      // Fallback: Could use TTS to narrate content here
-      const fallbackMessage: AICoachMessage = {
-        role: "assistant",
-        content: "This meditation doesn't have audio yet, but you can read the guided practice below:\n\n" + (meditation.description || meditation.transcript || ""),
-        timestamp: new Date().toISOString(),
-      };
-      setMessages((prev) => [...prev, fallbackMessage]);
-    }
-  };
-  
-  // 🎯 NEW: Handle mini player close
-  const handleMiniPlayerClose = () => {
-    console.log('[AI Coach] 🛑 Meditation playback stopped');
-    setPlayingMeditation(null);
-    
-    // Add feedback message
-    const feedbackMessage: AICoachMessage = {
-      role: "assistant",
-      content: "How did that meditation feel? Would you like to try another one?",
-      timestamp: new Date().toISOString(),
-    };
-    setMessages((prev) => [...prev, feedbackMessage]);
-  };
 
   if (initialLoading) {
     return (
@@ -1177,24 +1112,6 @@ export default function AICoachPage() {
         coachGender={chatPrefs.prefs.coachGender}
         voiceStatus={voiceStatus}
       />
-      
-      {/* 🎯 NEW: Meditation Picker for text-based chat */}
-      {showMeditationPicker && (
-        <MeditationPicker
-          meditations={meditationOptions}
-          reasoning={meditationReasoning}
-          onSelect={handleMeditationSelect}
-          onClose={() => setShowMeditationPicker(false)}
-        />
-      )}
-      
-      {/* 🎯 NEW: Meditation Mini Player */}
-      {playingMeditation && (
-        <MeditationMiniPlayer
-          meditation={playingMeditation}
-          onClose={handleMiniPlayerClose}
-        />
-      )}
     </div>
   );
 }
