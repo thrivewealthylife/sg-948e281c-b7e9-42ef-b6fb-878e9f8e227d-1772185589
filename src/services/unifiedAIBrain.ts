@@ -527,172 +527,79 @@ class UnifiedAIBrain {
     message: string,
     memoryContext: MemoryContext
   ): Promise<TaskDetectionResult> {
-    const lower = message.toLowerCase();
+    const lower = message.toLowerCase().trim();
 
-    // ✅ STEP 1: Detect greetings and casual conversation FIRST
-    const greetingPatterns = [
-      /^(hi|hey|hello|good morning|good afternoon|good evening|sup|yo)\s*[!.]?$/i,
-      /^(hi|hey|hello)\s+(there|coach|ai|assistant)/i,
-      /^(how are you|what's up|how's it going)/i
-    ];
+    // 🎯 CRITICAL: Default to conversation for EVERYTHING unless EXPLICIT command
+    // Stop trying to be psychic - let the AI model handle natural conversation
     
-    const isGreeting = greetingPatterns.some(pattern => pattern.test(message.trim()));
-    if (isGreeting) {
-      console.log('[AIBrain] 👋 Greeting detected - keeping conversation natural');
-      return {
-        task: 'general_chat',
-        confidence: 1,
-        requiresGrounding: false,
-        reasoning: 'Greeting detected - starting natural conversation',
-        requiresConfirmation: false
-      };
-    }
-
-    // ✅ STEP 2: Detect INFORMATIONAL questions (should stay conversational)
-    const informationalPatterns = [
-      /\b(what is|tell me about|explain|describe|how does)\s+.*\b(meditation|affirmation|visualization|practice)/i,
-      /\b(benefits of|why should|is it good|does it help)\s+.*\b(meditation|affirmation|visualization)/i,
-      /\b(interested in|curious about|learning about|want to know|thinking about)\s+.*\b(meditation|affirmation)/i,
-      /\b(have you heard|do you know|can you tell me)\s+.*\b(meditation|affirmation|visualization)/i,
-      /\b(what.*meditation|which.*meditation|how.*meditation)\b/i,
-    ];
+    // ✅ STEP 1: ONLY detect EXPLICIT COMMANDS (very specific action phrases)
+    // These are phrases that can ONLY mean "do this practice now"
     
-    const isInformational = informationalPatterns.some(pattern => pattern.test(message));
-    if (isInformational) {
-      console.log('[AIBrain] 📚 Informational question - staying conversational');
-      return {
-        task: 'general_chat',
-        confidence: 1,
-        requiresGrounding: false,
-        reasoning: 'Informational question about practices - discuss without pushing action',
-        requiresConfirmation: false
-      };
-    }
-
-    // ✅ STEP 3: Detect EXPLICIT action requests (clear intent to practice NOW)
-    const explicitActionPatterns: Record<CoachingTask, RegExp[]> = {
+    const explicitCommands: Record<CoachingTask, RegExp[]> = {
       meditation: [
-        /\b(guide me through|lead me in|start|begin|do)\s+(a|an|some)?\s*(meditation|meditat)/i,
-        /\bi (want|need|would like)\s+to\s+(do|start|try)\s+(a|an|some)?\s*(meditation|meditate)/i,
-        /\b(let's|can we|could you)\s+(do|start|begin)\s+.*\bmeditation/i,
-        /\bmeditation\s+(now|right now|please)/i,
+        /^(start|begin|do|guide me through) (a |an |the )?meditation\s*(now|please)?$/i,
+        /^meditate\s*(now|please|with me)?$/i,
+        /^(let's|can we) meditate\s*(now|please)?$/i,
       ],
       affirmation: [
-        /\b(give me|share|create|generate)\s+.*\b(affirmation|mantra)/i,
-        /\bi (want|need)\s+(an|some)?\s*affirmation\s+(now|please)/i,
-        /\baffirmation\s+(now|please|right now)/i,
-      ],
-      journaling: [
-        /\b(help me|guide me|let's)\s+(journal|write|reflect)\s+(now|please)/i,
-        /\bi (want|need)\s+to\s+(journal|write|reflect)\s+(now|today)/i,
-      ],
-      innercise: [
-        /\b(guide me through|teach me|show me)\s+.*\binnercise/i,
-        /\bi (want|need)\s+(an|some)?\s*innercise\s+(now|please)/i,
-      ],
-      pillar_guidance: [
-        /\btell me about\s+(the|this)?\s*pillar/i,
-        /\bwhat is\s+(the|this)?\s*pillar/i,
-        /\bexplain\s+(the|this)?\s*pillar/i,
-      ],
-      wealth_alignment: [
-        /\b(help me|guide me|teach me)\s+.*\b(wealth|money|abundance|prosperity)/i,
-        /\bhow (do i|can i)\s+.*\b(attract|manifest|align)\s+.*\b(wealth|money|abundance)/i,
-      ],
-      visualization: [
-        /\b(guide me through|lead me in|create)\s+.*\bvisualization/i,
-        /\bi (want|need)\s+(a|an)?\s*visualization\s+(now|please)/i,
-      ],
-      course_question: [
-        /\bwhat (is|does|means?)\s+.*\b(according to|in)\s+(the|this)?\s*(program|course)/i,
-        /\bexplain.*\b(from|in)\s+(the|this)?\s*(program|course)/i,
-      ],
-      practice_recommendation: [
-        /\b(what|which)\s+(practice|exercise|technique)\s+(should|would|do you recommend)\s+i\s+(do|try|start)/i,
-        /\b(recommend|suggest)\s+(a|an|some)?\s*(practice|exercise)\s+(for me|to me)/i,
+        /^(give me|create|generate) (an |a )?affirmation\s*(now|please)?$/i,
+        /^affirmation\s*(now|please)$/i,
       ],
       breathing_exercise: [
-        /\b(guide me through|teach me|show me)\s+.*\b(breathing|breath)/i,
-        /\bi (want|need)\s+(a|an)?\s*breathing\s+exercise\s+(now|please)/i,
-        /\b(box breathing|4-7-8)\s+(now|please)/i,
+        /^(start|begin|do|guide me through) (a |an |the )?breathing\s+exercise\s*(now|please)?$/i,
+        /^breathing\s+exercise\s*(now|please)?$/i,
+        /^(box breathing|4-7-8)\s*(now|please)/i,
       ],
+      visualization: [
+        /^(start|begin|do|guide me through) (a |an |the )?visualization\s*(now|please)?$/i,
+        /^visualiz(e|ation)\s*(now|please)$/i,
+      ],
+      journaling: [
+        /^(start|begin|do|guide me through) journaling\s*(now|please)?$/i,
+        /^journal\s*(now|please|with me)$/i,
+      ],
+      innercise: [
+        /^(start|begin|do|guide me through) (an |the )?innercise\s*(now|please)?$/i,
+        /^innercise\s*(now|please)$/i,
+      ],
+      // Allow these to pass through for context-aware responses
+      pillar_guidance: [],
+      wealth_alignment: [],
+      course_question: [],
+      practice_recommendation: [],
       general_chat: [],
     };
 
-    // ✅ REMOVED: Interest patterns entirely - only explicit actions matter
-    // If they don't explicitly ask to DO something, stay conversational
-
-    // Score explicit actions only
-    const explicitScores: Record<CoachingTask, number> = {
-      meditation: 0,
-      affirmation: 0,
-      journaling: 0,
-      innercise: 0,
-      pillar_guidance: 0,
-      wealth_alignment: 0,
-      visualization: 0,
-      course_question: 0,
-      practice_recommendation: 0,
-      breathing_exercise: 0,
-      general_chat: 0,
-    };
-
-    // Check explicit action patterns
-    for (const [task, patterns] of Object.entries(explicitActionPatterns)) {
+    // Check for EXPLICIT commands only
+    for (const [task, patterns] of Object.entries(explicitCommands)) {
       for (const pattern of patterns) {
         if (pattern.test(lower)) {
-          explicitScores[task as CoachingTask] += 2; // High weight for explicit actions
+          console.log(`[AIBrain] ✅ EXPLICIT COMMAND detected: ${task}`);
+          return {
+            task: task as CoachingTask,
+            confidence: 1,
+            requiresGrounding: false,
+            reasoning: `Explicit command for ${task}`,
+            requiresConfirmation: false
+          };
         }
       }
     }
 
-    // Boost based on context
-    if (memoryContext.pillarContext) {
-      explicitScores.pillar_guidance += 0.5;
-      explicitScores.course_question += 0.5;
-    }
-
-    // Boost based on recent task history
-    const recentTasks = memoryContext.taskHistory.slice(-3);
-    for (const historyItem of recentTasks) {
-      explicitScores[historyItem.task] += 0.3;
-    }
-
-    // Determine result based on explicit actions
-    const explicitEntries = Object.entries(explicitScores) as [CoachingTask, number][];
-    explicitEntries.sort((a, b) => b[1] - a[1]);
-    const [topExplicitTask, topExplicitScore] = explicitEntries[0];
-
-    // ✅ CRITICAL: Only route to practice if VERY strong explicit action (score >= 2.0)
-    if (topExplicitScore >= 2.0) {
-      const requiresGrounding =
-        topExplicitTask === "course_question" ||
-        topExplicitTask === "pillar_guidance" ||
-        (topExplicitScore > 0 && memoryContext.pillarContext !== undefined);
-
-      const confidence = Math.min(topExplicitScore / 3, 1);
-
-      console.log(
-        `[AIBrain] ✅ Explicit action detected: ${topExplicitTask} (score: ${topExplicitScore.toFixed(2)})`
-      );
-
-      return {
-        task: topExplicitTask,
-        confidence,
-        pillarSlug: memoryContext.pillarContext?.pillarSlug,
-        requiresGrounding,
-        reasoning: `Explicit action request for ${topExplicitTask}`,
-        requiresConfirmation: false
-      };
-    }
-
-    // ✅ Default to general chat for EVERYTHING else
-    console.log('[AIBrain] 💬 No explicit action detected - staying in general chat');
+    // 🎯 EVERYTHING ELSE = GENERAL CHAT
+    // Let the AI model itself handle:
+    // - Questions about practices
+    // - Casual mentions of wellness topics
+    // - Exploratory conversation
+    // - Follow-up questions
+    // - Everything that's not an explicit command
+    
+    console.log('[AIBrain] 💬 No explicit command - defaulting to general chat');
     return {
       task: 'general_chat',
       confidence: 1,
       requiresGrounding: false,
-      reasoning: 'No explicit action request - continuing conversation naturally',
+      reasoning: 'Natural conversation - no explicit command detected',
       requiresConfirmation: false
     };
   }
