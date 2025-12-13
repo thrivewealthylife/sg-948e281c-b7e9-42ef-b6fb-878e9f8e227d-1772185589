@@ -5,19 +5,20 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { RotateCcw } from "lucide-react";
 import { ChatPreferences } from "@/hooks/useChatPreferences";
-import { GenderCoachSelector } from "@/components/settings/GenderCoachSelector";
+import { VoicePersonaSelector } from "@/components/settings/VoicePersonaSelector";
 import { TokenUsageDisplay } from "@/components/settings/TokenUsageDisplay";
 
 interface ChatSettingsDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   prefs: ChatPreferences;
-  setCoachGender: (gender: "male" | "female") => void;
+  setVoicePersona: (personaId: string) => void;
   setStreamingEnabled: (enabled: boolean) => void;
   setHandsFreeListening: (enabled: boolean) => void;
   setTapSuggestions: (enabled: boolean) => void;
   setToolbarEnabled: (enabled: boolean) => void;
   onReset: () => void;
+  language?: string;
   
   // Usage Data
   tokenUsage?: {
@@ -33,12 +34,13 @@ export function ChatSettingsDrawer({
   open,
   onOpenChange,
   prefs,
-  setCoachGender,
+  setVoicePersona,
   setStreamingEnabled,
   setHandsFreeListening,
   setTapSuggestions,
   setToolbarEnabled,
   onReset,
+  language = 'en',
   tokenUsage
 }: ChatSettingsDrawerProps) {
   return (
@@ -52,10 +54,11 @@ export function ChatSettingsDrawer({
         </SheetHeader>
 
         <div className="space-y-6 py-6">
-          {/* COACH SELECTION */}
-          <GenderCoachSelector 
-            value={prefs.coachGender} 
-            onChange={setCoachGender} 
+          {/* VOICE PERSONA SELECTION */}
+          <VoicePersonaSelector 
+            value={prefs.voicePersonaId || ''} 
+            onChange={setVoicePersona}
+            language={language}
           />
 
           <Separator />

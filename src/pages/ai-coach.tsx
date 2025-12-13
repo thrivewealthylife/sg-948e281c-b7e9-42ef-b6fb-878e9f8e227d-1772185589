@@ -28,13 +28,6 @@ import { MeditationPicker } from "@/components/chat/MeditationPicker";
 import { MeditationMiniPlayer } from "@/components/chat/MeditationMiniPlayer";
 import type { MeditationItem } from "@/services/contentLibraryService";
 
-// Voice options matching database
-const VOICE_OPTIONS = {
-  'en-female': { id: 'en-female', name: 'Sarah', description: 'Warm, supportive', language: 'en', gender: 'female' },
-  'en-male': { id: 'en-male', name: 'Zack', description: 'Confident, encouraging', language: 'en', gender: 'male' },
-  'fr-male': { id: 'fr-male', name: 'Jack', description: 'French voice', language: 'fr', gender: 'male' },
-} as const;
-
 // Context options for coaching
 const CONTEXT_OPTIONS = {
   general: { id: 'general', name: 'General Coaching', description: 'Comprehensive life coaching' },
@@ -94,6 +87,9 @@ export default function AICoachPage() {
   // 🎯 NEW: Mini player state
   const [playingMeditation, setPlayingMeditation] = useState<MeditationItem | null>(null);
   
+  // 🎯 NEW: Track selected voice persona
+  const [selectedVoicePersonaId, setSelectedVoicePersonaId] = useState<string>('');
+
   const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -835,6 +831,48 @@ export default function AICoachPage() {
     }
   };
 
+  // 🎯 NEW: Handle voice persona changes from settings
+  const handleVoicePersonaChange = useCallback(
+    async (personaId: string) => {
+      console.log('[AI Coach] Voice persona changed:', personaId);
+      setSelectedVoicePersonaId(personaId);
+      chatPrefs.setVoicePersona(personaId);
+      
+      // Update orchestrator with new voice
+      if (orchestratorRef.current && isOrchestratorReady) {
+        try {
+          // Switch voice in the selection service
+          const { voiceSelectionService } = await import('@/services/voice/voiceSelectionService');
+          voiceSelectionService.switchVoice(personaId);
+          
+          // Get the new persona and update TTS
+          const newPersona = voiceSelectionService.getCurrentPersona();
+          console.log('[AI Coach] Updated to voice:', newPersona.name, newPersona.voiceId);
+          
+          // Update TTS service with new voice ID
+          const { ttsStreamingService } = await import('@/services/voice/ttsStreamingService');
+          ttsStreamingService.setVoiceId(newPersona.voiceId);
+          
+          toast({
+            title: `Voice changed to ${newPersona.name}`,
+            description: newPersona.description || `Now using ${newPersona.name}'s voice`,
+            duration: 2000
+          });
+        } catch (error) {
+          console.error('[AI Coach] Failed to update voice:', error);
+        }
+      }
+    },
+    [isOrchestratorReady, chatPrefs]
+  );
+
+  // 🎯 NEW: Initialize voice persona from preferences
+  useEffect(() => {
+    if (chatPrefs.prefs.voicePersonaId && !selectedVoicePersonaId) {
+      setSelectedVoicePersonaId(chatPrefs.prefs.voicePersonaId);
+    }
+  }, [chatPrefs.prefs.voicePersonaId, selectedVoicePersonaId]);
+
   // 🎯 NEW: Handle meditation selection from picker
   const handleMeditationSelect = async (meditation: MeditationItem) => {
     console.log('[AI Coach] 🧘 Meditation selected:', meditation.title);
@@ -1043,12 +1081,13 @@ export default function AICoachPage() {
         open={isDrawerOpen}
         onOpenChange={setDrawerOpen}
         prefs={chatPrefs.prefs}
-        setCoachGender={chatPrefs.setCoachGender}
+        setVoicePersona={handleVoicePersonaChange}
         setStreamingEnabled={chatPrefs.setStreamingEnabled}
         setHandsFreeListening={chatPrefs.setHandsFreeListening}
         setTapSuggestions={chatPrefs.setTapSuggestions}
         setToolbarEnabled={chatPrefs.setToolbarEnabled}
         onReset={chatPrefs.reset}
+        language={language}
         tokenUsage={tokenUsage}
       />
       
