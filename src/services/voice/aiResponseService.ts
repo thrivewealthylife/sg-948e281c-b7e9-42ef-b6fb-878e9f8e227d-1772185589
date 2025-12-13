@@ -158,23 +158,6 @@ export class AIResponseService {
       voiceEventBus.emit('ai.chunk', { text: '', isComplete: true });
       voiceEventBus.emit('ai.completed', { fullText: response.message });
 
-      // 🎯 FIX: Always check for UI actions and emit metadata
-      if (response.uiAction) {
-        console.log('[AI Voice] 🎨 ========== UI ACTION DETECTED ==========');
-        console.log('[AI Voice] 🎨 Type:', response.uiAction.type);
-        console.log('[AI Voice] 🎨 Payload:', JSON.stringify(response.uiAction.payload, null, 2));
-        
-        voiceEventBus.emit('ai.metadata', {
-          uiAction: response.uiAction,
-          metadata: {
-            action: response.uiAction.type,
-            payload: response.uiAction.payload
-          }
-        });
-        
-        console.log('[AI Voice] ✅ UI action emitted successfully');
-      }
-
       console.log('[AI Voice] ✅ Response complete');
     } catch (error) {
       if ((error as Error).name === 'AbortError') {
