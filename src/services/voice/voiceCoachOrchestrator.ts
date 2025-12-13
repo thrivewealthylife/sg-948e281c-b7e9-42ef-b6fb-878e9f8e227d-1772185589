@@ -309,8 +309,9 @@ export class VoiceCoachOrchestrator {
     this.stopConversation();
     this.clearHistory();
     
-    // Remove event listeners
-    voiceEventBus.off('ai.completed');
+    // Note: specific event handlers are registered in setupEventListeners
+    // and rely on inline callbacks. For now we avoid generic off-calls
+    // without handler references to keep types and behavior correct.
     
     console.log('[Orchestrator] ✅ Cleanup complete');
   }
