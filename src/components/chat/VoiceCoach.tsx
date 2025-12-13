@@ -16,13 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { MeditationPicker } from './MeditationPicker';
 import { MeditationMiniPlayer } from './MeditationMiniPlayer';
 import type { MeditationItem } from '@/services/contentLibraryService';
-
-// Voice options for UI
-const VOICE_OPTIONS = {
-  'en-female': { id: 'en-female', name: 'Sarah', description: 'Warm, supportive', language: 'en', gender: 'female' },
-  'en-male': { id: 'en-male', name: 'Zack', description: 'Confident, encouraging', language: 'en', gender: 'male' },
-  'fr-male': { id: 'fr-male', name: 'Jack', description: 'French voice', language: 'fr', gender: 'male' },
-} as const;
+import { supabase } from '@/integrations/supabase/client';
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -47,11 +41,22 @@ export function VoiceCoach() {
   // Voice and context configuration
   const [currentEmotion, setCurrentEmotion] = useState<{ emotion: string; confidence: number } | null>(null);
   const [currentLanguage, setCurrentLanguage] = useState<SupportedLanguage>('en');
-  const [currentVoiceId, setCurrentVoiceId] = useState<string>('en-female'); // Sarah by default
+  const [currentVoiceId, setCurrentVoiceId] = useState<string>(''); // ElevenLabs voice ID
   const [currentContext, setCurrentContext] = useState<string>('conversation');
   const [contextSwitchAnimation, setContextSwitchAnimation] = useState(false);
   const [currentGender, setCurrentGender] = useState<'male' | 'female'>('female');
   const [suggestedPillar, setSuggestedPillar] = useState<{ suggested: string; confidence: number } | null>(null);
+  
+  // 🎯 NEW: Load voices from database
+  const [availableVoices, setAvailableVoices] = useState<Array<{
+    id: string;
+    voice_id: string;
+    voice_name: string;
+    voice_description: string | null;
+    language: string;
+    gender: string;
+  }>>([]);
+  const [loadingVoices, setLoadingVoices] = useState(true);
   
   // 🎯 NEW: Meditation picker state
   const [showMeditationPicker, setShowMeditationPicker] = useState(false);
@@ -66,6 +71,47 @@ export function VoiceCoach() {
 
   // 🎯 NEW: Track if we're in voice mode or text mode
   const [isVoiceMode, setIsVoiceMode] = useState(false);
+
+  // 🎯 NEW: Load voices from voice_profiles table
+  useEffect(() => {
+    const loadVoices = async () => {
+      try {
+        setLoadingVoices(true);
+        
+        const { data, error } = await supabase
+          .from('voice_profiles')
+          .select('*')
+          .eq('is_active', true)
+          .order('language', { ascending: true })
+          .order('gender', { ascending: true });
+
+        if (error) {
+          console.error('[VoiceCoach] Error loading voices:', error);
+          return;
+        }
+
+        if (data && data.length > 0) {
+          setAvailableVoices(data);
+          
+          // Set default voice (first available for current language and gender)
+          const defaultVoice = data.find(
+            v => v.language === currentLanguage && v.gender === currentGender
+          ) || data[0];
+          
+          if (defaultVoice) {
+            setCurrentVoiceId(defaultVoice.voice_id);
+            console.log('[VoiceCoach] Default voice set:', defaultVoice.voice_name);
+          }
+        }
+      } catch (error) {
+        console.error('[VoiceCoach] Failed to load voices:', error);
+      } finally {
+        setLoadingVoices(false);
+      }
+    };
+
+    loadVoices();
+  }, []);
 
   // Initialize Orchestrator on mount
   useEffect(() => {
@@ -273,15 +319,17 @@ export function VoiceCoach() {
   };
 
   const handleVoiceChange = (voiceId: string) => {
-    const voice = VOICE_OPTIONS[voiceId as keyof typeof VOICE_OPTIONS];
+    const voice = availableVoices.find(v => v.voice_id === voiceId);
     if (voice && orchestratorRef.current) {
       setCurrentVoiceId(voiceId);
       setCurrentLanguage(voice.language as SupportedLanguage);
-      setCurrentGender(voice.gender);
+      setCurrentGender(voice.gender as 'male' | 'female');
       
       // Update orchestrator with new voice settings
       orchestratorRef.current.setLanguage(voice.language as SupportedLanguage);
-      orchestratorRef.current.setGender(voice.gender);
+      orchestratorRef.current.setGender(voice.gender as 'male' | 'female');
+      
+      console.log('[VoiceCoach] Voice changed to:', voice.voice_name);
     }
   };
 
@@ -431,20 +479,35 @@ export function VoiceCoach() {
                     {/* Voice Selection */}
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Voice Persona</label>
-                      <Select value={currentVoiceId} onValueChange={handleVoiceChange}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {Object.values(VOICE_OPTIONS).map((voice) => (
-                            <SelectItem key={voice.id} value={voice.id}>
-                              {voice.name} - {voice.description}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      {loadingVoices ? (
+                        <div className="flex items-center gap-2 p-3 border rounded-md">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span className="text-sm text-muted-foreground">Loading voices...</span>
+                        </div>
+                      ) : availableVoices.length === 0 ? (
+                        <div className="p-3 border rounded-md text-sm text-muted-foreground">
+                          No voices configured. Please set up voices in Admin → Voice Management.
+                        </div>
+                      ) : (
+                        <Select value={currentVoiceId} onValueChange={handleVoiceChange}>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {availableVoices.map((voice) => (
+                              <SelectItem key={voice.id} value={voice.voice_id}>
+                                {voice.voice_name} - {voice.voice_description || `${voice.language.toUpperCase()} ${voice.gender}`}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
                       <p className="text-xs text-muted-foreground">
-                        Current: {VOICE_OPTIONS[currentVoiceId as keyof typeof VOICE_OPTIONS].name} ({currentGender})
+                        {currentVoiceId ? (
+                          <>Current: {availableVoices.find(v => v.voice_id === currentVoiceId)?.voice_name || 'Unknown'} ({currentGender})</>
+                        ) : (
+                          'No voice selected'
+                        )}
                       </p>
                     </div>
 
@@ -508,7 +571,7 @@ export function VoiceCoach() {
             {/* Voice Badge */}
             <Badge variant="secondary">
               <Volume2 className="h-3 w-3 mr-1" />
-              {VOICE_OPTIONS[currentVoiceId as keyof typeof VOICE_OPTIONS]?.name || 'Unknown'}
+              {availableVoices.find(v => v.voice_id === currentVoiceId)?.voice_name || 'Loading...'}
             </Badge>
 
             {/* Context Badge with Animation */}
