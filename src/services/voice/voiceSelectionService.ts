@@ -1,14 +1,14 @@
 /**
  * Voice Selection Service
- * Manages voice personas from database
+ * Manages voice personas from database (voice_profiles table)
  */
 
 import { voiceEventBus } from '../voiceEventBus';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 
-// Use generated database types
-type VoicePersonaRow = Database['public']['Tables']['voice_personas']['Row'];
+// Use voice_profiles table that's configured in admin
+type VoiceProfileRow = Database['public']['Tables']['voice_profiles']['Row'];
 
 export interface VoicePersona {
   id: string;
@@ -26,7 +26,7 @@ export interface VoicePersona {
 let VOICE_PERSONAS_CACHE: Record<string, VoicePersona> | null = null;
 
 /**
- * Load voice personas from database
+ * Load voice personas from database (voice_profiles table)
  */
 async function loadVoicePersonas(): Promise<Record<string, VoicePersona>> {
   // Return cache if available
@@ -35,10 +35,10 @@ async function loadVoicePersonas(): Promise<Record<string, VoicePersona>> {
   }
 
   try {
-    console.log('[Voice Selection] 📥 Loading voices from database...');
+    console.log('[Voice Selection] 📥 Loading voices from voice_profiles table...');
     
     const { data, error } = await supabase
-      .from('voice_personas')
+      .from('voice_profiles')
       .select('*')
       .eq('is_active', true);
 
@@ -48,38 +48,51 @@ async function loadVoicePersonas(): Promise<Record<string, VoicePersona>> {
     }
 
     if (!data || data.length === 0) {
-      console.warn('[Voice Selection] ⚠️ No voices found in database, using fallback');
+      console.warn('[Voice Selection] ⚠️ No voices found in voice_profiles, using fallback');
       return getFallbackVoices();
     }
 
-    console.log('[Voice Selection] ✅ Loaded', data.length, 'voices from database');
+    console.log('[Voice Selection] ✅ Loaded', data.length, 'voices from voice_profiles');
 
     // Convert to persona format
     const personas: Record<string, VoicePersona> = {};
     
-    data.forEach((voice: VoicePersonaRow) => {
+    data.forEach((voice: VoiceProfileRow) => {
+      // Create a unique ID using language-gender-name
+      const personaId = `${voice.language}-${voice.gender}-${voice.voice_name?.toLowerCase().replace(/\s+/g, '-')}`;
+      
       const persona: VoicePersona = {
-        id: voice.persona_id,
-        name: voice.name,
-        description: voice.description || '',
-        voiceId: voice.elevenlabs_voice_id,
+        id: personaId,
+        name: voice.voice_name || 'Unnamed Voice',
+        description: voice.voice_description || '',
+        voiceId: voice.voice_id,
         gender: voice.gender as 'male' | 'female' | 'neutral',
         language: voice.language as 'en' | 'fr' | 'es' | 'ar',
-        tone: (voice.tone || 'friendly') as any,
-        use_case: Array.isArray(voice.use_cases) ? voice.use_cases : [],
-        is_default: voice.is_default || false
+        tone: 'friendly', // Default tone, can be extended later
+        use_case: [], // Can be extended later
+        is_default: false
       };
       
-      personas[persona.id] = persona;
+      personas[personaId] = persona;
       
       console.log('[Voice Selection] 🎤 Loaded voice:', {
         id: persona.id,
         name: persona.name,
         voiceId: persona.voiceId,
         language: persona.language,
-        gender: persona.gender,
-        isDefault: persona.is_default
+        gender: persona.gender
       });
+    });
+
+    // Set first voice of each language as default
+    Object.keys(personas).forEach(id => {
+      const persona = personas[id];
+      const isFirstOfLanguage = !Object.values(personas).some(
+        p => p.language === persona.language && p.is_default
+      );
+      if (isFirstOfLanguage) {
+        persona.is_default = true;
+      }
     });
 
     // Cache the loaded personas
@@ -128,24 +141,24 @@ function getFallbackVoices(): Record<string, VoicePersona> {
 async function getDefaultVoice(language: string, gender: string): Promise<VoicePersona | null> {
   const personas = await loadVoicePersonas();
   
-  // First try: Find default voice matching language and gender
-  const defaultMatch = Object.values(personas).find(
-    v => v.is_default && v.language === language && v.gender === gender
-  );
-  
-  if (defaultMatch) {
-    console.log('[Voice Selection] ✅ Found default voice:', defaultMatch.name);
-    return defaultMatch;
-  }
-  
-  // Second try: Find any voice matching language and gender
+  // First try: Find voice matching language and gender
   const languageMatch = Object.values(personas).find(
     v => v.language === language && v.gender === gender
   );
   
   if (languageMatch) {
-    console.log('[Voice Selection] ✅ Found language match:', languageMatch.name);
+    console.log('[Voice Selection] ✅ Found voice:', languageMatch.name);
     return languageMatch;
+  }
+  
+  // Second try: Find any voice matching language
+  const anyLanguageMatch = Object.values(personas).find(
+    v => v.language === language
+  );
+  
+  if (anyLanguageMatch) {
+    console.log('[Voice Selection] ✅ Found language match:', anyLanguageMatch.name);
+    return anyLanguageMatch;
   }
   
   // Third try: Find first default voice

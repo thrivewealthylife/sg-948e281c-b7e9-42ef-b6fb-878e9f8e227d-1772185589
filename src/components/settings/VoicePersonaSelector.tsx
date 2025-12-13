@@ -7,11 +7,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/integrations/supabase/types";
 
-type VoicePersona = Database['public']['Tables']['voice_personas']['Row'];
+type VoiceProfile = Database['public']['Tables']['voice_profiles']['Row'];
 
 interface VoicePersonaSelectorProps {
-  value: string; // persona_id
-  onChange: (personaId: string) => void;
+  value: string; // voice_id (ElevenLabs ID)
+  onChange: (voiceId: string) => void;
   language?: string; // Filter by language
 }
 
@@ -20,7 +20,7 @@ export function VoicePersonaSelector({
   onChange,
   language = 'en' 
 }: VoicePersonaSelectorProps) {
-  const [voices, setVoices] = useState<VoicePersona[]>([]);
+  const [voices, setVoices] = useState<VoiceProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -33,16 +33,20 @@ export function VoicePersonaSelector({
       setLoading(true);
       setError(null);
 
-      console.log('[VoicePersonaSelector] Loading voices for language:', language);
+      console.log('[VoicePersonaSelector] Loading voices from voice_profiles for language:', language);
 
       const { data, error: dbError } = await supabase
-        .from('voice_personas')
+        .from('voice_profiles')
         .select('*')
         .eq('is_active', true)
         .eq('language', language)
         .order('gender', { ascending: true }); // Female first, then Male
 
-      console.log('[VoicePersonaSelector] Database response:', { data, error: dbError });
+      console.log('[VoicePersonaSelector] Database response:', { 
+        data, 
+        error: dbError,
+        count: data?.length 
+      });
 
       if (dbError) {
         console.error('[VoicePersonaSelector] Database error:', dbError);
@@ -51,21 +55,25 @@ export function VoicePersonaSelector({
 
       if (!data || data.length === 0) {
         console.warn('[VoicePersonaSelector] No voices found for language:', language);
-        setError(`No voices available for ${language}`);
+        setError(`No voices configured for ${language.toUpperCase()}`);
         setVoices([]);
         return;
       }
 
-      console.log('[VoicePersonaSelector] Loaded voices:', data);
+      console.log('[VoicePersonaSelector] Loaded voices:', data.map(v => ({
+        id: v.id,
+        name: v.voice_name,
+        voice_id: v.voice_id,
+        gender: v.gender
+      })));
+      
       setVoices(data);
 
-      // Auto-select default voice if none selected
-      if (!value) {
-        const defaultVoice = data.find(v => v.is_default) || data[0];
-        if (defaultVoice) {
-          console.log('[VoicePersonaSelector] Auto-selecting default voice:', defaultVoice.name);
-          onChange(defaultVoice.persona_id);
-        }
+      // Auto-select first voice if none selected
+      if (!value && data.length > 0) {
+        const defaultVoice = data[0];
+        console.log('[VoicePersonaSelector] Auto-selecting first voice:', defaultVoice.voice_name);
+        onChange(defaultVoice.voice_id);
       }
     } catch (err) {
       console.error('[VoicePersonaSelector] Error loading voices:', err);
@@ -94,6 +102,9 @@ export function VoicePersonaSelector({
         <Label>Choose Your Coach Voice</Label>
         <Card className="p-4 text-center text-sm text-muted-foreground">
           {error || 'No voices available'}
+          <p className="text-xs mt-2">
+            Configure voices in Admin → Voice Management
+          </p>
         </Card>
       </div>
     );
@@ -106,47 +117,38 @@ export function VoicePersonaSelector({
         <div className="space-y-2">
           {voices.map((voice) => (
             <Card
-              key={voice.persona_id}
+              key={voice.id}
               className={cn(
                 "relative cursor-pointer transition-all hover:border-primary/50",
-                value === voice.persona_id && "border-primary bg-primary/5"
+                value === voice.voice_id && "border-primary bg-primary/5"
               )}
-              onClick={() => onChange(voice.persona_id)}
+              onClick={() => onChange(voice.voice_id)}
             >
               <div className="flex items-start gap-3 p-4">
                 <RadioGroupItem
-                  value={voice.persona_id}
-                  id={voice.persona_id}
+                  value={voice.voice_id}
+                  id={voice.id}
                   className="mt-1"
                 />
                 <div className="flex-1 space-y-1">
                   <div className="flex items-center gap-2">
                     <Volume2 className="h-4 w-4 text-primary" />
                     <Label
-                      htmlFor={voice.persona_id}
+                      htmlFor={voice.id}
                       className="font-semibold cursor-pointer"
                     >
-                      {voice.name}
+                      {voice.voice_name}
                     </Label>
-                    {voice.is_default && (
-                      <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
-                        Default
-                      </span>
-                    )}
                   </div>
-                  {voice.description && (
+                  {voice.voice_description && (
                     <p className="text-sm text-muted-foreground">
-                      {voice.description}
+                      {voice.voice_description}
                     </p>
                   )}
                   <div className="flex gap-2 text-xs text-muted-foreground">
                     <span className="capitalize">{voice.gender}</span>
-                    {voice.tone && (
-                      <>
-                        <span>•</span>
-                        <span className="capitalize">{voice.tone}</span>
-                      </>
-                    )}
+                    <span>•</span>
+                    <span className="font-mono text-xs">{voice.voice_id.substring(0, 8)}...</span>
                   </div>
                 </div>
               </div>
