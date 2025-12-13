@@ -392,12 +392,54 @@ export default function AICoachPage() {
     handleSendMessageRef.current = handleSendMessage;
   }, [handleSendMessage]);
 
-  // 🎯 NEW: Sync app language with voice orchestrator
+  // 🎯 FIX: Separate orchestrator lifecycle from other dependencies
+  // Create orchestrator ONCE on mount
   useEffect(() => {
-    if (orchestratorRef.current && isOrchestratorReady) {
+    if (!user || !profile) return;
+
+    console.log("[AI Coach] 🎤 Creating orchestrator (one-time setup)...");
+    
+    // Create orchestrator only if it doesn't exist
+    if (!orchestratorRef.current) {
+      const selectedVoice = chatPrefs.prefs.voiceId;
+      console.log("[AI Coach] 🎯 Using voice from preferences:", selectedVoice || "default");
+      
+      const orchestrator = new VoiceCoachOrchestrator(
+        currentLanguage, 
+        chatPrefs.prefs.coachGender,
+        selectedVoice || undefined
+      );
+      orchestratorRef.current = orchestrator;
+      
+      // Set user ID for AI context
+      orchestrator.setUserId(user.id);
+      
+      // Wait for initialization
+      orchestrator['initPromise']?.then(() => {
+        console.log("[AI Coach] ✅ Orchestrator ready");
+        setIsOrchestratorReady(true);
+        orchestrator.setContext('general').catch(console.error);
+      }).catch(error => {
+        console.error("[AI Coach] ❌ Orchestrator initialization failed:", error);
+        setConnectionError("Failed to initialize voice system. Voice features may not work.");
+      });
+    }
+
+    // Cleanup only on unmount
+    return () => {
+      if (orchestratorRef.current) {
+        console.log("[AI Coach] 🧹 Cleaning up orchestrator on unmount");
+        orchestratorRef.current.cleanup();
+        orchestratorRef.current = null;
+      }
+    };
+  }, [user?.id, profile?.id]); // Only recreate if user/profile ID changes (login/logout)
+
+  // 🎯 NEW: Handle language changes separately (without recreating orchestrator)
+  useEffect(() => {
+    if (orchestratorRef.current && isOrchestratorReady && language) {
       const currentOrchestratorLanguage = orchestratorRef.current.getCurrentLanguage();
       
-      // Only update if language actually changed
       if (currentOrchestratorLanguage !== language) {
         console.log(`[AI Coach] 🌍 App language changed: ${currentOrchestratorLanguage} → ${language}`);
         orchestratorRef.current.setLanguage(language as SupportedLanguage)
@@ -411,81 +453,46 @@ export default function AICoachPage() {
     }
   }, [language, isOrchestratorReady]);
 
+  // 🎯 NEW: Setup event listeners separately (so they can be updated without recreating orchestrator)
   useEffect(() => {
-    if (user && profile) {
-      const userContext: UserContext = {
-        userId: user.id,
-        userName: profile.full_name || "User",
-        primaryFocus: (profile.metadata as any)?.primary_focus || "personal growth",
-      };
+    if (!user || !profile) return;
 
-      const systemMessage = openAiService.buildSystemPrompt(userContext);
+    const userContext: UserContext = {
+      userId: user.id,
+      userName: profile.full_name || "User",
+      primaryFocus: (profile.metadata as any)?.primary_focus || "personal growth",
+    };
 
-      const welcomeMessages = {
-        'en': `Hi ${userContext.userName}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
-        'fr': `Bonjour ${userContext.userName} ! Je suis votre coach IA Thrive Wealthy Life. Comment puis-je vous aider aujourd'hui ?`,
-        'es': `¡Hola ${userContext.userName}! Soy tu coach de IA Thrive Wealthy Life. ¿Cómo puedo apoyarte hoy?`,
-        'ar': `مرحباً ${userContext.userName}! أنا مدربك الذكي في Thrive Wealthy Life. كيف يمكنني مساعدتك اليوم؟`
-      };
+    const systemMessage = openAiService.buildSystemPrompt(userContext);
 
-      const welcomeMessage: AICoachMessage = {
-        role: "assistant",
-        content: welcomeMessages[language] || welcomeMessages['en'],
-        timestamp: new Date().toISOString(),
-      };
+    const welcomeMessages = {
+      'en': `Hi ${userContext.userName}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
+      'fr': `Bonjour ${userContext.userName} ! Je suis votre coach IA Thrive Wealthy Life. Comment puis-je vous aider aujourd'hui ?`,
+      'es': `¡Hola ${userContext.userName}! Soy tu coach de IA Thrive Wealthy Life. ¿Cómo puedo apoyarte hoy?`,
+      'ar': `مرحباً ${userContext.userName}! أنا مدربك الذكي في Thrive Wealthy Life. كيف يمكنني مساعدتك اليوم؟`
+    };
 
-      setMessages([
-        { role: "system", content: systemMessage, timestamp: new Date().toISOString() },
-        welcomeMessage,
-      ]);
+    const welcomeMessage: AICoachMessage = {
+      role: "assistant",
+      content: welcomeMessages[language] || welcomeMessages['en'],
+      timestamp: new Date().toISOString(),
+    };
 
-      setInitialLoading(false);
-      
-      // 🎯 FIX: Only initialize orchestrator ONCE, not on every dependency change
-      // Cleanup old orchestrator if it exists
-      if (orchestratorRef.current) {
-        console.log("[AI Coach] 🧹 Cleaning up existing orchestrator before creating new one...");
-        orchestratorRef.current.cleanup();
-        orchestratorRef.current = null;
-      }
-      
-      // Create orchestrator only if it doesn't exist
-      if (!orchestratorRef.current) {
-        console.log("[AI Coach] 🎤 Initializing Voice Orchestrator...");
-        
-        // 🎯 NEW: Pass the selected voice ID from preferences
-        const selectedVoice = chatPrefs.prefs.voiceId;
-        console.log("[AI Coach] 🎯 Using voice from preferences:", selectedVoice || "default");
-        
-        const orchestrator = new VoiceCoachOrchestrator(
-          currentLanguage, 
-          chatPrefs.prefs.coachGender,
-          selectedVoice || undefined // Pass voice ID if available
-        );
-        orchestratorRef.current = orchestrator;
-        
-        // Set user ID for AI context
-        orchestrator.setUserId(user.id);
-        
-        // Wait for initialization
-        orchestrator['initPromise']?.then(() => {
-          console.log("[AI Coach] ✅ Orchestrator ready");
-          setIsOrchestratorReady(true);
-          orchestrator.setContext('general').catch(console.error);
-        }).catch(error => {
-          console.error("[AI Coach] ❌ Orchestrator initialization failed:", error);
-          setConnectionError("Failed to initialize voice system. Voice features may not work.");
-        });
-      }
+    setMessages([
+      { role: "system", content: systemMessage, timestamp: new Date().toISOString() },
+      welcomeMessage,
+    ]);
 
-      // Event handlers
-      const handleTranscriptionCompleted = ({ text, context }: { text: string; context?: any }) => {
-        // Check orchestrator mode
-        const mode = orchestratorRef.current?.getCurrentMode();
+    setInitialLoading(false);
+
+    // Event handlers
+    const handleTranscriptionCompleted = ({ text, context }: { text: string; context?: any }) => {
+      // Check orchestrator mode
+      const mode = orchestratorRef.current?.getCurrentMode();
         
-        console.log("[AI Coach] 📝 Transcription completed:", { text, mode, context });
+      console.log("[AI Coach] 📝 Transcription completed:", { text, mode, context });
         
-        if (mode === 'transcription-only') {
+      if (mode === 'transcription-only') {
           // Voice-to-text input: show in input field
           console.log("[AI Coach] 📝 Voice-to-text transcription:", text);
           console.log("[AI Coach] 📊 Context:", context);
@@ -654,7 +661,7 @@ export default function AICoachPage() {
       });
       
       return () => {
-        // Cleanup event listeners
+        // Cleanup event listeners only
         voiceEventBus.off('transcription.completed', handleTranscriptionCompleted);
         voiceEventBus.off('transcription.error', handleTranscriptionError);
         voiceEventBus.off('ai.thinking', handleAIThinking);
@@ -667,16 +674,9 @@ export default function AICoachPage() {
         voiceEventBus.off('voice.changed', handleVoiceChanged);
         voiceEventBus.off('pillar.switched', handlePillarSwitched);
         voiceEventBus.off('pillar.suggested', handlePillarSuggested);
-        
-        // Cleanup orchestrator on unmount only
-        if (orchestratorRef.current) {
-          console.log("[AI Coach] 🧹 Cleaning up orchestrator on unmount");
-          orchestratorRef.current.cleanup();
-          orchestratorRef.current = null;
-        }
       };
     }
-  }, [user, profile, language]);
+  }, [user, profile, language]); // Update welcome message and event handlers when these change
 
   // Toggle listening for VOICE-TO-TEXT INPUT using orchestrator in transcription-only mode
   const toggleListening = useCallback(async () => {
