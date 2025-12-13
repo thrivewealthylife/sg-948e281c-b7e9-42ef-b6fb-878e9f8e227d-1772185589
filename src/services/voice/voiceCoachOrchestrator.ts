@@ -16,7 +16,7 @@ import { ttsStreamingService } from "./ttsStreamingService";
 import { audioPlaybackService } from "./audioPlaybackService";
 import { emotionDetectionService } from "./emotionDetectionService";
 import { languageDetectionService, SupportedLanguage } from "./languageDetectionService";
-import { voiceSelectionService, VOICE_PERSONAS } from "./voiceSelectionService";
+import { voiceSelectionService } from "./voiceSelectionService";
 import { advancedPromptingService } from "./advancedPromptingService";
 import { micPermissionService } from "./micPermissionService";
 import { voiceEventBus } from "../voiceEventBus";
