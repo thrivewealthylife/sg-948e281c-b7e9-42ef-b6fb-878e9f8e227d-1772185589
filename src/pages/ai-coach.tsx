@@ -1111,7 +1111,7 @@ export default function AICoachPage() {
         setToolbarEnabled={chatPrefs.setToolbarEnabled}
         onReset={chatPrefs.reset}
         language={language}
-        tokenUsage={tokenUsage}
+        tokenUsage={tokenUsage || undefined}
       />
       
       {/* Live Conversation Overlay */}
