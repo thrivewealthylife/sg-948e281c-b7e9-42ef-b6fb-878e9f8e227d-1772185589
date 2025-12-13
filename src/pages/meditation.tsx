@@ -134,45 +134,39 @@ export default function MeditationPage() {
     }
   };
 
-  const speakMeditationIfNeeded = async (item: MeditationItem) => {
+  const handlePlay = async () => {
+    if (!playerMeditation || !user) return;
+    
     try {
-      // Use smart content selector to determine best source
-      const result = await smartContentSelector.getAudioForMeditation(item, {
-        preferredLanguage: ttsPrefs?.language || 'en',
-        ttsPreferences: ttsPrefs || undefined
-      });
-      
-      console.log('[Meditation] Smart content selection:', result.source);
-      
-      if (result.needsTTS && result.ttsText) {
-        // Stop any existing TTS
-        hybridTtsService.stop();
-        
-        // Speak with optimal settings
-        const preferences = ttsPrefs || {
-          provider: 'browser' as const,
-          voiceGender: 'female' as const,
-          speed: 1.0,
-          language: result.source.language
+      if (playerMeditation.audio_url) {
+        // Play audio file
+        const audio = new Audio(playerMeditation.audio_url);
+        audio.onended = () => {
+          // Stop any existing TTS
+          hybridTtsService.stop();
         };
-        
-        // Update language preference
-        preferences.language = result.source.language;
-        
-        hybridTtsService.speak(result.ttsText, preferences, 'meditation');
+        await audio.play();
       } else {
-        // Has audio_url, will be handled by ImmersiveMediaPlayer
-        hybridTtsService.stop();
+        // Use TTS
+        const prefs = await hybridTtsService.getUserTTSPreferences(user.id);
+        await hybridTtsService.speak(playerMeditation.content, prefs, "general");
       }
     } catch (error) {
-      console.error('[Meditation] Smart content selection error:', error);
-      // Fallback to old behavior
-      const text = item?.description || item?.title || "";
-      if (!item?.audio_url && text) {
-        hybridTtsService.speak(text, ttsPrefs, "meditation");
-      } else {
-        hybridTtsService.stop();
-      }
+      console.error("Playback failed:", error);
+    }
+  };
+
+  const handlePreview = async () => {
+    if (!playerMeditation) return;
+    
+    try {
+      await hybridTtsService.speak(
+        playerMeditation.content.substring(0, 150) + "...", 
+        null, 
+        "general"
+      );
+    } catch (error) {
+      console.error("Preview failed:", error);
     }
   };
 
@@ -191,14 +185,14 @@ export default function MeditationPage() {
     setPlayerIndex(index >= 0 ? index : 0);
     setPlayerMeditation(meditation);
     setShowPlayer(true);
-    speakMeditationIfNeeded(meditation);
+    handlePlay();
   };
 
   const handleNavigate = (newIndex: number) => {
     if (newIndex >= 0 && newIndex < meditations.length) {
       setPlayerIndex(newIndex);
       setPlayerMeditation(meditations[newIndex]);
-      speakMeditationIfNeeded(meditations[newIndex]);
+      handlePlay();
     }
   };
 

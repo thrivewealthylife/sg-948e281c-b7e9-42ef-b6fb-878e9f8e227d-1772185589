@@ -157,28 +157,12 @@ function applySSML(
   contentType: ContentType,
   language: 'en' | 'fr' | 'es' | 'ar' = 'en'
 ): string {
-  const templateSet = contentType === 'meditation' || contentType === 'breathing' 
-    ? SSML_TEMPLATES.meditation 
-    : SSML_TEMPLATES.general;
+  // Always use general template now
+  const templates = SSML_TEMPLATES.general[language] || SSML_TEMPLATES.general.en;
   
-  const templates = templateSet[language] || templateSet.en;
-  
+  // Basic text cleaning/enhancement only
   let enhancedText = text;
-  
-  if (contentType === 'meditation' || contentType === 'breathing') {
-    enhancedText = templates.calm(enhancedText);
-    enhancedText = enhancedText.replace(/\.\s+/g, `.${templates.pauseBreath} `);
-    enhancedText = enhancedText.replace(/,\s+/g, `,${templates.pauseMedium} `);
-  } else if (contentType === 'affirmation') {
-    enhancedText = enhancedText.replace(
-      /\b(I am|I have|I create|I deserve|Je suis|J'ai|Je crée|Je mérite|Soy|Tengo|Creo|Merezco|أنا)\b/gi,
-      (match) => templates.emphasis(match)
-    );
-    enhancedText = enhancedText.replace(/\.\s+/g, `.${templates.pauseShort} `);
-  } else if (contentType === 'visualization') {
-    enhancedText = templates.slow(enhancedText);
-    enhancedText = enhancedText.replace(/\.\s+/g, `.${templates.pauseMedium} `);
-  }
+  enhancedText = templates.calm(enhancedText); // Default to calm/normal
   
   return `<speak>${enhancedText}</speak>`;
 }

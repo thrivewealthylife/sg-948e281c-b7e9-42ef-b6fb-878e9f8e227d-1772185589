@@ -259,6 +259,17 @@ export default function PipelineSessionPage() {
     }
   };
 
+  const playGuidance = async (text: string) => {
+    if (!user) return;
+    
+    try {
+      const prefs = await hybridTtsService.getUserTTSPreferences(user.id);
+      await hybridTtsService.speak(text, prefs, "general");
+    } catch (error) {
+      console.error("Guidance playback failed:", error);
+    }
+  };
+
   useEffect(() => {
     if (sessionId && typeof sessionId === "string" && user?.id) {
       loadSession(sessionId);

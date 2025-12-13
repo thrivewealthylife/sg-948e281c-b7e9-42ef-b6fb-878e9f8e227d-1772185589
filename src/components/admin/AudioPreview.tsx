@@ -163,6 +163,29 @@ export function AudioPreview({
     }
   };
 
+  const handlePreview = async () => {
+    if (!text) return;
+    
+    setIsPlaying(true);
+    try {
+      await hybridTtsService.speak(text, {
+        provider: "openai",
+        voiceGender: gender,
+        speed: 1.0,
+        volume: 1.0
+      }, "general");
+    } catch (error) {
+      console.error("Preview error:", error);
+      toast({
+        title: "Error",
+        description: "Failed to play preview",
+        variant: "destructive"
+      });
+    } finally {
+      setIsPlaying(false);
+    }
+  };
+
   const canGenerate = text.trim().length > 0 && !isGenerating;
   const hasAudio = !!audioUrl && !error;
 

@@ -253,7 +253,7 @@ export default function AICoachPage() {
             language: language as 'en' | 'fr' | 'es' | 'ar'
           };
 
-          voiceChatService.streamAIResponse(voiceStreamAdapter, ttsPreferences, message)
+          voiceChatService.streamAIResponse(voiceStreamAdapter, ttsPreferences)
             .then(() => {
                 setVoiceStatus("speaking");
             })

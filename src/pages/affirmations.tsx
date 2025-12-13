@@ -105,6 +105,20 @@ export default function AffirmationsPage() {
     }
   };
 
+  const playAffirmation = async (text: string) => {
+    if (!user) return;
+    
+    setPlayingId(text);
+    try {
+      const prefs = await hybridTtsService.getUserTTSPreferences(user.id);
+      await hybridTtsService.speak(text, prefs, "general");
+    } catch (error) {
+      console.error("Playback failed:", error);
+    } finally {
+      setPlayingId(null);
+    }
+  };
+
   const categorizedAffirmations = affirmations.reduce((acc, affirmation) => {
     const category = affirmation.category;
     if (!acc[category]) {
