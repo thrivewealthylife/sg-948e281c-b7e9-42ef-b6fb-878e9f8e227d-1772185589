@@ -61,14 +61,14 @@ export class VoiceCoachOrchestrator {
    * Start a new conversation session
    */
   async startConversation(): Promise<void> {
-    if (this.isActive) {
+    if (this.isConversationActive) {
       console.log('[Orchestrator] Already in conversation mode');
       return;
     }
 
     console.log('[Orchestrator] 🎙️ Starting full conversation mode...');
-    this.isActive = true;
-    this.mode = 'full-conversation';
+    this.isConversationActive = true;
+    this.currentMode = 'full-conversation';
     
     voiceEventBus.emit('state.changed', { from: 'idle', to: 'full-conversation' });
     voiceEventBus.emit('conversation.started');
@@ -106,7 +106,7 @@ export class VoiceCoachOrchestrator {
 
     // Now start listening
     console.log('[Orchestrator] ✅ Welcome complete, starting audio capture...');
-    await this.audioCaptureService.startCapture();
+    await audioCaptureService.startRecording();
     
     console.log('[Orchestrator] ✅ Full conversation mode active');
   }
