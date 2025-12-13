@@ -1,16 +1,17 @@
 /**
- * Voice Chat Service - CLEAN REBUILD
+ * Voice Chat Service - SIMPLIFIED DIRECT OPENAI CONNECTION
  * 
- * SIMPLE RULES:
- * 1. User talks → Recognition ON
- * 2. AI talks → Recognition OFF
- * 3. NO AUTO-RESTART unless explicitly requested
+ * Simple pipeline:
+ * 1. User speaks → Transcribe
+ * 2. Send to OpenAI directly
+ * 3. Stream response back
+ * 4. Convert to speech
+ * 5. Play audio
  */
 
-import { hybridTtsService, TTSPreferences, ContentType } from "./hybridTtsService";
+import { hybridTtsService, TTSPreferences } from "./hybridTtsService";
 import { supabase } from "@/integrations/supabase/client";
 import { getStreamingTtsService, StreamingTtsService } from "./streamingTtsService";
-import { getEmotionDetectionService } from "./emotionDetectionService";
 import { getVoiceVisualizationService } from "./voiceVisualizationService";
 
 type VoiceChatState = "idle" | "listening" | "speaking";
@@ -49,12 +50,9 @@ class VoiceChatService {
   private cachedTTSPreferences: TTSPreferences | null = null;
   private streamingTts: StreamingTtsService;
   private streamingCleanup: (() => void) | null = null;
-  private emotionDetection = getEmotionDetectionService();
   private visualization = getVoiceVisualizationService();
   private isSpeaking = false;
   private manualStop = false;
-  private hasPendingTranscript = false;
-  private currentContentType: ContentType = "general"; // Track current content type
 
   constructor() {
     this.streamingTts = getStreamingTtsService();
@@ -84,61 +82,6 @@ class VoiceChatService {
 
   isActive(): boolean {
     return this.state !== "idle";
-  }
-
-  /**
-   * Set the content type for TTS (general, meditation, affirmation, etc.)
-   */
-  setContentType(contentType: ContentType): void {
-    console.log(`[VoiceChat] Content type: ${this.currentContentType} → ${contentType}`);
-    this.currentContentType = contentType;
-  }
-
-  getContentType(): ContentType {
-    return this.currentContentType;
-  }
-
-  /**
-   * Detect content type from text content
-   */
-  private detectContentType(text: string): ContentType {
-    const lowerText = text.toLowerCase();
-    
-    // Meditation keywords
-    if (lowerText.includes('breathe') || 
-        lowerText.includes('relax') || 
-        lowerText.includes('calm') ||
-        lowerText.includes('meditation') ||
-        lowerText.includes('close your eyes') ||
-        lowerText.includes('gentle') ||
-        lowerText.includes('peaceful')) {
-      return 'meditation';
-    }
-    
-    // Affirmation keywords
-    if (lowerText.includes('i am') || 
-        lowerText.includes('i have') ||
-        lowerText.includes('i deserve') ||
-        lowerText.includes('affirmation')) {
-      return 'affirmation';
-    }
-    
-    // Visualization keywords
-    if (lowerText.includes('imagine') || 
-        lowerText.includes('visualize') ||
-        lowerText.includes('picture yourself')) {
-      return 'visualization';
-    }
-    
-    // Breathing exercise keywords
-    if (lowerText.includes('inhale') || 
-        lowerText.includes('exhale') ||
-        lowerText.includes('breath in') ||
-        lowerText.includes('breath out')) {
-      return 'breathing';
-    }
-    
-    return 'general';
   }
 
   private async fetchTTSPreferences(userId: string, language?: 'en' | 'fr' | 'es' | 'ar'): Promise<TTSPreferences> {
@@ -202,7 +145,7 @@ class VoiceChatService {
     // Setup Speech Recognition
     const SpeechRecognition = (window as any).webkitSpeechRecognition || (window as any).SpeechRecognition;
     this.recognition = new SpeechRecognition();
-    this.recognition.continuous = false; // 🎯 FALSE = No auto-restart
+    this.recognition.continuous = false;
     this.recognition.interimResults = true;
     this.recognition.lang = this.config.language || "en-US";
 
@@ -222,13 +165,11 @@ class VoiceChatService {
       const confidence = result[0].confidence;
       const isFinal = result.isFinal;
 
-      // Check confidence first for final results
       if (isFinal && confidence && confidence < (this.config.confidenceThreshold || 0.3)) {
         console.log(`[VoiceChat] Low confidence: ${confidence.toFixed(2)}`);
         return;
       }
 
-      // Pass transcript to callback immediately - let the UI handle timing
       if (this.callbacks.onTranscript) {
         this.callbacks.onTranscript(transcript.trim(), isFinal);
       }
@@ -238,7 +179,7 @@ class VoiceChatService {
       console.error("[VoiceChat] Recognition error:", event.error);
       
       if (event.error === "no-speech" || event.error === "aborted") {
-        return; // Ignore these errors
+        return;
       }
 
       if (this.callbacks.onError) {
@@ -248,42 +189,25 @@ class VoiceChatService {
 
     this.recognition.onend = () => {
       console.log("[VoiceChat] Recognition ended");
-      
-      // NO AUTO-RESTART - External code must call resumeListening()
-      // This prevents all race conditions and loops
-      console.log("[VoiceChat] ⏸️ Paused - waiting for external resume");
     };
 
     // Setup Audio Analysis
     try {
-      // Create AudioContext
       const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioContextClass) {
-        throw new Error("AudioContext not supported in this browser");
+        throw new Error("AudioContext not supported");
       }
       
-      console.log("[VoiceChat] Creating AudioContext...");
       const audioCtx = new AudioContextClass();
       
-      // Verify AudioContext was created successfully
       if (!audioCtx) {
-        throw new Error("Failed to create AudioContext - constructor returned null");
+        throw new Error("Failed to create AudioContext");
       }
       
-      console.log("[VoiceChat] AudioContext created:", {
-        state: audioCtx.state,
-        sampleRate: audioCtx.sampleRate
-      });
-      
-      // Resume if suspended
       if (audioCtx.state === 'suspended') {
-        console.log("[VoiceChat] Resuming suspended AudioContext...");
         await audioCtx.resume();
-        console.log("[VoiceChat] AudioContext resumed, state:", audioCtx.state);
       }
       
-      // Get microphone access
-      console.log("[VoiceChat] Requesting microphone access...");
       const stream = await navigator.mediaDevices.getUserMedia({ 
         audio: {
           echoCancellation: true,
@@ -292,54 +216,31 @@ class VoiceChatService {
         } 
       });
       
-      console.log("[VoiceChat] Media stream obtained");
-      
-      // Final verification before creating source
-      if (!audioCtx) {
-        throw new Error("AudioContext became null before creating source");
-      }
-      
-      if (!stream) {
-        throw new Error("MediaStream is null");
-      }
-      
-      // Create audio source from microphone
       const source = audioCtx.createMediaStreamSource(stream);
       const analyser = audioCtx.createAnalyser();
       analyser.fftSize = 256;
       const gainNode = audioCtx.createGain();
       gainNode.gain.value = 1.0;
       
-      // Connect audio nodes
       source.connect(gainNode);
       gainNode.connect(analyser);
       
-      // Only assign to instance properties after everything succeeds
       this.audioContext = audioCtx;
       this.mediaStream = stream;
       this.analyser = analyser;
       this.gainNode = gainNode;
       
-      console.log("[VoiceChat] Audio pipeline connected successfully");
+      console.log("[VoiceChat] Audio pipeline connected");
     } catch (error) {
       console.error("[VoiceChat] Audio setup failed:", error);
-      console.error("[VoiceChat] Error details:", {
-        message: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined
-      });
       
-      // Cleanup on failure
       if (this.mediaStream) {
         this.mediaStream.getTracks().forEach(track => track.stop());
         this.mediaStream = null;
       }
       
       if (this.audioContext) {
-        try {
-          await this.audioContext.close();
-        } catch (closeError) {
-          console.error("[VoiceChat] Failed to close AudioContext:", closeError);
-        }
+        await this.audioContext.close();
         this.audioContext = null;
       }
       
@@ -360,7 +261,6 @@ class VoiceChatService {
       this.recognition.start();
       console.log("[VoiceChat] ✅ Recognition started");
     } catch (error) {
-      // Ignore "already started" errors
       if (error instanceof Error && !error.message.includes("already started")) {
         console.error("[VoiceChat] Start failed:", error);
       }
@@ -371,7 +271,6 @@ class VoiceChatService {
     if (!this.recognition) return;
     
     this.manualStop = true;
-    this.hasPendingTranscript = false;
     
     try {
       this.recognition.stop();
@@ -413,13 +312,12 @@ class VoiceChatService {
 
     this.visualization.start();
     this.manualStop = false;
-    this.hasPendingTranscript = false;
     this.setState("listening");
     this.startVolumeMonitoring();
     this.startRecognition();
 
-    // Speak greeting (non-blocking) - use current content type
-    hybridTtsService.speak(this.greetingText, ttsPreferences, this.currentContentType).catch(err => {
+    // Simple greeting - always use "general" content type
+    hybridTtsService.speak(this.greetingText, ttsPreferences, "general").catch(err => {
       console.warn("[VoiceChat] Greeting error:", err);
     });
   }
@@ -432,7 +330,6 @@ class VoiceChatService {
     hybridTtsService.stop();
     this.visualization.stop();
     this.stopVolumeMonitoring();
-    this.hasPendingTranscript = false;
 
     this.setState("idle");
   }
@@ -440,22 +337,19 @@ class VoiceChatService {
   resumeListening(): void {
     console.log("[VoiceChat] resumeListening() called");
     
-    // Always restart - no conditions needed since we're fully manual now
     if (this.state === "listening" && !this.isSpeaking) {
       console.log("[VoiceChat] ✅ Restarting recognition...");
       this.startRecognition();
-    } else {
-      console.log("[VoiceChat] ❌ Cannot restart:", {
-        state: this.state,
-        isSpeaking: this.isSpeaking
-      });
     }
   }
 
+  /**
+   * SIMPLIFIED: Stream AI response directly from OpenAI
+   * No content detection, no smart switching - just play the response
+   */
   async streamAIResponse(
     textStream: AsyncIterable<string>,
-    ttsPreferences?: TTSPreferences,
-    userMessageContext?: string
+    ttsPreferences?: TTSPreferences
   ): Promise<void> {
     console.log("[VoiceChat] 🎙️ AI speaking...");
 
@@ -465,62 +359,34 @@ class VoiceChatService {
     // Duck microphone
     if (this.gainNode && this.audioContext) {
       this.gainNode.gain.setValueAtTime(0.01, this.audioContext.currentTime);
-      console.log("[VoiceChat] 🔇 Mic ducked");
     }
 
     this.setState("speaking");
     await new Promise(resolve => setTimeout(resolve, 300));
 
-    let prefs = ttsPreferences || this.cachedTTSPreferences || {
+    const prefs = ttsPreferences || this.cachedTTSPreferences || {
       provider: "openai",
       voiceGender: "female",
       voiceName: "nova",
       speed: 1.0,
       volume: 1.0,
     };
-    
-    // Auto-detect content type from the first chunk of text
-    let contentTypeDetected = false;
-    let detectedContentType: ContentType = this.currentContentType;
-    
-    if (userMessageContext) {
-      const emotion = this.emotionDetection.analyzeEmotion(userMessageContext);
-      prefs = this.emotionDetection.applyEmotionToTTS(prefs, emotion);
-      
-      // Detect content type from user message
-      detectedContentType = this.detectContentType(userMessageContext);
-      if (detectedContentType !== 'general') {
-        console.log(`[VoiceChat] 🎯 Auto-detected content type: ${detectedContentType}`);
-        this.currentContentType = detectedContentType;
-        contentTypeDetected = true;
-      }
-    }
 
     const activeAudioElements: HTMLAudioElement[] = [];
 
     try {
+      // Simple streaming - always use "general" content type
       this.streamingCleanup = await this.streamingTts.streamTextToSpeech(textStream, {
         voice: prefs.voiceName || (prefs.provider === "openai" ? "nova" : "EXAVITQu4vr4xnSDxMaL"),
         provider: prefs.provider === "browser" ? "openai" : prefs.provider as "openai" | "elevenlabs",
         speed: prefs.speed,
-        contentType: this.currentContentType, // 🎯 Pass content type to streaming TTS
         onAudioStart: (audio) => {
           activeAudioElements.push(audio);
           if (this.visualization.isVisualizationActive()) {
             this.visualization.stop();
           }
-          this.visualization.initialize(audio).catch(err => console.error(err));
+          this.visualization.initialize(audio).catch(console.error);
           this.visualization.start();
-        },
-        onFirstChunk: (firstText) => {
-          // Auto-detect content type from first chunk if not already detected
-          if (!contentTypeDetected) {
-            const detectedType = this.detectContentType(firstText);
-            if (detectedType !== 'general') {
-              console.log(`[VoiceChat] 🎯 Auto-detected content type from first chunk: ${detectedType}`);
-              this.currentContentType = detectedType;
-            }
-          }
         }
       });
 
@@ -534,7 +400,7 @@ class VoiceChatService {
           fullText += chunk;
         }
         if (fullText.trim()) {
-          await hybridTtsService.speak(fullText, prefs, this.currentContentType);
+          await hybridTtsService.speak(fullText, prefs, "general");
         }
       } catch (fallbackError) {
         console.error("[VoiceChat] Fallback failed:", fallbackError);
@@ -542,27 +408,20 @@ class VoiceChatService {
     } finally {
       this.visualization.stop();
 
-      // Wait for audio to finish
-      console.log("[VoiceChat] Waiting for audio...");
+      // Wait for audio
       for (const audio of activeAudioElements) {
         await this.waitForAudioToFinish(audio);
       }
 
-      // Safety delay
-      console.log("[VoiceChat] Audio done, waiting 2s...");
       await new Promise(resolve => setTimeout(resolve, 2000));
 
       // Restore mic
       if (this.gainNode && this.audioContext) {
         this.gainNode.gain.setValueAtTime(1.0, this.audioContext.currentTime);
-        console.log("[VoiceChat] 🔊 Mic restored");
       }
 
       this.isSpeaking = false;
-      console.log("[VoiceChat] 👂 Resuming listening...");
       this.setState("listening");
-      
-      // Restart recognition
       this.startRecognition();
     }
   }
@@ -668,7 +527,6 @@ class VoiceChatService {
     this.isInitialized = false;
     this.isSpeaking = false;
     this.manualStop = false;
-    this.hasPendingTranscript = false;
   }
 
   setGreeting(text: string) {

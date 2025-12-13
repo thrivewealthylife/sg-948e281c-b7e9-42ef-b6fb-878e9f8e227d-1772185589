@@ -29,7 +29,7 @@ export interface TTSPreferences {
   affirmationVoiceName?: string;
 }
 
-export type ContentType = "general" | "meditation" | "affirmation" | "breathing" | "visualization";
+export type ContentType = "general"; // Simplified - only one type now
 
 // SSML Templates per Language
 interface SSMLTemplates {
@@ -457,22 +457,7 @@ class HybridTTSService {
     }
   }
 
-  // 🎯 NEW: Map ContentType to TTSMode for text reshaping
-  private mapContentTypeToTTSMode(contentType: ContentType): TTSMode {
-    switch (contentType) {
-      case 'meditation':
-      case 'breathing':
-      case 'visualization':
-        return 'meditation';
-      case 'affirmation':
-        return 'coaching';
-      case 'general':
-      default:
-        return 'conversation';
-    }
-  }
-
-  // Enhanced speak method with text reshaping and context settings
+  // Simplified speak method - always use "general" content type
   async speak(text: string, preferences: TTSPreferences | null, contentType: ContentType = "general"): Promise<void> {
     if (!this.isSupported() || !text.trim()) return;
     await this.initialize();
@@ -484,36 +469,12 @@ class HybridTTSService {
 
     const language = finalPrefs.language || 'en';
     
-    // 🎯 NEW: Load context settings based on content type
-    const contextMode = this.mapContentTypeToTTSMode(contentType);
-    const contextSettings = await voiceConfigService.getContextSettings(contextMode);
+    // Simple: no context detection, no reshaping - just clean and speak
+    const ttsText = this.cleanTextForSpeech(text);
     
-    console.log(`[HybridTTS] Content type: ${contentType} → Mode: ${contextMode}`);
-    console.log(`[HybridTTS] Context settings loaded:`, {
-      stability: contextSettings.stability,
-      style: contextSettings.style,
-      speed: contextSettings.speed,
-      use_speaker_boost: contextSettings.use_speaker_boost
-    });
-    
-    // 🎯 NEW: Reshape text based on mode
-    const reshaped = ttsTextReshaper.reshape(text, { 
-      mode: contextMode,
-      language 
-    });
-    
-    console.log(`[HybridTTS] Text reshaped:`, {
-      originalLength: reshaped.originalLength,
-      reshapedLength: reshaped.reshapedLength,
-      transformations: reshaped.transformations
-    });
-    
-    // Use reshaped text for TTS
-    const ttsText = reshaped.text;
-    
-    // Check cache first (using reshaped text hash)
-    const rawTextHash = this.hashText(ttsText + contentType + language);
-    const cacheKey = `tts-${language}-${contentType}-${rawTextHash}`;
+    // Check cache
+    const rawTextHash = this.hashText(ttsText + language);
+    const cacheKey = `tts-${language}-${rawTextHash}`;
     const cached = await this.getCachedAudio(cacheKey);
     
     if (cached) {
@@ -525,8 +486,7 @@ class HybridTTSService {
     let effectiveProvider = finalPrefs.provider;
     if (admin && effectiveProvider === "browser") effectiveProvider = "openai";
 
-    const shouldChunk = contentType === "general"; // Only chunk general chat
-    const chunks = shouldChunk ? this.chunkText(ttsText, 800) : [this.cleanTextForSpeech(ttsText)];
+    const chunks = this.chunkText(ttsText, 800);
 
     try {
       if (!admin && effectiveProvider === "browser" && this.browserTtsService) {
@@ -537,31 +497,23 @@ class HybridTTSService {
           ...finalPrefs, 
           voiceName, 
           language, 
-          provider: effectiveProvider,
-          // 🎯 NEW: Merge context settings into preferences
-          stability: contextSettings.stability,
-          similarity_boost: contextSettings.similarity_boost,
-          style: contextSettings.style,
-          speed: contextSettings.speed,
-          use_speaker_boost: contextSettings.use_speaker_boost
+          provider: effectiveProvider
         };
         
-        // For non-chunked content (meditation), try generating full audio first
-        if (!shouldChunk) {
-           try {
-             const audioBlob = await this.generateAudio(ttsText, enhancedPrefs, contentType, contextSettings);
-             await this.cacheAudio(cacheKey, audioBlob);
-             return this.playAudio(audioBlob);
-           } catch (e) {
-             console.warn("Audio generation failed, falling back to chunked", e);
-           }
+        // Try generating full audio first
+        try {
+          const audioBlob = await this.generateAudio(ttsText, enhancedPrefs);
+          await this.cacheAudio(cacheKey, audioBlob);
+          return this.playAudio(audioBlob);
+        } catch (e) {
+          console.warn("Audio generation failed, falling back to chunked", e);
         }
 
         chunks.forEach(chunk => {
           if (effectiveProvider === "elevenlabs") {
-            this.speakWithElevenLabs(chunk, enhancedPrefs, contentType === "general" ? "general" : "meditation", contextSettings);
+            this.speakWithElevenLabs(chunk, enhancedPrefs, "general");
           } else {
-            this.speakWithOpenAI(chunk, enhancedPrefs, contentType === "general" ? "general" : "meditation");
+            this.speakWithOpenAI(chunk, enhancedPrefs, "general");
           }
         });
       } else {
@@ -577,7 +529,7 @@ class HybridTTSService {
     }
   }
 
-  async generateAudio(text: string, preferences: TTSPreferences, contentType: ContentType, contextSettings?: any): Promise<Blob> {
+  async generateAudio(text: string, preferences: TTSPreferences): Promise<Blob> {
     const provider = preferences.provider;
     if (provider === 'browser') throw new Error("Browser TTS does not support blob generation");
 
@@ -590,7 +542,7 @@ class HybridTTSService {
       const response = await fetch("/api/openai/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { "Authorization": `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ text, voice, model, speed: contextSettings?.speed || preferences.speed })
+        body: JSON.stringify({ text, voice, model, speed: preferences.speed })
       });
       if (!response.ok) throw new Error("OpenAI TTS failed");
       return await response.blob();
@@ -600,20 +552,11 @@ class HybridTTSService {
       const lang = preferences.language || "en";
       const model_id = lang === "en" ? "eleven_monolingual_v1" : "eleven_multilingual_v2";
       
-      // 🎯 NEW: Use context settings if provided
-      const stability = contextSettings?.stability ?? preferences.stability ?? 0.5;
-      const similarity_boost = contextSettings?.similarity_boost ?? preferences.similarity_boost ?? 0.75;
-      const style = contextSettings?.style ?? 0.0;
-      const use_speaker_boost = contextSettings?.use_speaker_boost ?? true;
-      
-      console.log(`[HybridTTS] Generating ElevenLabs audio with settings:`, {
-        voice_id,
-        model_id,
-        stability,
-        similarity_boost,
-        style,
-        use_speaker_boost
-      });
+      // Simple settings - no context complexity
+      const stability = preferences.stability ?? 0.71;
+      const similarity_boost = preferences.similarity_boost ?? 0.85;
+      const style = 0.0;
+      const use_speaker_boost = true;
       
       const response = await fetch("/api/elevenlabs/tts", {
         method: "POST",
