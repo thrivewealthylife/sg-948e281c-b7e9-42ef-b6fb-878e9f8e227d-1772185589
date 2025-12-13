@@ -4647,6 +4647,51 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_personas: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          elevenlabs_voice_id: string
+          gender: string
+          is_active: boolean | null
+          is_default: boolean | null
+          language: string
+          name: string
+          persona_id: string
+          tone: string | null
+          updated_at: string | null
+          use_cases: string[] | null
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          elevenlabs_voice_id: string
+          gender: string
+          is_active?: boolean | null
+          is_default?: boolean | null
+          language: string
+          name: string
+          persona_id: string
+          tone?: string | null
+          updated_at?: string | null
+          use_cases?: string[] | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          elevenlabs_voice_id?: string
+          gender?: string
+          is_active?: boolean | null
+          is_default?: boolean | null
+          language?: string
+          name?: string
+          persona_id?: string
+          tone?: string | null
+          updated_at?: string | null
+          use_cases?: string[] | null
+        }
+        Relationships: []
+      }
       voice_profiles: {
         Row: {
           created_at: string | null
