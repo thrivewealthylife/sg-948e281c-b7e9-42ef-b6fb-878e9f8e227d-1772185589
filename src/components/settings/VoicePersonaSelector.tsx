@@ -5,17 +5,9 @@ import { Card } from "@/components/ui/card";
 import { Volume2, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
+import type { Database } from "@/integrations/supabase/types";
 
-interface VoicePersona {
-  persona_id: string;
-  name: string;
-  description: string | null;
-  elevenlabs_voice_id: string;
-  gender: string;
-  language: string;
-  tone: string | null;
-  is_default: boolean;
-}
+type VoicePersona = Database['public']['Tables']['voice_personas']['Row'];
 
 interface VoicePersonaSelectorProps {
   value: string; // persona_id
@@ -44,7 +36,7 @@ export function VoicePersonaSelector({
       console.log('[VoicePersonaSelector] Loading voices for language:', language);
 
       const { data, error: dbError } = await supabase
-        .from('voice_personas' as any)
+        .from('voice_personas')
         .select('*')
         .eq('is_active', true)
         .eq('language', language)
@@ -57,18 +49,17 @@ export function VoicePersonaSelector({
 
       if (!data || data.length === 0) {
         console.warn('[VoicePersonaSelector] No voices found for language:', language);
-        setError('No voices available for this language');
+        setError(`No voices available for ${language}`);
         setVoices([]);
         return;
       }
 
-      const personas = data as unknown as VoicePersona[];
-      console.log('[VoicePersonaSelector] Loaded voices:', personas);
-      setVoices(personas);
+      console.log('[VoicePersonaSelector] Loaded voices:', data);
+      setVoices(data);
 
       // Auto-select default voice if none selected
       if (!value) {
-        const defaultVoice = personas.find(v => v.is_default) || personas[0];
+        const defaultVoice = data.find(v => v.is_default) || data[0];
         if (defaultVoice) {
           console.log('[VoicePersonaSelector] Auto-selecting default voice:', defaultVoice.name);
           onChange(defaultVoice.persona_id);

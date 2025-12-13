@@ -5,20 +5,10 @@
 
 import { voiceEventBus } from '../voiceEventBus';
 import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
 
-// Define the database row type since it might not be in generated types yet
-interface VoicePersonaRow {
-  persona_id: string;
-  name: string;
-  description: string | null;
-  elevenlabs_voice_id: string;
-  gender: string;
-  language: string;
-  tone: string | null;
-  use_cases: string[] | null;
-  is_default: boolean;
-  is_active: boolean;
-}
+// Use generated database types
+type VoicePersonaRow = Database['public']['Tables']['voice_personas']['Row'];
 
 export interface VoicePersona {
   id: string;
@@ -47,9 +37,8 @@ async function loadVoicePersonas(): Promise<Record<string, VoicePersona>> {
   try {
     console.log('[Voice Selection] 📥 Loading voices from database...');
     
-    // Cast to any to bypass strict type checking until types are regenerated
     const { data, error } = await supabase
-      .from('voice_personas' as any)
+      .from('voice_personas')
       .select('*')
       .eq('is_active', true);
 
@@ -67,9 +56,8 @@ async function loadVoicePersonas(): Promise<Record<string, VoicePersona>> {
 
     // Convert to persona format
     const personas: Record<string, VoicePersona> = {};
-    const rows = data as unknown as VoicePersonaRow[];
     
-    rows.forEach((voice) => {
+    data.forEach((voice: VoicePersonaRow) => {
       const persona: VoicePersona = {
         id: voice.persona_id,
         name: voice.name,
