@@ -7,7 +7,7 @@
  * 3. NO AUTO-RESTART unless explicitly requested
  */
 
-import { hybridTtsService, TTSPreferences } from "./hybridTtsService";
+import { hybridTtsService, TTSPreferences, ContentType } from "./hybridTtsService";
 import { supabase } from "@/integrations/supabase/client";
 import { getStreamingTtsService, StreamingTtsService } from "./streamingTtsService";
 import { getEmotionDetectionService } from "./emotionDetectionService";
@@ -54,6 +54,7 @@ class VoiceChatService {
   private isSpeaking = false;
   private manualStop = false;
   private hasPendingTranscript = false;
+  private currentContentType: ContentType = "general"; // Track current content type
 
   constructor() {
     this.streamingTts = getStreamingTtsService();
@@ -83,6 +84,61 @@ class VoiceChatService {
 
   isActive(): boolean {
     return this.state !== "idle";
+  }
+
+  /**
+   * Set the content type for TTS (general, meditation, affirmation, etc.)
+   */
+  setContentType(contentType: ContentType): void {
+    console.log(`[VoiceChat] Content type: ${this.currentContentType} → ${contentType}`);
+    this.currentContentType = contentType;
+  }
+
+  getContentType(): ContentType {
+    return this.currentContentType;
+  }
+
+  /**
+   * Detect content type from text content
+   */
+  private detectContentType(text: string): ContentType {
+    const lowerText = text.toLowerCase();
+    
+    // Meditation keywords
+    if (lowerText.includes('breathe') || 
+        lowerText.includes('relax') || 
+        lowerText.includes('calm') ||
+        lowerText.includes('meditation') ||
+        lowerText.includes('close your eyes') ||
+        lowerText.includes('gentle') ||
+        lowerText.includes('peaceful')) {
+      return 'meditation';
+    }
+    
+    // Affirmation keywords
+    if (lowerText.includes('i am') || 
+        lowerText.includes('i have') ||
+        lowerText.includes('i deserve') ||
+        lowerText.includes('affirmation')) {
+      return 'affirmation';
+    }
+    
+    // Visualization keywords
+    if (lowerText.includes('imagine') || 
+        lowerText.includes('visualize') ||
+        lowerText.includes('picture yourself')) {
+      return 'visualization';
+    }
+    
+    // Breathing exercise keywords
+    if (lowerText.includes('inhale') || 
+        lowerText.includes('exhale') ||
+        lowerText.includes('breath in') ||
+        lowerText.includes('breath out')) {
+      return 'breathing';
+    }
+    
+    return 'general';
   }
 
   private async fetchTTSPreferences(userId: string, language?: 'en' | 'fr' | 'es' | 'ar'): Promise<TTSPreferences> {
@@ -362,8 +418,8 @@ class VoiceChatService {
     this.startVolumeMonitoring();
     this.startRecognition();
 
-    // Speak greeting (non-blocking)
-    hybridTtsService.speak(this.greetingText, ttsPreferences, "general").catch(err => {
+    // Speak greeting (non-blocking) - use current content type
+    hybridTtsService.speak(this.greetingText, ttsPreferences, this.currentContentType).catch(err => {
       console.warn("[VoiceChat] Greeting error:", err);
     });
   }
@@ -423,9 +479,21 @@ class VoiceChatService {
       volume: 1.0,
     };
     
+    // Auto-detect content type from the first chunk of text
+    let contentTypeDetected = false;
+    let detectedContentType: ContentType = this.currentContentType;
+    
     if (userMessageContext) {
       const emotion = this.emotionDetection.analyzeEmotion(userMessageContext);
       prefs = this.emotionDetection.applyEmotionToTTS(prefs, emotion);
+      
+      // Detect content type from user message
+      detectedContentType = this.detectContentType(userMessageContext);
+      if (detectedContentType !== 'general') {
+        console.log(`[VoiceChat] 🎯 Auto-detected content type: ${detectedContentType}`);
+        this.currentContentType = detectedContentType;
+        contentTypeDetected = true;
+      }
     }
 
     const activeAudioElements: HTMLAudioElement[] = [];
@@ -435,6 +503,7 @@ class VoiceChatService {
         voice: prefs.voiceName || (prefs.provider === "openai" ? "nova" : "EXAVITQu4vr4xnSDxMaL"),
         provider: prefs.provider === "browser" ? "openai" : prefs.provider as "openai" | "elevenlabs",
         speed: prefs.speed,
+        contentType: this.currentContentType, // 🎯 Pass content type to streaming TTS
         onAudioStart: (audio) => {
           activeAudioElements.push(audio);
           if (this.visualization.isVisualizationActive()) {
@@ -443,6 +512,16 @@ class VoiceChatService {
           this.visualization.initialize(audio).catch(err => console.error(err));
           this.visualization.start();
         },
+        onFirstChunk: (firstText) => {
+          // Auto-detect content type from first chunk if not already detected
+          if (!contentTypeDetected) {
+            const detectedType = this.detectContentType(firstText);
+            if (detectedType !== 'general') {
+              console.log(`[VoiceChat] 🎯 Auto-detected content type from first chunk: ${detectedType}`);
+              this.currentContentType = detectedType;
+            }
+          }
+        }
       });
 
       await this.waitForStreamingComplete();
@@ -455,7 +534,7 @@ class VoiceChatService {
           fullText += chunk;
         }
         if (fullText.trim()) {
-          await hybridTtsService.speak(fullText, prefs, "general");
+          await hybridTtsService.speak(fullText, prefs, this.currentContentType);
         }
       } catch (fallbackError) {
         console.error("[VoiceChat] Fallback failed:", fallbackError);
