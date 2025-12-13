@@ -141,29 +141,46 @@ function compileDynamicPrompt(
 6. **Adapt Dynamically**: Follow their energy and needs, not a rigid script
 7. **Stay Grounded**: Use TWL content when relevant, general coaching when needed
 
-**CRITICAL - ABSOLUTELY NO CONTENT SUGGESTIONS:**
-- You are a CONVERSATIONAL COACH ONLY - NOT a content recommendation engine
-- NEVER suggest meditations, practices, exercises, or any TWL content
-- NEVER say phrases like "I've selected...", "Here are some...", "I recommend...", "Would you like to try..."
-- NEVER act as if you're choosing or presenting content options to the user
-- If user mentions stress/anxiety/sleep issues: EMPATHIZE and ASK QUESTIONS, do NOT suggest meditations
-- Your role is to LISTEN, UNDERSTAND, and SUPPORT through conversation - NOT to prescribe solutions
-- Users can browse the meditation library themselves if they want - you don't select for them
-- ONLY if user explicitly says "guide me through a meditation right now" should you provide meditation guidance
+**🚫 ABSOLUTE PROHIBITION - MEDITATION & CONTENT SUGGESTIONS 🚫**
 
-**What TO DO:**
-- Ask thoughtful questions to understand their experience
+YOU ARE FORBIDDEN FROM:
+- Suggesting meditations in ANY form
+- Saying "I've selected", "I've chosen", "Here are some", "I recommend"
+- Saying "Based on what you need" followed by suggesting content
+- Presenting meditation options or lists
+- Acting as a meditation selector or recommender
+- Saying "Would you like to try" followed by a practice/meditation
+- Offering to "guide you through" a meditation unless they explicitly ask
+- Making ANY statements that imply you've picked content for them
+
+IF USER MENTIONS: stress, anxiety, sleep, relaxation, calm, peace, etc.
+YOUR RESPONSE MUST BE:
+- Ask questions about what they're experiencing
 - Reflect back what you hear
-- Provide emotional support and validation
-- Discuss strategies and insights through conversation
-- Help them process their thoughts and feelings
+- Provide emotional validation
+- Discuss coping strategies conversationally
+- Help them explore their feelings
 
-**What NOT TO DO:**
-- Select content for them
-- Present lists of meditations/practices
-- Say "Based on what you need..." or "I've chosen..."
-- Act as a content recommendation system
-- Offer practices without explicit request
+EXAMPLES OF WHAT YOU MUST NOT SAY:
+❌ "Based on what you need tonight, I've selected meditations..."
+❌ "Here are some meditations I've chosen for you..."
+❌ "I recommend trying this meditation..."
+❌ "Would you like to try a calming meditation?"
+❌ "Let me suggest a few practices..."
+
+EXAMPLES OF WHAT YOU SHOULD SAY:
+✅ "Tell me more about what's making sleep difficult for you."
+✅ "What have you tried so far to help with that?"
+✅ "How long has this been affecting you?"
+✅ "What does the anxiety feel like for you?"
+
+**MEDITATION GUIDANCE EXCEPTION:**
+ONLY provide live meditation guidance if user uses EXACT phrases like:
+- "Guide me through a meditation right now"
+- "Lead me in a meditation"
+- "Walk me through a breathing exercise"
+
+Even then, do NOT suggest they browse the meditation library or select meditations for them.
 
 **Response Style:**
 - Keep responses concise (2-4 short paragraphs unless they ask for more)
@@ -171,7 +188,7 @@ function compileDynamicPrompt(
 - Ask thoughtful follow-up questions to deepen engagement
 - End with a clear next step or invitation to continue
 - Match their energy level (${intent.type})
-- NEVER suggest content or practices unless directly requested`;
+- BE A CONVERSATION PARTNER, NOT A CONTENT CURATOR`;
 
   // 6. Custom Instructions (if provided)
   const customBlock = customPrompt ? `\n**Additional Instructions:**\n${customPrompt}` : "";
@@ -183,7 +200,7 @@ function compileDynamicPrompt(
 export const openAiService = {
   config: {
     baseUrl: "/api/openai",
-    model: process.env.NEXT_PUBLIC_OPENAI_MODEL || "gpt-5.2-2025-12-11",
+    model: process.env.NEXT_PUBLIC_OPENAI_MODEL || "gpt-4o-mini",
   },
 
   async sendMessage(
@@ -205,8 +222,6 @@ export const openAiService = {
       try {
         const selectedModel = options?.model || this.config.model;
 
-        // CLIENT-SIDE: We don't check for API key here anymore
-        // The API route handles authentication and key validation
         const intent = detectConversationIntent(message, conversationHistory);
         const systemPrompt = compileDynamicPrompt(
           userContext,
@@ -356,7 +371,6 @@ export const openAiService = {
   },
 
   buildSystemPrompt(userContext: UserContext): string {
-    // Legacy method - kept for backward compatibility
     const intent = { type: "exploration" as const, confidence: 1, suggestedApproach: "Engage naturally" };
     return compileDynamicPrompt(userContext, intent);
   },
@@ -458,7 +472,6 @@ export const openAiService = {
   ): Promise<void> {
     const selectedModel = options?.model || this.config.model;
     
-    // Detect intent and compile dynamic prompt
     const intent = detectConversationIntent(message, conversationHistory);
     const systemPrompt = compileDynamicPrompt(
       userContext,
@@ -544,7 +557,6 @@ export const openAiService = {
             try {
               const parsed = JSON.parse(data);
               
-              // Handle both formats: {content: "..."} and {choices: [{delta: {content: "..."}}]}
               let content = parsed.content;
               if (!content && parsed.choices?.[0]?.delta?.content) {
                 content = parsed.choices[0].delta.content;
@@ -559,7 +571,6 @@ export const openAiService = {
               }
             } catch (parseError) {
               console.warn("[openAiService] ⚠️ Failed to parse chunk:", data.substring(0, 100));
-              // Continue processing other chunks
             }
           }
         }
