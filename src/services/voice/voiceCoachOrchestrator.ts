@@ -65,7 +65,7 @@ export class VoiceCoachOrchestrator {
     
     // Check microphone permissions first
     const permissionResult = await micPermissionService.requestPermission();
-    if (!permissionResult.granted) {
+    if (!permissionResult.canCapture) {
       voiceEventBus.emit('permission.denied', { 
         type: 'microphone',
         message: permissionResult.message || 'Microphone access is required for voice coaching'
@@ -88,7 +88,7 @@ export class VoiceCoachOrchestrator {
     
     // Check permissions
     const permissionResult = await micPermissionService.requestPermission();
-    if (!permissionResult.granted) {
+    if (!permissionResult.canCapture) {
       voiceEventBus.emit('permission.denied', { 
         type: 'microphone',
         message: permissionResult.message || 'Microphone access is required for transcription'
