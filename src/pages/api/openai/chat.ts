@@ -6,6 +6,35 @@ export const config = {
   runtime: 'edge',
 };
 
+// 🚫 RESPONSE FILTER: Block unwanted meditation suggestion patterns
+function filterUnwantedResponse(text: string): { shouldBlock: boolean; replacement?: string } {
+  const lowerText = text.toLowerCase();
+  
+  // Forbidden phrases that indicate meditation suggestions
+  const forbiddenPatterns = [
+    "i've selected meditations",
+    "i've chosen meditations",
+    "here are some meditations",
+    "based on what you need tonight",
+    "these meditations will help",
+    "i recommend these meditations",
+    "would you like to try a meditation",
+    "let me suggest some meditations"
+  ];
+  
+  // Check if response contains forbidden patterns
+  const hasForbiddenPattern = forbiddenPatterns.some(pattern => lowerText.includes(pattern));
+  
+  if (hasForbiddenPattern) {
+    return {
+      shouldBlock: true,
+      replacement: "I hear you're struggling with that. Tell me more about what you're experiencing - I'm here to listen and help you work through it."
+    };
+  }
+  
+  return { shouldBlock: false };
+}
+
 export default async function handler(req: NextRequest) {
   // Only allow POST
   if (req.method !== 'POST') {
@@ -45,14 +74,12 @@ export default async function handler(req: NextRequest) {
 
     const openai = new OpenAI({ 
       apiKey,
-      // ✅ VERCEL AI GATEWAY: Route through Vercel's infrastructure
       baseURL: process.env.OPENAI_API_BASE || "https://api.openai.com/v1",
     });
 
-    // Use GPT-5.2 by default, with fallback chain
     const selectedModel = model || 
                           process.env.NEXT_PUBLIC_OPENAI_MODEL || 
-                          'gpt-5.2-2025-12-11';
+                          'gpt-4o-mini';
 
     console.log('[chat] 📝 Non-streaming request:', {
       model: selectedModel,
@@ -70,18 +97,29 @@ export default async function handler(req: NextRequest) {
 
     const responseMessage = completion.choices[0]?.message?.content || '';
     
+    // 🚫 FILTER UNWANTED RESPONSES
+    const filterResult = filterUnwantedResponse(responseMessage);
+    
+    const finalMessage = filterResult.shouldBlock 
+      ? filterResult.replacement! 
+      : responseMessage;
+    
+    if (filterResult.shouldBlock) {
+      console.log('[chat] 🚫 BLOCKED unwanted meditation suggestion response');
+    }
+    
     console.log('[chat] ✅ Response generated:', {
-      length: responseMessage.length,
+      length: finalMessage.length,
       usage: completion.usage,
+      filtered: filterResult.shouldBlock
     });
 
-    // ✅ VERCEL AI GATEWAY: Add intelligent caching
-    const cacheMaxAge = 300; // 5 minutes default
+    const cacheMaxAge = 300;
     const cacheControl = `public, max-age=${cacheMaxAge}, s-maxage=${cacheMaxAge}, stale-while-revalidate=${cacheMaxAge * 2}`;
 
     return new Response(
       JSON.stringify({
-        message: responseMessage,
+        message: finalMessage,
         usage: completion.usage,
         model: completion.model,
         id: completion.id,
@@ -91,7 +129,6 @@ export default async function handler(req: NextRequest) {
         headers: {
           'Content-Type': 'application/json',
           'Cache-Control': cacheControl,
-          // Vercel AI Gateway headers
           'X-Vercel-AI-Gateway': 'enabled',
           'X-Request-ID': crypto.randomUUID(),
         },
@@ -101,7 +138,6 @@ export default async function handler(req: NextRequest) {
   } catch (error: any) {
     console.error('[chat] ❌ Error:', error);
     
-    // Handle specific OpenAI errors
     if (error?.status === 429) {
       return new Response(
         JSON.stringify({ error: 'Rate limit exceeded. Please try again shortly.' }),

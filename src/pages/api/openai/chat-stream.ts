@@ -6,6 +6,35 @@ export const config = {
   runtime: 'edge',
 };
 
+// 🚫 RESPONSE FILTER: Block unwanted meditation suggestion patterns
+function filterUnwantedResponse(text: string): { shouldBlock: boolean; replacement?: string } {
+  const lowerText = text.toLowerCase();
+  
+  // Forbidden phrases that indicate meditation suggestions
+  const forbiddenPatterns = [
+    "i've selected meditations",
+    "i've chosen meditations",
+    "here are some meditations",
+    "based on what you need tonight",
+    "these meditations will help",
+    "i recommend these meditations",
+    "would you like to try a meditation",
+    "let me suggest some meditations"
+  ];
+  
+  // Check if response contains forbidden patterns
+  const hasFlooforbiddenPattern = forbiddenPatterns.some(pattern => lowerText.includes(pattern));
+  
+  if (hasForbiddenPattern) {
+    return {
+      shouldBlock: true,
+      replacement: "I hear you're struggling with that. Tell me more about what you're experiencing - I'm here to listen and help you work through it."
+    };
+  }
+  
+  return { shouldBlock: false };
+}
+
 export default async function handler(req: NextRequest) {
   // Only allow POST requests
   if (req.method !== 'POST') {
@@ -45,14 +74,12 @@ export default async function handler(req: NextRequest) {
 
     const openai = new OpenAI({ 
       apiKey,
-      // ✅ VERCEL AI GATEWAY: Route through Vercel's infrastructure
       baseURL: process.env.OPENAI_API_BASE || "https://api.openai.com/v1",
     });
 
-    // Use GPT-5.2 by default, with fallback chain
     const selectedModel = model || 
                           process.env.NEXT_PUBLIC_OPENAI_MODEL || 
-                          'gpt-5.2-2025-12-11';
+                          'gpt-4o-mini';
 
     console.log('[chat-stream] 🌊 Starting stream request:', {
       model: selectedModel,
@@ -68,9 +95,9 @@ export default async function handler(req: NextRequest) {
       user: user || undefined,
     });
 
-    // ✅ VERCEL OPTIMIZATION: Proper streaming with ReadableStream
     const encoder = new TextEncoder();
     let chunkCount = 0;
+    let accumulatedResponse = '';
 
     const readableStream = new ReadableStream({
       async start(controller) {
@@ -80,6 +107,21 @@ export default async function handler(req: NextRequest) {
             
             if (content) {
               chunkCount++;
+              accumulatedResponse += content;
+              
+              // 🚫 CHECK FOR FORBIDDEN PATTERNS in accumulated response
+              const filterResult = filterUnwantedResponse(accumulatedResponse);
+              
+              if (filterResult.shouldBlock) {
+                console.log('[chat-stream] 🚫 BLOCKED unwanted meditation suggestion response');
+                
+                // Send replacement message instead
+                const replacementData = `data: ${JSON.stringify({ content: filterResult.replacement })}\n\n`;
+                controller.enqueue(encoder.encode(replacementData));
+                controller.enqueue(encoder.encode('data: [DONE]\n\n'));
+                controller.close();
+                return;
+              }
               
               if (chunkCount <= 3 || chunkCount % 10 === 0) {
                 console.log(`[chat-stream] 📦 Chunk ${chunkCount}: "${content.substring(0, 30)}..."`);
@@ -105,14 +147,12 @@ export default async function handler(req: NextRequest) {
       },
     });
 
-    // ✅ VERCEL AI GATEWAY: Add caching headers for identical requests
     return new Response(readableStream, {
       headers: {
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache, no-transform',
         'Connection': 'keep-alive',
         'X-Content-Type-Options': 'nosniff',
-        // Vercel AI Gateway headers
         'X-Vercel-AI-Gateway': 'enabled',
         'X-Request-ID': crypto.randomUUID(),
       },
