@@ -453,7 +453,15 @@ export default function AICoachPage() {
       if (!orchestratorRef.current) {
         console.log("[AI Coach] 🎤 Initializing Voice Orchestrator...");
         
-        const orchestrator = new VoiceCoachOrchestrator(currentLanguage, chatPrefs.prefs.coachGender);
+        // 🎯 NEW: Pass the selected voice ID from preferences
+        const selectedVoice = chatPrefs.prefs.voiceId;
+        console.log("[AI Coach] 🎯 Using voice from preferences:", selectedVoice || "default");
+        
+        const orchestrator = new VoiceCoachOrchestrator(
+          currentLanguage, 
+          chatPrefs.prefs.coachGender,
+          selectedVoice || undefined // Pass voice ID if available
+        );
         orchestratorRef.current = orchestrator;
         
         // Set user ID for AI context
@@ -928,24 +936,30 @@ export default function AICoachPage() {
   // 🎯 NEW: Handle voice changes from settings
   const handleVoiceChange = useCallback(
     async (voiceId: string) => {
-      console.log('[AI Coach] Voice changed:', voiceId);
+      console.log('[AI Coach] 🎤 Voice changed:', voiceId);
       setSelectedVoiceId(voiceId);
       chatPrefs.setVoiceId(voiceId);
       
-      // Update TTS service with new voice ID
+      // 🎯 NEW: Update orchestrator with new voice ID
       if (orchestratorRef.current && isOrchestratorReady) {
         try {
-          const { ttsStreamingService } = await import('@/services/voice/ttsStreamingService');
-          ttsStreamingService.setVoiceId(voiceId);
+          await orchestratorRef.current.setVoiceId(voiceId);
           
           toast({
-            title: `Voice updated`,
-            description: `Now using voice ID: ${voiceId.substring(0, 8)}...`,
+            title: `✅ Voice updated`,
+            description: `Voice changed successfully`,
             duration: 2000
           });
         } catch (error) {
-          console.error('[AI Coach] Failed to update voice:', error);
+          console.error('[AI Coach] Failed to update orchestrator voice:', error);
+          toast({
+            title: "⚠️ Voice Update",
+            description: "Voice will be used on next session",
+            duration: 2000
+          });
         }
+      } else {
+        console.log('[AI Coach] ℹ️ Orchestrator not ready, voice will be used on next session');
       }
     },
     [isOrchestratorReady, chatPrefs, toast]

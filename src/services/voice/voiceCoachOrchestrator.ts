@@ -16,7 +16,7 @@ import { ttsStreamingService } from "./ttsStreamingService";
 import { audioPlaybackService } from "./audioPlaybackService";
 import { emotionDetectionService } from "./emotionDetectionService";
 import { languageDetectionService, SupportedLanguage } from "./languageDetectionService";
-import { voiceSelectionService } from "./voiceSelectionService";
+import { voiceSelectionService, VoicePersona } from "./voiceSelectionService";
 import { advancedPromptingService } from "./advancedPromptingService";
 import { micPermissionService } from "./micPermissionService";
 import { voiceEventBus } from "../voiceEventBus";
@@ -33,11 +33,17 @@ export class VoiceCoachOrchestrator {
   private currentContext: string = "general";
   private currentMode: OrchestratorMode = "idle";
   private userId: string = "";
+  private selectedVoiceId: string | null = null; // 🎯 NEW: Store selected voice ID
   public initPromise: Promise<void>;
 
-  constructor(language: SupportedLanguage = "en", gender: "male" | "female" = "female") {
+  constructor(
+    language: SupportedLanguage = "en", 
+    gender: "male" | "female" = "female",
+    voiceId?: string // 🎯 NEW: Accept optional voice ID
+  ) {
     this.currentLanguage = language;
     this.currentGender = gender;
+    this.selectedVoiceId = voiceId || null; // 🎯 NEW: Store voice ID
     this.initPromise = this.initialize();
   }
 
@@ -50,10 +56,31 @@ export class VoiceCoachOrchestrator {
       await voiceSelectionService.waitForInit();
       console.log("[Orchestrator] ✅ Voice personas loaded");
       
-      // 🎯 FIX: Add error handling when getting persona
-      let persona;
+      // 🎯 UPDATED: Get persona using voice ID if provided, otherwise fallback to language/gender
+      let persona: VoicePersona;
       try {
-        persona = voiceSelectionService.getCurrentPersona();
+        if (this.selectedVoiceId) {
+          // Try to find voice by ID first
+          console.log("[Orchestrator] 🎯 Looking for voice by ID:", this.selectedVoiceId);
+          const allVoices = voiceSelectionService.getAllVoices();
+          const matchingVoice = allVoices.find(v => v.voiceId === this.selectedVoiceId);
+          
+          if (matchingVoice) {
+            console.log("[Orchestrator] ✅ Found voice by ID:", matchingVoice.name);
+            persona = matchingVoice;
+            // Update language and gender from the found voice
+            this.currentLanguage = persona.language;
+            this.currentGender = persona.gender as "male" | "female";
+          } else {
+            console.warn("[Orchestrator] ⚠️ Voice ID not found, falling back to language/gender");
+            persona = voiceSelectionService.getCurrentPersona();
+          }
+        } else {
+          // Fallback to language/gender based selection
+          console.log("[Orchestrator] 🔄 No voice ID provided, using language/gender");
+          persona = voiceSelectionService.getCurrentPersona();
+        }
+        
         console.log("[Orchestrator] 🎙️ Voice persona loaded:", {
           id: persona.id,
           name: persona.name,
@@ -298,5 +325,40 @@ export class VoiceCoachOrchestrator {
     this.stopConversation();
     this.clearHistory();
     console.log("[Orchestrator] ✅ Cleanup complete");
+  }
+
+  /**
+   * 🎯 NEW: Set voice by ID (for when user changes voice in settings)
+   */
+  async setVoiceId(voiceId: string): Promise<void> {
+    try {
+      console.log("[Orchestrator] 🎤 Changing voice to ID:", voiceId);
+      
+      // Find the voice in the service
+      const allVoices = voiceSelectionService.getAllVoices();
+      const matchingVoice = allVoices.find(v => v.voiceId === voiceId);
+      
+      if (matchingVoice) {
+        this.selectedVoiceId = voiceId;
+        this.currentLanguage = matchingVoice.language;
+        this.currentGender = matchingVoice.gender as "male" | "female";
+        
+        // Update TTS service
+        ttsStreamingService.setVoiceId(voiceId);
+        
+        console.log("[Orchestrator] ✅ Voice updated:", {
+          name: matchingVoice.name,
+          voiceId: voiceId,
+          language: matchingVoice.language,
+          gender: matchingVoice.gender
+        });
+        
+        voiceEventBus.emit("voice.changed", { persona: matchingVoice });
+      } else {
+        console.error("[Orchestrator] ❌ Voice ID not found:", voiceId);
+      }
+    } catch (error) {
+      console.error("[Orchestrator] ❌ Failed to set voice ID:", error);
+    }
   }
 }
