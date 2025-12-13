@@ -7,6 +7,9 @@ import { tokenLimitService, estimateTokenCount, calculateMessageTokens } from ".
  * 
  * Simple pass-through to OpenAI service with token management.
  * No task detection, no intent analysis, no complexity.
+ * 
+ * CRITICAL: Filters out any contaminated conversation history
+ * that might contain meditation suggestions from old responses.
  */
 
 export interface MemoryContext {
@@ -31,6 +34,39 @@ export interface AIBrainResponse {
 class UnifiedAIBrain {
   private memoryCache: Map<string, MemoryContext> = new Map();
 
+  /**
+   * Filter contaminated messages from conversation history
+   * Removes any messages that contain meditation/practice suggestions
+   */
+  private filterContaminatedHistory(history: ChatMessage[]): ChatMessage[] {
+    const contaminatedPhrases = [
+      "i've selected meditations",
+      "i've chosen meditations",
+      "here are some meditations",
+      "based on what you need",
+      "these meditations will help",
+      "i recommend these meditations",
+      "would you like to try a meditation",
+      "let me suggest some meditations",
+      "meditation library",
+      "practice library",
+      "i've found some practices"
+    ];
+
+    return history.filter(msg => {
+      if (msg.role !== "assistant") return true; // Keep user messages
+      
+      const content = msg.content.toLowerCase();
+      const isContaminated = contaminatedPhrases.some(phrase => content.includes(phrase));
+      
+      if (isContaminated) {
+        console.log("[AIBrain] 🧹 Filtered contaminated message from history");
+      }
+      
+      return !isContaminated;
+    });
+  }
+
   async processMessage(
     message: string,
     userId: string,
@@ -46,8 +82,8 @@ class UnifiedAIBrain {
       const memoryContext = await this.getMemoryContext(userId, options?.sessionId);
 
       const userProfile = memoryContext.userProfile;
-      const userPlan = (userProfile?.preferences as Record<string, unknown> | undefined)?.["plan"] ?? "free";
-      const userRole = (userProfile?.preferences as Record<string, unknown> | undefined)?.["role"] ?? "";
+      const userPlan = (userProfile?.preferences as Record<string, unknown> | undefined)?["plan"] ?? "free";
+      const userRole = (userProfile?.preferences as Record<string, unknown> | undefined)?["role"] ?? "";
 
       // Token limit check
       const inputTokens = estimateTokenCount(message);
@@ -88,12 +124,16 @@ class UnifiedAIBrain {
         primaryFocus: memoryContext.userProfile?.primaryFocus,
         goals: memoryContext.userProfile?.goals,
         currentStreak: memoryContext.userProfile?.currentStreak,
-        coachingTone: (memoryContext.userProfile?.preferences as Record<string, unknown> | undefined)?.[
+        coachingTone: (memoryContext.userProfile?.preferences as Record<string, unknown> | undefined)?[
           "coachingTone"
         ] as string | undefined,
       };
 
-      const history = memoryContext.conversationHistory;
+      // CRITICAL: Filter out contaminated history before sending to AI
+      const cleanHistory = this.filterContaminatedHistory(memoryContext.conversationHistory);
+      
+      console.log(`[AIBrain] History: ${memoryContext.conversationHistory.length} total, ${cleanHistory.length} after filtering`);
+
       let responseMessage = '';
       
       // Stream or regular response
@@ -101,7 +141,7 @@ class UnifiedAIBrain {
         await openAiService.sendMessageStream(
           message,
           userContext,
-          history,
+          cleanHistory, // Use filtered history
           options.onChunk,
           {
             temperature: options?.temperature ?? 0.7,
@@ -112,7 +152,7 @@ class UnifiedAIBrain {
         const response = await openAiService.sendMessage(
           message,
           userContext,
-          history,
+          cleanHistory, // Use filtered history
           {
             temperature: options?.temperature ?? 0.7,
           }
@@ -175,11 +215,16 @@ class UnifiedAIBrain {
     const assistantChat: ChatMessage = { role: "assistant", content: aiMessage };
 
     memoryContext.conversationHistory.push(userChat, assistantChat);
+    
+    // Keep only last 20 messages to prevent context bloat
+    if (memoryContext.conversationHistory.length > 20) {
+      memoryContext.conversationHistory = memoryContext.conversationHistory.slice(-20);
+    }
   }
 
   clearMemoryCache(): void {
     this.memoryCache.clear();
-    console.log("[AIBrain] Memory cache cleared.");
+    console.log("[AIBrain] 🧹 Memory cache cleared - all conversation history removed.");
   }
 }
 
