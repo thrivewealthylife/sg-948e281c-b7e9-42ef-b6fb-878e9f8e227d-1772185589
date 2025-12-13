@@ -764,6 +764,65 @@ export default function AICoachPage() {
       setVoiceStatus("listening");
       
       console.log("[AI Coach] ✅ Live Mode fully activated");
+      
+      // 🎯 NEW: Send automatic greeting through AI and TTS
+      console.log("[AI Coach] 🎙️ Triggering automatic greeting...");
+      
+      // Get context-specific greeting
+      const greetings = {
+        general: "Hello! I'm your AI coach. I'm here to support your growth journey. What would you like to work on today?",
+        meditation: "Welcome. Let's create a peaceful space together. Take a deep breath, and when you're ready, tell me what kind of meditation you need today.",
+        exercise: "Hey there! Ready to get energized? Let's make today amazing! What kind of workout or motivation are you looking for?",
+        sleep: "Good evening. Let's prepare your mind for restful sleep. When you're ready, tell me what's on your mind."
+      };
+      
+      const greeting = greetings[currentContext as keyof typeof greetings] || greetings.general;
+      
+      // Add greeting as assistant message
+      const greetingMessage: AICoachMessage = {
+        role: "assistant",
+        content: greeting,
+        timestamp: new Date().toISOString(),
+      };
+      
+      setMessages((prev) => [...prev, greetingMessage]);
+      setVoiceStatus("thinking");
+      
+      // Process greeting through AI to generate natural speech with proper context
+      // This will automatically trigger TTS via the existing event system
+      console.log("[AI Coach] 🌊 Sending greeting through AI brain for natural TTS...");
+      
+      try {
+        await unifiedAIBrain.processMessage(
+          `[SYSTEM: Generate a warm greeting for live voice conversation in ${currentContext} context]`,
+          user?.id || '',
+          {
+            useStreaming: true,
+            language,
+            systemOverride: `You are starting a live voice conversation. Greet the user warmly and invite them to share what they need. Keep it brief (2-3 sentences). Context: ${currentContext}. Be natural and conversational.`,
+            onChunk: (chunk: string) => {
+              // Update the greeting message with AI-generated content
+              setMessages((prev) => {
+                const newMessages = [...prev];
+                const lastMsg = newMessages[newMessages.length - 1];
+                if (lastMsg.role === "assistant") {
+                  lastMsg.content = chunk;
+                }
+                return newMessages;
+              });
+            }
+          }
+        );
+        
+        console.log("[AI Coach] ✅ Greeting processed and playing via TTS");
+        setVoiceStatus("speaking");
+        
+      } catch (error) {
+        console.error("[AI Coach] ❌ Greeting generation failed:", error);
+        // Fallback to simple greeting without AI enhancement
+        setVoiceStatus("listening");
+      }
+      
     } catch (error) {
       console.error("[AI Coach] ❌ Failed to start live mode:", error);
       
