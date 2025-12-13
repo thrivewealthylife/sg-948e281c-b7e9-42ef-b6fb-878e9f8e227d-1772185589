@@ -44,32 +44,44 @@ export class VoiceCoachOrchestrator {
   private async initialize(): Promise<void> {
     console.log("[Orchestrator] 🎬 Initializing services...");
     
-    // 🎯 FIX: Initialize voice persona based on language and gender
-    const voicePersonaId = this.getVoicePersonaId(this.currentLanguage, this.currentGender);
-    console.log("[Orchestrator] 🎤 Setting voice persona:", voicePersonaId);
-    voiceSelectionService.switchVoice(voicePersonaId);
-    
-    // 🎯 FIX: Get voice ID and configure TTS
-    const persona = voiceSelectionService.getCurrentPersona();
-    console.log("[Orchestrator] 🎙️ Voice persona loaded:", {
-      id: persona.id,
-      name: persona.name,
-      voiceId: persona.voiceId,
-      language: persona.language,
-      gender: persona.gender
-    });
-    
-    // 🎯 FIX: Set voice ID in TTS service
-    ttsStreamingService.setVoiceId(persona.voiceId);
-    console.log("[Orchestrator] ✅ TTS configured with voice ID:", persona.voiceId);
-    
-    // 🎯 FIX: Set initial context settings for TTS
-    const contextSettings = await voiceConfigService.getContextSettings(this.currentContext);
-    ttsStreamingService.setContextSettings(contextSettings);
-    console.log("[Orchestrator] ✅ TTS context settings applied:", this.currentContext);
-    
-    this.setupEventListeners();
-    console.log("[Orchestrator] ✅ Initialized");
+    try {
+      // 🎯 NEW: Wait for voice service to load from database
+      console.log("[Orchestrator] ⏳ Loading voice personas from database...");
+      await voiceSelectionService.waitForInit();
+      console.log("[Orchestrator] ✅ Voice personas loaded");
+      
+      // Get the loaded persona
+      const persona = voiceSelectionService.getCurrentPersona();
+      console.log("[Orchestrator] 🎙️ Voice persona loaded:", {
+        id: persona.id,
+        name: persona.name,
+        voiceId: persona.voiceId,
+        language: persona.language,
+        gender: persona.gender,
+        tone: persona.tone
+      });
+      
+      // Configure TTS with the database voice ID
+      ttsStreamingService.setVoiceId(persona.voiceId);
+      console.log("[Orchestrator] ✅ TTS configured with voice ID:", persona.voiceId);
+      
+      // Set initial context settings for TTS
+      const contextSettings = await voiceConfigService.getContextSettings(this.currentContext);
+      ttsStreamingService.setContextSettings(contextSettings);
+      console.log("[Orchestrator] ✅ TTS context settings applied:", {
+        context: this.currentContext,
+        speed: contextSettings.speed,
+        stability: contextSettings.stability,
+        hasToneInstruction: !!contextSettings.tone_instruction,
+        tonePreview: contextSettings.tone_instruction?.substring(0, 100)
+      });
+      
+      this.setupEventListeners();
+      console.log("[Orchestrator] ✅ Initialized");
+    } catch (error) {
+      console.error("[Orchestrator] ❌ Initialization failed:", error);
+      throw error;
+    }
   }
 
   /**

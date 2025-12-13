@@ -1,132 +1,216 @@
 /**
  * Voice Selection Service
- * Manages voice personas and user preferences
+ * Manages voice personas from database
  */
 
 import { voiceEventBus } from '../voiceEventBus';
+import { supabase } from '@/integrations/supabase/client';
 
 export interface VoicePersona {
   id: string;
   name: string;
   description: string;
-  voiceId: string; // ElevenLabs voice ID
+  voiceId: string; // ElevenLabs voice ID from database
   gender: 'male' | 'female' | 'neutral';
   language: 'en' | 'fr' | 'es' | 'ar';
   tone: 'calm' | 'energetic' | 'warm' | 'professional' | 'friendly';
   use_case: string[];
+  is_default?: boolean;
 }
 
-// Predefined voice personas for different coaching scenarios
-export const VOICE_PERSONAS: Record<string, VoicePersona> = {
-  'sarah-calm': {
-    id: 'sarah-calm',
-    name: 'Sarah',
-    description: 'Calm and reassuring voice, perfect for meditation and stress relief',
-    voiceId: 'EXAVITQu4vr4xnSDxMaL', // Replace with actual ElevenLabs voice ID
-    gender: 'female',
-    language: 'en',
-    tone: 'calm',
-    use_case: ['meditation', 'stress-relief', 'bedtime'],
-  },
+// Cache for loaded voices
+let VOICE_PERSONAS_CACHE: Record<string, VoicePersona> | null = null;
+
+/**
+ * Load voice personas from database
+ */
+async function loadVoicePersonas(): Promise<Record<string, VoicePersona>> {
+  // Return cache if available
+  if (VOICE_PERSONAS_CACHE) {
+    return VOICE_PERSONAS_CACHE;
+  }
+
+  try {
+    console.log('[Voice Selection] 📥 Loading voices from database...');
+    
+    const { data, error } = await supabase
+      .from('voice_personas')
+      .select('*')
+      .eq('is_active', true);
+
+    if (error) {
+      console.error('[Voice Selection] ❌ Database error:', error);
+      return getFallbackVoices();
+    }
+
+    if (!data || data.length === 0) {
+      console.warn('[Voice Selection] ⚠️ No voices found in database, using fallback');
+      return getFallbackVoices();
+    }
+
+    console.log('[Voice Selection] ✅ Loaded', data.length, 'voices from database');
+
+    // Convert to persona format
+    const personas: Record<string, VoicePersona> = {};
+    
+    data.forEach((voice) => {
+      const persona: VoicePersona = {
+        id: voice.persona_id,
+        name: voice.name,
+        description: voice.description || '',
+        voiceId: voice.elevenlabs_voice_id,
+        gender: voice.gender as 'male' | 'female' | 'neutral',
+        language: voice.language as 'en' | 'fr' | 'es' | 'ar',
+        tone: (voice.tone || 'friendly') as any,
+        use_case: Array.isArray(voice.use_cases) ? voice.use_cases : [],
+        is_default: voice.is_default || false
+      };
+      
+      personas[persona.id] = persona;
+      
+      console.log('[Voice Selection] 🎤 Loaded voice:', {
+        id: persona.id,
+        name: persona.name,
+        voiceId: persona.voiceId,
+        language: persona.language,
+        gender: persona.gender,
+        isDefault: persona.is_default
+      });
+    });
+
+    // Cache the loaded personas
+    VOICE_PERSONAS_CACHE = personas;
+    
+    return personas;
+  } catch (error) {
+    console.error('[Voice Selection] ❌ Error loading voices:', error);
+    return getFallbackVoices();
+  }
+}
+
+/**
+ * Fallback voices if database load fails
+ */
+function getFallbackVoices(): Record<string, VoicePersona> {
+  console.log('[Voice Selection] 🔄 Using fallback voices');
   
-  'marcus-energetic': {
-    id: 'marcus-energetic',
-    name: 'Marcus',
-    description: 'Energetic and motivating voice for goal-setting and morning routines',
-    voiceId: '21m00Tcm4TlvDq8ikWAM',
-    gender: 'male',
-    language: 'en',
-    tone: 'energetic',
-    use_case: ['motivation', 'morning-routine', 'goal-setting'],
-  },
+  return {
+    'sarah-calm': {
+      id: 'sarah-calm',
+      name: 'Sarah',
+      description: 'Calm and reassuring voice',
+      voiceId: 'EXAVITQu4vr4xnSDxMaL',
+      gender: 'female',
+      language: 'en',
+      tone: 'calm',
+      use_case: ['meditation', 'stress-relief'],
+    },
+    'marcus-energetic': {
+      id: 'marcus-energetic',
+      name: 'Marcus',
+      description: 'Energetic and motivating voice',
+      voiceId: '21m00Tcm4TlvDq8ikWAM',
+      gender: 'male',
+      language: 'en',
+      tone: 'energetic',
+      use_case: ['motivation', 'morning-routine'],
+    }
+  };
+}
+
+/**
+ * Get default voice for language and gender
+ */
+async function getDefaultVoice(language: string, gender: string): Promise<VoicePersona | null> {
+  const personas = await loadVoicePersonas();
   
-  'emma-warm': {
-    id: 'emma-warm',
-    name: 'Emma',
-    description: 'Warm and empathetic voice for emotional support and journaling',
-    voiceId: 'EXAVITQu4vr4xnSDxMaL',
-    gender: 'female',
-    language: 'en',
-    tone: 'warm',
-    use_case: ['emotional-support', 'journaling', 'gratitude'],
-  },
+  // First try: Find default voice matching language and gender
+  const defaultMatch = Object.values(personas).find(
+    v => v.is_default && v.language === language && v.gender === gender
+  );
   
-  'david-professional': {
-    id: 'david-professional',
-    name: 'David',
-    description: 'Professional and focused voice for productivity and habits',
-    voiceId: '21m00Tcm4TlvDq8ikWAM',
-    gender: 'male',
-    language: 'en',
-    tone: 'professional',
-    use_case: ['productivity', 'habits', 'business'],
-  },
+  if (defaultMatch) {
+    console.log('[Voice Selection] ✅ Found default voice:', defaultMatch.name);
+    return defaultMatch;
+  }
   
-  'sophie-friendly': {
-    id: 'sophie-friendly',
-    name: 'Sophie',
-    description: 'Friendly and conversational voice for general coaching',
-    voiceId: 'EXAVITQu4vr4xnSDxMaL',
-    gender: 'female',
-    language: 'en',
-    tone: 'friendly',
-    use_case: ['general', 'conversation', 'exploration'],
-  },
+  // Second try: Find any voice matching language and gender
+  const languageMatch = Object.values(personas).find(
+    v => v.language === language && v.gender === gender
+  );
   
-  // French voices
-  'amelie-calm-fr': {
-    id: 'amelie-calm-fr',
-    name: 'Amélie',
-    description: 'Voix calme et apaisante en français',
-    voiceId: '21m00Tcm4TlvDq8ikWAM', // Use multilingual model
-    gender: 'female',
-    language: 'fr',
-    tone: 'calm',
-    use_case: ['meditation', 'stress-relief'],
-  },
+  if (languageMatch) {
+    console.log('[Voice Selection] ✅ Found language match:', languageMatch.name);
+    return languageMatch;
+  }
   
-  // Spanish voices
-  'sofia-warm-es': {
-    id: 'sofia-warm-es',
-    name: 'Sofía',
-    description: 'Voz cálida y empática en español',
-    voiceId: 'EXAVITQu4vr4xnSDxMaL',
-    gender: 'female',
-    language: 'es',
-    tone: 'warm',
-    use_case: ['emotional-support', 'journaling'],
-  },
+  // Third try: Find first default voice
+  const anyDefault = Object.values(personas).find(v => v.is_default);
   
-  // Arabic voices
-  'layla-warm-ar': {
-    id: 'layla-warm-ar',
-    name: 'Layla',
-    description: 'صوت دافئ ومتعاطف بالعربية',
-    voiceId: 'EXAVITQu4vr4xnSDxMaL',
-    gender: 'female',
-    language: 'ar',
-    tone: 'warm',
-    use_case: ['emotional-support', 'journaling'],
-  },
-};
+  if (anyDefault) {
+    console.log('[Voice Selection] ⚠️ Using fallback default:', anyDefault.name);
+    return anyDefault;
+  }
+  
+  // Last resort: First voice in list
+  const firstVoice = Object.values(personas)[0];
+  console.log('[Voice Selection] ⚠️ Using first available voice:', firstVoice?.name);
+  return firstVoice || null;
+}
 
 export class VoiceSelectionService {
-  private currentPersona: VoicePersona;
+  private currentPersona: VoicePersona | null = null;
+  private voicePersonas: Record<string, VoicePersona> = {};
+  private initPromise: Promise<void>;
+  
   private userPreferences: {
     favoriteVoices: string[];
     lastUsedVoice: string;
     autoSwitchByContext: boolean;
   };
 
-  constructor(initialPersonaId: string = 'sarah-calm') {
-    this.currentPersona = VOICE_PERSONAS[initialPersonaId] || VOICE_PERSONAS['sarah-calm'];
+  constructor(initialPersonaId?: string, language: string = 'en', gender: 'male' | 'female' = 'female') {
     this.userPreferences = {
       favoriteVoices: [],
-      lastUsedVoice: initialPersonaId,
+      lastUsedVoice: initialPersonaId || '',
       autoSwitchByContext: true,
     };
 
+    // Load voices asynchronously
+    this.initPromise = this.initialize(initialPersonaId, language, gender);
+  }
+
+  private async initialize(initialPersonaId: string | undefined, language: string, gender: 'male' | 'female'): Promise<void> {
+    console.log('[Voice Selection] 🎬 Initializing with:', { initialPersonaId, language, gender });
+    
+    // Load voices from database
+    this.voicePersonas = await loadVoicePersonas();
+    
+    // Set initial persona
+    if (initialPersonaId && this.voicePersonas[initialPersonaId]) {
+      this.currentPersona = this.voicePersonas[initialPersonaId];
+      console.log('[Voice Selection] ✅ Using specified persona:', this.currentPersona.name);
+    } else {
+      // Get default voice for language/gender
+      this.currentPersona = await getDefaultVoice(language, gender);
+      
+      if (!this.currentPersona) {
+        console.error('[Voice Selection] ❌ No voices available!');
+        throw new Error('No voice personas available');
+      }
+      
+      console.log('[Voice Selection] ✅ Using default persona:', this.currentPersona.name);
+    }
+
     this.setupContextualSwitching();
+    console.log('[Voice Selection] ✅ Initialization complete');
+  }
+
+  /**
+   * Wait for initialization to complete
+   */
+  async waitForInit(): Promise<void> {
+    await this.initPromise;
   }
 
   /**
@@ -138,7 +222,7 @@ export class VoiceSelectionService {
       if (!this.userPreferences.autoSwitchByContext || confidence < 0.7) return;
 
       // Suggest calmer voice for stress/anxiety
-      if ((emotion === 'stressed' || emotion === 'anxious') && this.currentPersona.tone !== 'calm') {
+      if ((emotion === 'stressed' || emotion === 'anxious') && this.currentPersona?.tone !== 'calm') {
         const calmVoice = this.findVoiceByTone('calm');
         if (calmVoice) {
           this.switchVoice(calmVoice.id);
@@ -150,7 +234,7 @@ export class VoiceSelectionService {
       }
 
       // Match energy for excitement
-      if (emotion === 'excited' && this.currentPersona.tone !== 'energetic') {
+      if (emotion === 'excited' && this.currentPersona?.tone !== 'energetic') {
         const energeticVoice = this.findVoiceByTone('energetic');
         if (energeticVoice) {
           this.switchVoice(energeticVoice.id);
@@ -163,11 +247,11 @@ export class VoiceSelectionService {
     });
 
     // Switch voice based on language detection
-    voiceEventBus.on('language.detected', ({ language }) => {
-      if (!this.userPreferences.autoSwitchByContext) return;
+    voiceEventBus.on('language.detected', async ({ language }) => {
+      if (!this.userPreferences.autoSwitchByContext || !this.currentPersona) return;
 
       if (this.currentPersona.language !== language) {
-        const voiceForLanguage = this.findVoiceByLanguage(language);
+        const voiceForLanguage = await this.findVoiceByLanguage(language);
         if (voiceForLanguage) {
           this.switchVoice(voiceForLanguage.id);
           voiceEventBus.emit('voice.auto-switched', {
@@ -183,7 +267,7 @@ export class VoiceSelectionService {
    * Switch to a different voice persona
    */
   switchVoice(personaId: string): void {
-    const newPersona = VOICE_PERSONAS[personaId];
+    const newPersona = this.voicePersonas[personaId];
     if (!newPersona) {
       console.warn(`[Voice Selection] Unknown persona: ${personaId}`);
       return;
@@ -197,13 +281,16 @@ export class VoiceSelectionService {
       persona: newPersona,
     });
 
-    console.log(`[Voice Selection] Switched to ${newPersona.name} (${newPersona.description})`);
+    console.log(`[Voice Selection] ✅ Switched to ${newPersona.name} (${newPersona.description})`);
   }
 
   /**
    * Get current voice persona
    */
   getCurrentPersona(): VoicePersona {
+    if (!this.currentPersona) {
+      throw new Error('Voice service not initialized. Call waitForInit() first.');
+    }
     return this.currentPersona;
   }
 
@@ -211,7 +298,17 @@ export class VoiceSelectionService {
    * Get all available voices
    */
   getAllVoices(): VoicePersona[] {
-    return Object.values(VOICE_PERSONAS);
+    return Object.values(this.voicePersonas);
+  }
+
+  /**
+   * Refresh voices from database (clears cache)
+   */
+  async refreshVoices(): Promise<void> {
+    console.log('[Voice Selection] 🔄 Refreshing voices from database...');
+    VOICE_PERSONAS_CACHE = null;
+    this.voicePersonas = await loadVoicePersonas();
+    console.log('[Voice Selection] ✅ Voices refreshed');
   }
 
   /**
@@ -238,7 +335,7 @@ export class VoiceSelectionService {
   private findVoiceByTone(tone: string): VoicePersona | null {
     const voices = this.getVoicesBy({ 
       tone, 
-      language: this.currentPersona.language 
+      language: this.currentPersona?.language 
     });
     return voices[0] || null;
   }
@@ -246,10 +343,10 @@ export class VoiceSelectionService {
   /**
    * Find voice by language
    */
-  private findVoiceByLanguage(language: string): VoicePersona | null {
+  private async findVoiceByLanguage(language: string): Promise<VoicePersona | null> {
     const voices = this.getVoicesBy({ 
       language,
-      tone: this.currentPersona.tone 
+      tone: this.currentPersona?.tone 
     });
     return voices[0] || this.getVoicesBy({ language })[0] || null;
   }
@@ -277,7 +374,7 @@ export class VoiceSelectionService {
    */
   getFavoriteVoices(): VoicePersona[] {
     return this.userPreferences.favoriteVoices
-      .map((id) => VOICE_PERSONAS[id])
+      .map((id) => this.voicePersonas[id])
       .filter(Boolean);
   }
 
@@ -304,4 +401,20 @@ export class VoiceSelectionService {
   }
 }
 
-export const voiceSelectionService = new VoiceSelectionService();
+// Create singleton instance with async initialization
+let voiceSelectionServiceInstance: VoiceSelectionService | null = null;
+
+export async function getVoiceSelectionService(
+  personaId?: string,
+  language: string = 'en', 
+  gender: 'male' | 'female' = 'female'
+): Promise<VoiceSelectionService> {
+  if (!voiceSelectionServiceInstance) {
+    voiceSelectionServiceInstance = new VoiceSelectionService(personaId, language, gender);
+    await voiceSelectionServiceInstance.waitForInit();
+  }
+  return voiceSelectionServiceInstance;
+}
+
+// Export singleton for backward compatibility
+export const voiceSelectionService = new VoiceSelectionService(undefined, 'en', 'female');
