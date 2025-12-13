@@ -54,7 +54,46 @@ export class VoiceCoachOrchestrator {
   }
 
   private async initialize(): Promise<void> {
-    console.log('[Orchestrator] Initialized');
+    console.log('[Orchestrator] 🎬 Initializing services...');
+    
+    // Connect TTS streaming to AI events
+    this.setupEventListeners();
+    
+    console.log('[Orchestrator] ✅ Initialized');
+  }
+
+  /**
+   * Setup event listeners for TTS and audio playback
+   */
+  private setupEventListeners(): void {
+    // Listen for AI completions and trigger TTS
+    voiceEventBus.on('ai.completed', async ({ fullText }: { fullText: string }) => {
+      console.log('[Orchestrator] 🎤 AI completed, starting TTS for:', fullText.substring(0, 50));
+      
+      try {
+        // Get voice config
+        const voiceId = voiceSelectionService.selectVoice(
+          this.currentLanguage,
+          this.currentGender,
+          this.currentContext
+        );
+        
+        console.log('[Orchestrator] 🗣️ Using voice:', voiceId);
+        
+        // Stream TTS
+        await ttsStreamingService.streamText(fullText, {
+          voiceId,
+          language: this.currentLanguage
+        });
+        
+        console.log('[Orchestrator] ✅ TTS playback completed');
+      } catch (error) {
+        console.error('[Orchestrator] ❌ TTS playback error:', error);
+        voiceEventBus.emit('tts.error', error as Error);
+      }
+    });
+    
+    console.log('[Orchestrator] 🎧 Event listeners configured');
   }
 
   /**
@@ -62,7 +101,7 @@ export class VoiceCoachOrchestrator {
    */
   async startConversation(): Promise<void> {
     if (this.isConversationActive) {
-      console.log('[Orchestrator] Already in conversation mode');
+      console.log('[Orchestrator] ⚠️ Already in conversation mode');
       return;
     }
 
@@ -73,7 +112,7 @@ export class VoiceCoachOrchestrator {
     voiceEventBus.emit('state.changed', { from: 'idle', to: 'full-conversation' });
     voiceEventBus.emit('conversation.started');
 
-    // 🎯 NEW: Speak welcome message immediately
+    // 🎯 Welcome message with actual TTS playback
     const welcomeMessages = {
       en: "Hi! I'm here to help. What's on your mind?",
       fr: "Bonjour ! Je suis là pour vous aider. Qu'avez-vous en tête ?",
@@ -83,38 +122,63 @@ export class VoiceCoachOrchestrator {
 
     const welcomeMessage = welcomeMessages[this.currentLanguage] || welcomeMessages.en;
     
-    console.log('[Orchestrator] 🎤 Speaking welcome message:', welcomeMessage);
+    console.log('[Orchestrator] 👋 Playing welcome message:', welcomeMessage);
     
-    // Emit AI response to trigger TTS
-    voiceEventBus.emit('ai.thinking');
-    voiceEventBus.emit('ai.completed', { fullText: welcomeMessage });
-
-    // Wait for welcome to finish before starting capture
-    await new Promise(resolve => {
-      const handlePlaybackEnded = () => {
-        voiceEventBus.off('playback.ended', handlePlaybackEnded);
-        resolve(undefined);
-      };
-      voiceEventBus.on('playback.ended', handlePlaybackEnded);
+    try {
+      // Emit thinking status
+      voiceEventBus.emit('ai.thinking');
       
-      // Fallback timeout in case playback.ended doesn't fire
-      setTimeout(() => {
-        voiceEventBus.off('playback.ended', handlePlaybackEnded);
-        resolve(undefined);
-      }, 5000);
-    });
+      // Wait a tiny bit for UI to show thinking state
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      // Trigger TTS playback via event (setupEventListeners will handle it)
+      voiceEventBus.emit('ai.completed', { fullText: welcomeMessage });
+      
+      // Wait for playback to complete
+      console.log('[Orchestrator] ⏳ Waiting for welcome playback to complete...');
+      await new Promise<void>((resolve) => {
+        let resolved = false;
+        
+        const handlePlaybackEnded = () => {
+          if (!resolved) {
+            console.log('[Orchestrator] ✅ Welcome playback ended');
+            resolved = true;
+            voiceEventBus.off('playback.ended', handlePlaybackEnded);
+            resolve();
+          }
+        };
+        
+        voiceEventBus.on('playback.ended', handlePlaybackEnded);
+        
+        // Fallback timeout (10 seconds - enough for TTS)
+        setTimeout(() => {
+          if (!resolved) {
+            console.log('[Orchestrator] ⏱️ Welcome playback timeout (10s)');
+            resolved = true;
+            voiceEventBus.off('playback.ended', handlePlaybackEnded);
+            resolve();
+          }
+        }, 10000);
+      });
 
-    // Now start listening
-    console.log('[Orchestrator] ✅ Welcome complete, starting audio capture...');
-    await audioCaptureService.startRecording();
-    
-    console.log('[Orchestrator] ✅ Full conversation mode active');
+      // Now start listening
+      console.log('[Orchestrator] 🎙️ Starting audio capture...');
+      await audioCaptureService.startRecording();
+      
+      console.log('[Orchestrator] ✅ Full conversation mode active - ready for user input');
+      
+    } catch (error) {
+      console.error('[Orchestrator] ❌ Error starting conversation:', error);
+      this.isConversationActive = false;
+      throw error;
+    }
   }
 
   /**
    * Start transcription only mode (Voice to Text)
    */
   async startTranscriptionOnly(): Promise<void> {
+    console.log('[Orchestrator] 📝 Starting transcription-only mode...');
     this.currentMode = 'transcription-only';
     
     // Check permissions
@@ -131,12 +195,15 @@ export class VoiceCoachOrchestrator {
     
     // Start audio capture with VAD
     await audioCaptureService.startRecording();
+    
+    console.log('[Orchestrator] ✅ Transcription-only mode active');
   }
 
   /**
    * Stop transcription/recording
    */
   stopTranscription(): void {
+    console.log('[Orchestrator] 🛑 Stopping transcription');
     this.stopConversation();
   }
 
@@ -144,10 +211,12 @@ export class VoiceCoachOrchestrator {
    * Stop the conversation
    */
   stopConversation(): void {
+    console.log('[Orchestrator] 🛑 Stopping conversation...');
     this.isConversationActive = false;
     audioCaptureService.stopRecording();
     audioPlaybackService.stop();
     voiceEventBus.emit('conversation.stopped');
+    console.log('[Orchestrator] ✅ Conversation stopped');
   }
 
   /**
@@ -156,6 +225,7 @@ export class VoiceCoachOrchestrator {
   setUserId(userId: string): void {
     this.userId = userId;
     aiResponseService.setUserId(userId);
+    console.log('[Orchestrator] 👤 User ID set:', userId);
   }
 
   /**
@@ -166,6 +236,7 @@ export class VoiceCoachOrchestrator {
     voiceEventBus.emit('language.changed', { language });
     aiResponseService.setLanguage(language);
     transcriptionService.setLanguage(language);
+    console.log('[Orchestrator] 🌍 Language set to:', language);
   }
 
   /**
@@ -181,6 +252,7 @@ export class VoiceCoachOrchestrator {
   setGender(gender: 'male' | 'female'): void {
     this.currentGender = gender;
     voiceEventBus.emit('gender.changed', { gender });
+    console.log('[Orchestrator] 🎭 Gender set to:', gender);
   }
 
   /**
@@ -195,6 +267,7 @@ export class VoiceCoachOrchestrator {
         previous: previousContext 
       }
     });
+    console.log('[Orchestrator] 🎯 Context switched:', { from: previousContext, to: context });
   }
 
   /**
@@ -228,13 +301,20 @@ export class VoiceCoachOrchestrator {
   clearHistory(): void {
     this.conversationHistory = [];
     voiceEventBus.emit('history.cleared');
+    console.log('[Orchestrator] 🧹 History cleared');
   }
 
   /**
    * Clean up resources
    */
   cleanup(): void {
+    console.log('[Orchestrator] 🧹 Cleaning up...');
     this.stopConversation();
     this.clearHistory();
+    
+    // Remove event listeners
+    voiceEventBus.off('ai.completed');
+    
+    console.log('[Orchestrator] ✅ Cleanup complete');
   }
 }
