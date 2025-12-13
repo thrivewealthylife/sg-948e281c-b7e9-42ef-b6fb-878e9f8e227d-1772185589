@@ -552,7 +552,9 @@ class UnifiedAIBrain {
     const informationalPatterns = [
       /\b(what is|tell me about|explain|describe|how does)\s+.*\b(meditation|affirmation|visualization|practice)/i,
       /\b(benefits of|why should|is it good|does it help)\s+.*\b(meditation|affirmation|visualization)/i,
-      /\b(interested in|curious about|learning about|want to know)\s+.*\b(meditation|affirmation)/i,
+      /\b(interested in|curious about|learning about|want to know|thinking about)\s+.*\b(meditation|affirmation)/i,
+      /\b(have you heard|do you know|can you tell me)\s+.*\b(meditation|affirmation|visualization)/i,
+      /\b(what.*meditation|which.*meditation|how.*meditation)\b/i,
     ];
     
     const isInformational = informationalPatterns.some(pattern => pattern.test(message));
@@ -567,36 +569,31 @@ class UnifiedAIBrain {
       };
     }
 
-    // ✅ STEP 3: Detect EXPLICIT action requests (clear intent to practice)
+    // ✅ STEP 3: Detect EXPLICIT action requests (clear intent to practice NOW)
     const explicitActionPatterns: Record<CoachingTask, RegExp[]> = {
       meditation: [
         /\b(guide me through|lead me in|start|begin|do)\s+(a|an|some)?\s*(meditation|meditat)/i,
-        /\bi (want|need|would like)\s+(a|an|some)?\s*(meditation|to meditate)/i,
-        /\b(show me|give me|recommend)\s+.*\bmeditation/i,
-        /\bmeditation\s+(for|about|to help with)/i,
+        /\bi (want|need|would like)\s+to\s+(do|start|try)\s+(a|an|some)?\s*(meditation|meditate)/i,
         /\b(let's|can we|could you)\s+(do|start|begin)\s+.*\bmeditation/i,
+        /\bmeditation\s+(now|right now|please)/i,
       ],
       affirmation: [
-        /\b(give me|share|create|generate|show me)\s+.*\b(affirmation|mantra)/i,
-        /\bi (want|need)\s+(an|some)?\s*affirmation/i,
-        /\baffirmation\s+(for|about|to help with)/i,
-        /\b(powerful|daily|positive)\s+affirmation/i,
+        /\b(give me|share|create|generate)\s+.*\b(affirmation|mantra)/i,
+        /\bi (want|need)\s+(an|some)?\s*affirmation\s+(now|please)/i,
+        /\baffirmation\s+(now|please|right now)/i,
       ],
       journaling: [
-        /\b(help me|guide me|let's)\s+(journal|write|reflect)/i,
-        /\bi (want|need)\s+to\s+(journal|write|reflect)/i,
-        /\bjournaling\s+(prompt|exercise|practice)/i,
+        /\b(help me|guide me|let's)\s+(journal|write|reflect)\s+(now|please)/i,
+        /\bi (want|need)\s+to\s+(journal|write|reflect)\s+(now|today)/i,
       ],
       innercise: [
         /\b(guide me through|teach me|show me)\s+.*\binnercise/i,
-        /\bi (want|need)\s+(an|some)?\s*innercise/i,
-        /\binnercise\s+(for|about|to help with)/i,
+        /\bi (want|need)\s+(an|some)?\s*innercise\s+(now|please)/i,
       ],
       pillar_guidance: [
         /\btell me about\s+(the|this)?\s*pillar/i,
         /\bwhat is\s+(the|this)?\s*pillar/i,
         /\bexplain\s+(the|this)?\s*pillar/i,
-        /\bpillar\s+(guidance|help|information)/i,
       ],
       wealth_alignment: [
         /\b(help me|guide me|teach me)\s+.*\b(wealth|money|abundance|prosperity)/i,
@@ -604,72 +601,29 @@ class UnifiedAIBrain {
       ],
       visualization: [
         /\b(guide me through|lead me in|create)\s+.*\bvisualization/i,
-        /\bi (want|need)\s+(a|an)?\s*visualization/i,
-        /\bvisualization\s+(exercise|practice|for)/i,
+        /\bi (want|need)\s+(a|an)?\s*visualization\s+(now|please)/i,
       ],
       course_question: [
         /\bwhat (is|does|means?)\s+.*\b(according to|in)\s+(the|this)?\s*(program|course)/i,
         /\bexplain.*\b(from|in)\s+(the|this)?\s*(program|course)/i,
       ],
       practice_recommendation: [
-        /\b(what|which)\s+(practice|exercise|technique)\s+(should|would|do you recommend)/i,
-        /\b(recommend|suggest)\s+(a|an|some)?\s*(practice|exercise)/i,
-        /\bgive me\s+(a|an|some)?\s*(practice|exercise)\s+recommendation/i,
+        /\b(what|which)\s+(practice|exercise|technique)\s+(should|would|do you recommend)\s+i\s+(do|try|start)/i,
+        /\b(recommend|suggest)\s+(a|an|some)?\s*(practice|exercise)\s+(for me|to me)/i,
       ],
       breathing_exercise: [
         /\b(guide me through|teach me|show me)\s+.*\b(breathing|breath)/i,
-        /\bi (want|need)\s+(a|an)?\s*breathing\s+exercise/i,
-        /\bbreathing\s+(exercise|practice|technique)/i,
-        /\b(box breathing|4-7-8)/i,
+        /\bi (want|need)\s+(a|an)?\s*breathing\s+exercise\s+(now|please)/i,
+        /\b(box breathing|4-7-8)\s+(now|please)/i,
       ],
       general_chat: [],
     };
 
-    // ✅ STEP 4: Detect INTEREST patterns (mentions topic but no clear action)
-    const interestPatterns: Record<CoachingTask, RegExp[]> = {
-      meditation: [
-        /\b(meditation|meditate)\b/i,
-        /\b(mindfulness|being present)\b/i,
-      ],
-      affirmation: [
-        /\b(affirmation|positive thinking)\b/i,
-      ],
-      visualization: [
-        /\b(visualization|visualize|imagine)\b/i,
-      ],
-      journaling: [
-        /\b(journal|journaling|write|writing)\b/i,
-      ],
-      innercise: [
-        /\b(innercise)\b/i,
-      ],
-      breathing_exercise: [
-        /\b(breathing|breath work|breathe)\b/i,
-      ],
-      pillar_guidance: [],
-      wealth_alignment: [],
-      course_question: [],
-      practice_recommendation: [],
-      general_chat: [],
-    };
+    // ✅ REMOVED: Interest patterns entirely - only explicit actions matter
+    // If they don't explicitly ask to DO something, stay conversational
 
-    // Score explicit actions
+    // Score explicit actions only
     const explicitScores: Record<CoachingTask, number> = {
-      meditation: 0,
-      affirmation: 0,
-      journaling: 0,
-      innercise: 0,
-      pillar_guidance: 0,
-      wealth_alignment: 0,
-      visualization: 0,
-      course_question: 0,
-      practice_recommendation: 0,
-      breathing_exercise: 0,
-      general_chat: 0,
-    };
-
-    // Score interest mentions
-    const interestScores: Record<CoachingTask, number> = {
       meditation: 0,
       affirmation: 0,
       journaling: 0,
@@ -692,18 +646,6 @@ class UnifiedAIBrain {
       }
     }
 
-    // Check interest patterns (only if no explicit action found)
-    const hasExplicitAction = Object.values(explicitScores).some(score => score > 0);
-    if (!hasExplicitAction) {
-      for (const [task, patterns] of Object.entries(interestPatterns)) {
-        for (const pattern of patterns) {
-          if (pattern.test(lower)) {
-            interestScores[task as CoachingTask] += 1; // Lower weight for interest
-          }
-        }
-      }
-    }
-
     // Boost based on context
     if (memoryContext.pillarContext) {
       explicitScores.pillar_guidance += 0.5;
@@ -714,15 +656,14 @@ class UnifiedAIBrain {
     const recentTasks = memoryContext.taskHistory.slice(-3);
     for (const historyItem of recentTasks) {
       explicitScores[historyItem.task] += 0.3;
-      interestScores[historyItem.task] += 0.3;
     }
 
-    // Determine result based on explicit actions first
+    // Determine result based on explicit actions
     const explicitEntries = Object.entries(explicitScores) as [CoachingTask, number][];
     explicitEntries.sort((a, b) => b[1] - a[1]);
     const [topExplicitTask, topExplicitScore] = explicitEntries[0];
 
-    // If strong explicit action detected → Route directly
+    // ✅ CRITICAL: Only route to practice if VERY strong explicit action (score >= 2.0)
     if (topExplicitScore >= 2.0) {
       const requiresGrounding =
         topExplicitTask === "course_question" ||
@@ -741,37 +682,17 @@ class UnifiedAIBrain {
         pillarSlug: memoryContext.pillarContext?.pillarSlug,
         requiresGrounding,
         reasoning: `Explicit action request for ${topExplicitTask}`,
-        requiresConfirmation: false // 🎯 No confirmation needed - clear intent
+        requiresConfirmation: false
       };
     }
 
-    // Check interest scores
-    const interestEntries = Object.entries(interestScores) as [CoachingTask, number][];
-    interestEntries.sort((a, b) => b[1] - a[1]);
-    const [topInterestTask, topInterestScore] = interestEntries[0];
-
-    // If interest detected → Ask for confirmation
-    if (topInterestScore >= 1.0 && topInterestTask !== 'general_chat') {
-      console.log(
-        `[AIBrain] 🤔 Interest detected: ${topInterestTask} (score: ${topInterestScore.toFixed(2)}) - will ask for confirmation`
-      );
-
-      return {
-        task: topInterestTask,
-        confidence: topInterestScore / 2,
-        requiresGrounding: false,
-        reasoning: `Interest in ${topInterestTask} detected - asking for confirmation`,
-        requiresConfirmation: true // 🎯 Ask user if they want to practice
-      };
-    }
-
-    // Default to general chat
-    console.log('[AIBrain] 💬 No clear task detected - staying in general chat');
+    // ✅ Default to general chat for EVERYTHING else
+    console.log('[AIBrain] 💬 No explicit action detected - staying in general chat');
     return {
       task: 'general_chat',
       confidence: 1,
       requiresGrounding: false,
-      reasoning: 'No specific task detected - continuing conversation',
+      reasoning: 'No explicit action request - continuing conversation naturally',
       requiresConfirmation: false
     };
   }

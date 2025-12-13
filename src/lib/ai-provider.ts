@@ -14,17 +14,32 @@ import { createOpenAI } from '@ai-sdk/openai';
 import { streamText, generateText } from 'ai';
 
 /**
- * Available OpenAI Models (as of December 2024)
- * Ordered by capability and use case
+ * AVAILABLE OPENAI MODELS (December 2024 - Project Whitelist)
+ * 
+ * Chat Models:
+ * - GPT-5.2: Latest and most capable (gpt-5.2-2025-12-11, gpt-5.2, gpt-5.2-chat-latest)
+ * - GPT-5.1: Advanced reasoning (gpt-5.1-2025-11-13, gpt-5.1, gpt-5.1-chat-latest)
+ * - GPT-5: Balanced performance (gpt-5-2025-08-07, gpt-5)
+ * - GPT-4o: Optimized multimodal (gpt-4o-2024-11-20, gpt-4o-realtime-preview-2024-12-17)
+ * - GPT-4 Turbo: Legacy but reliable (gpt-4-turbo)
+ * - Mini: Fast and cost-effective (gpt-5-mini-2025-08-07)
+ * 
+ * Audio Models:
+ * - TTS: tts-1-hd (high quality), tts-1 (standard)
+ * - Audio Processing: gpt-audio-2025-08-28
+ * - Speech-to-Text: whisper-1
  */
-export const AVAILABLE_MODELS = {
+
+export const AVAILABLE_CHAT_MODELS = {
   // GPT-5.2 - Latest and most capable
   GPT_5_2_LATEST: 'gpt-5.2-2025-12-11',
-  GPT_5_2_CHAT: 'gpt-5.2-chat-latest',
+  GPT_5_2: 'gpt-5.2',
+  GPT_5_2_CHAT_LATEST: 'gpt-5.2-chat-latest',
   
   // GPT-5.1 - Advanced reasoning
   GPT_5_1_LATEST: 'gpt-5.1-2025-11-13',
   GPT_5_1: 'gpt-5.1',
+  GPT_5_1_CHAT_LATEST: 'gpt-5.1-chat-latest',
   
   // GPT-5 - Balanced performance
   GPT_5_LATEST: 'gpt-5-2025-08-07',
@@ -41,15 +56,61 @@ export const AVAILABLE_MODELS = {
   GPT_5_MINI: 'gpt-5-mini-2025-08-07',
 } as const;
 
+export const AVAILABLE_AUDIO_MODELS = {
+  // Text-to-Speech
+  TTS_HD: 'tts-1-hd',
+  TTS_STANDARD: 'tts-1',
+  
+  // Audio Processing
+  GPT_AUDIO: 'gpt-audio-2025-08-28',
+  
+  // Speech-to-Text
+  WHISPER: 'whisper-1',
+} as const;
+
 /**
- * Default model based on use case
+ * Default models based on use case
  */
 export const DEFAULT_MODELS = {
-  CHAT: AVAILABLE_MODELS.GPT_5_2_LATEST,
-  FAST: AVAILABLE_MODELS.GPT_5_MINI,
-  REALTIME: AVAILABLE_MODELS.GPT_4O_REALTIME,
-  FALLBACK: AVAILABLE_MODELS.GPT_4O_LATEST,
+  CHAT: AVAILABLE_CHAT_MODELS.GPT_5_2_LATEST,
+  CHAT_LATEST: AVAILABLE_CHAT_MODELS.GPT_5_2_CHAT_LATEST,
+  FAST: AVAILABLE_CHAT_MODELS.GPT_5_MINI,
+  REALTIME: AVAILABLE_CHAT_MODELS.GPT_4O_REALTIME,
+  FALLBACK: AVAILABLE_CHAT_MODELS.GPT_4O_LATEST,
+  TTS_HIGH_QUALITY: AVAILABLE_AUDIO_MODELS.TTS_HD,
+  TTS_STANDARD: AVAILABLE_AUDIO_MODELS.TTS_STANDARD,
+  TRANSCRIPTION: AVAILABLE_AUDIO_MODELS.WHISPER,
+  AUDIO_PROCESSING: AVAILABLE_AUDIO_MODELS.GPT_AUDIO,
 } as const;
+
+/**
+ * All allowed models (for validation)
+ */
+export const ALLOWED_MODELS = [
+  ...Object.values(AVAILABLE_CHAT_MODELS),
+  ...Object.values(AVAILABLE_AUDIO_MODELS),
+] as const;
+
+export type AllowedModel = typeof ALLOWED_MODELS[number];
+
+/**
+ * Validate if a model is allowed
+ */
+export function isAllowedModel(model: string): model is AllowedModel {
+  return ALLOWED_MODELS.includes(model as AllowedModel);
+}
+
+/**
+ * Get the best available model from a preference list
+ */
+export function getBestAvailableModel(preferences: string[]): string {
+  for (const model of preferences) {
+    if (isAllowedModel(model)) {
+      return model;
+    }
+  }
+  return DEFAULT_MODELS.CHAT;
+}
 
 export interface AIProviderConfig {
   apiKey?: string;
@@ -89,9 +150,18 @@ export async function generateStreamingResponse(
   }
 ) {
   const provider = createAIProvider();
-  const model = options?.model || 
-                process.env.NEXT_PUBLIC_OPENAI_MODEL || 
-                DEFAULT_MODELS.CHAT;
+  const requestedModel = options?.model || 
+                          process.env.NEXT_PUBLIC_OPENAI_MODEL || 
+                          DEFAULT_MODELS.CHAT;
+  
+  // Validate and fallback if needed
+  const model = isAllowedModel(requestedModel) 
+    ? requestedModel 
+    : DEFAULT_MODELS.CHAT;
+
+  if (!isAllowedModel(requestedModel)) {
+    console.warn(`[AI Provider] Model ${requestedModel} not allowed, using ${model}`);
+  }
 
   return streamText({
     model: provider(model),
@@ -125,9 +195,18 @@ export async function generateNonStreamingResponse(
   }
 ) {
   const provider = createAIProvider();
-  const model = options?.model || 
-                process.env.NEXT_PUBLIC_OPENAI_MODEL || 
-                DEFAULT_MODELS.CHAT;
+  const requestedModel = options?.model || 
+                          process.env.NEXT_PUBLIC_OPENAI_MODEL || 
+                          DEFAULT_MODELS.CHAT;
+  
+  // Validate and fallback if needed
+  const model = isAllowedModel(requestedModel) 
+    ? requestedModel 
+    : DEFAULT_MODELS.CHAT;
+
+  if (!isAllowedModel(requestedModel)) {
+    console.warn(`[AI Provider] Model ${requestedModel} not allowed, using ${model}`);
+  }
 
   return generateText({
     model: provider(model),
