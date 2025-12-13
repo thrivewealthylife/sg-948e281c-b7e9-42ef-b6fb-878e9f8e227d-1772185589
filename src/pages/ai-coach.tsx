@@ -264,8 +264,10 @@ export default function AICoachPage() {
             .catch(err => console.error("[AI Coach] TTS error:", err));
         }
 
-        // Call AI brain with streaming
+        // Call AI brain with streaming - WAIT for completion
         let accumulatedResponse = "";
+        
+        console.log("[AI Coach] 🌊 Starting AI brain streaming...");
         
         const response = await unifiedAIBrain.processMessage(
           message, 
@@ -296,6 +298,8 @@ export default function AICoachPage() {
           }
         );
 
+        console.log("[AI Coach] ✅ AI brain streaming completed");
+
         if (abortController.signal.aborted) {
           if (voiceStreamAdapter) {
             voiceStreamAdapter.close();
@@ -308,9 +312,12 @@ export default function AICoachPage() {
           voiceStreamAdapter.close();
         }
 
-        const finalMessage = response.message || accumulatedResponse || "I apologize, but I didn't receive a complete response. Please try again.";
+        // Use the accumulated response from streaming
+        const finalMessage = accumulatedResponse || response.message || "I apologize, but I didn't receive a complete response. Please try again.";
 
-        // Final update
+        console.log("[AI Coach] 📝 Final message length:", finalMessage.length);
+
+        // Final update - make sure UI has the complete message
         setMessages((prev) => {
           const newMessages = [...prev];
           const lastMsg = newMessages[newMessages.length - 1];

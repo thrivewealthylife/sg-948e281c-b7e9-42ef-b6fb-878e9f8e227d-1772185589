@@ -105,26 +105,40 @@ class UnifiedAIBrain {
       
       // Stream or regular response
       if (options?.useStreaming && options.onChunk) {
+        console.log("[AIBrain] 🌊 Starting streaming response...");
+        
+        // Call streaming service and WAIT for it to complete
         await openAiService.sendMessageStream(
           message,
           userContext,
-          cleanHistory, // Use filtered history
-          options.onChunk,
+          cleanHistory,
+          (chunk: string) => {
+            responseMessage += chunk;
+            options.onChunk!(chunk);
+          },
           {
             temperature: options?.temperature ?? 0.7,
           }
         );
-        responseMessage = "Streaming response completed";
+        
+        console.log("[AIBrain] ✅ Streaming completed, total length:", responseMessage.length);
+        
+        if (!responseMessage || responseMessage.length === 0) {
+          console.error("[AIBrain] ❌ No response received from streaming!");
+          responseMessage = "I apologize, but I didn't receive a complete response. Please try again.";
+        }
       } else {
+        console.log("[AIBrain] 📝 Starting non-streaming response...");
         const response = await openAiService.sendMessage(
           message,
           userContext,
-          cleanHistory, // Use filtered history
+          cleanHistory,
           {
             temperature: options?.temperature ?? 0.7,
           }
         );
         responseMessage = response.message;
+        console.log("[AIBrain] ✅ Response received, length:", responseMessage.length);
       }
 
       // Update memory
