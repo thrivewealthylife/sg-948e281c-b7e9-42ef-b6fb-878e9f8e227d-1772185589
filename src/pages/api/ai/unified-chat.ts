@@ -31,7 +31,6 @@ export default async function handler(
       message,
       userId,
       sessionId,
-      pillarSlug,
       temperature,
       stream
     } = req.body;
@@ -59,7 +58,6 @@ export default async function handler(
           userId,
           {
             sessionId,
-            pillarSlug,
             temperature,
             useStreaming: true,
             onChunk: (chunk) => {
@@ -89,7 +87,6 @@ export default async function handler(
       userId,
       {
         sessionId,
-        pillarSlug,
         temperature,
         useStreaming: true,
         onChunk: (chunk: string) => {
