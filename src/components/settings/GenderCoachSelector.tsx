@@ -24,9 +24,9 @@ export function GenderCoachSelector({ value, onChange }: GenderCoachSelectorProp
               <User className="w-6 h-6 text-blue-600 dark:text-blue-400" />
             </div>
             <div className="flex-1">
-              <p className="font-medium">Male Coach</p>
+              <p className="font-medium">Male Voice</p>
               <p className="text-xs text-muted-foreground">
-                Select male voice
+                Use male voice profile
               </p>
             </div>
           </Label>
@@ -43,9 +43,9 @@ export function GenderCoachSelector({ value, onChange }: GenderCoachSelectorProp
               <UserRound className="w-6 h-6 text-purple-600 dark:text-purple-400" />
             </div>
             <div className="flex-1">
-              <p className="font-medium">Female Coach</p>
+              <p className="font-medium">Female Voice</p>
               <p className="text-xs text-muted-foreground">
-                Select female voice
+                Use female voice profile
               </p>
             </div>
           </Label>
@@ -53,7 +53,7 @@ export function GenderCoachSelector({ value, onChange }: GenderCoachSelectorProp
       </RadioGroup>
 
       <p className="text-xs text-muted-foreground mt-2">
-        Specific voice will be selected based on your language preference.
+        Voice is automatically selected from your configured voice profiles based on language and gender.
       </p>
     </div>
   );
