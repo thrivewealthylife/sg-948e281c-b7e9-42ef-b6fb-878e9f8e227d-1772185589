@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { openAiService, ChatMessage, UserContext } from "./openAiService";
 import { tokenLimitService, estimateTokenCount, calculateMessageTokens } from "./tokenLimitService";
+import { profileService } from "./profileService";
 
 /**
  * SIMPLIFIED UNIFIED AI BRAIN
@@ -85,17 +86,39 @@ class UnifiedAIBrain {
       // 🔥 TOKEN LIMITS COMPLETELY DISABLED - NO CHECKS
       console.log("[AIBrain] ⚠️ TOKEN LIMITS DISABLED - Admin mode");
 
-      // Build user context
+      // 🆕 LOAD ACTUAL USER PROFILE
+      let userName = "there";
+      let primaryFocus: string | undefined;
+      
+      try {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("full_name, metadata")
+          .eq("id", userId)
+          .single();
+        
+        if (profile) {
+          userName = profile.full_name || "there";
+          primaryFocus = (profile.metadata as any)?.primary_focus;
+          console.log("[AIBrain] ✅ Loaded user profile:", { userName, primaryFocus });
+        }
+      } catch (profileError) {
+        console.warn("[AIBrain] ⚠️ Could not load user profile, using defaults");
+      }
+
+      // Build user context WITH REAL USERNAME
       const userContext: UserContext = {
         userId: memoryContext.userId,
-        userName: memoryContext.userProfile?.name ?? "there",
-        primaryFocus: memoryContext.userProfile?.primaryFocus,
+        userName, // ✅ Now uses real username from database
+        primaryFocus,
         goals: memoryContext.userProfile?.goals,
         currentStreak: memoryContext.userProfile?.currentStreak,
         coachingTone: (memoryContext.userProfile?.preferences as Record<string, unknown> | undefined)?.[
           "coachingTone"
         ] as string | undefined,
       };
+
+      console.log("[AIBrain] 👤 User context:", userContext);
 
       // CRITICAL: Filter out contaminated history before sending to AI
       const cleanHistory = this.filterContaminatedHistory(memoryContext.conversationHistory);
