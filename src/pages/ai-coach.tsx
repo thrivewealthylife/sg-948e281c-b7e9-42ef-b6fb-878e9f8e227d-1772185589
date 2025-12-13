@@ -470,6 +470,8 @@ export default function AICoachPage() {
         // Check orchestrator mode
         const mode = orchestratorRef.current?.getCurrentMode();
         
+        console.log("[AI Coach] 📝 Transcription completed:", { text, mode, context });
+        
         if (mode === 'transcription-only') {
           // Voice-to-text input: show in input field
           console.log("[AI Coach] 📝 Voice-to-text transcription:", text);
@@ -491,7 +493,7 @@ export default function AICoachPage() {
           setListening(false);
           setVoiceStatus("idle");
         } else if (mode === 'full-conversation') {
-          // Live Mode: auto-display as user message
+          // 🎯 FIX: Live Mode - ALWAYS display as user message in chat
           console.log("[AI Coach] 📝 Live Mode transcription:", text);
           console.log("[AI Coach] 📊 Context:", context);
           
@@ -500,8 +502,13 @@ export default function AICoachPage() {
             content: text,
             timestamp: new Date().toISOString(),
           };
+          
           setMessages((prev) => [...prev, userMessage]);
           setVoiceStatus("thinking");
+          
+          console.log("[AI Coach] ✅ User message added to chat, waiting for AI response");
+        } else {
+          console.warn("[AI Coach] ⚠️ Unknown mode:", mode);
         }
       };
 
@@ -516,6 +523,8 @@ export default function AICoachPage() {
           };
           setMessages((prev) => [...prev, assistantMessage]);
           setVoiceStatus("speaking");
+          
+          console.log("[AI Coach] ✅ AI message added to chat, TTS will play");
         }
       };
 

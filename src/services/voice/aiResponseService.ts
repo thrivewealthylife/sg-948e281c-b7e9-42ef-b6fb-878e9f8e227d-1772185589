@@ -114,14 +114,24 @@ export class AIResponseService {
       return;
     }
 
-    // SOFT GATE: in full-conversation we ALWAYS allow, even if isEnabled somehow false
+    // 🎯 FIX: Check mode directly - don't rely on isEnabled flag
+    console.log('[AI Voice] 🔍 Mode check:', {
+      currentMode: this.currentMode,
+      isEnabled: this.isEnabled
+    });
+
     if (this.currentMode !== 'full-conversation') {
       console.log('[AI Voice] ⏭️ BLOCKED BY MODE:', {
         mode: this.currentMode,
-        isEnabled: this.isEnabled,
         reason: 'Not in full-conversation mode'
       });
       return;
+    }
+
+    // 🎯 FIX: Override isEnabled check - if we're in full-conversation mode, we MUST process
+    if (!this.isEnabled) {
+      console.log('[AI Voice] ⚠️ isEnabled is false but currentMode is full-conversation - OVERRIDING');
+      this.isEnabled = true;
     }
 
     console.log('[AI Voice] ✅ ALL CHECKS PASSED - PROCESSING MESSAGE');
