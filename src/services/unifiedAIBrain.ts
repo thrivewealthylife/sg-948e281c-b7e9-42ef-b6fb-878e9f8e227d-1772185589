@@ -81,41 +81,8 @@ class UnifiedAIBrain {
     try {
       const memoryContext = await this.getMemoryContext(userId, options?.sessionId);
 
-      const userProfile = memoryContext.userProfile;
-      const userPlan = (userProfile?.preferences as Record<string, unknown> | undefined)?.["plan"] ?? "free";
-      const userRole = (userProfile?.preferences as Record<string, unknown> | undefined)?.["role"] ?? "";
-
-      // Token limit check
-      const inputTokens = estimateTokenCount(message);
-      const conversationTokens = calculateMessageTokens(memoryContext.conversationHistory);
-      const estimatedResponseTokens = 2000;
-      const totalEstimatedTokens = inputTokens + conversationTokens + estimatedResponseTokens;
-
-      const tokenCheck = await tokenLimitService.canUseTokens(
-        userId,
-        totalEstimatedTokens,
-        String(userPlan),
-        String(userRole)
-      );
-
-      if (!tokenCheck.allowed) {
-        const limitMessages: Record<"en" | "fr" | "es" | "ar", string> = {
-          en: `⚠️ ${tokenCheck.reason}\n\nUpgrade to Premium for 5x more tokens and unlimited access to all features!`,
-          fr: `⚠️ ${tokenCheck.reason}\n\nPassez à Premium pour 5x plus de jetons et un accès illimité à toutes les fonctionnalités !`,
-          es: `⚠️ ${tokenCheck.reason}\n\n¡Actualiza a Premium para 5x más tokens y acceso ilimitado a todas las funciones!`,
-          ar: `⚠️ ${tokenCheck.reason}\n\nقم بالترقية إلى Premium للحصول على 5 أضعاف الرموز والوصول غير المحدود إلى جميع الميزات!`,
-        };
-        const lang = options?.language ?? "en";
-        return {
-          message: limitMessages[lang] ?? limitMessages.en,
-          confidence: 1,
-          metadata: {
-            tokenLimitExceeded: true,
-            usage: tokenCheck.usage,
-            reason: tokenCheck.reason,
-          },
-        };
-      }
+      // 🔥 TOKEN LIMITS COMPLETELY DISABLED - NO CHECKS
+      console.log("[AIBrain] ⚠️ TOKEN LIMITS DISABLED - Admin mode");
 
       // Build user context
       const userContext: UserContext = {
@@ -163,11 +130,8 @@ class UnifiedAIBrain {
       // Update memory
       await this.updateMemory(memoryContext, message, responseMessage);
 
-      // Track token usage
-      const actualTokensUsed = inputTokens + estimateTokenCount(responseMessage);
-      tokenLimitService.incrementUsage(userId, actualTokensUsed).catch((err: unknown) => {
-        console.error("[AIBrain] Failed to track token usage:", err);
-      });
+      // 🔥 TOKEN TRACKING DISABLED - No usage tracking
+      console.log("[AIBrain] ⚠️ TOKEN TRACKING DISABLED - Admin mode");
 
       return {
         message: responseMessage,

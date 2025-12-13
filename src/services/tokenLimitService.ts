@@ -242,135 +242,44 @@ export const tokenLimitService = {
   },
 
   /**
-   * Check if user can use tokens
-   * Admins (role: admin, owner, superadmin) have unlimited tokens
-   * Premium users (monthly/yearly/lifetime) have higher limits than free
+   * Check if user can use tokens (ALWAYS RETURNS TRUE - LIMITS DISABLED)
    */
   async canUseTokens(
     userId: string,
-    requestedTokens: number,
-    userPlan: string,
-    userRole?: string
-  ): Promise<{ allowed: boolean; reason?: string; usage?: TokenUsage }> {
-    try {
-      console.log("[TokenLimit] Checking token allowance:", {
-        userId,
-        requestedTokens,
-        userPlan,
-        userRole,
-        planNormalized: (userPlan || "free").toLowerCase().trim()
-      });
-      
-      // ADMIN BYPASS: Check if user has admin role
-      const normalizedRole = (userRole || "").toString().trim().toLowerCase();
-      const isAdmin = ["admin", "owner", "superadmin"].includes(normalizedRole);
-      
-      if (isAdmin) {
-        console.log("[TokenLimit] ✅ Admin user detected - unlimited tokens allowed");
-        return { 
-          allowed: true, 
-          reason: "Admin users have unlimited token access",
-          usage: undefined 
-        };
+    tokensNeeded: number,
+    plan: string = 'free',
+    role: string = ''
+  ): Promise<{
+    allowed: boolean;
+    reason?: string;
+    usage?: {
+      dailyUsed: number;
+      dailyLimit: number;
+      monthlyUsed: number;
+      monthlyLimit: number;
+    };
+  }> {
+    // 🔥 ADMIN MODE - ALWAYS ALLOW
+    console.log('[TokenLimit] ⚠️ TOKEN LIMITS DISABLED - Admin mode');
+    return {
+      allowed: true,
+      reason: 'Token limits disabled (Admin mode)',
+      usage: {
+        dailyUsed: 0,
+        dailyLimit: 999999,
+        monthlyUsed: 0,
+        monthlyLimit: 999999
       }
-      
-      // PREMIUM CHECK: All non-free plans are premium (monthly/yearly/lifetime)
-      const normalizedPlan = (userPlan || "free").toLowerCase().trim();
-      const isPremium = !["free", ""].includes(normalizedPlan);
-      
-      if (isPremium) {
-        console.log("[TokenLimit] ✅ Premium user detected - higher limits applied");
-      }
-      
-      const usage = await this.getTokenUsage(userId);
-      
-      if (!usage) {
-        console.warn("[TokenLimit] Could not fetch token usage - allowing request with warning");
-        // If we can't fetch usage (likely due to DB issues), allow the request
-        // This prevents blocking the user when token tracking is temporarily unavailable
-        return { 
-          allowed: true, 
-          reason: "Token tracking temporarily unavailable",
-          usage: undefined 
-        };
-      }
-
-      const limits = this.getLimitsForPlan(userPlan);
-      
-      console.log("[TokenLimit] Current usage vs limits:", {
-        plan: normalizedPlan,
-        tokensUsedToday: usage.tokens_used_today,
-        dailyLimit: limits.daily,
-        tokensUsedMonth: usage.tokens_used_month,
-        monthlyLimit: limits.monthly,
-        requestedTokens,
-        wouldExceedDaily: usage.tokens_used_today + requestedTokens > limits.daily,
-        wouldExceedMonthly: usage.tokens_used_month + requestedTokens > limits.monthly
-      });
-
-      // Check daily limit
-      const wouldExceedDaily = usage.tokens_used_today + requestedTokens > limits.daily;
-      if (wouldExceedDaily) {
-        console.warn("[TokenLimit] ❌ Daily limit would be exceeded");
-        return {
-          allowed: false,
-          reason: `Daily token limit reached (${limits.daily} tokens for ${normalizedPlan} plan). Resets tomorrow.`,
-          usage
-        };
-      }
-
-      // Check monthly limit
-      const wouldExceedMonthly = usage.tokens_used_month + requestedTokens > limits.monthly;
-      if (wouldExceedMonthly) {
-        console.warn("[TokenLimit] ❌ Monthly limit would be exceeded");
-        return {
-          allowed: false,
-          reason: `Monthly token limit reached (${limits.monthly} tokens for ${normalizedPlan} plan). Resets next month.`,
-          usage
-        };
-      }
-
-      console.log("[TokenLimit] ✅ Token usage allowed");
-      return { allowed: true, usage };
-    } catch (error) {
-      console.error("[TokenLimit] Error in canUseTokens:", error);
-      // On error, allow the request to proceed with a warning
-      // This prevents blocking users when token tracking fails
-      return { 
-        allowed: true, 
-        reason: "Token tracking error - proceeding with caution",
-        usage: undefined 
-      };
-    }
+    };
   },
 
   /**
-   * Increment token usage after successful API call
+   * Increment token usage (DISABLED - No tracking)
    */
-  async incrementUsage(userId: string, tokensUsed: number): Promise<boolean> {
-    try {
-      // PERFORMANCE: Invalidate cache immediately to force refresh on next check
-      tokenCache.invalidate(userId);
-      
-      const usage = await this.getTokenUsage(userId);
-      if (!usage) return false;
-
-      const { error } = await supabase
-        .from("user_token_usage")
-        .update({
-          tokens_used_today: usage.tokens_used_today + tokensUsed,
-          tokens_used_month: usage.tokens_used_month + tokensUsed,
-          updated_at: new Date().toISOString()
-        })
-        .eq("user_id", userId);
-
-      if (error) throw error;
-
-      return true;
-    } catch (error) {
-      console.error("[TokenLimit] Error incrementing usage:", error);
-      return false;
-    }
+  async incrementUsage(userId: string, tokensUsed: number): Promise<void> {
+    console.log('[TokenLimit] ⚠️ TOKEN TRACKING DISABLED - Admin mode');
+    // No-op - tracking disabled
+    return;
   },
 
   /**
