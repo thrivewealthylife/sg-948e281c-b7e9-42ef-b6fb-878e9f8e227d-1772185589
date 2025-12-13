@@ -104,26 +104,6 @@ export class VoiceCoachOrchestrator {
     }
   }
 
-  /**
-   * 🎯 NEW: Get voice persona ID based on language and gender
-   */
-  private getVoicePersonaId(language: SupportedLanguage, gender: "male" | "female"): string {
-    // Map language + gender to voice persona
-    const voiceMap: Record<string, string> = {
-      'en-female': 'sarah-calm',
-      'en-male': 'marcus-energetic',
-      'fr-male': 'amelie-calm-fr',
-      'fr-female': 'amelie-calm-fr',
-      'es-female': 'sofia-warm-es',
-      'es-male': 'sofia-warm-es',
-      'ar-female': 'layla-warm-ar',
-      'ar-male': 'layla-warm-ar',
-    };
-    
-    const key = `${language}-${gender}`;
-    return voiceMap[key] || 'sarah-calm';
-  }
-
   private setupEventListeners(): void {
     voiceEventBus.on("ai.completed", async ({ fullText }: { fullText: string }) => {
       console.log("[Orchestrator] 🎤 AI completed, TTS should auto-start via ai.chunk events");
@@ -262,13 +242,7 @@ export class VoiceCoachOrchestrator {
     aiResponseService.setLanguage(language);
     transcriptionService.setLanguage(language);
     
-    // 🎯 FIX: Update voice persona when language changes
-    const voicePersonaId = this.getVoicePersonaId(language, this.currentGender);
-    voiceSelectionService.switchVoice(voicePersonaId);
-    const persona = voiceSelectionService.getCurrentPersona();
-    ttsStreamingService.setVoiceId(persona.voiceId);
-    
-    console.log("[Orchestrator] 🌍 Language set to:", language, "with voice:", persona.name);
+    console.log("[Orchestrator] 🌍 Language set to:", language);
   }
 
   getCurrentLanguage(): SupportedLanguage {
@@ -279,13 +253,7 @@ export class VoiceCoachOrchestrator {
     this.currentGender = gender;
     voiceEventBus.emit("gender.changed", { gender });
     
-    // 🎯 FIX: Update voice persona when gender changes
-    const voicePersonaId = this.getVoicePersonaId(this.currentLanguage, gender);
-    voiceSelectionService.switchVoice(voicePersonaId);
-    const persona = voiceSelectionService.getCurrentPersona();
-    ttsStreamingService.setVoiceId(persona.voiceId);
-    
-    console.log("[Orchestrator] 🎭 Gender set to:", gender, "with voice:", persona.name);
+    console.log("[Orchestrator] 🎭 Gender set to:", gender);
   }
 
   async setContext(context: string): Promise<void> {

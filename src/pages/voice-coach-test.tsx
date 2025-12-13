@@ -58,7 +58,7 @@ export default function VoiceCoachTestPage() {
               <li><strong>Emotion Detection:</strong> Speak with different emotions (stressed, excited, calm) and watch the emotion badge update</li>
               <li><strong>Language Switching:</strong> Start in English, then switch to French/Spanish in settings</li>
               <li><strong>Pillar Auto-Switch:</strong> Talk about meditation (triggers Mind Mastery) or goals (triggers Opportunity Alignment)</li>
-              <li><strong>Voice Personas:</strong> Switch between calm Sarah, energetic Marcus, or warm Emma in settings</li>
+              <li><strong>Voice Personas:</strong> Switch between different voices configured in admin voice management</li>
             </ul>
           </div>
         </div>

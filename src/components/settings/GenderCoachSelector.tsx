@@ -10,7 +10,7 @@ interface GenderCoachSelectorProps {
 export function GenderCoachSelector({ value, onChange }: GenderCoachSelectorProps) {
   return (
     <div className="space-y-3">
-      <Label className="text-sm font-semibold">Choose Your Coach</Label>
+      <Label className="text-sm font-semibold">Choose Coach Gender</Label>
       
       <RadioGroup value={value} onValueChange={onChange as (value: string) => void}>
         {/* Male Coach Option */}
@@ -24,9 +24,9 @@ export function GenderCoachSelector({ value, onChange }: GenderCoachSelectorProp
               <User className="w-6 h-6 text-blue-600 dark:text-blue-400" />
             </div>
             <div className="flex-1">
-              <p className="font-medium">Marcus</p>
+              <p className="font-medium">Male Coach</p>
               <p className="text-xs text-muted-foreground">
-                Energetic & Motivating
+                Select male voice
               </p>
             </div>
           </Label>
@@ -43,9 +43,9 @@ export function GenderCoachSelector({ value, onChange }: GenderCoachSelectorProp
               <UserRound className="w-6 h-6 text-purple-600 dark:text-purple-400" />
             </div>
             <div className="flex-1">
-              <p className="font-medium">Sarah</p>
+              <p className="font-medium">Female Coach</p>
               <p className="text-xs text-muted-foreground">
-                Calm & Reassuring
+                Select female voice
               </p>
             </div>
           </Label>
@@ -53,7 +53,7 @@ export function GenderCoachSelector({ value, onChange }: GenderCoachSelectorProp
       </RadioGroup>
 
       <p className="text-xs text-muted-foreground mt-2">
-        Your coach's voice and personality will adapt to your selection.
+        Specific voice will be selected based on your language preference.
       </p>
     </div>
   );

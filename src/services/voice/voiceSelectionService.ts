@@ -112,25 +112,15 @@ function getFallbackVoices(): Record<string, VoicePersona> {
   console.log('[Voice Selection] 🔄 Using fallback voices');
   
   return {
-    'sarah-calm': {
-      id: 'sarah-calm',
-      name: 'Sarah',
-      description: 'Calm and reassuring voice',
+    'en-female-sarah': {
+      id: 'en-female-sarah',
+      name: 'Sarah (Fallback)',
+      description: 'Default fallback voice',
       voiceId: 'EXAVITQu4vr4xnSDxMaL',
       gender: 'female',
       language: 'en',
       tone: 'calm',
-      use_case: ['meditation', 'stress-relief'],
-    },
-    'marcus-energetic': {
-      id: 'marcus-energetic',
-      name: 'Marcus',
-      description: 'Energetic and motivating voice',
-      voiceId: '21m00Tcm4TlvDq8ikWAM',
-      gender: 'male',
-      language: 'en',
-      tone: 'energetic',
-      use_case: ['motivation', 'morning-routine'],
+      use_case: ['general'],
     }
   };
 }
