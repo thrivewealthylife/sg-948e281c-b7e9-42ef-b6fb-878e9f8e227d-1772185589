@@ -82,6 +82,23 @@ export default function AICoachPage() {
   // 🎯 NEW: Track selected voice name for UI
   const [currentVoiceName, setCurrentVoiceName] = useState<string>('AI Coach');
 
+  // Missing state variables
+  const [tokenUsage, setTokenUsage] = useState<{
+    dailyUsed: number;
+    dailyLimit: number;
+    monthlyUsed: number;
+    monthlyLimit: number;
+    plan: string;
+  } | null>(null);
+  
+  const [selectedVoicePersonaId, setSelectedVoicePersonaId] = useState<string>('');
+  
+  // Meditation states
+  const [showMeditationPicker, setShowMeditationPicker] = useState(false);
+  const [meditationOptions, setMeditationOptions] = useState<MeditationItem[]>([]);
+  const [meditationReasoning, setMeditationReasoning] = useState<string>('');
+  const [playingMeditation, setPlayingMeditation] = useState<MeditationItem | null>(null);
+
   const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
