@@ -80,7 +80,7 @@ export class AIResponseService {
     console.log('[AI Voice] 📝 ========== TRANSCRIPTION RECEIVED ==========');
     console.log('[AI Voice] 📝 Text:', text);
     console.log('[AI Voice] 🌍 Language:', language);
-    console.log('[AI Voice] 🔍 Current state:', {
+    console.log('[AI Voice] 🔍 Current state BEFORE GATE:', {
       isEnabled: this.isEnabled,
       isProcessing: this.isProcessing,
       hasUserId: !!this.userId,
@@ -93,16 +93,7 @@ export class AIResponseService {
       console.log('[AI Voice] 🌍 Language updated:', language);
     }
 
-    if (!this.isEnabled || this.currentMode !== 'full-conversation') {
-      console.log('[AI Voice] ⏭️ BLOCKED: AI responses not enabled (mode is not full-conversation)');
-      return;
-    }
-
-    if (this.isProcessing) {
-      console.warn('[AI Voice] ⏭️ BLOCKED: Already processing another request');
-      return;
-    }
-
+    // HARD BLOCKS: these are genuine invalid states
     if (!this.userId) {
       console.error('[AI Voice] ❌ BLOCKED: No user ID set');
       return;
@@ -115,6 +106,21 @@ export class AIResponseService {
 
     if (text.trim().length < 3) {
       console.log('[AI Voice] ⏭️ BLOCKED: Transcription too short (likely noise)');
+      return;
+    }
+
+    if (this.isProcessing) {
+      console.warn('[AI Voice] ⏭️ BLOCKED: Already processing another request');
+      return;
+    }
+
+    // SOFT GATE: in full-conversation we ALWAYS allow, even if isEnabled somehow false
+    if (this.currentMode !== 'full-conversation') {
+      console.log('[AI Voice] ⏭️ BLOCKED BY MODE:', {
+        mode: this.currentMode,
+        isEnabled: this.isEnabled,
+        reason: 'Not in full-conversation mode'
+      });
       return;
     }
 
@@ -142,6 +148,7 @@ export class AIResponseService {
         }
       );
 
+      // Fallback: if streaming produced nothing, use non-streaming response
       if (!streamedText && response.message) {
         streamedText = response.message;
         voiceEventBus.emit('ai.chunk', { text: streamedText, isComplete: false });
