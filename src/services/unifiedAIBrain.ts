@@ -134,6 +134,7 @@ class UnifiedAIBrain {
       onExerciseComplete?: (exerciseType: CoachingTask) => void;
       onVoiceContextChange?: (context: string) => void;
       language?: "en" | "fr" | "es" | "ar";
+      skipTaskDetection?: boolean; // 🎯 NEW: Allow bypassing task detection
     }
   ): Promise<AIBrainResponse> {
     try {
@@ -189,6 +190,87 @@ class UnifiedAIBrain {
         };
       }
 
+      // 🎯 NEW: Check if we should skip task detection (default for text chat)
+      const shouldSkipDetection = options?.skipTaskDetection ?? false;
+
+      if (shouldSkipDetection) {
+        console.log('[AIBrain] 💬 Skipping task detection - direct conversation mode');
+        
+        // Go straight to conversation - no task detection, no routing complexity
+        const userContext: UserContext = {
+          userId: memoryContext.userId,
+          userName: memoryContext.userProfile?.name ?? "there",
+          primaryFocus: memoryContext.userProfile?.primaryFocus,
+          goals: memoryContext.userProfile?.goals,
+          currentStreak: memoryContext.userProfile?.currentStreak,
+          coachingTone: (memoryContext.userProfile?.preferences as Record<string, unknown> | undefined)?.[
+            "coachingTone"
+          ] as string | undefined,
+        };
+
+        const history = memoryContext.conversationHistory;
+
+        let responseMessage = '';
+        
+        if (options?.useStreaming && options.onChunk) {
+          await openAiService.sendMessageStream(
+            message,
+            userContext,
+            history,
+            options.onChunk,
+            {
+              temperature: options?.temperature ?? 0.7,
+              pillarSlug: options?.pillarSlug,
+            }
+          );
+          // For streaming, we need to wait for completion
+          // The response will be built up through onChunk callbacks
+          responseMessage = "Streaming response completed";
+        } else {
+          const response = await openAiService.sendMessage(
+            message,
+            userContext,
+            history,
+            {
+              temperature: options?.temperature ?? 0.7,
+              pillarSlug: options?.pillarSlug,
+            }
+          );
+          responseMessage = response.message;
+        }
+
+        await this.updateMemory(memoryContext, message, responseMessage, 'general_chat');
+
+        const actualTokensUsed = inputTokens + estimateTokenCount(responseMessage);
+        tokenLimitService.incrementUsage(userId, actualTokensUsed).catch((err: unknown) => {
+          console.error("[AIBrain] Failed to track token usage:", err);
+        });
+
+        await this.logInteraction(userId, message, {
+          message: responseMessage,
+          task: 'general_chat',
+          confidence: 1,
+        }, {
+          task: 'general_chat',
+          confidence: 1,
+          requiresGrounding: false,
+          reasoning: 'Direct conversation - task detection skipped'
+        });
+
+        return {
+          message: responseMessage,
+          task: 'general_chat',
+          confidence: 1,
+          metadata: {
+            directConversation: true,
+            taskDetectionSkipped: true,
+          },
+        };
+      }
+
+      // 🎯 Original flow: Task detection enabled (for voice coach, etc.)
+      console.log('[AIBrain] 🔍 Task detection enabled - analyzing intent');
+
       // 🎯 NEW: Check if we're waiting for practice confirmation
       if (memoryContext.awaitingPracticeConfirmation) {
         const confirmation = this.detectUserConfirmation(message);
@@ -198,16 +280,12 @@ class UnifiedAIBrain {
           const confirmedTask = memoryContext.awaitingPracticeConfirmation.suggestedTask;
           memoryContext.awaitingPracticeConfirmation = undefined;
           
-          // Force route to confirmed task
-          // We create a new options object to avoid mutating the parameter directly if it was readonly
-          // and to ensure forceTask is applied.
           const newOptions = { ...options, forceTask: confirmedTask };
           return this.executeTask(message, memoryContext, newOptions, userId, inputTokens, tokenCheck);
         } else if (confirmation === 'no') {
           console.log('[AIBrain] ❌ User declined practice - staying conversational');
           memoryContext.awaitingPracticeConfirmation = undefined;
           
-          // Stay in general chat
           const response = await this.routeToHandler(message, memoryContext, {
             task: 'general_chat',
             confidence: 1,
@@ -225,7 +303,6 @@ class UnifiedAIBrain {
           
           return response;
         }
-        // If unclear response, let it continue to normal flow (detectTask will likely classify as general_chat or verify again)
       }
 
       return this.executeTask(message, memoryContext, options, userId, inputTokens, tokenCheck);
