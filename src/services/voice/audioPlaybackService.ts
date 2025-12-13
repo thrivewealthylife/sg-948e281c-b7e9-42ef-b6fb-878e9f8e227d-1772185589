@@ -19,12 +19,16 @@ export class AudioPlaybackService {
   private nextIndex: number = 0;
 
   constructor() {
+    console.log('[AudioPlayback] 🎧 ========== SERVICE INITIALIZED ==========');
+    
     // Listen for audio chunks
     voiceEventBus.on('tts.chunk', this.handleAudioChunk.bind(this));
     
     // Listen for playback controls
     voiceEventBus.on('playback.stopped', this.handleStop.bind(this));
     voiceEventBus.on('ai.interrupted', this.handleInterruption.bind(this));
+    
+    console.log('[AudioPlayback] 🎧 Event listeners attached');
   }
 
   /**
@@ -33,24 +37,27 @@ export class AudioPlaybackService {
   private async handleAudioChunk(audioBuffer: ArrayBuffer): Promise<void> {
     console.log('[AudioPlayback] 🎵 ========== AUDIO CHUNK RECEIVED ==========');
     console.log('[AudioPlayback] 🎵 Buffer size:', audioBuffer.byteLength, 'bytes');
-    console.log('[AudioPlayback] 🎵 Current queue length:', this.audioQueue.length);
+    console.log('[AudioPlayback] 🎵 Buffer size (KB):', (audioBuffer.byteLength / 1024).toFixed(2), 'KB');
+    console.log('[AudioPlayback] 🎵 Current queue length BEFORE add:', this.audioQueue.length);
     console.log('[AudioPlayback] 🎵 Is playing:', this.isPlaying);
     console.log('[AudioPlayback] 🎵 Is paused:', this.isPaused);
     
     // Add to queue
-    this.audioQueue.push({
+    const item = {
       buffer: audioBuffer,
       index: this.nextIndex++,
-    });
+    };
+    this.audioQueue.push(item);
 
-    console.log('[AudioPlayback] 🎵 Added to queue, new length:', this.audioQueue.length);
+    console.log('[AudioPlayback] 🎵 ✅ Added to queue! Index:', item.index);
+    console.log('[AudioPlayback] 🎵 Queue length AFTER add:', this.audioQueue.length);
 
     // Start playback if not already playing
     if (!this.isPlaying && !this.isPaused) {
-      console.log('[AudioPlayback] 🎵 Starting playback...');
+      console.log('[AudioPlayback] 🎵 🚀 Starting playback NOW...');
       await this.playQueue();
     } else {
-      console.log('[AudioPlayback] 🎵 Already playing or paused, queued for later');
+      console.log('[AudioPlayback] 🎵 ⏸️ Already playing/paused, audio queued for later');
     }
   }
 
@@ -60,54 +67,58 @@ export class AudioPlaybackService {
   private async playQueue(): Promise<void> {
     console.log('[AudioPlayback] 🎬 ========== PLAY QUEUE CALLED ==========');
     console.log('[AudioPlayback] 🎬 Queue length:', this.audioQueue.length);
-    console.log('[AudioPlayback] 🎬 Is playing:', this.isPlaying);
-    console.log('[AudioPlayback] 🎬 Is paused:', this.isPaused);
+    console.log('[AudioPlayback] 🎬 Is playing flag:', this.isPlaying);
+    console.log('[AudioPlayback] 🎬 Is paused flag:', this.isPaused);
     
     if (this.audioQueue.length === 0) {
-      console.log('[AudioPlayback] 🎬 Queue empty, ending playback');
+      console.log('[AudioPlayback] 🎬 ❌ Queue empty, stopping');
       this.isPlaying = false;
       voiceEventBus.emit('playback.ended');
       return;
     }
 
     this.isPlaying = true;
+    console.log('[AudioPlayback] 🎬 ✅ Set isPlaying = true');
+    
     voiceEventBus.emit('playback.started');
-    console.log('[AudioPlayback] 🎬 Playback started event emitted');
+    console.log('[AudioPlayback] 🎬 ✅ Emitted playback.started event');
 
     try {
       // Initialize audio context if needed
       if (!this.audioContext) {
-        console.log('[AudioPlayback] 🎧 Creating new AudioContext...');
+        console.log('[AudioPlayback] 🎧 Creating NEW AudioContext...');
         this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-        console.log('[AudioPlayback] 🎧 AudioContext created, state:', this.audioContext.state);
+        console.log('[AudioPlayback] 🎧 ✅ AudioContext created! State:', this.audioContext.state);
       }
 
       // Resume context if suspended (for iOS/Safari)
       if (this.audioContext.state === 'suspended') {
-        console.log('[AudioPlayback] 🎧 AudioContext suspended, resuming...');
+        console.log('[AudioPlayback] 🎧 AudioContext SUSPENDED, resuming...');
         await this.audioContext.resume();
-        console.log('[AudioPlayback] 🎧 AudioContext resumed, new state:', this.audioContext.state);
+        console.log('[AudioPlayback] 🎧 ✅ AudioContext resumed! New state:', this.audioContext.state);
       }
 
-      console.log('[AudioPlayback] 🔄 Starting queue processing loop...');
+      console.log('[AudioPlayback] 🔄 ========== STARTING QUEUE LOOP ==========');
       let chunkCount = 0;
       
       while (this.audioQueue.length > 0 && !this.isPaused) {
         chunkCount++;
         const item = this.audioQueue.shift()!;
 
-        console.log(`[AudioPlayback] 🎵 Processing chunk ${chunkCount}/${chunkCount + this.audioQueue.length}`);
-        console.log(`[AudioPlayback] 🎵 Chunk index: ${item.index}, buffer size: ${item.buffer.byteLength} bytes`);
+        console.log(`[AudioPlayback] 🎵 ========== PROCESSING CHUNK ${chunkCount} ==========`);
+        console.log(`[AudioPlayback] 🎵 Chunk index: ${item.index}`);
+        console.log(`[AudioPlayback] 🎵 Buffer size: ${item.buffer.byteLength} bytes`);
+        console.log(`[AudioPlayback] 🎵 Remaining in queue: ${this.audioQueue.length}`);
 
         try {
-          console.log('[AudioPlayback] 🔊 Decoding audio data...');
+          console.log('[AudioPlayback] 🔊 Calling decodeAudioData...');
           
           // Decode audio data
           const decodedBuffer = await this.audioContext.decodeAudioData(
             item.buffer.slice(0) // Clone buffer to avoid detached ArrayBuffer errors
           );
 
-          console.log('[AudioPlayback] ✅ Audio decoded successfully');
+          console.log('[AudioPlayback] ✅ Audio DECODED successfully!');
           console.log('[AudioPlayback] 🎵 Duration:', decodedBuffer.duration.toFixed(2), 'seconds');
           console.log('[AudioPlayback] 🎵 Sample rate:', decodedBuffer.sampleRate, 'Hz');
           console.log('[AudioPlayback] 🎵 Channels:', decodedBuffer.numberOfChannels);
@@ -120,37 +131,49 @@ export class AudioPlaybackService {
           this.currentSource = source;
 
           voiceEventBus.emit('playback.chunk.started', { chunkIndex: item.index });
-          console.log('[AudioPlayback] ▶️ Starting audio playback NOW...');
+          console.log('[AudioPlayback] ▶️ ========== STARTING AUDIO PLAYBACK ==========');
+          console.log('[AudioPlayback] ▶️ Expected duration:', decodedBuffer.duration.toFixed(2), 'seconds');
+          console.log('[AudioPlayback] ▶️ Starting at time:', Date.now());
 
           // Wait for audio to finish
           await new Promise<void>((resolve, reject) => {
             source.onended = () => {
-              console.log('[AudioPlayback] ⏹️ Audio chunk finished playing');
+              const endTime = Date.now();
+              console.log('[AudioPlayback] ⏹️ Audio chunk ENDED');
+              console.log('[AudioPlayback] ⏹️ Ended at time:', endTime);
               voiceEventBus.emit('playback.chunk.ended', { chunkIndex: item.index });
               resolve();
             };
 
-            const startTime = Date.now();
-            source.start(0);
-            console.log('[AudioPlayback] ⏱️ Audio started at', startTime);
-            console.log('[AudioPlayback] ⏱️ Expected to finish in', decodedBuffer.duration.toFixed(2), 'seconds');
+            source.onerror = (error) => {
+              console.error('[AudioPlayback] ❌ Source ERROR:', error);
+              reject(error);
+            };
+
+            try {
+              source.start(0);
+              console.log('[AudioPlayback] ✅ source.start(0) called successfully');
+            } catch (startError) {
+              console.error('[AudioPlayback] ❌ source.start() FAILED:', startError);
+              reject(startError);
+            }
           });
 
           this.currentSource = null;
-          console.log('[AudioPlayback] ✅ Chunk playback complete');
+          console.log('[AudioPlayback] ✅ Chunk playback COMPLETE');
+          
         } catch (error) {
-          console.error('[AudioPlayback] ❌ Error playing chunk:', error);
-          console.error('[AudioPlayback] ❌ Error details:', {
-            message: error instanceof Error ? error.message : 'Unknown error',
-            bufferSize: item.buffer.byteLength,
-            chunkIndex: item.index
-          });
+          console.error('[AudioPlayback] ❌ ========== ERROR PLAYING CHUNK ==========');
+          console.error('[AudioPlayback] ❌ Error:', error);
+          console.error('[AudioPlayback] ❌ Error name:', (error as Error)?.name);
+          console.error('[AudioPlayback] ❌ Error message:', (error as Error)?.message);
+          console.error('[AudioPlayback] ❌ Buffer size was:', item.buffer.byteLength);
           voiceEventBus.emit('playback.error', error as Error);
         }
       }
 
-      console.log('[AudioPlayback] 🔄 Queue processing loop finished');
-      console.log('[AudioPlayback] 🔄 Remaining items in queue:', this.audioQueue.length);
+      console.log('[AudioPlayback] 🔄 ========== QUEUE LOOP FINISHED ==========');
+      console.log('[AudioPlayback] 🔄 Remaining items:', this.audioQueue.length);
 
       // Check if there are more items in queue
       if (this.audioQueue.length > 0) {
@@ -161,9 +184,11 @@ export class AudioPlaybackService {
         this.isPlaying = false;
         voiceEventBus.emit('playback.ended');
       }
+      
     } catch (error) {
+      console.error('[AudioPlayback] ❌ ========== FATAL ERROR ==========');
       console.error('[AudioPlayback] ❌ Fatal error in playQueue:', error);
-      console.error('[AudioPlayback] ❌ Error stack:', error instanceof Error ? error.stack : 'No stack');
+      console.error('[AudioPlayback] ❌ Stack:', (error as Error)?.stack);
       this.isPlaying = false;
       voiceEventBus.emit('playback.error', error as Error);
     }
@@ -173,15 +198,18 @@ export class AudioPlaybackService {
    * Pause playback
    */
   pause(): void {
+    console.log('[AudioPlayback] ⏸️ PAUSE called');
     if (this.isPlaying && !this.isPaused) {
       this.isPaused = true;
       
       if (this.currentSource) {
+        console.log('[AudioPlayback] ⏸️ Stopping current source');
         this.currentSource.stop();
         this.currentSource = null;
       }
 
       voiceEventBus.emit('playback.paused');
+      console.log('[AudioPlayback] ⏸️ Paused');
     }
   }
 
@@ -189,10 +217,12 @@ export class AudioPlaybackService {
    * Resume playback
    */
   async resume(): Promise<void> {
+    console.log('[AudioPlayback] ▶️ RESUME called');
     if (this.isPaused) {
       this.isPaused = false;
       voiceEventBus.emit('playback.resumed');
       await this.playQueue();
+      console.log('[AudioPlayback] ▶️ Resumed');
     }
   }
 
@@ -200,6 +230,7 @@ export class AudioPlaybackService {
    * Stop playback immediately (public method)
    */
   stop(): void {
+    console.log('[AudioPlayback] 🛑 STOP (public) called');
     this.handleStop();
     voiceEventBus.emit('playback.stopped');
   }
@@ -208,7 +239,7 @@ export class AudioPlaybackService {
    * Stop playback and clear queue
    */
   private handleStop(): void {
-    console.log('[AudioPlayback] 🛑 ========== STOP CALLED ==========');
+    console.log('[AudioPlayback] 🛑 ========== HANDLE STOP ==========');
     console.log('[AudioPlayback] 🛑 Was playing:', this.isPlaying);
     console.log('[AudioPlayback] 🛑 Queue had:', this.audioQueue.length, 'items');
     
@@ -218,7 +249,11 @@ export class AudioPlaybackService {
 
     if (this.currentSource) {
       console.log('[AudioPlayback] 🛑 Stopping current audio source');
-      this.currentSource.stop();
+      try {
+        this.currentSource.stop();
+      } catch (e) {
+        console.log('[AudioPlayback] 🛑 Source already stopped');
+      }
       this.currentSource = null;
     }
     
@@ -229,6 +264,7 @@ export class AudioPlaybackService {
    * Handle interruption (user speaks while AI is playing)
    */
   private handleInterruption(): void {
+    console.log('[AudioPlayback] ⚠️ INTERRUPTION detected');
     this.handleStop();
     voiceEventBus.emit('tts.cancelled');
   }
@@ -258,6 +294,7 @@ export class AudioPlaybackService {
    * Cleanup resources
    */
   cleanup(): void {
+    console.log('[AudioPlayback] 🧹 CLEANUP called');
     this.handleStop();
     
     if (this.audioContext) {
@@ -268,6 +305,8 @@ export class AudioPlaybackService {
     voiceEventBus.off('tts.chunk', this.handleAudioChunk.bind(this));
     voiceEventBus.off('playback.stopped', this.handleStop.bind(this));
     voiceEventBus.off('ai.interrupted', this.handleInterruption.bind(this));
+    
+    console.log('[AudioPlayback] 🧹 Cleanup complete');
   }
 }
 
