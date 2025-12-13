@@ -165,6 +165,11 @@ export function LiveConversationMode({
           <p className="text-2xl font-medium text-white mb-2">
             {statusMessages[voiceStatus]}
           </p>
+          {voiceStatus === "listening" && (
+            <p className="text-sm text-slate-400 mt-2">
+              Speak naturally - I'm listening
+            </p>
+          )}
           <p className="text-lg text-slate-400">{formatDuration(duration)}</p>
         </motion.div>
 

@@ -97,57 +97,27 @@ export class VoiceCoachOrchestrator {
     console.log("[Orchestrator] 👋 Playing welcome message:", welcomeMessage);
 
     try {
-      voiceEventBus.emit("ai.thinking");
-      await new Promise((resolve) => setTimeout(resolve, 100));
-
-      voiceEventBus.emit("ai.chunk", { text: welcomeMessage, isComplete: true });
-
-      console.log("[Orchestrator] ⏳ Waiting for welcome playback to complete...");
-      await new Promise<void>((resolve) => {
-        let resolved = false;
-        const handlePlaybackEnded = () => {
-          if (!resolved) {
-            console.log("[Orchestrator] ✅ Welcome playback ended");
-            resolved = true;
-            voiceEventBus.off("playback.ended", handlePlaybackEnded);
-            resolve();
-          }
-        };
-        voiceEventBus.on("playback.ended", handlePlaybackEnded);
-        setTimeout(() => {
-          if (!resolved) {
-            console.log("[Orchestrator] ⏱️ Welcome playback timeout (10s)");
-            resolved = true;
-            voiceEventBus.off("playback.ended", handlePlaybackEnded);
-            resolve();
-          }
-        }, 10000);
-      });
-
-      console.log("[Orchestrator] 🎙️ ========== STARTING AUDIO CAPTURE ==========");
-      console.log("[Orchestrator] 🎙️ Current capture state BEFORE start:", {
-        isRecording: audioCaptureService.getIsRecording(),
-        state: audioCaptureService.getState()
-      });
+      // 🎯 FIX: Start audio capture FIRST, then play welcome message
+      console.log("[Orchestrator] 🎙️ Starting audio capture BEFORE welcome message...");
       
       try {
         await audioCaptureService.startRecording();
-        console.log("[Orchestrator] 🎙️ Audio capture start call completed");
+        console.log("[Orchestrator] 🎙️ Audio capture started successfully");
         
         // Verify capture actually started
-        await new Promise(resolve => setTimeout(resolve, 500));
-        const finalState = {
+        await new Promise(resolve => setTimeout(resolve, 300));
+        const captureState = {
           isRecording: audioCaptureService.getIsRecording(),
           state: audioCaptureService.getState()
         };
         
-        console.log("[Orchestrator] 🎙️ Current capture state AFTER start:", finalState);
+        console.log("[Orchestrator] 🎙️ Capture verification:", captureState);
         
-        if (!finalState.isRecording) {
+        if (!captureState.isRecording) {
           throw new Error("Audio capture failed to start - isRecording is still false");
         }
         
-        console.log("[Orchestrator] ✅ Full conversation mode active - ready for user input");
+        console.log("[Orchestrator] ✅ Capture verified - ready to listen");
       } catch (captureError) {
         console.error("[Orchestrator] ❌ Audio capture failed:", captureError);
         
@@ -158,14 +128,43 @@ export class VoiceCoachOrchestrator {
         voiceEventBus.emit("conversation.ended");
         voiceEventBus.emit("state.changed", { from: prev, to: "idle" });
         
-        // Emit user-friendly error
-        const errorMessage = captureError instanceof Error 
-          ? captureError.message 
-          : "Failed to start microphone. Please check permissions.";
-        
-        voiceEventBus.emit("audio.capture.error", new Error(errorMessage));
         throw captureError;
       }
+
+      // 🎯 FIX: Now play welcome message AFTER capture is ready
+      console.log("[Orchestrator] 🎤 Playing welcome message via TTS...");
+      voiceEventBus.emit("ai.thinking");
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      voiceEventBus.emit("ai.chunk", { text: welcomeMessage, isComplete: true });
+
+      console.log("[Orchestrator] ⏳ Waiting for welcome playback (max 8s)...");
+      await new Promise<void>((resolve) => {
+        let resolved = false;
+        const handlePlaybackEnded = () => {
+          if (!resolved) {
+            console.log("[Orchestrator] ✅ Welcome playback ended normally");
+            resolved = true;
+            voiceEventBus.off("playback.ended", handlePlaybackEnded);
+            resolve();
+          }
+        };
+        voiceEventBus.on("playback.ended", handlePlaybackEnded);
+        
+        // Shorter timeout - 8 seconds max
+        setTimeout(() => {
+          if (!resolved) {
+            console.log("[Orchestrator] ⏱️ Welcome playback timeout (8s) - continuing anyway");
+            resolved = true;
+            voiceEventBus.off("playback.ended", handlePlaybackEnded);
+            resolve();
+          }
+        }, 8000);
+      });
+
+      console.log("[Orchestrator] ✅ Welcome complete - full conversation mode active");
+      console.log("[Orchestrator] 👂 Now listening for user input...");
+      
     } catch (error) {
       console.error("[Orchestrator] ❌ Error starting conversation:", error);
       this.isConversationActive = false;

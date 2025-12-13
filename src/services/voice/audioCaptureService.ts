@@ -267,6 +267,24 @@ export class AudioCaptureService {
       minRecording: this.MIN_RECORDING_DURATION
     });
 
+    // 🎯 FIX: Add 3-second grace period before starting silence detection
+    console.log('[AudioCapture] ⏳ Grace period: 3 seconds before silence detection starts...');
+    
+    setTimeout(() => {
+      console.log('[AudioCapture] ✅ Grace period complete - now detecting silence');
+      this.runSilenceDetection();
+    }, 3000); // 3 second grace period
+  }
+
+  /**
+   * 🎯 NEW: Extracted silence detection loop
+   */
+  private runSilenceDetection(): void {
+    if (!this.analyser || !this.isRecording) {
+      console.log('[AudioCapture] Silence detection aborted - not recording');
+      return;
+    }
+
     let frameCount = 0;
 
     const checkSilence = () => {
