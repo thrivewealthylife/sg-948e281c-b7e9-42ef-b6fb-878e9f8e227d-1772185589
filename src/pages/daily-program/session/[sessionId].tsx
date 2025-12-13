@@ -197,7 +197,7 @@ export default function PipelineSessionPage() {
     
     try {
       console.log("[Journey Voice] Speaking with preferences:", ttsPreferences);
-      await hybridTtsService.speak(text, ttsPreferences, "meditation");
+      await hybridTtsService.speak(text, ttsPreferences, "general");
     } catch (error) {
       console.error("[Journey Voice] Error speaking message:", error);
     }

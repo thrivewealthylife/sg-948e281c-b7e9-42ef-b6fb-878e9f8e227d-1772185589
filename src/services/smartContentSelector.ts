@@ -166,7 +166,7 @@ class SmartContentSelector {
       ttsPrefs.language = result.source.language;
       
       // Speak with meditation context
-      await hybridTtsService.speak(result.ttsText, ttsPrefs, 'meditation');
+      await hybridTtsService.speak(result.ttsText, ttsPrefs, 'general');
     } else if (result.audioUrl) {
       // Audio URL will be used by ImmersiveMediaPlayer
       console.log('[SmartContent] Audio URL ready:', result.audioUrl);

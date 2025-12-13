@@ -109,8 +109,7 @@ export function AudioPreview({
 
       const blob = await hybridTtsService.generateAudio(
         text,
-        preferences,
-        contentType
+        preferences
       );
 
       setAudioBlob(blob);
