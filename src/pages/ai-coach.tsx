@@ -806,13 +806,25 @@ export default function AICoachPage() {
                 const newMessages = [...prev];
                 const lastMsg = newMessages[newMessages.length - 1];
                 if (lastMsg.role === "assistant") {
-                  lastMsg.content = chunk;
+                  lastMsg.content += chunk;
                 }
                 return newMessages;
+              });
+              
+              // 🎯 FIX: Emit ai.chunk event so TTS service picks it up
+              voiceEventBus.emit('ai.chunk', { 
+                text: chunk, 
+                isComplete: false 
               });
             }
           }
         );
+        
+        // 🎯 FIX: Emit completion event
+        voiceEventBus.emit('ai.chunk', { 
+          text: '', 
+          isComplete: true 
+        });
         
         console.log("[AI Coach] ✅ Greeting processed and playing via TTS");
         setVoiceStatus("speaking");
