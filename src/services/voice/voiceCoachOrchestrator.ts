@@ -58,7 +58,6 @@ export class VoiceCoachOrchestrator {
           language: persona.language,
           tone: persona.tone,
         });
-        // Let TTS service handle ai.chunk events
         voiceEventBus.emit("ai.chunk", { text: fullText, isComplete: true });
       } catch (error) {
         console.error("[Orchestrator] ❌ TTS playback error:", error);
@@ -101,7 +100,6 @@ export class VoiceCoachOrchestrator {
       voiceEventBus.emit("ai.thinking");
       await new Promise((resolve) => setTimeout(resolve, 100));
 
-      // Send welcome through TTS pipeline
       voiceEventBus.emit("ai.chunk", { text: welcomeMessage, isComplete: true });
 
       console.log("[Orchestrator] ⏳ Waiting for welcome playback to complete...");
@@ -126,10 +124,48 @@ export class VoiceCoachOrchestrator {
         }, 10000);
       });
 
-      console.log("[Orchestrator] 🎙️ Starting audio capture...");
-      await audioCaptureService.startRecording();
-
-      console.log("[Orchestrator] ✅ Full conversation mode active - ready for user input");
+      console.log("[Orchestrator] 🎙️ ========== STARTING AUDIO CAPTURE ==========");
+      console.log("[Orchestrator] 🎙️ Current capture state BEFORE start:", {
+        isRecording: audioCaptureService.getIsRecording(),
+        state: audioCaptureService.getState()
+      });
+      
+      try {
+        await audioCaptureService.startRecording();
+        console.log("[Orchestrator] 🎙️ Audio capture start call completed");
+        
+        // Verify capture actually started
+        await new Promise(resolve => setTimeout(resolve, 500));
+        const finalState = {
+          isRecording: audioCaptureService.getIsRecording(),
+          state: audioCaptureService.getState()
+        };
+        
+        console.log("[Orchestrator] 🎙️ Current capture state AFTER start:", finalState);
+        
+        if (!finalState.isRecording) {
+          throw new Error("Audio capture failed to start - isRecording is still false");
+        }
+        
+        console.log("[Orchestrator] ✅ Full conversation mode active - ready for user input");
+      } catch (captureError) {
+        console.error("[Orchestrator] ❌ Audio capture failed:", captureError);
+        
+        // Clean up and propagate error
+        this.isConversationActive = false;
+        const prev = this.currentMode;
+        this.currentMode = "idle";
+        voiceEventBus.emit("conversation.ended");
+        voiceEventBus.emit("state.changed", { from: prev, to: "idle" });
+        
+        // Emit user-friendly error
+        const errorMessage = captureError instanceof Error 
+          ? captureError.message 
+          : "Failed to start microphone. Please check permissions.";
+        
+        voiceEventBus.emit("audio.capture.error", new Error(errorMessage));
+        throw captureError;
+      }
     } catch (error) {
       console.error("[Orchestrator] ❌ Error starting conversation:", error);
       this.isConversationActive = false;

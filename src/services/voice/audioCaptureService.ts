@@ -34,34 +34,66 @@ export class AudioCaptureService {
         this.cleanup();
       }
 
+      console.log('[AudioCapture] ========== STARTING RECORDING ==========');
+      console.log('[AudioCapture] Initial state:', {
+        hasMediaRecorder: !!this.mediaRecorder,
+        hasStream: !!this.stream,
+        isRecording: this.isRecording
+      });
+      
       console.log('[AudioCapture] Requesting microphone access...');
       
       // Request microphone access
-      this.stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
+      try {
+        this.stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          },
+        });
+        console.log('[AudioCapture] ✅ Microphone access granted');
+      } catch (micError) {
+        console.error('[AudioCapture] ❌ Microphone access DENIED:', micError);
+        throw new Error(`Microphone access denied: ${micError instanceof Error ? micError.message : 'Unknown error'}`);
+      }
 
-      console.log('[AudioCapture] Microphone access granted, creating MediaRecorder...');
+      console.log('[AudioCapture] Creating MediaRecorder...');
 
-      // ✅ Try to use a more compatible format
       const mimeType = this.getSupportedMimeType();
       console.log('[AudioCapture] Using MIME type:', mimeType);
 
-      // Create media recorder
-      this.mediaRecorder = new MediaRecorder(this.stream, {
-        mimeType: mimeType,
-      });
+      try {
+        this.mediaRecorder = new MediaRecorder(this.stream, {
+          mimeType: mimeType,
+        });
+        console.log('[AudioCapture] ✅ MediaRecorder created successfully');
+      } catch (recorderError) {
+        console.error('[AudioCapture] ❌ MediaRecorder creation failed:', recorderError);
+        // Clean up stream
+        if (this.stream) {
+          this.stream.getTracks().forEach(track => track.stop());
+          this.stream = null;
+        }
+        throw new Error(`Failed to create MediaRecorder: ${recorderError instanceof Error ? recorderError.message : 'Unknown error'}`);
+      }
 
       this.audioChunks = [];
+      
+      // Set recording flag BEFORE initializing VAD
       this.isRecording = true;
       this.recordingStartTime = Date.now();
+      
+      console.log('[AudioCapture] Recording flag set to TRUE');
 
-      // 🎯 NEW: Initialize Voice Activity Detection
-      await this.initializeVAD();
+      // Initialize Voice Activity Detection
+      try {
+        await this.initializeVAD();
+        console.log('[AudioCapture] ✅ VAD initialized');
+      } catch (vadError) {
+        console.warn('[AudioCapture] ⚠️ VAD initialization failed, continuing without it:', vadError);
+        // Continue without VAD - not critical
+      }
 
       // Handle data available
       this.mediaRecorder.ondataavailable = (event) => {
@@ -90,7 +122,6 @@ export class AudioCaptureService {
             return;
           }
 
-          // ✅ Use the same MIME type as recording
           const audioBlob = new Blob(this.audioChunks, { type: mimeType });
           console.log('[AudioCapture] Audio blob created:', audioBlob.size, 'bytes, type:', audioBlob.type);
           
@@ -109,7 +140,7 @@ export class AudioCaptureService {
           voiceEventBus.emit('audio.capture.stopped');
         } catch (error) {
           console.error('[AudioCapture] Error in onstop:', error);
-          this.isRecording = false; // Ensure flag is reset even on error
+          this.isRecording = false;
           voiceEventBus.emit('audio.capture.error', error as Error);
         }
       };
@@ -117,26 +148,58 @@ export class AudioCaptureService {
       // Handle errors
       this.mediaRecorder.onerror = (event) => {
         console.error('[AudioCapture] MediaRecorder error:', event);
+        this.isRecording = false;
         voiceEventBus.emit('audio.capture.error', new Error('MediaRecorder error'));
       };
 
       // Start recording
-      this.mediaRecorder.start();
-      console.log('[AudioCapture] ✅ Recording started');
+      console.log('[AudioCapture] Starting MediaRecorder...');
+      try {
+        this.mediaRecorder.start();
+        console.log('[AudioCapture] ✅ MediaRecorder.start() called successfully');
+      } catch (startError) {
+        console.error('[AudioCapture] ❌ MediaRecorder.start() failed:', startError);
+        this.isRecording = false;
+        throw new Error(`Failed to start recording: ${startError instanceof Error ? startError.message : 'Unknown error'}`);
+      }
+      
+      // Verify recording actually started
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      console.log('[AudioCapture] ✅ ========== RECORDING STARTED ==========');
+      console.log('[AudioCapture] Final state verification:', {
+        isRecording: this.isRecording,
+        mediaRecorderState: this.mediaRecorder?.state,
+        hasStream: !!this.stream,
+        streamActive: this.stream?.active,
+        trackCount: this.stream?.getTracks().length
+      });
+      
       voiceEventBus.emit('audio.capture.started');
       
-      // 🎯 NEW: Start silence detection
+      // Start silence detection
       this.startSilenceDetection();
       
-      // 🎯 NEW: Set max recording duration timeout
+      // Set max recording duration timeout
       this.maxDurationTimeout = setTimeout(() => {
         console.log('[AudioCapture] Max recording duration reached, auto-stopping...');
         this.stopRecording();
       }, this.MAX_RECORDING_DURATION);
       
     } catch (error) {
-      console.error('[AudioCapture] Failed to start recording:', error);
+      console.error('[AudioCapture] ❌ ========== RECORDING START FAILED ==========');
+      console.error('[AudioCapture] Error:', error);
       this.isRecording = false;
+      
+      // Clean up any partial state
+      if (this.stream) {
+        this.stream.getTracks().forEach(track => track.stop());
+        this.stream = null;
+      }
+      if (this.mediaRecorder) {
+        this.mediaRecorder = null;
+      }
+      
       voiceEventBus.emit('audio.capture.error', error as Error);
       throw error;
     }

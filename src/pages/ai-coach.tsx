@@ -725,14 +725,38 @@ export default function AICoachPage() {
 
     console.log("[AI Coach] 📞 Starting Live Mode...");
     setIsLiveMode(true);
+    setConnectionError(null);
+    
     try {
+      console.log("[AI Coach] 📞 Calling orchestrator.startConversation()...");
       await orchestratorRef.current.startConversation();
+      
+      console.log("[AI Coach] 📞 Conversation started, setting UI state...");
       setListening(true);
       setVoiceStatus("listening");
-      setConnectionError(null);
+      
+      console.log("[AI Coach] ✅ Live Mode fully activated");
     } catch (error) {
       console.error("[AI Coach] ❌ Failed to start live mode:", error);
-      setConnectionError(error instanceof Error ? error.message : "Could not access microphone. Please check permissions.");
+      
+      // Provide helpful error message
+      let errorMessage = "Could not start voice conversation. ";
+      
+      if (error instanceof Error) {
+        if (error.message.includes("permission") || error.message.includes("denied")) {
+          errorMessage += "Microphone access was denied. Please allow microphone access and try again.";
+        } else if (error.message.includes("not found") || error.message.includes("device")) {
+          errorMessage += "No microphone found. Please connect a microphone and try again.";
+        } else if (error.message.includes("failed to start")) {
+          errorMessage += "Microphone is busy or unavailable. Please close other apps using the microphone and try again.";
+        } else {
+          errorMessage += error.message;
+        }
+      } else {
+        errorMessage += "Please check your microphone settings and try again.";
+      }
+      
+      setConnectionError(errorMessage);
       setIsLiveMode(false);
       setListening(false);
       setVoiceStatus("idle");
