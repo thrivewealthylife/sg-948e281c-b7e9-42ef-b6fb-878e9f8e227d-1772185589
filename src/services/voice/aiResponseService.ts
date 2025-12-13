@@ -114,7 +114,6 @@ export class AIResponseService {
       return;
     }
 
-    // 🎯 FIX: Check mode directly - don't rely on isEnabled flag
     console.log('[AI Voice] 🔍 Mode check:', {
       currentMode: this.currentMode,
       isEnabled: this.isEnabled
@@ -128,7 +127,6 @@ export class AIResponseService {
       return;
     }
 
-    // 🎯 FIX: Override isEnabled check - if we're in full-conversation mode, we MUST process
     if (!this.isEnabled) {
       console.log('[AI Voice] ⚠️ isEnabled is false but currentMode is full-conversation - OVERRIDING');
       this.isEnabled = true;
@@ -144,6 +142,9 @@ export class AIResponseService {
       voiceEventBus.emit('ai.thinking');
 
       let streamedText = '';
+      let chunkCount = 0;
+      
+      console.log('[AI Voice] 🌊 Calling unifiedAIBrain.processMessage with streaming...');
       
       const response = await unifiedAIBrain.processMessage(
         text,
@@ -152,19 +153,30 @@ export class AIResponseService {
           useStreaming: true,
           language: this.currentLanguage,
           onChunk: (chunk: string) => {
+            chunkCount++;
             streamedText += chunk;
+            
+            // 🎯 FIX: Emit chunk with BOTH parameters for TTS
+            console.log(`[AI Voice] 📤 Emitting ai.chunk #${chunkCount}:`, chunk.substring(0, 30));
             voiceEventBus.emit('ai.chunk', { text: chunk, isComplete: false });
           }
         }
       );
 
+      console.log('[AI Voice] ✅ Streaming complete, total chunks:', chunkCount);
+
       // Fallback: if streaming produced nothing, use non-streaming response
       if (!streamedText && response.message) {
+        console.log('[AI Voice] ⚠️ No streamed text, using fallback response');
         streamedText = response.message;
         voiceEventBus.emit('ai.chunk', { text: streamedText, isComplete: false });
       }
 
+      // 🎯 FIX: Emit final completion chunk for TTS
+      console.log('[AI Voice] 🏁 Emitting final ai.chunk (isComplete: true)');
       voiceEventBus.emit('ai.chunk', { text: '', isComplete: true });
+      
+      console.log('[AI Voice] ✅ Emitting ai.completed with full text');
       voiceEventBus.emit('ai.completed', { fullText: streamedText || response.message });
 
       console.log('[AI Voice] ✅ Response complete');

@@ -16,11 +16,12 @@ import { ttsStreamingService } from "./ttsStreamingService";
 import { audioPlaybackService } from "./audioPlaybackService";
 import { emotionDetectionService } from "./emotionDetectionService";
 import { languageDetectionService, SupportedLanguage } from "./languageDetectionService";
-import { voiceSelectionService } from "./voiceSelectionService";
+import { voiceSelectionService, VOICE_PERSONAS } from "./voiceSelectionService";
 import { advancedPromptingService } from "./advancedPromptingService";
 import { micPermissionService } from "./micPermissionService";
 import { voiceEventBus } from "../voiceEventBus";
 import { unifiedAIBrain } from "../unifiedAIBrain";
+import { voiceConfigService } from "../voiceConfigService";
 
 type OrchestratorMode = "idle" | "full-conversation" | "transcription-only";
 
@@ -42,27 +43,59 @@ export class VoiceCoachOrchestrator {
 
   private async initialize(): Promise<void> {
     console.log("[Orchestrator] 🎬 Initializing services...");
+    
+    // 🎯 FIX: Initialize voice persona based on language and gender
+    const voicePersonaId = this.getVoicePersonaId(this.currentLanguage, this.currentGender);
+    console.log("[Orchestrator] 🎤 Setting voice persona:", voicePersonaId);
+    voiceSelectionService.switchVoice(voicePersonaId);
+    
+    // 🎯 FIX: Get voice ID and configure TTS
+    const persona = voiceSelectionService.getCurrentPersona();
+    console.log("[Orchestrator] 🎙️ Voice persona loaded:", {
+      id: persona.id,
+      name: persona.name,
+      voiceId: persona.voiceId,
+      language: persona.language,
+      gender: persona.gender
+    });
+    
+    // 🎯 FIX: Set voice ID in TTS service
+    ttsStreamingService.setVoiceId(persona.voiceId);
+    console.log("[Orchestrator] ✅ TTS configured with voice ID:", persona.voiceId);
+    
+    // 🎯 FIX: Set initial context settings for TTS
+    const contextSettings = await voiceConfigService.getContextSettings(this.currentContext);
+    ttsStreamingService.setContextSettings(contextSettings);
+    console.log("[Orchestrator] ✅ TTS context settings applied:", this.currentContext);
+    
     this.setupEventListeners();
     console.log("[Orchestrator] ✅ Initialized");
   }
 
+  /**
+   * 🎯 NEW: Get voice persona ID based on language and gender
+   */
+  private getVoicePersonaId(language: SupportedLanguage, gender: "male" | "female"): string {
+    // Map language + gender to voice persona
+    const voiceMap: Record<string, string> = {
+      'en-female': 'sarah-calm',
+      'en-male': 'marcus-energetic',
+      'fr-male': 'amelie-calm-fr',
+      'fr-female': 'amelie-calm-fr',
+      'es-female': 'sofia-warm-es',
+      'es-male': 'sofia-warm-es',
+      'ar-female': 'layla-warm-ar',
+      'ar-male': 'layla-warm-ar',
+    };
+    
+    const key = `${language}-${gender}`;
+    return voiceMap[key] || 'sarah-calm';
+  }
+
   private setupEventListeners(): void {
     voiceEventBus.on("ai.completed", async ({ fullText }: { fullText: string }) => {
-      console.log("[Orchestrator] 🎤 AI completed, starting TTS for:", fullText.substring(0, 50));
-      try {
-        const persona = voiceSelectionService.getCurrentPersona();
-        console.log("[Orchestrator] 🗣️ Using persona:", {
-          id: persona.id,
-          name: persona.name,
-          voiceId: persona.voiceId,
-          language: persona.language,
-          tone: persona.tone,
-        });
-        voiceEventBus.emit("ai.chunk", { text: fullText, isComplete: true });
-      } catch (error) {
-        console.error("[Orchestrator] ❌ TTS playback error:", error);
-        voiceEventBus.emit("tts.error", error as Error);
-      }
+      console.log("[Orchestrator] 🎤 AI completed, TTS should auto-start via ai.chunk events");
+      // TTS service listens to ai.chunk events directly - no need to trigger here
     });
 
     console.log("[Orchestrator] 🎧 Event listeners configured");
@@ -196,7 +229,14 @@ export class VoiceCoachOrchestrator {
     voiceEventBus.emit("language.changed", { language });
     aiResponseService.setLanguage(language);
     transcriptionService.setLanguage(language);
-    console.log("[Orchestrator] 🌍 Language set to:", language);
+    
+    // 🎯 FIX: Update voice persona when language changes
+    const voicePersonaId = this.getVoicePersonaId(language, this.currentGender);
+    voiceSelectionService.switchVoice(voicePersonaId);
+    const persona = voiceSelectionService.getCurrentPersona();
+    ttsStreamingService.setVoiceId(persona.voiceId);
+    
+    console.log("[Orchestrator] 🌍 Language set to:", language, "with voice:", persona.name);
   }
 
   getCurrentLanguage(): SupportedLanguage {
@@ -206,12 +246,24 @@ export class VoiceCoachOrchestrator {
   setGender(gender: "male" | "female"): void {
     this.currentGender = gender;
     voiceEventBus.emit("gender.changed", { gender });
-    console.log("[Orchestrator] 🎭 Gender set to:", gender);
+    
+    // 🎯 FIX: Update voice persona when gender changes
+    const voicePersonaId = this.getVoicePersonaId(this.currentLanguage, gender);
+    voiceSelectionService.switchVoice(voicePersonaId);
+    const persona = voiceSelectionService.getCurrentPersona();
+    ttsStreamingService.setVoiceId(persona.voiceId);
+    
+    console.log("[Orchestrator] 🎭 Gender set to:", gender, "with voice:", persona.name);
   }
 
   async setContext(context: string): Promise<void> {
     const previousContext = this.currentContext;
     this.currentContext = context;
+    
+    // 🎯 FIX: Update TTS context settings when context changes
+    const contextSettings = await voiceConfigService.getContextSettings(context);
+    ttsStreamingService.setContextSettings(contextSettings);
+    
     voiceEventBus.emit("pillar.switched", {
       context,
       previous: previousContext,

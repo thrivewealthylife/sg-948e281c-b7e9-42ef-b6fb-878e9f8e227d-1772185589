@@ -22,13 +22,13 @@ export class TTSStreamingService {
   private isProcessingQueue: boolean = false;
   
   // Voice configuration
-  private currentVoiceId: string = 'Atp5cNFg1Wj5gyKD7HWV'; // Sarah (English Female) - Updated fallback
+  private currentVoiceId: string = 'EXAVITQu4vr4xnSDxMaL'; // Sarah - Default fallback
   private contextSettings: TTSContextSettings = {
     id: 'default',
     context: 'general',
-    stability: 0.50,          // REDUCED: More natural variation
-    similarity_boost: 0.75,   // REDUCED: More natural flow
-    style: 0.40,              // INCREASED: More expressive (less robotic)
+    stability: 0.50,
+    similarity_boost: 0.75,
+    style: 0.40,
     speed: 1.0,
     use_speaker_boost: true,
     tone_instruction: 'Speak warmly and naturally, like a supportive friend having a conversation',
@@ -39,9 +39,13 @@ export class TTSStreamingService {
   constructor() {
     console.log('[TTS] 🎤 ========== TTS STREAMING SERVICE INITIALIZED ==========');
     console.log('[TTS] 📡 Subscribing to voice event bus...');
+    
+    // 🎯 FIX: Make sure we're listening to ai.chunk events
     voiceEventBus.on('ai.chunk', this.handleAIChunk.bind(this));
     voiceEventBus.on('tts.cancelled', this.handleCancellation.bind(this));
+    
     console.log('[TTS] ✅ Event subscriptions complete');
+    console.log('[TTS] 🎙️ Default voice ID:', this.currentVoiceId);
   }
 
   /**
@@ -79,12 +83,12 @@ export class TTSStreamingService {
     text: string;
     isComplete: boolean;
   }): Promise<void> {
-    console.log('[TTS] 📥 Received AI chunk:', {
-      textLength: text.length,
-      textPreview: text.substring(0, 50),
-      isComplete,
-      currentBufferSize: this.textBuffer.length
-    });
+    console.log('[TTS] 📥 ========== RECEIVED AI CHUNK ==========');
+    console.log('[TTS] 📥 Text length:', text.length);
+    console.log('[TTS] 📥 Text preview:', text.substring(0, 100));
+    console.log('[TTS] 📥 Is complete:', isComplete);
+    console.log('[TTS] 📥 Current buffer size:', this.textBuffer.length);
+    console.log('[TTS] 📥 Current voice ID:', this.currentVoiceId);
 
     this.textBuffer += text;
 
