@@ -1,29 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
 import { openAiService, ChatMessage, UserContext } from "./openAiService";
 import { tokenLimitService, estimateTokenCount, calculateMessageTokens } from "./tokenLimitService";
-import { meditationRecommenderService, type UserNeed } from "./meditationRecommenderService";
 
-export type CoachingTask =
-  | "meditation"
-  | "affirmation"
-  | "journaling"
-  | "innercise"
-  | "pillar_guidance"
-  | "wealth_alignment"
-  | "visualization"
-  | "general_chat"
-  | "course_question"
-  | "practice_recommendation"
-  | "breathing_exercise";
-
-export interface TaskDetectionResult {
-  task: CoachingTask;
-  confidence: number;
-  pillarSlug?: string;
-  requiresGrounding: boolean;
-  reasoning: string;
-  requiresConfirmation?: boolean; // 🎯 NEW: Flag when we should ask before acting
-}
+export type CoachingTask = "general_chat";
 
 export interface MemoryContext {
   userId: string;
@@ -48,28 +27,6 @@ export interface MemoryContext {
     timestamp: string;
     success: boolean;
   }[];
-  currentExercise?: {
-    type: CoachingTask;
-    startedAt: string;
-    isComplete: boolean;
-    awaitingFollowUp: boolean;
-  };
-  awaitingMeditationChoice?: {
-    availableMeditations: Array<{
-      id: string;
-      title: string;
-      duration: string;
-      category: string;
-      imageUrl?: string | null;
-    }>;
-    timestamp: string;
-    awaitingMoodResponse?: boolean;
-  };
-  // 🎯 NEW: Track when we've asked for practice confirmation
-  awaitingPracticeConfirmation?: {
-    suggestedTask: CoachingTask;
-    timestamp: string;
-  };
 }
 
 export interface AIBrainResponse {
@@ -80,45 +37,10 @@ export interface AIBrainResponse {
   suggestedActions?: string[];
   nextSteps?: string[];
   metadata?: Record<string, unknown>;
-  uiAction?: {
-    type: "show_meditation_picker" | "play_meditation" | "close_picker";
-    payload?: unknown;
-  };
 }
-
-const TASK_TO_VOICE_MODE: Record<CoachingTask, string> = {
-  general_chat: "conversation",
-  course_question: "conversation",
-  pillar_guidance: "conversation",
-  practice_recommendation: "conversation",
-  affirmation: "coaching",
-  innercise: "coaching",
-  wealth_alignment: "coaching",
-  journaling: "coaching",
-  meditation: "meditation",
-  breathing_exercise: "meditation",
-  visualization: "meditation",
-};
 
 class UnifiedAIBrain {
   private memoryCache: Map<string, MemoryContext> = new Map();
-  private lastVoiceContext = "conversation";
-  private voiceContextConfirmCount = 0;
-
-  private exerciseCompletionKeywords: string[] = [
-    "that's it",
-    "we're done",
-    "exercise complete",
-    "practice complete",
-    "well done",
-    "great job",
-    "you did it",
-    "completed",
-    "finished",
-    "take a moment",
-    "how do you feel",
-    "how was that",
-  ];
 
   async processMessage(
     message: string,
@@ -126,15 +48,10 @@ class UnifiedAIBrain {
     options?: {
       sessionId?: string;
       pillarSlug?: string;
-      forceTask?: CoachingTask;
       temperature?: number;
       useStreaming?: boolean;
       onChunk?: (chunk: string) => void;
-      onTaskDetected?: (task: CoachingTask, confidence: number) => void;
-      onExerciseComplete?: (exerciseType: CoachingTask) => void;
-      onVoiceContextChange?: (context: string) => void;
       language?: "en" | "fr" | "es" | "ar";
-      skipTaskDetection?: boolean; // 🎯 NEW: Allow bypassing task detection
     }
   ): Promise<AIBrainResponse> {
     try {
@@ -190,122 +107,64 @@ class UnifiedAIBrain {
         };
       }
 
-      // 🎯 NEW: Check if we should skip task detection (default for text chat)
-      const shouldSkipDetection = options?.skipTaskDetection ?? false;
+      const userContext: UserContext = {
+        userId: memoryContext.userId,
+        userName: memoryContext.userProfile?.name ?? "there",
+        primaryFocus: memoryContext.userProfile?.primaryFocus,
+        goals: memoryContext.userProfile?.goals,
+        currentStreak: memoryContext.userProfile?.currentStreak,
+        coachingTone: (memoryContext.userProfile?.preferences as Record<string, unknown> | undefined)?.[
+          "coachingTone"
+        ] as string | undefined,
+      };
 
-      if (shouldSkipDetection) {
-        console.log('[AIBrain] 💬 Skipping task detection - direct conversation mode');
-        
-        // Go straight to conversation - no task detection, no routing complexity
-        const userContext: UserContext = {
-          userId: memoryContext.userId,
-          userName: memoryContext.userProfile?.name ?? "there",
-          primaryFocus: memoryContext.userProfile?.primaryFocus,
-          goals: memoryContext.userProfile?.goals,
-          currentStreak: memoryContext.userProfile?.currentStreak,
-          coachingTone: (memoryContext.userProfile?.preferences as Record<string, unknown> | undefined)?.[
-            "coachingTone"
-          ] as string | undefined,
-        };
+      const history = memoryContext.conversationHistory;
 
-        const history = memoryContext.conversationHistory;
-
-        let responseMessage = '';
-        
-        if (options?.useStreaming && options.onChunk) {
-          await openAiService.sendMessageStream(
-            message,
-            userContext,
-            history,
-            options.onChunk,
-            {
-              temperature: options?.temperature ?? 0.7,
-              pillarSlug: options?.pillarSlug,
-            }
-          );
-          // For streaming, we need to wait for completion
-          // The response will be built up through onChunk callbacks
-          responseMessage = "Streaming response completed";
-        } else {
-          const response = await openAiService.sendMessage(
-            message,
-            userContext,
-            history,
-            {
-              temperature: options?.temperature ?? 0.7,
-              pillarSlug: options?.pillarSlug,
-            }
-          );
-          responseMessage = response.message;
-        }
-
-        await this.updateMemory(memoryContext, message, responseMessage, 'general_chat');
-
-        const actualTokensUsed = inputTokens + estimateTokenCount(responseMessage);
-        tokenLimitService.incrementUsage(userId, actualTokensUsed).catch((err: unknown) => {
-          console.error("[AIBrain] Failed to track token usage:", err);
-        });
-
-        await this.logInteraction(userId, message, {
-          message: responseMessage,
-          task: 'general_chat',
-          confidence: 1,
-        }, {
-          task: 'general_chat',
-          confidence: 1,
-          requiresGrounding: false,
-          reasoning: 'Direct conversation - task detection skipped'
-        });
-
-        return {
-          message: responseMessage,
-          task: 'general_chat',
-          confidence: 1,
-          metadata: {
-            directConversation: true,
-            taskDetectionSkipped: true,
-          },
-        };
+      let responseMessage = '';
+      
+      if (options?.useStreaming && options.onChunk) {
+        await openAiService.sendMessageStream(
+          message,
+          userContext,
+          history,
+          options.onChunk,
+          {
+            temperature: options?.temperature ?? 0.7,
+            pillarSlug: options?.pillarSlug,
+          }
+        );
+        responseMessage = "Streaming response completed";
+      } else {
+        const response = await openAiService.sendMessage(
+          message,
+          userContext,
+          history,
+          {
+            temperature: options?.temperature ?? 0.7,
+            pillarSlug: options?.pillarSlug,
+          }
+        );
+        responseMessage = response.message;
       }
 
-      // 🎯 Original flow: Task detection enabled (for voice coach, etc.)
-      console.log('[AIBrain] 🔍 Task detection enabled - analyzing intent');
+      await this.updateMemory(memoryContext, message, responseMessage, 'general_chat');
 
-      // 🎯 NEW: Check if we're waiting for practice confirmation
-      if (memoryContext.awaitingPracticeConfirmation) {
-        const confirmation = this.detectUserConfirmation(message);
-        
-        if (confirmation === 'yes') {
-          console.log('[AIBrain] ✅ User confirmed practice - routing to handler');
-          const confirmedTask = memoryContext.awaitingPracticeConfirmation.suggestedTask;
-          memoryContext.awaitingPracticeConfirmation = undefined;
-          
-          const newOptions = { ...options, forceTask: confirmedTask };
-          return this.executeTask(message, memoryContext, newOptions, userId, inputTokens, tokenCheck);
-        } else if (confirmation === 'no') {
-          console.log('[AIBrain] ❌ User declined practice - staying conversational');
-          memoryContext.awaitingPracticeConfirmation = undefined;
-          
-          const response = await this.routeToHandler(message, memoryContext, {
-            task: 'general_chat',
-            confidence: 1,
-            requiresGrounding: false,
-            reasoning: 'User declined practice suggestion'
-          }, options);
-          
-          await this.updateMemory(memoryContext, message, response.message, 'general_chat');
-          await this.logInteraction(userId, message, response, { 
-            task: 'general_chat', 
-            confidence: 1, 
-            requiresGrounding: false, 
-            reasoning: 'User declined practice' 
-          });
-          
-          return response;
-        }
-      }
+      const actualTokensUsed = inputTokens + estimateTokenCount(responseMessage);
+      tokenLimitService.incrementUsage(userId, actualTokensUsed).catch((err: unknown) => {
+        console.error("[AIBrain] Failed to track token usage:", err);
+      });
 
-      return this.executeTask(message, memoryContext, options, userId, inputTokens, tokenCheck);
+      await this.logInteraction(userId, message, {
+        message: responseMessage,
+        task: 'general_chat',
+        confidence: 1,
+      });
+
+      return {
+        message: responseMessage,
+        task: 'general_chat',
+        confidence: 1,
+      };
 
     } catch (error: unknown) {
       console.error("[AIBrain] Error processing message:", error);
@@ -314,860 +173,6 @@ class UnifiedAIBrain {
         task: "general_chat",
         confidence: 0,
         metadata: {
-          error: error instanceof Error ? error.message : "Unknown error",
-        },
-      };
-    }
-  }
-
-  // Refactored execution logic to be reused by the confirmation flow
-  private async executeTask(
-    message: string,
-    memoryContext: MemoryContext,
-    options: {
-      sessionId?: string;
-      pillarSlug?: string;
-      forceTask?: CoachingTask;
-      temperature?: number;
-      useStreaming?: boolean;
-      onChunk?: (chunk: string) => void;
-      onTaskDetected?: (task: CoachingTask, confidence: number) => void;
-      onExerciseComplete?: (exerciseType: CoachingTask) => void;
-      onVoiceContextChange?: (context: string) => void;
-      language?: "en" | "fr" | "es" | "ar";
-    } | undefined,
-    userId: string,
-    inputTokens: number,
-    tokenCheck: any // Token check result
-  ): Promise<AIBrainResponse> {
-
-    let taskDetection: TaskDetectionResult;
-
-    // Check if task is forced (e.g., after confirmation)
-    if (options?.forceTask) {
-      taskDetection = {
-        task: options.forceTask,
-        confidence: 1,
-        requiresGrounding: false,
-        reasoning: "Forced task",
-        requiresConfirmation: false
-      };
-    } else {
-      // Otherwise detect normally
-      taskDetection = await this.detectTask(message, memoryContext);
-    }
-
-    console.log(
-      `[AIBrain] Task detected: ${taskDetection.task} (confidence: ${taskDetection.confidence})`
-    );
-
-    // 🎯 NEW: If interest detected but not confirmed, ask for confirmation
-    if (taskDetection.requiresConfirmation && !memoryContext.awaitingPracticeConfirmation) {
-      console.log('[AIBrain] 🤔 Interest detected - asking for confirmation');
-      
-      memoryContext.awaitingPracticeConfirmation = {
-        suggestedTask: taskDetection.task,
-        timestamp: new Date().toISOString()
-      };
-      
-      const confirmationMessage = this.generateConfirmationQuestion(
-        taskDetection.task,
-        options?.language ?? 'en'
-      );
-      
-      await this.updateMemory(memoryContext, message, confirmationMessage, 'general_chat');
-      await this.logInteraction(userId, message, { 
-        message: confirmationMessage, 
-        task: 'general_chat', 
-        confidence: 1 
-      }, taskDetection);
-      
-      return {
-        message: confirmationMessage,
-        task: 'general_chat',
-        confidence: 1,
-        metadata: {
-          awaitingConfirmation: true,
-          suggestedTask: taskDetection.task
-        }
-      };
-    }
-
-    const voiceContext = this.mapTaskToVoiceMode(taskDetection.task);
-    const shouldSwitch = this.shouldSwitchVoiceContext(voiceContext);
-
-    if (shouldSwitch && options && options.onVoiceContextChange) {
-      console.log(
-        `[AIBrain] Switching voice context: ${this.lastVoiceContext} → ${voiceContext}`
-      );
-      options.onVoiceContextChange(voiceContext);
-      this.lastVoiceContext = voiceContext;
-      this.voiceContextConfirmCount = 1;
-    } else if (voiceContext === this.lastVoiceContext) {
-      this.voiceContextConfirmCount += 1;
-    }
-
-    const isExerciseTask = this.isExerciseTask(taskDetection.task);
-    if (isExerciseTask && !memoryContext.currentExercise) {
-      memoryContext.currentExercise = {
-        type: taskDetection.task,
-        startedAt: new Date().toISOString(),
-        isComplete: false,
-        awaitingFollowUp: false,
-      };
-      console.log(`[AIBrain] Started exercise: ${taskDetection.task}`);
-    }
-
-    if (options?.onTaskDetected) {
-      options.onTaskDetected(taskDetection.task, taskDetection.confidence);
-    }
-
-    const response = await this.routeToHandler(message, memoryContext, taskDetection, {
-      temperature: options?.temperature,
-      useStreaming: options?.useStreaming,
-      onChunk: options?.onChunk,
-      language: options?.language,
-    });
-
-    if (memoryContext.currentExercise && !memoryContext.currentExercise.isComplete) {
-      const isComplete = this.detectExerciseCompletion(response.message);
-      if (isComplete) {
-        memoryContext.currentExercise.isComplete = true;
-        memoryContext.currentExercise.awaitingFollowUp = true;
-        console.log(
-          `[AIBrain] Exercise complete: ${memoryContext.currentExercise.type}`
-        );
-
-        // Capture callback to satisfy TypeScript strict checks in closure
-        const onExerciseComplete = options?.onExerciseComplete;
-        if (onExerciseComplete) {
-          setTimeout(() => {
-            onExerciseComplete(memoryContext.currentExercise!.type);
-          }, 1000);
-        }
-
-        const followUpPrompt = this.generateFollowUpPrompt(
-          memoryContext.currentExercise.type,
-          options?.language ?? "en"
-        );
-        response.message = `${response.message}\n\n${followUpPrompt}`;
-        response.suggestedActions = [
-          "Another exercise",
-          "Continue daily program",
-          "Explore more practices",
-        ];
-      }
-    }
-
-    if (memoryContext.currentExercise?.awaitingFollowUp) {
-      const userWantsMore = this.detectUserWantsMore(message);
-      const userWantsToContinue = this.detectUserWantsToContinue(message);
-
-      if (userWantsToContinue) {
-        memoryContext.currentExercise = undefined;
-        response.message = this.generateCongratulationsMessage(options?.language ?? "en");
-        response.suggestedActions = [
-          "Go to daily program",
-          "Check my progress",
-          "Set new goal",
-        ];
-        response.metadata = {
-          ...response.metadata,
-          redirectToDailyProgram: true,
-        };
-      } else if (userWantsMore) {
-        memoryContext.currentExercise = undefined;
-      }
-    }
-
-    await this.updateMemory(memoryContext, message, response.message, taskDetection.task);
-
-    const actualTokensUsed = inputTokens + estimateTokenCount(response.message);
-    console.log(`[AIBrain] Tracking token usage: ${actualTokensUsed} tokens`);
-
-    tokenLimitService.incrementUsage(userId, actualTokensUsed).catch((err: unknown) => {
-      console.error("[AIBrain] Failed to track token usage:", err);
-    });
-
-    await this.logInteraction(userId, message, response, taskDetection);
-
-    return response;
-  }
-
-  private isExerciseTask(task: CoachingTask): boolean {
-    return ["meditation", "affirmation", "visualization", "breathing_exercise", "innercise"].includes(
-      task
-    );
-  }
-
-  private detectExerciseCompletion(aiResponse: string): boolean {
-    const lowerResponse = aiResponse.toLowerCase();
-    return this.exerciseCompletionKeywords.some((keyword) => lowerResponse.includes(keyword));
-  }
-
-  private generateFollowUpPrompt(
-    exerciseType: CoachingTask,
-    language: "en" | "fr" | "es" | "ar"
-  ): string {
-    const prompts: Record<
-      "en" | "fr" | "es" | "ar",
-      Record<string, string>
-    > = {
-      en: {
-        meditation: "How do you feel after that meditation? 🧘‍♀️",
-        affirmation: "How did that affirmation resonate with you? ✨",
-        visualization: "How was that visualization experience? 🌟",
-        breathing_exercise: "How do you feel after the breathing exercise? 🌬️",
-        innercise: "How was that innercise for you? 💪",
-        default: "How did that feel? 💫",
-      },
-      fr: {
-        meditation: "Comment vous sentez-vous après cette méditation ? 🧘‍♀️",
-        affirmation: "Cette affirmation a-t-elle résonné en vous ? ✨",
-        visualization: "Comment s'est passée cette visualisation ? 🌟",
-        breathing_exercise:
-          "Comment vous sentez-vous après cet exercice de respiration ? 🌬️",
-        innercise: "Comment s'est passé cet innercise pour vous ? 💪",
-        default: "Comment vous sentez-vous ? 💫",
-      },
-      es: {
-        meditation: "¿Cómo te sientes después de esa meditación? 🧘‍♀️",
-        affirmation: "¿Cómo resonó esa afirmación contigo? ✨",
-        visualization: "¿Cómo fue esa experiencia de visualización? 🌟",
-        breathing_exercise:
-          "¿Cómo te sientes después del ejercicio de respiración? 🌬️",
-        innercise: "¿Cómo fue ese innercise para ti? 💪",
-        default: "¿Cómo te sentiste? 💫",
-      },
-      ar: {
-        meditation: "كيف تشعر بعد هذا التأمل؟ 🧘‍♀️",
-        affirmation: "كيف كان صدى هذا التأكيد معك؟ ✨",
-        visualization: "كيف كانت تجربة التصور هذه؟ 🌟",
-        breathing_exercise: "كيف تشعر بعد تمرين التنفس؟ 🌬️",
-        innercise: "كيف كان هذا الـ innercise بالنسبة لك؟ 💪",
-        default: "كيف كان شعورك؟ 💫",
-      },
-    };
-
-    const langPrompts = prompts[language] ?? prompts.en;
-    return langPrompts[exerciseType] ?? langPrompts.default;
-  }
-
-  private detectUserWantsMore(message: string): boolean {
-    const lowerMessage = message.toLowerCase();
-    const moreKeywords = [
-      "another",
-      "more",
-      "again",
-      "one more",
-      "repeat",
-      "encore",
-      "más",
-      "otra vez",
-      "مرة أخرى",
-      "المزيد",
-    ];
-    return moreKeywords.some((keyword) => lowerMessage.includes(keyword));
-  }
-
-  private detectUserWantsToContinue(message: string): boolean {
-    const lowerMessage = message.toLowerCase();
-    const continueKeywords = [
-      "continue",
-      "daily program",
-      "move on",
-      "next",
-      "done",
-      "finished",
-      "continuer",
-      "programme",
-      "seguir",
-      "programa",
-      "siguiente",
-      "استمر",
-      "البرنامج",
-    ];
-    return continueKeywords.some((keyword) => lowerMessage.includes(keyword));
-  }
-
-  private generateCongratulationsMessage(language: "en" | "fr" | "es" | "ar"): string {
-    const messages: Record<"en" | "fr" | "es" | "ar", string> = {
-      en: "🎉 Amazing work today! You're building incredible momentum. Let's keep that energy going with your daily program! 💪✨",
-      fr: "🎉 Travail incroyable aujourd'hui ! Vous construisez un élan incroyable. Continuons avec votre programme quotidien ! 💪✨",
-      es: "🎉 ¡Increíble trabajo hoy! Estás construyendo un impulso increíble. ¡Sigamos con tu programa diario! 💪✨",
-      ar: "🎉 عمل رائع اليوم! أنت تبني زخمًا لا يصدق. دعنا نحافظ على هذه الطاقة مع برنامجك اليومي! 💪✨",
-    };
-    return messages[language] ?? messages.en;
-  }
-
-  private async detectTask(
-    message: string,
-    memoryContext: MemoryContext
-  ): Promise<TaskDetectionResult> {
-    const lower = message.toLowerCase().trim();
-
-    // 🎯 CRITICAL: Default to conversation for EVERYTHING unless EXPLICIT command
-    // Stop trying to be psychic - let the AI model handle natural conversation
-    
-    // ✅ STEP 1: ONLY detect EXPLICIT COMMANDS (very specific action phrases)
-    // These are phrases that can ONLY mean "do this practice now"
-    
-    const explicitCommands: Record<CoachingTask, RegExp[]> = {
-      meditation: [
-        /^(start|begin|do|guide me through) (a |an |the )?meditation\s*(now|please)?$/i,
-        /^meditate\s*(now|please|with me)?$/i,
-        /^(let's|can we) meditate\s*(now|please)?$/i,
-      ],
-      affirmation: [
-        /^(give me|create|generate) (an |a )?affirmation\s*(now|please)?$/i,
-        /^affirmation\s*(now|please)$/i,
-      ],
-      breathing_exercise: [
-        /^(start|begin|do|guide me through) (a |an |the )?breathing\s+exercise\s*(now|please)?$/i,
-        /^breathing\s+exercise\s*(now|please)?$/i,
-        /^(box breathing|4-7-8)\s*(now|please)/i,
-      ],
-      visualization: [
-        /^(start|begin|do|guide me through) (a |an |the )?visualization\s*(now|please)?$/i,
-        /^visualiz(e|ation)\s*(now|please)$/i,
-      ],
-      journaling: [
-        /^(start|begin|do|guide me through) journaling\s*(now|please)?$/i,
-        /^journal\s*(now|please|with me)$/i,
-      ],
-      innercise: [
-        /^(start|begin|do|guide me through) (an |the )?innercise\s*(now|please)?$/i,
-        /^innercise\s*(now|please)$/i,
-      ],
-      // Allow these to pass through for context-aware responses
-      pillar_guidance: [],
-      wealth_alignment: [],
-      course_question: [],
-      practice_recommendation: [],
-      general_chat: [],
-    };
-
-    // Check for EXPLICIT commands only
-    for (const [task, patterns] of Object.entries(explicitCommands)) {
-      for (const pattern of patterns) {
-        if (pattern.test(lower)) {
-          console.log(`[AIBrain] ✅ EXPLICIT COMMAND detected: ${task}`);
-          return {
-            task: task as CoachingTask,
-            confidence: 1,
-            requiresGrounding: false,
-            reasoning: `Explicit command for ${task}`,
-            requiresConfirmation: false
-          };
-        }
-      }
-    }
-
-    // 🎯 EVERYTHING ELSE = GENERAL CHAT
-    // Let the AI model itself handle:
-    // - Questions about practices
-    // - Casual mentions of wellness topics
-    // - Exploratory conversation
-    // - Follow-up questions
-    // - Everything that's not an explicit command
-    
-    console.log('[AIBrain] 💬 No explicit command - defaulting to general chat');
-    return {
-      task: 'general_chat',
-      confidence: 1,
-      requiresGrounding: false,
-      reasoning: 'Natural conversation - no explicit command detected',
-      requiresConfirmation: false
-    };
-  }
-
-  private mapTaskToVoiceMode(task: CoachingTask): string {
-    return TASK_TO_VOICE_MODE[task] ?? "conversation";
-  }
-
-  private shouldSwitchVoiceContext(newContext: string): boolean {
-    if (newContext === this.lastVoiceContext) return false;
-    if (this.voiceContextConfirmCount < 2) return false;
-    return true;
-  }
-
-  private detectExplicitNeed(message: string): UserNeed | undefined {
-    const lowerMessage = message.toLowerCase();
-
-    const needPatterns: Record<UserNeed, RegExp[]> = {
-      "stress-relief": [/\b(stress|stressed|tension|overwhelmed|pressure)\b/i],
-      anxiety: [/\b(anxiety|anxious|worried|panic|nervous)\b/i],
-      confidence: [/\b(confident|confidence|courage|bold|self-assured|strength)\b/i],
-      "self-love": [/\b(self-love|love myself|accept myself|self worth|self-worth)\b/i],
-      healing: [/\b(heal|healing|recover|recovery|trauma|hurt|pain)\b/i],
-      sleep: [/\b(sleep|insomnia|bedtime|rest|tired|exhausted)\b/i],
-      energy: [/\b(energy|energize|energised|wake up|vitality|boost)\b/i],
-      focus: [/\b(focus|concentrate|attention|clarity|distracted)\b/i],
-      relaxation: [/\b(relax|calm|unwind|peace|ease|slow down)\b/i],
-      grief: [/\b(grief|mourning|loss|lost someone|passed away)\b/i],
-      forgiveness: [/\b(forgive|forgiveness|let go|letting go|resentment|grudge)\b/i],
-      gratitude: [/\b(grateful|gratitude|thankful|appreciate|blessing|blessings)\b/i],
-      motivation: [/\b(motivation|motivated|inspire|inspiration|driven|drive)\b/i],
-      general: [/\b(meditation|mindfulness|practice|guided)\b/i],
-    };
-
-    for (const [need, patterns] of Object.entries(needPatterns)) {
-      for (const pattern of patterns) {
-        if (pattern.test(lowerMessage)) {
-          return need as UserNeed;
-        }
-      }
-    }
-
-    return undefined;
-  }
-
-  private async routeToHandler(
-    message: string,
-    memoryContext: MemoryContext,
-    taskDetection: TaskDetectionResult,
-    options?: {
-      temperature?: number;
-      useStreaming?: boolean;
-      onChunk?: (chunk: string) => void;
-      language?: "en" | "fr" | "es" | "ar";
-    }
-  ): Promise<AIBrainResponse> {
-    const { task } = taskDetection;
-
-    if (task === "practice_recommendation") {
-      const { practiceContentService } = await import("./practiceContentService");
-      const recommendedPractice = await practiceContentService.getRecommendedPractice(
-        memoryContext.userId,
-        memoryContext.pillarContext?.pillarId
-      );
-
-      if (recommendedPractice) {
-        let responseMessage = `Based on your focus, I recommend this practice: **${recommendedPractice.title}**.`;
-        if (recommendedPractice.description) {
-          responseMessage += `\n\n${recommendedPractice.description}`;
-        }
-
-        return {
-          message: responseMessage,
-          task,
-          confidence: 1,
-          suggestedActions: ["Start this practice", "Tell me more about it", "Suggest something else"],
-          nextSteps: ["Try the recommended practice", "Explore other practices in this pillar"],
-          metadata: {
-            recommendedPracticeId: recommendedPractice.id,
-            recommendedPracticeTitle: recommendedPractice.title,
-            recommendedPracticeType: recommendedPractice.category,
-          },
-        };
-      }
-    }
-
-    if (task === "meditation") {
-      return this.handleMeditation(message, memoryContext, options);
-    }
-
-    const userContext: UserContext = {
-      userId: memoryContext.userId,
-      userName: memoryContext.userProfile?.name ?? "there",
-      primaryFocus: memoryContext.userProfile?.primaryFocus,
-      goals: memoryContext.userProfile?.goals,
-      currentStreak: memoryContext.userProfile?.currentStreak,
-      coachingTone: (memoryContext.userProfile?.preferences as Record<string, unknown> | undefined)?.[
-        "coachingTone"
-      ] as string | undefined,
-    };
-
-    const history = memoryContext.conversationHistory;
-
-    const response = await openAiService.sendMessage(
-      message,
-      userContext,
-      history,
-      {
-        temperature: options?.temperature ?? 0.7,
-      }
-    );
-
-    return {
-      message: response.message,
-      task,
-      confidence: taskDetection.confidence,
-      metadata: {
-        raw: response.metadata,
-      },
-    };
-  }
-
-  /**
-   * 🎯 NEW: Detect user confirmation (yes/no)
-   */
-  private detectUserConfirmation(message: string): 'yes' | 'no' | 'unclear' {
-    const lower = message.toLowerCase().trim();
-    
-    // Strong yes patterns
-    const yesPatterns = [
-      /^(yes|yeah|yep|sure|okay|ok|absolutely|definitely|of course|please|let's do it|sounds good|i'd like that)/i,
-      /^(y|ya|yea|oui|si|sí)/i,
-    ];
-    
-    // Strong no patterns  
-    const noPatterns = [
-      /^(no|nope|nah|not now|maybe later|not really|i'm good|no thanks)/i,
-      /^(n|non)/i,
-    ];
-    
-    if (yesPatterns.some(p => p.test(lower))) {
-      return 'yes';
-    }
-    
-    if (noPatterns.some(p => p.test(lower))) {
-      return 'no';
-    }
-    
-    return 'unclear';
-  }
-
-  /**
-   * 🎯 NEW: Generate confirmation question for practice
-   */
-  private generateConfirmationQuestion(
-    task: CoachingTask,
-    language: 'en' | 'fr' | 'es' | 'ar'
-  ): string {
-    const questions: Record<'en' | 'fr' | 'es' | 'ar', Record<CoachingTask, string>> = {
-      en: {
-        meditation: "I see you're interested in meditation! Would you like me to guide you through one now? 🧘‍♀️",
-        affirmation: "I'd love to create a powerful affirmation for you! Should we do that now? ✨",
-        visualization: "Visualization is a powerful practice! Would you like to try one together? 🌟",
-        journaling: "Journaling can bring amazing insights! Would you like a guided journaling session? 📝",
-        innercise: "Great idea to practice an innercise! Should I guide you through one? 💪",
-        breathing_exercise: "Breathing exercises are so centering! Want to do one together? 🌬️",
-        pillar_guidance: "I can share guidance about this pillar. What would you like to know?",
-        wealth_alignment: "Wealth alignment is powerful! Should we work on this together?",
-        course_question: "I'm here to help! What would you like to know?",
-        practice_recommendation: "I can recommend a great practice for you! Should I?",
-        general_chat: "How can I support you today?",
-      },
-      fr: {
-        meditation: "Je vois que vous êtes intéressé par la méditation ! Voulez-vous que je vous guide maintenant ? 🧘‍♀️",
-        affirmation: "J'aimerais créer une affirmation puissante pour vous ! On le fait maintenant ? ✨",
-        visualization: "La visualisation est une pratique puissante ! Voulez-vous essayer une juntos ? 🌟",
-        journaling: "Le journaling apporte des insights incroyables ! Voulez-vous une session guidée ? 📝",
-        innercise: "Idée excellente de pratiquer un innercise ! Je vous guide ? 💪",
-        breathing_exercise: "Les exercices de respiration sont si centrants ! On en fait un ensemble ? 🌬️",
-        pillar_guidance: "Je peux partager des conseils sur ce pilier. Que voulez-vous savoir ?",
-        wealth_alignment: "L'alignement de richesse est puissant ! Travaillons-nous ensemble ?",
-        course_question: "Je suis là pour vous aider ! Que voulez-vous savoir ?",
-        practice_recommendation: "Je peux recommander une excellente pratique ! Dois-je ?",
-        general_chat: "Comment puis-je apporter du soutien aujourd'hui ?",
-      },
-      es: {
-        meditation: "¡Veo que te interesa la meditación! ¿Quieres que me guíes ahora? 🧘‍♀️",
-        affirmation: "¡Me encantaría crear una afirmación poderosa para ti! ¿Lo hacemos ahora? ✨",
-        visualization: "¡La visualización es una práctica poderosa! ¿Quieres probar una juntos? 🌟",
-        journaling: "¡El journaling trae insights increíbles! ¿Quieres una sesión guiada? 📝",
-        innercise: "¡Gran idea practicar un innercise! ¿Me guías? 💪",
-        breathing_exercise: "¡Los ejercicios de respiración son tan centrantes! ¿Hacemos uno juntos? 🌬️",
-        pillar_guidance: "Puedo compartir orientación sobre este pilar. ¿Qué te gustaría saber?",
-        wealth_alignment: "¡La alineación de riqueza es poderosa! ¿Trabajamos juntos?",
-        course_question: "¡Estoy aquí para ayudar! ¿Qué te gustaría saber?",
-        practice_recommendation: "¡Puedo recomendar una excelente práctica! ¿Debería?",
-        general_chat: "¿Cómo puedo apoyarte hoy?",
-      },
-      ar: {
-        meditation: "أرى أنك مهتم بالتأمل! هل تريد أن أرشدك الآن؟ 🧘‍♀️",
-        affirmation: "أود أن أنشئ تأكيدًا قويًا لك! هل نفعل ذلك الآن؟ ✨",
-        visualization: "التصور ممارسة قوية! هل تريد تجربة واحدة معًا؟ 🌟",
-        journaling: "الكتابة تجلب رؤى مذهلة! هل تريد جلسة موجهة؟ 📝",
-        innercise: "فكرة رائعة لممارسة innercise! هل أرشدك؟ 💪",
-        breathing_exercise: "تمارين التنفس مركزة جدًا! هل نفعل واحدة معًا؟ 🌬️",
-        pillar_guidance: "يمكنني مشاركة التوجيه حول هذا الركن. ماذا تريد أن تعرف؟",
-        wealth_alignment: "محاذاة الثروة قوية! هل نعمل معًا؟",
-        course_question: "أنا هنا للمساعدة! ماذا تريد أن تعرف؟",
-        practice_recommendation: "يمكنني التوصية بممارسة رائعة! هل يجب أن أفعل؟",
-        general_chat: "كيف يمكنني دعمك اليوم؟",
-      },
-    };
-    
-    const langQuestions = questions[language] ?? questions.en;
-    return langQuestions[task] ?? langQuestions.general_chat;
-  }
-
-  private async handleMeditation(
-    message: string,
-    memoryContext: MemoryContext,
-    options?: {
-      temperature?: number;
-      useStreaming?: boolean;
-      onChunk?: (chunk: string) => void;
-      language?: "en" | "fr" | "es" | "ar";
-    }
-  ): Promise<AIBrainResponse> {
-    console.log("[AIBrain] ========== HANDLING MEDITATION REQUEST ==========");
-    console.log("[AIBrain] User message:", message);
-
-    const timeOfDay = meditationRecommenderService.getCurrentTimeOfDay();
-    const recommendationContext = {
-      userId: memoryContext.userId,
-      currentMood: memoryContext.userProfile?.recentPractices?.[0],
-      conversationHistory: memoryContext.conversationHistory.map((m) => m.content),
-      timeOfDay,
-      explicitNeed: this.detectExplicitNeed(message),
-    };
-
-    console.log("[AIBrain] Recommendation context:", {
-      timeOfDay,
-      explicitNeed: recommendationContext.explicitNeed,
-      hasMood: Boolean(recommendationContext.currentMood),
-      language: options?.language ?? "en",
-    });
-
-    const userContext: UserContext = {
-      userId: memoryContext.userId,
-      userName: memoryContext.userProfile?.name ?? "there",
-      primaryFocus: memoryContext.userProfile?.primaryFocus,
-      goals: memoryContext.userProfile?.goals,
-      currentStreak: memoryContext.userProfile?.currentStreak,
-      coachingTone: (memoryContext.userProfile?.preferences as Record<string, unknown> | undefined)?.[
-        "coachingTone"
-      ] as string | undefined,
-    };
-
-    try {
-      const recommendations = await meditationRecommenderService.getRecommendations(
-        recommendationContext
-      );
-
-      console.log("[AIBrain] Recommendations received:", {
-        needsMoreInfo: recommendations.needsMoreInfo,
-        count: recommendations.recommendedMeditations.length,
-        reasoning: recommendations.reasoning,
-        useLiveMeditation: recommendations.useLiveMeditation,
-      });
-
-      // 🎯 FIX: If asking for more info, provide conversational response
-      if (recommendations.needsMoreInfo && recommendations.questionToAsk) {
-        console.log("[AIBrain] ℹ️ Needs more info from user");
-        
-        memoryContext.awaitingMeditationChoice = {
-          availableMeditations: [],
-          timestamp: new Date().toISOString(),
-          awaitingMoodResponse: true,
-        };
-
-        return {
-          message: recommendations.questionToAsk,
-          task: "meditation",
-          confidence: 1,
-          metadata: {
-            action: "awaiting_mood_info",
-            context: recommendationContext,
-          },
-        };
-      }
-
-      // 🎯 FIX: ALWAYS prefer pre-recorded meditations when available
-      const hasPreRecordedOptions = recommendations.recommendedMeditations.length > 0;
-      
-      if (hasPreRecordedOptions) {
-        console.log(
-          "[AIBrain] 📋 ✅ SHOWING MEDITATION PICKER with",
-          recommendations.recommendedMeditations.length,
-          "pre-recorded options"
-        );
-
-        // 🎯 CRITICAL: Store meditation choice state
-        memoryContext.awaitingMeditationChoice = {
-          availableMeditations: recommendations.recommendedMeditations.map((m) => ({
-            id: m.id,
-            title: m.title,
-            duration: m.duration,
-            category: m.category,
-            imageUrl: m.image_url,
-          })),
-          timestamp: new Date().toISOString(),
-        };
-
-        // 🎯 FIX: Provide clear, conversational reasoning
-        let reasoning = recommendations.reasoning || 
-          `Perfect! I've found ${recommendations.recommendedMeditations.length} meditation${
-            recommendations.recommendedMeditations.length > 1 ? 's' : ''
-          } that would be ideal for you right now.`;
-
-        // Add context about why these were chosen
-        if (recommendations.detectedNeed) {
-          reasoning += ` These are specifically chosen to help with ${recommendations.detectedNeed.replace('-', ' ')}.`;
-        }
-
-        console.log("[AIBrain] 📝 Using reasoning:", reasoning);
-        console.log("[AIBrain] 🎨 Meditations to show:", recommendations.recommendedMeditations.map(m => m.title));
-
-        const messageText = `${reasoning}\n\nHere are your meditation options:`;
-
-        console.log("[AIBrain] ✅ ========== EMITTING MEDITATION PICKER ==========");
-        console.log("[AIBrain] ✅ Message:", messageText);
-        console.log("[AIBrain] ✅ Meditation count:", recommendations.recommendedMeditations.length);
-
-        return {
-          message: messageText,
-          task: "meditation",
-          confidence: 1,
-          uiAction: {
-            type: "show_meditation_picker",
-            payload: {
-              meditations: recommendations.recommendedMeditations,
-              reasoning,
-              detectedNeed: recommendations.detectedNeed,
-            },
-          },
-          metadata: {
-            action: "show_meditation_picker",
-            detectedNeed: recommendations.detectedNeed,
-            timeOfDay,
-            recommendationCount: recommendations.recommendedMeditations.length,
-            meditationTitles: recommendations.recommendedMeditations.map(m => m.title),
-          },
-        };
-      }
-
-      // 🎯 ONLY use live meditation if NO pre-recorded options available
-      if (recommendations.useLiveMeditation && !hasPreRecordedOptions) {
-        console.log("[AIBrain] 🎤 Using live OpenAI-generated meditation (no pre-recorded available)");
-        const need = recommendations.detectedNeed ?? ("relaxation" as UserNeed);
-        const languageMap: Record<"en" | "fr" | "es" | "ar", string> = {
-          en: "English",
-          fr: "French",
-          es: "Spanish",
-          ar: "Arabic",
-        };
-        const langKey = options?.language ?? "en";
-        const userLang = languageMap[langKey];
-
-        const meditationPrompt = `You are a calming meditation guide. Create a ${timeOfDay} meditation for ${need}.
-
-**Context:**
-- Time: ${timeOfDay}
-- User need: ${need}
-- Language: ${userLang}
-
-**Instructions:**
-1. Start with a gentle welcome (20-30 words)
-2. Guide breathing (3-5 breath cycles with counts)
-3. Progressive body relaxation (head to toes, 60-80 words)
-4. Visualization related to ${need} (80-100 words)
-5. Affirmations (3-4 positive statements)
-6. Gentle closing with gratitude (20-30 words)
-
-**Style:**
-- Speak slowly and calmly
-- Use soothing, peaceful language
-- Include natural pauses (use "..." for 2-3 second pauses)
-- Keep total length ~300-400 words (about 3-5 minutes when spoken slowly)
-- Write in ${userLang}
-
-Begin now with: "Welcome, let's take a moment together..."`;
-
-        let meditationScript = "";
-
-        if (options?.useStreaming && options.onChunk) {
-          await openAiService.sendMessageStream(
-            meditationPrompt,
-            userContext,
-            [],
-            (chunk) => {
-              meditationScript += chunk;
-              options.onChunk?.(chunk);
-            },
-            {
-              temperature: 0.7,
-              customPrompt:
-                "You are a professional meditation guide. Speak slowly, calmly, and with intention.",
-            }
-          );
-        } else {
-          const response = await openAiService.sendMessage(meditationPrompt, userContext, [], {
-            temperature: 0.7,
-            customPrompt:
-              "You are a professional meditation guide. Speak slowly, calmly, and with intention.",
-          });
-          meditationScript = response.message;
-        }
-
-        try {
-          // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-          // @ts-ignore generated_meditations table type might not be in generated types yet
-          await supabase.from("generated_meditations").insert({
-            user_id: memoryContext.userId,
-            need_type: need,
-            time_of_day: timeOfDay,
-            script: meditationScript,
-            language: langKey,
-            generated_at: new Date().toISOString(),
-          });
-        } catch (saveError: unknown) {
-          console.warn("[AIBrain] Failed to save generated meditation:", saveError);
-        }
-
-        return {
-          message: meditationScript,
-          task: "meditation",
-          confidence: 1,
-          metadata: {
-            liveMeditation: true,
-            need,
-            timeOfDay,
-            generatedAt: new Date().toISOString(),
-          },
-        };
-      }
-
-      // 🎯 EMERGENCY FALLBACK: If nothing worked, provide simple breathing exercise
-      console.warn("[AIBrain] ⚠️ No recommendations available, using emergency fallback");
-
-      const emergencyMeditation =
-        "I'd love to guide you through a simple breathing meditation right now.\n\n" +
-        "Let's begin... Find a comfortable position and close your eyes if you'd like.\n\n" +
-        "Take a deep breath in through your nose for 4 counts... 1... 2... 3... 4...\n\n" +
-        "Hold for 4... 1... 2... 3... 4...\n\n" +
-        "And breathe out slowly through your mouth for 6... 1... 2... 3... 4... 5... 6...\n\n" +
-        "Let's do that two more times together...\n\n" +
-        "Breathe in... 2... 3... 4... Hold... 2... 3... 4... Out... 2... 3... 4... 5... 6...\n\n" +
-        "One more time... In... 2... 3... 4... Hold... 2... 3... 4... Out... 2... 3... 4... 5... 6...\n\n" +
-        "Beautiful. Notice how you feel right now. Your breath is always here for you, a calm anchor whenever you need it.\n\n" +
-        "Take your time. 🙏";
-
-      return {
-        message: emergencyMeditation,
-        task: "meditation",
-        confidence: 0.8,
-        metadata: {
-          emergencyFallback: true,
-        },
-      };
-
-    } catch (error: unknown) {
-      console.error("[AIBrain] ❌ Meditation recommendation error:", error);
-
-      // Emergency fallback on error
-      const emergencyMeditation =
-        "I'd love to guide you through a simple breathing meditation right now.\n\n" +
-        "Let's begin... Find a comfortable position and close your eyes if you'd like.\n\n" +
-        "Take a deep breath in through your nose for 4 counts... 1... 2... 3... 4...\n\n" +
-        "Hold for 4... 1... 2... 3... 4...\n\n" +
-        "And breathe out slowly through your mouth for 6... 1... 2... 3... 4... 5... 6...\n\n" +
-        "Let's do that two more times together...\n\n" +
-        "Breathe in... 2... 3... 4... Hold... 2... 3... 4... Out... 2... 3... 4... 5... 6...\n\n" +
-        "One more time... In... 2... 3... 4... Hold... 2... 3... 4... Out... 2... 3... 4... 5... 6...\n\n" +
-        "Beautiful. Notice how you feel right now. Your breath is always here for you, a calm anchor whenever you need it.\n\n" +
-        "Take your time. 🙏";
-
-      return {
-        message: emergencyMeditation,
-        task: "meditation",
-        confidence: 0.8,
-        metadata: {
-          emergencyFallback: true,
           error: error instanceof Error ? error.message : "Unknown error",
         },
       };
@@ -1216,16 +221,15 @@ Begin now with: "Welcome, let's take a moment together..."`;
   private async logInteraction(
     userId: string,
     message: string,
-    response: AIBrainResponse,
-    taskDetection: TaskDetectionResult
+    response: AIBrainResponse
   ): Promise<void> {
     try {
       await (supabase as any).from("ai_interactions").insert({
         user_id: userId,
         input: message,
         output: response.message,
-        task: taskDetection.task,
-        confidence: taskDetection.confidence,
+        task: "general_chat",
+        confidence: response.confidence,
         metadata: response.metadata ?? {},
         created_at: new Date().toISOString(),
       });
@@ -1236,8 +240,6 @@ Begin now with: "Welcome, let's take a moment together..."`;
 
   clearMemoryCache(): void {
     this.memoryCache.clear();
-    this.lastVoiceContext = "conversation";
-    this.voiceContextConfirmCount = 0;
     console.log("[AIBrain] Memory cache cleared.");
   }
 }

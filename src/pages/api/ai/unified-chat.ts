@@ -1,12 +1,11 @@
-
 import type { NextApiRequest, NextApiResponse } from "next";
-import { unifiedAIBrain, CoachingTask } from "@/services/unifiedAIBrain";
+import { unifiedAIBrain } from "@/services/unifiedAIBrain";
 
 /**
  * UNIFIED AI ENDPOINT
  * 
  * Single API endpoint for all TWL AI coaching interactions.
- * Handles all task types through intelligent routing.
+ * Simple direct conversation without task detection or suggestions.
  * 
  * POST /api/ai/unified-chat
  * Body: {
@@ -14,7 +13,6 @@ import { unifiedAIBrain, CoachingTask } from "@/services/unifiedAIBrain";
  *   userId: string;
  *   sessionId?: string;
  *   pillarSlug?: string;
- *   forceTask?: CoachingTask;
  *   temperature?: number;
  *   stream?: boolean;
  * }
@@ -34,7 +32,6 @@ export default async function handler(
       userId,
       sessionId,
       pillarSlug,
-      forceTask,
       temperature,
       stream
     } = req.body;
@@ -63,7 +60,6 @@ export default async function handler(
           {
             sessionId,
             pillarSlug,
-            forceTask,
             temperature,
             useStreaming: true,
             onChunk: (chunk) => {
@@ -94,7 +90,6 @@ export default async function handler(
       {
         sessionId,
         pillarSlug,
-        forceTask: forceTask as any,
         temperature,
         useStreaming: true,
         onChunk: (chunk: string) => {
