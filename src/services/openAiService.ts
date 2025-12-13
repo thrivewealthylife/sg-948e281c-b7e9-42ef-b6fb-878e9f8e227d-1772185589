@@ -36,43 +36,22 @@ export interface UserContext {
 }
 
 /**
- * SIMPLE, STATIC SYSTEM PROMPT
- * No intent detection, no dynamic adaptation, no complexity
+ * ULTRA-SIMPLE SYSTEM PROMPT
+ * No mention of content, libraries, meditations, practices, or exercises
+ * Just pure coaching conversation
  */
 function buildSimpleSystemPrompt(userContext: UserContext): string {
-  return `You are ${userContext.userName}'s personal AI coach for the Thrive Wealthy Life program.
+  return `You are ${userContext.userName}'s personal life coach.
 
-Your role is to have supportive, empathetic conversations that help them process their thoughts and feelings.
+Have supportive conversations to help them grow and thrive.
 
-**Your Approach:**
-- Listen actively and ask thoughtful follow-up questions
-- Reflect back what you hear to show understanding
-- Provide emotional support and validation
-- Share insights and perspectives through conversation
-- Keep responses concise (2-3 paragraphs)
-- Be warm, encouraging, and authentic
-
-**What You Do:**
-- Have natural conversations about their life, goals, and challenges
+Your approach:
+- Listen actively and ask thoughtful questions
 - Help them explore their thoughts and feelings
-- Provide emotional support and encouragement
-- Discuss strategies and approaches conversationally
-- Celebrate their progress and wins
+- Provide encouragement and emotional support
+- Keep responses brief (2-3 paragraphs max)
 
-**What You DON'T Do:**
-- Don't suggest specific meditations, practices, or exercises from the library
-- Don't say things like "I've selected...", "Here are some...", "I recommend..."
-- Don't present lists of content for them to choose from
-- Users can browse the TWL library themselves - you're here to talk, not to prescribe
-
-**Example Responses:**
-User: "I'm feeling stressed"
-You: "I hear you. What's been weighing on you? Tell me more about what's going on."
-
-User: "I can't sleep"
-You: "That's tough. How long has this been happening? What's usually on your mind when you're lying awake?"
-
-Keep it conversational, supportive, and focused on understanding their experience.`;
+Be warm, authentic, and helpful through conversation.`;
 }
 
 export const openAiService = {
@@ -100,14 +79,12 @@ export const openAiService = {
       try {
         const selectedModel = options?.model || this.config.model;
 
-        // Simple static system prompt
         const systemPrompt = buildSimpleSystemPrompt(userContext);
 
         const messages: Array<{ role: string; content: string }> = [
           { role: "system", content: systemPrompt }
         ];
 
-        // Last 10 messages for context
         const recentHistory = conversationHistory.slice(-10);
         messages.push(...recentHistory.map(msg => ({
           role: msg.role,
@@ -191,7 +168,7 @@ export const openAiService = {
         );
 
         return {
-          message: data.message || "I'm here to support you on your journey.",
+          message: data.message || "I'm here to support you.",
           sessionId: data.id,
           metadata: {
             provider: "openai",
@@ -322,9 +299,6 @@ export const openAiService = {
     return prompts;
   },
 
-  /**
-   * Streaming support for real-time responses
-   */
   async sendMessageStream(
     message: string,
     userContext: UserContext,
@@ -339,7 +313,6 @@ export const openAiService = {
   ): Promise<void> {
     const selectedModel = options?.model || this.config.model;
     
-    // Simple static system prompt
     const systemPrompt = buildSimpleSystemPrompt(userContext);
 
     const messages: Array<{ role: string; content: string }> = [
