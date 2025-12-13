@@ -244,7 +244,6 @@ export default function AICoachPage() {
           voiceStreamAdapter = new StreamAdapter();
           
           // Start TTS streaming (non-blocking)
-          // Build TTSPreferences based on user's coach gender selection
           const ttsPreferences = {
             provider: (profile?.plan === "free" ? "browser" : "openai") as "browser" | "openai" | "elevenlabs",
             voiceGender: chatPrefs.prefs.coachGender,
