@@ -54,7 +54,7 @@ export function ChatSettingsDrawer({
         </SheetHeader>
 
         <div className="space-y-6 py-6">
-          {/* VOICE PERSONA SELECTION */}
+          {/* VOICE SELECTION - Shows ALL voices from database */}
           <VoicePersonaSelector 
             key={`voice-selector-${open}`}
             value={prefs.voiceId || ''} 
