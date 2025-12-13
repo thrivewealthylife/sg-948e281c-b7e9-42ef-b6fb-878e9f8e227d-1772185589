@@ -51,7 +51,23 @@ class UnifiedAIBrain {
       "let me suggest some meditations",
       "meditation library",
       "practice library",
-      "i've found some practices"
+      "i've found some practices",
+      "i've selected practices",
+      "i've chosen practices",
+      "here are some practices",
+      "these practices will help",
+      "i recommend these practices",
+      "would you like to try a practice",
+      "let me suggest some practices",
+      "breathing exercise",
+      "visualization exercise",
+      "affirmation practice",
+      "content library",
+      "exercises from",
+      "i've found exercises",
+      "try this meditation",
+      "try this practice",
+      "try this exercise"
     ];
 
     return history.filter(msg => {
