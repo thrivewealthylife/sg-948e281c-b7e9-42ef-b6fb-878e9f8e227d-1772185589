@@ -25,6 +25,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
+import { simpleChatService } from "@/services/simpleChatService";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -260,41 +261,39 @@ export default function AICoachPage() {
             .catch(err => console.error("[AI Coach] TTS error:", err));
         }
 
-        // Call AI brain with streaming - WAIT for completion
+        // 🆕 USE NEW SIMPLE CHAT SERVICE
         let accumulatedResponse = "";
+        const userName = profile.full_name || undefined;
         
-        console.log("[AI Coach] 🌊 Starting AI brain streaming...");
+        console.log("[AI Coach] 🌊 Starting simple chat stream...");
         
-        const response = await unifiedAIBrain.processMessage(
-          message, 
+        const response = await simpleChatService.sendMessageStream(
+          message,
           user.id,
-          {
-            useStreaming: true,
-            language,
-            onChunk: (chunk: string) => {
-              if (abortController.signal.aborted) return;
-              
-              accumulatedResponse += chunk;
-              
-              // Update UI
-              setMessages((prev) => {
-                const newMessages = [...prev];
-                const lastMsg = newMessages[newMessages.length - 1];
-                if (lastMsg.role === "assistant") {
-                  lastMsg.content = accumulatedResponse;
-                }
-                return newMessages;
-              });
-              
-              // Send to voice if active
-              if (voiceStreamAdapter && isVoiceActive) {
-                voiceStreamAdapter.push(chunk);
+          userName,
+          (chunk: string) => {
+            if (abortController.signal.aborted) return;
+            
+            accumulatedResponse += chunk;
+            
+            // Update UI
+            setMessages((prev) => {
+              const newMessages = [...prev];
+              const lastMsg = newMessages[newMessages.length - 1];
+              if (lastMsg.role === "assistant") {
+                lastMsg.content = accumulatedResponse;
               }
+              return newMessages;
+            });
+            
+            // Send to voice if active
+            if (voiceStreamAdapter && isVoiceActive) {
+              voiceStreamAdapter.push(chunk);
             }
           }
         );
 
-        console.log("[AI Coach] ✅ AI brain streaming completed");
+        console.log("[AI Coach] ✅ Simple chat stream completed");
 
         if (abortController.signal.aborted) {
           if (voiceStreamAdapter) {
@@ -308,12 +307,11 @@ export default function AICoachPage() {
           voiceStreamAdapter.close();
         }
 
-        // Use the accumulated response from streaming
-        const finalMessage = accumulatedResponse || response.message || "I apologize, but I didn't receive a complete response. Please try again.";
+        const finalMessage = response.message || "I'm here to support you.";
 
         console.log("[AI Coach] 📝 Final message length:", finalMessage.length);
 
-        // Final update - make sure UI has the complete message
+        // Final update
         setMessages((prev) => {
           const newMessages = [...prev];
           const lastMsg = newMessages[newMessages.length - 1];
@@ -323,7 +321,12 @@ export default function AICoachPage() {
           return newMessages;
         });
         
-        setConnectionError(null);
+        if (response.error) {
+          console.error("[AI Coach] Error:", response.error);
+          setConnectionError(response.error);
+        } else {
+          setConnectionError(null);
+        }
 
       } catch (error) {
         if (voiceStreamAdapter) {
@@ -867,18 +870,13 @@ export default function AICoachPage() {
     setInput("");
     setConnectionError(null);
     
-    // Clear backend history and cache
-    fetch('/api/ai/clear-history', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId: user.id })
-    }).then(() => {
-      console.log('[AI Coach] ✅ Conversation history cleared from database');
-      // Reload the page to get fresh welcome message
-      window.location.reload();
-    }).catch(error => {
-      console.error('[AI Coach] Failed to clear history:', error);
-    });
+    // Clear from new simple chat service
+    simpleChatService.clearHistory(user.id);
+    
+    console.log('[AI Coach] ✅ Conversation history cleared');
+    
+    // Reload to get fresh welcome
+    window.location.reload();
   };
 
   const handleClose = () => {
