@@ -27,6 +27,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { MeditationPicker } from "@/components/chat/MeditationPicker";
 import { MeditationMiniPlayer } from "@/components/chat/MeditationMiniPlayer";
 import type { MeditationItem } from "@/services/contentLibraryService";
+import { useToast } from "@/hooks/use-toast";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -43,6 +44,7 @@ export type AICoachMessage = Omit<UIMessage, "role"> & {
 
 export default function AICoachPage() {
   const router = useRouter();
+  const { toast } = useToast();
   const { user, profile } = useUniversalAuth();
   const { language } = useI18n();
   const chatPrefs = useChatPreferences();
@@ -77,18 +79,8 @@ export default function AICoachPage() {
   const [currentGender, setCurrentGender] = useState<'male' | 'female'>('female');
   const [suggestedPillar, setSuggestedPillar] = useState<{ suggested: string; confidence: number } | null>(null);
   
-  const [tokenUsage, setTokenUsage] = useState<any>(null);
-  
-  // 🎯 NEW: Meditation picker state for text-based chat
-  const [showMeditationPicker, setShowMeditationPicker] = useState(false);
-  const [meditationOptions, setMeditationOptions] = useState<MeditationItem[]>([]);
-  const [meditationReasoning, setMeditationReasoning] = useState<string>('');
-  
-  // 🎯 NEW: Mini player state
-  const [playingMeditation, setPlayingMeditation] = useState<MeditationItem | null>(null);
-  
-  // 🎯 NEW: Track selected voice persona
-  const [selectedVoicePersonaId, setSelectedVoicePersonaId] = useState<string>('');
+  // 🎯 NEW: Track selected voice name for UI
+  const [currentVoiceName, setCurrentVoiceName] = useState<string>('AI Coach');
 
   const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
 
@@ -578,9 +570,10 @@ export default function AICoachPage() {
       };
 
       const handleVoiceChanged = (data: any) => {
-        console.log('[AI Coach] Voice changed:', data);
-        if (data.persona?.voice_id) {
-          setCurrentVoiceId(data.persona.voice_id);
+        console.log('[AI Coach] Voice changed event:', data);
+        if (data.persona?.voiceId) {
+          setCurrentVoiceId(data.persona.voiceId);
+          setCurrentVoiceName(data.persona.name);
         }
       };
 
@@ -621,6 +614,19 @@ export default function AICoachPage() {
       voiceEventBus.on('voice.changed', handleVoiceChanged);
       voiceEventBus.on('pillar.switched', handlePillarSwitched);
       voiceEventBus.on('pillar.suggested', handlePillarSuggested);
+      
+      // Initial voice name fetch
+      import('@/services/voice/voiceSelectionService').then(({ voiceSelectionService }) => {
+        try {
+          const persona = voiceSelectionService.getCurrentPersona();
+          if (persona) {
+            setCurrentVoiceName(persona.name);
+            setCurrentVoiceId(persona.voiceId);
+          }
+        } catch (e) {
+          // Service might not be ready yet, will catch event later
+        }
+      });
       
       return () => {
         // Cleanup event listeners
@@ -1095,7 +1101,7 @@ export default function AICoachPage() {
       <LiveConversationMode 
         isActive={isLiveMode}
         onEndCall={endLiveMode}
-        coachName={VOICE_OPTIONS[currentVoiceId as keyof typeof VOICE_OPTIONS]?.name || 'Sarah'}
+        coachName={currentVoiceName}
         coachGender={chatPrefs.prefs.coachGender}
         voiceStatus={voiceStatus}
       />
