@@ -164,6 +164,7 @@ export class VoiceCoachOrchestrator {
     } catch (error) {
       console.error('[Orchestrator] ❌ Error starting conversation:', error);
       this.isConversationActive = false;
+      voiceEventBus.emit('conversation.ended');
       throw error;
     }
   }
@@ -174,6 +175,7 @@ export class VoiceCoachOrchestrator {
   async startTranscriptionOnly(): Promise<void> {
     console.log('[Orchestrator] 📝 Starting transcription-only mode...');
     this.currentMode = 'transcription-only';
+    voiceEventBus.emit('state.changed', { from: 'idle', to: 'transcription-only' });
     
     // Check permissions
     const permissionResult = await micPermissionService.requestPermission();
@@ -207,9 +209,11 @@ export class VoiceCoachOrchestrator {
   stopConversation(): void {
     console.log('[Orchestrator] 🛑 Stopping conversation...');
     this.isConversationActive = false;
+    this.currentMode = 'idle';
     audioCaptureService.stopRecording();
     audioPlaybackService.stop();
     voiceEventBus.emit('conversation.stopped');
+    voiceEventBus.emit('state.changed', { from: 'full-conversation', to: 'idle' });
     console.log('[Orchestrator] ✅ Conversation stopped');
   }
 
