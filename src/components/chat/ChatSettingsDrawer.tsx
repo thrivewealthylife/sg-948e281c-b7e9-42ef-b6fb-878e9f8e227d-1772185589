@@ -56,7 +56,7 @@ export function ChatSettingsDrawer({
         <div className="space-y-6 py-6">
           {/* VOICE PERSONA SELECTION */}
           <VoicePersonaSelector 
-            key={`voice-selector-${open}-${language}`}
+            key={`voice-selector-${open}`}
             value={prefs.voiceId || ''} 
             onChange={setVoiceId}
             language={language}

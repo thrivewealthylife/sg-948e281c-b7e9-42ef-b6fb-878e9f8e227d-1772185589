@@ -12,13 +12,13 @@ type VoiceProfile = Database['public']['Tables']['voice_profiles']['Row'];
 interface VoicePersonaSelectorProps {
   value: string; // voice_id (ElevenLabs ID)
   onChange: (voiceId: string) => void;
-  language?: string; // Filter by language
+  language?: string; // NOT USED - kept for backward compatibility
 }
 
 export function VoicePersonaSelector({ 
   value, 
   onChange,
-  language = 'en' 
+  language = 'en' // NOT USED
 }: VoicePersonaSelectorProps) {
   const [voices, setVoices] = useState<VoiceProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -26,24 +26,25 @@ export function VoicePersonaSelector({
 
   useEffect(() => {
     loadVoices();
-  }, [language]);
+  }, []); // Load once on mount - NO language dependency
 
   const loadVoices = async () => {
     try {
       setLoading(true);
       setError(null);
 
-      console.log('[VoicePersonaSelector] 🔄 Loading voices from database for language:', language);
+      console.log('[VoicePersonaSelector] 🔄 Loading ALL voices from database');
 
       // Add timestamp to force cache busting
       const timestamp = Date.now();
       
+      // GET ALL VOICES - no language filter, no gender filter
       const { data, error: dbError } = await supabase
         .from('voice_profiles')
         .select('*')
         .eq('is_active', true)
-        .eq('language', language)
-        .order('gender', { ascending: true }); // Female first, then Male
+        .order('language', { ascending: true })
+        .order('gender', { ascending: false }); // Female first within each language
 
       console.log('[VoicePersonaSelector] 📊 Database response:', { 
         data, 
@@ -54,6 +55,7 @@ export function VoicePersonaSelector({
           name: v.voice_name, 
           description: v.voice_description,
           gender: v.gender,
+          language: v.language,
           voice_id: v.voice_id 
         }))
       });
@@ -64,8 +66,8 @@ export function VoicePersonaSelector({
       }
 
       if (!data || data.length === 0) {
-        console.warn('[VoicePersonaSelector] ⚠️ No voices found for language:', language);
-        setError(`No voices configured for ${language.toUpperCase()}`);
+        console.warn('[VoicePersonaSelector] ⚠️ No voices found in database');
+        setError('No voices configured');
         setVoices([]);
         return;
       }
@@ -75,7 +77,8 @@ export function VoicePersonaSelector({
         name: v.voice_name,
         description: v.voice_description,
         voice_id: v.voice_id,
-        gender: v.gender
+        gender: v.gender,
+        language: v.language
       })));
       
       setVoices(data);
@@ -128,6 +131,16 @@ export function VoicePersonaSelector({
     );
   }
 
+  const getLanguageLabel = (lang: string) => {
+    const labels: Record<string, string> = {
+      'en': '🇺🇸 EN',
+      'fr': '🇫🇷 FR',
+      'es': '🇪🇸 ES',
+      'ar': '🇸🇦 AR'
+    };
+    return labels[lang] || lang.toUpperCase();
+  };
+
   return (
     <div className="space-y-3">
       <Label>Choose Your Coach Voice</Label>
@@ -157,6 +170,9 @@ export function VoicePersonaSelector({
                     >
                       {voice.voice_name}
                     </Label>
+                    <span className="text-xs text-muted-foreground">
+                      {getLanguageLabel(voice.language)}
+                    </span>
                   </div>
                   {voice.voice_description && (
                     <p className="text-sm text-muted-foreground">
