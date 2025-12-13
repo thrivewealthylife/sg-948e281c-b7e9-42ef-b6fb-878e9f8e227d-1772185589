@@ -1,587 +1,241 @@
 /**
- * Voice Coach Orchestrator - Improved Architecture
+ * Voice Coach Orchestrator
  * 
- * NEW APPROACH:
- * - One voice per language+gender
- * - Context switching only changes TTS settings (tone/speed), not voice
- * - Smoother UX - voice stays consistent throughout session
+ * Coordinates the full voice conversation pipeline:
+ * 1. Audio capture (microphone)
+ * 2. Transcription (Speech-to-Text)
+ * 3. AI response (OpenAI)
+ * 4. TTS synthesis (ElevenLabs)
+ * 5. Audio playback
+ * 
+ * Enhanced with:
+ * - Emotion detection
+ * - Language detection
+ * - Dynamic voice selection
+ * - Adaptive prompting based on context
  */
 
+import { audioCaptureService } from './audioCaptureService';
+import { transcriptionService } from './transcriptionService';
+import { aiResponseService } from './aiResponseService';
+import { ttsStreamingService } from './ttsStreamingService';
+import { audioPlaybackService } from './audioPlaybackService';
+import { emotionDetectionService } from './emotionDetectionService';
+import { languageDetectionService, SupportedLanguage } from './languageDetectionService';
+import { voiceSelectionService } from './voiceSelectionService';
+import { advancedPromptingService } from './advancedPromptingService';
+import { micPermissionService } from './micPermissionService';
 import { voiceEventBus } from '../voiceEventBus';
-import { voiceConfigService } from '../voiceConfigService';
-import type { TTSContextSettings } from '../voiceConfigService';
-import { SupportedLanguage } from './languageDetectionService';
-import { AudioCaptureService } from './audioCaptureService';
-import { TranscriptionService } from './transcriptionService';
-import { AIResponseService } from './aiResponseService';
-import { TTSStreamingService } from './ttsStreamingService';
-import { AudioPlaybackService } from './audioPlaybackService';
-import { supabase } from '@/integrations/supabase/client';
-import { profileService } from '../profileService';
-
-export type VoiceMode = 'transcription-only' | 'full-conversation';
 
 export class VoiceCoachOrchestrator {
-  private isInitialized: boolean = false;
-  private currentContext: string = 'general';
-  private currentGender: 'male' | 'female' = 'female';
-  private currentLanguage: SupportedLanguage = 'en';
-  private currentVoiceId: string = '';
-  private initPromise: Promise<void> | null = null;
-  private currentMode: VoiceMode = 'full-conversation';
-  private userName: string = 'there'; // Default fallback name
-  private isStartingConversation: boolean = false;
+  private isConversationActive = false;
+  private conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }> = [];
   
-  // Voice services (lazy initialized)
-  private audioCaptureService?: AudioCaptureService;
-  private transcriptionService?: TranscriptionService;
-  private aiResponseService?: AIResponseService;
-  private ttsStreamingService?: TTSStreamingService;
-  private audioPlaybackService?: AudioPlaybackService;
-
-  constructor(initialLanguage: SupportedLanguage = 'en', initialGender: 'male' | 'female' = 'female') {
-    this.currentGender = initialGender;
-    this.currentLanguage = initialLanguage;
-    
-    // Initialize asynchronously
-    this.initPromise = this.initialize(initialLanguage, initialGender);
-    
-    // Load user name
-    this.loadUserName();
-  }
-
-  /**
-   * Async initialization method
-   */
-  private async initialize(initialLanguage: SupportedLanguage, initialGender: 'male' | 'female'): Promise<void> {
-    try {
-      console.log('[Orchestrator] Starting initialization...');
-      
-      // Initialize all voice services
-      this.audioCaptureService = new AudioCaptureService();
-      this.transcriptionService = new TranscriptionService();
-      this.aiResponseService = new AIResponseService();
-      this.ttsStreamingService = new TTSStreamingService();
-      this.audioPlaybackService = new AudioPlaybackService();
-      
-      console.log('[Orchestrator] ✅ All services initialized');
-      
-      // Set initial language on transcription service
-      if (this.transcriptionService) {
-        this.transcriptionService.setLanguage(initialLanguage);
-      }
-      
-      // Load voice profile (one per language+gender)
-      await this.loadVoiceProfile(initialLanguage, initialGender);
-      
-      // Set initial context settings (general by default)
-      await this.updateContextSettings('general');
-      
-      this.isInitialized = true;
-      console.log('[Orchestrator] ✅ Initialization complete');
-    } catch (error) {
-      console.error('[Orchestrator] Initialization failed:', error);
-      this.isInitialized = true; // Continue with fallback
-      console.warn('[Orchestrator] Continuing with fallback voice configuration');
-    }
-  }
-
-  /**
-   * Load user name from profile
-   */
-  private async loadUserName(): Promise<void> {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        console.log('[Orchestrator] No user found, using default name');
-        return;
-      }
-      
-      const profile = await profileService.getProfile(user.id);
-      if (profile?.full_name) {
-        // Extract first name only
-        this.userName = profile.full_name.split(' ')[0] || 'there';
-        console.log('[Orchestrator] ✅ User name loaded:', this.userName);
-      } else {
-        console.log('[Orchestrator] No full_name in profile, using default');
-      }
-    } catch (error) {
-      console.error('[Orchestrator] Failed to load user name:', error);
-    }
-  }
-
-  /**
-   * Speak welcome greeting using ElevenLabs TTS
-   */
-  private async speakWelcomeGreeting(): Promise<void> {
-    try {
-      console.log('[Orchestrator] 🎤 ========== SPEAKING WELCOME GREETING ==========');
-      console.log('[Orchestrator] 👤 User name:', this.userName);
-      console.log('[Orchestrator] 🗣️ Current voice ID:', this.currentVoiceId);
-      
-      const greeting = `Welcome ${this.userName}! How can I support you today?`;
-      
-      console.log('[Orchestrator] 💬 Greeting text:', greeting);
-      
-      // Get auth session
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        throw new Error('No active session for TTS');
-      }
-      
-      const contextSettings = await this.getCurrentContextSettings();
-      
-      // Call ElevenLabs TTS API directly
-      const response = await fetch('/api/elevenlabs/tts', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({
-          text: greeting,
-          voice_id: this.currentVoiceId,
-          stability: contextSettings.stability,
-          similarity_boost: contextSettings.similarity_boost,
-          style: contextSettings.style,
-          speed: contextSettings.speed,
-          use_speaker_boost: contextSettings.use_speaker_boost
-        }),
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
-        console.error('[Orchestrator] ❌ TTS API Error:', errorData);
-        throw new Error(`TTS failed: ${response.statusText}`);
-      }
-      
-      const audioBuffer = await response.arrayBuffer();
-      console.log('[Orchestrator] ✅ Audio received:', {
-        size: audioBuffer.byteLength,
-        sizeKB: (audioBuffer.byteLength / 1024).toFixed(2)
-      });
-      
-      // Send directly to playback
-      console.log('[Orchestrator] 🔊 Sending to playback...');
-      voiceEventBus.emit('tts.chunk', audioBuffer);
-      voiceEventBus.emit('tts.completed');
-      
-      console.log('[Orchestrator] ✅ Welcome greeting sent to playback');
-      
-      // 🎯 FIX: Wait for playback to actually finish
-      await new Promise<void>((resolve) => {
-        let timeoutId: NodeJS.Timeout;
-        
-        const handlePlaybackEnded = () => {
-          console.log('[Orchestrator] ✅ Welcome playback finished');
-          clearTimeout(timeoutId);
-          voiceEventBus.off('playback.ended', handlePlaybackEnded);
-          resolve();
-        };
-        
-        voiceEventBus.once('playback.ended', handlePlaybackEnded);
-        
-        // Timeout after 10 seconds
-        timeoutId = setTimeout(() => {
-          console.warn('[Orchestrator] ⚠️ Welcome playback timeout - continuing anyway');
-          voiceEventBus.off('playback.ended', handlePlaybackEnded);
-          resolve();
-        }, 10000);
-      });
-      
-      console.log('[Orchestrator] ✅ Welcome playback complete, emitting welcome.ended');
-      
-    } catch (error) {
-      console.error('[Orchestrator] ❌ Failed to speak welcome greeting:', error);
-    } finally {
-      // 🎯 CRITICAL FIX: ALWAYS emit welcome.ended, even on error
-      // This is what enables AI responses after the greeting
-      console.log('[Orchestrator] 🎯 CRITICAL: Emitting welcome.ended event');
-      voiceEventBus.emit('welcome.ended');
-    }
-  }
-
-  /**
-   * Get current context settings for TTS
-   */
-  private async getCurrentContextSettings() {
-    try {
-      const settings = await voiceConfigService.getContextSettings(this.currentContext);
-      return settings;
-    } catch (error) {
-      console.error('[Orchestrator] Failed to get context settings:', error);
-      // Return safe defaults
-      return {
-        stability: 0.50,
-        similarity_boost: 0.75,
-        style: 0.40,
-        speed: 1.0,
-        use_speaker_boost: true,
-        tone_instruction: null
-      };
-    }
-  }
-
-  /**
-   * Load voice profile for language + gender
-   */
-  private async loadVoiceProfile(
-    language: SupportedLanguage,
-    gender: 'male' | 'female'
-  ): Promise<void> {
-    try {
-      console.log(`[Orchestrator] Loading voice profile: ${language}:${gender}`);
-      
-      const voiceId = await voiceConfigService.getVoiceId(language, gender);
-      this.currentVoiceId = voiceId;
-      
-      console.log(`[Orchestrator] ✅ Voice ID loaded: ${voiceId}`);
-      
-      // Configure TTS service with voice ID
-      if (this.ttsStreamingService) {
-        this.ttsStreamingService.setVoiceId(voiceId);
-        console.log(`[Orchestrator] ✅ TTS service configured with voice: ${voiceId}`);
-      } else {
-        console.warn(`[Orchestrator] ⚠️ TTS service not initialized yet`);
-      }
-      
-      console.log(`[Orchestrator] ✅ Voice loaded: ${voiceId}`);
-    } catch (error) {
-      console.error('[Orchestrator] Failed to load voice profile:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Update context settings (meditation, general, exercise, etc.)
-   * Voice stays the same, only TTS settings change
-   */
-  private async updateContextSettings(context: string): Promise<void> {
-    try {
-      console.log(`[Orchestrator] 🔄 Updating context settings: ${context}`);
-      
-      const settings = await voiceConfigService.getContextSettings(context);
-      
-      console.log(`[Orchestrator] 📊 Context settings loaded:`, {
-        context: settings.context,
-        speed: settings.speed,
-        stability: settings.stability,
-        style: settings.style,
-        hasToneInstruction: !!settings.tone_instruction
-      });
-      
-      // Configure TTS service with context settings
-      if (this.ttsStreamingService) {
-        this.ttsStreamingService.setContextSettings(settings);
-        console.log(`[Orchestrator] ✅ TTS service updated with context settings`);
-      } else {
-        console.warn(`[Orchestrator] ⚠️ TTS service not initialized, cannot update settings`);
-      }
-      
-      // Emit event for UI updates
-      voiceEventBus.emit('voice.changed', { 
-        persona: { 
-          voice_id: this.currentVoiceId, 
-          language: this.currentLanguage, 
-          context, 
-          gender: this.currentGender,
-          settings
-        }
-      });
-      
-      console.log(`[Orchestrator] ✅ Context settings update complete for: ${context}`);
-    } catch (error) {
-      console.error('[Orchestrator] ❌ Failed to update context settings:', error);
-    }
-  }
-
-  /**
-   * Ensure orchestrator is initialized before use
-   */
-  private async ensureInitialized(): Promise<void> {
-    if (this.initPromise) {
-      try {
-        await this.initPromise;
-      } catch (error) {
-        console.error('[Orchestrator] Initialization promise rejected:', error);
-        throw new Error(`Orchestrator initialization failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
-      }
-    }
-    if (!this.isInitialized) {
-      throw new Error('Orchestrator failed to initialize - check console for details');
-    }
-  }
-
-  /**
-   * Set the context for TTS adjustments (meditation, general, etc.)
-   */
-  async setContext(context: string): Promise<void> {
-    await this.ensureInitialized();
-    
-    console.log(`[Orchestrator] 🎯 Setting context: ${this.currentContext} → ${context}`);
-    
-    // Prevent redundant context switches
-    if (this.currentContext === context) {
-      console.log(`[Orchestrator] ⚠️ Already in ${context} context, skipping switch`);
-      return;
-    }
-    
-    this.currentContext = context;
-    
-    // Update TTS settings for new context
-    await this.updateContextSettings(context);
-    
-    console.log(`[Orchestrator] ✅ Context switched to: ${context}`);
-  }
-
-  /**
-   * Set gender preference for coach voice
-   */
-  async setGender(gender: 'male' | 'female'): Promise<void> {
-    await this.ensureInitialized();
-    this.currentGender = gender;
-    
-    // Reload voice profile for new gender
-    await this.loadVoiceProfile(this.currentLanguage, gender);
-    
-    // Reapply current context settings
-    await this.updateContextSettings(this.currentContext);
-  }
-
-  /**
-   * Set language manually
-   */
-  async setLanguage(language: SupportedLanguage): Promise<void> {
-    await this.ensureInitialized();
+  // Enhanced features
+  private currentLanguage: SupportedLanguage = 'en';
+  private currentGender: 'male' | 'female' = 'female';
+  private currentContext: string = 'general';
+  
+  constructor(
+    private language: SupportedLanguage = 'en',
+    private gender: 'male' | 'female' = 'female'
+  ) {
     this.currentLanguage = language;
-    
-    // Emit event so transcription AND AI service can update
-    voiceEventBus.emit('language.changed', { language });
-    
-    // Update AI service language
-    if (this.aiResponseService) {
-      this.aiResponseService.setLanguage(language);
-    }
-    
-    // Reload voice profile for new language
-    await this.loadVoiceProfile(language, this.currentGender);
-    
-    // Reapply current context settings
-    await this.updateContextSettings(this.currentContext);
+    this.currentGender = gender;
   }
 
   /**
-   * Set user ID for AI context
-   */
-  setUserId(userId: string): void {
-    if (this.aiResponseService) {
-      this.aiResponseService.setUserId(userId);
-    }
-  }
-
-  /**
-   * Get current voice configuration
-   */
-  getVoiceConfig(): {
-    language: SupportedLanguage;
-    context: string;
-    gender: 'male' | 'female';
-    voiceId: string;
-  } {
-    return {
-      language: this.currentLanguage,
-      context: this.currentContext,
-      gender: this.currentGender,
-      voiceId: this.currentVoiceId
-    };
-  }
-
-  /**
-   * Start transcription-only mode
-   */
-  async startTranscriptionOnly(): Promise<void> {
-    await this.ensureInitialized();
-
-    try {
-      console.log('[Orchestrator] Starting transcription-only mode...');
-      this.currentMode = 'transcription-only';
-      
-      if (!this.audioCaptureService) {
-        throw new Error('Audio capture service not initialized');
-      }
-      
-      // Emit mode change event to disable AI auto-responses
-      voiceEventBus.emit('state.changed', { from: 'idle', to: 'transcription-only' });
-      
-      await this.audioCaptureService.startRecording();
-      voiceEventBus.emit('audio.capture.started');
-      
-      console.log('[Orchestrator] ✅ Transcription-only mode started');
-    } catch (error) {
-      console.error('[Orchestrator] Failed to start transcription-only:', error);
-      this.currentMode = 'full-conversation';
-      throw error;
-    }
-  }
-
-  /**
-   * Stop transcription
-   */
-  stopTranscription(): void {
-    console.log('[Orchestrator] Stopping transcription...');
-    
-    if (this.audioCaptureService) {
-      this.audioCaptureService.stopRecording();
-    }
-    
-    // Emit mode change event to reset state
-    voiceEventBus.emit('state.changed', { from: 'transcription-only', to: 'idle' });
-  }
-
-  /**
-   * Start full voice conversation with welcome greeting
+   * Start a new conversation session
    */
   async startConversation(): Promise<void> {
-    await this.ensureInitialized();
-
-    // Prevent multiple simultaneous starts
-    if (this.isStartingConversation) {
-      console.log('[Orchestrator] ⚠️ Conversation start already in progress, ignoring duplicate call');
-      return;
-    }
-
-    try {
-      this.isStartingConversation = true;
-      console.log('[Orchestrator] 🚀 ========== STARTING FULL CONVERSATION ==========');
-      this.currentMode = 'full-conversation';
-      
-      if (!this.audioCaptureService) {
-        throw new Error('Audio capture service not initialized');
+    // Check microphone permissions first
+    const hasPermission = await micPermissionService.checkPermission();
+    if (!hasPermission) {
+      const granted = await micPermissionService.requestPermission();
+      if (!granted) {
+        voiceEventBus.emit('permission.denied', { 
+          type: 'microphone',
+          message: 'Microphone access is required for voice coaching'
+        });
+        throw new Error('Microphone permission denied');
       }
-      
-      // 🎯 CRITICAL FIX: Enable AI responses FIRST
-      console.log('[Orchestrator] 1️⃣ Enabling AI responses (conversation.started)');
-      voiceEventBus.emit('conversation.started');
-      
-      // 🎯 THEN block temporarily for welcome
-      console.log('[Orchestrator] 2️⃣ Blocking AI during welcome (welcome.started)');
-      voiceEventBus.emit('welcome.started');
-      
-      // 🎤 SPEAK WELCOME GREETING (this will emit welcome.ended when done)
-      console.log('[Orchestrator] 3️⃣ Speaking welcome greeting...');
-      await this.speakWelcomeGreeting();
-      // NOTE: welcome.ended is emitted in speakWelcomeGreeting's finally block
-      
-      // 🎙️ START RECORDING (AI responses now enabled after welcome.ended)
-      console.log('[Orchestrator] 4️⃣ Starting audio recording...');
-      await this.audioCaptureService.startRecording();
-      
-      console.log('[Orchestrator] ✅ ========== CONVERSATION FULLY ACTIVE ==========');
-      console.log('[Orchestrator] 🎯 AI responses are now ENABLED and ready');
-    } catch (error) {
-      console.error('[Orchestrator] ❌ Failed to start conversation:', error);
-      // Ensure welcome.ended is emitted on error
-      voiceEventBus.emit('welcome.ended');
-      throw error;
-    } finally {
-      this.isStartingConversation = false;
     }
+
+    this.isConversationActive = true;
+    voiceEventBus.emit('conversation.started', {});
+    
+    // Start audio capture
+    await audioCaptureService.startRecording({
+      onDataAvailable: async (audioBlob: Blob) => {
+        if (!this.isConversationActive) return;
+        
+        try {
+          // Process the captured audio through the pipeline
+          await this.processAudio(audioBlob);
+        } catch (error) {
+          console.error('[Orchestrator] Error processing audio:', error);
+          voiceEventBus.emit('conversation.error', { 
+            error: error instanceof Error ? error : new Error('Unknown error'),
+            stage: 'processing'
+          });
+        }
+      },
+    });
   }
 
   /**
-   * Stop voice conversation
+   * Stop the conversation
    */
   stopConversation(): void {
-    console.log('[Orchestrator] 🛑 ========== STOPPING CONVERSATION ==========');
-    
-    // Stop all audio services immediately
-    if (this.audioCaptureService) {
-      this.audioCaptureService.stopRecording();
-    }
-    
-    if (this.audioPlaybackService) {
-      this.audioPlaybackService.stop();
-    }
-    
-    if (this.ttsStreamingService) {
-      // Cancel any pending TTS
-      voiceEventBus.emit('tts.cancelled');
-    }
-    
-    voiceEventBus.emit('conversation.ended');
-    this.currentMode = 'full-conversation';
-    this.isStartingConversation = false;
-    
-    // Ensure welcome phase is cleared
-    voiceEventBus.emit('welcome.ended');
-    
-    if (this.aiResponseService) {
-      // @ts-ignore - accessing private property for emergency cleanup
-      this.aiResponseService.isProcessing = false;
-    }
-    
-    console.log('[Orchestrator] ✅ ========== CONVERSATION STOPPED ==========');
+    this.isConversationActive = false;
+    audioCaptureService.stopRecording();
+    audioPlaybackService.stopPlayback();
+    voiceEventBus.emit('conversation.stopped', {});
   }
 
   /**
-   * Handle playback started - PAUSE RECORDING to prevent echo
+   * Process audio through the full pipeline
    */
-  private handlePlaybackStarted(): void {
-    if (this.currentMode === 'full-conversation' && this.audioCaptureService) {
-      console.log('[Orchestrator] 🔇 AI speaking - pausing recording to prevent echo');
-      this.audioCaptureService.stopRecording(); 
-      // Note: We use stopRecording() because most browsers don't support true pausing of MediaRecorder 
-      // without creating artifacts. We'll restart it cleanly when playback ends.
+  private async processAudio(audioBlob: Blob): Promise<void> {
+    try {
+      // 1. Transcribe audio to text
+      voiceEventBus.emit('transcription.started', {});
+      const transcription = await transcriptionService.transcribe(audioBlob, this.currentLanguage);
+      
+      if (!transcription || transcription.trim().length === 0) {
+        console.log('[Orchestrator] Empty transcription, skipping...');
+        return;
+      }
+
+      voiceEventBus.emit('transcription.completed', { text: transcription });
+
+      // 2. Detect emotion from transcription
+      const emotion = await emotionDetectionService.detectEmotion(transcription);
+      voiceEventBus.emit('emotion.detected', emotion);
+
+      // 3. Detect language (if different from current)
+      const detectedLanguage = await languageDetectionService.detectLanguage(transcription);
+      if (detectedLanguage !== this.currentLanguage) {
+        console.log(`[Orchestrator] Language switched: ${this.currentLanguage} → ${detectedLanguage}`);
+        this.currentLanguage = detectedLanguage;
+        voiceEventBus.emit('language.detected', { language: detectedLanguage });
+      }
+
+      // 4. Select appropriate voice
+      const voiceConfig = await voiceSelectionService.selectVoice({
+        language: this.currentLanguage,
+        gender: this.currentGender,
+        emotion: emotion.emotion,
+        context: this.currentContext,
+      });
+      voiceEventBus.emit('voice.changed', voiceConfig);
+
+      // 5. Build enhanced prompt with context
+      const enhancedPrompt = await advancedPromptingService.buildPrompt({
+        userMessage: transcription,
+        conversationHistory: this.conversationHistory,
+        emotion: emotion.emotion,
+        language: this.currentLanguage,
+        context: this.currentContext,
+      });
+
+      // Add to history
+      this.conversationHistory.push({
+        role: 'user',
+        content: transcription,
+      });
+
+      // 6. Get AI response - 🎯 DISABLE task detection for voice (let it flow naturally)
+      voiceEventBus.emit('ai.thinking', {});
+      const aiResponse = await aiResponseService.getResponse(
+        enhancedPrompt,
+        this.conversationHistory,
+        {
+          language: this.currentLanguage,
+          emotion: emotion.emotion,
+          context: this.currentContext,
+          skipTaskDetection: true, // 🎯 NEW: Natural conversation for voice
+        }
+      );
+
+      // Add to history
+      this.conversationHistory.push({
+        role: 'assistant',
+        content: aiResponse,
+      });
+
+      voiceEventBus.emit('ai.completed', { fullText: aiResponse });
+
+      // 7. Synthesize speech
+      voiceEventBus.emit('tts.started', {});
+      const audioUrl = await ttsStreamingService.synthesizeSpeech(
+        aiResponse,
+        voiceConfig.voiceId,
+        this.currentLanguage
+      );
+
+      // 8. Play audio
+      voiceEventBus.emit('playback.started', {});
+      await audioPlaybackService.playAudio(audioUrl);
+      voiceEventBus.emit('playback.ended', {});
+
+    } catch (error) {
+      console.error('[Orchestrator] Pipeline error:', error);
+      voiceEventBus.emit('conversation.error', {
+        error: error instanceof Error ? error : new Error('Unknown error'),
+        stage: 'pipeline',
+      });
     }
   }
 
   /**
-   * Handle playback ended - RESUME RECORDING
+   * Set the conversation language
    */
-  private async handlePlaybackEnded(): Promise<void> {
-    if (this.currentMode === 'full-conversation' && this.audioCaptureService) {
-      console.log('[Orchestrator] 🎤 AI finished - resuming recording');
-      // Small delay to ensure audio bleed is gone
-      setTimeout(async () => {
-         // Check if we are still in conversation mode (user might have hung up during delay)
-         if (this.currentMode === 'full-conversation') {
-           try {
-             await this.audioCaptureService?.startRecording();
-           } catch (err) {
-             console.error('[Orchestrator] Failed to resume recording:', err);
-           }
-         }
-      }, 500);
-    }
+  setLanguage(language: SupportedLanguage): void {
+    this.currentLanguage = language;
+    voiceEventBus.emit('language.changed', { language });
   }
 
   /**
-   * Get current mode
+   * Set the voice gender
    */
-  getCurrentMode(): VoiceMode {
-    return this.currentMode;
+  setGender(gender: 'male' | 'female'): void {
+    this.currentGender = gender;
+    voiceEventBus.emit('gender.changed', { gender });
   }
 
   /**
-   * Get current language
+   * Set the coaching context (general, meditation, exercise, etc.)
    */
-  getCurrentLanguage(): SupportedLanguage {
-    return this.currentLanguage;
+  setContext(context: string): void {
+    const previousContext = this.currentContext;
+    this.currentContext = context;
+    voiceEventBus.emit('pillar.switched', { 
+      context, 
+      previous: previousContext 
+    });
   }
 
   /**
-   * Cleanup all resources
+   * Get current conversation history
+   */
+  getConversationHistory(): Array<{ role: 'user' | 'assistant'; content: string }> {
+    return [...this.conversationHistory];
+  }
+
+  /**
+   * Clear conversation history
+   */
+  clearHistory(): void {
+    this.conversationHistory = [];
+    voiceEventBus.emit('history.cleared', {});
+  }
+
+  /**
+   * Clean up resources
    */
   cleanup(): void {
-    console.log('[Orchestrator] Cleanup called');
-    
-    this.audioCaptureService?.cleanup();
-    this.transcriptionService?.cleanup();
-    this.aiResponseService?.cleanup();
-    this.ttsStreamingService?.cleanup();
-    this.audioPlaybackService?.cleanup();
-    
-    this.isInitialized = false;
-    this.initPromise = null;
+    this.stopConversation();
+    this.clearHistory();
   }
 }

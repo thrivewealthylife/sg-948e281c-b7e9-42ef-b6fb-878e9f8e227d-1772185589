@@ -63,6 +63,9 @@ export function VoiceCoach() {
   const orchestratorRef = useRef<VoiceCoachOrchestrator | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  // 🎯 NEW: Track if we're in voice mode or text mode
+  const [isVoiceMode, setIsVoiceMode] = useState(false);
+
   // Initialize Orchestrator on mount
   useEffect(() => {
     orchestratorRef.current = new VoiceCoachOrchestrator(currentLanguage, currentGender);
@@ -230,11 +233,13 @@ export function VoiceCoach() {
     if (isRecording) {
       orchestratorRef.current.stopConversation();
       setIsRecording(false);
+      setIsVoiceMode(false); // 🎯 Exiting voice mode
     } else {
       try {
         setError(null);
         await orchestratorRef.current.startConversation();
         setIsRecording(true);
+        setIsVoiceMode(true); // 🎯 Entering voice mode
         setStatus('listening');
       } catch (err) {
         console.error('Failed to start recording:', err);
