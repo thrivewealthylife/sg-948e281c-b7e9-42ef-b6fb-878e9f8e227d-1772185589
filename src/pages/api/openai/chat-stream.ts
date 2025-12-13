@@ -12,20 +12,27 @@ function filterUnwantedResponse(text: string): { shouldBlock: boolean; replaceme
   
   // Forbidden phrases that indicate meditation suggestions
   const forbiddenPatterns = [
-    "i've selected meditations",
-    "i've chosen meditations",
-    "here are some meditations",
-    "based on what you need tonight",
-    "these meditations will help",
-    "i recommend these meditations",
-    "would you like to try a meditation",
-    "let me suggest some meditations"
+    "i've selected",
+    "i've chosen",
+    "i have selected",
+    "i have chosen",
+    "here are some",
+    "based on what you need",
+    "these meditations",
+    "these practices",
+    "i recommend",
+    "would you like to try",
+    "let me suggest",
+    "found some",
+    "selected for you",
+    "chosen for you"
   ];
   
-  // Check if response contains forbidden patterns
+  // Check if response contains forbidden patterns AND keywords related to content
   const hasForbiddenPattern = forbiddenPatterns.some(pattern => lowerText.includes(pattern));
+  const hasContentKeyword = ["meditation", "practice", "exercise", "session"].some(kw => lowerText.includes(kw));
   
-  if (hasForbiddenPattern) {
+  if (hasForbiddenPattern && hasContentKeyword) {
     return {
       shouldBlock: true,
       replacement: "I hear you're struggling with that. Tell me more about what you're experiencing - I'm here to listen and help you work through it."

@@ -82,8 +82,8 @@ class UnifiedAIBrain {
       const memoryContext = await this.getMemoryContext(userId, options?.sessionId);
 
       const userProfile = memoryContext.userProfile;
-      const userPlan = (userProfile?.preferences as Record<string, unknown> | undefined)?["plan"] ?? "free";
-      const userRole = (userProfile?.preferences as Record<string, unknown> | undefined)?["role"] ?? "";
+      const userPlan = (userProfile?.preferences as Record<string, unknown> | undefined)?.["plan"] ?? "free";
+      const userRole = (userProfile?.preferences as Record<string, unknown> | undefined)?.["role"] ?? "";
 
       // Token limit check
       const inputTokens = estimateTokenCount(message);
@@ -124,7 +124,7 @@ class UnifiedAIBrain {
         primaryFocus: memoryContext.userProfile?.primaryFocus,
         goals: memoryContext.userProfile?.goals,
         currentStreak: memoryContext.userProfile?.currentStreak,
-        coachingTone: (memoryContext.userProfile?.preferences as Record<string, unknown> | undefined)?[
+        coachingTone: (memoryContext.userProfile?.preferences as Record<string, unknown> | undefined)?.[
           "coachingTone"
         ] as string | undefined,
       };
