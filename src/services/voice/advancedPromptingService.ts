@@ -357,3 +357,5 @@ export class AdvancedPromptingService {
     this.detectedTopics.clear();
   }
 }
+
+export const advancedPromptingService = new AdvancedPromptingService();

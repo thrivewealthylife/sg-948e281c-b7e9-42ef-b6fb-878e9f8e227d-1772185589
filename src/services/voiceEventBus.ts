@@ -54,6 +54,11 @@ export type VoiceEvent =
   | { type: 'emotion.detected'; data: { emotion: string; confidence: number } }
   | { type: 'language.detected'; data: { language: string; confidence: number } }
   | { type: 'language.changed'; data: { language: string } }
+  | { type: 'gender.changed'; data: { gender: string } }
+  | { type: 'permission.denied'; data: { type: string; message: string } }
+  | { type: 'conversation.error'; data: { error: Error; stage: string } }
+  | { type: 'conversation.stopped' }
+  | { type: 'history.cleared' }
   
   // Welcome Phase Events
   | { type: 'welcome.started' }

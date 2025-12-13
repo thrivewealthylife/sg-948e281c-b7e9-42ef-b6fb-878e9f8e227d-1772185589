@@ -215,3 +215,5 @@ export class AIResponseService {
     voiceEventBus.off('language.changed', this.handleLanguageChange.bind(this));
   }
 }
+
+export const aiResponseService = new AIResponseService();

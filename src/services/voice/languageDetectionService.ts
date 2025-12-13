@@ -273,3 +273,5 @@ export class LanguageDetectionService {
     this.languageHistory = [];
   }
 }
+
+export const languageDetectionService = new LanguageDetectionService();

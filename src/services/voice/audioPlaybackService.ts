@@ -210,3 +210,5 @@ export class AudioPlaybackService {
     voiceEventBus.off('ai.interrupted', this.handleInterruption.bind(this));
   }
 }
+
+export const audioPlaybackService = new AudioPlaybackService();

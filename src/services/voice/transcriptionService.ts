@@ -280,3 +280,5 @@ export class TranscriptionService {
     voiceEventBus.off('language.changed', this.handleLanguageChange.bind(this)); // 🎯 NEW: Remove language listener
   }
 }
+
+export const transcriptionService = new TranscriptionService();

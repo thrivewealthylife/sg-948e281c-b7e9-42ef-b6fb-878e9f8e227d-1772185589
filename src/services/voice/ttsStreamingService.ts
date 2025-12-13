@@ -375,3 +375,5 @@ export class TTSStreamingService {
     voiceEventBus.off('tts.cancelled', this.handleCancellation.bind(this));
   }
 }
+
+export const ttsStreamingService = new TTSStreamingService();

@@ -414,3 +414,5 @@ export class AudioCaptureService {
     console.log('[AudioCapture] ✅ Cleanup complete');
   }
 }
+
+export const audioCaptureService = new AudioCaptureService();

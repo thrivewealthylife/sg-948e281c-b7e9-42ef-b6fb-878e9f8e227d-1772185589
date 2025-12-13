@@ -350,3 +350,5 @@ export class EmotionDetectionService {
     this.currentEmotion = null;
   }
 }
+
+export const emotionDetectionService = new EmotionDetectionService();

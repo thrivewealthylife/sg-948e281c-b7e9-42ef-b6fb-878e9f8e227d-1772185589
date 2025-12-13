@@ -4,7 +4,7 @@
  * Coordinates the full voice conversation pipeline:
  * 1. Audio capture (microphone)
  * 2. Transcription (Speech-to-Text)
- * 3. AI response (OpenAI)
+ * 3. AI response (via unifiedAIBrain)
  * 4. TTS synthesis (ElevenLabs)
  * 5. Audio playback
  * 
@@ -26,6 +26,7 @@ import { voiceSelectionService } from './voiceSelectionService';
 import { advancedPromptingService } from './advancedPromptingService';
 import { micPermissionService } from './micPermissionService';
 import { voiceEventBus } from '../voiceEventBus';
+import { unifiedAIBrain } from '../unifiedAIBrain';
 
 export class VoiceCoachOrchestrator {
   private isConversationActive = false;
@@ -35,52 +36,77 @@ export class VoiceCoachOrchestrator {
   private currentLanguage: SupportedLanguage = 'en';
   private currentGender: 'male' | 'female' = 'female';
   private currentContext: string = 'general';
+  private currentMode: 'full-conversation' | 'transcription-only' = 'full-conversation';
+  private userId: string = '';
   
+  // Initialization promise for UI to wait on
+  public initPromise: Promise<void>;
+
   constructor(
-    private language: SupportedLanguage = 'en',
-    private gender: 'male' | 'female' = 'female'
+    language: SupportedLanguage = 'en',
+    gender: 'male' | 'female' = 'female'
   ) {
     this.currentLanguage = language;
     this.currentGender = gender;
+    
+    // Initialize services
+    this.initPromise = this.initialize();
+  }
+
+  private async initialize(): Promise<void> {
+    console.log('[Orchestrator] Initialized');
   }
 
   /**
    * Start a new conversation session
    */
   async startConversation(): Promise<void> {
+    this.currentMode = 'full-conversation';
+    
     // Check microphone permissions first
-    const hasPermission = await micPermissionService.checkPermission();
-    if (!hasPermission) {
-      const granted = await micPermissionService.requestPermission();
-      if (!granted) {
-        voiceEventBus.emit('permission.denied', { 
-          type: 'microphone',
-          message: 'Microphone access is required for voice coaching'
-        });
-        throw new Error('Microphone permission denied');
-      }
+    const permissionResult = await micPermissionService.requestPermission();
+    if (!permissionResult.granted) {
+      voiceEventBus.emit('permission.denied', { 
+        type: 'microphone',
+        message: permissionResult.message || 'Microphone access is required for voice coaching'
+      });
+      throw new Error('Microphone permission denied');
     }
 
     this.isConversationActive = true;
-    voiceEventBus.emit('conversation.started', {});
+    voiceEventBus.emit('conversation.started');
     
-    // Start audio capture
-    await audioCaptureService.startRecording({
-      onDataAvailable: async (audioBlob: Blob) => {
-        if (!this.isConversationActive) return;
-        
-        try {
-          // Process the captured audio through the pipeline
-          await this.processAudio(audioBlob);
-        } catch (error) {
-          console.error('[Orchestrator] Error processing audio:', error);
-          voiceEventBus.emit('conversation.error', { 
-            error: error instanceof Error ? error : new Error('Unknown error'),
-            stage: 'processing'
-          });
-        }
-      },
-    });
+    // Start audio capture with VAD
+    await audioCaptureService.startRecording();
+  }
+
+  /**
+   * Start transcription only mode (Voice to Text)
+   */
+  async startTranscriptionOnly(): Promise<void> {
+    this.currentMode = 'transcription-only';
+    
+    // Check permissions
+    const permissionResult = await micPermissionService.requestPermission();
+    if (!permissionResult.granted) {
+      voiceEventBus.emit('permission.denied', { 
+        type: 'microphone',
+        message: permissionResult.message || 'Microphone access is required for transcription'
+      });
+      throw new Error('Microphone permission denied');
+    }
+
+    this.isConversationActive = true;
+    
+    // Start audio capture with VAD
+    await audioCaptureService.startRecording();
+  }
+
+  /**
+   * Stop transcription/recording
+   */
+  stopTranscription(): void {
+    this.stopConversation();
   }
 
   /**
@@ -89,111 +115,33 @@ export class VoiceCoachOrchestrator {
   stopConversation(): void {
     this.isConversationActive = false;
     audioCaptureService.stopRecording();
-    audioPlaybackService.stopPlayback();
-    voiceEventBus.emit('conversation.stopped', {});
+    audioPlaybackService.stop();
+    voiceEventBus.emit('conversation.stopped');
   }
 
   /**
-   * Process audio through the full pipeline
+   * Set user ID for context
    */
-  private async processAudio(audioBlob: Blob): Promise<void> {
-    try {
-      // 1. Transcribe audio to text
-      voiceEventBus.emit('transcription.started', {});
-      const transcription = await transcriptionService.transcribe(audioBlob, this.currentLanguage);
-      
-      if (!transcription || transcription.trim().length === 0) {
-        console.log('[Orchestrator] Empty transcription, skipping...');
-        return;
-      }
-
-      voiceEventBus.emit('transcription.completed', { text: transcription });
-
-      // 2. Detect emotion from transcription
-      const emotion = await emotionDetectionService.detectEmotion(transcription);
-      voiceEventBus.emit('emotion.detected', emotion);
-
-      // 3. Detect language (if different from current)
-      const detectedLanguage = await languageDetectionService.detectLanguage(transcription);
-      if (detectedLanguage !== this.currentLanguage) {
-        console.log(`[Orchestrator] Language switched: ${this.currentLanguage} → ${detectedLanguage}`);
-        this.currentLanguage = detectedLanguage;
-        voiceEventBus.emit('language.detected', { language: detectedLanguage });
-      }
-
-      // 4. Select appropriate voice
-      const voiceConfig = await voiceSelectionService.selectVoice({
-        language: this.currentLanguage,
-        gender: this.currentGender,
-        emotion: emotion.emotion,
-        context: this.currentContext,
-      });
-      voiceEventBus.emit('voice.changed', voiceConfig);
-
-      // 5. Build enhanced prompt with context
-      const enhancedPrompt = await advancedPromptingService.buildPrompt({
-        userMessage: transcription,
-        conversationHistory: this.conversationHistory,
-        emotion: emotion.emotion,
-        language: this.currentLanguage,
-        context: this.currentContext,
-      });
-
-      // Add to history
-      this.conversationHistory.push({
-        role: 'user',
-        content: transcription,
-      });
-
-      // 6. Get AI response - 🎯 DISABLE task detection for voice (let it flow naturally)
-      voiceEventBus.emit('ai.thinking', {});
-      const aiResponse = await aiResponseService.getResponse(
-        enhancedPrompt,
-        this.conversationHistory,
-        {
-          language: this.currentLanguage,
-          emotion: emotion.emotion,
-          context: this.currentContext,
-          skipTaskDetection: true, // 🎯 NEW: Natural conversation for voice
-        }
-      );
-
-      // Add to history
-      this.conversationHistory.push({
-        role: 'assistant',
-        content: aiResponse,
-      });
-
-      voiceEventBus.emit('ai.completed', { fullText: aiResponse });
-
-      // 7. Synthesize speech
-      voiceEventBus.emit('tts.started', {});
-      const audioUrl = await ttsStreamingService.synthesizeSpeech(
-        aiResponse,
-        voiceConfig.voiceId,
-        this.currentLanguage
-      );
-
-      // 8. Play audio
-      voiceEventBus.emit('playback.started', {});
-      await audioPlaybackService.playAudio(audioUrl);
-      voiceEventBus.emit('playback.ended', {});
-
-    } catch (error) {
-      console.error('[Orchestrator] Pipeline error:', error);
-      voiceEventBus.emit('conversation.error', {
-        error: error instanceof Error ? error : new Error('Unknown error'),
-        stage: 'pipeline',
-      });
-    }
+  setUserId(userId: string): void {
+    this.userId = userId;
+    aiResponseService.setUserId(userId);
   }
 
   /**
    * Set the conversation language
    */
-  setLanguage(language: SupportedLanguage): void {
+  async setLanguage(language: SupportedLanguage): Promise<void> {
     this.currentLanguage = language;
     voiceEventBus.emit('language.changed', { language });
+    aiResponseService.setLanguage(language);
+    transcriptionService.setLanguage(language);
+  }
+
+  /**
+   * Get current language
+   */
+  getCurrentLanguage(): SupportedLanguage {
+    return this.currentLanguage;
   }
 
   /**
@@ -207,13 +155,33 @@ export class VoiceCoachOrchestrator {
   /**
    * Set the coaching context (general, meditation, exercise, etc.)
    */
-  setContext(context: string): void {
+  async setContext(context: string): Promise<void> {
     const previousContext = this.currentContext;
     this.currentContext = context;
     voiceEventBus.emit('pillar.switched', { 
-      context, 
-      previous: previousContext 
+      pillar: {
+        context, 
+        previous: previousContext 
+      }
     });
+  }
+
+  /**
+   * Get current mode
+   */
+  getCurrentMode(): 'full-conversation' | 'transcription-only' {
+    return this.currentMode;
+  }
+
+  /**
+   * Get current voice configuration
+   */
+  getVoiceConfig(): any {
+    return {
+      language: this.currentLanguage,
+      gender: this.currentGender,
+      context: this.currentContext
+    };
   }
 
   /**
@@ -228,7 +196,7 @@ export class VoiceCoachOrchestrator {
    */
   clearHistory(): void {
     this.conversationHistory = [];
-    voiceEventBus.emit('history.cleared', {});
+    voiceEventBus.emit('history.cleared');
   }
 
   /**

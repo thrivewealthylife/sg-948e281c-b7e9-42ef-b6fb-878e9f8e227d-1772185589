@@ -303,3 +303,5 @@ export class VoiceSelectionService {
     voiceEventBus.off('language.detected', this.setupContextualSwitching);
   }
 }
+
+export const voiceSelectionService = new VoiceSelectionService();
