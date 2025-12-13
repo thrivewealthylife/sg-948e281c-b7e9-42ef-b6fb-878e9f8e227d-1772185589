@@ -76,6 +76,7 @@ class UnifiedAIBrain {
       useStreaming?: boolean;
       onChunk?: (chunk: string) => void;
       language?: "en" | "fr" | "es" | "ar";
+      systemOverride?: string;
     }
   ): Promise<AIBrainResponse> {
     try {
@@ -118,6 +119,7 @@ class UnifiedAIBrain {
           },
           {
             temperature: options?.temperature ?? 0.7,
+            systemOverride: options?.systemOverride
           }
         );
         
@@ -135,6 +137,7 @@ class UnifiedAIBrain {
           cleanHistory,
           {
             temperature: options?.temperature ?? 0.7,
+            systemOverride: options?.systemOverride
           }
         );
         responseMessage = response.message;

@@ -70,6 +70,7 @@ export const openAiService = {
       maxTokens?: number;
       pillarSlug?: string;
       customPrompt?: string;
+      systemOverride?: string;
     }
   ): Promise<OpenAIResponse> {
     const maxRetries = 2;
@@ -79,7 +80,7 @@ export const openAiService = {
       try {
         const selectedModel = options?.model || this.config.model;
 
-        const systemPrompt = buildSimpleSystemPrompt(userContext);
+        const systemPrompt = options?.systemOverride || buildSimpleSystemPrompt(userContext);
 
         const messages: Array<{ role: string; content: string }> = [
           { role: "system", content: systemPrompt }
@@ -309,11 +310,12 @@ export const openAiService = {
       temperature?: number;
       pillarSlug?: string;
       customPrompt?: string;
+      systemOverride?: string;
     }
   ): Promise<void> {
     const selectedModel = options?.model || this.config.model;
     
-    const systemPrompt = buildSimpleSystemPrompt(userContext);
+    const systemPrompt = options?.systemOverride || buildSimpleSystemPrompt(userContext);
 
     const messages: Array<{ role: string; content: string }> = [
       { role: "system", content: systemPrompt }
