@@ -23,7 +23,7 @@ function filterUnwantedResponse(text: string): { shouldBlock: boolean; replaceme
   ];
   
   // Check if response contains forbidden patterns
-  const hasFlooforbiddenPattern = forbiddenPatterns.some(pattern => lowerText.includes(pattern));
+  const hasForbiddenPattern = forbiddenPatterns.some(pattern => lowerText.includes(pattern));
   
   if (hasForbiddenPattern) {
     return {
