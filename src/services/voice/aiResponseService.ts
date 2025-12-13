@@ -15,7 +15,6 @@ export class AIResponseService {
   private currentLanguage: SupportedLanguage = 'en';
   private abortController: AbortController | null = null;
   private isEnabled: boolean = false;
-  private isInWelcomePhase: boolean = false;
 
   constructor() {
     voiceEventBus.on('transcription.completed', this.handleTranscription.bind(this));
@@ -23,36 +22,16 @@ export class AIResponseService {
     voiceEventBus.on('state.changed', this.handleStateChange.bind(this));
     voiceEventBus.on('language.changed', this.handleLanguageChange.bind(this));
     
-    // 🎯 FIX: Enable AI responses when conversation starts
+    // ✅ Enable AI responses when conversation starts
     voiceEventBus.on('conversation.started', () => {
       console.log('[AI Voice] ✅ ENABLED - Conversation started');
       this.isEnabled = true;
-      this.isInWelcomePhase = false; // Reset welcome phase
     });
     
-    // 🎯 FIX: Disable when conversation ends
+    // ✅ Disable when conversation ends
     voiceEventBus.on('conversation.ended', () => {
       console.log('[AI Voice] ❌ DISABLED - Conversation ended');
       this.isEnabled = false;
-      this.isInWelcomePhase = false;
-    });
-    
-    // 🎯 FIX: Block during welcome phase
-    voiceEventBus.on('welcome.started', () => {
-      console.log('[AI Voice] 🎤 BLOCKING - Welcome phase started');
-      this.isInWelcomePhase = true;
-    });
-    
-    // 🎯 CRITICAL FIX: Unblock after welcome phase
-    voiceEventBus.on('welcome.ended', () => {
-      console.log('[AI Voice] ✅ UNBLOCKED - Welcome phase ended');
-      this.isInWelcomePhase = false;
-      console.log('[AI Voice] 🔍 Current state after welcome:', {
-        isEnabled: this.isEnabled,
-        isInWelcomePhase: this.isInWelcomePhase,
-        isProcessing: this.isProcessing,
-        canProcessMessages: this.isEnabled && !this.isInWelcomePhase && !this.isProcessing
-      });
     });
   }
 
@@ -88,7 +67,6 @@ export class AIResponseService {
     console.log('[AI Voice] 🌍 Language:', language);
     console.log('[AI Voice] 🔍 Current state:', {
       isEnabled: this.isEnabled,
-      isInWelcomePhase: this.isInWelcomePhase,
       isProcessing: this.isProcessing,
       hasUserId: !!this.userId
     });
@@ -98,31 +76,25 @@ export class AIResponseService {
       console.log('[AI Voice] 🌍 Language updated:', language);
     }
 
-    // 🎯 CRITICAL FIX: Check welcome phase FIRST (most important blocker)
-    if (this.isInWelcomePhase) {
-      console.log('[AI Voice] ⏭️ BLOCKED: Welcome phase active - ignoring transcription');
-      return;
-    }
-
-    // 🎯 FIX: Check if AI responses are enabled
+    // ✅ Check if AI responses are enabled
     if (!this.isEnabled) {
       console.log('[AI Voice] ⏭️ BLOCKED: AI responses not enabled (conversation not started)');
       return;
     }
 
-    // 🎯 FIX: Check if already processing
+    // ✅ Check if already processing
     if (this.isProcessing) {
       console.warn('[AI Voice] ⏭️ BLOCKED: Already processing another request');
       return;
     }
 
-    // 🎯 FIX: Check user ID
+    // ✅ Check user ID
     if (!this.userId) {
       console.error('[AI Voice] ❌ BLOCKED: No user ID set');
       return;
     }
 
-    // 🎯 FIX: Validate text
+    // ✅ Validate text
     if (!text || text.trim().length === 0) {
       console.log('[AI Voice] ⏭️ BLOCKED: Empty transcription');
       return;
@@ -133,7 +105,7 @@ export class AIResponseService {
       return;
     }
 
-    // 🎯 ALL CHECKS PASSED - PROCESS THE MESSAGE
+    // ✅ ALL CHECKS PASSED - PROCESS THE MESSAGE
     console.log('[AI Voice] ✅ ALL CHECKS PASSED - PROCESSING MESSAGE');
     console.log('[AI Voice] 🤖 Starting AI brain processing...');
 
@@ -191,7 +163,6 @@ export class AIResponseService {
     }
     this.isProcessing = false;
     this.isEnabled = false;
-    this.isInWelcomePhase = false;
     voiceEventBus.off('transcription.completed', this.handleTranscription.bind(this));
     voiceEventBus.off('ai.interrupted', this.handleInterruption.bind(this));
     voiceEventBus.off('state.changed', this.handleStateChange.bind(this));

@@ -61,23 +61,54 @@ export class VoiceCoachOrchestrator {
    * Start a new conversation session
    */
   async startConversation(): Promise<void> {
-    this.currentMode = 'full-conversation';
-    
-    // Check microphone permissions first
-    const permissionResult = await micPermissionService.requestPermission();
-    if (!permissionResult.canCapture) {
-      voiceEventBus.emit('permission.denied', { 
-        type: 'microphone',
-        message: permissionResult.message || 'Microphone access is required for voice coaching'
-      });
-      throw new Error('Microphone permission denied');
+    if (this.isActive) {
+      console.log('[Orchestrator] Already in conversation mode');
+      return;
     }
 
-    this.isConversationActive = true;
-    voiceEventBus.emit('conversation.started');
+    console.log('[Orchestrator] 🎙️ Starting full conversation mode...');
+    this.isActive = true;
+    this.mode = 'full-conversation';
     
-    // Start audio capture with VAD
-    await audioCaptureService.startRecording();
+    voiceEventBus.emit('state.changed', { from: 'idle', to: 'full-conversation' });
+    voiceEventBus.emit('conversation.started');
+
+    // 🎯 NEW: Speak welcome message immediately
+    const welcomeMessages = {
+      en: "Hi! I'm here to help. What's on your mind?",
+      fr: "Bonjour ! Je suis là pour vous aider. Qu'avez-vous en tête ?",
+      es: "¡Hola! Estoy aquí para ayudar. ¿Qué tienes en mente?",
+      ar: "مرحباً! أنا هنا للمساعدة. ما الذي يدور في ذهنك؟"
+    };
+
+    const welcomeMessage = welcomeMessages[this.currentLanguage] || welcomeMessages.en;
+    
+    console.log('[Orchestrator] 🎤 Speaking welcome message:', welcomeMessage);
+    
+    // Emit AI response to trigger TTS
+    voiceEventBus.emit('ai.thinking');
+    voiceEventBus.emit('ai.completed', { fullText: welcomeMessage });
+
+    // Wait for welcome to finish before starting capture
+    await new Promise(resolve => {
+      const handlePlaybackEnded = () => {
+        voiceEventBus.off('playback.ended', handlePlaybackEnded);
+        resolve(undefined);
+      };
+      voiceEventBus.on('playback.ended', handlePlaybackEnded);
+      
+      // Fallback timeout in case playback.ended doesn't fire
+      setTimeout(() => {
+        voiceEventBus.off('playback.ended', handlePlaybackEnded);
+        resolve(undefined);
+      }, 5000);
+    });
+
+    // Now start listening
+    console.log('[Orchestrator] ✅ Welcome complete, starting audio capture...');
+    await this.audioCaptureService.startCapture();
+    
+    console.log('[Orchestrator] ✅ Full conversation mode active');
   }
 
   /**
