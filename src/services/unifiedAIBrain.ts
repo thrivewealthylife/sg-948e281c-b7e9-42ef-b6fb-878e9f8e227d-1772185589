@@ -226,6 +226,35 @@ class UnifiedAIBrain {
     this.memoryCache.clear();
     console.log("[AIBrain] 🧹 Memory cache cleared - all conversation history removed.");
   }
+
+  /**
+   * Clear all conversation history for a specific user
+   */
+  async clearUserConversationHistory(userId: string): Promise<void> {
+    try {
+      // Clear from database
+      const { error } = await supabase
+        .from("ai_coaching_sessions")
+        .delete()
+        .eq("user_id", userId);
+
+      if (error) throw error;
+
+      // Clear from memory cache
+      const keysToDelete: string[] = [];
+      this.memoryCache.forEach((context, key) => {
+        if (context.userId === userId) {
+          keysToDelete.push(key);
+        }
+      });
+
+      keysToDelete.forEach(key => this.memoryCache.delete(key));
+
+      console.log("[AIBrain] 🧹 Cleared all conversation history for user:", userId);
+    } catch (error) {
+      console.error("[AIBrain] Error clearing conversation history:", error);
+    }
+  }
 }
 
 export const unifiedAIBrain = new UnifiedAIBrain();

@@ -755,6 +755,8 @@ export default function AICoachPage() {
 
   const handleClearThread = () => {
     if (!user) return;
+    
+    // Clear local messages
     setMessages((prev) =>
       prev.filter((m) => m.role === "system").length
         ? prev.filter((m) => m.role === "system")
@@ -762,6 +764,19 @@ export default function AICoachPage() {
     );
     setInput("");
     setConnectionError(null);
+    
+    // Clear backend history and cache
+    fetch('/api/ai/clear-history', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: user.id })
+    }).then(() => {
+      console.log('[AI Coach] ✅ Conversation history cleared from database');
+      // Reload the page to get fresh welcome message
+      window.location.reload();
+    }).catch(error => {
+      console.error('[AI Coach] Failed to clear history:', error);
+    });
   };
 
   const handleClose = () => {
