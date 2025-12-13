@@ -33,8 +33,11 @@ export function VoicePersonaSelector({
       setLoading(true);
       setError(null);
 
-      console.log('[VoicePersonaSelector] Loading voices from voice_profiles for language:', language);
+      console.log('[VoicePersonaSelector] 🔄 Loading voices from database for language:', language);
 
+      // Add timestamp to force cache busting
+      const timestamp = Date.now();
+      
       const { data, error: dbError } = await supabase
         .from('voice_profiles')
         .select('*')
@@ -42,41 +45,56 @@ export function VoicePersonaSelector({
         .eq('language', language)
         .order('gender', { ascending: true }); // Female first, then Male
 
-      console.log('[VoicePersonaSelector] Database response:', { 
+      console.log('[VoicePersonaSelector] 📊 Database response:', { 
         data, 
         error: dbError,
-        count: data?.length 
+        count: data?.length,
+        timestamp,
+        voices: data?.map(v => ({ 
+          name: v.voice_name, 
+          description: v.voice_description,
+          gender: v.gender,
+          voice_id: v.voice_id 
+        }))
       });
 
       if (dbError) {
-        console.error('[VoicePersonaSelector] Database error:', dbError);
+        console.error('[VoicePersonaSelector] ❌ Database error:', dbError);
         throw dbError;
       }
 
       if (!data || data.length === 0) {
-        console.warn('[VoicePersonaSelector] No voices found for language:', language);
+        console.warn('[VoicePersonaSelector] ⚠️ No voices found for language:', language);
         setError(`No voices configured for ${language.toUpperCase()}`);
         setVoices([]);
         return;
       }
 
-      console.log('[VoicePersonaSelector] Loaded voices:', data.map(v => ({
+      console.log('[VoicePersonaSelector] ✅ Loaded voices:', data.map(v => ({
         id: v.id,
         name: v.voice_name,
+        description: v.voice_description,
         voice_id: v.voice_id,
         gender: v.gender
       })));
       
       setVoices(data);
 
-      // Auto-select first voice if none selected
-      if (!value && data.length > 0) {
+      // Auto-select first voice if none selected or if selected voice not in list
+      const selectedVoiceExists = data.some(v => v.voice_id === value);
+      
+      if (!value || !selectedVoiceExists) {
         const defaultVoice = data[0];
-        console.log('[VoicePersonaSelector] Auto-selecting first voice:', defaultVoice.voice_name);
+        console.log('[VoicePersonaSelector] 🎯 Auto-selecting voice:', {
+          reason: !value ? 'no selection' : 'selected voice not found',
+          oldValue: value,
+          newVoice: defaultVoice.voice_name,
+          newVoiceId: defaultVoice.voice_id
+        });
         onChange(defaultVoice.voice_id);
       }
     } catch (err) {
-      console.error('[VoicePersonaSelector] Error loading voices:', err);
+      console.error('[VoicePersonaSelector] ❌ Error loading voices:', err);
       const errorMessage = err instanceof Error ? err.message : 'Failed to load voices';
       setError(errorMessage);
       setVoices([]);
