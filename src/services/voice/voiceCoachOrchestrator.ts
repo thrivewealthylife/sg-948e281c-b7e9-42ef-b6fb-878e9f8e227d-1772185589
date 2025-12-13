@@ -71,22 +71,21 @@ export class VoiceCoachOrchestrator {
       console.log('[Orchestrator] 🎤 AI completed, starting TTS for:', fullText.substring(0, 50));
       
       try {
-        // Get voice config
-        const voiceId = voiceSelectionService.selectVoice(
-          this.currentLanguage,
-          this.currentGender,
-          this.currentContext
-        );
+        // NEW: Use voiceSelectionService to determine persona and voiceId
+        const persona = voiceSelectionService.getCurrentPersona();
+        const voiceId = persona.voiceId;
         
-        console.log('[Orchestrator] 🗣️ Using voice:', voiceId);
-        
-        // Stream TTS
-        await ttsStreamingService.streamText(fullText, {
-          voiceId,
-          language: this.currentLanguage
+        console.log('[Orchestrator] 🗣️ Using persona:', {
+          id: persona.id,
+          name: persona.name,
+          voiceId: persona.voiceId,
+          language: persona.language,
+          tone: persona.tone
         });
         
-        console.log('[Orchestrator] ✅ TTS playback completed');
+        // Let ttsStreamingService handle the stream via ai.chunk events in normal flows.
+        // For completed messages coming from unifiedAIBrain, we manually emit a single chunk.
+        voiceEventBus.emit('ai.chunk', { text: fullText, isComplete: true });
       } catch (error) {
         console.error('[Orchestrator] ❌ TTS playback error:', error);
         voiceEventBus.emit('tts.error', error as Error);
@@ -131,7 +130,7 @@ export class VoiceCoachOrchestrator {
       // Wait a tiny bit for UI to show thinking state
       await new Promise(resolve => setTimeout(resolve, 100));
       
-      // Trigger TTS playback via event (setupEventListeners will handle it)
+      // Emit a synthetic completed AI response so the TTS pipeline runs
       voiceEventBus.emit('ai.completed', { fullText: welcomeMessage });
       
       // Wait for playback to complete
@@ -262,10 +261,8 @@ export class VoiceCoachOrchestrator {
     const previousContext = this.currentContext;
     this.currentContext = context;
     voiceEventBus.emit('pillar.switched', { 
-      pillar: {
-        context, 
-        previous: previousContext 
-      }
+      context,
+      previous: previousContext 
     });
     console.log('[Orchestrator] 🎯 Context switched:', { from: previousContext, to: context });
   }
