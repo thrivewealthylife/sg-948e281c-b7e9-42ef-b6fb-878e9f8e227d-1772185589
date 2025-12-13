@@ -393,16 +393,16 @@ export default function AICoachPage() {
   }, [handleSendMessage]);
 
   // 🎯 FIX: Separate orchestrator lifecycle from other dependencies
-  // Create orchestrator ONCE on mount
+  // Create orchestrator ONCE on mount (depend only on user ID)
   useEffect(() => {
-    if (!user || !profile) return;
+    if (!user?.id || !profile?.id) return;
 
-    console.log("[AI Coach] 🎤 Creating orchestrator (one-time setup)...");
+    console.log("[AI Coach] 🎤 Orchestrator Lifecycle: Mounting/Updating User...");
     
     // Create orchestrator only if it doesn't exist
     if (!orchestratorRef.current) {
       const selectedVoice = chatPrefs.prefs.voiceId;
-      console.log("[AI Coach] 🎯 Using voice from preferences:", selectedVoice || "default");
+      console.log("[AI Coach] 🎯 Orchestrator Lifecycle: Creating new instance with voice:", selectedVoice || "default");
       
       const orchestrator = new VoiceCoachOrchestrator(
         currentLanguage, 
@@ -415,25 +415,39 @@ export default function AICoachPage() {
       orchestrator.setUserId(user.id);
       
       // Wait for initialization
-      orchestrator['initPromise']?.then(() => {
-        console.log("[AI Coach] ✅ Orchestrator ready");
+      orchestrator.initPromise.then(() => {
+        console.log("[AI Coach] ✅ Orchestrator Lifecycle: Ready");
         setIsOrchestratorReady(true);
         orchestrator.setContext('general').catch(console.error);
+        
+        // Initial voice name fetch
+        import('@/services/voice/voiceSelectionService').then(({ voiceSelectionService }) => {
+            try {
+            const persona = voiceSelectionService.getCurrentPersona();
+            if (persona) {
+                setCurrentVoiceName(persona.name);
+                setCurrentVoiceId(persona.voiceId);
+            }
+            } catch (e) {
+            // Service might not be ready yet
+            }
+        });
       }).catch(error => {
-        console.error("[AI Coach] ❌ Orchestrator initialization failed:", error);
+        console.error("[AI Coach] ❌ Orchestrator Lifecycle: Init failed:", error);
         setConnectionError("Failed to initialize voice system. Voice features may not work.");
       });
     }
 
-    // Cleanup only on unmount
+    // Cleanup only on unmount or if user changes
     return () => {
       if (orchestratorRef.current) {
-        console.log("[AI Coach] 🧹 Cleaning up orchestrator on unmount");
+        console.log("[AI Coach] 🧹 Orchestrator Lifecycle: Cleaning up");
         orchestratorRef.current.cleanup();
         orchestratorRef.current = null;
+        setIsOrchestratorReady(false);
       }
     };
-  }, [user?.id, profile?.id]); // Only recreate if user/profile ID changes (login/logout)
+  }, [user?.id]); // Only recreate if user ID changes (login/logout)
 
   // 🎯 NEW: Handle language changes separately (without recreating orchestrator)
   useEffect(() => {
@@ -453,7 +467,7 @@ export default function AICoachPage() {
     }
   }, [language, isOrchestratorReady]);
 
-  // 🎯 NEW: Setup event listeners separately (so they can be updated without recreating orchestrator)
+  // 🎯 NEW: Setup event listeners and welcome message (runs on profile/language change but DOES NOT recreate orchestrator)
   useEffect(() => {
     if (!user || !profile) return;
 
@@ -474,14 +488,19 @@ export default function AICoachPage() {
 
     const welcomeMessage: AICoachMessage = {
       role: "assistant",
-      content: welcomeMessages[language] || welcomeMessages['en'],
+      content: welcomeMessages[language as keyof typeof welcomeMessages] || welcomeMessages['en'],
       timestamp: new Date().toISOString(),
     };
 
-    setMessages([
-      { role: "system", content: systemMessage, timestamp: new Date().toISOString() },
-      welcomeMessage,
-    ]);
+    setMessages(prev => {
+       if (prev.length === 0) {
+           return [
+             { role: "system", content: systemMessage, timestamp: new Date().toISOString() },
+             welcomeMessage,
+           ];
+       }
+       return prev;
+    });
 
     setInitialLoading(false);
 
@@ -495,27 +514,12 @@ export default function AICoachPage() {
       if (mode === 'transcription-only') {
           // Voice-to-text input: show in input field
           console.log("[AI Coach] 📝 Voice-to-text transcription:", text);
-          console.log("[AI Coach] 📊 Context:", context);
-          
-          // 🎯 NEW: Show language detection feedback
-          if (context?.language && context.language !== language) {
-            console.log(`[AI Coach] 🌍 Detected different language: ${context.language}`);
-            // Could show UI notification: "Detected Spanish. Switch language?"
-          }
-          
-          // 🎯 NEW: Show utterance type for debugging
-          if (context?.utteranceType) {
-            console.log(`[AI Coach] 🎭 Utterance type: ${context.utteranceType}`);
-            // If command detected, could show quick action buttons
-          }
-          
           setInput(text);
           setListening(false);
           setVoiceStatus("idle");
         } else if (mode === 'full-conversation') {
           // 🎯 FIX: Live Mode - ALWAYS display as user message in chat
           console.log("[AI Coach] 📝 Live Mode transcription:", text);
-          console.log("[AI Coach] 📊 Context:", context);
           
           const userMessage: AICoachMessage = {
             role: "user",
@@ -525,14 +529,10 @@ export default function AICoachPage() {
           
           setMessages((prev) => [...prev, userMessage]);
           setVoiceStatus("thinking");
-          
-          console.log("[AI Coach] ✅ User message added to chat, waiting for AI response");
-        } else {
-          console.warn("[AI Coach] ⚠️ Unknown mode:", mode);
         }
-      };
+    };
 
-      const handleAICompleted = ({ fullText }: { fullText: string }) => {
+    const handleAICompleted = ({ fullText }: { fullText: string }) => {
         // Only auto-display in Live Mode
         if (isLiveMode) {
           console.log("[AI Coach] 🤖 Live Mode AI response:", fullText.substring(0, 50));
@@ -543,55 +543,48 @@ export default function AICoachPage() {
           };
           setMessages((prev) => [...prev, assistantMessage]);
           setVoiceStatus("speaking");
-          
-          console.log("[AI Coach] ✅ AI message added to chat, TTS will play");
         }
-      };
+    };
 
-      const handleTranscriptionError = (error: Error) => {
+    const handleTranscriptionError = (error: Error) => {
         console.error("[AI Coach] ❌ Transcription error:", error);
         setConnectionError("Voice transcription failed. Please try again.");
         setListening(false);
         setVoiceStatus("idle");
-      };
+    };
 
-      const handleAIError = (error: Error) => {
+    const handleAIError = (error: Error) => {
         console.error("[AI Coach] ❌ AI error:", error);
         setConnectionError("AI processing failed. Please try again.");
         setVoiceStatus("idle");
-      };
+    };
 
-      const handleAIThinking = () => {
+    const handleAIThinking = () => {
         if (isLiveMode) {
           setVoiceStatus("thinking");
         }
-      };
+    };
 
-      const handlePlaybackStarted = () => {
+    const handlePlaybackStarted = () => {
         if (isLiveMode) {
           setVoiceStatus("speaking");
         }
-      };
+    };
 
-      const handlePlaybackEnded = () => {
+    const handlePlaybackEnded = () => {
         console.log("[AI Coach] ✅ Playback complete");
         setVoiceStatus("idle");
         
         // 🎯 FIX: NEVER auto-restart after playback
         // User must manually press mic button or we risk loops
         console.log("[AI Coach] ⏸️ Playback ended - waiting for user to speak again");
-        
-        // If in live mode, just set status to idle but keep recording active
-        if (isLiveMode) {
-          console.log("[AI Coach] 📞 Still in Live Mode - recording continues");
-        }
-      };
+    };
 
-      const handleEmotionDetected = (data: any) => {
+    const handleEmotionDetected = (data: any) => {
         setCurrentEmotion({ emotion: data.emotion, confidence: data.confidence });
-      };
+    };
 
-      const handleLanguageDetected = (data: any) => {
+    const handleLanguageDetected = (data: any) => {
         console.log("[AI Coach] 🌍 Language detected:", data.language);
         setCurrentLanguage(data.language);
         
@@ -599,27 +592,56 @@ export default function AICoachPage() {
         if (orchestratorRef.current) {
           orchestratorRef.current.setLanguage(data.language);
         }
-      };
+    };
 
-      const handleVoiceChanged = (data: any) => {
+    const handleVoiceChanged = (data: any) => {
         console.log('[AI Coach] Voice changed event:', data);
         if (data.persona?.voiceId) {
           setCurrentVoiceId(data.persona.voiceId);
           setCurrentVoiceName(data.persona.name);
         }
-      };
+    };
 
-      const handlePillarSwitched = (data: any) => {
+    const handlePillarSwitched = (data: any) => {
         console.log('[AI Coach] Context switched:', data.context);
         setCurrentContext(data.context);
         setSuggestedPillar(null);
-      };
+    };
 
-      const handlePillarSuggested = (data: any) => {
+    const handlePillarSuggested = (data: any) => {
         setSuggestedPillar({ suggested: data.suggested, confidence: data.confidence });
-      };
+    };
 
-      // 🎯 FIX: Remove old listeners before attaching new ones to prevent duplicates
+    // Remove old listeners to prevent duplicates
+    voiceEventBus.off('transcription.completed', handleTranscriptionCompleted);
+    voiceEventBus.off('transcription.error', handleTranscriptionError);
+    voiceEventBus.off('ai.thinking', handleAIThinking);
+    voiceEventBus.off('ai.completed', handleAICompleted);
+    voiceEventBus.off('ai.error', handleAIError);
+    voiceEventBus.off('playback.started', handlePlaybackStarted);
+    voiceEventBus.off('playback.ended', handlePlaybackEnded);
+    voiceEventBus.off('emotion.detected', handleEmotionDetected);
+    voiceEventBus.off('language.detected', handleLanguageDetected);
+    voiceEventBus.off('voice.changed', handleVoiceChanged);
+    voiceEventBus.off('pillar.switched', handlePillarSwitched);
+    voiceEventBus.off('pillar.suggested', handlePillarSuggested);
+    
+    // Attach event listeners
+    voiceEventBus.on('transcription.completed', handleTranscriptionCompleted);
+    voiceEventBus.on('transcription.error', handleTranscriptionError);
+    voiceEventBus.on('ai.thinking', handleAIThinking);
+    voiceEventBus.on('ai.completed', handleAICompleted);
+    voiceEventBus.on('ai.error', handleAIError);
+    voiceEventBus.on('playback.started', handlePlaybackStarted);
+    voiceEventBus.on('playback.ended', handlePlaybackEnded);
+    voiceEventBus.on('emotion.detected', handleEmotionDetected);
+    voiceEventBus.on('language.detected', handleLanguageDetected);
+    voiceEventBus.on('voice.changed', handleVoiceChanged);
+    voiceEventBus.on('pillar.switched', handlePillarSwitched);
+    voiceEventBus.on('pillar.suggested', handlePillarSuggested);
+    
+    return () => {
+      // Cleanup event listeners only
       voiceEventBus.off('transcription.completed', handleTranscriptionCompleted);
       voiceEventBus.off('transcription.error', handleTranscriptionError);
       voiceEventBus.off('ai.thinking', handleAIThinking);
@@ -632,51 +654,8 @@ export default function AICoachPage() {
       voiceEventBus.off('voice.changed', handleVoiceChanged);
       voiceEventBus.off('pillar.switched', handlePillarSwitched);
       voiceEventBus.off('pillar.suggested', handlePillarSuggested);
-      
-      // Attach event listeners
-      voiceEventBus.on('transcription.completed', handleTranscriptionCompleted);
-      voiceEventBus.on('transcription.error', handleTranscriptionError);
-      voiceEventBus.on('ai.thinking', handleAIThinking);
-      voiceEventBus.on('ai.completed', handleAICompleted);
-      voiceEventBus.on('ai.error', handleAIError);
-      voiceEventBus.on('playback.started', handlePlaybackStarted);
-      voiceEventBus.on('playback.ended', handlePlaybackEnded);
-      voiceEventBus.on('emotion.detected', handleEmotionDetected);
-      voiceEventBus.on('language.detected', handleLanguageDetected);
-      voiceEventBus.on('voice.changed', handleVoiceChanged);
-      voiceEventBus.on('pillar.switched', handlePillarSwitched);
-      voiceEventBus.on('pillar.suggested', handlePillarSuggested);
-      
-      // Initial voice name fetch
-      import('@/services/voice/voiceSelectionService').then(({ voiceSelectionService }) => {
-        try {
-          const persona = voiceSelectionService.getCurrentPersona();
-          if (persona) {
-            setCurrentVoiceName(persona.name);
-            setCurrentVoiceId(persona.voiceId);
-          }
-        } catch (e) {
-          // Service might not be ready yet, will catch event later
-        }
-      });
-      
-      return () => {
-        // Cleanup event listeners only
-        voiceEventBus.off('transcription.completed', handleTranscriptionCompleted);
-        voiceEventBus.off('transcription.error', handleTranscriptionError);
-        voiceEventBus.off('ai.thinking', handleAIThinking);
-        voiceEventBus.off('ai.completed', handleAICompleted);
-        voiceEventBus.off('ai.error', handleAIError);
-        voiceEventBus.off('playback.started', handlePlaybackStarted);
-        voiceEventBus.off('playback.ended', handlePlaybackEnded);
-        voiceEventBus.off('emotion.detected', handleEmotionDetected);
-        voiceEventBus.off('language.detected', handleLanguageDetected);
-        voiceEventBus.off('voice.changed', handleVoiceChanged);
-        voiceEventBus.off('pillar.switched', handlePillarSwitched);
-        voiceEventBus.off('pillar.suggested', handlePillarSuggested);
-      };
-    }
-  }, [user, profile, language]); // Update welcome message and event handlers when these change
+    };
+  }, [user, profile, language, isLiveMode]); // Re-bind listeners if these change, but don't recreate orchestrator
 
   // Toggle listening for VOICE-TO-TEXT INPUT using orchestrator in transcription-only mode
   const toggleListening = useCallback(async () => {
