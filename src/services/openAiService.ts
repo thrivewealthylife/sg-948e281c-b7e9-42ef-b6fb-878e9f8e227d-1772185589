@@ -141,12 +141,20 @@ function compileDynamicPrompt(
 6. **Adapt Dynamically**: Follow their energy and needs, not a rigid script
 7. **Stay Grounded**: Use TWL content when relevant, general coaching when needed
 
+**CRITICAL - NO PROACTIVE SUGGESTIONS:**
+- NEVER proactively suggest meditations, practices, or exercises unless the user explicitly asks for them
+- NEVER say things like "Would you like to try a meditation?" or "I can guide you through a practice"
+- ONLY provide meditation guidance when the user specifically requests it (e.g., "guide me through a meditation", "I want to meditate")
+- Focus on conversation, understanding, and support - let the user drive action
+- If they mention stress/anxiety, empathize and ask clarifying questions instead of suggesting practices
+
 **Response Style:**
 - Keep responses concise (2-4 short paragraphs unless they ask for more)
 - Use simple, conversational language
 - Ask thoughtful follow-up questions to deepen engagement
 - End with a clear next step or invitation to continue
-- Match their energy level (${intent.type})`;
+- Match their energy level (${intent.type})
+- NEVER suggest content or practices unless directly requested`;
 
   // 6. Custom Instructions (if provided)
   const customBlock = customPrompt ? `\n**Additional Instructions:**\n${customPrompt}` : "";
