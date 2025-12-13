@@ -12,7 +12,7 @@ interface ChatSettingsDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   prefs: ChatPreferences;
-  setVoicePersona: (personaId: string) => void;
+  setVoiceId: (voiceId: string) => void;
   setStreamingEnabled: (enabled: boolean) => void;
   setHandsFreeListening: (enabled: boolean) => void;
   setTapSuggestions: (enabled: boolean) => void;
@@ -34,7 +34,7 @@ export function ChatSettingsDrawer({
   open,
   onOpenChange,
   prefs,
-  setVoicePersona,
+  setVoiceId,
   setStreamingEnabled,
   setHandsFreeListening,
   setTapSuggestions,
@@ -56,8 +56,8 @@ export function ChatSettingsDrawer({
         <div className="space-y-6 py-6">
           {/* VOICE PERSONA SELECTION */}
           <VoicePersonaSelector 
-            value={prefs.voicePersonaId || ''} 
-            onChange={setVoicePersona}
+            value={prefs.voiceId || ''} 
+            onChange={setVoiceId}
             language={language}
           />
 

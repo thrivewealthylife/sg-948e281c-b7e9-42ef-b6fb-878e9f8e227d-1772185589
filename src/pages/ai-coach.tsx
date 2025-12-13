@@ -91,7 +91,7 @@ export default function AICoachPage() {
     plan: string;
   } | null>(null);
   
-  const [selectedVoicePersonaId, setSelectedVoicePersonaId] = useState<string>('');
+  const [selectedVoiceId, setSelectedVoiceId] = useState<string>('');
   
   // Meditation states
   const [showMeditationPicker, setShowMeditationPicker] = useState(false);
@@ -854,31 +854,22 @@ export default function AICoachPage() {
     }
   };
 
-  // 🎯 NEW: Handle voice persona changes from settings
-  const handleVoicePersonaChange = useCallback(
-    async (personaId: string) => {
-      console.log('[AI Coach] Voice persona changed:', personaId);
-      setSelectedVoicePersonaId(personaId);
-      chatPrefs.setVoicePersona(personaId);
+  // 🎯 NEW: Handle voice changes from settings
+  const handleVoiceChange = useCallback(
+    async (voiceId: string) => {
+      console.log('[AI Coach] Voice changed:', voiceId);
+      setSelectedVoiceId(voiceId);
+      chatPrefs.setVoiceId(voiceId);
       
-      // Update orchestrator with new voice
+      // Update TTS service with new voice ID
       if (orchestratorRef.current && isOrchestratorReady) {
         try {
-          // Switch voice in the selection service
-          const { voiceSelectionService } = await import('@/services/voice/voiceSelectionService');
-          voiceSelectionService.switchVoice(personaId);
-          
-          // Get the new persona and update TTS
-          const newPersona = voiceSelectionService.getCurrentPersona();
-          console.log('[AI Coach] Updated to voice:', newPersona.name, newPersona.voiceId);
-          
-          // Update TTS service with new voice ID
           const { ttsStreamingService } = await import('@/services/voice/ttsStreamingService');
-          ttsStreamingService.setVoiceId(newPersona.voiceId);
+          ttsStreamingService.setVoiceId(voiceId);
           
           toast({
-            title: `Voice changed to ${newPersona.name}`,
-            description: newPersona.description || `Now using ${newPersona.name}'s voice`,
+            title: `Voice updated`,
+            description: `Now using voice ID: ${voiceId.substring(0, 8)}...`,
             duration: 2000
           });
         } catch (error) {
@@ -886,15 +877,15 @@ export default function AICoachPage() {
         }
       }
     },
-    [isOrchestratorReady, chatPrefs]
+    [isOrchestratorReady, chatPrefs, toast]
   );
 
-  // 🎯 NEW: Initialize voice persona from preferences
+  // 🎯 NEW: Initialize voice from preferences
   useEffect(() => {
-    if (chatPrefs.prefs.voicePersonaId && !selectedVoicePersonaId) {
-      setSelectedVoicePersonaId(chatPrefs.prefs.voicePersonaId);
+    if (chatPrefs.prefs.voiceId && !selectedVoiceId) {
+      setSelectedVoiceId(chatPrefs.prefs.voiceId);
     }
-  }, [chatPrefs.prefs.voicePersonaId, selectedVoicePersonaId]);
+  }, [chatPrefs.prefs.voiceId, selectedVoiceId]);
 
   // 🎯 NEW: Handle meditation selection from picker
   const handleMeditationSelect = async (meditation: MeditationItem) => {
@@ -1104,7 +1095,7 @@ export default function AICoachPage() {
         open={isDrawerOpen}
         onOpenChange={setDrawerOpen}
         prefs={chatPrefs.prefs}
-        setVoicePersona={handleVoicePersonaChange}
+        setVoiceId={handleVoiceChange}
         setStreamingEnabled={chatPrefs.setStreamingEnabled}
         setHandsFreeListening={chatPrefs.setHandsFreeListening}
         setTapSuggestions={chatPrefs.setTapSuggestions}

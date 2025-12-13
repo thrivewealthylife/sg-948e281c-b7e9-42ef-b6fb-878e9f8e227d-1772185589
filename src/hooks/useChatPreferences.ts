@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 
 export interface ChatPreferences {
   coachGender: "male" | "female";
-  voicePersonaId: string; // NEW: Store selected voice persona ID
+  voiceId: string; // Voice ID from voice_profiles (ElevenLabs ID)
   streamingEnabled: boolean;
   handsFreeListening: boolean;
   tapSuggestions: boolean;
@@ -11,7 +11,7 @@ export interface ChatPreferences {
 
 const DEFAULT_PREFERENCES: ChatPreferences = {
   coachGender: "female",
-  voicePersonaId: "", // Will be set from database default
+  voiceId: "", // Will be set from database default
   streamingEnabled: true,
   handsFreeListening: false,
   tapSuggestions: true,
@@ -25,7 +25,13 @@ export function useChatPreferences() {
     const stored = localStorage.getItem("chat_preferences");
     if (stored) {
       try {
-        return { ...DEFAULT_PREFERENCES, ...JSON.parse(stored) };
+        const parsed = JSON.parse(stored);
+        // Migrate old voicePersonaId to voiceId
+        if (parsed.voicePersonaId && !parsed.voiceId) {
+          parsed.voiceId = parsed.voicePersonaId;
+          delete parsed.voicePersonaId;
+        }
+        return { ...DEFAULT_PREFERENCES, ...parsed };
       } catch {
         return DEFAULT_PREFERENCES;
       }
@@ -41,8 +47,8 @@ export function useChatPreferences() {
     setPrefs((prev) => ({ ...prev, coachGender: gender }));
   };
 
-  const setVoicePersona = (personaId: string) => {
-    setPrefs((prev) => ({ ...prev, voicePersonaId: personaId }));
+  const setVoiceId = (voiceId: string) => {
+    setPrefs((prev) => ({ ...prev, voiceId }));
   };
 
   const setStreamingEnabled = (enabled: boolean) => {
@@ -68,7 +74,7 @@ export function useChatPreferences() {
   return {
     prefs,
     setCoachGender,
-    setVoicePersona,
+    setVoiceId,
     setStreamingEnabled,
     setHandsFreeListening,
     setTapSuggestions,
