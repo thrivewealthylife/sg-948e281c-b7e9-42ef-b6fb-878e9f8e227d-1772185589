@@ -42,6 +42,8 @@ export function VoicePersonaSelector({
         .eq('language', language)
         .order('gender', { ascending: true }); // Female first, then Male
 
+      console.log('[VoicePersonaSelector] Database response:', { data, error: dbError });
+
       if (dbError) {
         console.error('[VoicePersonaSelector] Database error:', dbError);
         throw dbError;
@@ -67,7 +69,8 @@ export function VoicePersonaSelector({
       }
     } catch (err) {
       console.error('[VoicePersonaSelector] Error loading voices:', err);
-      setError('Failed to load voices');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to load voices';
+      setError(errorMessage);
       setVoices([]);
     } finally {
       setLoading(false);
