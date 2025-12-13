@@ -2,7 +2,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { openAiService, ChatMessage, UserContext } from "./openAiService";
 import { tokenLimitService, estimateTokenCount, calculateMessageTokens } from "./tokenLimitService";
 
-export type CoachingTask = "general_chat";
+/**
+ * SIMPLIFIED UNIFIED AI BRAIN
+ * 
+ * Simple pass-through to OpenAI service with token management.
+ * No task detection, no intent analysis, no complexity.
+ */
 
 export interface MemoryContext {
   userId: string;
@@ -13,29 +18,13 @@ export interface MemoryContext {
     primaryFocus?: string;
     goals?: string[];
     currentStreak?: number;
-    recentPractices?: string[];
     preferences?: Record<string, unknown>;
   };
-  pillarContext?: {
-    pillarId: string;
-    pillarName: string;
-    pillarSlug: string;
-    agentConfig?: unknown;
-  };
-  taskHistory: {
-    task: CoachingTask;
-    timestamp: string;
-    success: boolean;
-  }[];
 }
 
 export interface AIBrainResponse {
   message: string;
-  task: CoachingTask;
   confidence: number;
-  sources?: string[];
-  suggestedActions?: string[];
-  nextSteps?: string[];
   metadata?: Record<string, unknown>;
 }
 
@@ -47,7 +36,6 @@ class UnifiedAIBrain {
     userId: string,
     options?: {
       sessionId?: string;
-      pillarSlug?: string;
       temperature?: number;
       useStreaming?: boolean;
       onChunk?: (chunk: string) => void;
@@ -55,28 +43,17 @@ class UnifiedAIBrain {
     }
   ): Promise<AIBrainResponse> {
     try {
-      const memoryContext = await this.getMemoryContext(
-        userId,
-        options?.sessionId,
-        options?.pillarSlug
-      );
+      const memoryContext = await this.getMemoryContext(userId, options?.sessionId);
 
       const userProfile = memoryContext.userProfile;
-      const userPlan =
-        (userProfile?.preferences as Record<string, unknown> | undefined)?.["plan"] ?? "free";
-      const userRole =
-        (userProfile?.preferences as Record<string, unknown> | undefined)?.["role"] ?? "";
+      const userPlan = (userProfile?.preferences as Record<string, unknown> | undefined)?.["plan"] ?? "free";
+      const userRole = (userProfile?.preferences as Record<string, unknown> | undefined)?.["role"] ?? "";
 
+      // Token limit check
       const inputTokens = estimateTokenCount(message);
       const conversationTokens = calculateMessageTokens(memoryContext.conversationHistory);
       const estimatedResponseTokens = 2000;
       const totalEstimatedTokens = inputTokens + conversationTokens + estimatedResponseTokens;
-
-      console.log(
-        `[AIBrain] Token check: ${totalEstimatedTokens} tokens estimated for user plan: ${String(
-          userPlan
-        )}`
-      );
 
       const tokenCheck = await tokenLimitService.canUseTokens(
         userId,
@@ -84,10 +61,8 @@ class UnifiedAIBrain {
         String(userPlan),
         String(userRole)
       );
+
       if (!tokenCheck.allowed) {
-        console.warn(
-          `[AIBrain] Token limit exceeded for user ${userId}: ${tokenCheck.reason}`
-        );
         const limitMessages: Record<"en" | "fr" | "es" | "ar", string> = {
           en: `⚠️ ${tokenCheck.reason}\n\nUpgrade to Premium for 5x more tokens and unlimited access to all features!`,
           fr: `⚠️ ${tokenCheck.reason}\n\nPassez à Premium pour 5x plus de jetons et un accès illimité à toutes les fonctionnalités !`,
@@ -97,7 +72,6 @@ class UnifiedAIBrain {
         const lang = options?.language ?? "en";
         return {
           message: limitMessages[lang] ?? limitMessages.en,
-          task: "general_chat",
           confidence: 1,
           metadata: {
             tokenLimitExceeded: true,
@@ -107,6 +81,7 @@ class UnifiedAIBrain {
         };
       }
 
+      // Build user context
       const userContext: UserContext = {
         userId: memoryContext.userId,
         userName: memoryContext.userProfile?.name ?? "there",
@@ -119,9 +94,9 @@ class UnifiedAIBrain {
       };
 
       const history = memoryContext.conversationHistory;
-
       let responseMessage = '';
       
+      // Stream or regular response
       if (options?.useStreaming && options.onChunk) {
         await openAiService.sendMessageStream(
           message,
@@ -130,7 +105,6 @@ class UnifiedAIBrain {
           options.onChunk,
           {
             temperature: options?.temperature ?? 0.7,
-            pillarSlug: options?.pillarSlug,
           }
         );
         responseMessage = "Streaming response completed";
@@ -141,28 +115,22 @@ class UnifiedAIBrain {
           history,
           {
             temperature: options?.temperature ?? 0.7,
-            pillarSlug: options?.pillarSlug,
           }
         );
         responseMessage = response.message;
       }
 
-      await this.updateMemory(memoryContext, message, responseMessage, 'general_chat');
+      // Update memory
+      await this.updateMemory(memoryContext, message, responseMessage);
 
+      // Track token usage
       const actualTokensUsed = inputTokens + estimateTokenCount(responseMessage);
       tokenLimitService.incrementUsage(userId, actualTokensUsed).catch((err: unknown) => {
         console.error("[AIBrain] Failed to track token usage:", err);
       });
 
-      await this.logInteraction(userId, message, {
-        message: responseMessage,
-        task: 'general_chat',
-        confidence: 1,
-      });
-
       return {
         message: responseMessage,
-        task: 'general_chat',
         confidence: 1,
       };
 
@@ -170,7 +138,6 @@ class UnifiedAIBrain {
       console.error("[AIBrain] Error processing message:", error);
       return {
         message: "I'm experiencing technical difficulties. Please try again in a moment.",
-        task: "general_chat",
         confidence: 0,
         metadata: {
           error: error instanceof Error ? error.message : "Unknown error",
@@ -181,8 +148,7 @@ class UnifiedAIBrain {
 
   private async getMemoryContext(
     userId: string,
-    sessionId?: string,
-    pillarSlug?: string
+    sessionId?: string
   ): Promise<MemoryContext> {
     const key = `${userId}:${sessionId ?? "default"}`;
     const existing = this.memoryCache.get(key);
@@ -194,7 +160,6 @@ class UnifiedAIBrain {
       userId,
       sessionId: sessionId ?? "default",
       conversationHistory: [],
-      taskHistory: [],
     };
 
     this.memoryCache.set(key, context);
@@ -204,38 +169,12 @@ class UnifiedAIBrain {
   private async updateMemory(
     memoryContext: MemoryContext,
     userMessage: string,
-    aiMessage: string,
-    task: CoachingTask
+    aiMessage: string
   ): Promise<void> {
     const userChat: ChatMessage = { role: "user", content: userMessage };
     const assistantChat: ChatMessage = { role: "assistant", content: aiMessage };
 
     memoryContext.conversationHistory.push(userChat, assistantChat);
-    memoryContext.taskHistory.push({
-      task,
-      timestamp: new Date().toISOString(),
-      success: true,
-    });
-  }
-
-  private async logInteraction(
-    userId: string,
-    message: string,
-    response: AIBrainResponse
-  ): Promise<void> {
-    try {
-      await (supabase as any).from("ai_interactions").insert({
-        user_id: userId,
-        input: message,
-        output: response.message,
-        task: "general_chat",
-        confidence: response.confidence,
-        metadata: response.metadata ?? {},
-        created_at: new Date().toISOString(),
-      });
-    } catch (error: unknown) {
-      console.warn("[AIBrain] Failed to log interaction:", error);
-    }
   }
 
   clearMemoryCache(): void {

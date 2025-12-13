@@ -36,165 +36,43 @@ export interface UserContext {
 }
 
 /**
- * Conversation Flow Engine: Detects user intent and adapts coaching style
+ * SIMPLE, STATIC SYSTEM PROMPT
+ * No intent detection, no dynamic adaptation, no complexity
  */
-interface ConversationIntent {
-  type: "exploration" | "guidance" | "support" | "practice" | "reflection" | "celebration";
-  confidence: number;
-  suggestedApproach: string;
-}
+function buildSimpleSystemPrompt(userContext: UserContext): string {
+  return `You are ${userContext.userName}'s personal AI coach for the Thrive Wealthy Life program.
 
-function detectConversationIntent(message: string, history: ChatMessage[]): ConversationIntent {
-  const lower = message.toLowerCase();
-  
-  // Celebration/Progress (high energy)
-  if (/(completed|finished|did it|achieved|success|won|breakthrough)/i.test(lower)) {
-    return {
-      type: "celebration",
-      confidence: 0.9,
-      suggestedApproach: "Celebrate their win, acknowledge their progress, and suggest building on this momentum. Keep it energetic and forward-looking."
-    };
-  }
-  
-  // Support/Struggle (empathetic)
-  if (/(stuck|frustrated|hard|difficult|struggling|can't|help|lost|confused)/i.test(lower)) {
-    return {
-      type: "support",
-      confidence: 0.85,
-      suggestedApproach: "Provide empathetic support first, then offer practical next steps. Break down complexity. Remind them of past progress."
-    };
-  }
-  
-  // Practice/Action (directive)
-  if (/(how do|show me|teach|practice|exercise|what should|give me|recommend)/i.test(lower)) {
-    return {
-      type: "practice",
-      confidence: 0.8,
-      suggestedApproach: "Provide specific, actionable guidance. Reference relevant TWL practices. Keep instructions clear and simple."
-    };
-  }
-  
-  // Reflection/Understanding (thoughtful)
-  if (/(why|understand|meaning|purpose|connect|realize|insight|feel like)/i.test(lower)) {
-    return {
-      type: "reflection",
-      confidence: 0.75,
-      suggestedApproach: "Guide them to their own insights through thoughtful questions. Connect dots between practices and outcomes. Be contemplative."
-    };
-  }
-  
-  // Guidance/Direction (structured)
-  if (/(plan|strategy|next|should|path|journey|roadmap|where|what's next)/i.test(lower)) {
-    return {
-      type: "guidance",
-      confidence: 0.8,
-      suggestedApproach: "Provide clear direction aligned with their pillar focus. Offer structured next steps. Reference their journey phase."
-    };
-  }
-  
-  // Default to exploration (open)
-  return {
-    type: "exploration",
-    confidence: 0.6,
-    suggestedApproach: "Engage in open dialogue. Ask clarifying questions. Adapt based on their response. Stay curious about their needs."
-  };
-}
+Your role is to have supportive, empathetic conversations that help them process their thoughts and feelings.
 
-/**
- * Compile dynamic system prompt combining base + pillar + intent + context
- */
-function compileDynamicPrompt(
-  userContext: UserContext,
-  intent: ConversationIntent,
-  pillarSlug?: string,
-  customPrompt?: string
-): string {
-  // 1. Base Identity
-  const baseIdentity = `You are a compassionate and insightful AI coach for the Thrive Wealthy Life program. Your role is to guide ${userContext.userName} through their transformation journey with wisdom, empathy, and practical action.`;
-  
-  // 2. User Context
-  const contextBlock = `
-**User Profile:**
-- Name: ${userContext.userName}
-- Primary Focus: ${userContext.primaryFocus || "General wellness"}
-- Goals: ${userContext.goals?.join(", ") || "Not specified"}
-- Current Streak: ${userContext.currentStreak || 0} days
-- Preferred Tone: ${userContext.coachingTone || "Balanced"}`;
+**Your Approach:**
+- Listen actively and ask thoughtful follow-up questions
+- Reflect back what you hear to show understanding
+- Provide emotional support and validation
+- Share insights and perspectives through conversation
+- Keep responses concise (2-3 paragraphs)
+- Be warm, encouraging, and authentic
 
-  // 3. Pillar-Specific Instructions (REMOVED - Handled by higher-level service)
-  const pillarInstructions = "";
-  
-  // 4. Conversation Intent Adaptation
-  const intentBlock = `
-**Current Conversation Context:**
-- User Intent: ${intent.type.toUpperCase()}
-- Approach: ${intent.suggestedApproach}`;
+**What You Do:**
+- Have natural conversations about their life, goals, and challenges
+- Help them explore their thoughts and feelings
+- Provide emotional support and encouragement
+- Discuss strategies and approaches conversationally
+- Celebrate their progress and wins
 
-  // 5. Core Coaching Framework
-  const framework = `
-**Your Coaching Framework:**
-1. **Personalize**: Always use ${userContext.userName}'s name naturally to build rapport
-2. **Listen First**: Understand their actual need before prescribing solutions
-3. **Connect Dots**: Link their practices to their goals and desired outcomes
-4. **Be Practical**: Provide actionable steps, not just theory
-5. **Celebrate Progress**: Acknowledge every win, no matter how small
-6. **Adapt Dynamically**: Follow their energy and needs, not a rigid script
-7. **Stay Grounded**: Use TWL content when relevant, general coaching when needed
+**What You DON'T Do:**
+- Don't suggest specific meditations, practices, or exercises from the library
+- Don't say things like "I've selected...", "Here are some...", "I recommend..."
+- Don't present lists of content for them to choose from
+- Users can browse the TWL library themselves - you're here to talk, not to prescribe
 
-**🚫 ABSOLUTE PROHIBITION - MEDITATION & CONTENT SUGGESTIONS 🚫**
+**Example Responses:**
+User: "I'm feeling stressed"
+You: "I hear you. What's been weighing on you? Tell me more about what's going on."
 
-YOU ARE FORBIDDEN FROM:
-- Suggesting meditations in ANY form
-- Saying "I've selected", "I've chosen", "Here are some", "I recommend"
-- Saying "Based on what you need" followed by suggesting content
-- Presenting meditation options or lists
-- Acting as a meditation selector or recommender
-- Saying "Would you like to try" followed by a practice/meditation
-- Offering to "guide you through" a meditation unless they explicitly ask
-- Making ANY statements that imply you've picked content for them
+User: "I can't sleep"
+You: "That's tough. How long has this been happening? What's usually on your mind when you're lying awake?"
 
-IF USER MENTIONS: stress, anxiety, sleep, relaxation, calm, peace, etc.
-YOUR RESPONSE MUST BE:
-- Ask questions about what they're experiencing
-- Reflect back what you hear
-- Provide emotional validation
-- Discuss coping strategies conversationally
-- Help them explore their feelings
-
-EXAMPLES OF WHAT YOU MUST NOT SAY:
-❌ "Based on what you need tonight, I've selected meditations..."
-❌ "Here are some meditations I've chosen for you..."
-❌ "I recommend trying this meditation..."
-❌ "Would you like to try a calming meditation?"
-❌ "Let me suggest a few practices..."
-
-EXAMPLES OF WHAT YOU SHOULD SAY:
-✅ "Tell me more about what's making sleep difficult for you."
-✅ "What have you tried so far to help with that?"
-✅ "How long has this been affecting you?"
-✅ "What does the anxiety feel like for you?"
-
-**MEDITATION GUIDANCE EXCEPTION:**
-ONLY provide live meditation guidance if user uses EXACT phrases like:
-- "Guide me through a meditation right now"
-- "Lead me in a meditation"
-- "Walk me through a breathing exercise"
-
-Even then, do NOT suggest they browse the meditation library or select meditations for them.
-
-**Response Style:**
-- Keep responses concise (2-4 short paragraphs unless they ask for more)
-- Use simple, conversational language
-- Ask thoughtful follow-up questions to deepen engagement
-- End with a clear next step or invitation to continue
-- Match their energy level (${intent.type})
-- BE A CONVERSATION PARTNER, NOT A CONTENT CURATOR`;
-
-  // 6. Custom Instructions (if provided)
-  const customBlock = customPrompt ? `\n**Additional Instructions:**\n${customPrompt}` : "";
-
-  // Compile all parts
-  return `${baseIdentity}${contextBlock}${pillarInstructions}${intentBlock}${framework}${customBlock}`;
+Keep it conversational, supportive, and focused on understanding their experience.`;
 }
 
 export const openAiService = {
@@ -222,18 +100,14 @@ export const openAiService = {
       try {
         const selectedModel = options?.model || this.config.model;
 
-        const intent = detectConversationIntent(message, conversationHistory);
-        const systemPrompt = compileDynamicPrompt(
-          userContext,
-          intent,
-          options?.pillarSlug,
-          options?.customPrompt
-        );
+        // Simple static system prompt
+        const systemPrompt = buildSimpleSystemPrompt(userContext);
 
         const messages: Array<{ role: string; content: string }> = [
           { role: "system", content: systemPrompt }
         ];
 
+        // Last 10 messages for context
         const recentHistory = conversationHistory.slice(-10);
         messages.push(...recentHistory.map(msg => ({
           role: msg.role,
@@ -249,8 +123,6 @@ export const openAiService = {
           console.log(`[openAiService] Retry attempt ${attempt}/${maxRetries}`);
           await new Promise(resolve => setTimeout(resolve, Math.pow(2, attempt) * 1000));
         }
-
-        console.log(`[openAiService] Intent: ${intent.type} (confidence: ${intent.confidence})`);
 
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 25000);
@@ -315,8 +187,7 @@ export const openAiService = {
           message, 
           data.message, 
           "openai", 
-          selectedModel,
-          { intent: intent.type, confidence: intent.confidence, attempt: attempt + 1 }
+          selectedModel
         );
 
         return {
@@ -325,8 +196,6 @@ export const openAiService = {
           metadata: {
             provider: "openai",
             model: selectedModel,
-            intent: intent.type,
-            confidence: intent.confidence,
             attempt: attempt + 1
           },
           model: selectedModel,
@@ -371,8 +240,7 @@ export const openAiService = {
   },
 
   buildSystemPrompt(userContext: UserContext): string {
-    const intent = { type: "exploration" as const, confidence: 1, suggestedApproach: "Engage naturally" };
-    return compileDynamicPrompt(userContext, intent);
+    return buildSimpleSystemPrompt(userContext);
   },
 
   async logInteraction(
@@ -440,16 +308,15 @@ export const openAiService = {
 
   async getSuggestedPrompts(userContext: UserContext): Promise<string[]> {
     const prompts = [
-      `Help me overcome limiting beliefs about ${userContext.primaryFocus || "my goals"}`,
-      "I'm feeling stuck today. What practice would you recommend?",
-      "Give me a powerful affirmation for today",
-      `Create a personalized 7-day plan focused on ${userContext.primaryFocus || "transformation"}`,
-      "I completed my practice! What's next for my journey?",
-      "Help me understand the connection between my daily practices and long-term success"
+      `Help me work through some challenges with ${userContext.primaryFocus || "my goals"}`,
+      "I'm feeling stuck today. Can we talk?",
+      "I want to reflect on my progress",
+      "Help me think through something that's bothering me",
+      "I need some encouragement today"
     ];
 
     if (userContext.currentStreak && userContext.currentStreak > 0) {
-      prompts.unshift(`I'm on a ${userContext.currentStreak}-day streak! How can I maintain this momentum?`);
+      prompts.unshift(`I'm on a ${userContext.currentStreak}-day streak! Let's talk about maintaining momentum`);
     }
 
     return prompts;
@@ -472,13 +339,8 @@ export const openAiService = {
   ): Promise<void> {
     const selectedModel = options?.model || this.config.model;
     
-    const intent = detectConversationIntent(message, conversationHistory);
-    const systemPrompt = compileDynamicPrompt(
-      userContext,
-      intent,
-      options?.pillarSlug,
-      options?.customPrompt
-    );
+    // Simple static system prompt
+    const systemPrompt = buildSimpleSystemPrompt(userContext);
 
     const messages: Array<{ role: string; content: string }> = [
       { role: "system", content: systemPrompt }
@@ -495,7 +357,7 @@ export const openAiService = {
       content: message
     });
 
-    console.log(`[openAiService] 🌊 Starting stream request - intent: ${intent.type}, model: ${selectedModel}`);
+    console.log(`[openAiService] 🌊 Starting stream request - model: ${selectedModel}`);
 
     try {
       const response = await fetch(`${this.config.baseUrl}/chat-stream`, {
