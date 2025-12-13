@@ -178,6 +178,7 @@ export class VoiceSelectionService {
   private currentPersona: VoicePersona | null = null;
   private voicePersonas: Record<string, VoicePersona> = {};
   private initPromise: Promise<void>;
+  private isInitialized: boolean = false;
   
   private userPreferences: {
     favoriteVoices: string[];
@@ -199,27 +200,34 @@ export class VoiceSelectionService {
   private async initialize(initialPersonaId: string | undefined, language: string, gender: 'male' | 'female'): Promise<void> {
     console.log('[Voice Selection] 🎬 Initializing with:', { initialPersonaId, language, gender });
     
-    // Load voices from database
-    this.voicePersonas = await loadVoicePersonas();
-    
-    // Set initial persona
-    if (initialPersonaId && this.voicePersonas[initialPersonaId]) {
-      this.currentPersona = this.voicePersonas[initialPersonaId];
-      console.log('[Voice Selection] ✅ Using specified persona:', this.currentPersona.name);
-    } else {
-      // Get default voice for language/gender
-      this.currentPersona = await getDefaultVoice(language, gender);
+    try {
+      // Load voices from database
+      this.voicePersonas = await loadVoicePersonas();
       
-      if (!this.currentPersona) {
-        console.error('[Voice Selection] ❌ No voices available!');
-        throw new Error('No voice personas available');
+      // Set initial persona
+      if (initialPersonaId && this.voicePersonas[initialPersonaId]) {
+        this.currentPersona = this.voicePersonas[initialPersonaId];
+        console.log('[Voice Selection] ✅ Using specified persona:', this.currentPersona.name);
+      } else {
+        // Get default voice for language/gender
+        this.currentPersona = await getDefaultVoice(language, gender);
+        
+        if (!this.currentPersona) {
+          console.error('[Voice Selection] ❌ No voices available!');
+          throw new Error('No voice personas available');
+        }
+        
+        console.log('[Voice Selection] ✅ Using default persona:', this.currentPersona.name);
       }
-      
-      console.log('[Voice Selection] ✅ Using default persona:', this.currentPersona.name);
-    }
 
-    this.setupContextualSwitching();
-    console.log('[Voice Selection] ✅ Initialization complete');
+      this.setupContextualSwitching();
+      this.isInitialized = true;
+      console.log('[Voice Selection] ✅ Initialization complete');
+    } catch (error) {
+      console.error('[Voice Selection] ❌ Initialization error:', error);
+      this.isInitialized = false;
+      throw error;
+    }
   }
 
   /**
@@ -227,6 +235,16 @@ export class VoiceSelectionService {
    */
   async waitForInit(): Promise<void> {
     await this.initPromise;
+    if (!this.isInitialized) {
+      throw new Error('Voice service failed to initialize');
+    }
+  }
+
+  /**
+   * Check if service is ready
+   */
+  isReady(): boolean {
+    return this.isInitialized && this.currentPersona !== null;
   }
 
   /**
@@ -304,8 +322,11 @@ export class VoiceSelectionService {
    * Get current voice persona
    */
   getCurrentPersona(): VoicePersona {
-    if (!this.currentPersona) {
+    if (!this.isInitialized) {
       throw new Error('Voice service not initialized. Call waitForInit() first.');
+    }
+    if (!this.currentPersona) {
+      throw new Error('No voice persona available');
     }
     return this.currentPersona;
   }

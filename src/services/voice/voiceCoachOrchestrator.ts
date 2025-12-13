@@ -50,16 +50,33 @@ export class VoiceCoachOrchestrator {
       await voiceSelectionService.waitForInit();
       console.log("[Orchestrator] ✅ Voice personas loaded");
       
-      // Get the loaded persona
-      const persona = voiceSelectionService.getCurrentPersona();
-      console.log("[Orchestrator] 🎙️ Voice persona loaded:", {
-        id: persona.id,
-        name: persona.name,
-        voiceId: persona.voiceId,
-        language: persona.language,
-        gender: persona.gender,
-        tone: persona.tone
-      });
+      // 🎯 FIX: Add error handling when getting persona
+      let persona;
+      try {
+        persona = voiceSelectionService.getCurrentPersona();
+        console.log("[Orchestrator] 🎙️ Voice persona loaded:", {
+          id: persona.id,
+          name: persona.name,
+          voiceId: persona.voiceId,
+          language: persona.language,
+          gender: persona.gender,
+          tone: persona.tone
+        });
+      } catch (personaError) {
+        console.error("[Orchestrator] ❌ Failed to get persona:", personaError);
+        // Create a fallback persona
+        persona = {
+          id: 'sarah-fallback',
+          name: 'Sarah',
+          voiceId: 'EXAVITQu4vr4xnSDxMaL',
+          language: this.currentLanguage,
+          gender: this.currentGender,
+          tone: 'friendly' as const,
+          description: 'Fallback voice',
+          use_case: []
+        };
+        console.log("[Orchestrator] 🔄 Using fallback persona:", persona.name);
+      }
       
       // Configure TTS with the database voice ID
       ttsStreamingService.setVoiceId(persona.voiceId);
@@ -80,7 +97,10 @@ export class VoiceCoachOrchestrator {
       console.log("[Orchestrator] ✅ Initialized");
     } catch (error) {
       console.error("[Orchestrator] ❌ Initialization failed:", error);
-      throw error;
+      // Don't throw - use fallback configuration
+      console.log("[Orchestrator] 🔄 Using fallback configuration");
+      ttsStreamingService.setVoiceId('EXAVITQu4vr4xnSDxMaL');
+      this.setupEventListeners();
     }
   }
 

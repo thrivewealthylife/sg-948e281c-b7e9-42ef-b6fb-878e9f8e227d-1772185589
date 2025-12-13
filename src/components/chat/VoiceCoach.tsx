@@ -42,6 +42,7 @@ export function VoiceCoach() {
   const [aiResponse, setAiResponse] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
   const [messages, setMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string }>>([]);
+  const [isInitializing, setIsInitializing] = useState(true);
   
   // Voice and context configuration
   const [currentEmotion, setCurrentEmotion] = useState<{ emotion: string; confidence: number } | null>(null);
@@ -68,10 +69,29 @@ export function VoiceCoach() {
 
   // Initialize Orchestrator on mount
   useEffect(() => {
-    orchestratorRef.current = new VoiceCoachOrchestrator(currentLanguage, currentGender);
-    
-    // Set initial context
-    orchestratorRef.current.setContext('general');
+    const initOrchestrator = async () => {
+      try {
+        setIsInitializing(true);
+        setError(null);
+        
+        orchestratorRef.current = new VoiceCoachOrchestrator(currentLanguage, currentGender);
+        
+        // Wait for initialization
+        await orchestratorRef.current.initPromise;
+        
+        // Set initial context
+        orchestratorRef.current.setContext('general');
+        
+        setIsInitializing(false);
+        console.log('[VoiceCoach] ✅ Orchestrator initialized successfully');
+      } catch (err) {
+        console.error('[VoiceCoach] ❌ Orchestrator initialization failed:', err);
+        setError('Failed to initialize voice coach. Please refresh the page.');
+        setIsInitializing(false);
+      }
+    };
+
+    initOrchestrator();
 
     return () => {
       orchestratorRef.current?.cleanup();
@@ -228,22 +248,25 @@ export function VoiceCoach() {
   }, [messages, aiResponse]);
 
   const toggleRecording = async () => {
-    if (!orchestratorRef.current) return;
+    if (!orchestratorRef.current) {
+      setError('Voice coach not initialized');
+      return;
+    }
 
     if (isRecording) {
       orchestratorRef.current.stopConversation();
       setIsRecording(false);
-      setIsVoiceMode(false); // 🎯 Exiting voice mode
+      setIsVoiceMode(false);
     } else {
       try {
         setError(null);
         await orchestratorRef.current.startConversation();
         setIsRecording(true);
-        setIsVoiceMode(true); // 🎯 Entering voice mode
+        setIsVoiceMode(true);
         setStatus('listening');
       } catch (err) {
         console.error('Failed to start recording:', err);
-        setError('Could not access microphone');
+        setError('Could not access microphone. Please check your permissions.');
         setStatus('error');
       }
     }
@@ -387,7 +410,7 @@ export function VoiceCoach() {
             </div>
             <div className="flex items-center gap-2">
               <Badge variant="outline" className={cn("text-white transition-all duration-300", getStatusColor())}>
-                {getStatusText()}
+                {isInitializing ? 'Initializing...' : getStatusText()}
               </Badge>
               
               {/* Settings Sheet */}
@@ -596,8 +619,11 @@ export function VoiceCoach() {
                 isRecording && "ring-4 ring-destructive/30"
               )}
               onClick={toggleRecording}
+              disabled={isInitializing}
             >
-              {isRecording ? (
+              {isInitializing ? (
+                <Loader2 className="h-8 w-8 animate-spin" />
+              ) : isRecording ? (
                 <MicOff className="h-8 w-8" />
               ) : status === 'thinking' || status === 'speaking' ? (
                 <Loader2 className="h-8 w-8 animate-spin" />
@@ -608,7 +634,11 @@ export function VoiceCoach() {
           </div>
           
           <div className="text-center text-xs text-muted-foreground">
-            {isRecording ? "Tap to stop recording" : "Tap to speak"}
+            {isInitializing 
+              ? "Loading voice coach..." 
+              : isRecording 
+                ? "Tap to stop recording" 
+                : "Tap to speak"}
           </div>
         </CardContent>
       </Card>
