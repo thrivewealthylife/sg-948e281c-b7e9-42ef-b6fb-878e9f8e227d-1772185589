@@ -875,10 +875,10 @@ export default function AICoachPage() {
     // Clear from simple chat service
     simpleChatService.clearHistory(user.id);
     
-    // Also clear unified AI brain to be safe
-    unifiedAIBrain.clearMemoryCache();
+    // 🔥 REMOVED: Don't use unifiedAIBrain anymore - it's contaminated
+    // simpleChatService is the only source of truth now
     
-    console.log('[AI Coach] ✅ Conversation history cleared - fresh start');
+    console.log('[AI Coach] ✅ Conversation history cleared - fresh start with clean system prompt');
   };
 
   const handleClose = () => {
