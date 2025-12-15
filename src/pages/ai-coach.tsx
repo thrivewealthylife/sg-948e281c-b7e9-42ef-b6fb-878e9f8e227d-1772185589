@@ -464,19 +464,14 @@ export default function AICoachPage() {
   useEffect(() => {
     if (!user || !profile) return;
 
-    const userContext: UserContext = {
-      userId: user.id,
-      userName: profile.full_name || "User",
-      primaryFocus: (profile.metadata as any)?.primary_focus || "personal growth",
-    };
-
-    const systemMessage = openAiService.buildSystemPrompt(userContext);
-
+    // 🔥 REMOVED: Old system prompt from openAiService
+    // Now simpleChatService handles all prompting internally
+    
     const welcomeMessages = {
-      'en': `Hi ${userContext.userName}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
-      'fr': `Bonjour ${userContext.userName} ! Je suis votre coach IA Thrive Wealthy Life. Comment puis-je vous aider aujourd'hui ?`,
-      'es': `¡Hola ${userContext.userName}! Soy tu coach de IA Thrive Wealthy Life. ¿Cómo puedo apoyarte hoy?`,
-      'ar': `مرحباً ${userContext.userName}! أنا مدربك الذكي في Thrive Wealthy Life. كيف يمكنني مساعدتك اليوم؟`
+      'en': `Hi ${profile.full_name || "User"}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
+      'fr': `Bonjour ${profile.full_name || "User"} ! Je suis votre coach IA Thrive Wealthy Life. Comment puis-je vous aider aujourd'hui ?`,
+      'es': `¡Hola ${profile.full_name || "User"}! Soy tu coach de IA Thrive Wealthy Life. ¿Cómo puedo apoyarte hoy?`,
+      'ar': `مرحباً ${profile.full_name || "User"}! أنا مدربك الذكي في Thrive Wealthy Life. كيف يمكنني مساعدتك اليوم؟`
     };
 
     const welcomeMessage: AICoachMessage = {
@@ -485,12 +480,10 @@ export default function AICoachPage() {
       timestamp: new Date().toISOString(),
     };
 
+    // Only set welcome message if no messages exist (clean slate)
     setMessages(prev => {
        if (prev.length === 0) {
-           return [
-             { role: "system", content: systemMessage, timestamp: new Date().toISOString() },
-             welcomeMessage,
-           ];
+           return [welcomeMessage]; // 🔥 NO SYSTEM MESSAGE - simpleChatService handles it
        }
        return prev;
     });
@@ -861,22 +854,31 @@ export default function AICoachPage() {
   const handleClearThread = () => {
     if (!user) return;
     
-    // Clear local messages
-    setMessages((prev) =>
-      prev.filter((m) => m.role === "system").length
-        ? prev.filter((m) => m.role === "system")
-        : []
-    );
+    // Clear local messages (keep only assistant welcome message)
+    const welcomeMessages = {
+      'en': `Hi ${profile?.full_name || "User"}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
+      'fr': `Bonjour ${profile?.full_name || "User"} ! Je suis votre coach IA Thrive Wealthy Life. Comment puis-je vous aider aujourd'hui ?`,
+      'es': `¡Hola ${profile?.full_name || "User"}! Soy tu coach de IA Thrive Wealthy Life. ¿Cómo puedo apoyarte hoy?`,
+      'ar': `مرحباً ${profile?.full_name || "User"}! أنا مدربك الذكي في Thrive Wealthy Life. كيف يمكنني مساعدتك اليوم؟`
+    };
+
+    const welcomeMessage: AICoachMessage = {
+      role: "assistant",
+      content: welcomeMessages[language as keyof typeof welcomeMessages] || welcomeMessages['en'],
+      timestamp: new Date().toISOString(),
+    };
+    
+    setMessages([welcomeMessage]);
     setInput("");
     setConnectionError(null);
     
-    // Clear from new simple chat service
+    // Clear from simple chat service
     simpleChatService.clearHistory(user.id);
     
-    console.log('[AI Coach] ✅ Conversation history cleared');
+    // Also clear unified AI brain to be safe
+    unifiedAIBrain.clearMemoryCache();
     
-    // Reload to get fresh welcome
-    window.location.reload();
+    console.log('[AI Coach] ✅ Conversation history cleared - fresh start');
   };
 
   const handleClose = () => {
