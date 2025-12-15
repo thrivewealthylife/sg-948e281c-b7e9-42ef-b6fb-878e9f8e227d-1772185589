@@ -867,7 +867,7 @@ export default function AICoachPage() {
     );
   }
 
-  const displayMessages = messages.filter((m) => m.role !== "system") as UIMessage[];
+  const displayMessages = messages as UIMessage[];
 
   return (
     <div className="flex flex-col h-screen bg-background relative">
