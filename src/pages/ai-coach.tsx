@@ -4,15 +4,12 @@ import { CoachHeader } from "@/components/chat/CoachHeader";
 import { MessageList, ChatMessage as UIMessage } from "@/components/chat/MessageList";
 import { ChatComposer } from "@/components/chat/ChatComposer";
 import { useUniversalAuth } from "@/hooks/use-universal-auth";
-import { openAiService } from "@/services/openAiService";
-import type { ChatMessage as ServiceMessage, UserContext } from "@/services/openAiService";
 import { useChatPreferences } from "@/hooks/useChatPreferences";
 import { Loader2, AlertCircle, RefreshCw, Wifi, MessageSquare } from "lucide-react";
 import { ChatSettingsDrawer } from "@/components/chat/ChatSettingsDrawer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useRouter } from "next/router";
 import { voiceChatService } from "@/services/voiceChatService";
-import { unifiedAIBrain } from "@/services/unifiedAIBrain";
 import { StreamAdapter } from "@/lib/stream-adapter";
 import { useI18n } from "@/contexts/I18nContext";
 import { VoiceCoachOrchestrator } from "@/services/voice/voiceCoachOrchestrator";
@@ -36,7 +33,7 @@ const CONTEXT_OPTIONS = {
 } as const;
 
 export type AICoachMessage = Omit<UIMessage, "role"> & {
-  role: ServiceMessage["role"];
+  role: "user" | "assistant";
   timestamp?: string;
 };
 
@@ -464,14 +461,11 @@ export default function AICoachPage() {
   useEffect(() => {
     if (!user || !profile) return;
 
-    // 🔥 REMOVED: Old system prompt from openAiService
-    // Now simpleChatService handles all prompting internally
-    
     const welcomeMessages = {
-      'en': `Hi ${profile.full_name || "User"}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
-      'fr': `Bonjour ${profile.full_name || "User"} ! Je suis votre coach IA Thrive Wealthy Life. Comment puis-je vous aider aujourd'hui ?`,
-      'es': `¡Hola ${profile.full_name || "User"}! Soy tu coach de IA Thrive Wealthy Life. ¿Cómo puedo apoyarte hoy?`,
-      'ar': `مرحباً ${profile.full_name || "User"}! أنا مدربك الذكي في Thrive Wealthy Life. كيف يمكنني مساعدتك اليوم؟`
+      'en': `Hi ${profile.full_name || "there"}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
+      'fr': `Bonjour ${profile.full_name || "there"} ! Je suis votre coach IA Thrive Wealthy Life. Comment puis-je vous aider aujourd'hui ?`,
+      'es': `¡Hola ${profile.full_name || "there"}! Soy tu coach de IA Thrive Wealthy Life. ¿Cómo puedo apoyarte hoy?`,
+      'ar': `مرحباً ${profile.full_name || "there"}! أنا مدربك الذكي في Thrive Wealthy Life. كيف يمكنني مساعدتك اليوم؟`
     };
 
     const welcomeMessage: AICoachMessage = {
@@ -483,7 +477,7 @@ export default function AICoachPage() {
     // Only set welcome message if no messages exist (clean slate)
     setMessages(prev => {
        if (prev.length === 0) {
-           return [welcomeMessage]; // 🔥 NO SYSTEM MESSAGE - simpleChatService handles it
+           return [welcomeMessage];
        }
        return prev;
     });
@@ -734,75 +728,6 @@ export default function AICoachPage() {
       
       console.log("[AI Coach] ✅ Live Mode fully activated");
       
-      // Send automatic greeting through AI and TTS
-      console.log("[AI Coach] 🎙️ Triggering automatic greeting...");
-      
-      // Get context-specific greeting
-      const greetings = {
-        general: "Hello! I'm your AI coach. I'm here to support your growth journey. What would you like to work on today?",
-        meditation: "Welcome. Let's create a peaceful space together. Take a deep breath, and when you're ready, tell me what kind of meditation you need today.",
-        exercise: "Hey there! Ready to get energized? Let's make today amazing! What kind of workout or motivation are you looking for?",
-        sleep: "Good evening. Let's prepare your mind for restful sleep. When you're ready, tell me what's on your mind."
-      };
-      
-      const greeting = greetings[currentContext as keyof typeof greetings] || greetings.general;
-      
-      // Add greeting as assistant message
-      const greetingMessage: AICoachMessage = {
-        role: "assistant",
-        content: greeting,
-        timestamp: new Date().toISOString(),
-      };
-      
-      setMessages((prev) => [...prev, greetingMessage]);
-      setVoiceStatus("thinking");
-      
-      // Process greeting through AI to generate natural speech with proper context
-      console.log("[AI Coach] 🌊 Sending greeting through AI brain for natural TTS...");
-      
-      try {
-        await unifiedAIBrain.processMessage(
-          `[SYSTEM: Generate a warm greeting for live voice conversation in ${currentContext} context]`,
-          user?.id || '',
-          {
-            useStreaming: true,
-            language,
-            systemOverride: `You are starting a live voice conversation. Greet the user warmly and invite them to share what they need. Keep it brief (2-3 sentences). Context: ${currentContext}. Be natural and conversational.`,
-            onChunk: (chunk: string) => {
-              // Update the greeting message with AI-generated content
-              setMessages((prev) => {
-                const newMessages = [...prev];
-                const lastMsg = newMessages[newMessages.length - 1];
-                if (lastMsg.role === "assistant") {
-                  lastMsg.content += chunk;
-                }
-                return newMessages;
-              });
-              
-              // Emit ai.chunk event so TTS service picks it up
-              voiceEventBus.emit('ai.chunk', { 
-                text: chunk, 
-                isComplete: false 
-              });
-            }
-          }
-        );
-        
-        // Emit completion event
-        voiceEventBus.emit('ai.chunk', { 
-          text: '', 
-          isComplete: true 
-        });
-        
-        console.log("[AI Coach] ✅ Greeting processed and playing via TTS");
-        setVoiceStatus("speaking");
-        
-      } catch (error) {
-        console.error("[AI Coach] ❌ Greeting generation failed:", error);
-        // Fallback to simple greeting without AI enhancement
-        setVoiceStatus("listening");
-      }
-      
     } catch (error) {
       console.error("[AI Coach] ❌ Failed to start live mode:", error);
       
@@ -856,10 +781,10 @@ export default function AICoachPage() {
     
     // Clear local messages (keep only assistant welcome message)
     const welcomeMessages = {
-      'en': `Hi ${profile?.full_name || "User"}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
-      'fr': `Bonjour ${profile?.full_name || "User"} ! Je suis votre coach IA Thrive Wealthy Life. Comment puis-je vous aider aujourd'hui ?`,
-      'es': `¡Hola ${profile?.full_name || "User"}! Soy tu coach de IA Thrive Wealthy Life. ¿Cómo puedo apoyarte hoy?`,
-      'ar': `مرحباً ${profile?.full_name || "User"}! أنا مدربك الذكي في Thrive Wealthy Life. كيف يمكنني مساعدتك اليوم؟`
+      'en': `Hi ${profile?.full_name || "there"}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
+      'fr': `Bonjour ${profile?.full_name || "there"} ! Je suis votre coach IA Thrive Wealthy Life. Comment puis-je vous aider aujourd'hui ?`,
+      'es': `¡Hola ${profile?.full_name || "there"}! Soy tu coach de IA Thrive Wealthy Life. ¿Cómo puedo apoyarte hoy?`,
+      'ar': `مرحباً ${profile?.full_name || "there"}! أنا مدربك الذكي في Thrive Wealthy Life. كيف يمكنني مساعدتك اليوم؟`
     };
 
     const welcomeMessage: AICoachMessage = {
@@ -872,11 +797,8 @@ export default function AICoachPage() {
     setInput("");
     setConnectionError(null);
     
-    // Clear from simple chat service
+    // Clear from simple chat service (this is the ONLY source of truth now)
     simpleChatService.clearHistory(user.id);
-    
-    // 🔥 REMOVED: Don't use unifiedAIBrain anymore - it's contaminated
-    // simpleChatService is the only source of truth now
     
     console.log('[AI Coach] ✅ Conversation history cleared - fresh start with clean system prompt');
   };
