@@ -1,12 +1,11 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { runWorkflow, type WorkflowInput } from "@/services/agent/twlCoach";
-import type { AgentInputItem } from "@openai/agents";
 
 /**
  * OPENAI AGENTS SDK ENDPOINT
  * 
  * Uses the TWL Coach Agent defined in services/agent/twlCoach.ts
- * Implements proper conversation history management for the Agents SDK
+ * Relies on Agent Builder's internal workflow state for history management.
  */
 
 export default async function handler(
@@ -35,34 +34,17 @@ export default async function handler(
       userId: userId ? userId.substring(0, 8) : "anonymous"
     });
 
-    // Convert messages to AgentInputItem format for history
-    const history: AgentInputItem[] = messages.slice(0, -1).map((msg) => {
-      if (msg.role === "user") {
-        return {
-          role: "user" as const,
-          content: [{ type: "input_text" as const, text: msg.content }]
-        };
-      } else {
-        return {
-          role: "assistant" as const,
-          status: "completed" as const,
-          content: [{ type: "output_text" as const, text: msg.content }]
-        };
-      }
-    });
-
     // Get the last message as current input
     const lastMessage = messages[messages.length - 1];
 
     console.log("[agent/chat] 📝 Prepared input:", {
-      historyCount: history.length,
       currentInput: lastMessage.content.substring(0, 50) + "..."
     });
 
     // Prepare workflow input
+    // NOTE: We do not pass history here. Agent Builder manages state via workflow_id.
     const workflowInput: WorkflowInput = {
-      input_as_text: lastMessage.content,
-      history: history.length > 0 ? history : undefined
+      input_as_text: lastMessage.content
     };
 
     // Run the workflow
