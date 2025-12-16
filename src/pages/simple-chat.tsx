@@ -32,18 +32,21 @@ export default function SimpleChat() {
     setLoading(true);
 
     try {
-      const response = await fetch("/api/simple-agent", {
+      const response = await fetch("/api/agent/chat", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
           messages: [...messages, userMessage],
+          userId: "test-user-123",
         }),
       });
 
       if (!response.ok) {
-        throw new Error("Failed to get response");
+        const errorData = await response.json();
+        console.error("API Error:", errorData);
+        throw new Error(errorData.message || "Failed to get response");
       }
 
       const data = await response.json();
@@ -58,7 +61,7 @@ export default function SimpleChat() {
       console.error("Error:", error);
       const errorMessage: Message = {
         role: "assistant",
-        content: "Sorry, I encountered an error. Please try again.",
+        content: `Sorry, I encountered an error: ${error instanceof Error ? error.message : "Unknown error"}. Please try again.`,
       };
       setMessages((prev) => [...prev, errorMessage]);
     } finally {
