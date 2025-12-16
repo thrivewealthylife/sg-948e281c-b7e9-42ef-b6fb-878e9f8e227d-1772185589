@@ -62,7 +62,17 @@ export default async function handler(
       userId: userId?.substring(0, 8),
       stream,
       model: gatewayConfig.getCurrentModel(),
-      gatewayStatus: gatewayConfig.getStatus()
+      gatewayStatus: gatewayConfig.getStatus(),
+      lastMessage: messages[messages.length - 1]?.content?.substring(0, 50)
+    });
+
+    // 🔍 DEBUG: Log OpenAI API key status
+    const hasApiKey = !!process.env.OPENAI_API_KEY;
+    const apiKeyPreview = process.env.OPENAI_API_KEY?.substring(0, 10);
+    console.log("[ai/chat] 🔑 API Key status:", {
+      hasKey: hasApiKey,
+      preview: apiKeyPreview,
+      gatewayEnabled: gatewayConfig.isGatewayEnabled()
     });
 
     if (stream) {
@@ -73,23 +83,28 @@ export default async function handler(
 
       let accumulatedText = "";
       let blocked = false;
+      let chunkCount = 0;
 
       try {
+        console.log("[ai/chat] 📡 Calling streamText with model:", gatewayConfig.getCurrentModel());
+        
         const result = streamText({
           model,
           messages: coreMessages,
           temperature: temperature ?? defaults.temperature,
-          // @ts-ignore - maxTokens is valid at runtime but types may lag
           maxTokens: defaults.maxTokens,
         });
 
-        console.log("[ai/chat] 📡 Stream initialized");
+        console.log("[ai/chat] 📡 Stream initialized, waiting for chunks...");
 
         // Stream chunks as they arrive
         for await (const textPart of result.textStream) {
           if (blocked) break;
           
+          chunkCount++;
           accumulatedText += textPart;
+          
+          console.log(`[ai/chat] 📦 Chunk ${chunkCount}:`, textPart.substring(0, 50));
           
           // Check for unwanted content periodically
           if (accumulatedText.length > 100 && accumulatedText.length % 50 === 0) {
@@ -115,22 +130,33 @@ export default async function handler(
         }
         res.end();
 
+        const usage = await result.usage;
+        const finishReason = await result.finishReason;
+        
         console.log("[ai/chat] ✅ Stream complete:", {
+          chunks: chunkCount,
           length: accumulatedText.length,
           blocked,
-          usage: await result.usage,
-          finishReason: await result.finishReason
+          usage,
+          finishReason
         });
 
-      } catch (streamError) {
+      } catch (streamError: any) {
         console.error("[ai/chat] ❌ Stream error:", streamError);
+        console.error("[ai/chat] ❌ Error details:", {
+          message: streamError?.message,
+          name: streamError?.name,
+          stack: streamError?.stack,
+          cause: streamError?.cause
+        });
         
         if (!res.headersSent) {
           res.setHeader("Content-Type", "text/event-stream");
         }
         
         res.write(`data: ${JSON.stringify({ 
-          error: streamError instanceof Error ? streamError.message : "Stream error"
+          error: streamError instanceof Error ? streamError.message : "Stream error",
+          details: streamError?.cause || "Unknown cause"
         })}\n\n`);
         res.end();
       }
