@@ -5,7 +5,7 @@ import { runWorkflow, type WorkflowInput } from "@/services/agent/twlCoach";
  * OPENAI AGENTS SDK ENDPOINT
  * 
  * Uses the TWL Coach Agent defined in services/agent/twlCoach.ts
- * Relies on Agent Builder's internal workflow state for history management.
+ * Streams workflow execution steps to show agent reasoning in chat widget.
  */
 
 export default async function handler(
@@ -41,32 +41,77 @@ export default async function handler(
       currentInput: lastMessage.content.substring(0, 50) + "..."
     });
 
+    // Set up SSE streaming
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+
     // Prepare workflow input
-    // NOTE: We do not pass history here. Agent Builder manages state via workflow_id.
     const workflowInput: WorkflowInput = {
       input_as_text: lastMessage.content
     };
 
-    // Run the workflow
-    const result = await runWorkflow(workflowInput);
+    // Stream workflow execution
+    let stepCount = 0;
+    
+    // Send initial status
+    res.write(`data: ${JSON.stringify({
+      type: "status",
+      content: "🤖 Agent is thinking..."
+    })}\n\n`);
+
+    // Run the workflow with streaming callback
+    const result = await runWorkflow(workflowInput, (event) => {
+      stepCount++;
+      
+      // Stream each workflow step
+      if (event.type === "reasoning") {
+        res.write(`data: ${JSON.stringify({
+          type: "reasoning",
+          step: stepCount,
+          content: event.content
+        })}\n\n`);
+      } else if (event.type === "tool_use") {
+        res.write(`data: ${JSON.stringify({
+          type: "tool",
+          step: stepCount,
+          tool: event.tool,
+          content: event.content
+        })}\n\n`);
+      } else if (event.type === "progress") {
+        res.write(`data: ${JSON.stringify({
+          type: "status",
+          content: event.content
+        })}\n\n`);
+      }
+    });
 
     console.log("[agent/chat] ✅ Workflow completed:", {
-      responseLength: result.output_text.length
+      responseLength: result.output_text.length,
+      stepsShown: stepCount
     });
 
-    return res.status(200).json({ 
-      message: result.output_text,
+    // Send final response
+    res.write(`data: ${JSON.stringify({
+      type: "final",
+      content: result.output_text,
       agentType: "coach",
       agentName: "TWL AI Coach"
-    });
+    })}\n\n`);
+
+    // End stream
+    res.write('data: [DONE]\n\n');
+    res.end();
 
   } catch (error) {
     console.error("[agent/chat] ❌ Error:", error);
     console.error("[agent/chat] ❌ Stack:", error instanceof Error ? error.stack : "No stack");
     
-    return res.status(500).json({
-      error: "Internal server error",
-      message: error instanceof Error ? error.message : "Unknown error",
-    });
+    // Send error in stream format
+    res.write(`data: ${JSON.stringify({
+      type: "error",
+      content: error instanceof Error ? error.message : "Unknown error"
+    })}\n\n`);
+    res.end();
   }
 }

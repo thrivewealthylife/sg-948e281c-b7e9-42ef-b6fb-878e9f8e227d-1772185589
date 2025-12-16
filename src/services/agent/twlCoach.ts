@@ -56,14 +56,27 @@ export type WorkflowInput = {
   input_as_text: string;
 };
 
+export type WorkflowEvent = 
+  | { type: "reasoning"; content: string }
+  | { type: "tool_use"; tool: string; content: string }
+  | { type: "progress"; content: string };
+
+export type StreamCallback = (event: WorkflowEvent) => void;
+
 /**
- * Run the TWL AI Coach workflow
+ * Run the TWL AI Coach workflow with streaming support
  * Main code entrypoint
  * 
  * Agent Builder maintains conversation state via workflow_id.
  * We only pass the current user message - Agent Builder handles history.
+ * 
+ * @param workflow - The workflow input containing the user's message
+ * @param onStream - Optional callback to receive streaming events
  */
-export const runWorkflow = async (workflow: WorkflowInput) => {
+export const runWorkflow = async (
+  workflow: WorkflowInput,
+  onStream?: StreamCallback
+) => {
   return await withTrace("TWL AI Coach", async () => {
     // Create conversation input with ONLY the current message
     // Agent Builder maintains history internally via workflow state
@@ -78,9 +91,48 @@ export const runWorkflow = async (workflow: WorkflowInput) => {
       }
     });
     
+    // Notify start of workflow
+    if (onStream) {
+      onStream({
+        type: "progress",
+        content: "Starting TWL AI Coach workflow..."
+      });
+    }
+
+    // Run agent with event streaming
     const twlAiCoachResultTemp = await runner.run(
       twlAiCoach,
-      conversationHistory
+      conversationHistory,
+      {
+        onEvent: (event) => {
+          if (!onStream) return;
+          
+          // Stream reasoning steps
+          if (event.type === "reasoning") {
+            onStream({
+              type: "reasoning",
+              content: event.data?.content || "Analyzing your request..."
+            });
+          }
+          
+          // Stream tool usage
+          if (event.type === "tool_call") {
+            onStream({
+              type: "tool_use",
+              tool: event.data?.name || "unknown",
+              content: `Using ${event.data?.name || "tool"}...`
+            });
+          }
+          
+          // Stream progress updates
+          if (event.type === "agent_message") {
+            onStream({
+              type: "progress",
+              content: "Formulating response..."
+            });
+          }
+        }
+      }
     );
     
     if (!twlAiCoachResultTemp.finalOutput) {
@@ -90,6 +142,13 @@ export const runWorkflow = async (workflow: WorkflowInput) => {
     const twlAiCoachResult = {
       output_text: twlAiCoachResultTemp.finalOutput ?? ""
     };
+    
+    if (onStream) {
+      onStream({
+        type: "progress",
+        content: "Workflow completed!"
+      });
+    }
     
     return twlAiCoachResult;
   });
