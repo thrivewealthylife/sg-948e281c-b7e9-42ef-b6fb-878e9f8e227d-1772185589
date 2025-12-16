@@ -1,17 +1,11 @@
 import OpenAI from "openai";
-import type { NextRequest } from "next/server";
-
-// ✅ VERCEL OPTIMIZATION: Use Edge Runtime for global distribution
-export const config = {
-  runtime: 'edge',
-};
+import type { NextApiRequest, NextApiResponse } from "next";
 
 // 🚫 RESPONSE FILTER: Block unwanted meditation suggestion patterns
 function shouldBlockResponse(text: string): boolean {
   const lowerText = text.toLowerCase();
   
   // Only block if we see clear evidence of content suggestions
-  // Must have BOTH a forbidden action phrase AND content keywords
   const actionPhrases = [
     "i've selected",
     "i've chosen", 
@@ -31,42 +25,26 @@ function shouldBlockResponse(text: string): boolean {
   return hasAction && hasContentKeyword;
 }
 
-export default async function handler(req: NextRequest) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   // Only allow POST requests
   if (req.method !== 'POST') {
-    return new Response(
-      JSON.stringify({ error: 'Method not allowed' }),
-      { 
-        status: 405,
-        headers: { 'Content-Type': 'application/json' }
-      }
-    );
+    return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
-    const body = await req.json();
-    const { messages, model, temperature, user } = body;
+    const { messages, model, temperature, user } = req.body;
 
     if (!messages || !Array.isArray(messages)) {
-      return new Response(
-        JSON.stringify({ error: 'Messages array is required' }),
-        { 
-          status: 400,
-          headers: { 'Content-Type': 'application/json' }
-        }
-      );
+      return res.status(400).json({ error: 'Messages array is required' });
     }
 
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
       console.error('[chat-stream] OpenAI API key not configured');
-      return new Response(
-        JSON.stringify({ error: 'OpenAI API key not configured' }),
-        { 
-          status: 500,
-          headers: { 'Content-Type': 'application/json' }
-        }
-      );
+      return res.status(500).json({ error: 'OpenAI API key not configured' });
     }
 
     const openai = new OpenAI({ 
@@ -84,6 +62,12 @@ export default async function handler(req: NextRequest) {
       user: user || 'anonymous',
     });
 
+    // Set SSE headers
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+
     const stream = await openai.chat.completions.create({
       model: selectedModel,
       messages,
@@ -92,87 +76,69 @@ export default async function handler(req: NextRequest) {
       user: user || undefined,
     });
 
-    const encoder = new TextEncoder();
     let chunkCount = 0;
     let accumulatedText = '';
 
-    const readableStream = new ReadableStream({
-      async start(controller) {
-        try {
-          for await (const chunk of stream) {
-            const content = chunk.choices[0]?.delta?.content;
-            
-            if (content) {
-              chunkCount++;
-              accumulatedText += content;
+    try {
+      for await (const chunk of stream) {
+        const content = chunk.choices[0]?.delta?.content;
+        
+        if (content) {
+          chunkCount++;
+          accumulatedText += content;
+          
+          // Check accumulated text periodically
+          if (accumulatedText.length > 100 && accumulatedText.length % 50 === 0) {
+            if (shouldBlockResponse(accumulatedText)) {
+              console.log('[chat-stream] 🚫 BLOCKED unwanted content suggestion');
               
-              // Check accumulated text periodically (every 50 chars)
-              if (accumulatedText.length % 50 === 0 || accumulatedText.length > 200) {
-                if (shouldBlockResponse(accumulatedText)) {
-                  console.log('[chat-stream] 🚫 BLOCKED unwanted content suggestion');
-                  
-                  // Send replacement message
-                  const replacement = "I hear you're struggling with that. Tell me more about what you're experiencing - I'm here to listen and support you.";
-                  const data = `data: ${JSON.stringify({ content: replacement })}\n\n`;
-                  controller.enqueue(encoder.encode(data));
-                  controller.enqueue(encoder.encode('data: [DONE]\n\n'));
-                  controller.close();
-                  return;
-                }
-              }
-
-              // Send chunk as SSE
-              const data = `data: ${JSON.stringify({ content })}\n\n`;
-              controller.enqueue(encoder.encode(data));
-            }
-
-            // Handle finish
-            if (chunk.choices[0]?.finish_reason) {
-              console.log(`[chat-stream] ✅ Stream complete. Chunks: ${chunkCount}`);
-              controller.enqueue(encoder.encode('data: [DONE]\n\n'));
-              controller.close();
+              // Send replacement message
+              const replacement = "I hear you're struggling with that. Tell me more about what you're experiencing - I'm here to listen and support you.";
+              res.write(`data: ${JSON.stringify({ content: replacement })}\n\n`);
+              res.write('data: [DONE]\n\n');
+              res.end();
               return;
             }
           }
-          
-          // Fallback close
-          controller.close();
-          
-        } catch (error) {
-          console.error('[chat-stream] ❌ Stream error:', error);
-          const errorData = `data: ${JSON.stringify({ 
-            error: error instanceof Error ? error.message : 'Stream error'
-          })}\n\n`;
-          controller.enqueue(encoder.encode(errorData));
-          controller.close();
-        }
-      },
-    });
 
-    return new Response(readableStream, {
-      status: 200,
-      headers: {
-        'Content-Type': 'text/event-stream',
-        'Cache-Control': 'no-cache, no-transform',
-        'Connection': 'keep-alive',
-        'X-Content-Type-Options': 'nosniff',
-      },
-    });
+          // Send chunk as SSE
+          res.write(`data: ${JSON.stringify({ content })}\n\n`);
+        }
+
+        // Handle finish
+        if (chunk.choices[0]?.finish_reason) {
+          console.log(`[chat-stream] ✅ Stream complete. Chunks: ${chunkCount}, Length: ${accumulatedText.length}`);
+          res.write('data: [DONE]\n\n');
+          res.end();
+          return;
+        }
+      }
+      
+      // Fallback close
+      res.write('data: [DONE]\n\n');
+      res.end();
+      
+    } catch (streamError) {
+      console.error('[chat-stream] ❌ Stream error:', streamError);
+      res.write(`data: ${JSON.stringify({ 
+        error: streamError instanceof Error ? streamError.message : 'Stream error'
+      })}\n\n`);
+      res.end();
+    }
 
   } catch (error) {
     console.error('[chat-stream] ❌ Setup error:', error);
     
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-    
-    return new Response(
-      JSON.stringify({ 
-        error: errorMessage,
+    if (res.headersSent) {
+      res.write(`data: ${JSON.stringify({ 
+        error: error instanceof Error ? error.message : 'Unknown error'
+      })}\n\n`);
+      res.end();
+    } else {
+      res.status(500).json({ 
+        error: error instanceof Error ? error.message : 'Unknown error',
         details: 'Failed to initialize stream'
-      }),
-      { 
-        status: 500,
-        headers: { 'Content-Type': 'application/json' }
-      }
-    );
+      });
+    }
   }
 }

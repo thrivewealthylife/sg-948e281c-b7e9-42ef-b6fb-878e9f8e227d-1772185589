@@ -1,10 +1,5 @@
 import OpenAI from "openai";
-import type { NextRequest } from "next/server";
-
-// ✅ VERCEL OPTIMIZATION: Use Edge Runtime for global distribution
-export const config = {
-  runtime: 'edge',
-};
+import type { NextApiRequest, NextApiResponse } from "next";
 
 // 🚫 RESPONSE FILTER: Block unwanted meditation suggestion patterns
 function shouldBlockResponse(text: string): boolean {
@@ -30,42 +25,26 @@ function shouldBlockResponse(text: string): boolean {
   return hasAction && hasContentKeyword;
 }
 
-export default async function handler(req: NextRequest) {
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse
+) {
   // Only allow POST
   if (req.method !== 'POST') {
-    return new Response(
-      JSON.stringify({ error: 'Method not allowed' }),
-      { 
-        status: 405,
-        headers: { 'Content-Type': 'application/json' }
-      }
-    );
+    return res.status(405).json({ error: 'Method not allowed' });
   }
 
   try {
-    const body = await req.json();
-    const { messages, model, temperature, max_tokens, user } = body;
+    const { messages, model, temperature, max_tokens, user } = req.body;
 
     if (!messages || !Array.isArray(messages)) {
-      return new Response(
-        JSON.stringify({ error: 'Messages array is required' }),
-        { 
-          status: 400,
-          headers: { 'Content-Type': 'application/json' }
-        }
-      );
+      return res.status(400).json({ error: 'Messages array is required' });
     }
 
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
       console.error('[chat] OpenAI API key not configured');
-      return new Response(
-        JSON.stringify({ error: 'OpenAI API key not configured' }),
-        { 
-          status: 500,
-          headers: { 'Content-Type': 'application/json' }
-        }
-      );
+      return res.status(500).json({ error: 'OpenAI API key not configured' });
     }
 
     const openai = new OpenAI({ 
@@ -110,21 +89,12 @@ export default async function handler(req: NextRequest) {
       filtered: blocked
     });
 
-    return new Response(
-      JSON.stringify({
-        message: finalMessage,
-        usage: completion.usage,
-        model: completion.model,
-        id: completion.id,
-      }),
-      {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json',
-          'Cache-Control': 'no-cache',
-        },
-      }
-    );
+    return res.status(200).json({
+      message: finalMessage,
+      usage: completion.usage,
+      model: completion.model,
+      id: completion.id,
+    });
 
   } catch (error: any) {
     console.error('[chat] ❌ Error:', error);
@@ -133,37 +103,20 @@ export default async function handler(req: NextRequest) {
     const statusCode = error?.status || 500;
     
     if (statusCode === 429) {
-      return new Response(
-        JSON.stringify({ error: 'Rate limit exceeded. Please try again shortly.' }),
-        { 
-          status: 429,
-          headers: { 
-            'Content-Type': 'application/json',
-            'Retry-After': '60'
-          }
-        }
-      );
+      return res.status(429).json({ 
+        error: 'Rate limit exceeded. Please try again shortly.' 
+      });
     }
 
     if (statusCode === 401) {
-      return new Response(
-        JSON.stringify({ error: 'Authentication failed. Please check API configuration.' }),
-        { 
-          status: 401,
-          headers: { 'Content-Type': 'application/json' }
-        }
-      );
+      return res.status(401).json({ 
+        error: 'Authentication failed. Please check API configuration.' 
+      });
     }
 
-    return new Response(
-      JSON.stringify({ 
-        error: errorMessage,
-        status: statusCode
-      }),
-      { 
-        status: statusCode,
-        headers: { 'Content-Type': 'application/json' }
-      }
-    );
+    return res.status(statusCode).json({ 
+      error: errorMessage,
+      status: statusCode
+    });
   }
 }
