@@ -57,7 +57,10 @@ export default async function handler(
       baseURL: process.env.OPENAI_API_BASE || "https://api.openai.com/v1",
     });
 
-    const model = process.env.NEXT_PUBLIC_OPENAI_MODEL || "gpt-3.5-turbo";
+    const modelEnv = process.env.NEXT_PUBLIC_OPENAI_MODEL;
+    const model = modelEnv && typeof modelEnv === "string" && modelEnv.trim().length > 0 
+      ? modelEnv.trim()
+      : "gpt-4o";
 
     console.log("[ai/chat] 🚀 Request:", {
       model,
