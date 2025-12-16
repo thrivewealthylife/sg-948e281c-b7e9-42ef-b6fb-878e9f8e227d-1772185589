@@ -1,10 +1,12 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { runWorkflow } from "@/services/agent/twlCoach";
+import { runWorkflow, type WorkflowInput } from "@/services/agent/twlCoach";
+import type { AgentInputItem } from "@openai/agents";
 
 /**
  * OPENAI AGENTS SDK ENDPOINT
  * 
- * Uses the TWL Coach Workflow defined in services/agent/twlCoach.ts
+ * Uses the TWL Coach Agent defined in services/agent/twlCoach.ts
+ * Implements proper conversation history management for the Agents SDK
  */
 
 export default async function handler(
@@ -33,25 +35,38 @@ export default async function handler(
       userId: userId ? userId.substring(0, 8) : "anonymous"
     });
 
-    // Prepare history and current input for the workflow
-    // The last message is the current user input
-    const lastMessage = messages[messages.length - 1];
-    
-    // Get history (all messages except the last one)
-    // We pass them as simple objects now, matching WorkflowInput type
-    const historyMessages = messages.slice(0, -1);
+    // Convert messages to AgentInputItem format for history
+    const history: AgentInputItem[] = messages.slice(0, -1).map((msg) => {
+      if (msg.role === "user") {
+        return {
+          role: "user" as const,
+          content: [{ type: "input_text" as const, text: msg.content }]
+        };
+      } else {
+        return {
+          role: "assistant" as const,
+          status: "completed" as const,
+          content: [{ type: "output_text" as const, text: msg.content }]
+        };
+      }
+    });
 
-    console.log("[agent/chat] 📝 Prepared workflow input:", {
-      historyCount: historyMessages.length,
+    // Get the last message as current input
+    const lastMessage = messages[messages.length - 1];
+
+    console.log("[agent/chat] 📝 Prepared input:", {
+      historyCount: history.length,
       currentInput: lastMessage.content.substring(0, 50) + "..."
     });
 
-    // Run the workflow
-    const result = await runWorkflow({
+    // Prepare workflow input
+    const workflowInput: WorkflowInput = {
       input_as_text: lastMessage.content,
-      history: historyMessages,
-      userId: userId || "anonymous"
-    });
+      history: history.length > 0 ? history : undefined
+    };
+
+    // Run the workflow
+    const result = await runWorkflow(workflowInput);
 
     console.log("[agent/chat] ✅ Workflow completed:", {
       responseLength: result.output_text.length
