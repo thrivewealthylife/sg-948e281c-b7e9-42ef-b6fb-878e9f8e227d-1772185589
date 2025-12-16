@@ -94,18 +94,27 @@ export default async function handler(
       stream,
     });
 
-    // Convert messages to Agent format
-    const conversationHistory: AgentInputItem[] = messages.map((msg) => ({
-      role: msg.role as "user" | "assistant",
-      content: [{ type: "input_text" as const, text: msg.content }],
-    }));
+    // Convert messages to Agent format with strict typing
+    const conversationHistory: AgentInputItem[] = messages.map((msg) => {
+      if (msg.role === "assistant") {
+        return {
+          role: "assistant",
+          content: [{ type: "output_text", text: msg.content }],
+          status: "completed"
+        };
+      }
+      return {
+        role: "user",
+        content: [{ type: "input_text", text: msg.content }]
+      };
+    });
 
-    // Initialize Runner
+    // Initialize Runner with validated string types
     const runner = new Runner({
       traceMetadata: {
         __trace_source__: "thrive-wealthy-life",
-        workflow_id: AGENT_WORKFLOW_ID,
-        user_id: userId,
+        workflow_id: AGENT_WORKFLOW_ID!,
+        user_id: userId || "anonymous",
       }
     });
 
