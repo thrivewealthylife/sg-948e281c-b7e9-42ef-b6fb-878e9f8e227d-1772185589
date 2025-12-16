@@ -1,10 +1,18 @@
-import { Runner, withTrace, AgentInputItem } from "@openai/agents";
-import { OpenAIProvider } from "@openai/agents";
+import OpenAI from "openai";
+import { withTrace, AgentInputItem } from "@openai/agents";
 
 /**
- * TWL AI Coach Agent - Uses OpenAI Agent from Dashboard
- * Agent ID is configured in environment variables
+ * TWL AI Coach Agent Service
+ * 
+ * Uses the OpenAI Assistants API to run the agent configured in the dashboard.
+ * - Model: Defined in Dashboard (Assistant settings)
+ * - Instructions: Defined in Dashboard
+ * - Tools: Defined in Dashboard
  */
+
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
 
 export type WorkflowInput = { 
   input_as_text: string;
@@ -12,57 +20,89 @@ export type WorkflowInput = {
   userId?: string;
 };
 
-// Main code entrypoint
 export const runWorkflow = async (workflow: WorkflowInput) => {
   return await withTrace("TWL AI Coach", async () => {
-    // Get the agent ID from environment variables
-    const agentId = process.env.OPENAI_AGENT_ID_TWL_COACH;
+    const assistantId = process.env.OPENAI_AGENT_ID_TWL_COACH;
     
-    if (!agentId) {
+    if (!assistantId) {
       throw new Error("OPENAI_AGENT_ID_TWL_COACH not configured in environment variables");
     }
 
-    // Construct history: combine previous history with current input
-    const conversationHistory: AgentInputItem[] = [
-      ...(workflow.history || []),
-      { role: "user", content: [{ type: "input_text", text: workflow.input_as_text }] } as AgentInputItem
-    ];
+    try {
+      // 1. Prepare messages for the Thread
+      // We create a fresh thread with history for each request to ensure statelessness
+      // while preserving context.
+      const messages: OpenAI.Beta.Threads.ThreadCreateParams.Message[] = [];
 
-    // Create OpenAI provider and get the agent from OpenAI
-    const provider = new OpenAIProvider({
-      apiKey: process.env.OPENAI_API_KEY,
-    });
+      // Convert history
+      if (workflow.history) {
+        for (const item of workflow.history) {
+          // Only support user and assistant roles for history
+          if (item.role === 'user' || item.role === 'assistant') {
+            let content = '';
+            
+            // Handle different content formats from AgentInputItem
+            if (typeof item.content === 'string') {
+              content = item.content;
+            } else if (Array.isArray(item.content)) {
+              content = item.content
+                .map((c: any) => c.type === 'input_text' || c.type === 'output_text' || c.type === 'text' ? (c.text || '') : '')
+                .join('');
+            }
 
-    // Get the agent from OpenAI using the agent ID
-    const twlAiCoach = await provider.agent(agentId);
-
-    const runner = new Runner({
-      traceMetadata: {
-        __trace_source__: "agent-builder",
-        workflow_id: "wf_691bcec0b5a88190950b1b5e54f01d6e08f24c65846a4c8b",
-        user_id: workflow.userId || "anonymous"
+            if (content.trim()) {
+              messages.push({
+                role: item.role,
+                content: content
+              });
+            }
+          }
+        }
       }
-    });
 
-    const twlAiCoachResultTemp = await runner.run(
-      twlAiCoach,
-      [...conversationHistory]
-    );
+      // Add the current user input
+      messages.push({
+        role: "user",
+        content: workflow.input_as_text,
+      });
 
-    if (!twlAiCoachResultTemp.finalOutput) {
-        // Fallback if finalOutput is not set directly
-        const lastMessage = twlAiCoachResultTemp.newItems.findLast(item => item.type === 'message_output_item');
-        if (lastMessage && 'content' in lastMessage) {
-            return { output_text: lastMessage.content };
+      // 2. Create Thread and Run Assistant
+      // createAndRunPoll automatically creates a thread, adds messages, runs the assistant,
+      // and waits for completion.
+      const run = await openai.beta.threads.createAndRunPoll({
+        assistant_id: assistantId,
+        thread: {
+          messages: messages,
+        },
+        metadata: {
+          user_id: workflow.userId || 'anonymous'
+        }
+      });
+
+      if (run.status === 'completed') {
+        // 3. Retrieve the response
+        const threadMessages = await openai.beta.threads.messages.list(run.thread_id);
+        
+        // Get the latest message (first in the list)
+        const lastMsg = threadMessages.data[0];
+        
+        if (lastMsg && lastMsg.role === 'assistant') {
+          // Extract text content
+          const contentPart = lastMsg.content.find(c => c.type === 'text');
+          if (contentPart && contentPart.type === 'text') {
+            return { output_text: contentPart.text.value };
+          }
         }
         
-        return { output_text: "I'm here, but I couldn't generate a response just now." };
-    }
+        return { output_text: "(No text response generated)" };
+      } else {
+        console.error("[TWL Coach] Run failed:", run.status, run.last_error);
+        return { output_text: "I apologize, but I encountered an issue processing your request. Please try again." };
+      }
 
-    const twlAiCoachResult = {
-      output_text: twlAiCoachResultTemp.finalOutput ?? ""
-    };
-    
-    return twlAiCoachResult;
+    } catch (error) {
+      console.error("[TWL Coach] Error:", error);
+      throw error;
+    }
   });
 }
