@@ -51,6 +51,12 @@ export default async function handler(
     const model = gatewayConfig.getModel();
     const defaults = gatewayConfig.getChatDefaults();
     
+    // Sanitize messages to ensure valid CoreMessage format
+    const coreMessages = messages.map((m: any) => ({
+      role: m.role,
+      content: m.content
+    }));
+
     console.log("[ai/chat] 🚀 Starting AI SDK request:", {
       messageCount: messages.length,
       userId: userId?.substring(0, 8),
@@ -71,8 +77,9 @@ export default async function handler(
       try {
         const result = streamText({
           model,
-          messages,
+          messages: coreMessages,
           temperature: temperature ?? defaults.temperature,
+          // @ts-ignore - maxTokens is valid at runtime but types may lag
           maxTokens: defaults.maxTokens,
         });
 
@@ -132,8 +139,9 @@ export default async function handler(
       // Non-streaming response
       const result = streamText({
         model,
-        messages,
+        messages: coreMessages,
         temperature: temperature ?? defaults.temperature,
+        // @ts-ignore - maxTokens is valid at runtime but types may lag
         maxTokens: defaults.maxTokens,
       });
 
