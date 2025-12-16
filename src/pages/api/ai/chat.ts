@@ -1,12 +1,11 @@
-import { streamText } from "ai";
+import OpenAI from "openai";
 import type { NextApiRequest, NextApiResponse } from "next";
-import { gatewayConfig } from "../../../../gateway";
 
 /**
- * VERCEL AI SDK CHAT ENDPOINT
+ * DIRECT OPENAI CHAT ENDPOINT
  * 
- * Uses Vercel AI SDK with AI Gateway for reliable streaming.
- * Model configuration is centralized in gateway.ts
+ * Simple, proven OpenAI SDK streaming without Vercel AI SDK complexity.
+ * Uses the same pattern as /api/openai/chat-stream.ts that works.
  */
 
 // 🚫 RESPONSE FILTER: Block unwanted content suggestions
@@ -47,158 +46,141 @@ export default async function handler(
       return res.status(400).json({ error: "Messages array required" });
     }
 
-    // Get model from gateway config
-    const model = gatewayConfig.getModel();
-    const defaults = gatewayConfig.getChatDefaults();
-    
-    // Sanitize messages to ensure valid CoreMessage format
-    const coreMessages = messages.map((m: any) => ({
-      role: m.role,
-      content: m.content
-    }));
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey) {
+      console.error("[ai/chat] ❌ OpenAI API key not configured");
+      return res.status(500).json({ error: "OpenAI API key not configured" });
+    }
 
-    console.log("[ai/chat] 🚀 Starting AI SDK request:", {
+    const openai = new OpenAI({ 
+      apiKey,
+      baseURL: process.env.OPENAI_API_BASE || "https://api.openai.com/v1",
+    });
+
+    const model = process.env.NEXT_PUBLIC_OPENAI_MODEL || "gpt-4o-mini";
+
+    console.log("[ai/chat] 🚀 Request:", {
+      model,
       messageCount: messages.length,
       userId: userId?.substring(0, 8),
       stream,
-      model: gatewayConfig.getCurrentModel(),
-      gatewayStatus: gatewayConfig.getStatus(),
-      lastMessage: messages[messages.length - 1]?.content?.substring(0, 50)
-    });
-
-    // 🔍 DEBUG: Log OpenAI API key status
-    const hasApiKey = !!process.env.OPENAI_API_KEY;
-    const apiKeyPreview = process.env.OPENAI_API_KEY?.substring(0, 10);
-    console.log("[ai/chat] 🔑 API Key status:", {
-      hasKey: hasApiKey,
-      preview: apiKeyPreview,
-      gatewayEnabled: gatewayConfig.isGatewayEnabled()
+      temperature: temperature ?? 0.7,
     });
 
     if (stream) {
-      // Set SSE headers for streaming
+      // ✅ STREAMING RESPONSE
       res.setHeader("Content-Type", "text/event-stream");
       res.setHeader("Cache-Control", "no-cache, no-transform");
       res.setHeader("Connection", "keep-alive");
+      res.setHeader("X-Content-Type-Options", "nosniff");
 
-      let accumulatedText = "";
-      let blocked = false;
+      const streamResponse = await openai.chat.completions.create({
+        model,
+        messages,
+        temperature: temperature ?? 0.7,
+        stream: true,
+        user: userId || undefined,
+      });
+
       let chunkCount = 0;
+      let accumulatedText = "";
+
+      console.log("[ai/chat] 📡 Starting stream...");
 
       try {
-        console.log("[ai/chat] 📡 Calling streamText with model:", gatewayConfig.getCurrentModel());
-        
-        const result = streamText({
-          model,
-          messages: coreMessages,
-          temperature: temperature ?? defaults.temperature,
-        });
-
-        console.log("[ai/chat] 📡 Stream initialized, waiting for chunks...");
-
-        // Stream chunks as they arrive
-        for await (const textPart of result.textStream) {
-          if (blocked) break;
+        for await (const chunk of streamResponse) {
+          const content = chunk.choices[0]?.delta?.content;
           
-          chunkCount++;
-          accumulatedText += textPart;
-          
-          console.log(`[ai/chat] 📦 Chunk ${chunkCount}:`, textPart.substring(0, 50));
-          
-          // Check for unwanted content periodically
-          if (accumulatedText.length > 100 && accumulatedText.length % 50 === 0) {
-            if (shouldBlockResponse(accumulatedText)) {
-              console.log("[ai/chat] 🚫 BLOCKED unwanted content");
-              blocked = true;
-              
-              const replacement = "I hear you're struggling with that. Tell me more about what you're experiencing - I'm here to listen and support you.";
-              res.write(`data: ${JSON.stringify({ content: replacement })}\n\n`);
-              res.write("data: [DONE]\n\n");
-              res.end();
-              return;
+          if (content) {
+            chunkCount++;
+            accumulatedText += content;
+            
+            console.log(`[ai/chat] 📦 Chunk ${chunkCount}:`, content.substring(0, 50));
+            
+            // Check for unwanted content periodically
+            if (accumulatedText.length > 100 && accumulatedText.length % 50 === 0) {
+              if (shouldBlockResponse(accumulatedText)) {
+                console.log("[ai/chat] 🚫 BLOCKED unwanted content");
+                
+                const replacement = "I hear you're struggling with that. Tell me more about what you're experiencing - I'm here to listen and support you.";
+                res.write(`data: ${JSON.stringify({ content: replacement })}\n\n`);
+                res.write("data: [DONE]\n\n");
+                res.end();
+                return;
+              }
             }
+
+            // Send chunk as SSE
+            res.write(`data: ${JSON.stringify({ content })}\n\n`);
           }
 
-          // Send chunk in SSE format
-          res.write(`data: ${JSON.stringify({ content: textPart })}\n\n`);
+          // Handle finish
+          if (chunk.choices[0]?.finish_reason) {
+            console.log(`[ai/chat] ✅ Stream complete. Chunks: ${chunkCount}, Length: ${accumulatedText.length}`);
+            res.write("data: [DONE]\n\n");
+            res.end();
+            return;
+          }
         }
-
-        // Send completion
-        if (!blocked) {
-          res.write("data: [DONE]\n\n");
-        }
+        
+        // Fallback close
+        res.write("data: [DONE]\n\n");
         res.end();
-
-        const usage = await result.usage;
-        const finishReason = await result.finishReason;
         
-        console.log("[ai/chat] ✅ Stream complete:", {
-          chunks: chunkCount,
-          length: accumulatedText.length,
-          blocked,
-          usage,
-          finishReason
-        });
-
-      } catch (streamError: any) {
+      } catch (streamError) {
         console.error("[ai/chat] ❌ Stream error:", streamError);
-        console.error("[ai/chat] ❌ Error details:", {
-          message: streamError?.message,
-          name: streamError?.name,
-          stack: streamError?.stack,
-          cause: streamError?.cause
-        });
-        
-        if (!res.headersSent) {
-          res.setHeader("Content-Type", "text/event-stream");
-        }
-        
         res.write(`data: ${JSON.stringify({ 
-          error: streamError instanceof Error ? streamError.message : "Stream error",
-          details: streamError?.cause || "Unknown cause"
+          error: streamError instanceof Error ? streamError.message : "Stream error"
         })}\n\n`);
         res.end();
       }
-      
+
     } else {
-      // Non-streaming response
-      const result = streamText({
+      // ✅ NON-STREAMING RESPONSE
+      const completion = await openai.chat.completions.create({
         model,
-        messages: coreMessages,
-        temperature: temperature ?? defaults.temperature,
-        // @ts-ignore - maxTokens is valid at runtime but types may lag
-        maxTokens: defaults.maxTokens,
+        messages,
+        temperature: temperature ?? 0.7,
+        user: userId || undefined,
       });
 
-      const fullText = await result.text;
+      const responseMessage = completion.choices[0]?.message?.content || "";
       
       // Check for unwanted content
-      const finalText = shouldBlockResponse(fullText)
+      const finalMessage = shouldBlockResponse(responseMessage)
         ? "I hear you're struggling with that. Tell me more about what you're experiencing - I'm here to listen and support you."
-        : fullText;
+        : responseMessage;
 
-      console.log("[ai/chat] ✅ Response complete:", {
-        length: finalText.length,
-        filtered: shouldBlockResponse(fullText),
-        usage: await result.usage
+      console.log("[ai/chat] ✅ Response:", {
+        length: finalMessage.length,
+        usage: completion.usage,
+        filtered: shouldBlockResponse(responseMessage)
       });
 
-      return res.status(200).json({ message: finalText });
+      return res.status(200).json({ message: finalMessage });
     }
 
   } catch (error) {
     console.error("[ai/chat] ❌ Error:", error);
     
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    const errorStack = error instanceof Error ? error.stack : "";
+    const statusCode = error && typeof error === 'object' && 'status' in error 
+      ? (error as any).status 
+      : 500;
     
-    console.error("[ai/chat] Error details:", {
-      message: errorMessage,
-      stack: errorStack,
-      name: error instanceof Error ? error.name : "Unknown"
-    });
-    
-    return res.status(500).json({ 
+    if (statusCode === 429) {
+      return res.status(429).json({ 
+        error: "Rate limit exceeded. Please try again shortly." 
+      });
+    }
+
+    if (statusCode === 401) {
+      return res.status(401).json({ 
+        error: "Authentication failed. Please check API configuration." 
+      });
+    }
+
+    return res.status(statusCode).json({ 
       error: "Failed to process chat request",
       message: errorMessage 
     });
