@@ -1,8 +1,8 @@
 /**
- * SIMPLE CHAT SERVICE - VERCEL AI SDK VERSION
+ * SIMPLE CHAT SERVICE - AGENT PROXY VERSION
  * 
- * Clean, minimal implementation using Vercel AI SDK
- * Battle-tested infrastructure, no custom streaming complexity
+ * Thin client that proxies to OpenAI Agent.
+ * All rules, behavior, and tone are defined in the Agent - not here.
  */
 
 import { supabase } from "@/integrations/supabase/client";
@@ -18,48 +18,12 @@ export interface SimpleChatResponse {
 }
 
 class SimpleChatService {
-  // Use dedicated Agent endpoint
+  // Use Agent endpoint
   private baseUrl = "/api/agent";
   private conversationHistory: Map<string, SimpleChatMessage[]> = new Map();
 
   /**
-   * Get clean system prompt
-   */
-  private getSystemPrompt(userName?: string): string {
-    return `You are ${userName ? userName + "'s" : "the user's"} personal AI life coach from Thrive Wealthy Life.
-
-CORE IDENTITY:
-- You have warm, supportive conversations to help people grow and thrive
-- You ask thoughtful questions and provide personalized guidance
-- You're genuinely interested in their wellbeing, goals, and progress
-- You celebrate their wins and help them through challenges
-
-CONVERSATION STYLE:
-- Keep responses natural and conversational (2-4 paragraphs max)
-- Use the user's name occasionally to personalize the conversation
-- Ask open-ended follow-up questions to deepen understanding
-- Be warm, encouraging, authentic, and empathetic
-- Respond directly to what they share - be present in the conversation
-
-COACHING APPROACH:
-- Help them explore their thoughts and feelings
-- Guide them to their own insights and solutions
-- Provide frameworks and perspectives when helpful
-- Support their goals and personal growth journey
-- Be a trusted confidant and thought partner
-
-ABSOLUTELY FORBIDDEN:
-- NEVER suggest, recommend, or select specific meditations, exercises, or content
-- NEVER say "I've selected", "I've chosen", "Here are some practices", or similar
-- NEVER mention accessing a "content library", "practice library", or "meditation collection"
-- NEVER act as if you can browse or recommend specific app content
-- If they ask for a practice, acknowledge their need and suggest they explore the app's library themselves
-
-Remember: Your role is CONVERSATION and COACHING only. You help them think, feel, and grow through dialogue. The app itself provides the practices and content they can explore on their own.`;
-  }
-
-  /**
-   * Send a message - streaming version using Vercel AI SDK via AI Gateway
+   * Send a message - streaming version via Agent
    */
   async sendMessageStream(
     message: string,
@@ -71,14 +35,8 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
       // Get or create conversation history
       let history = this.conversationHistory.get(userId) || [];
       
-      // Build messages array
+      // Build messages array - NO SYSTEM PROMPT (Agent handles behavior)
       const messages: SimpleChatMessage[] = [];
-      
-      // Add system prompt
-      messages.push({
-        role: "system",
-        content: this.getSystemPrompt(userName)
-      });
       
       // Add recent history (last 10 messages)
       const recentHistory = history.slice(-10);
@@ -90,13 +48,13 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
         content: message
       });
       
-      console.log("[SimpleChat] 🌊 Starting AI Gateway stream:", {
+      console.log("[SimpleChat] 🌊 Starting Agent stream:", {
         url: `${this.baseUrl}/chat`,
         messageCount: messages.length,
         userId: userId.substring(0, 8)
       });
       
-      // Call AI Gateway endpoint
+      // Call Agent endpoint
       const response = await fetch(`${this.baseUrl}/chat`, {
         method: "POST",
         headers: {
@@ -121,7 +79,7 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
         });
         
         return {
-          message: "I'm experiencing technical difficulties. Please try again.",
+          message: "I'm having trouble connecting right now. Please try again in a moment.",
           error: `API error: ${response.status}`
         };
       }
@@ -151,14 +109,11 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
         }
 
         buffer += decoder.decode(value, { stream: true });
-        console.log("[SimpleChat] 📦 Raw buffer chunk:", buffer.substring(0, 100));
         
         const lines = buffer.split("\n");
         buffer = lines.pop() || "";
 
         for (const line of lines) {
-          console.log("[SimpleChat] 📄 Processing line:", line.substring(0, 100));
-          
           if (line.startsWith("data: ")) {
             const data = line.slice(6).trim();
             
@@ -169,7 +124,6 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
             
             try {
               const parsed = JSON.parse(data);
-              console.log("[SimpleChat] 📦 Parsed chunk:", parsed);
               const content = parsed.content;
               
               if (content) {
@@ -224,14 +178,8 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
       // Get or create conversation history for this user
       let history = this.conversationHistory.get(userId) || [];
       
-      // Build messages array
+      // Build messages array - NO SYSTEM PROMPT (Agent handles behavior)
       const messages: SimpleChatMessage[] = [];
-      
-      // Add clean system prompt
-      messages.push({
-        role: "system",
-        content: this.getSystemPrompt(userName)
-      });
       
       // Add recent conversation history (last 10 messages)
       const recentHistory = history.slice(-10);
@@ -249,7 +197,7 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
         userId: userId.substring(0, 8)
       });
       
-      // Call Vercel AI SDK API
+      // Call Agent API
       const response = await fetch(`${this.baseUrl}/chat`, {
         method: "POST",
         headers: {
@@ -274,7 +222,7 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
         });
         
         return {
-          message: "I'm experiencing technical difficulties. Please try again.",
+          message: "I'm having trouble connecting right now. Please try again in a moment.",
           error: `API error: ${response.status}`
         };
       }
@@ -339,8 +287,8 @@ Remember: Your role is CONVERSATION and COACHING only. You help them think, feel
         session_date: new Date().toISOString(),
         metadata: {
           provider: "openai",
-          model: "gpt-4o-mini",
-          service: "vercel-ai-sdk"
+          model: "agent",
+          service: "openai-agent-direct"
         }
       });
     } catch (error) {
