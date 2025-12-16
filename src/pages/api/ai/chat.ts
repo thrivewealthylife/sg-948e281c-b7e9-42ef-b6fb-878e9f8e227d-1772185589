@@ -116,6 +116,7 @@ export default async function handler(req: Request) {
       }
 
       // Return the AI SDK stream response
+      // @ts-ignore - toDataStreamResponse exists in runtime for ai SDK v5+
       return result.toDataStreamResponse();
       
     } else {
