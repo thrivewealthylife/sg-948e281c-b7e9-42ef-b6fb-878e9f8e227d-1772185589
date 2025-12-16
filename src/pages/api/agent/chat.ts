@@ -20,11 +20,9 @@ export default async function handler(
     const {
       messages,
       userId,
-      stream = false // Default to false for now as runWorkflow returns a promise
     } = req.body as {
       messages: Array<{ role: string; content: string }>;
       userId?: string;
-      stream?: boolean;
     };
 
     if (!Array.isArray(messages) || messages.length === 0) {
@@ -36,21 +34,40 @@ export default async function handler(
       userId: userId ? userId.substring(0, 8) : "anonymous"
     });
 
-    // Prepare history and current input
-    // The last message is the current input
+    // Prepare history and current input for the workflow
+    // The last message is the current user input
     const lastMessage = messages[messages.length - 1];
-    const historyMessages = messages.slice(0, -1).map(m => ({
-      role: m.role as "user" | "assistant",
-      content: [{ type: m.role === "user" ? "input_text" : "output_text", text: m.content }]
-    })) as AgentInputItem[];
+    
+    // Convert previous messages to AgentInputItem format for history
+    const historyMessages: AgentInputItem[] = messages.slice(0, -1).map(m => {
+      if (m.role === "user") {
+        return {
+          role: "user" as const,
+          content: [{ type: "input_text" as const, text: m.content }]
+        };
+      } else {
+        return {
+          role: "assistant" as const,
+          status: "completed" as const,
+          content: [{ type: "output_text" as const, text: m.content }]
+        };
+      }
+    });
+
+    console.log("[agent/chat] 📝 Prepared workflow input:", {
+      historyCount: historyMessages.length,
+      currentInput: lastMessage.content.substring(0, 50) + "..."
+    });
 
     // Run the workflow
-    // Note: The current runWorkflow implementation is non-streaming.
-    // To support streaming, we would need to adapt the runner to use stream: true
     const result = await runWorkflow({
       input_as_text: lastMessage.content,
       history: historyMessages,
-      userId
+      userId: userId || "anonymous"
+    });
+
+    console.log("[agent/chat] ✅ Workflow completed:", {
+      responseLength: result.output_text.length
     });
 
     return res.status(200).json({ 
@@ -60,7 +77,8 @@ export default async function handler(
     });
 
   } catch (error) {
-    console.error("[agent/chat] ❌ Unexpected error:", error);
+    console.error("[agent/chat] ❌ Error:", error);
+    console.error("[agent/chat] ❌ Stack:", error instanceof Error ? error.stack : "No stack");
     
     return res.status(500).json({
       error: "Internal server error",
