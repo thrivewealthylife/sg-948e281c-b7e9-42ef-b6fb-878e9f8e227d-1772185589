@@ -13,8 +13,6 @@ const MAX_API_CACHE_SIZE = 30;
 // Critical static assets to cache immediately
 const STATIC_ASSETS = [
   '/',
-  '/offline',
-  '/_offline',
   '/manifest.json',
 ];
 
@@ -39,7 +37,16 @@ self.addEventListener('install', (event) => {
     caches.open(STATIC_CACHE)
       .then((cache) => {
         console.log('[SW] Caching static assets');
-        return cache.addAll(STATIC_ASSETS);
+        // Cache each asset individually to avoid one failure breaking everything
+        return Promise.all(
+          STATIC_ASSETS.map((url) => {
+            return cache.add(url).catch((error) => {
+              console.warn('[SW] Failed to cache:', url, error);
+              // Don't fail the entire installation if one asset fails
+              return Promise.resolve();
+            });
+          })
+        );
       })
       .then(() => self.skipWaiting())
       .catch((error) => {
