@@ -18,7 +18,8 @@ export interface SimpleChatResponse {
 }
 
 class SimpleChatService {
-  private baseUrl = "/api/ai";
+  // Use dedicated Agent endpoint
+  private baseUrl = "/api/agent";
   private conversationHistory: Map<string, SimpleChatMessage[]> = new Map();
 
   /**
