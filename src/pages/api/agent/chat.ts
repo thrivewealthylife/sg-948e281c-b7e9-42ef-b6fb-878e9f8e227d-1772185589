@@ -21,9 +21,7 @@ function validateConfig() {
   if (!OPENAI_API_KEY) {
     throw new Error("OPENAI_API_KEY is not configured");
   }
-  if (!AGENT_MODEL_ID) {
-    throw new Error("OPENAI_AGENT_ID_TWL_COACH is not configured - please set your Agent model ID");
-  }
+  // Allow fallback - will use default model if Agent ID not set
 }
 
 export default async function handler(
@@ -61,6 +59,9 @@ export default async function handler(
       return res.status(400).json({ error: "Messages array required" });
     }
 
+    // Use Agent ID if available, otherwise fallback to gpt-4o
+    const modelToUse = AGENT_MODEL_ID || "gpt-4o";
+
     // Cast messages to OpenAI format - forward exactly as received
     // NO EXTRA SYSTEM PROMPT - Agent owns all behavior
     const chatMessages: ChatCompletionMessageParam[] = messages.map((m) => ({
@@ -78,7 +79,8 @@ export default async function handler(
       userId: userId ? userId.substring(0, 8) : "anonymous",
       stream,
       temperature,
-      agentModel: AGENT_MODEL_ID,
+      model: modelToUse,
+      isAgent: !!AGENT_MODEL_ID,
     });
 
     if (stream) {
@@ -90,7 +92,7 @@ export default async function handler(
 
       try {
         const streamResponse = await openai.chat.completions.create({
-          model: AGENT_MODEL_ID as string,
+          model: modelToUse,
           messages: chatMessages,
           temperature,
           stream: true,
@@ -150,7 +152,7 @@ export default async function handler(
     // Non-streaming fallback
     try {
       const completion = await openai.chat.completions.create({
-        model: AGENT_MODEL_ID as string,
+        model: modelToUse,
         messages: chatMessages,
         temperature,
         user: userId || undefined,
