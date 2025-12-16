@@ -1,17 +1,17 @@
- Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
- [UAC Provider] State updated from listener: Object
- [UAC Provider] Cleaning up auth listener...
- [UAC Provider] State updated from listener: Object
- [Vercel Speed Insights] Debug mode is enabled by default in development. No requests will be sent to the server.
-(index):1 Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner.
- [Universal Auth] 🚀 Starting OPTIMIZED initialization...
- [UAC] State updated: Object
- [UAC Provider] State updated from listener: Object
- [Universal Auth] ✅ Session verified
-forward-logs-shared.ts:95 [Universal Auth] 📦 Fetching fresh profile...
+react-dom.development.js:29895 Download the React DevTools for a better development experience: https://reactjs.org/link/react-devtools
+forward-logs-shared.ts:95 [UAC Provider] State updated from listener: Object
+forward-logs-shared.ts:95 [UAC Provider] Cleaning up auth listener...
+forward-logs-shared.ts:95 [UAC Provider] State updated from listener: Object
+forward-logs-shared.ts:95 [Vercel Speed Insights] Debug mode is enabled by default in development. No requests will be sent to the server.
+forward-logs-shared.ts:95 [Universal Auth] 🚀 Starting OPTIMIZED initialization...
+forward-logs-shared.ts:95 [UAC] State updated: Object
+forward-logs-shared.ts:95 [UAC Provider] State updated from listener: Object
 forward-logs-shared.ts:95 [Universal Auth] Already initializing, waiting...
 forward-logs-shared.ts:95 [PWA] Service Worker registered: https://3000-948e281c-b7e9-42ef-b6fb-878e9f8e227d.softgen.dev/
 forward-logs-shared.ts:95 [PWA] Service Worker registered: https://3000-948e281c-b7e9-42ef-b6fb-878e9f8e227d.softgen.dev/
+(index):1 Banner not shown: beforeinstallpromptevent.preventDefault() called. The page must call beforeinstallpromptevent.prompt() to show the banner.
+forward-logs-shared.ts:95 [Universal Auth] ✅ Session verified
+forward-logs-shared.ts:95 [Universal Auth] 📦 Fetching fresh profile...
 forward-logs-shared.ts:95 [ProfileService] 🔍 Looking up profile for userId: 86a26ae5-178d-4491-b4f1-540c9af8026d
 forward-logs-shared.ts:95 [AdminWhitelist] ✅ HARDCODED ADMIN DETECTED: maf@thrivewealthylife.com
 forward-logs-shared.ts:95 [ProfileService] ✅ Profile found by UUID Object
@@ -38,13 +38,13 @@ audioPlaybackService.ts:31 [AudioPlayback] 🎧 Event listeners attached
 voiceSelectionService.ts:192 [Voice Selection] 🎬 Initializing with: {initialPersonaId: undefined, language: 'en', gender: 'female'}
 voiceSelectionService.ts:38 [Voice Selection] 📥 Loading voices from voice_profiles table...
 script.debug.js:1 [Vercel Speed Insights] [vitals] {speed: '4g', metrics: Array(4), scriptVersion: '0.1.3', sdkName: '@vercel/speed-insights/next', sdkVersion: '1.3.1'}
-ai-coach.tsx:390 [AI Coach] 🎤 Orchestrator Lifecycle: Mounting/Updating User...
-ai-coach.tsx:395 [AI Coach] 🎯 Orchestrator Lifecycle: Creating new instance with voice: default
+ai-coach.tsx:386 [AI Coach] 🎤 Orchestrator Lifecycle: Mounting/Updating User...
+ai-coach.tsx:390 [AI Coach] 🎯 Orchestrator Lifecycle: Creating new instance with voice: default
 voiceCoachOrchestrator.ts:51 [Orchestrator] 🎬 Initializing services...
 voiceCoachOrchestrator.ts:55 [Orchestrator] ⏳ Loading voice personas from database...
 aiResponseService.ts:70 [AI Voice] User ID set: 86a26ae5-178d-4491-b4f1-540c9af8026d
 voiceCoachOrchestrator.ts:260 [Orchestrator] 👤 User ID set: 86a26ae5-178d-4491-b4f1-540c9af8026d
-ai-coach.tsx:434 [AI Coach] 🧹 Orchestrator Lifecycle: Cleaning up
+ai-coach.tsx:431 [AI Coach] 🧹 Orchestrator Lifecycle: Cleaning up
 voiceCoachOrchestrator.ts:324 [Orchestrator] 🧹 Cleaning up...
 voiceCoachOrchestrator.ts:240 [Orchestrator] 🛑 Stopping conversation...
 audioCaptureService.ts:398 [AudioCapture] Stop requested. isRecording: false mediaRecorder: false
@@ -53,7 +53,7 @@ warn @ forward-logs-shared.ts:95
 stopRecording @ audioCaptureService.ts:401
 stopConversation @ voiceCoachOrchestrator.ts:246
 cleanup @ voiceCoachOrchestrator.ts:325
-AICoachPage.useEffect @ ai-coach.tsx:435
+AICoachPage.useEffect @ ai-coach.tsx:432
 safelyCallDestroy @ react-dom.development.js:22971
 commitHookEffectListUnmount @ react-dom.development.js:23139
 invokePassiveEffectUnmountInDEV @ react-dom.development.js:25246
@@ -89,8 +89,8 @@ voiceCoachOrchestrator.ts:251 [Orchestrator] ✅ Conversation stopped
 voiceEventBus.ts:97 [VoiceEventBus] history.cleared 
 voiceCoachOrchestrator.ts:320 [Orchestrator] 🧹 History cleared
 voiceCoachOrchestrator.ts:327 [Orchestrator] ✅ Cleanup complete
-ai-coach.tsx:390 [AI Coach] 🎤 Orchestrator Lifecycle: Mounting/Updating User...
-ai-coach.tsx:395 [AI Coach] 🎯 Orchestrator Lifecycle: Creating new instance with voice: default
+ai-coach.tsx:386 [AI Coach] 🎤 Orchestrator Lifecycle: Mounting/Updating User...
+ai-coach.tsx:390 [AI Coach] 🎯 Orchestrator Lifecycle: Creating new instance with voice: default
 voiceCoachOrchestrator.ts:51 [Orchestrator] 🎬 Initializing services...
 voiceCoachOrchestrator.ts:55 [Orchestrator] ⏳ Loading voice personas from database...
 aiResponseService.ts:70 [AI Voice] User ID set: 86a26ae5-178d-4491-b4f1-540c9af8026d
@@ -120,11 +120,11 @@ ttsStreamingService.ts:64 [TTS] 🎚️ Context settings updated: {context: 'gen
 voiceCoachOrchestrator.ts:115 [Orchestrator] ✅ TTS context settings applied: {context: 'general', speed: 1, stability: 0.55, hasToneInstruction: true, tonePreview: 'Speak naturally and conversationally with a warm, friendly tone.'}
 voiceCoachOrchestrator.ts:140 [Orchestrator] 🎧 Event listeners configured
 voiceCoachOrchestrator.ts:124 [Orchestrator] ✅ Initialized
-ai-coach.tsx:409 [AI Coach] ✅ Orchestrator Lifecycle: Ready
+ai-coach.tsx:405 [AI Coach] ✅ Orchestrator Lifecycle: Ready
 voiceConfigService.ts:190 [VoiceConfig] 📦 Returning cached settings for general: {speed: 1, stability: 0.55, style: 0.4}
 ttsStreamingService.ts:64 [TTS] 🎚️ Context settings updated: {context: 'general', speed: 1, stability: 0.55, style: 0.4, similarity_boost: 0.75, …}
 voiceEventBus.ts:97 [VoiceEventBus] pillar.switched ✓
-ai-coach.tsx:582 [AI Coach] Context switched: general
+ai-coach.tsx:579 [AI Coach] Context switched: general
 voiceCoachOrchestrator.ts:298 [Orchestrator] 🎯 Context switched: {from: 'general', to: 'general'}
 voiceConfigService.ts:213 [VoiceConfig] ✅ Settings loaded from DB: {context: 'general', speed: 1, speedType: 'number', speedIsNull: false, stability: 0.55, …}
 voiceConfigService.ts:229 [VoiceConfig] 📊 Final settings with fallback applied: {speed: 1, usingFallback: false}
@@ -132,30 +132,11 @@ ttsStreamingService.ts:64 [TTS] 🎚️ Context settings updated: {context: 'gen
 voiceCoachOrchestrator.ts:115 [Orchestrator] ✅ TTS context settings applied: {context: 'general', speed: 1, stability: 0.55, hasToneInstruction: true, tonePreview: 'Speak naturally and conversationally with a warm, friendly tone.'}
 voiceCoachOrchestrator.ts:140 [Orchestrator] 🎧 Event listeners configured
 voiceCoachOrchestrator.ts:124 [Orchestrator] ✅ Initialized
-ai-coach.tsx:409 [AI Coach] ✅ Orchestrator Lifecycle: Ready
+ai-coach.tsx:405 [AI Coach] ✅ Orchestrator Lifecycle: Ready
 voiceConfigService.ts:190 [VoiceConfig] 📦 Returning cached settings for general: {speed: 1, stability: 0.55, style: 0.4}
 ttsStreamingService.ts:64 [TTS] 🎚️ Context settings updated: {context: 'general', speed: 1, stability: 0.55, style: 0.4, similarity_boost: 0.75, …}
 voiceEventBus.ts:97 [VoiceEventBus] pillar.switched ✓
-ai-coach.tsx:582 [AI Coach] Context switched: general
+ai-coach.tsx:579 [AI Coach] Context switched: general
 voiceCoachOrchestrator.ts:298 [Orchestrator] 🎯 Context switched: {from: 'general', to: 'general'}
 forward-logs-shared.ts:95 [Fast Refresh] rebuilding
-forward-logs-shared.ts:95 [Fast Refresh] done in 201ms
-ai-coach.tsx:236 [AI Coach] Voice active: false
-ai-coach.tsx:265 [AI Coach] 🌊 Starting simple chat stream...
-simpleChatService.ts:92 [SimpleChat] 🌊 Starting AI Gateway stream: {url: '/api/ai/chat', messageCount: 2, userId: '86a26ae5'}
-forward-logs-shared.ts:95 [Fast Refresh] rebuilding
-forward-logs-shared.ts:95 [Fast Refresh] done in 285ms
-simpleChatService.ts:112 [SimpleChat] 📥 Stream status: 200
-simpleChatService.ts:128 [SimpleChat] ✅ Stream connection established
-simpleChatService.ts:145 [SimpleChat] ✅ Stream complete: {chunks: 0, length: 0}
-ai-coach.tsx:293 [AI Coach] ✅ Simple chat stream completed
-ai-coach.tsx:309 [AI Coach] 📝 Final message length: 24
-ai-coach.tsx:236 [AI Coach] Voice active: false
-ai-coach.tsx:265 [AI Coach] 🌊 Starting simple chat stream...
-simpleChatService.ts:92 [SimpleChat] 🌊 Starting AI Gateway stream: {url: '/api/ai/chat', messageCount: 4, userId: '86a26ae5'}messageCount: 4url: "/api/ai/chat"userId: "86a26ae5"[[Prototype]]: Object
-simpleChatService.ts:112 [SimpleChat] 📥 Stream status: 200
-simpleChatService.ts:128 [SimpleChat] ✅ Stream connection established
-simpleChatService.ts:145 [SimpleChat] ✅ Stream complete: {chunks: 0, length: 0}
-ai-coach.tsx:293 [AI Coach] ✅ Simple chat stream completed
-ai-coach.tsx:309 [AI Coach] 📝 Final message length: 24
-script.debug.js:1 [Vercel Speed Insights] [vitals] {speed: '4g', metrics: Array(2), scriptVersion: '0.1.3', sdkName: '@vercel/speed-insights/next', sdkVersion: '1.3.1'}
+forward-logs-shared.ts:95 [Fast Refresh] done in 217ms
