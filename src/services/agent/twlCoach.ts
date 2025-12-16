@@ -7,6 +7,15 @@ import { Agent, AgentInputItem, Runner, withTrace } from "@openai/agents";
  * All instructions, reasoning, and behavior are defined in the agent flow.
  */
 
+// Get workflow ID from environment
+const WORKFLOW_ID = process.env.OPENAI_AGENT_ID_TWL_COACH;
+
+if (!WORKFLOW_ID) {
+  throw new Error("OPENAI_AGENT_ID_TWL_COACH environment variable is required");
+}
+
+console.log("[TWL Coach] Using workflow ID:", WORKFLOW_ID);
+
 // Minimal agent configuration - workflow handles everything
 const twlAiCoach = new Agent({
   name: "TWL AI Coach"
@@ -36,15 +45,15 @@ export const runWorkflow = async (workflow: WorkflowInput) => {
       }
     ];
 
-    // Create runner with trace metadata
+    // Create runner with workflow trace metadata
     const runner = new Runner({
       traceMetadata: {
         __trace_source__: "agent-builder",
-        workflow_id: "wf_691bcec0b5a88190950b1b5e54f01d6e08f24c65846a4c8b"
+        workflow_id: WORKFLOW_ID
       }
     });
 
-    console.log("[TWL Coach] Running agent with", conversationHistory.length, "history items");
+    console.log("[TWL Coach] Running workflow", WORKFLOW_ID, "with", conversationHistory.length, "history items");
 
     // Run the agent
     const twlAiCoachResultTemp = await runner.run(
@@ -58,7 +67,7 @@ export const runWorkflow = async (workflow: WorkflowInput) => {
       throw new Error("Agent result is undefined");
     }
 
-    console.log("[TWL Coach] ✅ Agent completed successfully");
+    console.log("[TWL Coach] ✅ Workflow completed successfully");
 
     // Return the response
     return {
