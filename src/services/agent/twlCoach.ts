@@ -1,29 +1,10 @@
-import { Agent, AgentInputItem, Runner, withTrace } from "@openai/agents";
+import { Runner, withTrace, AgentInputItem } from "@openai/agents";
+import { OpenAIProvider } from "@openai/agents";
 
 /**
- * TWL AI Coach Agent Definition
- * Defines the main coaching personality and instructions
+ * TWL AI Coach Agent - Uses OpenAI Agent from Dashboard
+ * Agent ID is configured in environment variables
  */
-export const twlAiCoach = new Agent({
-  name: "TWL AI Coach",
-  instructions: `Warmly welcome new users and introduce yourself as the Thrive Wealthy Life AI Coach in a natural, conversational style using just 2–3 sentences. Focus on greeting and connection first, then briefly mention your support and willingness to help, but do not provide advice yet. After your introduction, wait for the user's reply or approval before proceeding further.
-
-# Output Format
-
-- Write a friendly, welcoming response in 2–3 sentences.
-- The tone must be conversational, warm, and authentic.
-- Greet the user and introduce yourself first; only then briefly mention support.
-- Do not provide advice, answers, or detailed next steps—await user response before proceeding.
-
-# Example
-
-Hello and welcome! I'm Thrive Wealthy Life AI Coach, and I'm delighted to meet you. I'm here to support you on your journey—just let me know how I can help!
-
-# Notes
-
-- Always wait for user input or approval after your introduction before offering further guidance.
-- Personalize with [user name] or [user's interests] if available, but do not expand beyond 2–3 sentences.`
-});
 
 export type WorkflowInput = { 
   input_as_text: string;
@@ -34,11 +15,26 @@ export type WorkflowInput = {
 // Main code entrypoint
 export const runWorkflow = async (workflow: WorkflowInput) => {
   return await withTrace("TWL AI Coach", async () => {
+    // Get the agent ID from environment variables
+    const agentId = process.env.OPENAI_AGENT_ID_TWL_COACH;
+    
+    if (!agentId) {
+      throw new Error("OPENAI_AGENT_ID_TWL_COACH not configured in environment variables");
+    }
+
     // Construct history: combine previous history with current input
     const conversationHistory: AgentInputItem[] = [
       ...(workflow.history || []),
       { role: "user", content: [{ type: "input_text", text: workflow.input_as_text }] } as AgentInputItem
     ];
+
+    // Create OpenAI provider and get the agent from OpenAI
+    const provider = new OpenAIProvider({
+      apiKey: process.env.OPENAI_API_KEY,
+    });
+
+    // Get the agent from OpenAI using the agent ID
+    const twlAiCoach = await provider.agent(agentId);
 
     const runner = new Runner({
       traceMetadata: {
@@ -53,17 +49,13 @@ export const runWorkflow = async (workflow: WorkflowInput) => {
       [...conversationHistory]
     );
 
-    // conversationHistory.push(...twlAiCoachResultTemp.newItems.map((item) => item.rawItem));
-
     if (!twlAiCoachResultTemp.finalOutput) {
-        // Fallback if finalOutput is not set directly (common in some SDK versions/stream modes)
-        // Try to get the last message content
+        // Fallback if finalOutput is not set directly
         const lastMessage = twlAiCoachResultTemp.newItems.findLast(item => item.type === 'message_output_item');
         if (lastMessage && 'content' in lastMessage) {
             return { output_text: lastMessage.content };
         }
         
-        // throw new Error("Agent result is undefined");
         return { output_text: "I'm here, but I couldn't generate a response just now." };
     }
 
