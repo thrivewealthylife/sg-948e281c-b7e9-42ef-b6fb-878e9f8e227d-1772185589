@@ -31,15 +31,20 @@ export default async function handler(
     });
 
     // Convert messages to AgentInputItem format
-    const agentInput: AgentInputItem[] = messages.map((msg) => ({
-      role: msg.role as "user" | "assistant",
-      content: [
-        {
-          type: msg.role === "user" ? "input_text" : "output_text",
-          text: msg.content,
-        },
-      ],
-    }));
+    const agentInput: AgentInputItem[] = messages.map((msg) => {
+      if (msg.role === "user") {
+        return {
+          role: "user",
+          content: [{ type: "input_text", text: msg.content }],
+        };
+      } else {
+        return {
+          role: "assistant",
+          status: "completed",
+          content: [{ type: "output_text", text: msg.content }],
+        };
+      }
+    });
 
     // Run the agent
     const runner = new Runner();
