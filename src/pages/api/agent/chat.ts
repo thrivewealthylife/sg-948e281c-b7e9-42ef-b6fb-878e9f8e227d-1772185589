@@ -116,11 +116,11 @@ export default async function handler(
         console.log(`[agent/chat] 🌊 Starting ${agentType} agent stream...`);
 
         // Run agent with streaming using the standalone run function
-        const result = await run({
+        const result = await run(
           agent,
-          messages: threadMessages,
-          // Explicitly treat as a stream if the SDK returns an async iterable
-        });
+          threadMessages as any, // Cast to any to avoid strict type checks on input items
+          { stream: true }
+        );
 
         // If the result is iterable, we can stream it. 
         // Note: SDK types might vary, we assume standard async iterable behavior for streaming responses 
@@ -188,10 +188,11 @@ export default async function handler(
       console.log(`[agent/chat] 📤 Running ${agentType} agent (non-streaming)...`);
 
       // Use the standalone run function
-      const result = await run({
+      const result = await run(
         agent,
-        messages: threadMessages,
-      });
+        threadMessages as any,
+        { stream: false }
+      );
       
       // Extract text from result (assuming standard result structure)
       // @ts-ignore - Adjusting based on runtime behavior if types are strict
