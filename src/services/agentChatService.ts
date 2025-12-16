@@ -1,54 +1,45 @@
 /**
- * SIMPLE CHAT SERVICE - AGENT PROXY VERSION
+ * AGENT CHAT SERVICE - CLEAN IMPLEMENTATION
  * 
- * Thin client that proxies to OpenAI Agent.
- * All rules, behavior, and tone are defined in the Agent - not here.
+ * Direct proxy to OpenAI Agent endpoint.
+ * Zero complexity - just message passing.
  */
 
 import { supabase } from "@/integrations/supabase/client";
 
-export interface SimpleChatMessage {
-  role: "user" | "assistant" | "system";
+export interface AgentMessage {
+  role: "user" | "assistant";
   content: string;
 }
 
-export interface SimpleChatResponse {
+export interface AgentChatResponse {
   message: string;
   error?: string;
 }
 
-class SimpleChatService {
-  // Use Agent endpoint
+class AgentChatService {
   private baseUrl = "/api/agent";
-  private conversationHistory: Map<string, SimpleChatMessage[]> = new Map();
+  private conversationHistory: Map<string, AgentMessage[]> = new Map();
 
   /**
-   * Send a message - streaming version via Agent
+   * Send message with streaming
    */
   async sendMessageStream(
     message: string,
     userId: string,
-    userName: string | undefined,
     onChunk: (chunk: string) => void
-  ): Promise<SimpleChatResponse> {
+  ): Promise<AgentChatResponse> {
     try {
-      // Get or create conversation history
+      // Get conversation history
       let history = this.conversationHistory.get(userId) || [];
       
-      // Build messages array - NO SYSTEM PROMPT (Agent handles behavior)
-      const messages: SimpleChatMessage[] = [];
+      // Build messages array
+      const messages: AgentMessage[] = [
+        ...history.slice(-10), // Last 10 messages for context
+        { role: "user", content: message }
+      ];
       
-      // Add recent history (last 10 messages)
-      const recentHistory = history.slice(-10);
-      messages.push(...recentHistory);
-      
-      // Add current message
-      messages.push({
-        role: "user",
-        content: message
-      });
-      
-      console.log("[SimpleChat] 🌊 Starting Agent stream:", {
+      console.log("[AgentChat] 🌊 Starting stream:", {
         url: `${this.baseUrl}/chat`,
         messageCount: messages.length,
         userId: userId.substring(0, 8)
@@ -68,13 +59,12 @@ class SimpleChatService {
         }),
       });
 
-      console.log("[SimpleChat] 📥 Stream status:", response.status);
+      console.log("[AgentChat] 📥 Response status:", response.status);
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("[SimpleChat] ❌ API error:", {
+        console.error("[AgentChat] ❌ API error:", {
           status: response.status,
-          statusText: response.statusText,
           body: errorText
         });
         
@@ -84,7 +74,7 @@ class SimpleChatService {
         };
       }
 
-      console.log("[SimpleChat] ✅ Stream connection established");
+      console.log("[AgentChat] ✅ Stream connection established");
 
       // Read SSE stream
       const reader = response.body?.getReader();
@@ -101,7 +91,7 @@ class SimpleChatService {
         const { done, value } = await reader.read();
         
         if (done) {
-          console.log("[SimpleChat] ✅ Stream complete:", {
+          console.log("[AgentChat] ✅ Stream complete:", {
             chunks: chunkCount,
             length: fullResponse.length
           });
@@ -118,7 +108,7 @@ class SimpleChatService {
             const data = line.slice(6).trim();
             
             if (data === "[DONE]") {
-              console.log("[SimpleChat] ✅ Received [DONE] signal");
+              console.log("[AgentChat] ✅ Received [DONE] signal");
               continue;
             }
             
@@ -132,7 +122,7 @@ class SimpleChatService {
                 onChunk(content);
               }
             } catch (e) {
-              console.warn("[SimpleChat] ⚠️ Failed to parse line:", line, e);
+              console.warn("[AgentChat] ⚠️ Failed to parse line:", line);
             }
           }
         }
@@ -144,13 +134,14 @@ class SimpleChatService {
         { role: "assistant", content: fullResponse }
       );
       
+      // Keep only last 20 messages
       if (history.length > 20) {
         history = history.slice(-20);
       }
       
       this.conversationHistory.set(userId, history);
       
-      // Log to database (optional, non-blocking)
+      // Log to database (non-blocking)
       this.logMessage(userId, message, fullResponse).catch(console.error);
       
       return {
@@ -158,7 +149,7 @@ class SimpleChatService {
       };
       
     } catch (error) {
-      console.error("[SimpleChat] ❌ Stream error:", error);
+      console.error("[AgentChat] ❌ Stream error:", error);
       return {
         message: "Unable to connect. Please check your internet connection and try again.",
         error: error instanceof Error ? error.message : "Unknown error"
@@ -167,37 +158,26 @@ class SimpleChatService {
   }
 
   /**
-   * Send a message - non-streaming version
+   * Send message without streaming
    */
   async sendMessage(
     message: string,
-    userId: string,
-    userName?: string
-  ): Promise<SimpleChatResponse> {
+    userId: string
+  ): Promise<AgentChatResponse> {
     try {
-      // Get or create conversation history for this user
       let history = this.conversationHistory.get(userId) || [];
       
-      // Build messages array - NO SYSTEM PROMPT (Agent handles behavior)
-      const messages: SimpleChatMessage[] = [];
+      const messages: AgentMessage[] = [
+        ...history.slice(-10),
+        { role: "user", content: message }
+      ];
       
-      // Add recent conversation history (last 10 messages)
-      const recentHistory = history.slice(-10);
-      messages.push(...recentHistory);
-      
-      // Add current user message
-      messages.push({
-        role: "user",
-        content: message
-      });
-      
-      console.log("[SimpleChat] 📤 Sending request:", {
+      console.log("[AgentChat] 📤 Sending request:", {
         url: `${this.baseUrl}/chat`,
         messageCount: messages.length,
         userId: userId.substring(0, 8)
       });
       
-      // Call Agent API
       const response = await fetch(`${this.baseUrl}/chat`, {
         method: "POST",
         headers: {
@@ -211,13 +191,12 @@ class SimpleChatService {
         }),
       });
 
-      console.log("[SimpleChat] 📥 Response status:", response.status);
+      console.log("[AgentChat] 📥 Response status:", response.status);
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("[SimpleChat] ❌ API error:", {
+        console.error("[AgentChat] ❌ API error:", {
           status: response.status,
-          statusText: response.statusText,
           body: errorText
         });
         
@@ -230,24 +209,23 @@ class SimpleChatService {
       const data = await response.json();
       const aiMessage = data.message || "I'm here to support you.";
       
-      console.log("[SimpleChat] ✅ Response received:", {
+      console.log("[AgentChat] ✅ Response received:", {
         length: aiMessage.length
       });
       
-      // Update conversation history
+      // Update history
       history.push(
         { role: "user", content: message },
         { role: "assistant", content: aiMessage }
       );
       
-      // Keep only last 20 messages to prevent bloat
       if (history.length > 20) {
         history = history.slice(-20);
       }
       
       this.conversationHistory.set(userId, history);
       
-      // Log to database (optional, non-blocking)
+      // Log to database (non-blocking)
       this.logMessage(userId, message, aiMessage).catch(console.error);
       
       return {
@@ -255,7 +233,7 @@ class SimpleChatService {
       };
       
     } catch (error) {
-      console.error("[SimpleChat] ❌ Error:", error);
+      console.error("[AgentChat] ❌ Error:", error);
       return {
         message: "Unable to connect. Please check your internet connection and try again.",
         error: error instanceof Error ? error.message : "Unknown error"
@@ -264,11 +242,11 @@ class SimpleChatService {
   }
 
   /**
-   * Clear conversation history for a user
+   * Clear conversation history
    */
   clearHistory(userId: string): void {
     this.conversationHistory.delete(userId);
-    console.log("[SimpleChat] ✅ History cleared for user:", userId.substring(0, 8));
+    console.log("[AgentChat] ✅ History cleared for user:", userId.substring(0, 8));
   }
 
   /**
@@ -288,14 +266,13 @@ class SimpleChatService {
         metadata: {
           provider: "openai",
           model: "agent",
-          service: "openai-agent-direct"
+          service: "agent-chat-direct"
         }
       });
     } catch (error) {
-      // Log but don't throw - this is non-critical
-      console.warn("[SimpleChat] ⚠️ Failed to log message:", error);
+      console.warn("[AgentChat] ⚠️ Failed to log message:", error);
     }
   }
 }
 
-export const simpleChatService = new SimpleChatService();
+export const agentChatService = new AgentChatService();

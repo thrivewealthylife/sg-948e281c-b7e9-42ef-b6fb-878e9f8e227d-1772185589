@@ -22,7 +22,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { simpleChatService } from "@/services/simpleChatService";
+import { agentChatService } from "@/services/agentChatService";
 
 // Context options for coaching
 const CONTEXT_OPTIONS = {
@@ -258,16 +258,14 @@ export default function AICoachPage() {
             .catch(err => console.error("[AI Coach] TTS error:", err));
         }
 
-        // 🆕 USE NEW SIMPLE CHAT SERVICE
+        // 🆕 USE NEW AGENT CHAT SERVICE
         let accumulatedResponse = "";
-        const userName = profile.full_name || undefined;
         
-        console.log("[AI Coach] 🌊 Starting simple chat stream...");
+        console.log("[AI Coach] 🌊 Starting agent chat stream...");
         
-        const response = await simpleChatService.sendMessageStream(
+        const response = await agentChatService.sendMessageStream(
           message,
           user.id,
-          userName,
           (chunk: string) => {
             if (abortController.signal.aborted) return;
             
@@ -290,7 +288,7 @@ export default function AICoachPage() {
           }
         );
 
-        console.log("[AI Coach] ✅ Simple chat stream completed");
+        console.log("[AI Coach] ✅ Agent chat stream completed");
 
         if (abortController.signal.aborted) {
           if (voiceStreamAdapter) {
@@ -299,7 +297,6 @@ export default function AICoachPage() {
           return;
         }
 
-        // Close voice stream
         if (voiceStreamAdapter) {
           voiceStreamAdapter.close();
         }
@@ -308,7 +305,6 @@ export default function AICoachPage() {
 
         console.log("[AI Coach] 📝 Final message length:", finalMessage.length);
 
-        // Final update
         setMessages((prev) => {
           const newMessages = [...prev];
           const lastMsg = newMessages[newMessages.length - 1];
@@ -779,7 +775,6 @@ export default function AICoachPage() {
   const handleClearThread = () => {
     if (!user) return;
     
-    // Clear local messages (keep only assistant welcome message)
     const welcomeMessages = {
       'en': `Hi ${profile?.full_name || "there"}! I'm your Thrive Wealthy Life AI coach. How can I support you today?`,
       'fr': `Bonjour ${profile?.full_name || "there"} ! Je suis votre coach IA Thrive Wealthy Life. Comment puis-je vous aider aujourd'hui ?`,
@@ -797,10 +792,10 @@ export default function AICoachPage() {
     setInput("");
     setConnectionError(null);
     
-    // Clear from simple chat service (this is the ONLY source of truth now)
-    simpleChatService.clearHistory(user.id);
+    // Clear from agent chat service
+    agentChatService.clearHistory(user.id);
     
-    console.log('[AI Coach] ✅ Conversation history cleared - fresh start with clean system prompt');
+    console.log('[AI Coach] ✅ Conversation history cleared - fresh start');
   };
 
   const handleClose = () => {
