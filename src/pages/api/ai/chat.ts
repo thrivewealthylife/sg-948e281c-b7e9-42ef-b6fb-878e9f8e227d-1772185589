@@ -1,5 +1,5 @@
-import { openai } from "@ai-sdk/openai";
 import { streamText } from "ai";
+import { openai } from "@ai-sdk/openai";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 /**
@@ -50,10 +50,11 @@ export default async function handler(
     console.log("[ai/chat] 🚀 Starting AI SDK request:", {
       messageCount: messages.length,
       userId: userId?.substring(0, 8),
-      stream
+      stream,
+      model: "gpt-4o-mini"
     });
 
-    // Configure OpenAI model
+    // Configure model using AI SDK provider
     const model = openai("gpt-4o-mini");
 
     if (stream) {
@@ -66,17 +67,19 @@ export default async function handler(
       let blocked = false;
 
       try {
-        const result = await streamText({
+        const result = streamText({
           model,
           messages,
           temperature,
         });
 
+        console.log("[ai/chat] 📡 Stream initialized");
+
         // Stream chunks as they arrive
-        for await (const chunk of result.textStream) {
+        for await (const textPart of result.textStream) {
           if (blocked) break;
           
-          accumulatedText += chunk;
+          accumulatedText += textPart;
           
           // Check for unwanted content periodically
           if (accumulatedText.length > 100 && accumulatedText.length % 50 === 0) {
@@ -93,7 +96,7 @@ export default async function handler(
           }
 
           // Send chunk in SSE format
-          res.write(`data: ${JSON.stringify({ content: chunk })}\n\n`);
+          res.write(`data: ${JSON.stringify({ content: textPart })}\n\n`);
         }
 
         // Send completion
@@ -104,11 +107,18 @@ export default async function handler(
 
         console.log("[ai/chat] ✅ Stream complete:", {
           length: accumulatedText.length,
-          blocked
+          blocked,
+          usage: await result.usage,
+          finishReason: await result.finishReason
         });
 
       } catch (streamError) {
         console.error("[ai/chat] ❌ Stream error:", streamError);
+        
+        if (!res.headersSent) {
+          res.setHeader("Content-Type", "text/event-stream");
+        }
+        
         res.write(`data: ${JSON.stringify({ 
           error: streamError instanceof Error ? streamError.message : "Stream error"
         })}\n\n`);
@@ -117,7 +127,7 @@ export default async function handler(
       
     } else {
       // Non-streaming response
-      const result = await streamText({
+      const result = streamText({
         model,
         messages,
         temperature,
@@ -132,7 +142,8 @@ export default async function handler(
 
       console.log("[ai/chat] ✅ Response complete:", {
         length: finalText.length,
-        filtered: shouldBlockResponse(fullText)
+        filtered: shouldBlockResponse(fullText),
+        usage: await result.usage
       });
 
       return res.status(200).json({ message: finalText });
@@ -142,6 +153,13 @@ export default async function handler(
     console.error("[ai/chat] ❌ Error:", error);
     
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    const errorStack = error instanceof Error ? error.stack : "";
+    
+    console.error("[ai/chat] Error details:", {
+      message: errorMessage,
+      stack: errorStack,
+      name: error instanceof Error ? error.name : "Unknown"
+    });
     
     return res.status(500).json({ 
       error: "Failed to process chat request",
