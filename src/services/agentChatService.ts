@@ -17,7 +17,6 @@ export interface AgentChatResponse {
   error?: string;
 }
 
-// 🆕 NEW: Agent workflow event types
 export interface AgentWorkflowEvent {
   type: "reasoning" | "tool" | "status" | "final" | "error";
   content: string;
@@ -29,9 +28,6 @@ class AgentChatService {
   private baseUrl = "/api/agent";
   private conversationHistory: Map<string, AgentMessage[]> = new Map();
 
-  /**
-   * Send message with streaming and workflow visibility
-   */
   async sendMessageStream(
     message: string,
     userId: string,
@@ -39,12 +35,10 @@ class AgentChatService {
     onWorkflowEvent?: (event: AgentWorkflowEvent) => void
   ): Promise<AgentChatResponse> {
     try {
-      // Get conversation history
       let history = this.conversationHistory.get(userId) || [];
       
-      // Build messages array
       const messages: AgentMessage[] = [
-        ...history.slice(-10), // Last 10 messages for context
+        ...history.slice(-10),
         { role: "user", content: message }
       ];
       
@@ -54,7 +48,6 @@ class AgentChatService {
         userId: userId.substring(0, 8)
       });
       
-      // Call Agent endpoint
       const response = await fetch(`${this.baseUrl}/chat`, {
         method: "POST",
         headers: {
@@ -85,7 +78,6 @@ class AgentChatService {
 
       console.log("[AgentChat] ✅ Stream connection established");
 
-      // Read SSE stream
       const reader = response.body?.getReader();
       if (!reader) {
         throw new Error("Response body is not readable");
@@ -124,11 +116,9 @@ class AgentChatService {
             try {
               const parsed = JSON.parse(data);
               
-              // 🆕 Handle different event types from agent workflow
               if (parsed.type === "reasoning" || parsed.type === "tool" || parsed.type === "status") {
                 console.log(`[AgentChat] 🔍 Workflow event:`, parsed.type, parsed.content?.substring(0, 50));
                 
-                // Send workflow event to callback
                 if (onWorkflowEvent) {
                   onWorkflowEvent({
                     type: parsed.type,
@@ -137,17 +127,11 @@ class AgentChatService {
                     tool: parsed.tool
                   });
                 }
-                
-                // Also append to response for context
-                if (parsed.content) {
-                  fullResponse += `\n[${parsed.type.toUpperCase()}] ${parsed.content}\n`;
-                }
               } else if (parsed.type === "final") {
-                // Final response from agent
                 console.log("[AgentChat] ✅ Final response received:", parsed.content?.substring(0, 50));
                 const content = parsed.content || "";
                 chunkCount++;
-                fullResponse = content; // Replace accumulated workflow with final answer
+                fullResponse = content;
                 onChunk(content);
               } else if (parsed.type === "error") {
                 console.error("[AgentChat] ❌ Agent error:", parsed.content);
@@ -158,7 +142,6 @@ class AgentChatService {
                   });
                 }
               } else if (parsed.content) {
-                // Fallback for simple content streaming
                 chunkCount++;
                 fullResponse += parsed.content;
                 onChunk(parsed.content);
@@ -170,20 +153,17 @@ class AgentChatService {
         }
       }
 
-      // Update history
       history.push(
         { role: "user", content: message },
         { role: "assistant", content: fullResponse }
       );
       
-      // Keep only last 20 messages
       if (history.length > 20) {
         history = history.slice(-20);
       }
       
       this.conversationHistory.set(userId, history);
       
-      // Log to database (non-blocking)
       this.logMessage(userId, message, fullResponse).catch(console.error);
       
       return {
@@ -199,9 +179,6 @@ class AgentChatService {
     }
   }
 
-  /**
-   * Send message without streaming
-   */
   async sendMessage(
     message: string,
     userId: string
@@ -255,7 +232,6 @@ class AgentChatService {
         length: aiMessage.length
       });
       
-      // Update history
       history.push(
         { role: "user", content: message },
         { role: "assistant", content: aiMessage }
@@ -267,7 +243,6 @@ class AgentChatService {
       
       this.conversationHistory.set(userId, history);
       
-      // Log to database (non-blocking)
       this.logMessage(userId, message, aiMessage).catch(console.error);
       
       return {
@@ -283,17 +258,11 @@ class AgentChatService {
     }
   }
 
-  /**
-   * Clear conversation history
-   */
   clearHistory(userId: string): void {
     this.conversationHistory.delete(userId);
     console.log("[AgentChat] ✅ History cleared for user:", userId.substring(0, 8));
   }
 
-  /**
-   * Log message to database (non-blocking)
-   */
   private async logMessage(
     userId: string,
     userMessage: string,
