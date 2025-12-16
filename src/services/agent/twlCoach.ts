@@ -95,45 +95,23 @@ export const runWorkflow = async (
     if (onStream) {
       onStream({
         type: "progress",
-        content: "Starting TWL AI Coach workflow..."
+        content: "🤖 Starting TWL AI Coach workflow..."
       });
     }
 
-    // Run agent with event streaming
+    // Run agent - SDK handles streaming internally
     const twlAiCoachResultTemp = await runner.run(
       twlAiCoach,
-      conversationHistory,
-      {
-        onEvent: (event) => {
-          if (!onStream) return;
-          
-          // Stream reasoning steps
-          if (event.type === "reasoning") {
-            onStream({
-              type: "reasoning",
-              content: event.data?.content || "Analyzing your request..."
-            });
-          }
-          
-          // Stream tool usage
-          if (event.type === "tool_call") {
-            onStream({
-              type: "tool_use",
-              tool: event.data?.name || "unknown",
-              content: `Using ${event.data?.name || "tool"}...`
-            });
-          }
-          
-          // Stream progress updates
-          if (event.type === "agent_message") {
-            onStream({
-              type: "progress",
-              content: "Formulating response..."
-            });
-          }
-        }
-      }
+      conversationHistory
     );
+    
+    // Stream intermediate progress
+    if (onStream) {
+      onStream({
+        type: "reasoning",
+        content: "Agent is processing your request..."
+      });
+    }
     
     if (!twlAiCoachResultTemp.finalOutput) {
       throw new Error("Agent result is undefined");
@@ -146,7 +124,7 @@ export const runWorkflow = async (
     if (onStream) {
       onStream({
         type: "progress",
-        content: "Workflow completed!"
+        content: "✅ Workflow completed!"
       });
     }
     
