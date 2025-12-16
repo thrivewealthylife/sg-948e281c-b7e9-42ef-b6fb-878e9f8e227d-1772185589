@@ -302,9 +302,9 @@ export default function AICoachPage() {
             
             // Show workflow indicator in UI
             if (event.type === "reasoning") {
-              setStatus("thinking");
+              setVoiceStatus("thinking");
             } else if (event.type === "tool") {
-              setStatus("thinking");
+              setVoiceStatus("thinking");
             } else if (event.type === "status") {
               // Status updates
             }
